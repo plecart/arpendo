@@ -1,9 +1,6 @@
-import pytest
-from conftest import MoteurEspion
 from fastapi import FastAPI
 from sqlalchemy import text
 
-from arpendo_api.core import resources
 from arpendo_api.core.resources import open_resources
 from arpendo_api.core.settings import Settings
 from arpendo_api.main import create_app
@@ -13,7 +10,7 @@ async def test_les_ressources_s_ouvrent_sans_application(settings: Settings) -> 
     """Le worker n'a pas d'application : il ouvre les mêmes ressources, par le même chemin.
 
     C'est tout l'objet de l'extraction — sans elle, ce bloc ne serait atteignable qu'à travers
-    FastAPI, et le second point d'entrée du paquet devrait le réécrire. Les trois sont utilisables,
+    FastAPI, et le second point d'entrée du paquet devrait le réécrire. Les deux sont utilisables,
     pas seulement construites : c'est un aller-retour qui le prouve, pas un `is not None`.
     """
     async with open_resources(settings) as ressources:
@@ -21,7 +18,6 @@ async def test_les_ressources_s_ouvrent_sans_application(settings: Settings) -> 
             assert await connexion.scalar(text("SELECT 1")) == 1
         async with ressources.sessionmaker() as session:
             assert await session.scalar(text("SELECT 1")) == 1
-        assert await ressources.valkey.ping() is True
 
 
 async def test_le_demarrage_ouvre_une_connexion_utilisable_a_postgresql(app: FastAPI) -> None:
@@ -29,49 +25,5 @@ async def test_le_demarrage_ouvre_une_connexion_utilisable_a_postgresql(app: Fas
         assert await connexion.scalar(text("SELECT 1")) == 1
 
 
-async def test_le_demarrage_ouvre_une_connexion_utilisable_a_valkey(app: FastAPI) -> None:
-    assert await app.state.valkey.ping() is True
-
-
 def test_l_application_construite_sans_reglages_lit_l_environnement(settings: Settings) -> None:
     assert create_app().state.settings == settings
-
-
-class ClientRecalcitrant:
-    """Un client Valkey qui refuse de se fermer."""
-
-    async def aclose(self) -> None:
-        raise RuntimeError("fermeture impossible")
-
-
-async def _demarrage_echoue(settings: Settings, erreur: type[Exception]) -> None:
-    """Traverse le cycle de vie d'une application neuve et exige qu'il échoue sur `erreur`."""
-    application = create_app(settings)
-
-    with pytest.raises(erreur):
-        async with application.router.lifespan_context(application):
-            pass
-
-
-@pytest.mark.parametrize("settings", [{"valkey_url": "pas-une-url"}], indirect=True)
-async def test_le_moteur_est_libere_si_le_client_valkey_ne_peut_naitre(
-    settings: Settings, moteur_espion: MoteurEspion
-) -> None:
-    """Une URL Valkey au schéma inconnu fait échouer `Redis.from_url` — après la naissance du
-    moteur, donc au pire moment : celui où une ressource est déjà ouverte et personne ne la
-    réclamera jamais.
-    """
-    await _demarrage_echoue(settings, ValueError)
-
-    assert moteur_espion.libere
-
-
-async def test_le_moteur_est_libere_si_la_fermeture_du_client_valkey_leve(
-    settings: Settings, moteur_espion: MoteurEspion, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """L'autre bout du même contrat : une fermeture qui lève n'emporte pas les suivantes."""
-    monkeypatch.setattr(resources, "create_valkey", lambda _: ClientRecalcitrant())
-
-    await _demarrage_echoue(settings, RuntimeError)
-
-    assert moteur_espion.libere

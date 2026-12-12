@@ -29,7 +29,7 @@ Task = Callable[[Resources], Awaitable[None]]
 
 Elle ne rend rien : seul compte qu'elle aboutisse — et elle a le droit de ne pas aboutir, un tour
 qui lève étant traité par ``_repeat`` sans conséquence pour les autres. Elle reçoit les ressources
-plutôt que de les ouvrir, pour que toutes les tâches partagent un seul moteur et un seul client.
+plutôt que de les ouvrir, pour que toutes les tâches partagent un seul moteur.
 """
 
 
@@ -38,7 +38,7 @@ HEARTBEAT = Path("/tmp/arpendo-worker-battement")
 
 Sous ``/tmp`` : c'est le seul chemin qui reste inscriptible en production, où le compose pose un
 système de fichiers en lecture seule et un ``tmpfs`` sur ``/tmp`` (``infra/compose.prod.yml``).
-Une clé Valkey ferait la même chose, mais la sonde du conteneur
+Une ligne en base ferait la même chose, mais la sonde du conteneur
 devrait alors embarquer un client et un mot de passe pour la lire — là, un ``stat`` suffit.
 """
 

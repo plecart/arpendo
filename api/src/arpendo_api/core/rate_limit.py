@@ -4,20 +4,11 @@ from collections.abc import Callable
 from typing import NamedTuple
 
 from fastapi import Request, status
-from redis import exceptions as valkey_errors
-from redis.asyncio import Redis
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from arpendo_api.core.fixed_window import FixedWindowCounter
 from arpendo_api.core.settings import Settings
-
-KEY_PREFIX = "ratelimit"
-"""Espace de noms des compteurs dans Valkey : ``ratelimit:<dimension>:<clé>``.
-
-Séparé du reste pour qu'un ``SCAN`` les énumère sans rien toucher d'autre. Les tests épinglent ce
-format en clair plutôt que de l'importer : le recomposer depuis cette constante les rendrait
-aveugles au jour où elle change.
-"""
 
 
 class Dimension(NamedTuple):
@@ -61,7 +52,7 @@ DIMENSIONS: dict[str, Dimension] = {
         window=lambda settings: settings.rate_limit_ip_window_seconds,
     ),
 }
-"""Les axes sur lesquels une requête est comptée, sous le nom qui entre dans la clé Valkey.
+"""Les axes sur lesquels une requête est comptée, sous le nom qui préfixe leur clé de compteur.
 
 **Ajouter un axe, c'est ajouter une entrée ici** — le middleware ne les connaît pas et ne change
 pas. La dimension « compte », plus serrée, arrivera avec le premier endpoint authentifié ; une
@@ -69,86 +60,29 @@ limite par route s'écrirait de même, par une fonction de clé qui rend ``None`
 """
 
 
-async def _retry_after(valkey: Redis, key: str, quota: int, window: int) -> int | None:
-    """Compte une requête et rend le délai à attendre si le quota est dépassé, ``None`` sinon.
-
-    Fenêtre **fixe**, en un seul aller-retour : ``INCR`` crée le compteur ou l'incrémente,
-    ``EXPIRE NX`` ne pose la durée de vie que sur le premier de la fenêtre — sans ``NX``, chaque
-    requête repousserait l'échéance et la fenêtre ne se fermerait jamais — et ``TTL`` rend ce
-    qu'il en reste, qui est exactement le délai à annoncer. Une fenêtre glissante serait plus
-    juste aux bords ; l'anti-abus n'a pas besoin de cette justesse.
-
-    Le pipeline est **transactionnel**, comme redis-py le fait par défaut : les trois commandes
-    sont enveloppées dans un ``MULTI``/``EXEC`` et s'appliquent toutes ou aucune. Sans cela, une
-    connexion qui meurt entre l'``INCR`` et l'``EXPIRE`` laisserait un compteur **sans échéance**
-    — donc une adresse bloquée pour toujours, puisque plus rien ne remettrait le compteur à zéro.
-    Le coût est de deux commandes sur le même aller-retour ; le prix de s'en passer est une panne
-    silencieuse et définitive pour l'appelant qu'elle frappe.
-
-    **Échoue ouvert** : Valkey injoignable rend ``None``, donc la requête passe sans être comptée
-    (cadrage §13.8 — la perte de Valkey est indolore par conception, et des compteurs remis à
-    zéro sont sans conséquence). Les deux exceptions nommées sont sœurs : ``TimeoutError``
-    n'hérite pas de ``ConnectionError``, il faut donc citer les deux.
-
-    L'ensemble attrapé est plus large qu'il n'en a l'air : tout ce qui hérite de
-    ``ConnectionError`` y entre, dont ``AuthenticationError``. Un mot de passe Valkey erroné
-    désarme donc la limitation au lieu de faire échouer l'api — **sans laisser de trace**, la
-    branche étant muette par construction, mais ``/health`` le signale en 503.
-    C'est le choix assumé : rejeter chaque requête sur une erreur de configuration ferait une
-    panne totale là où l'on a un service dégradé et visible. Attraper ``Exception``, en revanche,
-    transformerait un bug de ce module en trou silencieux dans la limitation.
-
-    Args:
-        valkey: le client de l'application.
-        key: la clé du compteur, préfixe et dimension compris.
-        quota: le nombre de requêtes autorisées dans la fenêtre.
-        window: la durée de la fenêtre, en secondes.
-
-    Returns:
-        Les secondes à attendre — au moins 1 — si la requête dépasse le quota, ``None`` si elle
-        passe. ``max(ttl, 1)`` est une défense en profondeur, sans chemin connu pour y mener : un
-        ``TTL`` de ``-1`` supposerait une clé sans expiration, or l'atomicité interdit à ce module
-        d'en créer une et ``EXPIRE NX`` réparerait celle qu'un autre écrivain aurait posée, dans
-        ce même pipeline. Le garde coûte un appel et évite un ``Retry-After`` invalide.
-    """
-    try:
-        async with valkey.pipeline() as batch:
-            batch.incr(key)
-            batch.expire(key, window, nx=True)
-            batch.ttl(key)
-            count, _, ttl = await batch.execute()
-    except (valkey_errors.ConnectionError, valkey_errors.TimeoutError):
-        return None
-    return None if int(count) <= quota else max(int(ttl), 1)
-
-
-async def _first_exceeded(request: Request) -> int | None:
+def _first_exceeded(request: Request) -> int | None:
     """Compte la requête sur chaque axe et rend le délai du **premier** dépassé.
 
     Le parcours s'arrête au premier refus : les axes suivants ne sont pas comptés, puisque la
     requête ne sera pas servie de toute façon. Un axe dont la clé est ``None`` ne s'applique pas
-    à cette requête et la laisse passer sans compteur.
+    à cette requête et la laisse passer sans compteur. Chaque axe compte sous
+    ``<dimension>:<clé>`` — ``ip:203.0.113.7`` —, si bien que deux axes ne se mêlent jamais.
 
     Args:
         request: la requête en cours, d'où chaque axe tire sa clé, et dont l'application porte
-            le client Valkey et les réglages.
+            le compteur et les réglages.
 
     Returns:
         Les secondes à attendre si un axe est dépassé, ``None`` si la requête passe sur tous.
     """
-    valkey: Redis = request.app.state.valkey
+    counter: FixedWindowCounter = request.app.state.rate_counter
     settings: Settings = request.app.state.settings
 
     for name, dimension in DIMENSIONS.items():
         key = dimension.key(request)
         if key is None:
             continue
-        delay = await _retry_after(
-            valkey,
-            f"{KEY_PREFIX}:{name}:{key}",
-            dimension.quota(settings),
-            dimension.window(settings),
-        )
+        delay = counter.hit(f"{name}:{key}", dimension.quota(settings), dimension.window(settings))
         if delay is not None:
             return delay
     return None
@@ -172,8 +106,8 @@ class RateLimitMiddleware:
 
     Middleware ASGI **pur**, et non un ``BaseHTTPMiddleware`` : ce dernier tamponne la réponse
     entière avant de la transmettre, ce qui retiendrait indéfiniment le flux SSE dont l'écran Jeu
-    se sert. Il ne détient aucun état : le client Valkey et les réglages sont ceux de
-    l'application traversée, donc deux applications de test ne partagent jamais un compteur.
+    se sert. Il ne détient aucun état : le compteur et les réglages sont ceux de l'application
+    traversée, donc deux applications de test ne partagent jamais un compteur.
 
     La classe ne porte que la plomberie ASGI — filtrer, demander, transmettre ou refuser. La
     politique est dans ``_first_exceeded``, la réponse dans ``_too_many_requests`` : trois raisons
@@ -187,12 +121,12 @@ class RateLimitMiddleware:
         """Laisse passer tout ce qui n'est pas une requête HTTP, compte le reste.
 
         Le cycle de vie (``lifespan``) traverse la pile de middlewares comme une requête : sans
-        cette sortie, il chercherait un client et des réglages sur un scope qui n'en a pas.
+        cette sortie, il chercherait un compteur et des réglages sur un scope qui n'en a pas.
         """
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
 
-        delay = await _first_exceeded(Request(scope))
+        delay = _first_exceeded(Request(scope))
         if delay is not None:
             return await _too_many_requests(delay)(scope, receive, send)
 

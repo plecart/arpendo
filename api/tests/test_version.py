@@ -9,9 +9,7 @@ qui coïncideraient avec celles de l'environnement laisseraient passer une route
 les réglages qu'on lui a donnés.
 
 Posées par paramétrisation indirecte de la fixture `settings` — la chaîne `settings` → `app` →
-`client` de `conftest` suit sans qu'on la reconstruise. La route ne touche ni la base ni le cache,
-mais le cycle de vie reste nécessaire : le limiteur de débit traverse **toutes** les routes et va
-chercher son client Valkey dans `app.state`.
+`client` de `conftest` suit sans qu'on la reconstruise.
 """
 
 

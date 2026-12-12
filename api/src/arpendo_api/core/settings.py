@@ -13,43 +13,30 @@ from pydantic import (
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-def _reject_blank(text: str) -> str:
+def _reject_blank(secret: SecretStr) -> SecretStr:
     """Rejette une valeur que le shell a posée mais qui ne porte rien.
 
-    ``VALKEY_PASSWORD="   "`` n'est pas une variable absente : elle existe, elle est non vide, et
-    une longueur minimale la laisserait passer. Elle n'authentifie pourtant rien. Refuser le blanc
+    ``DATABASE_URL="   "`` n'est pas une variable absente : elle existe, elle est non vide, et
+    une longueur minimale la laisserait passer. Elle ne désigne pourtant rien. Refuser le blanc
     ramène ce cas à celui qu'on sait déjà traiter — un démarrage qui échoue bruyamment.
 
     Args:
-        text: la valeur brute lue dans l'environnement.
+        secret: la valeur lue dans l'environnement, déjà emballée.
 
     Returns:
-        La valeur inchangée. On ne la rogne pas : c'est une validation, pas une correction, et
-        rogner en silence masquerait un ``.env`` mal écrit au lieu de le signaler.
+        Le secret reçu, inchangé. On ne le rogne pas : c'est une validation, pas une correction,
+        et rogner en silence masquerait un ``.env`` mal écrit au lieu de le signaler.
 
     Raises:
-        ValueError: si la valeur ne contient que des blancs.
+        ValueError: si la valeur ne contient que des blancs. Le message ne cite jamais la valeur —
+            pydantic nomme le champ, pas son contenu.
     """
-    if not text.strip():
+    if not secret.get_secret_value().strip():
         raise ValueError("valeur vide ou faite uniquement de blancs")
-    return text
-
-
-def _reject_blank_secret(secret: SecretStr) -> SecretStr:
-    """La même règle, appliquée sous l'emballage.
-
-    On rend le secret reçu plutôt qu'un emballage neuf : ``_reject_blank`` ne sert ici qu'à
-    lever, et sa valeur de retour n'a pas d'usage. Le message d'erreur, lui, ne cite jamais la
-    valeur — pydantic nomme le champ, pas son contenu.
-    """
-    _reject_blank(secret.get_secret_value())
     return secret
 
 
-NonEmpty = Annotated[str, AfterValidator(_reject_blank)]
-"""Une chaîne requise et non blanche — le type de tout réglage qu'on peut afficher."""
-
-Secret = Annotated[SecretStr, AfterValidator(_reject_blank_secret)]
+Secret = Annotated[SecretStr, AfterValidator(_reject_blank)]
 """Une chaîne requise et non blanche, mais **masquée** partout où les réglages s'affichent.
 
 Le type de tout réglage sensible : ``repr``, ``str`` et ``model_dump()`` en rendent
@@ -146,18 +133,11 @@ class Settings(BaseSettings):
     ``pydantic.ValidationError``. Cet échec est voulu bruyant et immédiat — une api qui démarre
     avec une configuration trouée échoue plus tard, plus loin, et sur une erreur moins lisible.
 
-    ``VALKEY_PASSWORD`` suit la même règle que les autres : le cadrage §13.10 exige un Valkey
-    authentifié « même sans port publié », donc dans les trois environnements — poste, CI,
-    production.
-
     Les champs sensibles sont des ``Secret`` : afficher les réglages ne révèle aucun mot de passe.
 
     Attributs :
         database_url: DSN PostgreSQL au format SQLAlchemy async (``postgresql+asyncpg://…``).
             Sensible : il porte le mot de passe de la base.
-        valkey_url: URL du serveur Valkey (``redis://hôte:port/base``), sans le mot de passe —
-            donc affichable.
-        valkey_password: mot de passe Valkey, fourni séparément de l'URL. Sensible.
         rate_limit_ip_requests: requêtes autorisées par adresse IP et par fenêtre.
         rate_limit_ip_window_seconds: durée de cette fenêtre, en secondes.
         client_build_min: numéro de build en deçà duquel l'application mobile est refusée —
@@ -173,8 +153,7 @@ class Settings(BaseSettings):
 
     Exemple :
         >>> Settings()  # doctest: +SKIP
-        Settings(database_url=SecretStr('**********'), valkey_url='redis://…',
-                 valkey_password=SecretStr('**********'), rate_limit_ip_requests=600,
+        Settings(database_url=SecretStr('**********'), rate_limit_ip_requests=600,
                  rate_limit_ip_window_seconds=60, client_build_min=1,
                  client_build_recommended=1, sentry_dsn=None, sentry_sample_rate=1.0)
     """
@@ -205,8 +184,6 @@ class Settings(BaseSettings):
     """
 
     database_url: Secret
-    valkey_url: NonEmpty
-    valkey_password: Secret
     rate_limit_ip_requests: Threshold
     rate_limit_ip_window_seconds: Threshold
     client_build_min: Threshold

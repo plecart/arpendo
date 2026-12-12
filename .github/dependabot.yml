@@ -10,8 +10,8 @@
 # Les images sont épinglées `tag@sha256:…` (cadrage §13.10). Sur cette forme, le bot garde le tag
 # et propose l'empreinte suivante quand il bouge : c'est lui, et lui seul, qui rafraîchit les
 # empreintes. Il propose aussi les tags voisins (`python:3.14-slim`, `postgres:18`) :
-# `api/tests/test_images.py` rend rouges celles de `python`, `postgres` et `valkey`, un humain les
-# tranche — les deux premières sont désormais refusées plus bas ; `uv` monte seule,
+# `api/tests/test_images.py` rend rouges celles de `python` et `postgres`, un humain les
+# tranche — toutes deux sont désormais refusées plus bas ; `uv` monte seule,
 # `uv sync --locked` ne dépend pas de sa version.
 #
 # Un refus s'écrit ici en règle `ignore`, jamais en fermeture à la main ni en `@dependabot ignore`

@@ -70,26 +70,6 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      valkey:
-        image: valkey/valkey:8
-        # Mot de passe même sur un runner jetable. Le §13.10 exige un Valkey authentifié dans
-        # tous les environnements ; une CI qui tournerait sans lui validerait une configuration
-        # que personne ne déploie. `VALKEY_EXTRA_FLAGS` est le mécanisme de l'image officielle,
-        # le même que `infra/docker-compose.yml` emploie en local.
-        #
-        # Valeur en clair, et répétée trois fois — ici, dans la sonde, et dans le step Tests.
-        # Le contexte `env` n'est pas disponible dans `services`, donc rien ne peut la factoriser :
-        # **les trois doivent rester identiques**. Ce n'est pas un secret : le conteneur naît et
-        # meurt avec le job et ne contient rien.
-        env:
-          VALKEY_EXTRA_FLAGS: --requirepass valkey-de-ci
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "valkey-cli --no-auth-warning -a valkey-de-ci ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
 
     steps:
       # Sur une PR, la tête, que le pas suivant fusionne au trunk courant ; sur un push vers `main`,
@@ -181,8 +161,8 @@ jobs:
           API_BASE_URL: https://ci.invalid
 
       - name: Tests
-        # Coordonnées des conteneurs `services` ci-dessus — les tests parlent à de vrais
-        # PostgreSQL et Valkey, jamais à des doubles. Ce sont les huit variables que
+        # Coordonnées du conteneur `services` ci-dessus — les tests parlent à un vrai PostgreSQL,
+        # jamais à un double. Ce sont les variables que
         # `arpendo_api.core.settings.Settings` lit, et les seules : toute autre est absente parce
         # qu'aucun code ne la lit encore — y compris les deux seuils de version du client, qui
         # ne parlent à aucun service mais que `Settings` exige sans défaut.
@@ -201,11 +181,6 @@ jobs:
         # dans les trois environnements, et aucune dépendance à l'ordre du résolveur.
         env:
           DATABASE_URL: postgresql+asyncpg://postgres:postgres@127.0.0.1:5432/postgres
-          # Base logique 1, comme sur le poste — et ce n'est pas une préférence
-          # d'homogénéité : `tests/test_isolation.py` tourne ici aussi, y lit le compose du
-          # dépôt et le compare à cet environnement. Avec la base 0, la CI serait rouge.
-          VALKEY_URL: redis://127.0.0.1:6379/1
-          VALKEY_PASSWORD: valkey-de-ci
           RATE_LIMIT_IP_REQUESTS: "600"
           RATE_LIMIT_IP_WINDOW_SECONDS: "60"
           CLIENT_BUILD_MIN: "1"

@@ -40,9 +40,9 @@ from conftest import (
     COMPOSE,
     COMPOSE_PROD,
     COMPOSES,
-    DOCKERFILE,
     PYTHON_VERSION,
     document_yaml,
+    instructions_du_dockerfile,
     nom_du_fichier,
     nom_et_tag,
     sans_empreinte,
@@ -64,30 +64,17 @@ INSTRUCTION_FROM = re.compile(
 COPIE_DEPUIS = re.compile(r"^COPY\s.*?--from=(?P<source>\S+)", re.I | re.M)
 """La source d'un `COPY --from=…` — une étape de ce Dockerfile, ou une image tirée en douce."""
 
-COMMENTAIRE = re.compile(r"^[ \t]*#.*\r?\n", re.M)
-"""Une ligne de commentaire — retirée d'abord : un `\\` qui la termine ne continue rien."""
-
-CONTINUATION = re.compile(r"\\\r?\n\s*")
-"""Un `\\` en fin de ligne d'instruction : Docker lit la suite comme la même instruction."""
-
-
-def _dockerfile() -> str:
-    """Le Dockerfile sans ses commentaires, continuations jointes : une instruction par ligne.
-
-    Dans cet ordre — mesuré : Docker exécute normalement l'instruction qui suit un commentaire
-    terminé par `\\`. Joindre avant de retirer aurait avalé cette instruction.
-    """
-    return CONTINUATION.sub(" ", COMMENTAIRE.sub("", DOCKERFILE.read_text(encoding="utf-8")))
-
 
 def _etapes_du_dockerfile() -> list[tuple[str, str | None]]:
     """Chaque `FROM` du Dockerfile : la référence d'image, et le nom d'étape s'il y en a un."""
-    return [(m["image"], m["etape"]) for m in INSTRUCTION_FROM.finditer(_dockerfile())]
+    return [
+        (m["image"], m["etape"]) for m in INSTRUCTION_FROM.finditer(instructions_du_dockerfile())
+    ]
 
 
 def _sources_des_copies() -> list[str]:
     """La source de chaque `COPY --from=…` du Dockerfile, dans l'ordre."""
-    return COPIE_DEPUIS.findall(_dockerfile())
+    return COPIE_DEPUIS.findall(instructions_du_dockerfile())
 
 
 def _images_tirees_du_compose(compose: Path) -> dict[str, str]:
@@ -111,7 +98,7 @@ def test_le_dockerfile_declare_les_etapes_attendues() -> None:
     )
 
 
-IMAGES_TIREES_ATTENDUES = {COMPOSE: {"postgres", "valkey"}, COMPOSE_PROD: {"caddy", "valkey"}}
+IMAGES_TIREES_ATTENDUES = {COMPOSE: {"postgres"}, COMPOSE_PROD: {"caddy"}}
 """Témoin par compose : la production tire `caddy` et n'a pas de `postgres` (managé, §13.7)."""
 
 
