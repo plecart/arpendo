@@ -30,7 +30,7 @@ position périme à la première édition du document.
 - cible mobile : **Android 8.0 (API 26) minimum** — `minSdk = 26` dans `app/android/app/build.gradle.kts`
   (cadrage §1) ; iOS en phase 2
 - frameworks : Flutter + `mapbox_maps_flutter` v11.27, Tracelet (géoloc arrière-plan) ; FastAPI +
-  Pydantic ; Caddy, Valkey, PostgreSQL, Docker Compose
+  Pydantic ; Caddy, PostgreSQL, Docker Compose
 - gestionnaire de paquets : `uv` (Python), `pub` (Dart)
 - runtime + version :
   - **Python 3.13** — épinglée dans `api/.python-version` (`3.13`, mineure : `uv` installe le
@@ -64,10 +64,10 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - migrate      : `just migrate`               # `alembic upgrade head` sur la base du `.env`
 - migration    : `just migration MSG`         # autogenerate — fichier à relire avant commit
 
-> **`just test` exige `just up`** : les tests d'`api/` parlent à un vrai PostgreSQL et à un vrai
-> Valkey. Ils lisent leurs coordonnées dans le `.env` de la racine (`set dotenv-load` du
-> justfile) ; en CI, ce sont les conteneurs `services:` et les variables du job qui les
-> fournissent. Copier `.env.example` en `.env` fait partie de l'installation d'un poste.
+> **`just test` exige `just up`** : les tests d'`api/` parlent à un vrai PostgreSQL. Ils lisent
+> ses coordonnées dans le `.env` de la racine (`set dotenv-load` du justfile) ; en CI, ce sont le
+> conteneur `services:` et les variables du job qui les fournissent. Copier `.env.example` en
+> `.env` fait partie de l'installation d'un poste.
 
 > Toutes exécutées et vertes depuis le scaffold `api/` + `app/` du 26 août 2026.
 
@@ -83,14 +83,10 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
   rouge sur une vulnérabilité critique corrigeable — politique verrouillée par #45 —,
   `docker compose config` du compose de production avec `.env.example`, `caddy validate` du
   Caddyfile par l'image épinglée)
-- services requis en CI : `postgres:17`, `valkey:8`
+- services requis en CI : `postgres:17`
   - **PostgreSQL 17** — fixé par l'ADR `backend-03` (conteneur sur la VM, compose, CI), supporté
     jusqu'en novembre 2029, et aucune fonctionnalité postérieure n'est utilisée : H3 en BIGINT
     sans extension (cadrage §13.6).
-  - **Valkey 8** — tant que le code l'emploie : il sort au premier lot du backend (ADR
-    `backend-07`). D'ici là, **authentifié en CI comme ailleurs**
-    (`VALKEY_EXTRA_FLAGS: --requirepass …`) : une CI qui tournerait sans mot de passe validerait
-    une configuration que personne ne déploie.
 
 ## Périmètre
 - domaines (nom métier → chemin) — servent aussi de thèmes/milestones à `triage` :
@@ -114,7 +110,7 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - **`triage` lit le cadrage §20 avant de créer une issue** : un sujet qui y figure est un report
   décidé, pas un manque à ticketer
 - surfaces exposées — ce que la QA a le droit de vérifier ; ne lister que ce qui existe :
-  API HTTP REST + SSE · persistance PostgreSQL · cache et pub/sub Valkey · traitements
+  API HTTP REST + SSE · persistance PostgreSQL · traitements
   asynchrones (conteneur `worker`) · application mobile Android · comptes utilisateurs /
   isolation entre parties
 - surfaces visibles par un utilisateur :

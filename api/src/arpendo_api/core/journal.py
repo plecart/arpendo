@@ -3,9 +3,8 @@
 Tout ce qui arrive dans une partie s'y écrit, structuré : c'est la source de l'audit, du
 débogage et du flux d'activité (§11).
 
-Le module porte **la ligne et le type** : ``DomainEvent`` est ce qu'on écrit en base, ``Event`` ce
-qu'on publie, et ``EVENTS`` le registre qui rend à un message reçu la classe qui l'a produit. Il
-ignore tout du transport — c'est ``core.bus`` qui persiste et publie.
+Le module porte **la ligne et le type** : ``DomainEvent`` est ce qu'on écrit en base, ``Event`` le
+type d'un événement, et ``EVENTS`` le registre de ces types.
 """
 
 import uuid
@@ -58,8 +57,7 @@ EVENTS: dict[str, type["Event"]] = {}
 
 **Déclarer une sous-classe d'``Event``, c'est ajouter une entrée ici** — l'inscription est faite
 par ``__init_subclass__``, donc aucun type ne peut exister sans être décodable, et aucune liste
-centrale n'est à tenir à jour. C'est ce dictionnaire que le bus interroge pour rendre à un message
-la classe qui l'a produit.
+centrale n'est à tenir à jour.
 """
 
 

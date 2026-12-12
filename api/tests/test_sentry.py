@@ -46,7 +46,7 @@ INTACTS = (
     "8a2a1072b59ffff",
     "3f2c9a4e-1b7d-4c8e-9a0f-5d6e7f8a9b0c",
     "1.0.0+42",
-    "arpendo_api.core.bus",
+    "arpendo_api.core.health",
     "p50=12.345678ms p99=98.765432ms",
     "12.50-13.75",
 )
@@ -111,7 +111,7 @@ def _evenement_complet() -> dict[str, Any]:
         "tags": {
             "request_id": "8a2a1072b59ffff",
             "trace_id": "3f2c9a4e-1b7d-4c8e-9a0f-5d6e7f8a9b0c",
-            "logger": "arpendo_api.core.bus",
+            "logger": "arpendo_api.core.health",
         },
     }
 

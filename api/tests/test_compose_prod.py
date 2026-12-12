@@ -116,8 +116,8 @@ def _tmpfs(bloc: dict[str, Any]) -> list[str]:
 
 
 def test_le_compose_de_production_declare_les_services_attendus() -> None:
-    """Témoin positif des paramétrages : les quatre services de la table (pas de `postgres`)."""
-    assert set(_services()) == {"caddy", "api", "worker", "valkey"}, (
+    """Témoin positif des paramétrages : les trois services de la table (pas de `postgres`)."""
+    assert set(_services()) == {"caddy", "api", "worker"}, (
         "témoin : les services du compose de production ont changé"
     )
 
@@ -179,12 +179,6 @@ def test_aucun_service_ne_monte_le_socket_docker(nom: str, bloc: dict[str, Any])
     """« Socket Docker jamais monté » : ce serait une évasion triviale vers root sur l'hôte."""
     fautifs = [source for source in _montages(bloc) if "docker.sock" in source]
     assert not fautifs, f"`{nom}` monte {fautifs}"
-
-
-def test_valkey_exige_un_mot_de_passe() -> None:
-    """« Valkey authentifié, même sans port publié » — par le même drapeau qu'en local et en CI."""
-    drapeaux = str(_services()["valkey"].get("environment", {}).get("VALKEY_EXTRA_FLAGS", ""))
-    assert "--requirepass" in drapeaux, f"`valkey` démarre sans `--requirepass` : {drapeaux!r}"
 
 
 def test_l_api_ne_croit_que_le_reseau_du_compose() -> None:

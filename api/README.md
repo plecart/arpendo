@@ -8,12 +8,12 @@ worker — un seul paquet, deux points d'entrée, deux conteneurs (cadrage §13.
 
 Deux façons, pour deux besoins.
 
-**La pile complète, en conteneurs** — PostgreSQL 17, Valkey 8, l'api et le worker, décrits par
+**La pile complète, en conteneurs** — PostgreSQL 17, l'api et le worker, décrits par
 `infra/docker-compose.yml`. C'est le mode de référence : c'est cette pile que la production
 reproduit, à deux écarts près documentés en tête du fichier compose.
 
 ```
-cp .env.example .env    # une fois, à la racine ; y mettre un VALKEY_PASSWORD
+cp .env.example .env    # une fois, à la racine
 just up
 ```
 
@@ -40,10 +40,11 @@ n'ouvre aucun fichier. Partout ailleurs c'est le justfile qui charge le `.env` d
 est hors justfile, donc sans ce drapeau l'api s'arrête sur `database_url Field required`.
 
 Dans les deux cas, `GET http://localhost:8000/health` répond **200**
-`{"status": "ok", "postgres": "ok", "valkey": "ok"}`, ou **503** avec `"status": "degraded"` et
-la dépendance fautive marquée `"unreachable"` — le verdict pour un moniteur d'uptime, le détail
-pour la personne qui diagnostique. Un service absent se constate en quelques millisecondes : les
-clients échouent vite plutôt que d'épuiser le budget de la sonde.
+`{"status": "ok", "postgres": "ok"}`, ou **503** avec `"status": "degraded"` et la dépendance
+fautive marquée `"unreachable"` — le verdict pour un moniteur d'uptime, le détail pour la
+personne qui diagnostique. Chaque sonde est bornée à une seconde (`PROBE_TIMEOUT`) : une base
+injoignable se constate au plus tard au bout de ce délai, et non des 60 secondes qu'asyncpg
+s'accorde par défaut pour se connecter.
 
 ## Arrêter
 
@@ -90,7 +91,7 @@ compilés au build. Le job `image` de la CI construit l'image et vérifie qu'un 
 `/app/src` et `/app/.venv` échoue depuis le conteneur.
 
 **Toute image tirée d'un registre est épinglée `tag@sha256:…`** — les `FROM` du Dockerfile comme
-`postgres` et `valkey` du compose local. Le tag reste lisible et dit la version voulue ; l'empreinte
+`postgres` du compose local. Le tag reste lisible et dit la version voulue ; l'empreinte
 fige celle qu'on a réellement eue, et le commentaire au-dessus de chaque épinglage nomme la version
 que le tag résolvait le jour où l'empreinte a été lue. `arpendo-api:dev`, construite ici et jamais
 tirée, n'en porte pas.
@@ -106,7 +107,7 @@ Le bot propose aussi les **tags voisins** — `python:3.14-slim`, `postgres:18` 
 passerait en vert. `tests/test_images.py` tient ce que le bot ne voit pas : toute image tirée porte
 une empreinte, tout `COPY --from` nomme une étape, le `FROM python` est la version d'`.python-version`,
 et les `services:` de la CI (qu'aucun écosystème ne suit) sont exactement les images tirées du
-compose, au même `image:tag`. Une PR Dependabot qui monte `python`, `postgres` ou `valkey` serait donc
+compose, au même `image:tag`. Une PR Dependabot qui monte `python` ou `postgres` serait donc
 rouge : c'est à un humain de monter les deux côtés ensemble. Seule `uv` n'est tenue par rien —
 `uv sync --locked` rend le résultat identique quelle que soit sa version.
 
@@ -131,36 +132,11 @@ docker run --rm -v //var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.70
 
 ## Tester et vérifier
 
-**`just test` exige `just up`.** Les tests parlent à un vrai PostgreSQL et à un vrai Valkey,
-jamais à des doubles : une connexion simulée ne prouverait rien de ce que cette configuration
-existe pour garantir. Ils lisent leurs coordonnées dans le `.env` de la racine, que le justfile
-charge dans l'environnement des recettes. En CI, ce sont les conteneurs `services:` du workflow
-et les variables du job qui jouent ce rôle — le même code, sans `.env`.
-
-> **L'application tourne sur la base Valkey 0, et aucune suite n'y touche.** L'application tourne
-> *toujours* pendant la suite, et celle-ci efface toutes les clés `ratelimit:*` avant et après
-> chaque test : sur une base partagée, elle effaçait les compteurs de l'application et lisait les
-> siens. Le healthcheck du conteneur `api`, qui interroge `/health` toutes les dix secondes,
-> suffisait à faire échouer un test de fenêtre, rarement et de façon illisible. `VALKEY_URL`
-> pointe la 1, qui est la base des **verrous** ; chaque suite travaille sur un index qu'elle s'y
-> réserve — voir plus bas.
->
-> **La séparation ne vaut que pour les commandes du keyspace** — celles du limiteur : `INCR`,
-> `EXPIRE`, `TTL`, `SCAN`. Aucune ne traverse les bases logiques, et le recouvrement y devient
-> donc impossible plutôt qu'improbable. **Le pub/sub du bus, lui, les traverse** : un abonné d'une
-> base reçoit ce qu'on publie depuis une autre (mesuré). Ce qui isole le bus est le **nom de
-> canal** — `game:{uuid4}`, un par partie et un par test — et rien d'autre ; c'est écrit au point
-> d'usage, dans `tests/conftest.py`. Le jour où un canal à **nom fixe** apparaîtra — canal système,
-> verrou, annonce du worker — la suite et l'application se parleront de nouveau, et il faudra le
-> traiter là où le canal se compose. **La séparation par magasin décrite plus bas n'y change
-> rien** : elle vaut pour le keyspace, jamais pour le pub/sub, et deux suites voisines s'entendent
-> donc l'une l'autre exactement comme l'application les entend.
->
-> `tests/test_isolation.py` garde la séparation des bases, qui ne vit sinon que dans `.env`,
-> `ci.yml` et le compose. Il la garde sur **l'ensemble des bases qu'une suite peut atteindre** —
-> les verrous, et les quatorze index réservables — et non sur l'index tiré au lancement : celui-là
-> vient du jeu des candidates par construction, donc le comparer ne mesurerait rien (mesuré :
-> `VALKEY_URL` sur la 0 laissait passer).
+**`just test` exige `just up`.** Les tests parlent à un vrai PostgreSQL, jamais à un double : une
+connexion simulée ne prouverait rien de ce que cette configuration existe pour garantir. Ils
+lisent ses coordonnées dans le `.env` de la racine, que le justfile charge dans l'environnement
+des recettes. En CI, ce sont le conteneur `services:` du workflow et les variables du job qui
+jouent ce rôle — le même code, sans `.env`.
 
 > **Chaque suite crée sa propre base PostgreSQL**, `arpendo_test_<jeton>`, sur le serveur et avec les
 > identifiants de `DATABASE_URL` — la fixture de session `magasins` la crée avant que quoi que ce
@@ -190,31 +166,7 @@ et les variables du job qui jouent ce rôle — le même code, sans `.env`.
 > SELECT 'DROP DATABASE ' || quote_ident(datname) || ' WITH (FORCE);'
 > FROM pg_database WHERE datname LIKE 'arpendo_test_%';
 > ```
->
-> **Chaque suite se réserve aussi une base logique Valkey**, parmi les index 2 à 15. La réservation
-> est un verrou `SET arpendo:tests:base:<index> <jeton> NX EX 3600` posé sur la base que
-> `VALKEY_URL` nomme — la 1 sur le poste comme en CI, qui **devient donc la base des verrous** et
-> cesse d'être candidate. Un verrou ici, un simple jeton là-bas, et c'est le nombre de noms
-> disponibles qui l'explique : quatorze places qu'il faut se répartir, contre un espace assez vaste
-> pour qu'on s'y ignore. `NX` rend la prise atomique — deux suites qui démarrent au même instant ne
-> peuvent pas obtenir le même index, là où un tirage au sort entrerait en collision une fois sur
-> quatorze. L'index obtenu est vidé (`FLUSHDB`) à la prise : ce qu'il contenait appartenait à une
-> suite tuée.
->
-> La libération compare le jeton avant de supprimer, en un seul pas (`EVAL`) : une suite dont le
-> bail aurait expiré pendant qu'elle tournait ne peut pas emporter la réservation de celle qui a
-> repris son index. Le bail d'une heure ne sert donc qu'au verrou orphelin d'un `kill -9` — sans
-> lui, un index sortirait du jeu jusqu'au prochain `FLUSHALL`. Pour les regarder — le Valkey du
-> compose est authentifié, y compris en local (cadrage §13.10) :
->
-> ```sh
-> docker exec infra-valkey-1 sh -c \
->   'valkey-cli --no-auth-warning -a "$VALKEY_PASSWORD" -n 1 KEYS "arpendo:tests:base:*"'
-> ```
->
-> Le `sh -c` n'est pas décoratif : sans lui, `$VALKEY_PASSWORD` est développé par le shell de
-> l'hôte, où la variable n'existe que si le `.env` a été chargé. Là, elle est développée dans le
-> conteneur, qui la porte toujours.
+
 
 | Commande | Rôle |
 |---|---|
@@ -227,9 +179,9 @@ et les variables du job qui jouent ce rôle — le même code, sans `.env`.
 Les tests HTTP passent par la fixture `client` de `tests/conftest.py` : un `httpx.AsyncClient`
 branché sur l'application sans réseau. La chaîne est `settings` → `app` → `client`, et c'est
 `app` qui **entre réellement dans le cycle de vie** : `ASGITransport` ne le déclenche pas, donc
-sans ce contexte les tests parleraient à une application sans moteur ni client Valkey — en
-silence. Un test qui veut un environnement dégradé surcharge `settings` par paramétrisation
-indirecte et hérite du reste de la chaîne, comme le fait le test « Valkey injoignable ».
+sans ce contexte les tests parleraient à une application sans moteur — en silence. Un test qui
+veut un environnement dégradé surcharge `settings` par paramétrisation indirecte et hérite du
+reste de la chaîne, comme le fait le test du 503 de `/health`, sur un PostgreSQL injoignable.
 Les tests asynchrones n'ont besoin d'aucun marqueur (`asyncio_mode = "auto"`).
 
 ## Journaux
@@ -438,7 +390,7 @@ explicite persiste.
 après un `commit` déclencherait un rechargement, impossible à attendre en async, et une réponse
 HTTP est sérialisée *après* le commit.
 
-## Événements et bus
+## Journal d'événements
 
 Le journal d'événements de domaine (§12.6) a deux faces. `DomainEvent` est **la ligne** — ce que
 PostgreSQL garde, source de l'audit, du débogage et du flux d'activité. `Event` est **le type** —
@@ -456,64 +408,28 @@ class TileCaptured(Event):
     tile: int
 ```
 
-Déclarer la sous-classe suffit : elle s'inscrit au registre `EVENTS` sous son identifiant, et c'est
-ce registre qui permet de rendre à un message reçu la classe qui l'a produit. Deux classes sous le
-même identifiant lèvent à la déclaration — sinon la seconde remplacerait la première en silence et
-les abonnés décoderaient dans la mauvaise classe. Les identifiants sont **en anglais, pointés**,
-`entité.participe` : ils sont stockés en colonne, donc soumis à la règle des identifiants
-techniques. Le MVP n'en livre encore aucun ; le premier vient avec le domaine Partie.
+Déclarer la sous-classe suffit : elle s'inscrit au registre `EVENTS` sous son identifiant. Deux
+classes sous le même identifiant lèvent à la déclaration — sinon la seconde remplacerait la
+première en silence. Les identifiants sont **en anglais, pointés**, `entité.participe` : ils sont
+stockés en colonne, donc soumis à la règle des identifiants techniques. Le MVP n'en livre encore
+aucun ; le premier vient avec le domaine Partie.
 
-**`publish` journalise, commet, puis diffuse — dans cet ordre.**
-
-```python
-from arpendo_api.core.bus import publish
-
-await publish(session, valkey, TileCaptured(game_id=partie, tile=42))
-```
-
-C'est `publish` qui **clôt l'unité de travail** : la garantie « rien n'est diffusé qui ne soit
-journalisé » est la séquence de ses awaits, et non une discipline laissée à l'appelant. Il est
-variadique — un fait de domaine en produit parfois plusieurs, et un lot, c'est un commit et N
-messages, dans l'ordre de l'appel. Un objet qui n'est pas l'instance d'une sous-classe inscrite est
-refusé **avant la première écriture**. Un événement **sans partie** est journalisé et jamais
-publié : il n'a pas de canal. En retour, chaque instance reçoit l'`id` et l'`occurred_at` de sa
-ligne commise — le premier deviendra le `Last-Event-ID` de la SSE.
-
-**`subscribe` est un gestionnaire de contexte**, et pas une simple fabrique d'itérateur :
-
-```python
-from arpendo_api.core.bus import subscribe
-
-async with subscribe(valkey, partie) as flux:
-    async for evenement in flux:
-        ...
-```
-
-À l'entrée, il attend la **confirmation d'abonnement du serveur** : `PubSub.subscribe()` n'écrit
-que sur la socket sans lire la réponse, et publier aussitôt après risque de partir avant que le
-serveur n'ait enregistré l'abonné — mesuré, sans l'attente il ne l'avait enregistré que 12 fois sur
-30 — sans que rien ne le signale. À la sortie, il ferme le `PubSub` et rend sa connexion. Un
-canal par partie (`game:<uuid>`), composé à un seul endroit. Un message d'un type que ce processus
-ne connaît pas est **sauté** — un producteur plus récent ne doit pas faire perdre à l'abonné les
-messages qu'il sait lire — tandis qu'une clé inattendue dans la charge utile fait lever : le fil
-reste une frontière.
-
-**Aucune reconnexion écrite ici, aucune lecture rejouée** : une coupure remonte à l'appelant. Le
-cadrage §13.8 la pose comme indolore par conception — l'appelant se réabonne, le journal a tout
-gardé. Un serveur injoignable se constate dès l'entrée du contexte, pas à la première lecture.
+Aucun bus ne diffuse ces événements : l'`api` est un processus unique (ADR `backend-01`), et le
+chemin `worker` → `NOTIFY` → `LISTEN` de l'`api` naîtra avec son premier appelant.
 
 ## Limitation de débit
 
-Chaque requête est comptée dans Valkey, par **dimension** et par clé, en fenêtre fixe. Au-delà du
-quota, l'api répond **429** avec un `Retry-After` valant ce qu'il reste de la fenêtre. Aucune route
-n'est exemptée : `/health` compte comme les autres, ses quelques sondes par minute étant
-négligeables devant le quota — et c'est ce qui en fait l'endpoint réel des tests.
+Chaque requête est comptée en mémoire, par **dimension** et par clé, en fenêtre fixe. Au-delà du
+quota, l'api répond **429** avec un `Retry-After` valant ce qu'il reste de la fenêtre, arrondi
+à la seconde supérieure — jamais `0`. Aucune route n'est exemptée : `/health` compte comme les
+autres, ses quelques sondes par minute étant négligeables devant le quota — et c'est ce qui en
+fait l'endpoint réel des tests.
 
 **Ajouter un axe de limitation, c'est ajouter une entrée à `DIMENSIONS`** (`core/rate_limit.py`),
 sur le modèle de `PROBES` : un nom, une fonction qui tire la clé de la requête, et deux fonctions
 qui lisent le quota et la fenêtre dans les réglages. Le middleware ne les connaît pas et ne change
 pas. Une clé `None` veut dire « cet axe ne s'applique pas à cette requête » : elle passe alors sans
-être comptée. Seul axe aujourd'hui : `ip`, sous la clé `ratelimit:ip:<adresse>`.
+être comptée. Seul axe aujourd'hui : `ip`, sous la clé `ip:<adresse>`.
 
 | Réglage | Rôle |
 |---|---|
@@ -521,16 +437,21 @@ pas. Une clé `None` veut dire « cet axe ne s'applique pas à cette requête »
 | `RATE_LIMIT_IP_WINDOW_SECONDS` | durée de la fenêtre, en secondes |
 | `FORWARDED_ALLOW_IPS` | lue par **uvicorn**, pas par `Settings` — voir plus bas |
 
-**Échec ouvert** : Valkey injoignable, la requête passe sans être comptée (cadrage §13.8 — la perte
-de Valkey est indolore par conception, et des compteurs remis à zéro sont sans conséquence). Sont
-attrapées `ConnectionError` et `TimeoutError` de redis-py — sœurs, l'une n'hérite pas de l'autre,
-il faut donc nommer les deux — **et tout ce qui hérite de la première**, dont
-`AuthenticationError` : un mot de passe Valkey erroné désarme la limitation. La branche est muette
-par construction — aucune trace, pas même en JSON — mais `/health` le dit en répondant 503.
-Assumé : rejeter chaque requête sur une erreur de configuration ferait une panne totale là où
-l'on a un service dégradé et signalé.
-Attraper `Exception`, en revanche, désarmerait la limitation au premier bug du limiteur au lieu de
-le faire sortir en 500.
+**Le compteur** est un `FixedWindowCounter` (`core/fixed_window.py`), que réutiliseront la
+dimension « compte » et le débit des lots de positions. La fenêtre d'une clé s'ouvre à son premier
+passage et ne glisse pas ; à sa clôture, la clé est purgée au passage suivant, quelle que soit la
+clé qui passe — un tas des échéances évite de balayer toutes les clés à chaque requête. Il est
+synchrone, donc juste sans verrou sur la boucle d'événements, et son horloge est injectable : les
+tests avancent le temps à la main au lieu de l'attendre.
+
+**Une instance par application**, créée par `create_app` et rangée dans `app.state` — jamais un
+singleton de module : deux applications de test ne partagent aucun compteur.
+
+**Un seul processus.** Le compteur n'est juste que si l'`api` tourne sur un processus unique, ce
+que l'ADR `backend-01` fixe : sur deux processus, chacun tiendrait le sien et le quota réel serait
+multiplié. `tests/test_rate_limit.py` refuse `--workers`, `UVICORN_WORKERS` et
+`WEB_CONCURRENCY` dans l'image comme dans les services du paquet des deux composes. Un
+redémarrage remet les compteurs à zéro : sans conséquence pour un anti-abus.
 
 ### L'adresse comptée, et à qui l'on croit
 
@@ -688,9 +609,10 @@ qu'aucun import n'a enregistrée dans `Base.metadata` passe pour supprimée.
   client trop vieux pour parler à `/v1`.
 - `src/arpendo_api/core/` — le transversal : `settings.py` (la seule lecture de
   l'environnement du paquet), `logs.py` (le rendu JSON, une fois pour tous les loggers),
-  `request_id.py` (l'identifiant de requête et son en-tête), `valkey.py`, `health.py`,
-  `version.py` (les deux seuils de version du client),
-  `journal.py` (la ligne, le type, le registre), `bus.py` (`publish` / `subscribe`),
+  `request_id.py` (l'identifiant de requête et son en-tête), `health.py`,
+  `rate_limit.py` (le limiteur et sa table de dimensions), `fixed_window.py` (le compteur à
+  fenêtre fixe), `version.py` (les deux seuils de version du client),
+  `journal.py` (la ligne, le type, le registre),
   `resources.py` (les ressources partagées et leur cycle de vie).
 - `src/arpendo_api/db/` — la persistance : `engine.py` (le moteur), `base.py` (la base
   déclarative et les conventions de schéma — sa docstring en est la référence), `session.py` (la
@@ -699,8 +621,8 @@ qu'aucun import n'a enregistrée dans `Base.metadata` passe pour supprimée.
   son point d'entrée `python -m arpendo_api.worker`.
 - `src/arpendo_api/domains/` — un paquet par domaine métier, créé avec le premier.
 
-**Les réglages sensibles sont des `Secret`** — le mot de passe Valkey et l'URL de base, qui porte
-celui de PostgreSQL. Les afficher, les journaliser ou les sérialiser rend `SecretStr('**********')`
+**Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
+passe de PostgreSQL. Les afficher, les journaliser ou les sérialiser rend `SecretStr('**********')`
 et rien d'autre ; la valeur ne sort que par un `.get_secret_value()` explicite, dans la seule
 fabrique qui la consomme. Un futur secret — clé de session, jeton FCM — se déclare avec le même
 alias.
@@ -727,7 +649,7 @@ chemin du démarrage qu'aucun assainissement d'événement ne couvre : Sentry li
 ces réglages, il n'existe donc pas encore. Un test balaie `src/` et échoue sur tout `Settings()`
 qui reparaîtrait hors de `settings.py`.
 
-**Les ressources partagées — moteur, fabrique de sessions, client Valkey — sont ouvertes par
+**Les ressources partagées — moteur et fabrique de sessions — sont ouvertes par
 `core/resources.py`**, et par personne d'autre. `open_resources(settings)` les empile sur un
 `AsyncExitStack` dès leur naissance, donc chacune est libérée même si la suivante échoue à naître
 ou si une fermeture lève. **Ajouter une ressource, c'est deux lignes là-bas** — la créer, l'empiler

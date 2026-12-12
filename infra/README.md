@@ -4,19 +4,19 @@ Deux piles Docker Compose, un seul paquet applicatif (cadrage §13.0) :
 
 | Fichier | Rôle | Qui la lève |
 |---|---|---|
-| `docker-compose.yml` | la pile **locale** : PostgreSQL et Valkey en conteneurs, `api` en `--reload`, `worker`, trois ports publiés sur la boucle locale | `just up`, depuis la racine, avec le `.env` de la racine — README d'`api/` |
-| `compose.prod.yml` + `Caddyfile` | la pile de **production** : `caddy`, `api`, `worker`, `valkey`, PostgreSQL **managé** à côté (§13.7) | personne avant #47 : le déploiement, le `.env` du serveur et l'amorçage de la machine sont son périmètre |
+| `docker-compose.yml` | la pile **locale** : PostgreSQL en conteneur, `api` en `--reload`, `worker` ; la base publiée sur la boucle locale, l'api sur toutes les interfaces | `just up`, depuis la racine, avec le `.env` de la racine — README d'`api/` |
+| `compose.prod.yml` + `Caddyfile` | la pile de **production** : `caddy`, `api`, `worker`, PostgreSQL **managé** à côté (§13.7) | personne avant #47 : le déploiement, le `.env` du serveur et l'amorçage de la machine sont son périmètre |
 
 ## Topologie de production
 
 ```
-Internet ──443/tcp──▶ caddy ──▶ api:8000 ─┬──▶ valkey:6379          réseau 10.89.45.0/24, interne
-                      (TLS,     worker ───┘                          (sous-réseau fixé, hors du
+Internet ──443/tcp──▶ caddy ──▶ api:8000                             réseau 10.89.45.0/24, interne
+                      (TLS,     worker                               (sous-réseau fixé, hors du
                       X-Forwarded-For)                                pool par défaut de Docker)
                                 api, worker ──▶ PostgreSQL managé   réseau privé Scaleway, hors compose
 ```
 
-**Ce qui est exposé : le port 443 de `caddy`, et rien d'autre.** `api`, `worker` et `valkey` n'ont
+**Ce qui est exposé : le port 443 de `caddy`, et rien d'autre.** `api` et `worker` n'ont
 aucun `ports:` ; ils se joignent par nom de service sur le réseau du compose, dont le sous-réseau
 est **fixé** (`ipam`) parce que `api` ne croit le `X-Forwarded-For` que d'un pair de ce CIDR
 (`FORWARDED_ALLOW_IPS`, cadrage §13.7). Il est pris **hors** du pool que Docker distribue lui-même
@@ -47,17 +47,21 @@ Chaque service de `compose.prod.yml` porte, par l'ancre `x-durci` ou en propre :
 | Mesure | Dans le fichier | Gardé par |
 |---|---|---|
 | Un seul port publié | `ports: ["443:443"]` sur `caddy` seul | `test_seul_caddy_publie_un_port_et_c_est_443` |
-| Non-root | `user:` sur `caddy` (65534) et `valkey` (999) ; `USER arpendo` dans `api/Dockerfile` pour `api` et `worker` | `test_chaque_service_tourne_sous_un_utilisateur_non_root` |
-| Lecture seule + tmpfs | `read_only: true` ; `/tmp` pour `api` et `worker`, `/data` pour `valkey`, `/config` (mode 1777) pour `caddy` | `test_chaque_service_a_un_systeme_de_fichiers_en_lecture_seule` |
+| Non-root | `user:` sur `caddy` (65534) ; `USER arpendo` dans `api/Dockerfile` pour `api` et `worker` | `test_chaque_service_tourne_sous_un_utilisateur_non_root` |
+| Lecture seule + tmpfs | `read_only: true` ; `/tmp` pour `api` et `worker`, `/config` (mode 1777) pour `caddy` | `test_chaque_service_a_un_systeme_de_fichiers_en_lecture_seule` |
 | Aucune capacité superflue | `cap_drop: [ALL]`, `no-new-privileges` ; **un seul réajout**, `NET_BIND_SERVICE` sur `caddy` | `test_chaque_service_abandonne_toutes_les_capacites` |
 | Socket Docker jamais monté | aucun volume `docker.sock` | `test_aucun_service_ne_monte_le_socket_docker` |
-| Images épinglées par empreinte | `caddy:2@sha256:…`, `valkey/valkey:8@sha256:…` ; l'image du paquet est `${ARPENDO_IMAGE:?…}`, publiée par #47 | `test_images.py` |
-| Valkey authentifié | `--requirepass` dans `VALKEY_EXTRA_FLAGS`, et `--save ""` : aucune persistance | `test_valkey_exige_un_mot_de_passe` |
+| Images épinglées par empreinte | `caddy:2@sha256:…` ; l'image du paquet est `${ARPENDO_IMAGE:?…}`, publiée par #47 | `test_images.py` |
 | Limites de ressources | `mem_limit` et `cpus` par service, somme commentée pour le DEV1-S | `test_chaque_service_est_borne_redemarre_et_sonde` |
 | Redémarrage et sondes | `restart: unless-stopped` ; `healthcheck` sur chaque service — celui du `worker` redéclaré sur la fraîcheur de son battement | idem |
 | Arrêt gracieux | `stop_grace_period: 30s` sur **chaque** service (§13.7 : « ne jamais s'en remettre au défaut », 1 s sur Docker 29.2.1) ; borne uvicorn sous `:?` pour `api`, `grace_period 25s` du Caddyfile pour `caddy` — tous deux sous le délai | `test_compose_prod.py`, `test_compose.py` |
 
 Les gardes tournent dans `just test` ; ils lisent le YAML, pas Docker.
+
+**L'`api` tourne sur un seul processus** (ADR `backend-01`) : son limiteur compte en mémoire, et
+deux processus tiendraient chacun leurs compteurs. `api/tests/test_rate_limit.py` refuse
+`--workers`, `UVICORN_WORKERS` et `WEB_CONCURRENCY` dans l'image comme dans les services du paquet
+des deux composes.
 
 **Pourquoi `NET_BIND_SERVICE`, et pourquoi pas ailleurs.** Ce n'est pas pour le port : dans un
 conteneur Docker, 443 n'est pas privilégié (`ip_unprivileged_port_start=0` dans l'espace réseau —
@@ -122,8 +126,10 @@ docker inspect <conteneur> --format \
   volume `caddy-data` conservé entre deux déploiements, `certificates/` sous 65534.
 - **SSE sans tampon** : un flux ouvert à travers `caddy` reçoit chaque événement à l'instant où
   `api` l'émet, pas par paquets.
-- **IP réelle** : le limiteur de #41 compte l'adresse du client, pas celle de `caddy` — clé
-  `ratelimit:ip:<adresse publique>` dans Valkey, jamais une adresse en `10.89.45.`.
+- **IP réelle** : le limiteur de #41 compte l'adresse du client, pas celle de `caddy`. Ses
+  compteurs vivent dans la mémoire de l'`api`, sans rien à inspecter : cela se constate à deux
+  clients d'adresses publiques distinctes, dont la rafale de l'un, refusée en 429, ne refuse pas
+  l'autre.
 - **Arrêt gracieux** : `docker compose stop api` et `… stop caddy` rendent 0 dans le délai, jamais
   137. Mesuré sur le poste avec un flux `text/event-stream` tenu ouvert **à travers** `caddy` :
   sans `grace_period`, `docker stop -t 30` tue au SIGKILL après 29 s (code 137) ; avec

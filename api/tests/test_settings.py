@@ -12,8 +12,7 @@ from arpendo_api.core import settings as settings_module
 from arpendo_api.core.settings import ConfigurationError, Settings, load_settings
 
 MOT_DE_PASSE_POSTGRESQL = "mot-de-passe-postgresql"
-MOT_DE_PASSE_VALKEY = "mot-de-passe-valkey"
-SECRETS = (MOT_DE_PASSE_POSTGRESQL, MOT_DE_PASSE_VALKEY)
+SECRETS = (MOT_DE_PASSE_POSTGRESQL,)
 
 DSN_COURT = "p://s3cr3t"
 """Un DSN **court** — le pire cas pour la divulgation, pas le cas courant."""
@@ -48,8 +47,6 @@ REQUISES = {
     "DATABASE_URL": (
         f"postgresql+asyncpg://arpendo:{MOT_DE_PASSE_POSTGRESQL}@127.0.0.1:5432/arpendo"
     ),
-    "VALKEY_URL": "redis://127.0.0.1:6379/0",
-    "VALKEY_PASSWORD": MOT_DE_PASSE_VALKEY,
     "RATE_LIMIT_IP_REQUESTS": "600",
     "RATE_LIMIT_IP_WINDOW_SECONDS": "60",
     # Deux valeurs **distinctes**, et c'est nécessaire : avec un couple identique, un champ qui
@@ -239,7 +236,7 @@ def test_une_surcharge_de_reglages_en_test_repasse_par_la_validation() -> None:
     jamais.
     """
     with pytest.raises(ValidationError):
-        reglages_surcharges({"valkey_url": "   "})
+        reglages_surcharges({"database_url": "   "})
 
 
 def _settings_au_format_refuse(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -254,7 +251,7 @@ def _settings_au_format_refuse(monkeypatch: pytest.MonkeyPatch) -> None:
         raise ValueError("format attendu : un préfixe reconnu")
 
     class SettingsAuFormat(Settings):
-        valkey_password: Annotated[SecretStr, AfterValidator(_refuse)]
+        database_url: Annotated[SecretStr, AfterValidator(_refuse)]
 
     monkeypatch.setattr(settings_module, "Settings", SettingsAuFormat)
 
@@ -274,8 +271,8 @@ def test_un_demarrage_refuse_n_ecrit_jamais_la_valeur_du_reglage_fautif(
         load_settings()
 
     trace = "".join(traceback.format_exception(refus.value))
-    assert MOT_DE_PASSE_VALKEY not in trace
-    assert "valkey_password" in str(refus.value)
+    assert MOT_DE_PASSE_POSTGRESQL not in trace
+    assert "database_url" in str(refus.value)
     assert refus.value.__cause__ is None
     assert refus.value.__suppress_context__
 

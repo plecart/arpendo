@@ -31,14 +31,6 @@ from arpendo_api.main import create_app
 Lignes = Callable[[], list[dict[str, object]]]
 """Un lecteur des lignes de journal émises depuis le dernier appel, décodées."""
 
-VALKEY_SUR_UN_PORT_FERME = {"valkey_url": "redis://127.0.0.1:1/0"}
-"""Un Valkey absent, décrit une seule fois pour les modules qui éprouvent une panne de cache.
-
-Surcharge de `settings` par paramétrisation indirecte. Sur un runner Linux, le port fermé est
-refusé aussitôt ; sur un poste dont le pare-feu filtre la boucle locale, la connexion expire au
-bout du délai du client. Les deux mènent au même verdict, jamais à la même durée.
-"""
-
 
 def ddl(element: CreateTable | CreateIndex) -> str:
     """Le SQL qu'un élément de schéma produirait sur PostgreSQL — sans base ni connexion.
@@ -68,9 +60,9 @@ RACINE = Path(__file__).resolve().parent.parent.parent
 COMPOSE = RACINE / "infra" / "docker-compose.yml"
 """Le compose **local**, en chemin absolu — la suite peut être lancée d'ailleurs que d'`api/`.
 
-Les invariants qui ne lisent que lui portent sur l'application qui tourne **sur le poste, pendant
-la suite** : la séparation de sa base Valkey d'avec celle des tests, et la parité de ses images
-avec les `services:` de la CI. Le compose de production décrit une pile que personne ne lève ici.
+Les invariants qui ne lisent que lui portent sur la pile qui tourne **sur le poste, pendant la
+suite** : la parité de ses images avec les `services:` de la CI, et l'épingle `postgres` que suit
+Dependabot. Le compose de production décrit une pile que personne ne lève ici.
 """
 
 COMPOSE_PROD = RACINE / "infra" / "compose.prod.yml"
@@ -88,7 +80,8 @@ CADDYFILE = RACINE / "infra" / "Caddyfile"
 """La configuration de Caddy en production — pas du YAML, lue telle quelle par ses gardes."""
 
 DOCKERFILE = RACINE / "api" / "Dockerfile"
-"""L'image du paquet, telle qu'elle se construit — lue par le garde des images épinglées."""
+"""L'image du paquet, telle qu'elle se construit — lue par les gardes des images épinglées et du
+processus unique."""
 
 CI = RACINE / ".github" / "workflows" / "ci.yml"
 """Le workflow de CI — lu pour ses `services:`, les seules images du dépôt qu'aucun bot ne suit."""
@@ -125,6 +118,22 @@ def document_yaml(chemin: Path) -> dict[str, Any]:
     document = yaml.safe_load(chemin.read_text(encoding="utf-8"))
     assert isinstance(document, dict), f"{chemin.name} ne rend pas un objet YAML"
     return document
+
+
+COMMENTAIRE = re.compile(r"^[ \t]*#.*\r?\n", re.M)
+"""Une ligne de commentaire — retirée d'abord : un `\\` qui la termine ne continue rien."""
+
+CONTINUATION = re.compile(r"\\\r?\n\s*")
+"""Un `\\` en fin de ligne d'instruction : Docker lit la suite comme la même instruction."""
+
+
+def instructions_du_dockerfile() -> str:
+    """Le Dockerfile sans ses commentaires, continuations jointes : une instruction par ligne.
+
+    Dans cet ordre — mesuré : Docker exécute normalement l'instruction qui suit un commentaire
+    terminé par `\\`. Joindre avant de retirer aurait avalé cette instruction.
+    """
+    return CONTINUATION.sub(" ", COMMENTAIRE.sub("", DOCKERFILE.read_text(encoding="utf-8")))
 
 
 def sans_empreinte(image: str) -> str:
@@ -251,8 +260,7 @@ def settings(request: pytest.FixtureRequest) -> Settings:
     Un test qui a besoin d'un environnement dégradé le décrit par une paramétrisation indirecte,
     et hérite alors de toute la chaîne (`app`, `client`) sans la reconstruire ::
 
-        @pytest.mark.parametrize("settings", [{"valkey_url": "redis://127.0.0.1:1/0"}],
-                                 indirect=True)
+        @pytest.mark.parametrize("settings", [{"rate_limit_ip_requests": 1}], indirect=True)
     """
     return reglages_surcharges(getattr(request, "param", {}))
 
@@ -261,8 +269,8 @@ def settings(request: pytest.FixtureRequest) -> Settings:
 async def app(settings: Settings) -> AsyncIterator[FastAPI]:
     """Une application dont le cycle de vie a réellement tourné.
 
-    `ASGITransport` ne déclenche pas le `lifespan` : sans ce contexte, ni le moteur ni le client
-    Valkey n'existeraient, et les tests parleraient à une application à moitié démarrée.
+    `ASGITransport` ne déclenche pas le `lifespan` : sans ce contexte, ni le moteur ni la fabrique
+    de sessions n'existeraient, et les tests parleraient à une application à moitié démarrée.
     """
     application = create_app(settings)
     async with application.router.lifespan_context(application):
@@ -317,9 +325,9 @@ def magasins() -> Iterator[None]:
 
     **Première fixture de la session, et `autouse` pour qu'aucun test n'ait à la demander** :
     l'environnement doit être posé avant la première lecture de la configuration, par qui que ce
-    soit — les fixtures d'ici, l'``env.py`` d'Alembic, le test des migrations, et le sous-processus
-    du worker, qui hérite de l'environnement du processus. Elle ne repose pas sur l'ordre de
-    déclaration, qui n'est pas un contrat de pytest : `schema` la **demande** explicitement.
+    soit — les fixtures d'ici, l'``env.py`` d'Alembic et le test des migrations. Elle ne repose pas
+    sur l'ordre de déclaration, qui n'est pas un contrat de pytest : `schema` la **demande**
+    explicitement.
 
     Elle ne touche à rien dans ``api/src/`` — le paquet lit déjà toute sa configuration par
     ``Settings``, et ``Settings`` lit l'environnement (cadrage §13.9 règle 5). C'est ce qui permet
@@ -366,12 +374,6 @@ def partie() -> uuid.UUID:
     """Une partie propre à chaque test — aucun test ne voit ce qu'un autre a écrit.
 
     Sans elle, l'isolation reposerait sur l'ordre d'exécution et sur le nettoyage d'un voisin.
-
-    **C'est aussi la seule chose qui isole le bus entre deux suites concurrentes**, et `magasins`
-    n'y change rien : le pub/sub ignore l'index de base de données, donc une suite réservée sur la
-    7 reçoit ce qu'une suite réservée sur la 4 publie. Un canal à **nom fixe** — canal système,
-    verrou, annonce du worker — remettrait les suites en contact, et la séparation des magasins ne
-    le rattraperait pas.
     """
     return uuid.uuid4()
 
@@ -395,8 +397,8 @@ async def evenements_persistes(app: FastAPI, partie: uuid.UUID) -> list[DomainEv
 async def journal_nettoye(app: FastAPI, partie: uuid.UUID) -> AsyncIterator[None]:
     """Retire ce que le test a délibérément commis — la base est partagée par toute la suite.
 
-    Le nettoyage porte sur le **préfixe de type**, et non sur la partie : un événement publié sans
-    partie est journalisé lui aussi, et aucune clause sur ``game_id`` ne peut l'atteindre. Mesuré —
+    Le nettoyage porte sur le **préfixe de type**, et non sur la partie : un événement sans partie
+    est journalisé lui aussi, et aucune clause sur ``game_id`` ne peut l'atteindre. Mesuré —
     avec la clause par partie, une ligne orpheline survivait à la suite, et n'en disparaissait que
     par accident, quand le test des migrations défait le schéma.
     """

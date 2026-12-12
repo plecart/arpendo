@@ -1,5 +1,5 @@
-# Pile de production — le serveur unique du cadrage §13.0 et §13.7 : `caddy`, `api`, `worker` et
-# `valkey` en conteneurs, PostgreSQL managé à côté (aucun service `postgres` ici). Seul `caddy`
+# Pile de production — le serveur unique du cadrage §13.0 et §13.7 : `caddy`, `api` et `worker` en
+# conteneurs, PostgreSQL managé à côté (aucun service `postgres` ici). Seul `caddy`
 # publie un port ; les autres ne se joignent que par le réseau interne. Chaque service applique la
 # table « Durcissement des conteneurs » du §13.10 — `api/tests/test_compose_prod.py` la relit ligne
 # à ligne, et `api/tests/test_compose.py` comme `test_images.py` jouent ici les mêmes règles qu'en
@@ -10,8 +10,8 @@
 # Le déploiement, le `.env` du serveur (registre, balise, domaine, secrets) et l'amorçage de la
 # machine sont le périmètre de #47 — voir `infra/README.md`.
 #
-# Dimensionnement — DEV1-S, 2 vCPU / 2 Go (§13.7). Mémoire : api 512 + worker 256 + valkey 256 +
-# caddy 128 = 1 152 Mo, le reste à l'hôte, au démon Docker et à la marge. CPU : des plafonds, pas
+# Dimensionnement — DEV1-S, 2 vCPU / 2 Go (§13.7). Mémoire : api 512 + worker 256 + caddy 128 =
+# 896 Mo, le reste à l'hôte, au démon Docker et à la marge. CPU : des plafonds, pas
 # des réservations — la somme dépasse 2 à dessein, chaque service peut prendre le sien quand les
 # autres dorment ; aucun ne peut prendre la machine.
 
@@ -24,11 +24,8 @@ name: arpendo
 # `api/tests/test_compose.py` : ce que lit `Settings` est ici, ce que lit uvicorn reste sur `api`.
 # Une différence avec le compose local : `DATABASE_URL` est interpolée, sous `:?` — c'est l'URL de
 # la base managée, réseau privé, mot de passe compris, qui vit dans le `.env` du serveur (#47).
-# `VALKEY_URL` reste un littéral : nom de service, base logique 0.
 x-env: &env
   DATABASE_URL: ${DATABASE_URL:?DATABASE_URL est requis — l'URL de la base managée, dans le .env du serveur}
-  VALKEY_URL: redis://valkey:6379/0
-  VALKEY_PASSWORD: ${VALKEY_PASSWORD:?VALKEY_PASSWORD est requis}
   RATE_LIMIT_IP_REQUESTS: ${RATE_LIMIT_IP_REQUESTS}
   RATE_LIMIT_IP_WINDOW_SECONDS: ${RATE_LIMIT_IP_WINDOW_SECONDS}
   CLIENT_BUILD_MIN: ${CLIENT_BUILD_MIN}
@@ -50,7 +47,7 @@ x-durci: &durci
   # la version — mesuré à 1 seconde sur Docker 29.2.1 » ; « ne jamais s'en remettre au défaut »).
   # Pour `api` c'est le temps qu'uvicorn a pour laisser partir les flux ouverts, pour `caddy`
   # celui de fermer la moitié client de ces mêmes flux (`grace_period` du Caddyfile, en dessous),
-  # pour `worker` celui de finir le tour de tâche en cours (#44). `valkey` n'a rien à fermer, mais
+  # pour `worker` celui de finir le tour de tâche en cours (#44). Aucun ne s'en passe :
   # la règle est « explicite partout », pas « là où ça compte ». `api/tests/test_compose_prod.py`
   # vérifie la présence sur chaque service, `test_compose.py` l'ordre avec la borne uvicorn.
   stop_grace_period: 30s
@@ -128,34 +125,6 @@ services:
       retries: 3
       start_period: 10s
 
-  valkey:
-    <<: *durci
-    # valkey/valkey:8 → 8.1.10 (lu le 6 septembre 2026) — même image et même empreinte que le
-    # compose local, que Dependabot monte ensemble ; `api/tests/test_images.py` tient les deux.
-    image: valkey/valkey:8@sha256:98c6217ccc2fe5e6c4b5dcd5c40eef4de2a68924e7ecef50d5a0a30b57dfaef6
-    # L'utilisateur `valkey` de l'image (uid 999) — posé ici parce que l'image démarre root et ne
-    # se rabat sur lui que par son script d'entrée ; en le nommant, il n'y a plus de passage par
-    # root du tout. Mesuré : `/data` en tmpfs lui reste inscriptible.
-    user: "999:999"
-    environment:
-      VALKEY_PASSWORD: ${VALKEY_PASSWORD:?VALKEY_PASSWORD est requis}
-      # `--requirepass` : authentifié même sans port publié (§13.10). `--save ""` : AUCUNE
-      # persistance — tout ce que Valkey porte ici (pub/sub, cache, compteurs, verrous, §13.0) se
-      # reconstruit ; et avec un système de fichiers en lecture seule, un `bgsave` en échec ferait
-      # refuser les écritures. À rouvrir si un usage persistant apparaît.
-      VALKEY_EXTRA_FLAGS: --requirepass ${VALKEY_PASSWORD} --save ""
-    tmpfs:
-      # Le répertoire de travail que l'image déclare : en mémoire, perdu à l'arrêt, et c'est voulu.
-      - /data
-    mem_limit: 256m
-    cpus: 0.5
-    healthcheck:
-      # Même sonde qu'en local et en CI : `$$` laisse le shell du conteneur lire la variable.
-      test: ["CMD-SHELL", "valkey-cli --no-auth-warning -a \"$$VALKEY_PASSWORD\" ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
   api:
     <<: *durci
     # L'image du paquet, publiée par #47 et désignée par le `.env` du serveur — la même pour `api`
@@ -182,9 +151,6 @@ services:
       - /tmp
     mem_limit: 512m
     cpus: 1.0
-    depends_on:
-      valkey:
-        condition: service_healthy
     # Sonde héritée de `api/Dockerfile` : une seule déclaration pour tous les environnements.
 
   worker:
@@ -198,9 +164,6 @@ services:
       - /tmp
     mem_limit: 256m
     cpus: 0.5
-    depends_on:
-      valkey:
-        condition: service_healthy
     healthcheck:
       # La sonde de l'image est HTTP ; le worker n'écoute sur aucun port et la remplace par la
       # fraîcheur de son battement. 20 = deux fois `arpendo_api.worker.HEARTBEAT_INTERVAL`,
