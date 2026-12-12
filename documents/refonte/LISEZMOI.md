@@ -16,12 +16,16 @@ chaque chantier et les décisions du mainteneur.
   décision du mainteneur : il décrit l'état de sécurité des comptes.
 - `etudes/` : les cinq livrables du studio.
 - `notes/` : les neuf fiches du studio.
-- `essais/` : les deux comptes rendus de l'essai Unity.
+- `essais/` : les trois comptes rendus de l'essai Unity — la carte et la capture sur émulateur,
+  puis les deux sur un vrai téléphone (`COMPTE-RENDU-TELEPHONE.md`).
 
 ## D'où viennent les copies
 
-`etudes/`, `notes/` et `essais/` sont des copies non modifiées, prises le 6 décembre 2026. Elles
-ne suivent pas les évolutions ultérieures de leur original.
+`etudes/`, `notes/` et `essais/` sont des copies non modifiées, prises le 6 décembre 2026, sauf
+`essais/COMPTE-RENDU-TELEPHONE.md`, pris le 13 décembre 2026. Une seule retouche : ce dernier et
+`essais/COMPTE-RENDU.md` ne citent plus les empreintes des jetons Mapbox — les quatre premiers
+octets d'un SHA-256 du jeton, qui ne le révèlent pas, retirés par hygiène dans un dépôt public.
+Elles ne suivent pas les évolutions ultérieures de leur original.
 
 | Dossier | Origine |
 |---|---|

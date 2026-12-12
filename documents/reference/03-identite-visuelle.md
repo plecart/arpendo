@@ -249,8 +249,8 @@ valide.**
 > rejoué sur le sol sombre (étude 03 §2).** Sur le sol sombre de la carte (`#191D1A`), les quatre
 > couleurs en `WARN` de contraste cessent de l'être — ce sont les plus claires — et ce sont les
 > trois plus sombres (`#BD3216`, `#007559`, `#773B95`) qui passent sous 3:1. Le contour d'hexagone
-> reste le relief qui traite le cas ; le rapport rejoué le demande en `#EDEAE0` à 30 %, quand la spec
-> §3.3 dit 25 % : l'écart reste à trancher.
+> reste le relief qui traite le cas ; le rapport rejoué le demande en `#EDEAE0` à 30 % : c'est la
+> valeur de la spec §3.3 en mode sombre, contre 25 % en mode clair.
 
 ### 1.5 Logotype et icône d'app
 
@@ -331,8 +331,9 @@ signal**, et c'est ce qui rend l'icône reconnaissable dans un tiroir rempli.
 **Silhouette.** Une **capsule verticale posée sur sa pointe arrondie**, proportions 1 : 1,7
 (largeur : hauteur) — la forme de galet dressé que tu as décrite comme un « tic-tac ». Aucun
 membre, aucun visage, aucune articulation : rien à animer, donc rien qui puisse mal s'animer. Elle
-**flotte** à 0,25 fois sa hauteur au-dessus du sol et respire d'un mouvement vertical de ±3 % sur un
-cycle de 2,4 s. Le flottement remplace la marche ; c'est ce qui permet de suivre le GPS sans jamais
+**flotte** à 0,25 fois sa hauteur au-dessus du sol, **immobile au repos** : une animation continue
+imposerait le rendu continu, qui ajoute 70 % à la consommation de l'écran de jeu, pour 10 % admis
+(essai 3). Le flottement remplace la marche ; c'est ce qui permet de suivre le GPS sans jamais
 poser un pied.
 
 **Niveau de détail.** 320 à 400 triangles. Une seule mesh fermée, un seul matériau, sans normal map.
@@ -606,6 +607,17 @@ Raisonnement : `documents/archive/journal-decisions-ux.md`, §18.14.
 | **§1.3** (miroir : spec §1.2) | Roboto n'est plus la police système à 0 octet : elle est **embarquée** (Apache 2.0). La famille et son traitement ne changent pas |
 | **§1.4** (miroir : spec §1.5) | Le mode sombre de la carte ne passe plus par le `lightPreset` du style Standard : le fond passe à ses **couleurs sombres**. Le rapport du validateur a été rejoué sur le sol sombre (étude 03 §2) ; il demande le contour à 30 %, contre 25 % à la spec §3.3, écart ouvert |
 | **§3** | « Zéro octet d'APK » devient « une police embarquée » |
+
+### 4.6 Essai sur vrai téléphone — appliquée le 13 décembre 2026
+
+L'essai 3, en IL2CPP ARM64 sur le Nothing Phone (1) du mainteneur, s'est achevé le 12 décembre 2026
+(`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`). Raisonnement :
+`documents/archive/journal-decisions-ux.md`, §18.15.
+
+| § | Modification |
+|---|---|
+| **§1.4** (miroir : spec §1.5) | L'écart de contour est tranché : `#EDEAE0` à 30 % en mode sombre, 25 % en mode clair |
+| **§1.6** (miroir : spec §3.4.1) | Le marqueur flotte, **immobile au repos** : la respiration de ±3 % sur 2,4 s est retirée. Elle imposait le rendu continu, qui ajoute 70 % à la consommation de l'écran de jeu, pour 10 % admis |
 
 ---
 

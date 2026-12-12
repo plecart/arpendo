@@ -1124,8 +1124,8 @@ le client impose à la pipeline sont décidés dans les ADR `client-01` à `clie
 > se lit comme un autocollant. Coque inversée intégrée, liseré unique, aucune ombre portée. Le modèle est
 > **teinté par instance** — remplacement de la couleur de base d'un seul matériau : **un fichier
 > suffit**.
-> **Aucune animation de squelette** : le marqueur est une forme fermée qui **flotte** (±3 % en
-> 2,4 s) au lieu de marcher. Spécification complète en §3.4.1 de la spec UX.
+> **Aucune animation de squelette ni animation continue** : le marqueur est une forme fermée qui
+> **flotte**, immobile au repos, au lieu de marcher. Spécification complète en §3.4.1 de la spec UX.
 
 ### 13.2 Géolocalisation en arrière-plan — plugin Kotlin maison
 
@@ -1145,6 +1145,12 @@ Ce qu'une bibliothèque aurait fourni et que le plugin écrit lui-même :
 
 **Détection de position simulée** : le flag `isMock` d'Android, lu sur chaque position — le
 garde-fou de §12.5. Une position falsifiée en amont lui échappe : risque accepté (ADR `backend-12`).
+
+**Positions hybrides** : sous le fournisseur « gps », la puce livre aussi des positions Wi-Fi et
+réseau, `isMock` faux ; seul le nombre de satellites utilisés (`GnssStatus`) les sépare d'un vrai
+fix (essai 3, `documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`). La marge d'erreur d'un joueur
+en ville n'est pas mesurée : elle se mesure aux premiers tests de jeu, vrais fixes et positions
+hybrides séparés ainsi.
 
 **Parade structurelle : l'interface `LocationProvider`.** Le code métier ne connaît que
 l'interface. Changer d'implémentation reste un remplacement local, et le mode dégradé
@@ -1970,6 +1976,22 @@ Inventaire des contradictions, raisonnement et sources :
 `documents/refonte/09-inventaire-des-contradictions.md`, étape 3. Répercuté dans les §1, §7.2, §7.6,
 §13.0 à §13.2, §13.5, §13.10, §13.11, §14.1, §16 et §20, dans `04-chiffrage.md`,
 `02-specification-ux.md` et `03-identite-visuelle.md`.
+
+### 18.13 Révision du 13 décembre 2026, après l'essai sur vrai téléphone
+
+L'essai 3, en IL2CPP ARM64 sur le Nothing Phone (1) du mainteneur, s'est achevé le 12 décembre
+2026 (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`). Il lève la réserve des ADR du client
+(`documents/adr/LISEZMOI.md`). Ce que la carte et la capture devaient prouver y tient, à une
+exception près : la respiration du marqueur.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §13.1 : le marqueur flotte « (±3 % en 2,4 s) », une respiration continue | **Flotte, immobile au repos, sans animation continue.** La respiration impose le rendu continu de l'écran de jeu, qui ajoute 70 % à sa consommation, pour 10 % admis — seuil fixé avec le mainteneur le 10 décembre 2026, avant la mesure |
+
+Raisonnement : `documents/archive/journal-decisions-ux.md`, §18.15. Répercuté dans
+`02-specification-ux.md` (§1.5, §3.2 à §3.4.1, §15), dans `03-identite-visuelle.md` (§1.4, §1.6,
+§4.6) et dans les ADR `backend-11` et `client-01` à `client-08`. Le §13.2 reçoit au passage le
+constat des positions hybrides.
 
 ---
 

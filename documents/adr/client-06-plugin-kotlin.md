@@ -1,6 +1,15 @@
 # ADR client-06 — Le plugin Kotlin dans le dépôt : où, comment il se construit et se teste
 
-**Statut : Accepté sous réserve du contrat Mapbox** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T.
+**Statut : Accepté** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T.
+
+**Corrigé le** 13 décembre 2026 : statut « Accepté sous réserve du contrat Mapbox » devenu
+« Accepté ». La réserve est levée par l'essai 3, en IL2CPP ARM64 sur le Nothing Phone (1) du
+mainteneur (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`, `documents/adr/LISEZMOI.md`). La
+capture y a tenu 47 h app fermée. Le point « h3-java trouve sa bibliothèque native sur la JVM de
+test et sur ARM64 » de « Conséquences » a sa réponse : sur le téléphone, `H3Core.newInstance()`
+échoue, l'empaquetage d'Android écartant la bibliothèque du jar ; le contournement — la bibliothèque
+extraite du jar par une tâche Gradle, chargée par `newSystemInstance()` — est porté par #156. La
+remontée des plantages de `:capture` dans Sentry reste ouverte.
 
 ## Contexte
 

@@ -917,3 +917,51 @@ cadrage » → §7.6 ; repli des unités déjà en `type-caption`), 66 sont renv
 §3.4.1, §4.1, §5, §5.3, §7.1, §7.2, §7.2.1, §7.4, §8.1, §12.2, §14, §15.1, §15.2 ;
 `03-identite-visuelle.md` §1.3, §1.4, §3, §4.5 (entrée datée). La cascade vers le cadrage et le
 chiffrage est dans la même étape ; vers le PRD et les issues, les étapes 4 et 5 de l'inventaire.
+
+## 18.15 Essai sur vrai téléphone du 12 décembre 2026 — le marqueur immobile au repos, le contour tranché, la faisabilité arrêtée
+
+**Le constat.** L'essai 3 a fait tourner les deux essais du 4 décembre en IL2CPP ARM64 sur le
+Nothing Phone (1) du mainteneur ; il s'est achevé le 12 décembre 2026
+(`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`). C'était la condition qui restait à la
+réserve des ADR du client. Ce que la carte et la capture devaient prouver y tient, à une exception
+près : la respiration du marqueur. Le 13 décembre 2026, le mainteneur a retenu les
+recommandations de la session chargée de porter l'essai dans les documents (« Go,
+recommandations »).
+
+**La contradiction.**
+
+- **Citation source** — cadrage §13.1 : « **Aucune animation de squelette** : le marqueur est une
+  forme fermée qui **flotte** (±3 % en 2,4 s) au lieu de marcher. » La spec §3.4.1 et l'identité
+  §1.6 portaient la même respiration.
+- **Citation décision** — compte rendu, « Batterie, écran de jeu, avec et sans respiration » :
+  « **Respiration : retirée.** Elle ajoute **+70 %** à l'écran livré (seuil : +10 %). » Le seuil
+  avait été fixé avec le mainteneur le 10 décembre 2026, avant la mesure : la respiration était
+  gardée si elle ajoutait moins de 10 % à l'écran de jeu sans elle.
+
+**Ce qui a été retenu, et pourquoi** — l'état courant est dans les §§ ; ici, le motif.
+
+| Décision | Motif |
+|---|---|
+| Le marqueur flotte, **immobile au repos** ; ni animation de squelette ni animation continue (cadrage §13.1, spec §3.4.1, identité §1.6) | L'animation elle-même ne coûte presque rien (+4 % entre les conditions A et B du compte rendu) : c'est le rendu continu à 30 images/s qu'elle impose qui coûte. Au repos, l'écran se redessine une fois par seconde |
+| « Ni animation continue », et non « aucune animation » | L'essai n'a mesuré que l'animation continue. Un mouvement déclenché par un événement — le marqueur qui rejoint sa nouvelle position, l'animation de « Recentrer » — n'a été ni mesuré ni décidé : « aucune animation » l'aurait interdit sans raison (relecture de la session lead, 13 décembre) |
+| Le flottement à 0,25 fois la hauteur reste | Posé une fois, il ne coûte rien. « Capsule flottante », dans la story 87 du PRD #4, reste exact |
+| Contour en mode sombre : `#EDEAE0` à 30 %, 25 % en mode clair (spec §1.5, §3.3 ; identité §1.4) | Le rapport du validateur rejoué sur le sol sombre (étude 03 §2) le demande : les trois couleurs joueur les plus sombres y passent sous 3:1. L'essai n'a pas testé le mode sombre, rien ne contredit ce rapport. Choix du mainteneur |
+| Le contour s'estompe avec la distance (spec §3.3) | En dézoom, une cellule de quelques pixels est presque entièrement mangée par son contour de 1 dp (compte rendu, « Constats du rendu en dézoom »). La loi d'estompage se règle à l'arrêt visuel. Choix du mainteneur |
+| La couche est ordonnée par file de rendu, jamais par un décalage en hauteur (spec §3.3) | Décalée de 0,4 m, elle se bat en profondeur avec le sol quand la caméra est à 20 km : le plan proche à 10 m ne laisse qu'une précision de profondeur de quelques mètres |
+| Le renvoi « mécanisme : ADR `client-02` » de la spec §3.2 et §3.3 est corrigé | L'ADR `client-02` ne porte que les shaders (« Décision », point 7) ; `color_id` par les sommets et la table globale viennent de l'étude 03 §1, l'ordre de rendu de l'essai 3. Écart relevé le 11 décembre, corrigé ici parce que ces lignes changeaient |
+| Faisabilité (spec §15) : les replis « à arrêter au vu de l'essai » sont arrêtés | Toits colorés : tenus sans toucher au SDK, le repli du bâti neutre plafonné vers 4 m est abandonné. Temps de trame : la cadence de 30 images/s tient en MSAA 4x, aucun repli. Batterie : la respiration sort, comme le repli le prévoyait. Lecteur d'écran : tenu, aucun repli, le test d'accessibilité reste obligatoire. La mesure de la ligne du header à 200 % reste due : l'écran d'essai n'avait pas ce header |
+
+**Options écartées :**
+
+- *Garder la respiration.* Elle contredit un seuil fixé avant la mesure ; le garder après coup
+  aurait rendu la mesure décorative.
+- *Une respiration qui ne réveille le rendu que par moments.* Le compte rendu la laisse « à
+  essayer, si on y tient ». Non essayée, non inscrite au registre des reports (cadrage §20), sur le
+  choix du mainteneur. Elle se rouvre avec une mesure de batterie, au même seuil de +10 %.
+- *Le contour à 25 % dans les deux modes.* Il laisse trois couleurs sous 3:1 sur le sol sombre.
+
+**§§ répercutés :** `01-cadrage.md` §13.1, §13.2, §18.13 ; `02-specification-ux.md` §1.5, §3.2,
+§3.3, §3.4.1, §15.1, §15.2 ; `03-identite-visuelle.md` §1.4, §1.6, §4.6 (entrée datée) ;
+`documents/adr/LISEZMOI.md` et les ADR `backend-11`, `client-01` à `client-08`, passés à
+« Accepté » ; `.claude/pipeline.config.md`, « Sources de vérité ». Vers le PRD et les issues : la
+passe `repercussions` au merge.

@@ -236,13 +236,13 @@ l'encoche et occupe tout le reste — pas par un chrome semi-transparent.
    Un bouton « Recentrer » flotte toujours au-dessus d'aplats colorés, quel que soit le fond
    dessous. Ce qui change est le fond neutre, pas les territoires.
 
-   **Ce que ça oblige à revalider, et qui reste ouvert :** le rapport du validateur du §3.1 a été
+   **Ce que ça oblige à revalider :** le rapport du validateur du §3.1 a été
    calculé contre `#F1EDE2`, un fond **clair**. Sur le sol sombre de la carte (`#191D1A`, §3.2),
    les quatre couleurs en `WARN` de contraste cessent de l'être — ce sont les plus claires — et
    **ce sont les trois plus sombres (`#BD3216`, `#007559`, `#773B95`) qui passent sous 3:1**,
    de 2,3 à 3:1. Le contour d'hexagone du §3.3 reste le relief qui traite le cas, comme en mode
-   clair. Rejoué sur ce fond (étude 03 §2), le rapport y demande le contour `#EDEAE0` à **30 %**,
-   quand le §3.3 dit 25 % : l'écart reste à trancher.
+   clair. Rejoué sur ce fond (étude 03 §2), le rapport y demande le contour `#EDEAE0` à **30 %** :
+   c'est la valeur du §3.3 en mode sombre, contre 25 % en mode clair.
 3. **`danger` et `warning` ne servent jamais de couleur de remplissage sur la couche carte.**
    `#B3261E` est à **ΔE 3,1** du brique joueur `#BD3216` — pratiquement la même couleur. La
    collision est sans conséquence parce que ces deux jetons sont exclusivement des couleurs de
@@ -715,7 +715,7 @@ entre deux parties empêche le joueur d'avoir « sa » couleur.
 **Décision :** un fond **sans éclairage, en couleurs globales**, en quatre surfaces — sol, eau,
 bâti, routes. Les parcs fondent dans le sol : leur vert heurte le vert pomme et l'émeraude. Ni bord
 de route, ni libellé. La couche hexagones est dessinée **sous les routes**, par l'ordre de rendu
-(mécanisme : ADR `client-02`, « Décision »).
+(§3.3).
 
 **En mode sombre, les couleurs globales passent à leur jeu sombre** (table ci-dessous), sans
 recharger la carte.
@@ -728,11 +728,11 @@ Hiérarchie visuelle voulue (`mapbox-cartography`) :
 
 | Rang | Élément | Traitement |
 |---|---|---|
-| 1 | Territoires | Couleur franche, opaque : les hexagones au sol, et les toits des bâtiments d'une tuile possédée, coupés à la frontière de la tuile — faisabilité à l'essai (§15.2) |
-| 2 | Marqueur du joueur | La seule chose vivante : il respire (§3.4.1) |
+| 1 | Territoires | Couleur franche, opaque : les hexagones au sol, et les toits des bâtiments d'une tuile possédée, coupés à la frontière de la tuile — faisabilité établie à l'essai (§15.1) |
+| 2 | Marqueur du joueur | La seule chose vivante : il suit le joueur (§3.4.1) |
 | 3 | Routes et chemins | Formes uniquement, gris neutre, **au-dessus** des hexagones |
 | 4 | Eau | Bleu-gris désaturé, **jamais une teinte de la palette joueur** |
-| 5 | Bâti | En relief, plafonné vers 15 m ; murs neutres, toit neutre sur une tuile libre — faisabilité à l'essai (§15.2) |
+| 5 | Bâti | En relief, plafonné vers 15 m ; murs neutres, toit neutre sur une tuile libre — faisabilité établie à l'essai (§15.1) |
 
 Contrainte du fond : **aucune couleur du fond de carte ne doit tomber à moins de ΔE 15 d'une
 couleur joueur**. C'est le même plancher que le §3.1, appliqué au fond. La couleur de l'eau est le
@@ -763,22 +763,30 @@ chaque surface en vision normale, de 15,6 à 30,8.
 **Implémentation retenue :** un maillage et un matériau par
 paquet de cellules, **pas un objet par tuile**. `color_id` passe par les sommets, et **une table
 globale porte les dix couleurs**, avec `outline` (§1.5) pour une donnée manquante (mécanisme :
-ADR `client-02`, « Décision »).
+étude 03 §1 ; shaders : ADR `client-02`, « Décision », point 7).
+
+**La couche est ordonnée par file de rendu, jamais par un décalage en hauteur** : c'est ce qui la
+garde sous les routes (§3.2). Posée à 0,4 m au-dessus du sol, elle se bat en profondeur avec lui en
+dézoom, la caméra à une vingtaine de kilomètres du sol (essai 3).
 
 Une seule table de couleurs, alimentée par la même source que le reste de l'interface — les
 pastilles de la liste des joueurs lisent la même table (DRY).
 
-**Le contour.** Tracé par le shader de la couche, largeur **1 dp**, couleur `on-surface` `#1A1D18` à **25 %**
-(en sombre : écart ouvert, §1.5 règle 2)
-— une seule source de vérité, celle du §1.5 — sur les
-mêmes entités. C'est le « relief » exigé par le §3.1. Il n'est **pas** dessiné entre deux tuiles
-du même propriétaire — le territoire d'un joueur se lit comme une masse, pas comme un quadrillage.
+**Le contour.** Tracé par le shader de la couche, largeur **1 dp**, couleur `on-surface` :
+`#1A1D18` à **25 %** en mode clair, `#EDEAE0` à **30 %** en mode sombre (§1.5, règle 2) — une seule
+source de vérité, celle du §1.5 — sur les mêmes entités. C'est le « relief » exigé par le §3.1. Il
+n'est **pas** dessiné entre deux tuiles du même propriétaire — le territoire d'un joueur se lit
+comme une masse, pas comme un quadrillage.
+
+**Le contour s'estompe avec la distance.** En dézoom, une cellule ne fait plus que quelques pixels,
+et un contour de 1 dp la mange presque entière (essai 3). La loi d'estompage se règle à l'arrêt
+visuel de l'écran Jeu.
 
 **Les trois états visuels :**
 
 | État | Rendu | Origine |
 |---|---|---|
-| **Normal** | Remplissage opaque, contour 25 % | §7.2 |
+| **Normal** | Remplissage opaque, contour 25 % (30 % en mode sombre) | §7.2 |
 | **Hors ligne** | **Rendu normal**, opacité pleine. La coupure se dit par le bandeau (§2.4, priorités 6 et 7) et le header figé (§7.1) | §10 |
 | **Carte masquée** | La couche n'existe pas — la carte n'est pas instanciée. Voir §12.2 | §9.3 |
 
@@ -828,8 +836,9 @@ Le rendu SVG de référence est dans `03-identite-visuelle.md` §1.6.
 
 **Silhouette.** Une **capsule verticale posée sur sa pointe arrondie**, proportions **1 : 1,7**
 (largeur : hauteur). Aucun membre, aucun visage, aucune articulation — **rien à animer, donc rien
-qui puisse mal s'animer**. Elle **flotte** à 0,25 fois sa hauteur au-dessus du sol et respire d'un
-mouvement vertical de ±3 % sur un cycle de 2,4 s. Le flottement remplace la marche : c'est ce qui
+qui puisse mal s'animer**. Elle **flotte** à 0,25 fois sa hauteur au-dessus du sol, **immobile au
+repos** : une animation continue imposerait le rendu continu, qui ajoute 70 % à la consommation de
+l'écran de jeu, pour 10 % admis (essai 3). Le flottement remplace la marche : c'est ce qui
 permet de suivre les coordonnées GPS sans jamais avoir à poser un pied.
 
 **Budget et matériau.**
@@ -2306,31 +2315,36 @@ Le cadrage impose de signaler ce qui n'est pas réalisable plutôt que de le sp�
 ### 15.1 Confirmé
 
 Par deux essais sur émulateur Android, le 4 décembre 2026 : la carte (essai 1), puis la capture
-app fermée (essai 2).
+app fermée (essai 2). Puis par l'essai 3, en IL2CPP ARM64 sur un vrai téléphone, un Nothing
+Phone (1) de 2022, achevé le 12 décembre 2026
+(`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`).
 
 | Élément | Base |
 |---|---|
-| Rues réelles en maillages, hexagones sous les routes | Essai 1 |
-| Jeton changé à chaud : invalide, il coupe les tuiles ; le suivant les rétablit | Essai 1 |
-| Focus du lecteur d'écran, taille de police système à 200 % appliquée à chaud | Essai 1 |
-| Capture app fermée, `isMock` lu sur chaque position | Essai 2 |
+| Rues réelles en maillages, hexagones sous les routes | Essais 1 et 3 |
+| Jeton changé à chaud : invalide, il coupe les tuiles ; le suivant les rétablit | Essais 1 et 3 |
+| Cache disque : une zone déjà vue s'affiche entière sans réseau (§3.2, état hors ligne) | Essai 3 |
+| **Temps de trame à 3 000 hexagones, MSAA 4x** : la cadence de 30 images/s tient, intervalle au 95e centile de 33,5 à 33,7 ms — la période de 33,3 ms plus la gigue —, avec environ 10 ms de marge. En vue de jeu, 60 images/s ne tiennent pas en MSAA 4x (≈ 43) | Essai 3 |
+| **Batterie** : l'écran de jeu, rendu à la demande au repos, marqueur immobile, consomme 1,16 fois Google Maps à la même place et au même zoom, pour un plafond de 1,25. Une animation continue y ajoute 70 % (§3.4.1) | Essai 3 |
+| **Toits à la couleur du territoire** (§3.2) : matériau du bâti remplacé sans toucher au SDK, hauteur plafonnée, toits coupés net à la frontière de la tuile. Sur une frontière oblique, la découpe fait des marches de 2 m, un texel de la texture de propriété ; la cellule calculée dans le shader, ou une texture plus fine près de la caméra, les efface | Essai 3 |
+| **Lecteur d'écran** : chaque nœud prononcé avec son rôle, double tap reçu sur chaque nœud activable, focus gardé dans une modale et rendu à la fermeture. Le test d'accessibilité reste obligatoire : le point ne se vérifie pas à l'œil | Essais 1 et 3 |
+| Taille de police système à 200 %, appliquée à chaud : l'écran d'essai passe à la ligne, sans troncature | Essais 1 et 3 |
+| Capture app fermée, `isMock` lu sur chaque position ; 47 h sur le téléphone sans que le système tue le service, reprise seule au redémarrage | Essais 2 et 3 |
 | Notification permanente de service de premier plan, texte modifiable | Android standard |
 
 ### 15.2 À vérifier au démarrage de l'implémentation
 
-Ces points se vérifient **sur un vrai téléphone** : c'est la réserve qui reste aux ADR client
-(`documents/adr/LISEZMOI.md`). Trois replis restent **à arrêter au vu de cet essai** ; aucun point
-ne bloque la conception. Ils sont à lever avant d'écrire l'écran de jeu, pas avant de valider ce
-document.
+L'essai 3 ne couvre pas ces points ; aucun ne bloque la conception. Ils sont à lever avant d'écrire
+l'écran de jeu, pas avant de valider ce document.
 
 | Point | Risque | Repli |
 |---|---|---|
-| **Position monde dans le shader du bâti**, et calage de la texture de propriété à chaque changement de vue | Toits à la couleur du territoire (§3.2) | **À arrêter au vu de l'essai.** Candidat : bâti neutre, plafonné vers 4 m ; le territoire se lit sur les hexagones au sol |
-| **Temps de trame à 3 000 hexagones**, MSAA compris | La couche hexagones (§3.3), au seuil de 33 ms par image au 95e centile | **À arrêter au vu de l'essai** |
-| **Batterie, avec et sans respiration du marqueur** | La respiration (§3.4.1), l'autonomie (cadrage §9.1) | La respiration est retirée la première (étude 03 §1) |
-| **Lecteur d'écran** : texte prononcé, double tap, focus dans une modale | Pile (§7.2.1), puces (§7.1), feuilles (§2.5) | **À arrêter au vu de l'essai.** Test d'accessibilité obligatoire, le point ne se vérifie pas à l'œil |
-| **Mise en page à 200 %**, et métriques réelles de Roboto pour la ligne du header | Le seuil de repli à 1,1 (§7.1), calculé sur des largeurs estimées, tout près du contact (≈ 1,12) | Mesurer la ligne à 1,0 ; si elle déborde, le seuil descend. **Jamais de mise à l'échelle** (§7.1) |
+| **Mise en page à 200 %**, et métriques réelles de Roboto pour la ligne du header | Le seuil de repli à 1,1 (§7.1), calculé sur des largeurs estimées, tout près du contact (≈ 1,12). L'écran de l'essai 3 n'avait pas ce header | Mesurer la ligne à 1,0 ; si elle déborde, le seuil descend. **Jamais de mise à l'échelle** (§7.1) |
 | **Saisie de texte Android** | Pseudo (§4.1), code de partie (§5.2) | Ces deux champs seuls passent aux replis de saisie de l'ADR `client-05`, « Prototype 2 — la saisie en UI Toolkit » |
+| **Direction réelle de la carte** : fond en couleurs globales, palette joueur, contour absent entre deux tuiles du même joueur, mode sombre (§3.2, §3.3) | L'essai 3 a dessiné une grille régulière, pas la grille H3, aux couleurs indicatives : ni le contour du mode sombre ni son estompage n'y sont | Les regarder sur le téléphone, à l'arrêt visuel de l'écran Jeu |
+| **Lisibilité au soleil** | Les mesures de l'essai 3 ont été faites de nuit | La juger dehors, aux premiers tests de jeu |
+| **Gestes de la carte** : déplacement, pincement, rotation (§7.2, bascule de mode caméra) | Non essayés sur le téléphone | Les essayer avec l'écran Jeu |
+| **Mode jeu de Nothing OS** | Il ajoute une fenêtre système à bouton sans libellé, que le lecteur d'écran parcourt, modale ouverte comprise | Hors de portée de l'app : à surveiller au test d'accessibilité |
 | **Motifs `pattern_id`** | Le passage à 50 joueurs (cadrage §5.2) | **Rien n'est livré au MVP** (§15.3) |
 
 ### 15.3 Recette de rendu des motifs — pour plus tard, pas pour le MVP

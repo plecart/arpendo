@@ -1,6 +1,13 @@
 # ADR client-01 — Le dépôt du client et le SDK Mapbox
 
-**Statut : Accepté sous réserve du contrat Mapbox** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T.
+**Statut : Accepté** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T.
+
+**Corrigé le** 13 décembre 2026 : statut « Accepté sous réserve du contrat Mapbox » devenu
+« Accepté ». La réserve est levée par l'essai 3, en IL2CPP ARM64 sur le Nothing Phone (1) du
+mainteneur (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`, `documents/adr/LISEZMOI.md`). La
+carte y tient avec la copie locale du SDK (`file:`), dont un asset URP a été réenregistré : le
+prototype « SDK par URL git » de « Conséquences », avec le réglage URP global propre au projet et
+sans réflexion, reste dû (#156).
 
 ## Contexte
 
