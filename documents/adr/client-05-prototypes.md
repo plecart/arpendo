@@ -1,7 +1,13 @@
 # ADR client-05 — Les deux prototypes : le client SSE et la saisie de texte
 
-**Statut : Accepté sous réserve du contrat Mapbox** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T, sauf l'aspect d'un éventuel second
+**Statut : Accepté** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T, sauf l'aspect d'un éventuel second
 repli de saisie (voie V, différée à son déclenchement).
+
+**Corrigé le** 13 décembre 2026 : statut « Accepté sous réserve du contrat Mapbox » devenu
+« Accepté ». La réserve est levée par l'essai 3, en IL2CPP ARM64 sur le Nothing Phone (1) du
+mainteneur (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`, `documents/adr/LISEZMOI.md`). Les
+deux prototypes restent dus (#157, #158) : ils demandent un serveur, une authentification ou un
+relais qui n'existent pas encore.
 
 ## Contexte
 

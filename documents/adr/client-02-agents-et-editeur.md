@@ -1,7 +1,12 @@
 # ADR client-02 — Ce qu'un agent fait dans Unity, et ce qui vit hors du code
 
-**Statut : Accepté sous réserve du contrat Mapbox** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T, sauf l'accès des agents à l'éditeur
+**Statut : Accepté** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T, sauf l'accès des agents à l'éditeur
 ouvert du mainteneur (voie V, tranchée par le mainteneur le 6 décembre 2026).
+
+**Corrigé le** 13 décembre 2026 : statut « Accepté sous réserve du contrat Mapbox » devenu
+« Accepté ». La réserve est levée par l'essai 3, en IL2CPP ARM64 sur le Nothing Phone (1) du
+mainteneur (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`, `documents/adr/LISEZMOI.md`). Rien
+de propre à cet ADR ne reste dû.
 
 ## Contexte
 

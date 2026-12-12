@@ -1,8 +1,15 @@
 # ADR backend-11 — La session entre les deux processus du client, et la session perdue
 
-**Statut : Accepté sous réserve du contrat Mapbox** le 7 décembre 2026 · proposé le 5 décembre 2026 · voie T, sauf la notification de session perdue (V,
+**Statut : Accepté** le 7 décembre 2026 · proposé le 5 décembre 2026 · voie T, sauf la notification de session perdue (V,
 tranchée par le mainteneur le 5 décembre 2026) · authentification, points 5 et 6 (côté joueur). Il
 relève aussi du chantier 8 (ADR du client).
+
+**Corrigé le** 13 décembre 2026 : statut « Accepté sous réserve du contrat Mapbox » devenu
+« Accepté ». La réserve est levée par l'essai 3, en IL2CPP ARM64 sur le Nothing Phone (1) du
+mainteneur (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`, `documents/adr/LISEZMOI.md`). La
+reprise après `BOOT_COMPLETED`, sans ouvrir l'app, y tient. Les deux points « À vérifier sur
+appareil » de « Conséquences » restent dus : ils demandent un serveur et une authentification qui
+n'existent pas encore.
 
 ## Contexte
 
