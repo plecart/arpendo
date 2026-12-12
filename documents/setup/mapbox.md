@@ -1,8 +1,8 @@
 # Mise en place des jetons Mapbox
 
-À faire **avant** la première dépendance `mapbox_maps_flutter`. Référence produit : cadrage
-§13.10 (le risque financier n°1 et son dispositif), §13.7 (déclencheur Play Integrity),
-chiffrage §4 et §5.
+À faire **avant** la première dépendance au SDK Mapbox pour Unity (ADR `client-01`). Référence
+produit : cadrage §13.10 (le risque financier n°1 et son dispositif), §13.7 (déclencheur Play
+Integrity), chiffrage §4 et §5.
 
 ---
 
@@ -32,7 +32,7 @@ jeton entier.
 
 ---
 
-## 1. Les trois jetons
+## 1. Les deux jetons
 
 Console : <https://console.mapbox.com/account/access-tokens/>. **Un jeton par usage**, nommé par
 son usage, jamais réutilisé d'un usage à l'autre.
@@ -40,8 +40,10 @@ son usage, jamais réutilisé d'un usage à l'autre.
 | Nom | Portées | Préfixe attendu | Où il vit | À quoi il sert |
 |---|---|---|---|---|
 | `arpendo-api-tokens` | `tokens:write` **+** `styles:tiles`, `styles:read`, `fonts:read`, `datasets:read` — **rien d'autre**. La console pré-coche `vision:read` : la décocher avant d'enregistrer | `sk.` | `.env` du serveur (`MAPBOX_TOKENS_SECRET`) et `.env` du poste ; **jamais** en secret CI, jamais dans l'image | Émet les jetons temporaires servis à l'app. Ses portées sont le plafond de ce qu'un jeton temporaire peut recevoir : s'il fuit, il ne sait émettre que des jetons de lecture |
-| `arpendo-ci-downloads` | `downloads:read` seule | `sk.` | Secret GitHub Actions `MAPBOX_DOWNLOADS_TOKEN` et `.env` du poste | Télécharge le SDK Android au build. Ne quitte jamais la machine de build |
 | `arpendo-devkit` | `styles:tiles`, `styles:read`, `fonts:read`, `datasets:read` ; `vision:read` décochée elle aussi | `pk.` | `MAPBOX_DEVKIT_TOKEN` de `.claude/settings.local.json` (hors dépôt) | Laisse démarrer le serveur MCP DevKit (`CLAUDE.md`) ; ses outils de validation sont locaux |
+
+Aucun jeton de téléchargement : le SDK pour Unity se résout par son URL git publique (ADR
+`client-01`).
 
 Le nom d'utilisateur Mapbox du compte va aussi dans le `.env` (`MAPBOX_USERNAME`) : la Tokens API
 l'exige dans son chemin. Les deux variables arrivent dans `.env.example` avec l'issue qui les lit,
@@ -49,8 +51,9 @@ jamais avant.
 
 ## 2. L'alerte de budget
 
-**Account → Billing → alerte dès le premier dollar facturé.** Seuil effectif : 25 000 MAU/mois
-(chiffrage §4). Elle ne prévient pas l'abus, elle le **détecte** — la réponse est en §4.
+**Account → Billing → alerte dès le premier dollar facturé.** Le seuil du palier gratuit n'est pas
+écrit (chiffrage §4) : l'alerte au premier dollar n'en dépend pas. Elle ne prévient pas l'abus, elle
+le **détecte** — la réponse est en §4.
 
 ## 3. Ce que fait l'api avec `arpendo-api-tokens`
 
@@ -72,7 +75,7 @@ Pour que la procédure et le code disent la même chose :
 
 1. Console Mapbox → supprimer `arpendo-api-tokens`. Tous les `tk.` en circulation meurent en une
    heure au plus. L'api répond alors en erreur sur la route d'émission ; la carte passe dans son
-   état « Erreur » (spec UX §7), sans release ni action des joueurs.
+   état « Erreur » (spec UX §3.2), sans release ni action des joueurs.
 2. Identifier le compte qui demandait les jetons (journal des requêtes, compteurs de rate limit)
    et le passer `banned` (cadrage §12.6).
 3. Recréer le secret (étape 1), le poser dans le `.env` du serveur, redémarrer l'api. Le service
@@ -83,8 +86,7 @@ nouveau `sk.` **avant** de supprimer l'ancien, poser le nouveau dans le `.env`, 
 vérifier qu'un jeton est émis, puis supprimer l'ancien. Le cache Valkey n'a rien à savoir : le
 `tk.` en cache reste valide jusqu'à son expiration, quel que soit le secret qui l'a émis.
 
-Le jeton de téléchargement se tourne de la même façon, secret GitHub Actions compris. Le jeton
-DevKit n'a rien à protéger : le recréer si besoin.
+Le jeton DevKit n'a rien à protéger : le recréer si besoin.
 
 ---
 

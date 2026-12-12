@@ -24,7 +24,7 @@ tranche avec le porteur avant d'entrer dans le code. Voir `.claude/rules/decisio
 
 | Terme | Définition | § qui fait foi | Synonymes interdits |
 |---|---|---|---|
-| **Bandeau** | Composant unique et paramétré qui porte tout message d'état persistant — permissions, réseau, action sans effet, mise à jour — un seul affiché à la fois. | UX §2.4 | « toast » ; ne pas dire « snackbar » ni « alerte » pour le bandeau — le `SnackBar` de UX §7.4 est un autre composant, et l'alerte est celle du monitoring (C §16) et du canal de la notification permanente (C §10.3) |
+| **Bandeau** | Composant unique et paramétré qui porte tout message d'état persistant — permissions, session perdue, réseau, action sans effet — un seul affiché à la fois. | UX §2.4 | « toast » ; ne pas dire « snackbar » ni « alerte » pour le bandeau — le message bref de UX §7.4 est un autre composant, et l'alerte est celle du monitoring (C §16) et du canal de la notification permanente (C §10.3) |
 | **Bilan périodique** | Entrée de flux qui agrège la progression de chaque joueur sur la période écoulée, à une fréquence fixée par la durée de la partie. Hors MVP. | C §11.3, C §11.5 | « résumé », « digest », « récap » |
 | **Capture** | Prise instantanée d'une tuile par le joueur qui marche dessus, appliquée à chaque position reçue si la tuile est capturable. | C §4.1, C §10.1 | « claim », « coloriage » |
 | **Cellule parente** | Cellule H3 de résolution inférieure ; chaque tuile en stocke **deux** en colonnes dénormalisées (ex. résolutions 7 et 5), destinées à agréger l'affichage au dézoom et à requêter par viewport — ni l'un ni l'autre au MVP. | C §7.1, C §13.6 | « agrégat », « cluster », « macro-hexagone » |
