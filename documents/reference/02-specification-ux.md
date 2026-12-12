@@ -87,7 +87,10 @@ porte son identité par la couleur et le trait, pas par la lettre. Couverture fr
 | `type-mono-display` | 40 / 48 | 500, monospace, interlettrage `0,20 em` | **Affichage** du code dans l'onglet Inviter (§7.4) |
 
 Aucun texte sous 12 dp. Le rendu doit suivre le réglage de taille de police du système jusqu'à
-**200 %** sans troncature — c'est la raison de la tolérance +30 % du §0.
+**200 %** sans troncature — c'est la raison de la tolérance +30 % du §0. Une seule exception,
+nommée : la ligne de la pile d'activité (§7.2.1), tronquée à l'ellipse pour ne jamais doubler de
+hauteur. Son texte entier reste annoncé par le lecteur d'écran et affiché dans la modale
+« Activité » (§7.2.2).
 
 **Traitement propre à l'identité** — il ne touche pas à l'échelle ci-dessus, qui reste invariante :
 
@@ -452,7 +455,7 @@ document entre header, bandeaux d'état et bandeau de mise à jour.
 ├─ z 200 · Bandeau — EMPLACEMENT UNIQUE, un seul à la fois (§2.4)
 ├─ z 100 · Puces de header (écran Jeu, §7.1) / barre de titre (autres écrans)
 ├─ z  50 · Contrôles flottants sur la carte : bouton d'action « Partie » et Recentrer
-├─ z  40 · Pile d'activité (§7.2.1) — sous les contrôles, et non interactive sauf sa ligne du bas
+├─ z  40 · Pile d'activité (§7.2.1) — sous les contrôles ; sa ligne unique est une cible de tap
 └─ z   0 · Carte Mapbox
 ```
 
@@ -1036,7 +1039,8 @@ plutôt que par deux boutons grisés sans explication.
 - Intitulé de bloc « Créer une partie ».
 - **Sélecteur de durée à 8 paliers fixes** — voir ci-dessous.
 - Encart d'information, `type-caption`, qui se met à jour avec la durée :
-  *« La partie démarre tout de suite et se termine le 14 août à 18 h 42. Tu peux voler une tuile toutes les 2 min. »*
+  *« La partie démarre tout de suite et se termine le 14 août à 18 h 42. Tu peux voler une tuile au même joueur toutes les 3 min. »*
+  La durée du verrou de vol suit celle de la partie : 3 min jusqu'à 4 h, 5 min au-delà (cadrage §4.2).
   Cet encart est ce qui rend intelligible une décision que le joueur ne peut plus modifier ensuite.
 - Bouton « Créer une partie » — 56 dp, pleine largeur, bas de bloc.
 

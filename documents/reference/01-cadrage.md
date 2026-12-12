@@ -39,7 +39,7 @@
 | **Identité visuelle** | **Direction « Relevé », retenue le 13 août 2026.** Accent `#123D1E` (vert forêt), typographie Roboto (embarquée, Apache 2.0), signe = courbes de niveau refermées sur un hexagone. Produite dans `03-identite-visuelle.md`, intégrée dans `02-specification-ux.md` §1.2, §1.5, §1.6, §3.4.1 et §4 |
 | **Cible Android** | **Android 8.0 (API 26) minimum** — `minSdk` 26, posé par le script de réglages d'Unity et par les `build.gradle` des bibliothèques Android du client (ADR `client-01`). Décidé le 26 août 2026 (#50) : un seul adaptive icon vectoriel, aucun `mipmap` PNG ; aucune dépendance n'exige davantage |
 
-L'accroche est une chaîne traduisible : elle vit dans le fichier de ressources, jamais en dur.
+L'accroche est une chaîne traduisible : elle vit dans la table des textes (§12.6), jamais en dur.
 Elle sert à trois endroits : fiche Play Store, écran de connexion, partage de lien (post-MVP).
 
 ---
@@ -916,7 +916,8 @@ et pour le RGPD (droit à l'effacement, art. 17).
 
 1. Pseudo anonymisé en « Joueur supprimé » dans les instantanés
 2. Couleur libérée
-3. Hexagones neutralisés : ils redeviennent libres
+3. Départ définitif de la partie active, écrit dans la même transaction : les hexagones
+   redeviennent libres par la neutralisation du §4.4, asynchrone et par lots, hors de la requête
 4. Pseudo, identifiant Google (`sub`) et jetons de session **effacés aussitôt** ; les captures
    restent au journal, anonymes, pour que les scores des autres restent justes
 5. **Ce qui survit** : l'empreinte du pseudo, sans texte ni compte, qui empêche de le reprendre
@@ -1005,7 +1006,7 @@ Garde-fou supplémentaire recommandé, quasi gratuit : lecture du flag `isMock` 
 | Préparé | Pour |
 |---|---|
 | Table `auth_identity` | Ajout d'Apple / autres fournisseurs |
-| **Aucune chaîne en dur**, tout en fichier de ressources, une seule locale `fr` livrée | Ajout de langues = un fichier à traduire, zéro ligne de code |
+| **Aucune chaîne en dur** : une table de textes par langue (ADR `client-07`), une seule locale `fr` livrée | Ajout d'une langue = une table de plus à traduire, sans toucher au code qui les lit |
 | `color_id` + `pattern_id` lus par le rendu dès le MVP | Passage de 10 à 50 joueurs sans migration |
 | **Couche de services** portant la logique métier, indépendante du transport | Back-office appelant les mêmes fonctions, aucune règle réécrite |
 | **Journal d'événements de domaine** structuré | Audit, débogage, **et flux d'activité (§11)** |
@@ -1416,7 +1417,8 @@ Aucune étude, aucun schéma, aucun budget aujourd'hui.
 
 #### Durcissement de l'hôte
 
-- **SSH par clé uniquement** : mot de passe désactivé, connexion root interdite, `fail2ban` actif.
+- **SSH par clé uniquement** : mot de passe désactivé, connexion root interdite. Aucun `fail2ban` :
+  en dehors d'un déploiement, le pare-feu ne laisse le 22 ouvert à personne.
 - **Pare-feu du fournisseur** : seul 443 est ouvert en permanence. La CI ouvre le 22 à l'IP de
   son runner le temps d'un déploiement, puis le referme (ADR `backend-04`). Tout le reste est fermé
   en entrée.
@@ -1992,6 +1994,21 @@ Raisonnement : `documents/archive/journal-decisions-ux.md`, §18.15. Répercuté
 `02-specification-ux.md` (§1.5, §3.2 à §3.4.1, §15), dans `03-identite-visuelle.md` (§1.4, §1.6,
 §4.6) et dans les ADR `backend-11` et `client-01` à `client-08`. Le §13.2 reçoit au passage le
 constat des positions hybrides.
+
+### 18.14 Révision du 13 décembre 2026, écarts relevés entre documents le 11 décembre
+
+Deux sessions du chantier 9b ont relevé le 11 décembre 2026 des écarts entre le cadrage, les ADR,
+la spec et le glossaire, sans mandat pour les trancher. Le mainteneur les a tranchés le 13 décembre.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §13.10 : « `fail2ban` actif » | **Aucun `fail2ban`** : le 22 n'est ouvert qu'au runner de la CI, le temps d'un déploiement (ADR `backend-04`, « Conséquences ») |
+| §12.6 : « tout en fichier de ressources », « Ajout de langues = un fichier à traduire, zéro ligne de code » | **Une table de textes par langue** (ADR `client-07`) ; une langue de plus est une table de plus à traduire, sans toucher au code qui les lit |
+| §12.2 : « Hexagones neutralisés », dans la transaction de suppression | **Le départ définitif est écrit dans la transaction**, et la neutralisation suit le §4.4, asynchrone et par lots, hors de la requête |
+
+Raisonnement : `documents/archive/decision-ecarts-du-11-decembre.md`. Répercuté dans le §1
+(l'accroche). Les autres écarts tranchés le même jour — spec §1.2, §2.2 et §5.1, glossaire
+« Bandeau », `documents/setup/mapbox.md` — ne remplacent aucune décision du cadrage.
 
 ---
 

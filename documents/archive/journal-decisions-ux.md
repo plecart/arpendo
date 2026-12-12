@@ -965,3 +965,17 @@ recommandations »).
 `documents/adr/LISEZMOI.md` et les ADR `backend-11`, `client-01` à `client-08`, passés à
 « Accepté » ; `.claude/pipeline.config.md`, « Sources de vérité ». Vers le PRD et les issues : la
 passe `repercussions` au merge.
+
+## 18.16 Écarts du 11 décembre 2026 — l'encart de création, la pile d'activité
+
+**Le constat.** Les écarts relevés le 11 décembre 2026 entre documents, tranchés par le mainteneur
+le 13 décembre, touchent trois passages de la spec. Raisonnement complet, avec ceux du cadrage, du
+glossaire et des guides : `documents/archive/decision-ecarts-du-11-decembre.md`.
+
+| Décision | Motif |
+|---|---|
+| L'encart du §5.1 dit « Tu peux voler une tuile au même joueur toutes les 3 min. », la valeur suivant la durée | Il citait l'ancienne règle, un verrou de 2 min ; le verrou est par victime, de 3 ou 5 min (cadrage §4.2). Forme choisie par le mainteneur entre deux |
+| Le §2.2 dit la pile « sous les contrôles ; sa ligne unique est une cible de tap » | « Non interactive sauf sa ligne du bas » datait d'une pile à plusieurs lignes |
+| Le §1.2 nomme une exception à « sans troncature » : la ligne de la pile d'activité | Elle est tronquée à l'ellipse pour ne jamais doubler de hauteur (§7.2.1) ; son texte entier reste annoncé par le lecteur d'écran et affiché dans la modale « Activité » |
+
+**§§ répercutés :** `02-specification-ux.md` §1.2, §2.2, §5.1.
