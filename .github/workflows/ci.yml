@@ -173,8 +173,6 @@ jobs:
       - name: Typecheck
         run: just typecheck
 
-      # Exigera le secret `MAPBOX_DOWNLOADS_TOKEN` dès que `mapbox_maps_flutter` sera une
-      # dépendance (téléchargement du SDK Android au build) — README « Ce qui reste ouvert », n°5.
       - name: Build
         run: just build
         env:
