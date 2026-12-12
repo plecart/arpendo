@@ -1,6 +1,6 @@
 # Arpendo
 
-![Arpendo, prends du terrain](documents/assets/logo-arpendo.svg)
+<img src="documents/assets/logo-arpendo.svg" alt="Arpendo, prends du terrain" width="360">
 
 Le code source d'Arpendo, un jeu mobile Android de conquête territoriale en géolocalisation réelle :
 la carte du monde est couverte d'hexagones, et marcher sur l'un d'eux le fait passer à sa couleur.
