@@ -18,11 +18,29 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` | `Arpendo.Client.Tests`, EditMode |
-| `Arpendo.Editeur` | `Reglages`, `Construire` | `Arpendo.Editeur.Tests`, EditMode |
+| `Arpendo.Editeur` | `Reglages`, `Construire`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
 
 Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
 place de la République, zoom 16, inclinaison 30°.
+
+## La scène
+
+`Assets/Scenes/Jeu.unity` est la seule scène, et la seule de la liste de build. Elle contient la
+caméra principale et la racine `Amorce`, qui porte `Amorce` et un `UIDocument` sur
+`Assets/Interface/Panneau.asset` ; aucun UXML tant qu'aucune vue n'existe. La carte n'y est pas :
+`Amorce` la crée au démarrage.
+
+La scène et la liste de build sont produites par `Arpendo.Editeur.SceneDeJeu.Produire()`, jamais
+écrites à la main : elles se changent dans ce script, puis se rejouent. Chaque passage réécrit toute
+la scène, car Unity tire au hasard les identifiants locaux des objets qu'il crée.
+
+```
+Unity.exe -batchmode -nographics -quit -projectPath <dossier client> -executeMethod Arpendo.Editeur.SceneDeJeu.Produire -logFile <journal>
+```
+
+À la création du `PanelSettings`, Unity lui a donné son thème par défaut,
+`Assets/UI Toolkit/UnityThemes/UnityDefaultRuntimeTheme.tss`.
 
 ## Réglages du projet
 

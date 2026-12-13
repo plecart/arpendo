@@ -11,13 +11,19 @@ namespace Arpendo.Editeur.Tests
     /// <summary>
     /// Les réglages du projet, lus dans son état tel qu'il est commité : aucun test ne rappelle
     /// <c>Reglages.Appliquer()</c>, sinon il ne vérifierait que lui-même. Les valeurs attendues
-    /// sont écrites ici d'après l'issue #156 (décisions 7 et 8) et l'ADR client-01 (décision 4),
-    /// jamais tirées de <c>Reglages</c>.
+    /// sont écrites ici d'après le cadrage (§1), l'issue #156 (décisions 7 et 8) et l'ADR client-01
+    /// (décision 4), jamais tirées de <c>Reglages</c>.
     /// </summary>
     public class ReglagesTests
     {
         static UniversalRenderPipelineAsset PipelineParDefaut =>
             GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
+
+        [Test]
+        public void Le_nom_de_l_application_est_Arpendo()
+        {
+            Assert.That(PlayerSettings.productName, Is.EqualTo("Arpendo"));
+        }
 
         [Test]
         public void L_identifiant_de_l_application_est_com_arpendo_game()
