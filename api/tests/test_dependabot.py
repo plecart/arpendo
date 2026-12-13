@@ -16,7 +16,16 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from conftest import COMPOSE, PYTHON_VERSION, RACINE, document_yaml, nom_et_tag
+from conftest import (
+    COMPOSE,
+    DOCKERFILE_POSTGRES,
+    PYTHON_VERSION,
+    RACINE,
+    document_yaml,
+    etapes_du_dockerfile,
+    nom_et_tag,
+    tags_de,
+)
 from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 
@@ -25,8 +34,10 @@ DEPENDABOT = RACINE / ".github" / "dependabot.yml"
 REFUS_ATTENDUS = [
     ("docker", "/api", {"dependency-name": "python", "versions": [">=3.14"]}),
     ("docker-compose", "/infra", {"dependency-name": "postgres", "versions": [">=18"]}),
+    ("docker", "/infra/postgres", {"dependency-name": "postgres", "versions": [">=18"]}),
 ]
-"""Les règles `ignore` voulues, par écosystème et répertoire — décidées le 07/12/2026."""
+"""Les règles `ignore` voulues, par écosystème et répertoire — décidées le 07/12/2026, la
+troisième le 13/12/2026 avec l'image `postgres` du dépôt."""
 
 
 def _refus() -> list[tuple[str, str, dict[str, Any]]]:
@@ -43,16 +54,35 @@ def _python_epingle() -> Version:
     return Version(PYTHON_VERSION.read_text(encoding="utf-8").strip())
 
 
-def _postgres_epingle() -> Version:
-    """Le tag `postgres` du compose, celui que suit le bot ; `test_images.py` y tient la CI."""
+def _postgres_du_compose() -> Version:
+    """Le tag `postgres` du compose local, que suit le bot ; `test_images.py` y tient la CI."""
     return Version(nom_et_tag(document_yaml(COMPOSE)["services"]["postgres"]["image"])[1])
 
 
-CAUSES: dict[str, tuple[Callable[[], Version], Callable[[Version], Version]]] = {
-    "python": (_python_epingle, lambda v: Version(f"{v.major}.{v.minor + 1}")),
-    "postgres": (_postgres_epingle, lambda v: Version(f"{v.major + 1}")),
+def _postgres_du_dockerfile() -> Version:
+    """Le tag du `FROM postgres` de l'image du dépôt, que le bot suit sur `/infra/postgres`."""
+    (tag,) = tags_de("postgres", (image for image, _ in etapes_du_dockerfile(DOCKERFILE_POSTGRES)))
+    return Version(tag)
+
+
+def _mineure_suivante(version: Version) -> Version:
+    return Version(f"{version.major}.{version.minor + 1}")
+
+
+def _majeure_suivante(version: Version) -> Version:
+    return Version(f"{version.major + 1}")
+
+
+CAUSES: dict[tuple[str, str], tuple[Callable[[], Version], Callable[[Version], Version]]] = {
+    ("/api", "python"): (_python_epingle, _mineure_suivante),
+    ("/infra", "postgres"): (_postgres_du_compose, _majeure_suivante),
+    ("/infra/postgres", "postgres"): (_postgres_du_dockerfile, _majeure_suivante),
 }
-"""Par dépendance refusée : la lecture de sa cause, et la première version à refuser."""
+"""Par répertoire et dépendance refusée : la lecture de sa cause, et la première version à refuser.
+
+Le répertoire fait partie de la clé : `postgres` est refusé deux fois, sur le compose local et sur
+l'image du dépôt, et chaque refus tient à l'épingle de son propre fichier.
+"""
 
 
 def test_la_liste_des_refus_est_figee() -> None:
@@ -61,12 +91,16 @@ def test_la_liste_des_refus_est_figee() -> None:
 
 
 @pytest.mark.parametrize(
-    "regle", [regle for _, _, regle in _refus()], ids=lambda r: r["dependency-name"]
+    ("repertoire", "regle"),
+    [
+        pytest.param(repertoire, regle, id=f"{repertoire}-{regle['dependency-name']}")
+        for _, repertoire, regle in _refus()
+    ],
 )
-def test_chaque_refus_tient_a_sa_cause(regle: dict[str, Any]) -> None:
+def test_chaque_refus_tient_a_sa_cause(repertoire: str, regle: dict[str, Any]) -> None:
     """La version épinglée passe, la suivante est refusée — une règle sans cause connue rougit."""
     nom = regle["dependency-name"]
-    epingle, suivante = CAUSES[nom]
+    epingle, suivante = CAUSES[(repertoire, nom)]
     version = epingle()
     premiere_refusee = suivante(version)
     plages = [SpecifierSet(plage) for plage in regle["versions"]]

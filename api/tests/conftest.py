@@ -1,9 +1,10 @@
 import json
 import logging
 import re
+import subprocess
 import uuid
 from collections import Counter
-from collections.abc import AsyncIterator, Callable, Iterator, Mapping
+from collections.abc import AsyncIterator, Callable, Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -82,6 +83,9 @@ DOCKERFILE = RACINE / "api" / "Dockerfile"
 """L'image du paquet, telle qu'elle se construit — lue par les gardes des images épinglées et du
 processus unique."""
 
+DOCKERFILE_POSTGRES = RACINE / "infra" / "postgres" / "Dockerfile"
+"""L'image `postgres` de production : l'officielle, plus WAL-G — lue par les gardes de sa base."""
+
 CI = RACINE / ".github" / "workflows" / "ci.yml"
 """Le workflow de CI — lu pour ses `services:`, les seules images du dépôt qu'aucun bot ne suit."""
 
@@ -126,13 +130,44 @@ CONTINUATION = re.compile(r"\\\r?\n\s*")
 """Un `\\` en fin de ligne d'instruction : Docker lit la suite comme la même instruction."""
 
 
-def instructions_du_dockerfile() -> str:
-    """Le Dockerfile sans ses commentaires, continuations jointes : une instruction par ligne.
+INSTRUCTION_FROM = re.compile(
+    r"^FROM\s+(?:--platform=\S+\s+)?(?P<image>\S+)(?:\s+AS\s+(?P<etape>\S+))?", re.I | re.M
+)
+"""Une ligne `FROM`, telle que Docker et Dependabot la lisent : `--platform` toléré, casse libre."""
+
+
+def dockerfiles() -> list[Path]:
+    """Chaque Dockerfile que git suit, en chemin absolu et trié — la population des gardes d'images.
+
+    Lus dans l'index plutôt que sur le disque : `api/.venv` seul compte des milliers de fichiers
+    à traverser (3 799 le 13 décembre 2026), et un Dockerfile que git ne suit pas ne se construit
+    nulle part. `-z` : aucun chemin n'est cité, quel que soit `core.quotePath`.
+    """
+    suivis = subprocess.run(
+        ["git", "ls-files", "-z", "--", "*Dockerfile"],
+        cwd=RACINE,
+        capture_output=True,
+        check=True,
+        text=True,
+    ).stdout
+    return sorted(RACINE / chemin for chemin in suivis.split("\0") if chemin)
+
+
+def instructions_du_dockerfile(dockerfile: Path = DOCKERFILE) -> str:
+    """Un Dockerfile sans ses commentaires, continuations jointes : une instruction par ligne.
 
     Dans cet ordre — mesuré : Docker exécute normalement l'instruction qui suit un commentaire
     terminé par `\\`. Joindre avant de retirer aurait avalé cette instruction.
     """
-    return CONTINUATION.sub(" ", COMMENTAIRE.sub("", DOCKERFILE.read_text(encoding="utf-8")))
+    return CONTINUATION.sub(" ", COMMENTAIRE.sub("", dockerfile.read_text(encoding="utf-8")))
+
+
+def etapes_du_dockerfile(dockerfile: Path = DOCKERFILE) -> list[tuple[str, str | None]]:
+    """Chaque `FROM` d'un Dockerfile : la référence d'image, et le nom d'étape s'il y en a un."""
+    return [
+        (m["image"], m["etape"])
+        for m in INSTRUCTION_FROM.finditer(instructions_du_dockerfile(dockerfile))
+    ]
 
 
 def sans_empreinte(image: str) -> str:
@@ -152,6 +187,11 @@ def nom_et_tag(image: str) -> tuple[str, str]:
     if not deux_points or "/" in tag:
         nom, tag = reference, ""
     return nom.rsplit("/", 1)[-1], tag
+
+
+def tags_de(nom: str, images: Iterable[str]) -> list[str]:
+    """Les tags, dans l'ordre, des références d'`images` qui nomment `nom` (`nom_et_tag`)."""
+    return [tag for lu, tag in map(nom_et_tag, images) if lu == nom]
 
 
 def nom_du_fichier(chemin: Path) -> str:

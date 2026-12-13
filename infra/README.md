@@ -6,6 +6,7 @@ Deux piles Docker Compose, un seul paquet applicatif (cadrage §13.0) :
 |---|---|---|
 | `docker-compose.yml` | la pile **locale** : PostgreSQL en conteneur, `api` en `--reload`, `worker` ; la base publiée sur la boucle locale, l'api sur toutes les interfaces | `just up`, depuis la racine, avec le `.env` de la racine — README d'`api/` |
 | `compose.prod.yml` + `Caddyfile` | la pile de **production** : `caddy`, `api`, `worker`, PostgreSQL **managé** à côté (§13.7) | personne avant #47 : le déploiement, le `.env` du serveur et l'amorçage de la machine sont son périmètre |
+| `postgres/Dockerfile` | l'image `postgres` de production : l'officielle, plus WAL-G — voir « L'image `postgres` » | le job `image` de la CI la construit ; #47 la publie |
 
 ## Topologie de production
 
@@ -89,6 +90,59 @@ le change pour la préproduction) :
 docker run --rm -v arpendo_caddy-data:/data <image caddy du compose> stat -c '%u %a %n' /data/caddy /data/caddy/certificates
 # → 0 1777 /data/caddy, puis 65534 700 /data/caddy/certificates après le premier démarrage
 ```
+
+## L'image `postgres` — l'officielle, plus WAL-G
+
+`postgres/Dockerfile` (ADR `backend-03`, décision 2) part de `postgres:17` épinglée par empreinte
+et y ajoute le binaire WAL-G, épinglé par sa version et sa somme SHA-256. `ADD --checksum` vérifie
+la somme au téléchargement : une somme fausse fait échouer la construction, par le message
+`digest mismatch` de BuildKit. Le job `image` de la CI construit l'image, rejoue la construction
+avec une somme fausse et exige cet échec, lance `wal-g --version`, puis passe l'image aux deux
+appels Trivy de la politique de #45 — rapport informatif, puis porte sur les critiques
+corrigeables. Sa publication sur `ghcr.io` revient à #47, avec celle de l'image du paquet.
+
+La même majeure partout : le compose local tire l'officielle `postgres:17` (le poste n'archive
+rien), la CI teste sur `postgres:17`, et l'image de production en part. `api/tests/test_images.py`
+tient les trois à la même majeure, jamais à la même empreinte : Dependabot monte le compose
+(écosystème `docker-compose` sur `/infra`) et le Dockerfile (`docker` sur `/infra/postgres`) par
+deux PR distinctes. Les majeures 18 et suivantes sont refusées sur les deux, et
+`api/tests/test_dependabot.py` lit chaque refus dans son propre fichier.
+
+**`gosu` est retiré de l'image.** Il portait la seule vulnérabilité critique corrigeable de la base
+(CVE-2025-68121, `crypto/tls` de Go 1.24.6), et rien ne s'en sert : les conteneurs tournent sous
+`999:999`, et l'entrypoint de l'image ne l'appelle qu'en root. Démarrée en root, l'image échoue
+donc, au lieu de redescendre en `postgres`.
+
+### Monter WAL-G — à la main
+
+Dependabot ne suit pas un binaire téléchargé : la montée se fait à la main, en trois temps.
+
+1. **Lire la version et sa somme.** La version sur la page des releases de `wal-g/wal-g` ; l'asset
+   est `wal-g-pg-22.04-amd64` — x86-64, l'architecture de la CX23. La somme est publiée deux fois,
+   à comparer : par GitHub pour l'asset, et par le projet dans le fichier `.sha256` voisin.
+
+   ```
+   gh api repos/wal-g/wal-g/releases/tags/<version> \
+     --jq '.assets[] | select(.name | startswith("wal-g-pg-22.04-amd64")) | [.name, .digest] | @tsv'
+   gh release download <version> -R wal-g/wal-g -p 'wal-g-pg-22.04-amd64.sha256' -O -
+   ```
+
+2. **Changer les deux `ARG`** de `postgres/Dockerfile` : `WALG_VERSION` et `WALG_SHA256` (la somme
+   sans le préfixe `sha256:`).
+
+3. **Vérifier**, depuis la racine du dépôt :
+
+   ```
+   docker build --tag arpendo-postgres:dev infra/postgres
+   docker run --rm --user 999:999 arpendo-postgres:dev wal-g --version
+   docker run --rm --user 999:999 --entrypoint ldd arpendo-postgres:dev /usr/local/bin/wal-g
+   ```
+
+   La version lue doit être la nouvelle, et `ldd` ne doit lier que la libc et la libm de la base
+   Debian (la v3.0.10 intègre libsodium) : une bibliothèque `not found` est un binaire qui
+   n'archivera pas. Sous Git Bash, préfixer `MSYS_NO_PATHCONV=1` à la commande `ldd`, sans quoi
+   le chemin du binaire est réécrit. La CI rejoue la construction, la somme fausse,
+   `wal-g --version` et Trivy.
 
 ## Comment vérifier, sans rien lever
 
