@@ -1,0 +1,6 @@
+{
+    "name": "Arpendo.Domaine",
+    "rootNamespace": "Arpendo.Domaine",
+    "autoReferenced": false,
+    "noEngineReferences": true
+}
