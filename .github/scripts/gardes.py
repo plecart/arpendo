@@ -11,8 +11,9 @@ Usage, depuis la racine du dépôt :
     https://docs.unity.com/en-us/engine/6000.3/manual/get-started/project-configuration/special-folders.md
     (lu le 14 décembre 2026) : un fichier ou un dossier dont le nom commence par `.` — sauf sous
     `StreamingAssets/`, que la page n'admet qu'à la racine d'`Assets/` —, finit par `~` ou vaut
-    `cvs` (casse ignorée), un fichier en `.tmp`, et tout ce que contient un dossier ignoré. Un
-    `.meta` d'un élément ignoré est un orphelin. Un dossier qu'Unity importe garde son `.meta`
+    `cvs` (la page dit « named `cvs` » : la casse ignorée ici est non vérifiée), un fichier en
+    `.tmp` (comparé avec casse), et tout ce que contient un dossier ignoré. Un `.meta` d'un
+    élément ignoré est un orphelin. Un dossier qu'Unity importe garde son `.meta`
     même si tout son contenu est ignoré : il existe dans chaque clone. L'attribut « caché » du
     système de fichiers, que la page cite aussi, n'est pas dans git ;
   - le contenu d'un dossier `.androidlib` : Unity n'y pose aucun `.meta`, seul le dossier a le sien

@@ -178,7 +178,7 @@ META = {
 
 
 @pytest.mark.parametrize(("suivis", "refus"), META.values(), ids=META.keys())
-def test_la_garde_meta_refuse_une_paire_incomplete(
+def test_la_garde_meta_juge_chaque_cas_refus_et_exemptions(
     depot: Depot, suivis: list[str], refus: str | None
 ) -> None:
     depot.ecrire(*suivis)
