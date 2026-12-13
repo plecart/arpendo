@@ -849,10 +849,10 @@ et ce qu'il imprime n'est qu'un détail de diagnostic. L'état `MERGEABLE` de la
 trunk fusionné par rebase ou squash, jamais de commit de fusion : il ne respecte pas le format
 des messages et tombe au merge.
 
-**Un critère qui nomme une commande se solde par cette commande, verbatim.** « `just run` démarre
-l'app » ne se satisfait pas par `flutter build` + `adb install` : une équivalence est un résultat
-*non vérifié*, pas un résultat — défendable par lot, et c'est ainsi qu'un critère transverse se
-perd, chaque lot substituant en croyant qu'un autre a joué la recette.
+**Un critère qui nomme une commande se solde par cette commande, verbatim.** « `just run-client`
+installe l'app » ne se satisfait pas par `just build-client` + `adb install` : une équivalence
+est un résultat *non vérifié*, pas un résultat — défendable par lot, et c'est ainsi qu'un critère
+transverse se perd, chaque lot substituant en croyant qu'un autre a joué la recette.
 
 ### Vérif de fumée — regarder le logiciel tourner
 

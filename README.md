@@ -53,7 +53,7 @@ n'est déployé.
   terminent au timer, sur des téléphones installés depuis la piste de test interne, dont un Xiaomi
   et un Samsung. Viennent ensuite iOS, les notifications push et le flux d'activité complet.
 
-Le découpage vit dans les [issues](https://github.com/plecart/Arpendo/issues) et le registre de la
+Le découpage vit dans les [issues](https://github.com/plecart/arpendo/issues) et le registre de la
 refonte, [`documents/refonte/00-plan.md`](documents/refonte/00-plan.md).
 
 ## Architecture

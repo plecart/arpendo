@@ -1,7 +1,7 @@
 # Configuration pipeline
 
 ## Dépôt GitHub
-- repo : `plecart/Arpendo`
+- repo : `plecart/arpendo`
 - branche trunk : `main`
 
 ## Sources de vérité
@@ -122,15 +122,23 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
     sans extension (cadrage §13.6).
 
 ## Périmètre
-- domaines (nom métier → chemin) — servent aussi de thèmes/milestones à `triage` :
-  - Socle technique : `infra/`, `.github/`, `api/src/arpendo_api/core/`, `api/src/arpendo_api/db/`
-    — et tout ce qui n'est pas un domaine métier : la pipeline (`.claude/`, `CLAUDE.md`,
-    `CONTRIBUTING.md`, `justfile`, `.env.example`) et les documents de référence (`documents/`)
-  - Compte & identité : `api/src/arpendo_api/domains/compte/`, `app/lib/ui/features/compte/`
-  - Partie : `api/src/arpendo_api/domains/partie/`, `app/lib/ui/features/partie/`
-  - Territoire : `api/src/arpendo_api/domains/territoire/`, `api/src/arpendo_api/worker/`, `app/lib/data/`
-  - Carte & rendu : `app/lib/ui/features/carte/`, `app/lib/ui/core/`
-  - Flux & notifications : `api/src/arpendo_api/domains/flux/`, `app/lib/ui/features/flux/`
+- domaines (nom métier → chemin) — servent aussi de thèmes/milestones à `triage`. Côté client, un
+  domaine est un dossier de fonction, du même nom dans chaque assembly de `client/Assets/Arpendo/`
+  (`Domaine/Partie/`, `Client/Partie/`, leurs `.Tests/` ; ADR `client-08`, « Décision », point 4),
+  noté `client/Assets/Arpendo/*/Partie/` :
+  - Socle technique : `infra/`, `.github/`, `api/src/arpendo_api/core/`, `api/src/arpendo_api/db/`,
+    `client/Assets/Arpendo/*/Demarrage/`, `client/Assets/Arpendo/Editeur/` et
+    `Editeur.Tests/`, `client/android/`, `client/dotnet/`, les réglages du projet
+    (`client/ProjectSettings/`, `client/Assets/Settings/`) — et tout ce qui n'est pas un domaine
+    métier : la pipeline (`.claude/`, `CLAUDE.md`, `CONTRIBUTING.md`, `justfile`, `.env.example`)
+    et les documents de référence (`documents/`)
+  - Compte & identité : `api/src/arpendo_api/domains/compte/`, `client/Assets/Arpendo/*/Compte/`
+  - Partie : `api/src/arpendo_api/domains/partie/`, `client/Assets/Arpendo/*/Partie/`
+  - Territoire : `api/src/arpendo_api/domains/territoire/`, `api/src/arpendo_api/worker/`,
+    `client/Assets/Arpendo/*/Territoire/`
+  - Carte & rendu : `client/Assets/Arpendo/*/Carte/`, et l'assembly `client/Assets/Arpendo/Carte/`
+    (adaptateur du SDK) avec `Carte.Tests/`
+  - Flux & notifications : `api/src/arpendo_api/domains/flux/`, `client/Assets/Arpendo/*/Flux/`
 - zones sensibles (arrêt humain — cadence dans `.claude/rules/contraintes.md`) : écrans à valider
   visuellement · authentification, **à sa cadence propre : avant chaque commit qui la touche** —
   ce qu'on y valide se lit dans le diff, pas à l'écran
@@ -161,10 +169,13 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
   cadrage (tables, colonnes, champs) : anglais. **`src/` et non `api/` entier** : le body de la PR
   #88, qui a posé cette ligne, cite la décision de la vague 3 comme bornant l'anglais aux
   « identifiants publics d'`api/src` » — la ligne écrite sur-étendait la décision qu'elle
-  enregistrait. Les fonctions d'`api/tests/` relèvent de la ligne suivante, avec les noms de tests
-  et les docstrings qu'elles côtoient
+  enregistrait. Les fonctions d'`api/tests/` relèvent, avec les noms de tests et les docstrings
+  qu'elles côtoient, de la ligne « commentaires / docstrings / noms de tests »
 - code Dart d'`app/` : français (`Bandeau`, `resoudre`, `enLigne`…), hors identifiants techniques
   ci-dessus — convention établie par les composants mergés et le glossaire (préambule)
+- identifiants C# et Kotlin de `client/` : français (`Amorce`, `Reglages`, `Capture.demarrer`),
+  hors identifiants techniques ci-dessus et noms imposés par Unity et Android ; tests nommés en
+  français (ADR `client-08`, « Décision », point 5)
 - commentaires / docstrings / noms de tests : français
 - préfixe conventional commit : anglais (feat/fix/chore/docs/refactor)
 

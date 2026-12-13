@@ -210,12 +210,15 @@ jouer cinq gestes, dans l'ordre :
    fichier de commandes, `.claude/settings.local.json`. Les repérer en croisant
    `.gitignore` et le fichier de commandes, pas de mémoire. Un refus du garde de permissions se
    signale au lead (« bloquant : … »), jamais contourné par une copie d'un modèle.
-2. **Recréer les artefacts d'outillage par l'outil qui les gère** — ex. le lien de SDK posé par le
-   gestionnaire de version déclaré dans « runtime + version » de `.claude/pipeline.config.md`
-   (FVM, mise, asdf…). **Jamais de lien fabriqué à la main** (`mklink`, `ln -s`) : l'outil qui
-   crée le lien sait aussi le défaire, un lien manuel se fait traverser à la suppression (étape 8).
-   Si l'outil n'est pas résolvable depuis le shell, utiliser la surcharge que la CI emploie déjà
-   plutôt que d'improviser.
+2. **Recréer les artefacts d'outillage par l'outil qui les gère.** Pour une issue qui touche
+   `client/` : `just install-client`, l'import Unity en batch qui crée la `Library/` du worktree
+   (ADR `client-08`, « Conséquences »). Sous le repli B de l'ADR `client-01`, `just install-sdk`
+   le précéderait ; le repli n'est pas pris, et le `justfile` n'a pas cette recette. Ailleurs, le
+   lien de SDK posé par le gestionnaire de version déclaré dans « runtime + version » de
+   `.claude/pipeline.config.md` (FVM, mise, asdf…). **Jamais de lien fabriqué à la main**
+   (`mklink`, `ln -s`) : l'outil qui crée le lien sait aussi le défaire, un lien manuel se fait
+   traverser à la suppression (étape 8). Si l'outil n'est pas résolvable depuis le shell, utiliser
+   la surcharge que la CI emploie déjà plutôt que d'improviser.
 3. **Installer les dépendances des piles que l'issue touche**, par la commande `install` de
    chaque pile dans `.claude/pipeline.config.md` — une pile non touchée ne s'installe pas.
 4. **Commande de fumée** avant l'Étape 1 de `cycle-pr` (la commande `lint` de la config) : un
@@ -620,6 +623,12 @@ un ancêtre — `Path.rglob` fait les deux, mesuré. Retirer chaque lien trouvé
 supprime **le lien, pas sa cible**
 (`cmd /c rmdir <jonction>` sous Windows, `rm <lien>` ailleurs). Une suppression récursive peut
 traverser une jonction et vider la ressource partagée qu'elle vise, sans aucun avertissement.
+
+`git worktree remove` emporte aussi ce que git ignore, dont la `Library/` d'Unity (ADR
+`client-08`, « Conséquences ») : un dossier ignoré ne bloque pas la suppression et disparaît avec
+le worktree (mesuré le 2026-12-14, git 2.47.1, sortie 0). Un éditeur Unity ouvert sur le worktree
+(palier 2, ADR `client-02`) se ferme avant.
+
 Puis seulement :
 
 ```

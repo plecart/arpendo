@@ -356,8 +356,9 @@ version (FVM, pyenv, nvm, asdf, mise…), séparer *quelle version* de *qui la f
 - La version a **une source unique** (fichier d'épinglage) lue par tous les environnements.
 - Le fichier de commandes route le runtime **à travers le gestionnaire par défaut** — un épinglage
   que les commandes n'empruntent pas est décoratif, pire qu'aucun — mais via une **variable
-  surchargeable** (`flutter := env('FLUTTER_CMD', 'fvm flutter')`) : la valeur par défaut est le
-  chemin qui a besoin d'isolation (le poste de dev).
+  surchargeable** — ici le JDK, `jdk := if editeur == '' { env('JAVA_HOME') } else { … }` : celui
+  de l'éditeur Unity que nomme `ProjectVersion.txt` sur le poste, `JAVA_HOME` sur le runner, qui
+  n'a pas d'éditeur. La valeur par défaut est le chemin qui a besoin d'isolation (le poste de dev).
 - La CI **surcharge la variable** et provisionne le runtime avec l'action qui lit le **même**
   fichier d'épinglage — jamais un canal indépendant (`channel: stable` flottant) : deux mécanismes
   de provisionnement pour la même version divergent silencieusement.
