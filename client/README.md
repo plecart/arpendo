@@ -121,12 +121,16 @@ variantes de shader de `Assets/Settings/URP.asset`, les réglages d'exécution d
 
 ### Gabarits Gradle
 
-`Assets/Plugins/Android/` porte deux gabarits : `mainTemplate.gradle` et `launcherTemplate.gradle`
-d'Unity 6000.3.30f1 (`Editor/Data/PlaybackEngines/AndroidPlayer/Tools/GradleTemplates/`), complétés
-des seules lignes que le SDK exige : ses huit dépendances Maven et le `pickFirsts` de
-`libc++_shared.so`. Chacune porte en commentaire son origine, les gabarits
-`Runtime/AndroidBuildSettings/6000/Plugins/Android/` du SDK 3.2.0. Les gabarits du SDK eux-mêmes
-n'entrent pas dans le dépôt.
+`Assets/Plugins/Android/` porte trois gabarits d'Unity 6000.3.30f1
+(`Editor/Data/PlaybackEngines/AndroidPlayer/Tools/GradleTemplates/`) :
+
+- `mainTemplate.gradle` et `launcherTemplate.gradle`, complétés des seules lignes que le SDK exige :
+  ses huit dépendances Maven et le `pickFirsts` de `libc++_shared.so`. Chacune porte en commentaire
+  son origine, les gabarits `Runtime/AndroidBuildSettings/6000/Plugins/Android/` du SDK 3.2.0. Les
+  gabarits du SDK eux-mêmes n'entrent pas dans le dépôt ;
+- `gradleTemplate.properties`, suivi de `android.builtInKotlin=true`. Unity écrit `false`, qui
+  priverait les bibliothèques `.androidlib` de leur Kotlin (« Le plugin Android ») ; la dernière
+  valeur d'une clé l'emporte.
 
 Unity les prend à l'export dès qu'ils sont là : le projet Gradle de la build, sous
 `Library/Bee/Android/Prj/IL2CPP/Gradle/`, porte ces lignes. Une montée de version d'Unity dont les
@@ -167,6 +171,46 @@ version, première étape de la séquence de démarrage (spec UX §2.1) : la ré
 jour, un succès 2xx accepte la version, toute autre issue rend le serveur injoignable, et
 « Réessayer » repasse par l'attente. Le transport HTTP lui donnera ses entrées avec son issue.
 
+## Le plugin Android
+
+`Assets/Plugins/Android/Capture.androidlib/` est la bibliothèque Android du processus `:capture`
+(ADR `client-06`, décision 1), en Kotlin. Elle porte pour l'heure `Tuiles` : l'index H3 de la tuile
+d'une position, en résolution 10 (cadrage §4.1), par h3-java 4.5.1, épinglé dans son `build.gradle`.
+Unity ne pose qu'un `.meta`, celui du dossier. À la build, il la copie dans l'export Gradle, sous
+`unityLibrary/Capture.androidlib/`, où elle se construit avec ses dépendances Maven.
+
+h3-java range sa bibliothèque native dans son jar, et l'empaquetage d'Android écarte les `.so` des
+ressources Java. Une tâche du `build.gradle` extrait donc `android-arm64/libh3-java.so` du jar que
+résout chaque variante, vers ses jniLibs `arm64-v8a`, dans toute build du module, celle d'Unity
+comprise. `Tuiles.surAndroid()` charge la bibliothèque par `H3Core.newSystemInstance()` ; les tests
+JVM, par `H3Core.newInstance()`, qui la tire du jar.
+
+Le module exige `android.builtInKotlin=true`, le Kotlin intégré d'AGP. Sans lui, AGP construirait le
+module sans ses sources Kotlin, en silence : son `build.gradle` refuse alors de construire.
+
+### Le harnais
+
+`android/`, hors d'`Assets/`, construit et teste la bibliothèque sans Unity (ADR `client-06`,
+décision 2). Il l'inclut là où elle vit, déclare AGP 9.1.1 sans l'appliquer et porte le wrapper de
+Gradle 9.3.1 : les versions d'Unity 6000.3.30f1 (page « Gradle version compatibility »). Le
+`build.gradle` du module ne déclare aucune version d'outil. Les sorties vont sous `android/build/`,
+jamais dans le dossier `.androidlib`, qu'Unity verrait.
+
+Le harnais tourne sur le JDK 17 livré par Unity, avec le SDK Android de `ANDROID_HOME`, plateforme
+36 :
+
+```
+export JAVA_HOME="<dossier de l'éditeur>/Editor/Data/PlaybackEngines/AndroidPlayer/OpenJDK"
+cd android
+./gradlew test                    # tests JVM
+./gradlew assembleAndroidTest     # compile le test instrumenté
+./gradlew connectedAndroidTest    # le lance sur l'appareil branché
+```
+
+Les six positions publiques de l'essai 3 et leurs tuiles selon h3-py vivent dans
+`src/testCommun/kotlin/`, que lisent le test JVM et le test instrumenté ; la commande qui produit
+les tuiles attendues est notée en tête du fichier.
+
 ## Tests
 
 ```
@@ -178,4 +222,5 @@ Unity.exe -batchmode -nographics -projectPath <dossier client> -runTests -testPl
 `-runTests`. Le code de sortie vaut 0 quand tout passe, 2 quand un test
 échoue. Sans `-assemblyNames`, les tests EditMode que le SDK livre tournent aussi.
 
-Le domaine se teste aussi hors d'Unity, par `dotnet test` (« Le domaine »).
+Le domaine se teste aussi hors d'Unity, par `dotnet test` (« Le domaine »), et le plugin Android
+par son harnais (« Le plugin Android »).

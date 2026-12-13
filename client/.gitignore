@@ -158,3 +158,10 @@ crashlytics-build.properties
 !/dotnet/**/*.csproj
 /dotnet/**/bin/
 /dotnet/**/obj/
+
+# Le harnais Gradle des bibliothèques Android (ADR client-06, décision 2) : ses sorties, celles de ses
+# modules et les réglages du poste ; son wrapper se committe. Son « .gradle/ » est ignoré par la
+# ligne du gabarit.
+/android/build/
+/android/.kotlin/
+/android/local.properties
