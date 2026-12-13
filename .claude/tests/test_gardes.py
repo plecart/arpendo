@@ -141,6 +141,10 @@ META = {
         [*PAIRE, f"{A}/StreamingAssets.meta", f"{A}/StreamingAssets/.x"],
         f"{A}/StreamingAssets/.x : sans .meta",
     ),
+    "fichier en point sous un StreamingAssets imbriqué": (
+        [*PAIRE, f"{A}/D.meta", f"{A}/D/StreamingAssets.meta", f"{A}/D/StreamingAssets/.x"],
+        None,
+    ),
     "dossier dont le seul contenu est ignoré, sans .meta": (
         [*PAIRE, f"{A}/D/.gitkeep"],
         f"{A}/D : sans .meta",
