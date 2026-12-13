@@ -7,6 +7,15 @@ décisions vivent dans les ADR `client-01` à `client-08` (`documents/adr/`).
 
 Unity **6000.3.30f1** et son module Android : la version de `ProjectSettings/ProjectVersion.txt`.
 
+Le projet se pilote par les recettes `just` de la racine (`.claude/pipeline.config.md`,
+« Commandes du projet »), et Unity par le Unity CLI (`unity`), seule porte des paliers 1 et 2 (ADR
+`client-02`, décision 1). Les recettes trouvent l'éditeur de cette version par le Unity CLI : aucun
+chemin du poste n'est écrit dans le dépôt.
+
+Un clone ou un worktree s'importe par `just install-client` : en batch, il résout les paquets, SDK
+Mapbox compris, importe et compile le projet, puis rend la main, sans tests. Comme toute recette en
+batch, elle exige l'éditeur fermé sur ce dossier ; son journal est `Logs/install-client.log`.
+
 ## Le SDK Mapbox
 
 Le manifeste (`Packages/manifest.json`) résout le SDK par son URL git, à l'étiquette `v3.2.0` ;
@@ -46,7 +55,7 @@ ni scène, ni échantillon, ni matériau. Chaque passage garde le GUID de l'asse
 sous-assets.
 
 ```
-Unity.exe -batchmode -nographics -quit -projectPath <dossier client> -executeMethod Arpendo.Carte.ProductionDeLaCarte.Produire -logFile <journal>
+unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Carte.ProductionDeLaCarte.Produire
 ```
 
 Sans fichier de jeton, le SDK journalise deux erreurs au démarrage de la carte, « Need Mapbox
@@ -65,7 +74,7 @@ La scène et la liste de build sont produites par `Arpendo.Editeur.SceneDeJeu.Pr
 la scène, car Unity tire au hasard les identifiants locaux des objets qu'il crée.
 
 ```
-Unity.exe -batchmode -nographics -quit -projectPath <dossier client> -executeMethod Arpendo.Editeur.SceneDeJeu.Produire -logFile <journal>
+unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Editeur.SceneDeJeu.Produire
 ```
 
 À la création du `PanelSettings`, Unity lui a donné son thème par défaut,
@@ -79,7 +88,7 @@ les assets de `Assets/Settings/` en sont la conséquence : un réglage se change
 se rejoue.
 
 ```
-Unity.exe -batchmode -nographics -quit -projectPath <dossier client> -executeMethod Arpendo.Editeur.Reglages.Appliquer -logFile <journal>
+unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Editeur.Reglages.Appliquer
 ```
 
 L'URP lit les réglages globaux de `Assets/Settings/`, propres au projet : sans eux, il prendrait ceux
@@ -89,11 +98,13 @@ que livre le SDK et les migrerait dans le cache du paquet.
 
 `Arpendo.Editeur.Construire.Aab()` est la build du projet : elle rejoue `Reglages.Appliquer()`,
 puis construit l'AAB IL2CPP ARM64 des scènes de la liste de build vers `Build/Arpendo.aab`, ignoré
-par git.
+par git. `just build-client` la lance en batch, éditeur fermé sur ce dossier, journal sous
+`Logs/build-client.log`.
 
-```
-Unity.exe -batchmode -nographics -quit -projectPath <dossier client> -executeMethod Arpendo.Editeur.Construire.Aab -logFile <journal>
-```
+`just run-client` construit l'AAB, puis l'installe sur l'appareil branché par le bundletool que livre
+l'éditeur : `build-apks --connected-device` en tire les APK de cet appareil, signés par la clé de
+débogage du poste (`~/.android/debug.keystore`), et `install-apks` les pousse par l'adb de
+`ANDROID_HOME`. Sans appareil, bundletool refuse : « No connected devices found ».
 
 Toute build du joueur refuse de partir dans deux cas ; `Aab()` sort alors avec le code 1 :
 
@@ -154,12 +165,14 @@ Le même fichier de test tourne donc par `dotnet test` et en EditMode, dans `Arp
 Il s'en tient au sous-ensemble de NUnit 3.5, celui d'Unity (ADR `client-03`, décision 2) : `[Test]`,
 `[TestCase]`, `[TestCaseSource]`, `Assert.That` et ses contraintes, `Assert.Throws`.
 
-Les commandes se lancent depuis `client/dotnet/`, où `dotnet` trouve `global.json` :
+Les recettes se lancent dans `client/dotnet/`, où `dotnet` trouve `global.json` :
 
 ```
-dotnet test
-dotnet build -warnaserror --no-incremental
-dotnet format --verify-no-changes
+just test-client                # dotnet test
+just test-one-client <filtre>   # dotnet test --filter <filtre>
+just lint-client                # dotnet build -warnaserror --no-incremental
+just fmt-check-client           # dotnet format --verify-no-changes
+just fmt-client                 # dotnet format
 ```
 
 `--no-incremental` est nécessaire au lint : une compilation à jour ne réémet pas ses
@@ -205,16 +218,19 @@ Gradle 9.3.1 : les versions d'Unity 6000.3.30f1 (page « Gradle version compatib
 `build.gradle` du module ne déclare aucune version d'outil. Les sorties vont sous `android/build/`,
 jamais dans le dossier `.androidlib`, qu'Unity verrait.
 
-Le harnais tourne sur le JDK 17 livré par Unity, avec le SDK Android de `ANDROID_HOME`, plateforme
-36 :
+Le harnais tourne sur le JDK 17 livré par l'éditeur du projet, que les recettes trouvent par le
+Unity CLI, et sans lui sur `JAVA_HOME`, comme en CI ; le SDK Android est celui de `ANDROID_HOME`,
+plateforme 36 :
 
 ```
-export JAVA_HOME="<dossier de l'éditeur>/Editor/Data/PlaybackEngines/AndroidPlayer/OpenJDK"
-cd android
-./gradlew test                    # tests JVM
-./gradlew assembleAndroidTest     # compile le test instrumenté
-./gradlew connectedAndroidTest    # le lance sur l'appareil branché
+just test-android               # ./gradlew test : tests JVM, et la .so dans l'AAR release
+just test-one-android <filtre>  # ./gradlew testDebugUnitTest --tests <filtre>
+just lint-android               # ./gradlew lint
+just test-android-appareil      # ./gradlew :capture:connectedDebugAndroidTest, sur l'appareil branché
 ```
+
+Une autre tâche Gradle se lance depuis `android/`, avec `JAVA_HOME` sur le JDK que rend
+`just --evaluate jdk`.
 
 Les six positions publiques de l'essai 3 et leurs tuiles selon h3-py vivent dans
 `src/testCommun/kotlin/`, que lisent le test JVM et le test instrumenté ; la commande qui produit
@@ -223,13 +239,38 @@ les tuiles attendues est notée en tête du fichier.
 ## Tests
 
 ```
-Unity.exe -batchmode -nographics -projectPath <dossier client> -runTests -testPlatform EditMode -assemblyNames "Arpendo.Client.Tests;Arpendo.Editeur.Tests;Arpendo.Domaine.Tests" -testResults <résultats.xml> -logFile <journal>
-Unity.exe -batchmode -nographics -projectPath <dossier client> -runTests -testPlatform PlayMode -assemblyNames Arpendo.Carte.Tests -testResults <résultats.xml> -logFile <journal>
+just test-unity [filtre]
 ```
 
-`-assemblyNames` prend une liste séparée par des points-virgules. `-quit` est incompatible avec
-`-runTests`. Le code de sortie vaut 0 quand tout passe, 2 quand un test
-échoue. Sans `-assemblyNames`, les tests EditMode que le SDK livre tournent aussi.
+EditMode puis PlayMode, nos seuls tests : ceux dont le nom complet commence par `Arpendo.`. Les
+tests que livre le SDK restent dehors. Un filtre, fragment du nom d'un test, remplace cette
+sélection.
 
-Le domaine se teste aussi hors d'Unity, par `dotnet test` (« Le domaine »), et le plugin Android
-par son harnais (« Le plugin Android »).
+- **Palier 2**, si un éditeur avec le paquet Pipeline est ouvert sur ce dossier (`unity status`) :
+  `unity recompile`, puis les tests sans redémarrer. EditMode y tourne en synchrone, et un échec y
+  nomme ses tests. PlayMode ne s'y lance qu'en asynchrone, et un run qui échoue n'y rend qu'une
+  « Unknown error » (Pipeline 1.1.0) : son détail est au palier 1.
+- **Palier 1** sinon : `unity test`, un éditeur en batch par mode. Rapport NUnit et journal sous
+  `Logs/tests-EditMode.*` et `Logs/tests-PlayMode.*` ; les tests en échec sont nommés.
+
+Un vert vide ne prouverait rien. Sans filtre, chaque mode doit trouver des tests : sans le SDK, par
+exemple, `Arpendo.Carte.Tests` ne compile pas, et PlayMode n'en trouverait aucun. Avec un filtre,
+il suffit que l'un des deux modes en trouve.
+
+Le domaine se teste aussi hors d'Unity, par `just test-client` (« Le domaine »), et le plugin
+Android par son harnais (« Le plugin Android »).
+
+## La CI et les gardes
+
+Le job `client` de `.github/workflows/ci.yml` vérifie ce qui ne demande ni Unity ni le SDK Mapbox
+(ADR `client-04`) : `test-client`, `test-android`, le lint et le format du client, et deux gardes
+du dépôt (`.github/scripts/gardes.py`) :
+
+- `just garde-meta` : tout fichier et tout dossier suivis sous `Assets/` ont leur `.meta`, et tout
+  `.meta` a son fichier ou son dossier. Le contenu d'un dossier `.androidlib` en est exempté ;
+- `just garde-taille [base]` : aucun fichier ajouté ou modifié depuis la base, `origin/main` par
+  défaut, ne dépasse 2 Mio (ADR `client-01`, décision 5).
+
+Leur population est celle de git, jamais l'arbre de travail : le jeton du poste n'y entre pas. Les
+tests EditMode et PlayMode, la build IL2CPP et tout comportement sur l'appareil ne se vérifient
+qu'au poste.
