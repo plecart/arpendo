@@ -46,8 +46,8 @@ Pour toute question sur une lib/framework de la stack (API, config, migration de
 il renvoie la doc à jour de la lib demandée, ce qui économise des tokens et évite les réponses
 périmées. Déclaré dans `.mcp.json` à la racine (scope projet), **sans clé API** : les quotas de l'offre
 gratuite s'appliquent. Vérifier avec `claude mcp list`. La session l'a ; parmi les
-rôles, ceux dont la liste `tools:` le porte — `developpeur`, `relecteur`, `releveur` ; un rôle qui
-ne l'a pas remonte la question à son appelant.
+rôles, ceux dont la liste `tools:` le porte — `developpeur`, `relecteur`, `releveur` et les trois
+consultants Unity ; un rôle qui ne l'a pas remonte la question à son appelant.
 
 Second serveur déclaré dans `.mcp.json` : **`mapbox-devkit`** (`@mapbox/mcp-devkit-server`, stdio),
 qui fournit **23 outils**, dont ceux du skill `mapbox-style-quality` : `validate_expression_tool`,
@@ -196,6 +196,7 @@ pas choisi par tâche, il est choisi par rôle** au moment de créer l'équipier
 | `executant` | Sonnet, effort `high` | codage et commit d'une tranche entièrement spécifiée (`xhigh` à l'appel quand elle écrit des tests), cartographie du code, passes mécaniques, mise en place d'`init-projet` |
 | `releveur` | Haiku, effort `medium` | relevés sans décision : tests, lint, format, croisements, édits verbatim, écritures distantes verbatim |
 | `verificateur` | Opus, effort `medium` | la vérification d'avant-go d'une PR (`cycle-pr` Étape 7), **éphémère, un par (PR, go)**, sans worktree et sans lancer de commande du projet |
+| `unity-specialist`, `unity-ui-specialist`, `unity-shader-specialist` | Sonnet, effort `high` | un avis sans décision sur le code Unity, l'interface UI Toolkit ou les shaders, en lecture et context7 seulement ; la session tranche, puis porte l'avis au brief du `developpeur`, qui n'a pas l'outil `Agent` (ADR `client-08`, « Décision », point 9) |
 
 **Trois axes par rôle, chacun dans son frontmatter.** Le **mandat** — ce que le rôle peut
 trancher — choisit le modèle : **ce qui rend un rôle éligible au modèle le moins cher, c'est un
