@@ -6,9 +6,10 @@ using UnityEditor.Build.Reporting;
 namespace Arpendo.Editeur
 {
     /// <summary>
-    /// La seule porte de la build (ADR client-02, décision 4.11) : elle refuse de construire sans
-    /// le SDK Mapbox attendu, ou si le jeton de l'éditeur risque de finir dans l'AAB (ADR client-01,
-    /// décisions 3 et 7).
+    /// La build du projet (ADR client-02, décision 4.11) : <see cref="Aab"/> en est le point d'entrée
+    /// en mode batch, et ses deux refus jouent pour toute build du joueur, quelle que soit la voie qui
+    /// la lance. Elle refuse de construire sans le SDK Mapbox attendu, ou si le jeton de l'éditeur
+    /// risque de finir dans l'AAB (ADR client-01, décisions 3 et 7).
     /// </summary>
     public static class Construire
     {
@@ -46,10 +47,22 @@ namespace Arpendo.Editeur
         }
 
         /// <summary>
+        /// Lève <see cref="BuildFailedException"/> si le projet, tel qu'il est, doit refuser la
+        /// build : le symbole tel qu'il est compilé, le fichier de jeton à son vrai chemin.
+        /// </summary>
+        /// <exception cref="BuildFailedException">Voir <see cref="MotifDeRefus"/>.</exception>
+        internal static void RefuserSIlLeFaut()
+        {
+            var motif = MotifDeRefus(SymboleMapboxDefini, File.Exists(FichierJeton));
+            if (motif != null)
+                throw new BuildFailedException(motif);
+        }
+
+        /// <summary>
         /// Construit l'AAB IL2CPP ARM64 des scènes actives de la liste de build, vers
         /// <c>Build/Arpendo.aab</c>, après avoir rejoué <see cref="Reglages.Appliquer"/>. Point
         /// d'entrée du mode batch : <c>-executeMethod Arpendo.Editeur.Construire.Aab</c>, qui rend 1
-        /// sur une exception.
+        /// sur une exception. Les refus jouent avant tout effet de bord.
         /// </summary>
         /// <remarks>
         /// Effets de bord : ceux de <see cref="Reglages.Appliquer"/> ; passe la build Android en
@@ -58,12 +71,12 @@ namespace Arpendo.Editeur
         /// <exception cref="BuildFailedException">
         /// La build est refusée (<see cref="MotifDeRefus"/>), ou elle a échoué.
         /// </exception>
+        /// <exception cref="System.InvalidOperationException">
+        /// Levée par <see cref="Reglages.Appliquer"/>.
+        /// </exception>
         public static void Aab()
         {
-            var motif = MotifDeRefus(SymboleMapboxDefini, File.Exists(FichierJeton));
-            if (motif != null)
-                throw new BuildFailedException(motif);
-
+            RefuserSIlLeFaut();
             Reglages.Appliquer();
             EditorUserBuildSettings.buildAppBundle = true;
             var rapport = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -77,5 +90,15 @@ namespace Arpendo.Editeur
                 throw new BuildFailedException(
                     $"Build {rapport.summary.result} : {rapport.summary.totalErrors} erreur(s), voir le journal de l'éditeur.");
         }
+    }
+
+    // Joue les refus de Construire pour toute build du joueur : Construire.Aab(), File > Build
+    // Profiles, tout appel de BuildPipeline.BuildPlayer, l'export du projet Gradle. Une
+    // BuildFailedException levée ici fait échouer la build (manuel d'Unity, « Use build callbacks »).
+    sealed class GardeDeBuild : IPreprocessBuildWithReport
+    {
+        public int callbackOrder => 0;
+
+        public void OnPreprocessBuild(BuildReport report) => Construire.RefuserSIlLeFaut();
     }
 }

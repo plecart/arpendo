@@ -69,7 +69,9 @@ namespace Arpendo.Editeur
 
         // Étude 03 §1 (« Retirés ») et essai 3 : MSAA 4x, ni HDR ni ombres. Une distance d'ombre
         // nulle coupe celles de toutes les lumières : URP n'en rend aucune quand la distance
-        // retenue pour la caméra est nulle (UniversalRenderPipeline.cs, cameraRenderShadows).
+        // retenue pour la caméra est nulle (UniversalRenderPipeline.cs, cameraRenderShadows). Le
+        // support des ombres reste déclaré (setter interne) : leurs variantes de shader ne sont pas
+        // retirées.
         static UniversalRenderPipelineAsset PipelineDuProjet()
         {
             var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(CheminPipeline);
