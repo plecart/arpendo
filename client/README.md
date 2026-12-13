@@ -83,9 +83,9 @@ unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -exec
 ## Réglages du projet
 
 `Arpendo.Editeur.Reglages.Appliquer()` (`Assets/Arpendo/Editeur/`) est la source des réglages du
-joueur, d'Android, des graphismes, de l'URP et de la sérialisation. Le YAML de `ProjectSettings/` et
-les assets de `Assets/Settings/` en sont la conséquence : un réglage se change dans ce script, puis
-se rejoue.
+joueur, d'Android, des entrées, des graphismes, de l'URP et de la sérialisation. Le YAML de
+`ProjectSettings/` et les assets de `Assets/Settings/` en sont la conséquence : un réglage se change
+dans ce script, puis se rejoue.
 
 ```
 unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Editeur.Reglages.Appliquer
@@ -98,6 +98,12 @@ Le YAML commité doit déjà être dans l'état qu'y écrirait un éditeur ouver
 l'ouvrir ne le salisse pas. L'URP recopie son MSAA dans le niveau de qualité courant à sa création,
 et active la température de couleur des lumières à chaque rendu : `Reglages` pose le MSAA sur chaque
 niveau, et la température de couleur.
+
+Les entrées passent par l'Input System seul, « Input System Package (New) » : le paquet, que le SDK
+Mapbox tire, propose sinon à chaque ouverture de l'éditeur d'activer ses entrées, en gardant celles de
+l'Input Manager. La caméra du SDK lit alors le doigt par l'Input System (`ENABLE_INPUT_SYSTEM`) ;
+le code du projet ne lit aucune entrée. Une lecture de l'Input Manager par `UnityEngine.Input` y lève
+une `InvalidOperationException` (CHANGELOG du SDK, 3.1.1).
 
 ## Build
 
