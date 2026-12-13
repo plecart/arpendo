@@ -29,7 +29,7 @@ retrait — au même fichier, « Repli ».
 
 ## Le contrat du harnais de mutation et ses pièges
 
-Son `--help` porte le contrat complet — le JSON `{targets, reporter, label, stack, mutations}`,
+Son `--help` porte le contrat complet — le JSON `{label, reporter, targets, mutations, reports?, timeout?}`,
 les trois verdicts `ROUGE` / `VERT` / `PANNE`, le témoin joué **une seule fois** sur l'arbre
 propre avant toute mutation, les fins de ligne du fichier muté appliquées à `old`, la
 restauration octet pour octet. Il l'imprime en **sortant en 2** : le lire seul, jamais enchaîné

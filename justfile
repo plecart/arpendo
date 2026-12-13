@@ -67,10 +67,12 @@ test-api:
 test-pipeline:
     uv run pytest ../.claude/tests
 
-# Une seule cible côté `api/`, pour la boucle TDD de `cycle-pr` ; pendant Flutter : `test-one-app`
+# Une seule cible côté `api/`, pour la boucle TDD de `cycle-pr` ; pendant Flutter : `test-one-app`.
+# OPTIONS passe à pytest après la cible : `--junitxml` du harnais de mutation (`mutation.py`).
+[positional-arguments]
 [working-directory('api')]
-test-one CIBLE:
-    uv run pytest {{CIBLE}}
+test-one CIBLE *OPTIONS:
+    uv run pytest "$@"
 
 [working-directory('api')]
 lint-api:
@@ -188,10 +190,12 @@ test-client:
     dotnet test
 
 # FILTRE : un fragment du nom complet du test, ou une expression de `dotnet test --filter`.
+# OPTIONS passe à `dotnet test` après lui — `--logger trx` du harnais de mutation (`mutation.py`) :
+# `--filter` prend le premier argument, le reste suit.
 [positional-arguments]
 [working-directory('client/dotnet')]
-test-one-client FILTRE:
-    dotnet test --filter "$1"
+test-one-client FILTRE *OPTIONS:
+    dotnet test --filter "$@"
 
 # `--no-incremental` : une compilation à jour ne réémet pas ses avertissements, et un CS1591
 # compilé par `dotnet test` passerait (mesuré le 13 décembre 2026, bloc 3 de #156).
