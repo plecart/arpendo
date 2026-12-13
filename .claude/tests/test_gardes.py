@@ -206,3 +206,27 @@ def test_la_garde_de_taille_refuse_une_base_qui_ne_laisse_rien_a_comparer(
     resultat = verdict(depot.garde("taille", {"HEAD": tete, "suivant": suivant}[base]))
 
     assert "rien à comparer" in (resultat or ""), resultat
+
+
+ERREURS_DE_GIT = {
+    "meta hors d'un dépôt": (("meta",), {"GIT_DIR": "absent"}, "git ls-files : "),
+    "taille sur une base inconnue": (("taille", "inconnue"), {}, "git merge-base : "),
+}
+"""Par cas : les arguments de la garde, l'environnement qui fait échouer git, puis le début du
+motif — chaque garde par son premier appel à git."""
+
+
+@pytest.mark.parametrize(
+    ("args", "env", "debut"), ERREURS_DE_GIT.values(), ids=ERREURS_DE_GIT.keys()
+)
+def test_une_erreur_de_git_rend_un_refus_d_une_ligne_qui_la_nomme(
+    depot: Depot, args: tuple[str, ...], env: dict[str, str], debut: str
+) -> None:
+    """Le motif de git, que `capture_output` cacherait derrière une trace Python."""
+    depot.ecrire(f"{A}/A.cs", f"{A}/A.cs.meta")
+    depot.commit()
+    depot.env.update(env)
+
+    resultat = verdict(depot.garde(*args)) or ""
+
+    assert resultat.startswith(debut) and len(resultat.splitlines()) == 1, resultat

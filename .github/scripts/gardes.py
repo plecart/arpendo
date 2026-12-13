@@ -34,9 +34,11 @@ class Refus(Exception):
 
 
 def git(*args: str) -> str:
-    return subprocess.run(
-        ["git", *args], check=True, capture_output=True, text=True, encoding="utf-8"
-    ).stdout
+    """La sortie de git ; son échec, motif de git compris, est un refus d'une ligne."""
+    fini = subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8")
+    if fini.returncode:
+        raise Refus(f"git {args[0]} : {' '.join(fini.stderr.split())}")
+    return fini.stdout
 
 
 def entrees(sortie: str) -> list[str]:
