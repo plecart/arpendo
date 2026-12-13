@@ -12,7 +12,6 @@ import structlog
 import yaml
 from alembic import command
 from alembic.config import Config
-from evenements import PREFIXE
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from magasins import magasins_de_la_suite
@@ -20,10 +19,10 @@ from sqlalchemy import Table, delete, select
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
-from sqlalchemy.schema import CreateIndex, CreateTable
+from sqlalchemy.schema import CreateIndex, CreateSequence, CreateTable
 
 from arpendo_api.core import resources
-from arpendo_api.core.journal import DomainEvent
+from arpendo_api.core.journal import GameEvent
 from arpendo_api.core.logs import UVICORN_LOGGERS, JsonHandler
 from arpendo_api.core.settings import Settings
 from arpendo_api.main import create_app
@@ -32,7 +31,7 @@ Lignes = Callable[[], list[dict[str, object]]]
 """Un lecteur des lignes de journal émises depuis le dernier appel, décodées."""
 
 
-def ddl(element: CreateTable | CreateIndex) -> str:
+def ddl(element: CreateTable | CreateIndex | CreateSequence) -> str:
     """Le SQL qu'un élément de schéma produirait sur PostgreSQL — sans base ni connexion.
 
     Les conventions de `db.base` s'observent dans le DDL compilé : c'est là, et nulle part dans
@@ -384,11 +383,11 @@ def fabrique_de(app: FastAPI) -> async_sessionmaker[AsyncSession]:
     return fabrique
 
 
-async def evenements_persistes(app: FastAPI, partie: uuid.UUID) -> list[DomainEvent]:
+async def evenements_persistes(app: FastAPI, partie: uuid.UUID) -> list[GameEvent]:
     """Ce que voit une session *neuve* — donc ce qui a réellement été commis."""
     async with fabrique_de(app)() as session:
         resultat = await session.execute(
-            select(DomainEvent).where(DomainEvent.game_id == partie).order_by(DomainEvent.id)
+            select(GameEvent).where(GameEvent.game_id == partie).order_by(GameEvent.seq)
         )
         return list(resultat.scalars())
 
@@ -397,14 +396,12 @@ async def evenements_persistes(app: FastAPI, partie: uuid.UUID) -> list[DomainEv
 async def journal_nettoye(app: FastAPI, partie: uuid.UUID) -> AsyncIterator[None]:
     """Retire ce que le test a délibérément commis — la base est partagée par toute la suite.
 
-    Le nettoyage porte sur le **préfixe de type**, et non sur la partie : un événement sans partie
-    est journalisé lui aussi, et aucune clause sur ``game_id`` ne peut l'atteindre. Mesuré —
-    avec la clause par partie, une ligne orpheline survivait à la suite, et n'en disparaissait que
-    par accident, quand le test des migrations défait le schéma.
+    Par partie : ``game_id`` est requis, donc tout ce que le test écrit porte la sienne, que
+    personne d'autre ne porte.
     """
     yield
     async with fabrique_de(app)() as session:
-        await session.execute(delete(DomainEvent).where(DomainEvent.type.startswith(PREFIXE)))
+        await session.execute(delete(GameEvent).where(GameEvent.game_id == partie))
         await session.commit()
 
 

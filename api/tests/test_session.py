@@ -4,12 +4,11 @@ import uuid
 from typing import Any
 
 from conftest import evenements_persistes
-from evenements import Capture
 from fastapi import FastAPI
 from httpx import AsyncClient
 from sqlalchemy import select
 
-from arpendo_api.core.journal import DomainEvent
+from arpendo_api.core.journal import GameEvent
 from arpendo_api.db.session import Session
 
 CHARGE = {"joueur": "bleu", "hexagones": 3}
@@ -44,21 +43,21 @@ def route_qui_ecrit(app: FastAPI, partie: uuid.UUID, *, commit: bool) -> str:
 
     @app.post(chemin)
     async def _ecrire(session: Session) -> dict[str, Any]:
-        evenement = DomainEvent(game_id=partie, type=Capture.type, payload=dict(CHARGE))
+        evenement = GameEvent(game_id=partie, type="player_joined", payload=dict(CHARGE))
         session.add(evenement)
         await session.flush()
-        payload, occurred_at = (
+        payload, created_at = (
             await session.execute(
-                select(DomainEvent.payload, DomainEvent.occurred_at).where(
-                    DomainEvent.id == evenement.id
+                select(GameEvent.payload, GameEvent.created_at).where(
+                    GameEvent.seq == evenement.seq
                 )
             )
         ).one()
         if commit:
             await session.commit()
         return {
-            "id": str(evenement.id),
-            "fuseau": occurred_at.tzinfo is not None,
+            "seq": evenement.seq,
+            "fuseau": created_at.tzinfo is not None,
             "payload": payload,
         }
 
@@ -73,7 +72,7 @@ async def test_la_session_injectee_ecrit_et_relit_un_evenement(
 
     assert reponse.status_code == 200
     corps = reponse.json()
-    assert uuid.UUID(corps["id"]).version == 7
+    assert isinstance(corps["seq"], int)
     assert corps["fuseau"] is True
     assert corps["payload"] == CHARGE
 
@@ -90,7 +89,7 @@ async def test_la_dependance_ne_commet_jamais_a_la_sortie(
     reponse = await client.post(route_qui_ecrit(app, partie, commit=False))
 
     assert reponse.status_code == 200
-    assert uuid.UUID(reponse.json()["id"]).version == 7
+    assert isinstance(reponse.json()["seq"], int)
 
     assert await evenements_persistes(app, partie) == []
 
@@ -101,6 +100,6 @@ async def test_le_commit_de_l_appelant_persiste(
     reponse = await client.post(route_qui_ecrit(app, partie, commit=True))
 
     (persiste,) = await evenements_persistes(app, partie)
-    assert str(persiste.id) == reponse.json()["id"]
+    assert persiste.seq == reponse.json()["seq"]
     assert persiste.payload == CHARGE
     assert persiste.game_id == partie
