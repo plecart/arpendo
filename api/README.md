@@ -141,8 +141,8 @@ jouent ce rôle — le même code, sans `.env`.
 > **Chaque suite crée sa propre base PostgreSQL**, `arpendo_test_<jeton>`, sur le serveur et avec les
 > identifiants de `DATABASE_URL` — la fixture de session `magasins` la crée avant que quoi que ce
 > soit ne lise la configuration, et la détruit à la fin. Deux suites lancées **en parallèle** depuis
-> deux worktrees visaient sinon la même base (#94) : la purge du journal, qui porte sur le préfixe
-> de type, effaçait les lignes de la voisine en plein test, et le test des migrations redescendait
+> deux worktrees visaient sinon la même base (#94) : la purge du journal, qui portait alors sur le
+> préfixe de type, effaçait les lignes de la voisine en plein test, et le test des migrations redescendait
 > à `base` le schéma sous ses pieds. On ne partitionne pas une table par une clé de ligne quand
 > c'est la table qu'on supprime — d'où une base par suite, et non une clé de suite.
 >
@@ -390,29 +390,24 @@ explicite persiste.
 après un `commit` déclencherait un rechargement, impossible à attendre en async, et une réponse
 HTTP est sérialisée *après* le commit.
 
-## Journal d'événements
+## Journal des parties
 
-Le journal d'événements de domaine (§12.6) a deux faces. `DomainEvent` est **la ligne** — ce que
-PostgreSQL garde, source de l'audit, du débogage et du flux d'activité. `Event` est **le type** —
-une base Pydantic dont chaque sous-classe déclare son identifiant :
+Le journal est la table `game_event` (ADR `backend-03`, « Les quatre tables »), modèle `GameEvent`
+de `core/journal.py`. Ce qui arrive à une partie hors des captures s'y écrit — arrivées et départs,
+tuiles neutralisées, fin —, en ajout seul : c'est la source de l'audit, du débogage et du flux
+d'activité.
 
-```python
-from typing import ClassVar
+| Colonne | Ce que la base y met |
+|---|---|
+| `seq` | la position dans le journal entier, tirée de la séquence `journal_seq` (`bigint`) que partagera `capture_event` : le curseur du flux est une position dans le journal, pas dans une table |
+| `game_id` | la partie — **sans clé étrangère** vers `game`, qui naît avec le thème Partie ; la migration qui la créera ajoutera la contrainte |
+| `type` | l'un des cinq de `GAME_EVENT_TYPES` — `player_joined`, `player_left`, `tiles_neutralized`, `game_ending`, `game_ended` —, contrôlé par la contrainte `ck_game_event_type`, et par elle seule |
+| `payload` | le détail propre au type, `{}` par défaut |
+| `created_at` | l'instant de l'écriture, `now()` par défaut |
 
-from arpendo_api.core.journal import Event
-
-
-class TileCaptured(Event):
-    type: ClassVar[str] = "tile.captured"
-
-    tile: int
-```
-
-Déclarer la sous-classe suffit : elle s'inscrit au registre `EVENTS` sous son identifiant. Deux
-classes sous le même identifiant lèvent à la déclaration — sinon la seconde remplacerait la
-première en silence. Les identifiants sont **en anglais, pointés**, `entité.participe` : ils sont
-stockés en colonne, donc soumis à la règle des identifiants techniques. Le MVP n'en livre encore
-aucun ; le premier vient avec le domaine Partie.
+L'application n'envoie ni `seq` ni, quand elle n'a rien à dire, `payload` et `created_at` : la
+base les pose, et `GameEvent` les relit à l'insertion. Un seul index, `game_event_game_seq` sur
+`(game_id, seq)` : le flux d'une partie, dans l'ordre du journal.
 
 Aucun bus ne diffuse ces événements : l'`api` est un processus unique (ADR `backend-01`), et le
 chemin `worker` → `NOTIFY` → `LISTEN` de l'`api` naîtra avec son premier appelant.
@@ -596,10 +591,25 @@ hors du cycle de vie des conteneurs.
 `upgrade head → downgrade base → upgrade head` sur le PostgreSQL de l'environnement, dans la suite
 ordinaire — en CI comme sur le poste. La fixture `schema` de `conftest.py` monte le schéma à
 `head` avant la suite : `just test` après `just up` ne demande aucune étape manuelle. Elle est
-synchrone parce que `env.py` appelle `asyncio.run()`, qui refuse une boucle déjà en cours.
+synchrone parce que `env.py` appelle `asyncio.run()`, qui refuse une boucle déjà en cours. Le même
+module compare ensuite les modèles au schéma migré, comme le fait l'autogénération : un écart de
+table, de colonne, de type, de nullabilité ou d'index le fait rougir.
 
 **Ajouter un domaine, c'est ajouter son module de modèles aux imports de `env.py`** : une table
 qu'aucun import n'a enregistrée dans `Base.metadata` passe pour supprimée.
+
+**La base du poste est à recréer une fois** depuis le premier lot du backend : la migration
+initiale a été réécrite (`game_event` remplace l'ancienne table du journal), et la révision `ada3c4690df8` que
+porte une base plus ancienne n'existe plus — `just migrate` s'y arrête sur « Can't locate revision
+identified by 'ada3c4690df8' ». La base ne contient que des données jetables. Depuis la racine,
+pile levée :
+
+```
+docker compose -f infra/docker-compose.yml --env-file .env exec postgres psql -U arpendo -d postgres -c "DROP DATABASE arpendo WITH (FORCE)" -c "CREATE DATABASE arpendo"
+just migrate
+```
+
+Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à chaque lancement.
 
 ## Structure
 
@@ -612,7 +622,7 @@ qu'aucun import n'a enregistrée dans `Base.metadata` passe pour supprimée.
   `request_id.py` (l'identifiant de requête et son en-tête), `health.py`,
   `rate_limit.py` (le limiteur et sa table de dimensions), `fixed_window.py` (le compteur à
   fenêtre fixe), `version.py` (les deux seuils de version du client),
-  `journal.py` (la ligne, le type, le registre),
+  `journal.py` (la table `game_event` et la séquence `journal_seq`),
   `resources.py` (les ressources partagées et leur cycle de vie).
 - `src/arpendo_api/db/` — la persistance : `engine.py` (le moteur), `base.py` (la base
   déclarative et les conventions de schéma — sa docstring en est la référence), `session.py` (la

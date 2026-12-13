@@ -2,10 +2,10 @@
 
 Deux suites lancées en même temps sur un poste visaient la même base PostgreSQL (#94). Elles s'y
 détruisaient par **deux** mécanismes, et le second dit pourquoi l'unité d'isolation est la base et
-non la clé : les lignes du journal sont purgées par préfixe de type ; et le test des migrations
-**redescend le schéma à `base`** pendant que la voisine écrit dedans. Une clé de suite portée par
-les préfixes couvrirait le premier — on ne partitionne pas une table par une clé de ligne quand
-c'est la table qu'on supprime.
+non la clé : les lignes du journal étaient alors purgées par préfixe de type ; et le test des
+migrations **redescend le schéma à `base`** pendant que la voisine écrit dedans. Une clé de suite
+portée par les préfixes aurait couvert le premier — on ne partitionne pas une table par une clé de
+ligne quand c'est la table qu'on supprime.
 
 **Module neutre, sans fixture.** La fixture qui l'appelle vit dans ``conftest.py``, où pytest la
 découvre ; ici ne vivent que la réservation et sa libération, appelables et lisibles seules.
