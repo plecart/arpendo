@@ -7,7 +7,9 @@ décrit dans [CONTRIBUTING.md](CONTRIBUTING.md) et exécutable via le skill `cyc
 
 Les fichiers de `.claude/rules/` — sans frontmatter `paths:`, qui les rendrait conditionnels — sont
 chargés à chaque session, au même rang que ce fichier :
-`contraintes.md`, `taille-pr.md`, `cleanup-verbatim.md`, `decisions-vs-doc.md`.
+`contraintes.md`, `taille-pr.md`, `cleanup-verbatim.md`, `decisions-vs-doc.md`. Une seule est
+conditionnelle : `client-unity.md` (`paths: client/**`), chargée au contact d'un fichier de
+`client/`.
 
 ## Configuration du projet
 
