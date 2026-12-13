@@ -15,7 +15,8 @@ namespace Arpendo.Editeur.Tests
     public class ConstruireTests
     {
         // Où « Mapbox > Token Configuration » écrit le jeton, relatif à la racine du projet : le
-        // Constants.Path.MAPBOX_CONFIG_ABSOLUTE du SDK 3.2.0 (Runtime/Mapbox/BaseModule/Utilities/Constants.cs).
+        // Constants.Path.MAPBOX_CONFIG_ABSOLUTE du SDK 3.2.0, qu'Arpendo.Carte.Tests épingle contre ce
+        // même chemin.
         const string CheminDuJeton = "Assets/Resources/Mapbox/MapboxConfiguration.txt";
 
         [Test]
