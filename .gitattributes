@@ -14,6 +14,12 @@
 *.controller text eol=lf
 *.anim       text eol=lf
 
+# Wrapper Gradle du harnais (ADR client-06) : chaque script dans la fin de ligne de son shell, quel
+# que soit le core.autocrlf du poste qui l'extrait. En CRLF, gradlew échoue sous le sh d'un Linux
+# (mesuré sous WSL le 13 décembre 2026), même extrait sur un poste Windows puis monté.
+/client/android/gradlew     text eol=lf
+/client/android/gradlew.bat text eol=crlf
+
 # Polices, images et modèles : ni conversion de fin de ligne, ni diff, ni fusion texte.
 *.ttf  binary
 *.otf  binary

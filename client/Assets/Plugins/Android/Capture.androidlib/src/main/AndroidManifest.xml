@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La bibliothèque du processus « :capture » (ADR client-06, décision 1). Ni service ni
+     autorisation tant qu'elle ne porte que le calcul des tuiles : ils viennent avec le service de
+     capture (#154). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
