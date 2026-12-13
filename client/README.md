@@ -29,20 +29,25 @@ que livre le SDK et les migrerait dans le cache du paquet.
 
 ## Build
 
-`Arpendo.Editeur.Construire.Aab()` est la seule porte de la build : elle rejoue
-`Reglages.Appliquer()`, puis construit l'AAB IL2CPP ARM64 des scènes de la liste de build vers
-`Build/Arpendo.aab`, ignoré par git.
+`Arpendo.Editeur.Construire.Aab()` est la build du projet : elle rejoue `Reglages.Appliquer()`,
+puis construit l'AAB IL2CPP ARM64 des scènes de la liste de build vers `Build/Arpendo.aab`, ignoré
+par git.
 
 ```
 Unity.exe -batchmode -nographics -quit -projectPath <dossier client> -executeMethod Arpendo.Editeur.Construire.Aab -logFile <journal>
 ```
 
-Elle refuse, avec le code de sortie 1, dans deux cas :
+Toute build du joueur refuse de partir dans deux cas ; `Aab()` sort alors avec le code 1 :
 
 - le symbole `ARPENDO_MAPBOX` n'est pas défini : le `versionDefines` de l'asmdef `Arpendo.Editeur`
   ne le pose que si le SDK résolu est à la version attendue ;
 - `Assets/Resources/Mapbox/MapboxConfiguration.txt` existe. C'est là que « Mapbox > Token
-  Configuration » écrit le jeton de l'éditeur : ignoré par git, il n'atteint jamais l'AAB.
+  Configuration » écrit le jeton de l'éditeur : ignoré par git ; s'il existe, la build refuse de
+  partir, pour qu'il n'atteigne jamais l'AAB.
+
+Ces refus sont joués par un rappel de pré-build (`IPreprocessBuildWithReport`), donc quelle que soit
+la voie qui lance la build : `Aab()`, File > Build Profiles, un script qui appelle
+`BuildPipeline.BuildPlayer`, l'export du projet Gradle.
 
 ## Tests EditMode
 
