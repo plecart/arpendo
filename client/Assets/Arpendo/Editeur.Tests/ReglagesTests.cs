@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.Build;
@@ -12,8 +13,9 @@ namespace Arpendo.Editeur.Tests
     /// <summary>
     /// Les réglages du projet, lus dans son état tel qu'il est commité : aucun test ne rappelle
     /// <c>Reglages.Appliquer()</c>, sinon il ne vérifierait que lui-même. Les valeurs attendues
-    /// sont écrites ici d'après le cadrage (§1), l'issue #156 (décisions 7 et 8) et l'ADR client-01
-    /// (décision 4), jamais tirées de <c>Reglages</c>.
+    /// sont écrites ici d'après le cadrage (§1), l'issue #156 (décisions 7 et 8), l'ADR client-01
+    /// (décision 4) ou ce qu'un éditeur ouvert sur le projet y écrirait, noté au-dessus du test,
+    /// jamais tirées de <c>Reglages</c>.
     /// </summary>
     public class ReglagesTests
     {
@@ -73,6 +75,15 @@ namespace Arpendo.Editeur.Tests
         public void L_orientation_est_portrait()
         {
             Assert.That(PlayerSettings.defaultInterfaceOrientation, Is.EqualTo(UIOrientation.Portrait));
+        }
+
+        // 1 : « Input System Package (New) » ; 0 serait l'Input Manager seul, 2 les deux
+        // (EditorPlayerSettingHelpers de l'Input System 1.20.1). Aucune propriété publique ne le lit.
+        [Test]
+        public void Les_entrees_passent_par_l_Input_System_seul()
+        {
+            var joueur = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset").OfType<PlayerSettings>().Single();
+            Assert.That(new SerializedObject(joueur).FindProperty("activeInputHandler").intValue, Is.EqualTo(1));
         }
 
         [Test]

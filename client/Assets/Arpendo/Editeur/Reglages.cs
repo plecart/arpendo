@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Rendering;
@@ -10,7 +11,7 @@ using UnityEngine.Rendering.Universal;
 namespace Arpendo.Editeur
 {
     /// <summary>
-    /// Source des réglages du projet : joueur, Android, graphismes, URP et sérialisation (ADR
+    /// Source des réglages du projet : joueur, Android, entrées, graphismes, URP et sérialisation (ADR
     /// client-02, décision 4.8). Le YAML de <c>ProjectSettings/</c> en est la conséquence, pas la
     /// source : un réglage se change ici, puis se rejoue.
     /// </summary>
@@ -20,6 +21,10 @@ namespace Arpendo.Editeur
         const string CheminPipeline = DossierGraphismes + "/URP.asset";
         const string CheminRendu = DossierGraphismes + "/URP_Renderer.asset";
         const string CheminReglagesGlobaux = DossierGraphismes + "/URP_GlobalSettings.asset";
+
+        // « Input System Package (New) » dans activeInputHandler ; 0 est l'Input Manager seul, 2 les
+        // deux (EditorPlayerSettingHelpers.InputHandler, Input System 1.20.1).
+        const int InputSystemSeul = 1;
 
         /// <summary>
         /// Pose tous les réglages du projet, puis enregistre les assets modifiés. Idempotent : le
@@ -39,6 +44,7 @@ namespace Arpendo.Editeur
         public static void Appliquer()
         {
             AppliquerJoueur();
+            AppliquerEntrees();
             AppliquerGraphismes();
             AppliquerSerialisation();
             AssetDatabase.SaveAssets();
@@ -59,6 +65,19 @@ namespace Arpendo.Editeur
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+        }
+
+        // L'Input System seul : l'Input Manager est marqué pour dépréciation (journal d'Unity
+        // 6000.3.30f1), et sans l'Input System actif, son paquet, que tire le SDK Mapbox, propose à
+        // chaque ouverture de l'éditeur de l'activer en gardant l'Input Manager
+        // (InputSystemEditorInitializer, 1.20.1). Aucune propriété publique ne le pose : l'API de
+        // sérialisation, sur l'asset des réglages du joueur, comme le fait ce paquet.
+        static void AppliquerEntrees()
+        {
+            var joueur = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset").OfType<PlayerSettings>().Single();
+            var reglages = new SerializedObject(joueur);
+            reglages.FindProperty("activeInputHandler").intValue = InputSystemSeul;
+            reglages.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // L'URP écrit deux de ces réglages dans l'éditeur qui rend : il recopie son MSAA dans le
