@@ -32,7 +32,7 @@ jeton entier.
 
 ---
 
-## 1. Les deux jetons
+## 1. Les jetons
 
 Console : <https://console.mapbox.com/account/access-tokens/>. **Un jeton par usage**, nommé par
 son usage, jamais réutilisé d'un usage à l'autre.
@@ -41,6 +41,7 @@ son usage, jamais réutilisé d'un usage à l'autre.
 |---|---|---|---|---|
 | `arpendo-api-tokens` | `tokens:write` **+** `styles:tiles`, `styles:read`, `fonts:read`, `datasets:read` — **rien d'autre**. La console pré-coche `vision:read` : la décocher avant d'enregistrer | `sk.` | `.env` du serveur (`MAPBOX_TOKENS_SECRET`) et `.env` du poste ; **jamais** en secret CI, jamais dans l'image | Émet les jetons temporaires servis à l'app. Ses portées sont le plafond de ce qu'un jeton temporaire peut recevoir : s'il fuit, il ne sait émettre que des jetons de lecture |
 | `arpendo-devkit` | `styles:tiles`, `styles:read`, `fonts:read`, `datasets:read` ; `vision:read` décochée elle aussi | `pk.` | `MAPBOX_DEVKIT_TOKEN` de `.claude/settings.local.json` (hors dépôt) | Laisse démarrer le serveur MCP DevKit (`CLAUDE.md`) ; ses outils de validation sont locaux |
+| `arpendo-editeur` | `styles:tiles`, `styles:read`, `fonts:read`, `datasets:read` ; `vision:read` décochée elle aussi | `pk.` | `client/Assets/Resources/Mapbox/MapboxConfiguration.txt` du seul dossier où le mainteneur regarde la carte, collé par lui dans « Mapbox > Token Configuration » ; ignoré par git et refusé par la build (`client/README.md`). **Jamais** dans une conversation, un commit, un secret de CI ni l'AAB | Affiche les tuiles dans l'éditeur, en Play Mode. Les worktrees des agents n'en ont pas : leur carte reste sans tuiles. Sur le téléphone, l'AAB n'en porte aucun |
 
 Aucun jeton de téléchargement : le SDK pour Unity se résout par son URL git publique (ADR
 `client-01`).
