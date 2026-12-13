@@ -263,7 +263,7 @@ services:
     image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE est requis — la référence de l'image publiée ; arpendo-postgres:dev sur le poste}
     user: "999:999"
     # La boucle `infra/postgres/pg-backup.sh`, que l'image installe sous ce nom : `backup-push` au
-    # démarrage puis toutes les 24 h, `delete retain FULL 7 --confirm`, puis le marqueur.
+    # démarrage puis toutes les 24 h, le marqueur, puis `delete retain FULL 7 --after <−8 j>`.
     command: ["pg-backup"]
     environment:
       <<: *walg

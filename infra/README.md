@@ -106,8 +106,9 @@ PostgreSQL vit sur la VM, en conteneur, archivé sur une Storage Box Hetzner par
   `postgres:5432` : le compose compose leur `DATABASE_URL` avec le même `POSTGRES_PASSWORD` que la
   base reçoit, et ils attendent qu'elle soit saine.
 - **`pg-backup`** — la boucle `postgres/pg-backup.sh` : `wal-g backup-push` au démarrage puis
-  toutes les 24 h, et seulement après une sauvegarde réussie, `wal-g delete retain FULL 7
-  --confirm` — on peut restaurer à la minute sur 7 jours. Il monte `postgres-data` **en lecture
+  toutes les 24 h, et seulement après une sauvegarde réussie, `wal-g delete retain FULL 7 --after
+  <maintenant − 8 jours> --confirm` — on peut restaurer à la minute sur 7 jours (voir « La
+  rétention » plus bas). Il monte `postgres-data` **en lecture
   seule** : `backup-push` lit les fichiers et reçoit l'étiquette de sauvegarde par sa connexion
   (mesuré le 13 décembre 2026 : `backup-push`, `delete retain` et `backup-list` sortent en 0 sur
   le volume monté `:ro`). Il se connecte par `PGHOST=postgres` avec les identifiants de la base.
@@ -117,6 +118,24 @@ PostgreSQL vit sur la VM, en conteneur, archivé sur une Storage Box Hetzner par
 `worker` monte ce volume **en lecture seule** au même chemin et en lit l'âge : il ne peut pas
 faire taire l'alerte qu'il émet. L'image crée le répertoire à `postgres` ; un volume nommé neuf en
 hérite, et `pg-backup` y écrit sans rien préparer (mesuré le 13 décembre 2026).
+
+**La rétention.** Restaurer à n'importe quelle minute des 7 derniers jours exige une sauvegarde
+complète antérieure ou égale à maintenant − 7 jours, et les WAL qui la suivent. `FULL 7` seul
+garde les 7 dernières **en nombre** (doc de WAL-G, « delete ») : environ 6 jours avec une
+sauvegarde par jour, et moins à chaque recréation du conteneur, qui en pousse une de plus — sans
+alerte, le marqueur restant frais. `--after` garde en plus toutes celles postérieures à maintenant
+− 8 jours, donc celle de ]−8 j, −7 j]. Ce qui pourrait rogner la fenêtre, et ce qui le tient :
+
+| Cas | Ce qui le tient |
+|---|---|
+| les sauvegardes de démarrage, comptées par `FULL 7` | `--after` garde tout ce qui a moins de 8 jours, quel qu'en soit le nombre |
+| la plus ancienne gardée plus récente que maintenant − 7 jours | la borne à 8 jours, et non 7 |
+| une sauvegarde en échec | la rétention ne suit qu'une sauvegarde réussie : rien n'est effacé, et le `worker` alerte à 26 h |
+| une borne mal écrite | RFC 3339 avec `Z` : WAL-G v3.0.10 ne lit aucune autre forme comme une date et retombe en silence sur le seul compte (mesuré le 13 décembre 2026) ; un `date` qui échoue n'efface rien |
+| l'ordre des sauvegardes par timeline après une restauration ou une montée majeure | **non tenu** : `retain` range par timeline et segment de WAL, que la timeline remise à zéro peut désordonner (doc de WAL-G, `--use-sentinel-time`) — à trancher avec l'exercice de restauration, #48 |
+
+`api/tests/test_compose_prod.py` joue la boucle avec un faux `wal-g` et le vrai `date` : la borne
+doit tomber à 8 jours, au format lu, et ne jamais partir sans sauvegarde réussie ni sans borne.
 
 **Ce que surveille le `worker`**, chaque heure (README d'`api/`, « Le worker ») : il lit
 `archive_mode` et `pg_stat_archiver` sur `postgres`, puis l'âge du marqueur, et émet une alerte
@@ -184,7 +203,7 @@ Dependabot ne suit pas un binaire téléchargé : la montée se fait à la main,
 
    ```
    gh api repos/wal-g/wal-g/releases/tags/<version> \
-     --jq '.assets[] | select(.name | startswith("wal-g-pg-22.04-amd64")) | [.name, .digest] | @tsv'
+     --jq '.assets[] | select(.name == "wal-g-pg-22.04-amd64") | [.name, .digest] | @tsv'
    gh release download <version> -R wal-g/wal-g -p 'wal-g-pg-22.04-amd64.sha256' -O -
    ```
 
