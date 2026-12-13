@@ -207,7 +207,7 @@ jouer cinq gestes, dans l'ordre :
 
 1. **Copier depuis le clone principal** (première ligne de `git worktree list`) les fichiers
    locaux ignorés par git dont les commandes du projet dépendent — ex. un `.env` lu par le
-   fichier de commandes, `.claude/settings.local.json` (jetons MCP). Les repérer en croisant
+   fichier de commandes, `.claude/settings.local.json`. Les repérer en croisant
    `.gitignore` et le fichier de commandes, pas de mémoire. Un refus du garde de permissions se
    signale au lead (« bloquant : … »), jamais contourné par une copie d'un modèle.
 2. **Recréer les artefacts d'outillage par l'outil qui les gère** — ex. le lien de SDK posé par le

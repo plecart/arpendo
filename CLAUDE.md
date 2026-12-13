@@ -49,38 +49,14 @@ gratuite s'appliquent. Vérifier avec `claude mcp list`. La session l'a ; parmi 
 rôles, ceux dont la liste `tools:` le porte — `developpeur`, `relecteur`, `releveur` et les trois
 consultants Unity ; un rôle qui ne l'a pas remonte la question à son appelant.
 
-Second serveur déclaré dans `.mcp.json` : **`mapbox-devkit`** (`@mapbox/mcp-devkit-server`, stdio),
-qui fournit **23 outils**, dont ceux du skill `mapbox-style-quality` : `validate_expression_tool`,
-`validate_geojson_tool`, `check_color_contrast_tool`, `compare_styles_tool`, `optimize_style_tool`,
-`validate_style_tool` — plus la gestion des styles et des jetons du compte. Il lit le jeton
-dans la variable d'environnement **`MAPBOX_DEVKIT_TOKEN`**, posée dans le bloc `env` de
-`.claude/settings.local.json` (fichier ignoré par git, lu par Claude Code au lancement — ni
-variable système, ni `.env` de l'app, que Claude Code ne lit pas) : un
-jeton **public `pk.`** aux quatre portées de lecture `styles:read`, `styles:tiles`, `fonts:read`
-et `datasets:read` — la console en coche davantage à la création (`vision:read`), à décocher.
-**Ne demander ni `styles:list` ni `styles:write`** : ce sont des portées *secrètes*, Mapbox
-émettrait alors un jeton `sk.` — inutilement puissant ici. Les outils
-de validation du skill sont du **traitement local** : ils n'appellent
-aucune API et fonctionnent même avec un jeton factice. Le jeton ne sert qu'à laisser le serveur
-démarrer. Distinct des deux jetons de l'app (`mapbox-token-security`).
-
-**Deux réglages spécifiques à Windows, tous deux nécessaires** — sur un poste Unix, remettre
-`"command": "npx"` et supprimer la clé `PATH` :
-
-1. **`cmd /c npx` et non `npx`.** Claude Code lance le serveur par un `spawn` sans shell. Sous
-   Windows, `npx` sans extension est un script POSIX que le système ne sait pas exécuter —
-   `spawn npx ENOENT`, le serveur remonte en `failed` / `Connection closed`. `cmd /c` résout
-   `npx.cmd`.
-2. **`PATH` épinglé sur `C:/Program Files/nodejs`.** Le poste porte **deux liens Node
-   concurrents** : `C:\Program Files\nodejs`, et `%NVM_SYMLINK%` = `C:\nvm4w\nodejs`, qui suit
-   `nvm use` — mesurés le 27/08/2026 en v24.3.0 et v18.17.1 (le 01/12/2026, tous deux en
-   v24.3.0). L'hôte d'extension VS Code résout `npx` par le second : en Node 18, le serveur ne
-   connaît pas `import … with { type: 'json' }` → `SyntaxError: Unexpected token
-   'with'`. Le paquet exige Node ≥ 22. Épingler le `PATH` du serveur le rend indépendant de nvm.
+**Exception : Unity.** context7 n'indexe pas la doc 6000.3 d'Unity — il sert la 6000.6 et un
+corpus générique (constat du 6 décembre 2026, ADR `client-08`, « Contexte ») : pour Unity, la doc versionnée se lit à la
+source, https://docs.unity.com/en-us/engine/6000.3/, tant que context7 n'indexe pas cette version
+(ADR `client-08`, « Décision », point 7). Un rôle sans accès au réseau rend l'API « non vérifiée »
+et laisse la lecture à la session.
 
 **Diagnostic d'un serveur MCP en `failed` :** ne pas deviner — lire la `stderr` réelle dans
 `~/AppData/Roaming/Code/logs/<horodatage>/window1/exthost/Anthropic.claude-code/Claude VSCode.log`.
-`node -v` dans un terminal ne dit **rien** de la version que l'hôte d'extension utilisera.
 
 ## Minimalisme (`ponytail`)
 
@@ -112,42 +88,36 @@ l'identité « Relevé » (`03-identite-visuelle.md`) sont **clos**. Aucun skill
 palette, une police, un style, une durée d'animation ni un rayon d'angle : il les **lit** dans la
 spec. Ne jamais re-dériver la contrainte ΔE (§16) — elle a déjà été calculée.
 
-Quatre skills design sont installés et se chevauchent. Un seul par situation :
+L'interface du client est en UI Toolkit : UXML et USS écrits comme du texte, les jetons en
+variables USS, le mouvement en constantes C# du domaine (ADR `client-02`, « Décision », point 4 ;
+ADR `client-07`, « Décision »). Quatre skills design sont installés et se chevauchent. Un seul par
+situation :
 
 | Situation | Skill | Ce qu'il fait ici — et pas plus |
 |---|---|---|
-| Structure de l'écran Jeu : contrôles flottants, pile d'activité, feuille, empilement Connexion → Accueil → Avertissement → Jeu → Paramètres | `game-ui-ux` | Ancrage aux safe areas (§2.3), pile d'écrans, **HUD piloté par événements SSE, jamais par sondage**. Les widgets concrets viennent des skills `flutter-*` |
-| Étendre le thème Dart des jetons (`app/lib/ui/core/theme/`) | `design-system` | Architecture primitif → sémantique → composant, **valeurs recopiées de la spec §1**. Il n'y a **pas** de `tokens.json` : le module Dart est le fichier de jetons machine. Ni CSS, ni Tailwind, ni diapositives |
-| Relire une animation implémentée | `design-motion-principles` | **Mode audit uniquement**, contre les jetons `motion-*` de la spec, et en réponse écrite — pas son rapport HTML, pensé pour le web. Jamais en mode construction : il est pensé CSS/Framer (zéro Flutter) et choisirait des durées déjà fixées |
-| Ergonomie tactile (`touch-psychology.md`), Material 3 Android (`platform-android.md`), perf/batterie (`mobile-performance.md`, section Flutter), push et sync hors-ligne (`mobile-backend.md`), checklist de sortie (§10) | `mobile-design` | Sur invocation explicite `/mobile-design`, en ignorant son « Mandatory Reference Reading » : lire **uniquement** le fichier utile. **Ne jamais ouvrir** `mobile-color-system.md` (impose `#000000` en fond) ni `mobile-typography.md` (impose une échelle) — la palette et la typo sont closes |
+| Structure de l'écran Jeu : contrôles flottants, pile d'activité, feuille, empilement Connexion → Accueil → Avertissement → Jeu → Paramètres | `game-ui-ux` | Ancrage aux safe areas (§2.3), pile d'écrans, **HUD piloté par événements SSE, jamais par sondage**. Ses exemples Unity sont en UGUI (`Canvas`, `CanvasScaler`) et ses textes passent par le paquet Localization : ici, des vues UI Toolkit et la table `Textes` (ADR `client-07`) |
+| Étendre les jetons en variables USS — une feuille par thème, plus une feuille commune (ADR `client-07`, « Jetons d'interface ») | `design-system` | Architecture primitif → sémantique → composant, **valeurs recopiées de la spec §1**. Il n'y a **pas** de `tokens.json` : les feuilles USS sont le fichier de jetons machine. Ni Tailwind, ni diapositives |
+| Relire une animation implémentée | `design-motion-principles` | **Mode audit uniquement**, contre les jetons `motion-*` de la spec, et en réponse écrite — pas son rapport HTML, pensé pour le web. Jamais en mode construction : il est pensé CSS/Framer et choisirait des durées déjà fixées |
+| Ergonomie tactile (`touch-psychology.md`), Material 3 Android (`platform-android.md`), perf/batterie (`mobile-performance.md`, §1 et §4 à §8 — ses §2 et §3 visent d'autres frameworks), push et sync hors-ligne (`mobile-backend.md`), checklist de sortie (§10) | `mobile-design` | Sur invocation explicite `/mobile-design`, en ignorant son « Mandatory Reference Reading » : lire **uniquement** le fichier utile. **Ne jamais ouvrir** `mobile-color-system.md` (impose `#000000` en fond) ni `mobile-typography.md` (impose une échelle) — la palette et la typo sont closes |
 
 Sur une demande vague (« améliore cet écran »), **ne pas tirer un skill au hasard** : lire la
-section correspondante de la spec, puis choisir dans la table.
+section correspondante de la spec, puis choisir dans la table. Un avis sur l'API d'UI Toolkit
+vient du consultant `unity-ui-specialist` (« Orchestration »).
 
 **Relire ou auditer une spec d'interface** (« relis la description de l'interface », « qu'est-ce
 qui cloche dans cette spec ») → skill `audit-spec-ui`, jamais un skill de design : on audite le
 document, on ne produit pas d'interface.
 
-## Carte (Mapbox) et navigation — skills gardés pour plus tard
+## Carte (Mapbox) et navigation
 
-Trois skills sont installés **pour une phase future** ; tant qu'elle n'a pas commencé, ils ne
-s'invoquent que dans le cadre ci-dessous, jamais par matching de description :
+Le SDK Mapbox pour Unity n'a ni style Standard ni couche GL : la carte est faite de maillages, et
+les hexagones sont un shader (ADR `client-08`, « Contexte »). La palette et la mise en scène de la
+carte sont closes ; aucun skill de carte ne s'applique (ADR `client-08`, « Décision », point 6).
+Reste `mapbox-token-security`, pour la route du jeton.
 
-- `mapbox-style-patterns` — recettes de **styles personnalisés**. La spec §3.2 a tranché **Mapbox
-  Standard** (libellés désactivés par `show*Labels`, `lightPreset` pour le mode sombre) : aucun
-  style à maintenir. Il ne sert que si cette décision est rouverte — et alors la contrainte
-  ΔE ≥ 15 du fond de carte face aux dix couleurs joueur (cadrage §7.2) s'applique au nouveau style.
-- `mapbox-data-visualization-patterns` — pour la **couche hexagones de la spec §3.3**
-  (`GeoJsonSource` + `FillLayer` + expression sur une propriété) et rien d'autre : pas de
-  choroplèthe, heat map ni 3D. Ses exemples sont en GL JS ; transposer vers `mapbox_maps_flutter`
-  avec `mapbox-flutter-patterns`.
-- `flutter-setup-declarative-routing` — son déclencheur (deep links, App Links, historique
-  navigateur) est **post-MVP** (cadrage §7 : lien profond et QR code repoussés). Le MVP navigue
-  au `Navigator` de base entre cinq écrans à racine pilotée par l'état (UX §2). Ne pas introduire
-  `go_router` avant que le lien profond soit à l'ordre du jour.
-
-`mapbox-style-quality` dépend du serveur MCP **DevKit** de Mapbox (`validate_expression_tool`,
-`check_color_contrast_tool`…) déclaré dans `.mcp.json` ; sans lui, le skill n'a aucun outil.
+La navigation : les cinq écrans sont des vues UI Toolkit dans un seul `UIDocument`, pas des
+scènes (ADR `client-02`, « Décision », point 4.3). Le lien profond et le QR code sont repoussés
+(cadrage §7) : rien ne s'installe pour eux avant qu'ils soient à l'ordre du jour.
 
 ## Observation continue (`task-observer`)
 
