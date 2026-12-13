@@ -12,7 +12,8 @@ mois. Une montée de version déplace l'échéance sans retouche du script ni du
 même titre, ouverte ou fermée, empêche toute réouverture : le rappel ne se double ni ne revient.
 
 `--a-blanc` calcule et imprime l'état, sans rien écrire. Sortie 0 sur « rien » ou après une
-ouverture relue ; 1 sur toute erreur, avec son motif sur une ligne.
+ouverture relue ; 1 sur toute erreur, avec son motif sur une ligne ; 2 sur un argument qu'`argparse`
+refuse, avec son usage.
 """
 
 import argparse
@@ -73,7 +74,8 @@ ADR `client-01`, décision 8.
 
 - l'étiquette de `{PAQUET}` dans `client/Packages/manifest.json` ;
 - le commit attendu dans `client/Packages/packages-lock.json` ;
-- l'expression des `versionDefines` des asmdefs `Arpendo.Editeur` et `Arpendo.Carte`.
+- l'expression des `versionDefines` des asmdefs `Arpendo.Carte`, `Arpendo.Carte.Tests` et \
+`Arpendo.Editeur`.
 
 Elle rejoue l'essai 1 sur téléphone avant de passer.
 

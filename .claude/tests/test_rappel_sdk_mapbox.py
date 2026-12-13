@@ -1,8 +1,8 @@
 """Tests du rappel mensuel du remplacement du SDK Mapbox (`.github/scripts/rappel_sdk_mapbox.py`).
 
 Le script se découpe en fonctions pures — étiquette du manifeste, échéance, décision, titre, corps —
-et en une fine couche d'entrées et de sorties : seules les premières se jouent ici, et aucun test
-n'appelle `gh` ni le réseau.
+et en une fine couche d'entrées et de sorties. Les premières se jouent ici, et de la seconde la
+seule recherche des titres, sur un `gh` remplacé : aucun test n'appelle `gh` ni le réseau.
 
 La date de publication de `v3.2.0`, champ `published_at` de
 `gh api repos/mapbox/mapbox-unity-sdk/releases/tags/v3.2.0`, relevée le 13 décembre 2026 :
@@ -20,6 +20,7 @@ from conftest import REPOSITORY_ROOT
 
 SCRIPT = REPOSITORY_ROOT / ".github" / "scripts" / "rappel_sdk_mapbox.py"
 MANIFESTE = REPOSITORY_ROOT / "client" / "Packages" / "manifest.json"
+ASSETS = REPOSITORY_ROOT / "client" / "Assets"
 
 PUBLICATION = date(2026, 10, 20)
 ECHEANCE = date(2027, 10, 20)
@@ -103,6 +104,24 @@ def test_le_corps_porte_l_etiquette_les_dates_et_la_source() -> None:
 
     for attendu in ("v3.2.0", "2026-10-20", "2027-10-20", "§2.9.2"):
         assert attendu in corps
+
+
+def _asmdefs_du_sdk() -> list[str]:
+    """Les asmdefs du client dont un `versionDefines` porte sur le SDK : une montée les change."""
+    noms = []
+    for chemin in sorted(ASSETS.rglob("*.asmdef")):
+        asmdef = json.loads(chemin.read_text(encoding="utf-8-sig"))
+        if any(regle.get("name") == rappel.PAQUET for regle in asmdef.get("versionDefines", [])):
+            noms.append(asmdef["name"])
+    return noms
+
+
+def test_le_corps_nomme_chaque_asmdef_dont_le_versiondefines_porte_sur_le_sdk() -> None:
+    asmdefs = _asmdefs_du_sdk()
+    corps = rappel.corps_de("v3.2.0", PUBLICATION, ECHEANCE)
+
+    assert asmdefs, f"aucune asmdef sous {ASSETS} n'a de versionDefines sur {rappel.PAQUET}"
+    assert [nom for nom in asmdefs if f"`{nom}`" not in corps] == []
 
 
 def test_la_recherche_des_titres_couvre_les_issues_fermees(monkeypatch: pytest.MonkeyPatch) -> None:
