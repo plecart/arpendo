@@ -1,8 +1,62 @@
 # Refonte d'Arpendo — registre
 
-Ouverte le 1er décembre 2026. Ce fichier est tenu par la session lead : il dit où en est chaque
-chantier et ce qui a été décidé. Les documents de `documents/reference/` restent la source de
-vérité, mais ils sont **en révision** : le chantier 9 les amendera à partir des livrables.
+Ouverte le 1er décembre 2026, close le 13 décembre 2026. Ce fichier a été tenu par la session
+lead : il dit ce qui a été décidé et dans quel ordre. Les sources de vérité sont les documents de
+`documents/reference/` et les ADR de `documents/adr/`, amendés par la refonte ; ce registre n'en
+est pas une. Il se lit par sa première section ; le journal, plus bas, est l'historique.
+
+## État au 13 décembre 2026 et passation
+
+**Sur `main`** (`1ee286a`, CI verte) :
+- les sources de vérité alignées : cadrage, spec UX, identité, vingt ADR acceptés sans réserve,
+  le PRD (issue #4) ;
+- le premier lot du backend (#153, PR #162) : Valkey retiré, journal `game_event`, contrôle de
+  version par une réponse 426, image `postgres` avec WAL-G, `pg-backup` ;
+- le client Unity dans `client/` (#156, PR #165) : SDK Mapbox par URL git, quatre assemblies,
+  plugin `Capture`, recettes `just`, job `client` de la CI, gardes, rappel du remplacement du SDK ;
+- le socle Flutter, `app/`, encore présent et voué au retrait (#159).
+
+**Issues ouvertes** : quinze, plus le PRD ; aucune n'est `ready-for-agent`.
+- `needs-triage` : #154, #155, #157, #158, #159, #160, #80.
+- `needs-interrogation` : #31, #36, #37, #39, #47, #48, #49, #92.
+
+**Ordre conseillé**
+1. **#160 seule, avant toute vague parallèle.** `.claude/pipeline.config.md` décrit encore la
+   stack Flutter et range les domaines sous `app/lib/` ; `mutation.py` n'y trouve aucune commande.
+   À y trancher : le niveau d'exigence des tests par nature de code (section « À trancher à
+   l'interrogatoire » de son corps ; un niveau « léger » amenderait l'ADR `client-03`, point 6) ;
+   la frontière avec #159, qui touche les mêmes fichiers ; le guide des ADR, qui ne prévoit pas la
+   correction en place d'un fait de mise en œuvre alors que `client-01` et `client-06` viennent
+   de l'être ; le nom du dépôt, `plecart/arpendo` en minuscules ; le sort de
+   `client/ProjectSettings/PackageManagerSettings.asset`, qu'Unity écrit à l'ouverture de l'éditeur.
+2. **Première vague** par `pr-paralleles`, après le merge de #160 : #154 (lot serveur), #157, #158,
+   puis #159. L'interrogatoire de #154 peut se faire pendant #160 ; son développement attend.
+3. #47 attend la passe 2 des secrets ; #155, le test de #49 et le volet api de #80 suivent le lot
+   serveur de #154 ; #48 suit #47.
+
+**Sans issue, pour le prochain découpage** (`vers-issues`, thème par thème) : le socle client des
+stories 20 à 22 — démarrage câblé, transport HTTP, composants d'interface — ; le rôle de base de
+données restreint que suppose l'ADR `backend-03` ; Sentry dans le client et pour `:capture` ; la
+notification détachée ; le retour de capture par le relais ; les CGU ; les constats de l'essai sur
+l'écran Jeu ; 81 stories du PRD (Partie 24, Territoire 20, Carte & rendu 17, Flux & notifications
+9, Socle 7, Compte 2, Exploitation 2).
+
+**À la main du mainteneur** : révoquer les jetons Mapbox listés dans le fichier des comptes, gardé
+hors du dépôt ; la passe 2 des secrets (#36, #49) ; les trois actions du compte Google avant le
+1er février 2027.
+
+**Petits restes** : les PR Dependabot #166 à #169 ; le brouillon d'issue des constats d'audit de la
+spec ; quatre défauts de la pipeline à remonter au Boilerplate ; la reprise des cas Flutter de #159,
+à peser contre l'ADR `client-07` (quatre cas repris sur dix-huit pour la machine de démarrage).
+
+**Leçons de conduite, pour la session lead suivante**
+- Une session qui en lance d'autres est réveillée à chaque fin de tour de ses enfants : garder le
+  lead léger, et archiver une session de relais dès que son travail est fini.
+- Les estimations de taille ont été de moitié trop basses sur #153 et sur #156.
+- La CI de `main` peut rougir sur un refus 429 de Maven Central pendant le build Flutter ; une
+  relance du job suffit, jusqu'au retrait d'`app/`.
+- Une commande réécrite par le hook `rtk` peut rester bloquée sans fin : elle tient alors son
+  dossier ouvert et empêche l'archivage de sa session.
 
 ## Objectif
 
@@ -13,12 +67,12 @@ Un MVP, avec le moins de choses possible. Tout est remis à plat : pipeline de d
 
 | Date | Décision |
 |---|---|
-| 01/12/2026 | Le kit Game Studios s'installe dans un **studio à part**, `E:\Projets\Arpendo-studio`. Il n'entre pas dans le `.claude/` d'Arpendo, qui ne porte que la pipeline du Boilerplate. |
+| 01/12/2026 | Le kit Game Studios s'installe dans un **studio à part**, `Arpendo-studio`. Il n'entre pas dans le `.claude/` d'Arpendo, qui ne porte que la pipeline du Boilerplate. |
 | 01/12/2026 | Les études se lancent **en parallèle** dès qu'elles ne dépendent pas l'une de l'autre. |
 | 01/12/2026 | Ce qui est attendu d'un moteur : du game feel et de la 3D, mais « le minimum du minimum » ; l'envie de pratiquer Godot ; un doute de fond sur l'absence de moteur. |
 | 01/12/2026 | Le compte développeur Google est débloqué (Play Console et Google Cloud accessibles). |
 | 03/12/2026 | Le jeu se joue sur une **vraie carte navigable** ; le monde stylisé est écarté. L'étude du moteur ne projette aucun délai et prend le game feel pour critère premier. |
-| 04/12/2026 | **Le client est en Unity 6.3 LTS (6000.3.30f1) avec le SDK Mapbox pour Unity v3.2.0.** Décision donnée dans la session de l'étude du moteur et rapportée au lead ; consignée dans `E:\Projets\Arpendo-studio\livrables\01-moteur.md`, décision 5. Elle contredit le cadrage §13.1. |
+| 04/12/2026 | **Le client est en Unity 6.3 LTS (6000.3.30f1) avec le SDK Mapbox pour Unity v3.2.0.** Décision donnée dans la session de l'étude du moteur et rapportée au lead ; consignée dans `Arpendo-studio\livrables\01-moteur.md`, décision 5. Elle contredit le cadrage §13.1. |
 
 ## Faits établis par l'inventaire du 01/12/2026
 
@@ -45,7 +99,7 @@ Un MVP, avec le moins de choses possible. Tout est remis à plat : pipeline de d
 | 4 bis | Hébergement — **tranché par le mainteneur le 04/12 : VM Hetzner, PostgreSQL sur la VM** | Arpendo | 4 | `04-adr-backend.md`, `adr/backend-01` à `07` |
 | 5 | Étude du moteur — **rendue le 03/12** | studio | 2 | `livrables/01-moteur.md` |
 | 6 | Game design et équilibrage — **arrêté par le mainteneur le 04/12** | studio | 2 | `livrables/02-game-design.md` |
-| 6 bis | Entrées du flux d'activité et seuil du « rythme exceptionnel » (cadrage §11.3) | studio | 6 | à ouvrir |
+| 6 bis | Entrées du flux d'activité et seuil du « rythme exceptionnel » — **reporté après le MVP** par le mainteneur le 08/12 (cadrage §20) | studio | 6 | — |
 | 7 | Direction artistique et UX — **arrêté par le mainteneur le 04/12** | studio | 5 | `livrables/03-da-ux.md` |
 | 8 | ADR du client Unity : dépôt, tests, agents — **rendu le 06/12** | Arpendo | 5, 7 | `08-adr-client.md`, `adr/client-01` à `08` |
 | 9a | Verser la refonte dans le dépôt — **PR #145 ouverte le 06/12** | Arpendo | — | PR de documentation |
@@ -55,7 +109,7 @@ Un MVP, avec le moins de choses possible. Tout est remis à plat : pipeline de d
 | 12 | Reconfigurer `init-projet`, nettoyer `CLAUDE.md` et la mémoire | Arpendo | 8 | reprise du développement |
 
 Les livrables des sessions lancées dans Arpendo vont dans `documents/refonte/` ; ceux des études
-menées dans le studio vont dans `E:\Projets\Arpendo-studio\livrables\`. Un dossier de faits sur
+menées dans le studio vont dans `Arpendo-studio\livrables\`. Un dossier de faits sur
 Godot, sans recommandation, alimente le chantier 5 : `dossier-moteur-faits.md`.
 
 ## Ce que la décision Unity impose aux chantiers restants
@@ -129,7 +183,7 @@ Godot, sans recommandation, alimente le chantier 5 : `dossier-moteur-faits.md`.
 - **03/12/2026 — chantier 1 clos.** PR #140 mergée (`bd98af8`) : la pipeline du Boilerplate est
   sur `main`, le ruleset de `main` est actif. Reste ouvert hors d'Arpendo : livrer dans le
   Boilerplate les tests que ses skills citent et y resserrer les autorisations du modèle.
-- **03/12/2026 — chantier 2 clos.** Studio prêt dans `E:\Projets\Arpendo-studio` : kit v1.3.0,
+- **03/12/2026 — chantier 2 clos.** Studio prêt dans `Arpendo-studio` : kit v1.3.0,
   49 agents, 78 skills, **hooks et statusLine retirés** (contrôlé dans `settings.json`), 22
   fichiers de référence copiés, remote du kit neutralisé en écriture. `jq` absent, sans
   conséquence. À éviter dans le studio : `/start`, `/setup-engine`, `/cut`. Les chantiers 5 et 6
@@ -161,7 +215,7 @@ Godot, sans recommandation, alimente le chantier 5 : `dossier-moteur-faits.md`.
 
 - **04/12/2026 — essai Unity en cours.** Le mainteneur a fait lancer l'essai depuis l'étude du
   moteur : session « Essai Unity 6 + SDK Mapbox sur Android », dossier
-  `E:\Projets\Arpendo-essai-unity`. Elle installe Unity 6.3 LTS et attend une autorisation
+  `Arpendo-essai-unity`. Elle installe Unity 6.3 LTS et attend une autorisation
   administrateur Windows. Son brief porte les quatre points de l'étude ; les trois points
   proposés par le lead (capture GPS app fermée, batterie, un vrai écran d'interface) n'y sont pas.
 - **04/12/2026 — chantiers 3 et 4 à l'arrêt.** Les sessions des comptes et des ADR backend n'ont
@@ -172,7 +226,7 @@ Godot, sans recommandation, alimente le chantier 5 : `dossier-moteur-faits.md`.
 - **04/12/2026 — essai Unity, premiers résultats.** Essai 1 (rendu) : rues, hexagones sous les
   routes et accessibilité tenus d'après la session, captures non vues par le lead ; le
   changement de jeton à chaud reste à finir. Essai 2 (capture GPS app fermée), lu par le lead
-  dans `E:\Projets\Arpendo-essai-unity\COMPTE-RENDU-CAPTURE.md` : **cinq points tenus sur
+  dans `Arpendo-essai-unity\COMPTE-RENDU-CAPTURE.md` : **cinq points tenus sur
   l'émulateur Android 16** — un plugin Kotlin d'environ 320 lignes, dans un processus séparé,
   continue de capturer et d'envoyer une fois l'app balayée et Unity arrêté, reprend au
   redémarrage, gère les quatre autorisations et marque les positions simulées. Non prouvé, et
@@ -322,7 +376,7 @@ Godot, sans recommandation, alimente le chantier 5 : `dossier-moteur-faits.md`.
   n'ont été lus en entier par personne.
 
 - **05/12/2026 — étude 04 rendue, sept décisions à arrêter par le mainteneur**
-  (`E:\Projets\Arpendo-studio\livrables\04-architecture-mvp.md`, `c82b7c1`, lu par le lead).
+  (`Arpendo-studio\livrables\04-architecture-mvp.md`, `c82b7c1`, lu par le lead).
   Elle garde le backend du cadrage et en retire la SSE (interrogation à curseur toutes les 5 s),
   Valkey et FCM (trois notifications locales). Le plugin Kotlin `:capture` est le seul émetteur
   des lots et le seul détenteur du jeton de rafraîchissement ; sa propre capture s'affiche en
@@ -418,9 +472,9 @@ Godot, sans recommandation, alimente le chantier 5 : `dossier-moteur-faits.md`.
   introuvables sur le disque.
 
 - **05/12/2026 — notes des sessions mises à l'abri.** Le « dossier de notes partagé » des
-  sous-sessions est hors des dépôts, sous `AppData\Local\Claude-Data\…\side-session-notes\`,
+  sous-sessions est hors des dépôts, dans les données de l'application,
   rattaché à la session lead. Ses neuf fiches sont copiées et commitées dans
-  `E:\Projets\Arpendo-studio\notes\` (`e172eaf`, sans push) : l'audit du kit, la publication
+  `Arpendo-studio\notes\` (`e172eaf`, sans push) : l'audit du kit, la publication
   Google Play, le plan de migration du chantier 1, et les cinq relevés de sources de
   l'hébergement (Hetzner, Neon, Scaleway, Vercel, autres PaaS). Sessions archivées : le
   chantier 1, le chantier 4 bis, les études 01 à 04 et le montage du studio.
@@ -488,8 +542,569 @@ Godot, sans recommandation, alimente le chantier 5 : `dossier-moteur-faits.md`.
   emprunter** pour l'essai de 72 h et le critère 2 du MVP. Sans seuil : la batterie. À demander à
   Mapbox en plus : le droit de référencer le SDK par son URL publique.
 
-## En attente jusqu'aux ADR
+- **06/12/2026 — chantier 9b lancé à la demande du mainteneur** : session « Refonte 9b —
+  Consolider : ADR, cadrage, PRD, issues ». Phase 0, l'inventaire de toutes les contradictions
+  relevées par les livrables (`09-inventaire-des-contradictions.md`), le statut proposé des vingt
+  ADR, le sort proposé des dix issues et des dix PR ouvertes. Phase 1, une série de questions
+  groupée : la méthode de consolidation (le lead recommande des ADR acceptés devenant source de
+  vérité, les sections techniques du cadrage réduites à un renvoi), le découpage en PR, le
+  marquage de ce qui dépend d'Unity ou de Mapbox. Phase 2, l'exécution par les skills de la
+  pipeline. Aucune branche avant le merge de la PR #145. Le chantier part sans que les deux
+  verrous soient levés : le prix de Mapbox dans Unity reste inconnu, et aucun essai n'a tourné
+  sur un vrai téléphone ; le brief exige que ce qui en dépend reste réversible.
+- **06/12/2026 — session du chantier 8 archivée.** PR #145 à 43 fichiers, non mergée, le job
+  `ci` encore en cours au dernier contrôle.
 
-Les 8 PR Dependabot, la PR #115, la branche `docs/cadrage-verification-comptes-tiers` (un commit
-vide) et les 9 issues du socle : toutes dépendent de la stack, donc aucune ne bouge avant les
-chantiers 4 et 8.
+- **07/12/2026 — chantier 9b, phases 0 et 1 closes** (`09-inventaire-des-contradictions.md`, en-tête
+  lu par le lead ; rien n'est commité). **125 contradictions** avec les documents de référence,
+  dont 35 liées à Unity ou à Mapbox ; 69 des 121 stories du PRD touchées. **Réponses du
+  mainteneur, le 7 décembre** : voie A — les ADR acceptés deviennent source de vérité dans
+  `documents/adr/`, les § du cadrage qu'ils remplacent se réduisent à un renvoi, le reste est
+  amendé en place ; **11 ADR acceptés, 9 acceptés sous réserve du contrat Mapbox** ; tout est
+  amendé maintenant, les 35 lignes Unity/Mapbox à part dans une PR mergée en dernier, qu'un repli
+  sur Flutter annulerait. **Découpage** : PR 1 `docs(adr)` (ADR, cadrage, chiffrage, glossaire —
+  64 lignes), PR 2 `docs(spec-ux)` (spec et identité — 26 lignes), PR 3 `docs(refonte)` (lignes
+  Unity/Mapbox — 35), puis le corps du PRD #4, puis les issues par `/triage` ; en parallèle, une
+  PR `ci(deps)`. **Sort des issues et des PR** : aucune issue fermée ; la PR #115 fermée ; #132
+  et #143 refusées par des règles `ignore` ; #136 et #139 se ferment au retrait de Valkey et
+  d'`app/` ; #116, #124, #142 et #144 dégelées. **Tranché aussi** : les hexagones d'un compte
+  supprimé redeviennent libres ; la page de suppression est connectée à Google ; « MVP fini » se
+  juge sur le seul Nothing Phone, le risque Xiaomi et Samsung étant accepté ; tuiles avant
+  points partout ; la feuille a un seul cran à 55 % ; « Recentrer » remet la position et le
+  nord. Les questions à Mapbox ne sont pas envoyées. La session s'arrête là, comme convenu : la
+  phase 2 part dans une session neuve par PR, après le merge de la PR #145.
+
+- **07/12/2026 — PR #145 mergée (`52f6cce`) ; session du chantier 9a archivée.** Le dossier de la
+  refonte est sur `main` : 43 fichiers. Le checkout principal est sur `main` à jour ; seul ce
+  registre y reste modifié et non commité, sa version locale étant plus récente. Les trois
+  sessions de la phase 2 sont lancées, chacune dans son worktree : PR 1 (ADR et cadrage), PR 2
+  (spec et identité, qui attend le go du mainteneur sur son audit et quatre réponses), PR des
+  dépendances (qui attend son go sur le briefing).
+- **07/12/2026 — Mapbox a répondu par écrit : le premier verrou est levé.** Réponse reçue par le
+  mainteneur et rapportée au lead : le SDK Mapbox pour Unity relève du **plan standard à
+  l'usage, avec un palier gratuit et sans engagement minimum** ; à l'échelle décrite — un test
+  fermé d'une dizaine de joueurs, puis quelques milliers d'utilisateurs mensuels —, le projet
+  « devrait rester dans le palier gratuit », sans passer par le service commercial. Les tarifs
+  et les seuils sont renvoyés à la page de tarification, qui, à la lecture du 4-5 décembre, ne
+  mentionnait pas Unity : **le seuil exact du palier gratuit pour Unity n'est donc pas écrit**.
+  Les quatre autres questions (jeton temporaire, télémétrie, lecture des conditions produit,
+  dépôt public) n'ont pas reçu de réponse : elles sont renvoyées à la documentation, aux
+  conditions et au support. Conséquence : le risque de contrat qui pouvait à lui seul renvoyer
+  au repli Flutter tombe. La réserve des neuf ADR ne tient plus qu'à sa seconde condition,
+  l'essai sur un vrai téléphone. À faire : garder le courriel hors du dépôt public ; poser
+  l'alerte de facturation à la création du compte (#37) ; consigner la réponse dans
+  `questions-mapbox.md` et dans les lignes Mapbox du chiffrage, avec la PR 3.
+
+- **08/12/2026 — phase 2 du chantier 9b : trois PR ouvertes, aucune mergée.** Contrôle du lead
+  sur l'état, la CI et le périmètre de chacune.
+  [#146](https://github.com/plecart/Arpendo/pull/146) `docs(adr)` — étape 1, encore en
+  brouillon : 33 fichiers, dont les vingt ADR dans `documents/adr/`, le cadrage, le chiffrage,
+  le glossaire, `pipeline.config.md`, `decisions-vs-doc.md`, `CLAUDE.md` et l'inventaire ; sa
+  deuxième passe de relecture tourne. [#148](https://github.com/plecart/Arpendo/pull/148)
+  `docs(spec-ux)` — étape 2, prête : 3 fichiers, la spec, l'identité et le journal des
+  décisions UX. [#147](https://github.com/plecart/Arpendo/pull/147) `ci(deps)` — prête :
+  7 fichiers, les règles `ignore` et leurs tests. Aucune ne déborde sur le périmètre d'une
+  autre. Reste après leur merge : la PR 3 des lignes Unity et Mapbox, le corps du PRD #4, les
+  issues.
+
+- **08/12/2026 — rectification du lead sur la réponse de Mapbox.** L'entrée du 7 décembre disait
+  le premier verrou « levé » et la réserve des neuf ADR réduite à l'essai sur téléphone. C'était
+  trancher à la place du mainteneur : `questions-mapbox.md` pose qu'« un renvoi à une page qui
+  ne donne pas de prix ne lève pas le verrou », et la réponse renvoie à la page de tarification
+  pour le seuil. Ce qui est acquis par écrit : plan à l'usage, palier gratuit, **aucun
+  engagement minimum** — la question qui pouvait à elle seule renvoyer au repli Flutter. Ce qui
+  ne l'est pas : le seuil chiffré, et les questions 3 à 6. La session de la PR #146 a donc écrit
+  les faits sans conclure, gardé le statut des ADR, et soumis au mainteneur la question : cette
+  réponse remplit-elle la condition « prix écrit » ? Avis du lead : oui pour le MVP, le coût
+  étant borné par l'usage en l'absence de minimum, avec une alerte de facturation.
+
+- **08/12/2026 — PR #146 prête à relire** (tête `48000ed`, non mergée ; relecture indépendante
+  close après quatre passes, sans bloquant ni important). Les vingt ADR sont dans
+  `documents/adr/` — **c'est là qu'ils font foi après le merge ; `documents/refonte/adr/` n'en
+  garde que les brouillons** —, inscrits aux sources de vérité au rang 4, le chiffrage passant au
+  rang 5 et les issues au rang 6 ; `CLAUDE.md` et `decisions-vs-doc.md` suivent (changements lus
+  par le lead : cohérents). 64 lignes sur 64 résorbées dans le cadrage, le chiffrage et le
+  glossaire. **Réponses du mainteneur du 8 décembre** : la réponse de Mapbox fait foi, la réserve
+  des neuf ADR ne tient plus qu'à l'essai sur téléphone ; la rétention des sauvegardes est « à
+  fixer » (#47, #48) ; deux reports inscrits au cadrage §20, le push et les entrées du flux.
+- **08/12/2026 — trois points remontés par la session de la PR #146, à traiter plus loin.**
+  (1) L'étude 02 écrit qu'une traque rapporte « +48 » tuiles par heure avec un verrou de 1 min,
+  alors que sa propre formule (120/T − 48) donne **+72** ; la conclusion tient, et le cadrage
+  §4.2 ne reprend pas ce chiffre. (2) **Pour #48 : une restauration de la base dans les sept
+  jours rejoue un compte supprimé**, et aucune procédure ne le dit — à inscrire à l'issue lors
+  du tri. (3) La PR #115 est à fermer une fois la #146 mergée, son objet y étant absorbé.
+
+- **08/12/2026 — PR #146 mergée (`82a8c19`), sur le go du mainteneur.** Les vingt ADR font foi
+  dans `documents/adr/` ; le cadrage, le chiffrage et le glossaire sont amendés hors lignes
+  Unity et Mapbox ; l'inventaire est au dépôt. Le lead a remis le checkout principal sur `main`
+  à jour (seul ce registre y reste modifié et non commité ; `03-comptes-et-secrets.md` reste
+  hors index, comme voulu). La PR #148 (spec et identité) a sa relecture close sans constat et
+  attend le go ; la PR #147 (dépendances) est ouverte. Carte déposée pour l'étape 3, à lancer
+  après le merge de la #148. **Laissé par la session de la PR #146** : la passe `repercussions`,
+  renvoyée à l'étape 5 (issues, par `/triage`) ; la PR #115 à fermer ; sa branche et son
+  worktree à nettoyer ; et **un défaut de la pipeline** — `bilan-session.py` plante sur des
+  `.meta.json` de sous-agents vides, le bilan chiffré du cycle n'a pas pu être produit — à
+  remonter au Boilerplate avec les deux autres défauts déjà relevés.
+
+- **09/12/2026 — PR #149 mergée (`c311891`)** : `bilan-session.py` ne plante plus sur un fichier
+  de métadonnées vide ; le checkout principal est à jour. La PR #148 a ses trois contrôles verts
+  et attend le go du mainteneur ; la session de la PR 3 est lancée et arrêtée jusqu'à ce merge.
+- **09/12/2026 — `mutation.py` ne lit pas les commandes d'Arpendo.** Relevé par le relecteur de
+  la PR #149 : avec la `pipeline.config.md` d'Arpendo, le script ne trouve « aucune commande »
+  ou garde les accents graves, et les mutations se jouent par un pilote improvisé. Avis du lead,
+  demandé par le mainteneur : ni maintenant ni abandonné — **en tête du chantier 12**, quand la
+  section « Commandes du projet » prend sa forme définitive pour Unity, C# et Kotlin ; d'ici là,
+  la refonte ne contient plus de code, donc aucune mutation à jouer. **Quatre défauts sont à
+  remonter au Boilerplate** : les autorisations trop larges du modèle, les tests cités mais non
+  livrés, `bilan-session.py` (corrigé ici), `mutation.py`.
+
+- **09/12/2026 — PR #148 mergée (`bd3f1b9`), sur le go du mainteneur : l'étape 2 est close.** La
+  spec d'interface et l'identité sont amendées hors lignes Unity et Mapbox : 26 lignes, deux
+  défauts préexistants, 25 constats d'audit. **Tranché par le mainteneur dans la PR** : toutes
+  les feuilles passent à un cran de 55 % ; « Recentrer » est visible aussi quand la carte est
+  tournée ; les textes de la suppression de compte et de la session perdue ; la session perdue
+  en priorité 4, en avertissement ; le flux réduit (S39) inscrit dans la spec. Le checkout
+  principal est à jour. **Restent** : un brouillon d'issue pour les 57 constats d'audit
+  renvoyés, à valider par le mainteneur (notes partagées,
+  `chantier-9b-etape-2-brouillon-issue-audit.md`) ; `api/README.md` et
+  `api/src/arpendo_api/core/version.py` citent encore « priorité 12, spec UX §2.4 », à
+  reprendre à l'étape 5 ou avec l'ADR `backend-07` ; la session de relecture à nettoyer.
+  L'étape 3 est débloquée, sa session lancée. Toujours ouvertes : la PR #147 des dépendances,
+  qui attend le go, et la PR #115, à fermer.
+
+- **09/12/2026 — session de la PR 2 archivée ; point d'étape.** Chantier 9b : étapes 1 et 2
+  mergées, étape 3 en cours dans sa session, puis viendront le corps du PRD #4 (étape 4) et les
+  issues par `/triage` (étape 5), toutes deux après le merge de l'étape 3. Le chantier 6 bis
+  n'est plus à faire avant le MVP : les entrées du flux sont un report inscrit au cadrage §20.
+  **Dernière condition de la réserve des neuf ADR : un essai sur un vrai téléphone**, proposé
+  par le lead en parallèle de l'étape 3. **Ménage à faire, sur accord du mainteneur** : les
+  worktrees des sessions archivées des PR 1 et 2 (`zen-tharp-88f112`, `kind-greider-e16913`),
+  les branches locales mergées, et la branche distante `docs/spec-ux-refonte`.
+
+- **09/12/2026 — essai 3 lancé à la demande du mainteneur** : session « Essai 3 — Unity et
+  capture sur le Nothing Phone », dans `Arpendo-essai-unity`. Phase A, au bureau :
+  build IL2CPP ARM64, rues, hexagones, jeton à chaud, cache disque ; temps de trame à 3 000
+  hexagones (seuil 33 ms au 95e centile) ; batterie, sur un seuil à faire valider avant la
+  mesure ; TalkBack réel et police à 200 % ; variante B (matériau à soi sur les bâtiments,
+  hauteur plafonnée, position monde dans le shader). Phase B, sur le terrain : une journée de
+  capture app fermée avec un redémarrage, puis l'analyse du journal — trous, reprise,
+  distribution de la marge d'erreur face au seuil de 30 m, justesse des cellules H3. Livrable :
+  `COMPTE-RENDU-TELEPHONE.md`, avec un verdict sur la dernière condition de la réserve des neuf
+  ADR. Hors essai, restant dus : les prototypes SSE et saisie, la notification de session
+  perdue, Sentry.
+
+- **09/12/2026 — PR #150 mergée (`96d5297`), sur le go du mainteneur : les trois PR
+  documentaires sont sur `main`.** Les lignes Unity et Mapbox du cadrage, de la spec, de
+  l'identité et du chiffrage sont amendées ; relecture close sans constat ouvert. Le checkout
+  principal est à jour. **Les documents de référence disent désormais ce que la refonte a
+  décidé** ; un repli sur Flutter reviendrait à annuler cette PR. **Laissé ouvert par la PR** :
+  le contour des hexagones en sombre, 30 % selon l'étude 03 §2 contre 25 % dans la spec §3.3,
+  écrit « écart ouvert » ; l'erreur de jeton Mapbox renvoyée au bandeau 5 (spec §3.2) ; le
+  cadrage §15, « panneau partagé avec le flux d'activité » ; les trois replis du §15.2, à
+  arrêter au vu de l'essai 3. Les issues #4, #37, #39, #47 et #80 portent des ancres que la PR
+  a déplacées : elles passent aux étapes 4 et 5, dont les cartes sont déposées. La PR #115 est
+  toujours ouverte, la PR #147 aussi.
+
+- **10/12/2026 — PR #147 mergée ; les PR #132 et #143 sont fermées par le bot, comme prévu.**
+  La session des dépendances traite le dégel : #142 est rebasée, CI verte, prête pour le go ;
+  #124 et #116 suivront ; #144 apparaît fermée. Session de la PR 3 archivée.
+- **11/12/2026 — essai 3, phase A tenue sur le Nothing Phone (1), ARM64** (compte rendu lu par
+  le lead : `Arpendo-essai-unity\COMPTE-RENDU-TELEPHONE.md`). **Tenus** : rues,
+  hexagones sous les routes, jeton à chaud (même contournement) ; **cache disque**, y compris
+  hors ligne ; **30 images/s avec 3 000 hexagones en MSAA 4x**, environ 10 ms de marge ;
+  **TalkBack** — texte prononcé, double tap, focus gardé dans une modale — et police à 200 % sur
+  l'écran Jeu ; **variante B sans toucher au SDK** — matériau à soi sur le bâti, hauteur
+  plafonnée à 15 m, position monde reçue par le shader, toits coupés net à la frontière de la
+  tuile. **Batterie** : l'écran livré, rendu à la demande, consomme 1,16 fois Google Maps pour
+  un seuil de 1,25 fixé avec le mainteneur ; **la respiration du marqueur ajoute 70 %, pour 10 %
+  admis : elle est à retirer**. Constats pour le vrai projet : les hexagones se battent en
+  profondeur avec le sol en dézoom (ordonner par file de rendu, estomper le contour) ; h3-java
+  demande une tâche Gradle pour sa bibliothèque ARM64 ; le réglage URP propre au projet reste à
+  prototyper ; le « Mode jeu » de Nothing OS ajoute un bouton sans libellé que TalkBack parcourt.
+  Les trois replis du §15.2 laissés « à arrêter au vu de l'essai 3 » n'ont donc pas à servir.
+  **Phase B en cours** : capture app fermée lancée le 11 décembre à 0 h 33, journal à analyser au
+  retour du mainteneur ; le verdict sur la réserve des neuf ADR l'attend. Restent dus hors
+  essai : les prototypes SSE et saisie, le retour de capture par le relais, Sentry.
+
+- **11/12/2026 — étapes 4 et 5 du chantier 9b lancées à la demande du mainteneur**, en
+  parallèle : la réécriture du corps du PRD #4, et celle des neuf issues du socle par `/triage`,
+  avec la fermeture de la PR #115. Chacune montre son diff et attend le go avant d'écrire sur
+  GitHub. Le lead leur a transmis les résultats de la phase A de l'essai 3 : la respiration du
+  marqueur, à retirer, n'est pas encore amendée dans les documents. **Carte déposée pour le
+  chantier 11** : README, CONTRIBUTING, description et tags du dépôt. L'essai 3 est suspendu
+  jusqu'au retour de marche du mainteneur. **Viendront ensuite** : une PR des suites de l'essai
+  (respiration retirée, replis du §15.2 arrêtés, écart du contour à 30 ou 25 %, réserve des
+  neuf ADR, compte rendu versé au dépôt) ; puis le découpage en nouvelles issues de ce qu'aucune
+  issue ne possède — retrait du socle Flutter, amorçage du projet Unity, premier lot du backend,
+  reconfiguration de la pipeline, `mutation.py` en tête.
+
+- **11/12/2026 — étapes 4 et 5 : brouillons prêts, rien n'est écrit sur GitHub.** Étape 4 : le
+  nouveau corps du PRD #4 reprend 65 stories (54 réécrites, 8 retirées avec leur numéro gardé,
+  2 réécrites en place, la 75 gardée) et 48 passages ; quatre questions au mainteneur. Étape 5 :
+  aucune des neuf issues n'est fermée, toutes restent au Socle technique et repassent par
+  l'interrogatoire ; #47 et #48 changent de titre ; quatre questions au mainteneur, dont la
+  rétention des sauvegardes et la restauration face à un compte supprimé.
+  **Relevé de l'étape 5 pour la suite** (notes partagées, `chantier-9b-etape-5-revue.md`) :
+  (a) six sujets qu'aucune issue ne possède — le premier lot du backend, l'amorçage du projet
+  Unity avec ce que l'essai 3 y ajoute, la reprise puis le retrait du socle Flutter, la
+  reconfiguration de la pipeline, **l'issue d'authentification**, les deux pages d'`arpendo.fr` ;
+  (b) des écarts entre documents à passer en `/contradiction` — `fail2ban`, actif selon le
+  cadrage §13.10 et inutile selon les ADR `backend-04` et `backend-07` ; la migration répétée sur
+  la dernière sauvegarde ; les plantages natifs dans Sentry ; (c) des supports restés faux —
+  `documents/setup/mapbox.md`, `documents/setup/google-oauth.md`, `api/README.md` et
+  `core/version.py`, la section « Périmètre » de `pipeline.config.md`.
+- **11/12/2026 — chantier 11 lancé par le mainteneur** : README rédigé, CONTRIBUTING corrigé pour
+  s'ouvrir par le refus des contributions extérieures, rien de commité ; la session attend ses
+  réponses sur la licence, les visuels, le ton, la description et les tags.
+
+- **11/12/2026 — le chantier 9b est clos : étapes 4 et 5 faites sur le go du mainteneur, et
+  contrôlées par le lead sur GitHub.** Le corps du PRD #4 est réécrit en une édition (71 811
+  caractères), avec sa ligne au journal de spec ; 54 stories réécrites, 8 retirées en gardant
+  leur numéro, 12 et 74 réécrites en place. La PR #115 est fermée et sa branche supprimée. Les
+  neuf issues du socle sont réécrites et triées : huit en `needs-interrogation`, #80 laissée en
+  `needs-triage` comme son corps l'exige ; #47, #48 et #49 changent de titre. **Tranché par le
+  mainteneur** : sept jours d'archives WAL-G plus un instantané par jour de la Storage Box, sept
+  gardés, soit quatorze jours au plus ; à la restauration, la procédure supprime de nouveau les
+  comptes absents de la base courante. **Les documents de référence, les ADR, le PRD et les
+  issues disent maintenant la même chose.** Restent des reliquats documentaires relevés par les
+  étapes 4 et 5, à amender avec les suites de l'essai 3 : `fail2ban` (cadrage §13.10 contre
+  `backend-04`), cadrage §12.6 contre `client-07`, §13.6 contre `backend-03`, §12.2 contre §4.4,
+  trois passages de la spec, l'entrée « Bandeau » du glossaire, les deux guides de
+  `documents/setup/`.
+- **11/12/2026 — dépendances et README.** PR ouvertes restantes : #116 (rebasée, CI en cours),
+  #136 et #139, qui se fermeront au retrait de Valkey et d'`app/`. Chantier 11 : le mainteneur a
+  validé la licence (tous droits réservés), les visuels, le ton, la description et dix-sept
+  tags ; une relecture indépendante des affirmations du README tourne avant la PR. À relire
+  quand l'essai aura conclu : sa ligne « En cours : un essai sur un vrai téléphone ». Arpendo
+  n'a pas de `THIRD_PARTY_NOTICES.md`, contrairement aux deux modèles.
+- **Prochaine étape, carte déposée** : découper en issues les six sujets qu'aucune issue ne
+  possède, par `/vers-issues`, pour que le développement reprenne.
+
+- **11/12/2026 — chantier 11 : PR #152 `docs(readme)` ouverte, prête à relire, non mergée** ;
+  elle ne touche que `README.md` et `CONTRIBUTING.md`. La description et dix-sept tags du dépôt
+  sont posés sur GitHub après le oui du mainteneur. Une relecture à contexte vierge a relevé
+  77 affirmations, 68 établies d'emblée ; les 8 corrections de fond n'ont pas eu de seconde
+  relecture, et le rendu du schéma mermaid reste à regarder dans l'aperçu de la PR. Suivi
+  possible : un `THIRD_PARTY_NOTICES.md`, que les deux modèles ont. **Dégel des dépendances** :
+  #142, #151 (qui remplace #144) et #124 mergées ; #116 verte sur le `main` courant, dernière
+  du dégel, attend le go. **Carte déposée** : Refonte 13, le découpage en issues.
+
+- **11/12/2026 — dégel des dépendances clos** : #116 mergée (`076fe73`), après #142, #151 et
+  #124 ; seules #136 et #139 restent ouvertes, jusqu'au retrait de Valkey et d'`app/`. PR #152
+  du README : CI verte, attend la relecture du mainteneur.
+- **11/12/2026 — Refonte 13 lancée par le mainteneur : huit brouillons d'issues pour les six
+  sujets**, rien d'écrit sur GitHub (notes partagées, `revue-vers-issues.md`). T1 premier lot du
+  backend ; T2 authentification, en deux lots, serveur puis client ; T3 pages d'`arpendo.fr` ;
+  T4 amorçage Unity ; T5 et T6 prototypes SSE et saisie ; T7 reprise des cas Flutter puis
+  retrait d'`app/` ; T8 reconfiguration de la pipeline. **Ne dépendent pas du verdict de
+  l'essai** : T1, le lot serveur de T2, T3. Ordre conseillé : T1 tout de suite, puis le lot
+  serveur de T2 et #47, puis T3, le test de #49 et le volet api de #80 ; au verdict, T4, puis T8,
+  puis T5, T6 et la reprise de T7. **Arrêt relevé par le lead** : ouvrir le thème « Compte &
+  identité » contredit le PRD #4 (« thème par thème, en commençant par Socle technique seul ») ;
+  transmis à la session, le mainteneur tranche. **Restera sans issue après cette passe** : les
+  CGU, Sentry dans le client Unity, le reste du socle client (stories 20 à 22).
+
+- **12/12/2026 — Refonte 13 faite : huit issues créées, #153 à #160**, contrôlées par le lead
+  sur GitHub (labels `enhancement` et `needs-triage`, thème posé). Socle technique : #153 premier
+  lot du backend, #156 amorçage Unity, #157 prototype SSE, #158 prototype de la saisie, #159
+  reprise des cas Flutter puis retrait d'`app/`, #160 reconfiguration de la pipeline. Compte &
+  identité, milestone créé : #154 authentification en deux lots, #155 pages d'`arpendo.fr`.
+  **Tranché par le mainteneur** : sortie 2 de l'arrêt — le PRD #4 est amendé, l'authentification
+  et les pages passent avec le socle ; #156 à #160 publiées avec le verdict de l'essai pour
+  bloqueur ; #80 se trie dès le lot serveur de #154 mergé. Bloqueurs mis à jour dans #47, #80,
+  #49, #92, #39, #31 et #48. **Ordre** : #153 d'abord ; puis le lot serveur de #154 et #47 ; puis
+  #155, le test de #49 et le volet api de #80 ; au verdict, #156, puis #160, puis #157, #158 et
+  la reprise de #159. **Stories du PRD encore sans issue** : Partie 24, Territoire 20, Carte &
+  rendu 17, Flux & notifications 9, Socle 7, Compte 2, Exploitation 2 ; plus les CGU, Sentry dans
+  le client et les constats de l'essai sur l'écran Jeu.
+- **12/12/2026 — ménage fait sur la demande du mainteneur.** Retirés : les trois worktrees des
+  sessions archivées (`lucid-wu`, `mystifying-kalam`, `zen-tharp`), huit branches locales et
+  cinq branches distantes, chacune après vérification que sa tête est celle d'une PR mergée —
+  ou, pour la branche de #115, d'une PR fermée sur décision, au commit vide. `main` local est à
+  `076fe73`. **Restent, liés à la session du README encore ouverte** : son worktree
+  `relaxed-merkle-3261b1`, les branches `docs/readme`, `claude/sharp-borg-9f7ba4` et
+  `claude/relaxed-merkle-3261b1` ; à retirer quand la PR #152 sera mergée et la session
+  archivée. **Relevé** : GitHub donne `plecart/arpendo`, en minuscules, pour nom canonique du
+  dépôt ; le remote local et `pipeline.config.md` écrivent `plecart/Arpendo`, que GitHub
+  redirige. **Carte déposée** : tri et interrogatoire de #153.
+
+- **12/12/2026 — essai 3 terminé : la condition « un essai a tourné sur un vrai téléphone » est
+  remplie.** Nothing Phone (1), IL2CPP ARM64. Carte : tout tient, sauf la respiration du
+  marqueur, à retirer. Capture : 47 h 10 app fermée sans être tuée par Nothing OS, reprise seule
+  96 s après un redémarrage, 5 148 positions datées avec marge d'erreur et `isMock`, cellule H3
+  juste sur toutes une fois h3-java contourné en ARM64. **Non mesuré**, sur le choix du
+  mainteneur de conclure sans la marche : la marge d'erreur d'un joueur en ville, reportée aux
+  premiers tests de jeu. **À retenir pour le jeu** : seul `GnssStatus` (satellites utilisés)
+  distingue une position hybride d'un vrai fix GPS ; le seuil de 30 m rejette 63 % des positions
+  prises à l'intérieur. **Restent dus** : les autres constructeurs (risque accepté), les
+  prototypes SSE et saisie, la notification détachée, Sentry pour `:capture`, le SDK par URL git
+  et le réglage URP propre au projet. Compte rendu hors du dépôt
+  (`Arpendo-essai-unity/COMPTE-RENDU-TELEPHONE.md`), résumé dans les notes partagées
+  (`essai-telephone-phase-B.md`). **La réserve des neuf ADR peut être levée** : c'est l'objet de
+  la PR des suites de l'essai, carte déposée. À la main du mainteneur : révoquer les deux jetons
+  Mapbox de l'essai.
+- **12/12/2026 — PR #152 du README mergée** (`120f50e`). La session propose de corriger les
+  renvois vers l'ancienne liste « Ce qui reste ouvert », devenus morts : un commentaire de
+  `ci.yml` et les issues #4, #49 et #80. #153 : tri et interrogatoire lancés par le mainteneur.
+
+- **13/12/2026 — #153 triée et interrogée : `ready-for-agent`**, dix décisions écrites dans
+  l'issue ; le mainteneur a choisi de n'essayer aucune sauvegarde réelle dans ce lot. La session
+  de tri a lancé, à sa demande, **la session PR de #153** (worktree `zen-bhabha-9a4b99`, branche
+  `feat/premier-lot-backend`, effort `xhigh` — le barème demandait `max`, qu'une session lancée
+  par une autre ne peut pas dépasser). Docker Desktop est à démarrer pour ses tests. **Le
+  développement a repris.**
+- **13/12/2026 — PR #161 mergée** (commentaire périmé de `ci.yml`), renvois morts corrigés dans
+  #4, #49 et #80 par la session du README, qui a supprimé ses branches `docs/readme` et
+  `docs/renvois-readme`. Essai 3 : session archivée.
+- **13/12/2026 — Refonte 14, suites de l'essai : liste d'amendements prête, rien de modifié.**
+  PR de l'essai, environ 470 lignes dont 340 de compte rendu : réserve des neuf ADR levée,
+  respiration retirée (cadrage §13.1, spec §3.3, §3.4.1, §15, identité §1.6), positions hybrides
+  au cadrage §13.2, ordre de rendu des hexagones à la spec §3.3, compte rendu versé sans les
+  empreintes de jeton. Six questions au mainteneur, dont le contour en sombre (30 %) et en
+  dézoom. Les dix écarts du 11 décembre partent dans une **seconde PR**, chacun en arrêt.
+  **Relecture du lead transmise à la session** : « Aucune animation » au §13.1 dépasse la
+  mesure, qui n'écarte que l'animation continue ; la condition Mapbox du `LISEZMOI` doit dire
+  le seuil non écrit et la décision du 8 décembre. **Constat** : `COMPTE-RENDU.md` de l'essai 1,
+  au dépôt depuis la PR #145, porte deux empreintes de jeton (quatre octets d'un SHA-256, sans
+  valeur exploitable) que le balayage du lead n'avait pas relevées ; elles sortent avec cette PR.
+
+- **13/12/2026 — trois PR ouvertes.** **#163** `docs(refonte)`, l'essai sur vrai téléphone
+  (18 fichiers, +570 −62) : réserve des neuf ADR levée, respiration retirée, contour sombre à
+  30 % et estompé avec la distance, positions hybrides au cadrage §13.2, replis de la spec §15
+  arrêtés, compte rendu versé. **#164** `docs(refonte)`, les écarts du 11 décembre (6 fichiers,
+  +101 −18), empilée sur #163 : `fail2ban` sorti du cadrage, §12.6 en table de textes, §12.2
+  concilié avec le §4.4, encart « Tu peux voler une tuile au même joueur toutes les 3 min. »,
+  entrée « Bandeau » du glossaire, `setup/mapbox.md`. Le mainteneur a répondu « Go,
+  recommandations » sur toute la liste ; le merge attend son go. **Contrôle du lead sur les deux
+  diffs** : périmètre conforme ; aucune adresse réseau, adresse e-mail, chemin personnel, jeton,
+  empreinte de jeton, cellule H3 ni coordonnée dans les lignes ajoutées ; la seule position
+  citée est publique, la place de la République ; les formulations demandées au §13.1 et au
+  `LISEZMOI` y sont. Non relu ligne à ligne contre les documents. **#162**, premier lot du
+  backend : PR en brouillon, bloc 1 en cours, session de relecture prête. **Après les merges** :
+  `repercussions` lève le bloqueur « verdict de l'essai » de #156 à #160 et du lot client de
+  #154, et touche #47 pour `fail2ban`. **Hors mandat, restés sans porteur** : `backend-10`
+  « Conséquences », cadrage §11.1, spec §10.2, cadrage §5.2 contre §12.6, `pipeline.config.md`
+  « Stack » et « Périmètre » — ces deux derniers relèvent de #160.
+
+- **13/12/2026 — PR #163 et #164 mergées, contrôlées par le lead sur `main` (`d7045fb`)** : la
+  réserve des neuf ADR est levée, le §13.1 dit « ni animation de squelette ni animation
+  continue », `fail2ban` est sorti du cadrage, l'encart du vol est corrigé, le compte rendu de
+  l'essai 3 est au dépôt. **La refonte documentaire est close ; les vingt ADR sont acceptés sans
+  réserve.** La passe `repercussions` propose neuf éditions d'issues (#4, #39, #47, #80, #154,
+  #156 à #160), dont la levée du bloqueur « verdict de l'essai » ; elle attend le go du
+  mainteneur. **Restent dus sans issue pour les porter** : la notification détachée, Sentry pour
+  `:capture`, le retour de capture par le relais IPC — à reprendre au prochain découpage.
+
+- **13/12/2026 — session du README archivée** ; son worktree et ses deux branches locales sont
+  retirés. `main` local est à `d7045fb`. Restent les worktrees de quatre sessions ouvertes : la
+  PR de #153, sa relecture, Refonte 14 et sa passe `repercussions` ; les branches
+  `docs/essai-telephone` et `docs/ecarts-11-decembre`, mergées, sont à retirer à la clôture de
+  Refonte 14. **Carte déposée** : tri et interrogatoire de #156, l'amorçage Unity.
+  **Disponibles ensuite, sur demande** : l'interrogatoire des issues à gestes du mainteneur
+  (#36 comptes tiers, #37 alertes de coût, #31 Google Play) ; le découpage de la vague suivante
+  du PRD ; le brouillon d'issue des constats d'audit de la spec ; la remontée des quatre
+  défauts au Boilerplate.
+
+- **13/12/2026 — les neuf éditions d'issues de la passe `repercussions` sont écrites**,
+  contrôlées par le lead sur GitHub : le bloqueur « verdict de l'essai » est levé dans #156 à
+  #160 et dans #154 ; #47 n'attend plus `fail2ban` ; #4, #39 et #80 suivent les documents.
+  Refonte 14 et sa passe sont archivées par le mainteneur ; leurs deux worktrees et quatre
+  branches locales sont retirés, après vérification que leur contenu est sur `main`. Il ne reste
+  que les worktrees de la PR de #153 et de sa relecture. **#153** : bloc 1 poussé, vérifications
+  vertes, environ +1 045 lignes pour 700 prévues, dans son périmètre ; relecture et bloc 2 en
+  cours ; deux points attendront le mainteneur — l'image `postgres` et le texte des refus 426
+  et 400. **#156** : passée en `needs-interrogation`, la session de tri attend le mainteneur.
+
+- **13/12/2026 — question du mainteneur : réduire les tests pour accélérer ?** Mesuré sur
+  `main` (`d7045fb`) : API, 2 148 lignes de source pour 4 599 de tests, 137 fonctions de test ;
+  socle Flutter, 3 665 pour 4 338, 206 tests ; soit 61 % du code produit. Scripts de la
+  pipeline : 10 809 lignes pour 606 de tests. CI : 5 à 7 min par run, dont 38 s de tests et
+  217 s de build Flutter ; gratuite sur un dépôt public avec les runners standard (documentation
+  GitHub lue le 13/12). Seuil de couverture : 85 % sur `api/`. PR #162, bloc 1 : +554 lignes de
+  tests pour +491 de reste. **Avis du lead** : ne pas couper en bloc, trier en trois niveaux —
+  strict pour les règles du jeu, le contrat d'API, la sécurité et les données ; léger pour la
+  colle ; aucun test automatique pour les prototypes, le rendu et la configuration. Le plus gros
+  poste à venir est la reprise des cas Flutter en C# (#159, environ trois blocs). **À trancher
+  par le mainteneur**, de préférence à l'interrogatoire de #160. **Inscrit dans #160 sur son
+  accord** (section « À trancher à l'interrogatoire », écriture relue) ; la question de la
+  reprise de #159, qui contredit l'ADR `client-07`, n'est écrite que dans ce registre.
+
+- **13/12/2026 — #156 triée et interrogée : `ready-for-agent`**, contrôlé par le lead (labels,
+  brief en commentaire). Dix-sept décisions dans son corps ; estimation, environ trois blocs et
+  1 900 lignes, un seul sujet. **Tranché par le mainteneur** : le domaine naît avec la machine
+  de démarrage et de version, sortie de #159 ; un jeton public `arpendo-editeur` pour l'éditeur
+  seulement, jamais dans l'AAB ; le rappel du 20 octobre 2027 devient un job planifié de la CI ;
+  contradiction avec l'ADR `client-06` tranchée par la sortie 2 — `Pont.androidlib` naît avec
+  son premier contenu, l'ADR est corrigé en place par la PR de #156. #159, #154, #157 et #39
+  amendées. **Deux constats de la session, non revérifiés par le lead** : la carte et les
+  gabarits Gradle de l'essai venaient du SDK et n'entrent pas au dépôt public ; Google Play
+  exige l'alignement à 16 Ko des bibliothèques natives à partir du 1er février 2027 pour les
+  apps ciblant l'API 35 (developer.android.com, lu par la session le 13/12) — #156 le mesure,
+  le correctif éventuel est un critère de #39. **À préparer au poste par le mainteneur** : SDK
+  .NET 10, Unity CLI 1.1.0 au moins, Hub connecté, module Android de l'éditeur. **Carte
+  déposée** : la session PR de #156. #162 : première passe de relecture rendue, bloc 2 en cours.
+
+- **13/12/2026 — session PR de #156 lancée par le mainteneur ; son briefing attend le go.**
+  **Ré-estimation : cinq blocs et 3 000 à 3 500 lignes**, contre trois blocs et 1 900 au tri,
+  toujours un seul sujet ; le mainteneur tranche au go (`taille-pr`, point 6). Poste : .NET 10
+  manque (avant le bloc 3), Unity CLI 1.0.1 à mettre à jour (avant le bloc 1) ; Hub, licence,
+  éditeur et module Android présents. Fichiers croisés avec #162 : `justfile`, `ci.yml`,
+  `dependabot.yml`, `pipeline.config.md` — rebase si #162 passe avant. Le jeton de l'éditeur
+  vit dans un worktree, la build part d'un autre, puisqu'un jeton présent fait refuser la
+  construction de l'AAB. **Relevé du lead** : l'ADR `client-03` concentre déjà le TDD sur
+  l'assembly du domaine et fait rejouer les mutations du `relecteur` aussi hors du domaine
+  (point 6) ; le tri des tests inscrit dans #160 amenderait ce point.
+
+- **13/12/2026 — #156 : PR #165 ouverte sur le go du mainteneur**, bloc 1 en cours, session de
+  relecture prête. **#162, bloc 2 poussé** : 286 tests de l'api et 138 de la pipeline verts,
+  rejoués par la session ; scan Trivy rapporté par le développeur, non rejoué. Revue de sécurité
+  du bloc 2 : aucune vulnérabilité sûre. **Deux points sous le seuil, à ne pas perdre** :
+  (1) la clé d'hôte SSH de la Storage Box, que WAL-G pourrait ne pas vérifier — la session la
+  dit notée pour #47, mais le corps de #47 ne la porte pas au 13/12 : à contrôler au merge de
+  #162, la passe `repercussions` doit en faire un critère ; (2) l'api et le `worker` se
+  connectent à la base en superutilisateur, alors que l'ADR `backend-03` suppose un rôle
+  applicatif sans `UPDATE` ni `DELETE` sur le journal — aucune issue ne le porte, à inscrire au
+  découpage de Partie et Territoire.
+
+- **13/12/2026 — #162 : relecture rendue en trois passes, CI verte sur le `main` courant,
+  vérification d'avant-go en cours.** Taille : +2 627 −2 524, pour deux blocs estimés à environ
+  1 300 lignes. `gosu` est retiré de l'image `postgres`, qui tourne sous l'uid 999 dans les deux
+  composes — contrôlé par le lead dans le diff. **Arrêt ouvert sur la rétention** : le correctif
+  du défaut I2 ajoutait `--after`, qui laissait vivre une archive 8 à 9 jours, contre les
+  « 7 jours » du cadrage §12.3 et de l'ADR `backend-03`. Deux sorties, toutes deux reviennent à
+  la commande de l'ADR : (1a) accepter que chaque redémarrage de `pg-backup` ajoute une
+  sauvegarde et rogne la fenêtre de restauration ; (1b) ne sauvegarder au démarrage que si la
+  dernière sauvegarde a plus de 24 h, la décision 4 de l'issue changeant de formulation. Avis du
+  lead : (1b). Le mainteneur tranche, avec `gosu` et le texte des refus 426 et 400.
+- **13/12/2026 — #165, bloc 1 poussé** : le SDK Mapbox se résout par URL git sans retouche, le
+  repli n'est pas nécessaire ; 18 tests EditMode. Relecture, passe 1 : aucun bloquant, deux
+  importants — la garde de build ne couvrait que `Construire.Aab()`, une build lancée du menu de
+  l'éditeur aurait pu embarquer le fichier de jeton, et son câblage n'était pas testé ; corrigés
+  dans le bloc 2, avant la première build. Un vide ira à #160 à la clôture : rien ne lie
+  `Reglages.cs` au YAML commité. **Risque au poste** : 2,9 Go libres sur C:, à libérer avant la
+  build IL2CPP.
+
+- **13/12/2026 — #165, bloc 2 poussé : la première build passe sans toucher au SDK** — AAB
+  IL2CPP ARM64 de 36,8 Mio en 392 s ; le prototype « SDK par URL git » est soldé sans repli.
+  La garde du jeton refuse désormais toute build du joueur, quelle que soit la voie, mutations
+  vues rouges ; elle s'élargit au bloc 3, le SDK acceptant un fichier de configuration dans
+  n'importe quel dossier `Resources/`. **Constat pour #39** : aucun jeton de téléchargement
+  Mapbox n'est nécessaire, Gradle ne lisant que `google()` et `mavenCentral()`. Un second
+  worktree existe hors du dépôt, `Arpendo-156-b`, pour la build et le contrôle du
+  verrou : à retirer à la clôture de la PR. Séance du jeton et du verrou imminente.
+
+- **13/12/2026 — #165, blocs 3 et 4 poussés** ; passes de relecture 2 et 3 sans bloquant ni
+  important. Bloc 3 : le domaine se teste par `dotnet test` et en EditMode ; la garde du jeton
+  couvre tout dossier `Resources/` ; sur les 18 cas Flutter de la machine de démarrage, 4 sont
+  repris et 14 abandonnés, chacun avec la décision qui l'écarte. Bloc 4 : `Capture.androidlib`,
+  H3 juste sur les six tuiles de l'essai, `libh3-java.so` dans l'AAB, ADR `client-06` corrigé en
+  place, `arpendo-editeur` inscrit dans `setup/mapbox.md`. Bloc 5 en cours. La séance du jeton
+  et du verrou attend le mainteneur. **Point de sécurité signalé au mainteneur** : un jeton
+  secret hérité de l'app Flutter est à révoquer ; le détail et la liste des jetons Mapbox à
+  traiter sont dans le fichier des comptes, gardé hors du dépôt.
+
+- **13/12/2026 — #165 : tout le code prévu est écrit**, cinq blocs poussés. Passe 4 : un
+  constat important, corrigé — la CI vérifie maintenant que le plugin construit contient
+  `libh3-java.so`. Bloc 5 : recettes `just` du client, job `client`, gardes `.meta` et 2 Mio,
+  Dependabot, workflow mensuel du rappel du 20 octobre 2027. Seuils de durée de l'ADR
+  `client-03` tenus (2 s pour un test du domaine, 9 à 12 s en EditMode à chaud, environ 30 s à
+  froid). Restent : la passe 5, le nettoyage d'ensemble, la passe finale ; puis, avec le
+  mainteneur, la séance du jeton et du verrou, et celle du téléphone avec la build finale et
+  l'alignement à 16 Ko. **#162 attend toujours trois réponses du mainteneur** (rétention,
+  `gosu`, texte des refus) ; à merger avant #165, qui se rebasera sur cinq fichiers communs.
+
+- **13/12/2026 — #165 : build finale passée, AAB conforme à 16 Ko** (39,3 Mo, dix bibliothèques
+  natives dont `libh3-java.so`, `zipalign -c -P 16` vert) : aucun correctif à porter par #39.
+  Passe 5 sans constat ; nettoyage d'ensemble fait (55 fichiers relus, 7 corrigés ; 331
+  affirmations, 5 non vérifiées). **Arrêt ouvert** : ADR `client-01`, décision 7 — « seule à
+  référencer le SDK », montée « en trois lignes » — contre le code, où `Arpendo.Carte.Tests`
+  le référence aussi et où la montée touche cinq lignes ; la session et le lead recommandent la
+  sortie 2, une ligne « Corrigé le » dans la PR. Restent au mainteneur : cet arbitrage, la
+  séance du jeton et du verrou, le téléphone. Vides rangés pour la clôture, vers #160 : le lien
+  `Reglages` ↔ YAML, les fichiers qu'Unity ignore dans la garde `.meta`, l'option « Enter Play
+  Mode » sans rechargement du domaine (entrée 9 fois plus rapide, non activée) ; le transport
+  HTTP du client reste sans issue.
+
+- **13/12/2026 — #162 prête pour le go de merge** : sortie (1b) appliquée sur la rétention,
+  relecture close, CI verte, vérification d'avant-go rendue. **Contrôle du lead sur la tête
+  `85230c9`** : 54 fichiers, +2 658 −2 524, tous dans `api/`, `infra/`, la configuration et la
+  CI ; état `CLEAN` ; aucun secret, adresse e-mail ni chemin personnel dans les lignes ajoutées
+  — les adresses IP relevées sont des plages de documentation ou de test, le mot de passe de
+  `.env.example` est un bouche-trou. Le mainteneur doit encore confirmer le retrait de `gosu`
+  et le texte des refus 426 et 400. À contrôler après le merge : la clé d'hôte de la Storage
+  Box inscrite dans #47. **#165** : contrôle du verrou vérifié (ADR `client-02`, décision 2) ;
+  restent le jeton collé par le mainteneur et les rues en Play Mode, puis le téléphone.
+
+- **13/12/2026 — PR #162 mergée (`6bd7916`), issue #153 close : le premier lot du backend est
+  sur `main`**, contrôlé par le lead — CI de `main` verte, PR Dependabot #136 (Valkey) fermée
+  d'elle-même, `main` local à jour. Livré : Valkey retiré, journal `game_event`, contrôle de
+  version par une réponse 426 sur toute route, image `postgres` avec WAL-G, `pg-backup` à
+  rétention de sept sauvegardes et sauvegarde au démarrage seulement si la dernière a plus de
+  24 h. **Répercussions proposées, en attente du go** : quatre éditions de corps — #47 (deux
+  images à publier, variables de WAL-G, **clé d'hôte de la Storage Box à vérifier avant la
+  première archive**, tag dans `/version`), #48 (marqueur et ordre de rétention après une
+  restauration), #154 et #159 (en-tête `X-Client-Build`, 426 sur toutes les routes). Le rôle
+  de base de données restreint reste sans issue, pour le découpage de Partie et Territoire.
+  **#165** : séance du jeton soldée — rues affichées, carte centrée, console vide, trois tests
+  PlayMode verts avec le vrai jeton ; défaut révélé, quatre fichiers suivis qu'Unity réécrit à
+  l'ouverture de l'éditeur, en cours de correction ; puis le téléphone ; conflit avec `main`
+  sur quatre fichiers, à résoudre par rebase. **Quatre nouvelles PR Dependabot** : #166 à #169.
+
+- **13/12/2026 — #153 entièrement close.** Les quatre éditions de `repercussions` sont
+  écrites (#47, #48, #154, #159), contrôlées par le lead ; la clé d'hôte de la Storage Box est
+  bien dans #47. Les sessions de #153 sont archivées ; leurs worktrees et leurs branches, locales
+  et distante, étaient déjà retirés par la session de tri. Le remote local pointe désormais sur
+  `plecart/arpendo`, en minuscules ; seul `.claude/pipeline.config.md` écrit encore
+  `plecart/Arpendo` — une ligne à aligner, de préférence dans #160. Restent ouverts : la PR #165
+  avec ses deux sessions et ses deux dossiers hors dépôt (`Arpendo-156-b`, `Arpendo-156-c`), et
+  les PR Dependabot #166 à #169.
+
+- **13/12/2026 — #165 rebasée sur `main` et sortie du brouillon** (tête `7421599`, 31 commits,
+  quatre conflits avec #162 résolus, relance de relecture sans constat). Séances du mainteneur
+  faites : jeton, verrou, réouverture de l'éditeur sans fichier sali, téléphone (test H3
+  instrumenté vert, d'après le corps de la PR). Les entrées passent par l'Input System seul.
+  **Contrôle du lead sur le diff et le corps de la PR** : 163 fichiers, +9 543 −24, dont 109
+  sous `client/Assets` et 24 sous `client/ProjectSettings` ; aucun secret, adresse, chemin
+  personnel ni identifiant d'appareil ; aucun fichier du SDK Mapbox ni fichier de jeton ; un
+  seul binaire, `gradle-wrapper.jar`, la distribution Gradle étant épinglée par sa somme
+  SHA-256 ; `client/android/gradle.properties` ne porte qu'un réglage Kotlin. Non relu : le code
+  lui-même. Restent : le premier run de la CI avec le job `client`, le `verificateur`, le go de
+  merge, puis un `workflow_dispatch` du rappel du SDK.
+
+- **13/12/2026 — PR #165 mergée (`1ee286a`), issue #156 close : le client Unity est sur
+  `main`**, dans `client/`. Le rappel du SDK a tourné une première fois sur le runner, vert.
+  **CI de `main` rouge au merge** (run 49108202576) : l'étape de build Flutter a reçu un 429 de
+  Maven Central, la même panne passagère que sur #163 ; les jobs `client` et image sont verts ;
+  le lead a relancé le job en échec. Répercussions proposées, en attente du go : une ligne de
+  journal dans #39 (alignement à 16 Ko tenu, aucun jeton de téléchargement), quatre critères
+  dans #160 (porte `Reglages` ↔ YAML, `garde-meta`, Input System et Enter Play Mode, adb à deux
+  entrées sous Windows). **Laissés au mainteneur** : le propriétaire du transport HTTP du client
+  — avis du lead, une issue neuve pour les stories 20 à 22 au prochain découpage, plutôt que
+  #154 ou #159 ; `PackageManagerSettings.asset`, à suivre ou à ignorer — question technique, à
+  trancher sur la documentation d'Unity. **Reliquat** : l'ADR `client-01` est corrigé en place,
+  mais le guide des ADR ne prévoit toujours la correction en place que pour le statut, les
+  renvois et les citations ; à compléter, de préférence avec #160.
+
+- **13/12/2026 — `main` est vert à `1ee286a`** : la relance du job en échec est passée, les
+  quatre jobs de la CI sont verts. Cycle de #156 clos par sa session : répercussions écrites
+  dans #39 et #160 (contrôlé), session de relecture archivée, dossier B et journaux supprimés par
+  elle sur l'accord du mainteneur. Ménage du lead, sur « nettoie tout » : branche distante
+  `feat/amorce-client-unity` supprimée après vérification de sa tête. **Restent** : la session
+  PR de #156, que l'application refuse d'archiver tant qu'un de ses processus de fond vit ; son
+  worktree et ses deux branches locales ; le dossier vide des journaux, tenu par ce processus.
+  Le lead lui a demandé d'arrêter ce qu'elle a lancé. **Les deux fondations sont posées : le
+  premier lot du backend (#153) et le client Unity (#156).** Issues débloquées : #154 (lot
+  serveur) et #47 côté backend ; #160, puis #157, #158 et #159 côté client.
+
+- **13/12/2026 — ménage terminé.** Le verrou du dossier des journaux et le refus d'archivage
+  venaient d'une commande `grep`, réécrite par le hook `rtk`, bloquée depuis le bloc 3 sous le
+  processus de la session de #156 ; la session a arrêté elle-même ses cinq processus, puis
+  supprimé le dossier. Session archivée ; worktree et branches retirés — git a buté sur des
+  chemins trop longs du cache Unity, le reste du dossier est parti par son chemin long. Il ne
+  reste aucun worktree ni aucune branche hors `main`, ni aucune session liée ouverte.
+  **État pour la suite** : quinze issues ouvertes, huit en `needs-interrogation`, sept en
+  `needs-triage`, aucune prête ; `pipeline.config.md` décrit encore Flutter et range les
+  domaines sous `app/lib/` — **#160 passe seule, avant toute vague parallèle** ; carte de son
+  tri déposée. Vague conseillée ensuite : #154 (lot serveur), #157, #158, puis #159 ; #47 attend
+  la passe 2 des secrets. Ce registre est versé au dépôt par une PR de documentation ; la
+  session lead qui l'a tenu s'arrête là.
