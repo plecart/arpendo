@@ -213,6 +213,40 @@ async def test_une_fenetre_close_ne_reste_pas_en_memoire(
     assert compteurs(app) == ["ip:192.0.2.1"]
 
 
+ECHEANCES = {
+    "premier-refus": [(0, None), (0, None), (20, 40)],
+    "refus-suivant": [(0, None), (0, None), (20, 40), (30, 30)],
+    "passage-accepte-apres-un-autre": [(0, None), (10, None), (20, 40)],
+    "fenetre-neuve-apres-cloture": [(0, None), (0, None), (60, None), (60, None), (90, 30)],
+    "purge-a-l-echeance": [(0, None), (0, None), (59.5, 1), (60, None)],
+}
+"""Chaque chemin qui lit l'échéance d'une fenêtre, en passages `(instant, délai rendu)`.
+
+Quota 2, fenêtre de 60 s. Dénombrés le 13 décembre 2026 dans `FixedWindowCounter.hit` et
+`_drop_closed` : cinq chemins. L'échéance se lit au premier refus et à chaque refus suivant ; un
+passage accepté après un autre ne la déplace pas ; une fenêtre close en ouvre une neuve, à sa
+propre échéance ; la purge la lit pour fermer. Avant ce test, deux fuyaient — le refus suivant et
+le passage accepté après un autre : une échéance recalculée à chaque passage laissait la suite
+verte (mesuré à la relecture de `a5840cf`).
+"""
+
+
+@pytest.mark.parametrize("passages", ECHEANCES.values(), ids=ECHEANCES)
+def test_chaque_lecture_de_l_echeance_vient_de_l_ouverture_de_la_fenetre(
+    passages: list[tuple[float, int | None]],
+) -> None:
+    """Le délai rendu se compte toujours depuis le premier passage de la fenêtre — jamais depuis un
+    passage ultérieur, accepté ou refusé."""
+    horloge = Horloge()
+    compteur = FixedWindowCounter(clock=horloge)
+    rendus = []
+    for instant, _ in passages:
+        horloge.instant = instant
+        rendus.append(compteur.hit("cle", quota=2, window=60))
+
+    assert rendus == [attendu for _, attendu in passages]
+
+
 @pytest.mark.parametrize(
     ("confiance", "comptee"),
     [(PROXY, DERRIERE_LE_PROXY), ("192.0.2.1", PROXY)],

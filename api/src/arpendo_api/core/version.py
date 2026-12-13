@@ -24,6 +24,10 @@ DIGITS = re.compile(r"[0-9]+")
 Ni ``int()`` ni ``str.isdigit()`` ne disent cela : le premier accepte un signe, des soulignés, des
 blancs autour et les chiffres d'autres écritures ; le second prend l'exposant ``²`` pour un
 chiffre — et un en-tête décodé en latin-1 peut le porter.
+
+Les blancs des **bords** n'arrivent pas jusqu'ici derrière le serveur HTTP, qui les retire de la
+valeur (mesuré sur h11 0.16.0, le parseur d'uvicorn) : seul un blanc **intérieur** atteint ce motif
+et donne 400. Un appel ASGI direct, sans serveur, peut encore porter un blanc de bord — refusé.
 """
 
 router = APIRouter()
@@ -68,6 +72,10 @@ def _refusal(request: Request) -> JSONResponse | None:
     **400** si l'en-tête n'est pas fait uniquement de chiffres ASCII ou vaut moins de 1 — la
     numérotation des builds commence à 1 ; **426** s'il est sous le seuil. Un build égal au seuil
     passe. Même corps que les autres refus de l'api, ``{"detail": …}``.
+
+    La 426 ne porte pas d'en-tête ``Upgrade``, à dessein : la RFC 9110 (§15.5.22) l'exige quand le
+    serveur demande un autre protocole, et le protocole ne change pas ici — il n'y a rien à nommer.
+    La 426 est la voie du contrôle de version que fixe le cadrage (§14.1).
     """
     value = request.headers.get(HEADER)
     if value is None:

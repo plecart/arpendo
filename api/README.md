@@ -191,7 +191,7 @@ celui d'uvicorn, celui d'Alembic, ceux des bibliothèques. Docker collecte la so
 n'y a ni fichier, ni rotation, ni second flux à déclarer ailleurs.
 
 ```json
-{"event": "Running upgrade -> ada3c4690df8", "logger": "alembic.runtime.migration",
+{"event": "Running upgrade -> fd46b4ed367d", "logger": "alembic.runtime.migration",
  "level": "info", "timestamp": "2026-09-03T08:41:35.751365Z"}
 ```
 
@@ -503,7 +503,12 @@ qu'aucun reverse proxy n'est devant. Sans conséquence au quota par défaut.
 | absent | la requête passe sans contrôle — sondes, vérification d'un déploiement, routes relayées depuis `arpendo.fr` |
 | uniquement des chiffres ASCII, au moins 1, et au moins le seuil | la requête passe ; égal au seuil, elle passe aussi |
 | sous le seuil | **426** `{"detail": …}` — l'app affiche un écran bloquant vers le magasin |
-| autre chose — lettres, signe, souligné, blancs, chiffres non ASCII, `0` | **400** `{"detail": …}` |
+| autre chose — lettres, signe, souligné, blanc intérieur, chiffres non ASCII, `0` | **400** `{"detail": …}` |
+
+**Les blancs des bords n'arrivent pas jusqu'à l'api** : le serveur HTTP les retire de la valeur —
+mesuré sur h11 0.16.0, le parseur d'uvicorn ici, `X-Client-Build:   5  ` arrive `5`. ` 5` et `5 `
+passent donc comme `5` ; un blanc intérieur (`5 5`) donne 400. Seul un appel ASGI direct, celui des
+tests, fait arriver un blanc de bord — refusé lui aussi.
 
 La lecture n'emprunte ni `int()` ni `str.isdigit()` : le premier accepte un signe, des soulignés,
 des blancs et les chiffres d'autres écritures, le second l'exposant `²` qu'un en-tête décodé en

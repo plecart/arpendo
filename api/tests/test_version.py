@@ -93,6 +93,8 @@ INVALIDES = {
     "negatif": b"-1",
     "signe": b"+5",
     "souligne": b"1_0",
+    # Les deux suivants n'arrivent que par un appel ASGI direct, celui des tests : derrière uvicorn,
+    # h11 retire les blancs des bords (mesuré, 0.16.0) et ` 5` arrive `5`. Gardés pour l'ASGI brut.
     "espace-avant": b" 5",
     "espace-apres": b"5 ",
     "espace-milieu": b"5 5",
@@ -106,7 +108,8 @@ INVALIDES = {
 """Ce qui n'est pas fait uniquement de chiffres ASCII, ou qui vaut moins de 1.
 
 Écrit en octets : c'est ce qui voyage, et ce qu'`int()` accepterait une fois décodé — le signe,
-le souligné, les blancs et les chiffres non ASCII — est précisément ce qu'on refuse. L'exposant
+le souligné, les blancs et les chiffres non ASCII — est précisément ce qu'on refuse ; des blancs,
+seul celui de l'intérieur traverse un serveur HTTP. L'exposant
 `²` est le seul chiffre non ASCII qu'un en-tête décodé en latin-1 puisse porter tel quel, et
 `str.isdigit()` le prend pour un chiffre.
 """

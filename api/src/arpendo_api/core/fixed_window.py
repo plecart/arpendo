@@ -4,6 +4,21 @@ import heapq
 import math
 import time
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
+
+
+@dataclass(order=True, slots=True)
+class _Window:
+    """Une fenêtre ouverte, rangée par échéance dans le tas.
+
+    L'échéance est fixée à l'ouverture et n'est plus jamais écrite : c'est le **seul** endroit où
+    elle vit. Le dictionnaire des clés et le tas des échéances tiennent le même objet — le délai
+    d'un refus et la purge lisent donc la même valeur, sans copie qui puisse diverger.
+    """
+
+    closes_at: float
+    key: str
+    count: int = field(default=0, compare=False)
 
 
 class FixedWindowCounter:
@@ -32,8 +47,8 @@ class FixedWindowCounter:
         self._clock = clock
         # ponytail: mémoire d'un seul processus — l'api n'en a qu'un (ADR backend-01) ; plusieurs
         # processus mettraient ces compteurs en base (ADR backend-09, « Conséquences »).
-        self._windows: dict[str, tuple[int, float]] = {}
-        self._closings: list[tuple[float, str]] = []
+        self._windows: dict[str, _Window] = {}
+        self._closings: list[_Window] = []
 
     def hit(self, key: str, quota: int, window: int) -> int | None:
         """Compte un passage de ``key`` et dit s'il dépasse ``quota`` dans sa fenêtre.
@@ -51,17 +66,17 @@ class FixedWindowCounter:
         """
         now = self._clock()
         self._drop_closed(now)
-        count, closes_at = self._windows.get(key, (0, now + window))
-        if not count:
-            heapq.heappush(self._closings, (closes_at, key))
-        self._windows[key] = (count + 1, closes_at)
-        return None if count < quota else math.ceil(closes_at - now)
+        opened = self._windows.get(key)
+        if opened is None:
+            opened = self._windows[key] = _Window(now + window, key)
+            heapq.heappush(self._closings, opened)
+        opened.count += 1
+        return None if opened.count <= quota else math.ceil(opened.closes_at - now)
 
     def _drop_closed(self, now: float) -> None:
         """Retire chaque fenêtre dont l'échéance est atteinte, la plus proche d'abord."""
-        while self._closings and self._closings[0][0] <= now:
-            _, key = heapq.heappop(self._closings)
-            del self._windows[key]
+        while self._closings and self._closings[0].closes_at <= now:
+            del self._windows[heapq.heappop(self._closings).key]
 
     def __iter__(self) -> Iterator[str]:
         """Les clés tenues — celles dont la fenêtre n'a pas encore été purgée."""
