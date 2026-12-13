@@ -82,10 +82,16 @@ namespace Arpendo.Carte
             return reglages;
         }
 
+        // Déjà dans l'état que l'URP donne au matériau quand l'éditeur le valide, au chargement
+        // (UnlitShader.ValidateMaterial, par BaseShaderGUI.SetMaterialKeywords) : sinon, l'éditeur
+        // qui le charge réécrit l'asset en se fermant. La passe se désigne par son LightMode.
         static Material Materiau(Color couleur)
         {
             var materiau = new Material(Shader.Find(ShaderUni));
             materiau.SetColor("_BaseColor", couleur);
+            materiau.SetColor("_Color", couleur);
+            materiau.SetOverrideTag("RenderType", "Opaque");
+            materiau.SetShaderPassEnabled("MotionVectors", false);
             return materiau;
         }
 
