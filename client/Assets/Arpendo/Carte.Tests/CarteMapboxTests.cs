@@ -19,13 +19,18 @@ namespace Arpendo.Carte.Tests
     {
         // Les erreurs que le SDK 3.2.0 journalise sans fichier de jeton, et elles seules :
         // MapboxContext.LoadAndParseConfig écrit la première, puis lève une Exception sans message,
-        // qu'Unity journalise depuis la coroutine d'initialisation de la carte. Ignorées si elles
-        // viennent, jamais exigées : avec le jeton du mainteneur, elles ne viennent pas.
+        // qu'Unity journalise depuis la coroutine d'initialisation de la carte. Reconnues à leur
+        // message et à leur pile, qui passe par LoadAndParseConfig : une Exception nue venue
+        // d'ailleurs reste une erreur. Ignorées si elles viennent, jamais exigées : avec le jeton du
+        // mainteneur, elles ne viennent pas.
         static readonly Regex[] ErreursSansJeton =
         {
             new Regex(@"^Need Mapbox Access Token$"),
             new Regex(@"^Exception: Exception of type 'System\.Exception' was thrown\.$"),
         };
+
+        static bool EstUneErreurSansJeton(string message, string pile) =>
+            pile.Contains("LoadAndParseConfig") && ErreursSansJeton.Any(connue => connue.IsMatch(message));
 
         // Assez d'images pour que la coroutine d'initialisation du SDK passe la lecture du jeton.
         const int Images = 30;
@@ -48,7 +53,7 @@ namespace Arpendo.Carte.Tests
             var erreurs = new List<string>();
             void Relever(string message, string pile, LogType type)
             {
-                if (type != LogType.Log && type != LogType.Warning)
+                if (type != LogType.Log && type != LogType.Warning && !EstUneErreurSansJeton(message, pile))
                     lock (erreurs)
                         erreurs.Add(message);
             }
@@ -63,7 +68,7 @@ namespace Arpendo.Carte.Tests
 
                 Assert.That(Object.FindFirstObjectByType<Amorce>().Carte, Is.InstanceOf<CarteMapbox>());
                 lock (erreurs)
-                    Assert.That(erreurs.Where(erreur => !ErreursSansJeton.Any(connue => connue.IsMatch(erreur))), Is.Empty);
+                    Assert.That(erreurs, Is.Empty);
             }
             finally
             {
