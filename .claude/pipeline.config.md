@@ -77,7 +77,7 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - format:check : `just fmt-check`             # vérifie sans écrire ; dont `fmt-check-client`
 - typecheck    : `just typecheck`             # `mypy --strict` sur `api/src/` et `api/tests/` ; le client se vérifie en compilant (`lint-client`, `test-unity`)
 - audit        : n/a                          # aucun audit des dépendances ; l'image passe le scan Trivy du job `image`
-- gardes       : `just garde-meta`, `just garde-taille [base]` # paires `.meta` sous `client/Assets/` ; fichiers ajoutés ou modifiés de plus de 2 Mio
+- gardes       : `just garde-meta`, `just garde-taille [base]`, `just garde-reglages` # paires `.meta` sous `client/Assets/` ; fichiers ajoutés ou modifiés de plus de 2 Mio ; `Reglages.Appliquer()` rejoué en batch ne change pas le YAML commité de `client/ProjectSettings/` et `client/Assets/Settings/`, poste seul
 - build        : `just build`
 - build client : `just build-client`          # AAB par `Construire.Aab()`, éditeur fermé sur `client/` ; poste seul
 - run local    : `just up`

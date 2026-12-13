@@ -342,6 +342,28 @@ garde-meta:
 garde-taille BASE='origin/main':
     python .github/scripts/gardes.py taille "$1"
 
+# La porte entre `Reglages.cs` et le YAML commité : rejouer `Reglages.Appliquer()` en batch ne
+# change rien à `client/ProjectSettings/` ni à `client/Assets/Settings/`. Le rejeu part de ces
+# dossiers identiques à l'index, sans fichier non suivi — un écart d'avant le rendrait muet — ; un
+# écart d'après nomme ses chemins : le YAML commité ne suit plus `Reglages`. Témoin rouge : un
+# réglage que pose `Reglages`, changé dans le YAML puis indexé.
+# Rejoue `Reglages.Appliquer()` et rougit si le YAML de réglages change ; poste seul, sans Unity en CI.
+garde-reglages: (_reglages-a-l-index "avant le rejeu") (_batch "garde-reglages.log" "-executeMethod" "Arpendo.Editeur.Reglages.Appliquer") && (_reglages-a-l-index "après le rejeu de Reglages.Appliquer()")
+
+# Refuse, chemins nommés, si le YAML de réglages diffère de l'index ou porte un fichier non suivi.
+# `status` voit les deux ; seule sa colonne de l'arbre de travail compte, un changement indexé non.
+[positional-arguments]
+[script('bash')]
+_reglages-a-l-index MOMENT:
+    set -euo pipefail
+    dossiers=(client/ProjectSettings client/Assets/Settings)
+    suivis=$(git ls-files -- "${dossiers[@]}" | wc -l)
+    [ "$suivis" -gt 0 ] || { echo "aucun fichier suivi sous ${dossiers[*]} : la garde ne verrait rien" >&2; exit 1; }
+    etat=$(git status --porcelain --untracked-files=normal -- "${dossiers[@]}")
+    ecarts=$(grep -v '^. ' <<< "$etat" || true)
+    [ -z "$ecarts" ] || { echo "$1, écarts à l'index :" >&2; echo "$ecarts" >&2; exit 1; }
+    echo "$1 : les $suivis fichiers suivis de ${dossiers[*]} sont ceux de l'index, aucun non suivi"
+
 # ─── infra/ ────────────────────────────────────────────────────────────────────
 
 # `--env-file` est indispensable : avec `-f infra/…`, le répertoire de projet de Compose est
