@@ -13,6 +13,17 @@ Le manifeste (`Packages/manifest.json`) résout le SDK par son URL git, à l'ét
 `Packages/packages-lock.json` en fige le commit. Rien du SDK n'entre dans le dépôt : chaque clone et
 chaque worktree le tire du dépôt public de Mapbox au premier import, puis du cache d'Unity.
 
+## Code
+
+| Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
+|---|---|---|
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` | `Arpendo.Client.Tests`, EditMode |
+| `Arpendo.Editeur` | `Reglages`, `Construire` | `Arpendo.Editeur.Tests`, EditMode |
+
+Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
+plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
+place de la République, zoom 16, inclinaison 30°.
+
 ## Réglages du projet
 
 `Arpendo.Editeur.Reglages.Appliquer()` (`Assets/Arpendo/Editeur/`) est la source des réglages du
@@ -52,8 +63,9 @@ la voie qui lance la build : `Aab()`, File > Build Profiles, un script qui appel
 ## Tests EditMode
 
 ```
-Unity.exe -batchmode -nographics -projectPath <dossier client> -runTests -testPlatform EditMode -assemblyNames Arpendo.Editeur.Tests -testResults <résultats.xml> -logFile <journal>
+Unity.exe -batchmode -nographics -projectPath <dossier client> -runTests -testPlatform EditMode -assemblyNames "Arpendo.Client.Tests;Arpendo.Editeur.Tests" -testResults <résultats.xml> -logFile <journal>
 ```
 
-`-quit` est incompatible avec `-runTests`. Le code de sortie vaut 0 quand tout passe, 2 quand un test
+`-assemblyNames` prend une liste séparée par des points-virgules. `-quit` est incompatible avec
+`-runTests`. Le code de sortie vaut 0 quand tout passe, 2 quand un test
 échoue. Sans `-assemblyNames`, les tests EditMode que le SDK livre tournent aussi.
