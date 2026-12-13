@@ -1,0 +1,133 @@
+using System;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Rendering;
+using UnityEditor.VersionControl;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Arpendo.Editeur
+{
+    /// <summary>
+    /// Source des réglages du projet : joueur, Android, graphismes, URP et sérialisation (ADR
+    /// client-02, décision 4.8). Le YAML de <c>ProjectSettings/</c> en est la conséquence, pas la
+    /// source : un réglage se change ici, puis se rejoue.
+    /// </summary>
+    public static class Reglages
+    {
+        const string DossierGraphismes = "Assets/Settings";
+        const string CheminPipeline = DossierGraphismes + "/URP.asset";
+        const string CheminRendu = DossierGraphismes + "/URP_Renderer.asset";
+        const string CheminReglagesGlobaux = DossierGraphismes + "/URP_GlobalSettings.asset";
+
+        /// <summary>
+        /// Pose tous les réglages du projet, puis enregistre les assets modifiés. Idempotent : le
+        /// rejouer sur un projet déjà réglé ne change rien. Point d'entrée du mode batch :
+        /// <c>-executeMethod Arpendo.Editeur.Reglages.Appliquer</c>.
+        /// </summary>
+        /// <remarks>
+        /// Effets de bord : écrit les réglages du joueur et de l'éditeur ; crée, s'ils manquent,
+        /// l'asset du pipeline URP, son renderer et l'asset des réglages globaux URP sous
+        /// <c>Assets/Settings/</c>, et les désigne comme ceux du projet ; retire de chaque niveau de
+        /// qualité tout pipeline qui masquerait celui du projet.
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">
+        /// L'asset des réglages globaux du projet est à créer, et URP n'en a encore enregistré aucun
+        /// dont lire le type.
+        /// </exception>
+        public static void Appliquer()
+        {
+            AppliquerJoueur();
+            AppliquerGraphismes();
+            AppliquerSerialisation();
+            AssetDatabase.SaveAssets();
+        }
+
+        // Cadrage §1 et issue #156, décision 7 ; Managed Stripping à Low : « primary tested
+        // target » du README du SDK Mapbox ; OpenGL ES 3 : la seule API mesurée sur le téléphone.
+        static void AppliquerJoueur()
+        {
+            var android = NamedBuildTarget.Android;
+            PlayerSettings.SetApplicationIdentifier(android, "com.arpendo.game");
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel36;
+            PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.SetManagedStrippingLevel(android, ManagedStrippingLevel.Low);
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+        }
+
+        static void AppliquerGraphismes()
+        {
+            GraphicsSettings.defaultRenderPipeline = PipelineDuProjet();
+            RetirerLesPipelinesDesNiveauxDeQualite();
+            EditorGraphicsSettings.SetRenderPipelineGlobalSettingsAsset<UniversalRenderPipeline>(ReglagesGlobauxDuProjet());
+        }
+
+        // Étude 03 §1 (« Retirés ») et essai 3 : MSAA 4x, ni HDR ni ombres. Une distance d'ombre
+        // nulle coupe celles de toutes les lumières : URP n'en rend aucune quand la distance
+        // retenue pour la caméra est nulle (UniversalRenderPipeline.cs, cameraRenderShadows).
+        static UniversalRenderPipelineAsset PipelineDuProjet()
+        {
+            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(CheminPipeline);
+            if (pipeline == null)
+            {
+                CoreUtils.EnsureFolderTreeInAssetFilePath(CheminPipeline);
+                var rendu = ScriptableObject.CreateInstance<UniversalRendererData>();
+                AssetDatabase.CreateAsset(rendu, CheminRendu);
+                pipeline = UniversalRenderPipelineAsset.Create(rendu);
+                AssetDatabase.CreateAsset(pipeline, CheminPipeline);
+            }
+
+            pipeline.msaaSampleCount = 4;
+            pipeline.supportsHDR = false;
+            pipeline.shadowDistance = 0f;
+            EditorUtility.SetDirty(pipeline);
+            return pipeline;
+        }
+
+        // Un niveau de qualité sans pipeline propre rend par le pipeline par défaut : vider ceux
+        // qui en portent un suffit à n'en laisser qu'un, sans le désigner deux fois.
+        static void RetirerLesPipelinesDesNiveauxDeQualite()
+        {
+            var niveauCourant = QualitySettings.GetQualityLevel();
+            for (var niveau = 0; niveau < QualitySettings.count; niveau++)
+            {
+                if (QualitySettings.GetRenderPipelineAssetAt(niveau) == null)
+                    continue;
+                QualitySettings.SetQualityLevel(niveau, applyExpensiveChanges: false);
+                QualitySettings.renderPipeline = null;
+            }
+            QualitySettings.SetQualityLevel(niveauCourant, applyExpensiveChanges: false);
+        }
+
+        // Sans asset enregistré, URP prend le premier asset de réglages globaux trouvé, paquets
+        // compris : celui du SDK Mapbox, qu'il migre alors en Compatibility Mode, refusé à la
+        // build (essai 1 ; UniversalRenderPipelineGlobalSettings.Ensure, RenderPipelineGlobalSettingsUtils.TryEnsure).
+        // Le type de ces réglages est interne à URP : on le lit sur l'instance qu'URP enregistre
+        // d'office après chaque rechargement du domaine, et on le passe à la fabrique publique.
+        static RenderPipelineGlobalSettings ReglagesGlobauxDuProjet()
+        {
+            var reglages = AssetDatabase.LoadAssetAtPath<RenderPipelineGlobalSettings>(CheminReglagesGlobaux);
+            if (reglages != null)
+                return reglages;
+
+            var enregistres = GraphicsSettings.GetSettingsForRenderPipeline<UniversalRenderPipeline>();
+            if (enregistres == null)
+                throw new InvalidOperationException(
+                    "URP n'a enregistré aucun asset de réglages globaux : impossible d'en lire le type. " +
+                    "Rouvrir le projet pour qu'URP en enregistre un, puis rejouer Reglages.Appliquer().");
+            return RenderPipelineGlobalSettingsUtils.Create(enregistres.GetType(), CheminReglagesGlobaux);
+        }
+
+        // ADR client-01, décision 4.
+        static void AppliquerSerialisation()
+        {
+            EditorSettings.serializationMode = SerializationMode.ForceText;
+            VersionControlSettings.mode = "Visible Meta Files";
+        }
+    }
+}
