@@ -2,19 +2,33 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEngine;
 
 namespace Arpendo.Editeur
 {
     /// <summary>
     /// La build du projet (ADR client-02, décision 4.11) : <see cref="Aab"/> en est le point d'entrée
     /// en mode batch, et ses deux refus jouent pour toute build du joueur, quelle que soit la voie qui
-    /// la lance. Elle refuse de construire sans le SDK Mapbox attendu, ou si le jeton de l'éditeur
-    /// risque de finir dans l'AAB (ADR client-01, décisions 3 et 7).
+    /// la lance. Elle refuse de construire sans le SDK Mapbox attendu, ou si un jeton Mapbox risque
+    /// de finir dans l'AAB (ADR client-01, décisions 3 et 7).
     /// </summary>
+    /// <remarks>
+    /// Un jeton est cherché par deux voies. La première pose au moteur la question du SDK 3.2.0
+    /// (<c>MapboxContext.LoadAndParseConfig</c>) : un <see cref="TextAsset"/> nommé
+    /// <c>Mapbox/MapboxConfiguration</c> sous tout dossier <c>Resources/</c>, quelle que soit son
+    /// extension. Elle ne voit que les assets importés. La seconde lit le disque au chemin où le SDK
+    /// écrit le jeton par <c>File.WriteAllText</c>, avant tout import : « Mapbox > Token
+    /// Configuration », et <c>MapboxContext.SetTelemetryCollectionState</c>, qu'appelle le
+    /// <c>TelemetryConfigurationButton</c> du SDK. Rien du projet ne l'appelle ; un tel bouton pressé
+    /// en Play Mode écrirait ce fichier, et la build serait ensuite refusée, comme il se doit.
+    /// </remarks>
     public static class Construire
     {
-        // Où « Mapbox > Token Configuration » écrit le jeton de l'éditeur, relatif à la racine du
-        // projet. Ignoré par git (client/.gitignore) ; sa seule présence bloque la build.
+        // Le nom sous lequel le SDK charge son jeton par Resources.Load<TextAsset>.
+        const string NomDuJeton = "Mapbox/MapboxConfiguration";
+
+        // Où le SDK écrit le jeton (Constants.Path.MAPBOX_CONFIG_ABSOLUTE), relatif à la racine du
+        // projet. Ignoré par git (client/.gitignore).
         const string FichierJeton = "Assets/Resources/Mapbox/MapboxConfiguration.txt";
 
         const string Sortie = "Build/Arpendo.aab";
@@ -32,30 +46,39 @@ namespace Arpendo.Editeur
         /// </summary>
         /// <param name="symboleMapboxDefini">Le symbole <c>ARPENDO_MAPBOX</c> est défini : le SDK
         /// Mapbox résolu est à la version attendue.</param>
-        /// <param name="fichierJetonPresent">Le fichier de jeton de l'éditeur,
-        /// <c>Assets/Resources/Mapbox/MapboxConfiguration.txt</c>, existe.</param>
-        /// <returns>Le motif du refus, ou <c>null</c> si rien ne s'oppose à la build.</returns>
-        public static string MotifDeRefus(bool symboleMapboxDefini, bool fichierJetonPresent)
+        /// <param name="jeton">Le chemin du jeton Mapbox trouvé dans le projet, ou <c>null</c>.</param>
+        /// <returns>Le motif du refus, ou <c>null</c> si rien ne s'oppose à la build. Un jeton
+        /// trouvé est nommé en premier : c'est lui qui finirait dans l'AAB.</returns>
+        public static string MotifDeRefus(bool symboleMapboxDefini, string jeton)
         {
+            if (jeton != null)
+                return jeton + " existe : le SDK Mapbox y lit son jeton, qui finirait dans l'AAB. " +
+                       "Supprimer ce fichier avant de construire. Build refusée.";
             if (!symboleMapboxDefini)
                 return "ARPENDO_MAPBOX n'est pas défini : le SDK Mapbox résolu n'est pas à la version " +
                        "qu'attend le versionDefines de l'asmdef Arpendo.Editeur. Build refusée.";
-            if (fichierJetonPresent)
-                return FichierJeton + " existe : le jeton de l'éditeur finirait dans l'AAB. " +
-                       "Supprimer ce fichier avant de construire. Build refusée.";
             return null;
         }
 
         /// <summary>
         /// Lève <see cref="BuildFailedException"/> si le projet, tel qu'il est, doit refuser la
-        /// build : le symbole tel qu'il est compilé, le fichier de jeton à son vrai chemin.
+        /// build : le symbole tel qu'il est compilé, le jeton cherché par ses deux voies.
         /// </summary>
         /// <exception cref="BuildFailedException">Voir <see cref="MotifDeRefus"/>.</exception>
         internal static void RefuserSIlLeFaut()
         {
-            var motif = MotifDeRefus(SymboleMapboxDefini, File.Exists(FichierJeton));
+            var motif = MotifDeRefus(SymboleMapboxDefini, JetonTrouve());
             if (motif != null)
                 throw new BuildFailedException(motif);
+        }
+
+        // Le chemin du jeton que trouve l'une des deux voies (voir les remarques de la classe), ou null.
+        static string JetonTrouve()
+        {
+            var importe = Resources.Load<TextAsset>(NomDuJeton);
+            if (importe != null)
+                return AssetDatabase.GetAssetPath(importe);
+            return File.Exists(FichierJeton) ? FichierJeton : null;
         }
 
         /// <summary>

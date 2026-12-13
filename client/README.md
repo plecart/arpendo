@@ -98,9 +98,17 @@ Toute build du joueur refuse de partir dans deux cas ; `Aab()` sort alors avec l
 
 - le symbole `ARPENDO_MAPBOX` n'est pas défini : le `versionDefines` de l'asmdef `Arpendo.Editeur`
   ne le pose que si le SDK résolu est à la version attendue ;
-- `Assets/Resources/Mapbox/MapboxConfiguration.txt` existe. C'est là que « Mapbox > Token
-  Configuration » écrit le jeton de l'éditeur : ignoré par git ; s'il existe, la build refuse de
-  partir, pour qu'il n'atteigne jamais l'AAB.
+- un jeton Mapbox est dans le projet, pour qu'il n'atteigne jamais l'AAB. La garde le cherche par
+  deux voies :
+  - la question que pose le SDK, `Resources.Load<TextAsset>("Mapbox/MapboxConfiguration")` : ce nom
+    sous tout dossier `Resources/`, avec n'importe laquelle des dix extensions d'un `TextAsset`
+    (`.bytes`, `.csv`, `.fnt`, `.htm`, `.html`, `.json`, `.md`, `.txt`, `.xml`, `.yaml`). Elle ne
+    voit que les fichiers importés ;
+  - le disque, à `Assets/Resources/Mapbox/MapboxConfiguration.txt`, avant tout import. C'est là que
+    « Mapbox > Token Configuration » écrit le jeton de l'éditeur, ignoré par git. Le
+    `TelemetryConfigurationButton` du SDK y écrit aussi, en Play Mode ; rien du projet ne l'emploie.
+
+  Le motif du refus nomme le fichier trouvé.
 
 Ces refus sont joués par un rappel de pré-build (`IPreprocessBuildWithReport`), donc quelle que soit
 la voie qui lance la build : `Aab()`, File > Build Profiles, un script qui appelle
