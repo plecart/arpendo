@@ -45,9 +45,10 @@ x-env: &env
 
 services:
   postgres:
-    # PostgreSQL 17 : même majeure que la CI et que le service managé à commander (§13.6).
-    # postgres:17 → 17.11 (lu le 6 septembre 2026).
-    image: postgres:17@sha256:67f41722b7a8cbdb868a44a4995c846eddfdc2973bccb291ce937dce88ad5675
+    # PostgreSQL 17 (ADR `backend-03`) : même majeure que la CI et que l'image de production,
+    # `infra/postgres/Dockerfile` — `api/tests/test_images.py` le vérifie. L'officielle ici, sans
+    # WAL-G : le poste n'archive rien. postgres:17 → 17.12 (lu le 13 décembre 2026).
+    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
     environment:
       # Identifiants littéraux : ce conteneur ne contient que des données jetables, et les mettre
       # dans le `.env` donnerait à croire qu'il s'agit d'un secret. Ils sont l'exacte contrepartie

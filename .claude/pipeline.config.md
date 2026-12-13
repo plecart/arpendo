@@ -79,10 +79,11 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
   gardes de `.claude/settings.json`) ; dans chaque job, le pas « Fusion explicite du trunk »,
   rouge si la tête ne se fusionne pas sans conflit dans la branche visée ; le job `auteurs`, rouge
   sur un commit d'auteur Claude ; et le job `image`
-  (construction d'`api/Dockerfile`, code non inscriptible par l'utilisateur d'exécution, scan Trivy
-  rouge sur une vulnérabilité critique corrigeable — politique verrouillée par #45 —,
-  `docker compose config` du compose de production avec `.env.example`, `caddy validate` du
-  Caddyfile par l'image épinglée)
+  (construction d'`api/Dockerfile`, code non inscriptible par l'utilisateur d'exécution ;
+  construction d'`infra/postgres/Dockerfile`, rouge si une somme fausse de WAL-G ne la fait pas
+  échouer, `wal-g --version` ; scan Trivy de chacune des deux images, rouge sur une vulnérabilité
+  critique corrigeable — politique verrouillée par #45 — ; `docker compose config` du compose de
+  production avec `.env.example`, `caddy validate` du Caddyfile par l'image épinglée)
 - services requis en CI : `postgres:17`
   - **PostgreSQL 17** — fixé par l'ADR `backend-03` (conteneur sur la VM, compose, CI), supporté
     jusqu'en novembre 2029, et aucune fonctionnalité postérieure n'est utilisée : H3 en BIGINT
