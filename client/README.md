@@ -94,6 +94,11 @@ dans ce script, puis se rejoue.
 unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Editeur.Reglages.Appliquer
 ```
 
+`just garde-reglages`, depuis la racine, éditeur fermé sur ce dossier, en est la porte : partie de
+ces deux dossiers identiques à l'index et sans fichier non suivi, elle rejoue `Appliquer()` en batch
+(journal `Logs/garde-reglages.log`) et rougit, chemins nommés, si le YAML a changé — le YAML commité
+ne suit plus le script. La CI n'a pas Unity : elle ne se joue qu'au poste.
+
 L'URP lit les réglages globaux de `Assets/Settings/`, propres au projet : sans eux, il prendrait ceux
 que livre le SDK et les migrerait dans le cache du paquet.
 
