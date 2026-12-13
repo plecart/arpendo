@@ -1,0 +1,83 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Arpendo.Client;
+using Mapbox.BaseModule.Utilities;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Arpendo.Carte.Tests
+{
+    /// <summary>
+    /// La carte du SDK, en Play Mode, SDK présent (ADR client-03, décision 3).
+    /// </summary>
+    public class CarteMapboxTests
+    {
+        // Les erreurs que le SDK 3.2.0 journalise sans fichier de jeton, et elles seules :
+        // MapboxContext.LoadAndParseConfig écrit la première, puis lève une Exception sans message,
+        // qu'Unity journalise depuis la coroutine d'initialisation de la carte. Ignorées si elles
+        // viennent, jamais exigées : avec le jeton du mainteneur, elles ne viennent pas.
+        static readonly Regex[] ErreursSansJeton =
+        {
+            new Regex(@"^Need Mapbox Access Token$"),
+            new Regex(@"^Exception: Exception of type 'System\.Exception' was thrown\.$"),
+        };
+
+        // Assez d'images pour que la coroutine d'initialisation du SDK passe la lecture du jeton.
+        const int Images = 30;
+
+        // Détruire la carte arrête la coroutine du SDK : rien de ce qu'elle journalise ne déborde
+        // sur le test suivant.
+        [UnityTearDown]
+        public IEnumerator ViderJeu()
+        {
+            var jeu = SceneManager.GetSceneByName("Jeu");
+            if (jeu.isLoaded)
+                foreach (var racine in jeu.GetRootGameObjects())
+                    Object.Destroy(racine);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Jeu_unity_chargee_Amorce_retient_la_carte_du_SDK()
+        {
+            var erreurs = new List<string>();
+            void Relever(string message, string pile, LogType type)
+            {
+                if (type != LogType.Log && type != LogType.Warning)
+                    lock (erreurs)
+                        erreurs.Add(message);
+            }
+
+            LogAssert.ignoreFailingMessages = true;
+            Application.logMessageReceivedThreaded += Relever;
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("Jeu");
+                for (var image = 0; image < Images; image++)
+                    yield return null;
+
+                Assert.That(Object.FindFirstObjectByType<Amorce>().Carte, Is.InstanceOf<CarteMapbox>());
+                lock (erreurs)
+                    Assert.That(erreurs.Where(erreur => !ErreursSansJeton.Any(connue => connue.IsMatch(erreur))), Is.Empty);
+            }
+            finally
+            {
+                Application.logMessageReceivedThreaded -= Relever;
+            }
+        }
+
+        // Construire refuse la build quand ce fichier existe ; Arpendo.Editeur.Tests épingle ce
+        // chemin du côté de la garde.
+        [Test]
+        public void Le_SDK_lit_son_jeton_au_chemin_dont_la_presence_refuse_la_build()
+        {
+            Assert.That(Path.GetFullPath(Constants.Path.MAPBOX_CONFIG_ABSOLUTE),
+                Is.EqualTo(Path.GetFullPath("Assets/Resources/Mapbox/MapboxConfiguration.txt")));
+        }
+    }
+}

@@ -18,11 +18,39 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` | `Arpendo.Client.Tests`, EditMode |
+| `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly qui référence le SDK, compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
 
 Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
 place de la République, zoom 16, inclinaison 30°.
+
+Le symbole `ARPENDO_MAPBOX` est posé par le `versionDefines` des asmdefs `Arpendo.Carte`,
+`Arpendo.Carte.Tests` et `Arpendo.Editeur`, quand le SDK résolu est en 3.2.0 exactement. Sans lui,
+`Arpendo.Carte` n'est pas compilée, rien ne s'enregistre, et `Amorce` prend `CarteAbsente`.
+
+## La carte
+
+`Arpendo.Carte` s'enregistre au chargement (`RuntimeInitializeOnLoadMethod`, avant la première
+scène). `CarteMapbox` construit la carte par le code, sous un objet `Carte` : la carte du SDK
+(`MapboxMapBehaviour`), son module vectoriel avec les couches de l'essai (routes, eau, parcs, bâti)
+et sa caméra 3D, qui place la caméra principale sur la vue puis la déplace au doigt. Trois
+sous-classes, `CarteDuSdk`, `ModuleDesCouches` et `CameraDeCarte`, ouvrent au code les champs que
+le SDK ne laisse régler que par l'inspecteur.
+
+Ses réglages, matériaux et couches, sont les sous-assets de
+`Assets/Carte/Resources/ReglagesCarte.asset`, produits par un script d'éditeur. Il vit dans
+`Arpendo.Carte`, sous `UNITY_EDITOR`, pour ne compiler qu'avec le SDK. Rien n'est copié du SDK :
+ni scène, ni échantillon, ni matériau. Chaque passage garde le GUID de l'asset et réécrit ses
+sous-assets.
+
+```
+Unity.exe -batchmode -nographics -quit -projectPath <dossier client> -executeMethod Arpendo.Carte.ProductionDeLaCarte.Produire -logFile <journal>
+```
+
+Sans fichier de jeton, le SDK journalise deux erreurs au démarrage de la carte, « Need Mapbox
+Access Token » puis une `Exception` sans message (`MapboxContext.LoadAndParseConfig`), et la carte
+reste sans tuiles.
 
 ## La scène
 
@@ -78,10 +106,11 @@ Ces refus sont joués par un rappel de pré-build (`IPreprocessBuildWithReport`)
 la voie qui lance la build : `Aab()`, File > Build Profiles, un script qui appelle
 `BuildPipeline.BuildPlayer`, l'export du projet Gradle.
 
-## Tests EditMode
+## Tests
 
 ```
 Unity.exe -batchmode -nographics -projectPath <dossier client> -runTests -testPlatform EditMode -assemblyNames "Arpendo.Client.Tests;Arpendo.Editeur.Tests" -testResults <résultats.xml> -logFile <journal>
+Unity.exe -batchmode -nographics -projectPath <dossier client> -runTests -testPlatform PlayMode -assemblyNames Arpendo.Carte.Tests -testResults <résultats.xml> -logFile <journal>
 ```
 
 `-assemblyNames` prend une liste séparée par des points-virgules. `-quit` est incompatible avec

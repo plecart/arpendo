@@ -1,0 +1,23 @@
+{
+    "name": "Arpendo.Carte",
+    "rootNamespace": "Arpendo.Carte",
+    "references": [
+        "Arpendo.Client",
+        "MapboxBaseModule",
+        "MapboxVectorModule",
+        "MapboxComponentSystem",
+        "MapboxExamples",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "ARPENDO_MAPBOX"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.mapbox.sdk",
+            "expression": "[3.2.0,3.2.0]",
+            "define": "ARPENDO_MAPBOX"
+        }
+    ]
+}
