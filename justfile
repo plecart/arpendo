@@ -27,6 +27,10 @@
 # n'en a de toute façon aucun. Absent du poste, le fichier est ignoré sans erreur.
 set dotenv-load := true
 
+# Une variable ne s'évalue que pour les recettes qui la lisent : `editeur` interroge le Unity CLI,
+# que seules les recettes du client demandent, et que la CI n'a pas.
+set lazy := true
+
 racine := replace(justfile_directory(), '\', '/')
 flutter := env('FLUTTER_CMD', racine / '.fvm/flutter_sdk/bin/flutter')
 dart := env('DART_CMD', racine / '.fvm/flutter_sdk/bin/dart')
@@ -34,13 +38,15 @@ dart := env('DART_CMD', racine / '.fvm/flutter_sdk/bin/dart')
 default:
     @just --list
 
-# ─── Agrégats — ce que la CI et `cycle-pr` appellent ───────────────────────────
+# ─── Agrégats — ce que `cycle-pr` appelle sur le poste ─────────────────────────
 
+# La CI ne lance pas ces agrégats : chacun de ses jobs nomme ses recettes, pour que chaque suite
+# n'y tourne qu'une fois. `install-client` n'entre pas dans `install` : il demande Unity.
 install: install-api install-app
-test: test-api test-app test-pipeline
-lint: lint-api lint-app
-fmt: fmt-api fmt-app
-fmt-check: fmt-check-api fmt-check-app
+test: test-api test-app test-client test-android test-pipeline
+lint: lint-api lint-app lint-client lint-android
+fmt: fmt-api fmt-app fmt-client
+fmt-check: fmt-check-api fmt-check-app fmt-check-client
 
 # ─── api/ (Python) — api HTTP et worker, un seul paquet ───────────────────────
 
@@ -161,6 +167,165 @@ run:
 build:
     "{{flutter}}" build appbundle --dart-define=API_BASE_URL="{{env_var("API_BASE_URL")}}" --dart-define=SENTRY_DSN="{{env("SENTRY_DSN", "")}}" --dart-define=SENTRY_SAMPLE_RATE="{{env("SENTRY_SAMPLE_RATE", "")}}"
 
+# ─── client/ (Unity, Kotlin, .NET) — ADR client-08, décision 2 ────────────────
+
+# Le dossier `Editor` de l'éditeur du projet, celui de la version que nomme
+# `client/ProjectSettings/ProjectVersion.txt`, trouvé par le Unity CLI : aucun chemin du poste
+# n'est écrit ici. Vide sans le Unity CLI, comme en CI. Le CLI rend sous Windows un chemin à
+# antislashs, que `cygpath -m` passe en slashs ; aucun antislash doublé dans ce backtick : sous
+# Windows, il arrive divisé par deux au shell (mesuré le 13 décembre 2026, just 1.58.0).
+editeur := `v=$(sed -n 's/^m_EditorVersion: *//p' client/ProjectSettings/ProjectVersion.txt | tr -d '\r'); unity=$(unity editors -i --format tsv --no-header 2>/dev/null | awk -F'\t' -v v="$v" '$1 == v { print $4 }'); [ -z "$unity" ] || dirname "$(cygpath -m "$unity" 2>/dev/null || printf %s "$unity")"`
+android-unity := editeur / 'Data/PlaybackEngines/AndroidPlayer'
+
+# Le JDK du harnais Gradle : sur le poste, celui que livre l'éditeur, le JDK 17 de la page de
+# compatibilité d'Unity (ADR client-06, décision 4) ; sans le Unity CLI, `JAVA_HOME` — en CI, le
+# JDK 17 par défaut de l'image. Le SDK Android est celui de `ANDROID_HOME`, plateforme 36.
+jdk := if editeur == '' { env('JAVA_HOME') } else { android-unity / 'OpenJDK' }
+
+# Le domaine, hors d'Unity (ADR client-03) : `dotnet` trouve `global.json` dans ce dossier.
+[working-directory('client/dotnet')]
+test-client:
+    dotnet test
+
+# FILTRE : un fragment du nom complet du test, ou une expression de `dotnet test --filter`.
+[positional-arguments]
+[working-directory('client/dotnet')]
+test-one-client FILTRE:
+    dotnet test --filter "$1"
+
+# `--no-incremental` : une compilation à jour ne réémet pas ses avertissements, et un CS1591
+# compilé par `dotnet test` passerait (mesuré le 13 décembre 2026, bloc 3 de #156).
+[working-directory('client/dotnet')]
+lint-client:
+    dotnet build -warnaserror --no-incremental
+
+# Lancé sur la solution : sur un seul projet, `dotnet format` saute ceux qu'il référence.
+[working-directory('client/dotnet')]
+fmt-client:
+    dotnet format
+
+[working-directory('client/dotnet')]
+fmt-check-client:
+    dotnet format --verify-no-changes
+
+# Les tests JVM des bibliothèques `.androidlib`, par leur harnais (ADR client-06).
+[working-directory('client/android')]
+test-android:
+    JAVA_HOME="{{jdk}}" ./gradlew test
+
+# FILTRE : une classe ou une méthode de test, jokers permis (`*Tuiles*`).
+# ponytail: un seul module ; avec `Pont`, un module sans test qui réponde au filtre ferait échouer
+# `--tests` (« No tests found ») — viser alors la tâche du module, `:capture:testDebugUnitTest`.
+[positional-arguments]
+[working-directory('client/android')]
+test-one-android FILTRE:
+    JAVA_HOME="{{jdk}}" ./gradlew testDebugUnitTest --tests "$1"
+
+# Le test instrumenté de `Capture` (h3-java par `newSystemInstance()`), sur l'appareil branché.
+[working-directory('client/android')]
+test-android-appareil:
+    JAVA_HOME="{{jdk}}" ./gradlew :capture:connectedDebugAndroidTest
+
+[working-directory('client/android')]
+lint-android:
+    JAVA_HOME="{{jdk}}" ./gradlew lint
+
+# Les tests Unity, poste seul : la CI n'a pas Unity (ADR client-04). EditMode puis PlayMode, nos
+# seuls tests, ceux dont le nom complet commence par `Arpendo.` : ceux que livre le SDK restent
+# dehors. FILTRE, un fragment du nom, remplace cette sélection.
+#
+# Palier 2 si un éditeur Pipeline est ouvert sur ce projet : il recompile, puis teste sans
+# redémarrer. EditMode y tourne en synchrone, et un échec y nomme ses tests. PlayMode ne s'y lance
+# qu'en asynchrone, et l'état d'un run qui échoue n'y est qu'une « Unknown error » (Pipeline 1.1.0,
+# mesuré le 13 décembre 2026) : son détail est au palier 1. Palier 1 sinon : un éditeur en batch par
+# mode, rapport et journal sous `client/Logs/`. Un vert vide ne prouverait rien : sans filtre,
+# chaque mode doit trouver des tests ; avec un filtre, au moins l'un des deux.
+[positional-arguments]
+[script('bash')]
+[working-directory('client')]
+test-unity FILTRE='':
+    set -euo pipefail
+    filtre="${1:-}"
+    trouves=0
+    # Un mode où le filtre ne trouve rien ne rend pas un compte nul, mais l'une de ces erreurs.
+    vide='No EditMode tests matched|No selected tests found'
+    bilan() { # mode, tests, échecs
+        echo "$1 : ${2:-?} tests, ${3:-?} en échec"
+        [ -n "$2" ] && [ "${3:-1}" -eq 0 ] || return 1
+        [ "$2" -gt 0 ] || [ -n "$filtre" ] || { echo "$1 : aucun test sans filtre, la suite a disparu"; return 1; }
+        trouves=$((trouves + $2))
+    }
+    palier2() {
+        unity recompile .
+        if sortie=$(unity command test run --mode editor --filter-type TestName --filter "${filtre:-Arpendo.}" --result-only); then
+            bilan editor "$(grep -c '"fullName"' <<< "$sortie")" 0
+        elif grep -q -E "$vide" <<< "$sortie"; then
+            bilan editor 0 0
+        else
+            echo "$sortie"; return 1
+        fi
+        lancement=$(unity command test run --mode playmode --filter-type TestName --filter "${filtre:-Arpendo.}" --async-tests true --result-only)
+        id=$(sed -n 's/.*"id": *"\([0-9a-f]*\)".*/\1/p' <<< "$lancement" | tail -n 1)
+        while etat=$(unity command test status --id "$id" --detail summary --result-only); grep -q '"status": *"running"' <<< "$etat"; do sleep 2; done
+        if grep -q -E "$vide" <<< "$etat"; then
+            bilan playmode 0 0
+        elif grep -q '"status": *"completed"' <<< "$etat"; then
+            bilan playmode "$(sed -n 's/.*"total": *\([0-9]*\).*/\1/p' <<< "$etat")" "$(sed -n 's/.*"failed": *\([0-9]*\).*/\1/p' <<< "$etat")"
+        else
+            echo "$etat"; echo "playmode : en échec ou en panne ; le détail au palier 1 : unity close client, puis just test-unity"; return 1
+        fi
+    }
+    palier1() {
+        for mode in EditMode PlayMode; do
+            rm -f "Logs/tests-$mode.xml"
+            unity test . --mode "$mode" --filter "${filtre:-^Arpendo\.}" --output "Logs/tests-$mode.xml" -- -nographics -logFile "Logs/tests-$mode.log" || true
+            racine=$(grep -o '<test-run [^>]*>' "Logs/tests-$mode.xml" 2>/dev/null) || echo "aucun rapport : voir client/Logs/tests-$mode.log"
+            grep -o '<test-case [^>]* fullname="[^"]*"[^>]* result="Failed"' "Logs/tests-$mode.xml" 2>/dev/null | sed 's/.* fullname="\([^"]*\)".*/en échec : \1/' || true
+            bilan "$mode" "$(sed -n 's/.* total="\([0-9]*\)".*/\1/p' <<< "$racine")" "$(sed -n 's/.* failed="\([0-9]*\)".*/\1/p' <<< "$racine")"
+        done
+    }
+    if unity status --project-path . >/dev/null 2>&1; then palier2; else palier1; fi
+    [ "$trouves" -gt 0 ] || { echo "aucun test ne correspond au filtre « $filtre »"; exit 1; }
+
+# Un éditeur en batch sur `client/`, journal sous `client/Logs/JOURNAL`, puis rendu de la main ; en
+# cas d'échec, la fin du journal. Unity refuse d'ouvrir deux fois un même dossier : un éditeur
+# ouvert sur ce projet arrête la recette avant.
+[positional-arguments]
+[working-directory('client')]
+_batch JOURNAL *ARGUMENTS:
+    @! unity status --project-path . >/dev/null 2>&1 || { echo "Un éditeur est ouvert sur client/ : le fermer (unity close client) avant ce batch." >&2; exit 1; }
+    journal="Logs/$1"; shift; unity run . --log-file "$journal" --no-tail -- -nographics "$@" || { tail -n 40 "$journal"; exit 1; }
+
+# L'import d'un clone ou d'un worktree, en batch : il résout les paquets — le SDK Mapbox par son URL
+# git —, importe et compile le projet, puis rend la main, sans tests. Geste 2 du provisionnement
+# d'un worktree par `pr-paralleles` (ADR client-08, « Conséquences »).
+install-client: (_batch "install-client.log")
+
+# L'AAB, par `Construire.Aab()`, seule porte de la build (ADR client-02, décision 4.11), vers
+# `client/Build/Arpendo.aab` ; poste seul.
+build-client: (_batch "build-client.log" "-executeMethod" "Arpendo.Editeur.Construire.Aab")
+
+# L'AAB construit, installé sur l'appareil branché par le bundletool que livre l'éditeur : un AAB
+# s'installe par les APK que `build-apks` en tire pour l'appareil, et `install-apks` les pousse par
+# l'adb de `ANDROID_HOME` (« build, puis `adb install` » de l'ADR client-08). Les APK sont signés
+# par la clé de débogage du poste, `~/.android/debug.keystore`.
+[script('bash')]
+[working-directory('client')]
+run-client: build-client
+    set -euo pipefail
+    bundletool() { "{{jdk}}/bin/java" -jar "{{android-unity}}"/Tools/bundletool-all-*.jar "$@"; }
+    bundletool build-apks --bundle=Build/Arpendo.aab --output=Build/Arpendo.apks --connected-device --overwrite
+    bundletool install-apks --apks=Build/Arpendo.apks
+
+# Les deux gardes du dépôt, que le job `client` lance (ADR client-04, décision 1) : les paires
+# `.meta` sous `client/Assets/`, et la taille des fichiers ajoutés ou modifiés depuis BASE.
+garde-meta:
+    python .github/scripts/gardes.py meta
+
+[positional-arguments]
+garde-taille BASE='origin/main':
+    python .github/scripts/gardes.py taille "$1"
+
 # ─── infra/ ────────────────────────────────────────────────────────────────────
 
 # `--env-file` est indispensable : avec `-f infra/…`, le répertoire de projet de Compose est
@@ -177,6 +342,6 @@ up:
 # Reprend les sources du worker. Elles sont montées comme celles de l'api, mais lui ne recharge pas
 # à chaud : il n'y a pas d'équivalent de `--reload` pour une boucle asyncio. `--env-file` est
 # indispensable ici pour la même raison que ci-dessus — sans lui, Compose cherche son `.env` dans
-# `infra/` et refuse de démarrer sur `VALKEY_PASSWORD` manquant.
+# `infra/` et refuse de démarrer sur `UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN` manquant.
 restart-worker:
     docker compose -f infra/docker-compose.yml --env-file .env restart worker

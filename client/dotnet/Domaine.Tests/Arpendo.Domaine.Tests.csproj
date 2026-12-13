@@ -1,0 +1,28 @@
+<!-- Les tests du domaine hors d'Unity, sans copie (ADR client-03, décisions 1 et 2) : les mêmes
+     fichiers qu'Unity compile dans l'assembly Arpendo.Domaine.Tests et lance en EditMode. C# 9 comme
+     Unity, pour qu'un test qu'Unity ne compilerait pas rougisse ici aussi. NUnit reste en 3.x, la
+     série dont dérive celui d'Unity ; les tests s'en tiennent au sous-ensemble de NUnit 3.5. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <RootNamespace>Arpendo.Domaine.Tests</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../Assets/Arpendo/Domaine.Tests/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="6.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Domaine/Arpendo.Domaine.csproj" />
+  </ItemGroup>
+
+</Project>

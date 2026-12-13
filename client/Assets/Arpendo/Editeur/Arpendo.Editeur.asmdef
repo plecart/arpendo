@@ -1,0 +1,20 @@
+{
+    "name": "Arpendo.Editeur",
+    "rootNamespace": "Arpendo.Editeur",
+    "references": [
+        "Arpendo.Client",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false,
+    "versionDefines": [
+        {
+            "name": "com.mapbox.sdk",
+            "expression": "[3.2.0,3.2.0]",
+            "define": "ARPENDO_MAPBOX"
+        }
+    ]
+}

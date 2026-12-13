@@ -86,7 +86,7 @@ flowchart LR
 - **Le serveur fait foi.** Il applique les règles et écrit un journal d'événements : le flux SSE
   reprend par `Last-Event-ID`, et le classement se recalcule depuis ce journal.
 - **Un seul serveur.** `caddy` est seul exposé, PostgreSQL n'a aucun port publié et WAL-G l'archive
-  sur une Storage Box. Valkey, que le socle emploie encore, sort.
+  sur une Storage Box.
 - **La carte vient de Mapbox.** L'API émet des jetons temporaires d'une heure, donc aucun jeton
   Mapbox ne part dans l'APK. Le SDK pour Unity est propriétaire : il reste hors du dépôt.
 

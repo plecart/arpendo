@@ -1,20 +1,18 @@
 """Les ressources partagées de la couche de services, et leur cycle de vie.
 
-Un seul endroit ouvre le moteur, la fabrique de sessions et le client Valkey — et les libère. Les
-**deux points d'entrée du paquet** (cadrage §13.0) le consommeront : l'hôte HTTP depuis son cycle de
-vie FastAPI, et le worker, quand il naîtra, depuis sa boucle. Rien ici ne connaît FastAPI : c'est ce
-qui rend le second hôte possible sans réécrire le premier.
+Un seul endroit ouvre le moteur et la fabrique de sessions — et les libère. Les **deux points
+d'entrée du paquet** (cadrage §13.0) le consomment : l'hôte HTTP depuis son cycle de vie FastAPI, et
+le worker depuis ``run``. Rien ici ne connaît FastAPI : c'est ce qui rend le second hôte possible
+sans réécrire le premier.
 """
 
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass
 
-from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from arpendo_api.core.settings import Settings
-from arpendo_api.core.valkey import create_valkey
 from arpendo_api.db.engine import create_engine
 from arpendo_api.db.session import create_sessionmaker
 
@@ -29,12 +27,10 @@ class Resources:
     Attributs :
         engine: le moteur SQLAlchemy, un par processus.
         sessionmaker: la fabrique de sessions, qui ne détient rien et ne se ferme pas.
-        valkey: le client Valkey, avec son pool.
     """
 
     engine: AsyncEngine
     sessionmaker: async_sessionmaker[AsyncSession]
-    valkey: Redis
 
 
 @asynccontextmanager
@@ -60,6 +56,4 @@ async def open_resources(settings: Settings) -> AsyncIterator[Resources]:
     async with AsyncExitStack() as pile:
         engine = create_engine(settings)
         pile.push_async_callback(engine.dispose)
-        valkey = create_valkey(settings)
-        pile.push_async_callback(valkey.aclose)
-        yield Resources(engine=engine, sessionmaker=create_sessionmaker(engine), valkey=valkey)
+        yield Resources(engine=engine, sessionmaker=create_sessionmaker(engine))

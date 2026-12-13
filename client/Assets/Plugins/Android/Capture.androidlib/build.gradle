@@ -1,0 +1,120 @@
+// La bibliothèque Android du processus « :capture » (ADR client-06, décision 1). Unity la construit
+// dans l'export Gradle du joueur, le harnais client/android/ la construit et la teste sans Unity :
+// aucune version d'outil ici, elles viennent de l'un ou de l'autre (décision 2).
+
+import com.android.build.api.artifact.SingleArtifact
+import javax.inject.Inject
+
+apply plugin: 'com.android.library'
+
+// Sans le Kotlin intégré, AGP construit le module sans ses sources Kotlin, en silence : un
+// classes.jar vide (mesuré le 13 décembre 2026, AGP 9.1.1). L'export d'Unity écrit false ;
+// Assets/Plugins/Android/gradleTemplate.properties le remet à true.
+if (!providers.gradleProperty('android.builtInKotlin').getOrElse('true').toBoolean()) {
+    throw new GradleException("android.builtInKotlin=false : les sources Kotlin de ${project.path} ne seraient pas compilées")
+}
+
+android {
+    namespace = 'com.arpendo.capture'
+    compileSdk = 36
+
+    defaultConfig {
+        minSdk = 26
+    }
+
+    sourceSets {
+        // Les positions publiques de l'essai 3 et leurs tuiles selon h3-py : les mêmes pour le
+        // test JVM et le test instrumenté.
+        test {
+            kotlin.srcDir 'src/testCommun/kotlin'
+        }
+        androidTest {
+            kotlin.srcDir 'src/testCommun/kotlin'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.uber:h3:4.5.1'
+
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test:runner:1.7.0'
+}
+
+// h3-java range sa bibliothèque native dans son jar, sous android-arm64/, où H3Core.newInstance() la
+// cherche. L'empaquetage d'Android écarte les .so des ressources Java : sur le téléphone,
+// newInstance() échoue (essai 3, « Contournements » 3). Cette tâche l'extrait du jar que la variante
+// embarque, vers les jniLibs arm64-v8a de la variante, où Tuiles.surAndroid() la charge par
+// System.loadLibrary.
+abstract class ExtraireH3Arm64 extends DefaultTask {
+    /** Le jar de h3-java, tel que la variante le résout. */
+    @InputFiles
+    abstract ConfigurableFileCollection getJarH3()
+
+    /** Le dossier de jniLibs produit, que la variante reçoit : arm64-v8a/libh3-java.so. */
+    @OutputDirectory
+    abstract DirectoryProperty getJniLibs()
+
+    @Inject
+    abstract ArchiveOperations getArchives()
+
+    @Inject
+    abstract FileSystemOperations getFichiers()
+
+    @TaskAction
+    void extraire() {
+        // singleFile échoue si le jar ne porte plus ce chemin : la build s'arrête au lieu de
+        // livrer une application qui planterait au chargement de h3-java.
+        def so = archives.zipTree(jarH3.singleFile).matching { include 'android-arm64/libh3-java.so' }.singleFile
+        fichiers.sync {
+            from so
+            into jniLibs.dir('arm64-v8a')
+        }
+    }
+}
+
+// Le test JVM charge h3-java depuis son jar : il resterait vert si la bibliothèque extraite
+// n'atteignait plus l'AAR, et l'app planterait au démarrage. Cette tâche exige son entrée dans l'AAR
+// release ; `test` en dépend, donc le harnais et la CI la jouent. L'AAB d'Unity se vérifie au poste.
+abstract class VerifierH3DansAar extends DefaultTask {
+    static final String ENTREE = 'jni/arm64-v8a/libh3-java.so'
+
+    /** L'AAR que produit la variante (SingleArtifact.AAR). */
+    @InputFile
+    abstract RegularFileProperty getAar()
+
+    @Inject
+    abstract ArchiveOperations getArchives()
+
+    @TaskAction
+    void verifier() {
+        def fichierAar = aar.get().asFile
+        if (archives.zipTree(fichierAar).matching { include ENTREE }.isEmpty()) {
+            throw new GradleException("${fichierAar.name} ne contient pas ${ENTREE} : l'app planterait au chargement de h3-java")
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variante ->
+        def extraction = tasks.register("extraireH3Arm64${variante.name.capitalize()}", ExtraireH3Arm64) { tache ->
+            tache.jarH3.from(variante.runtimeConfiguration.incoming.artifactView { vue ->
+                vue.componentFilter { composant ->
+                    composant instanceof ModuleComponentIdentifier && composant.group == 'com.uber' && composant.module == 'h3'
+                }
+            }.files)
+        }
+        variante.sources.jniLibs.addGeneratedSourceDirectory(extraction, ExtraireH3Arm64::getJniLibs)
+    }
+    onVariants(selector().withBuildType('release')) { variante ->
+        def verification = tasks.register("verifierH3DansAar${variante.name.capitalize()}", VerifierH3DansAar) { tache ->
+            tache.aar.set(variante.artifacts.get(SingleArtifact.AAR.INSTANCE))
+        }
+        tasks.named { it == 'test' }.configureEach { dependsOn verification }
+    }
+}

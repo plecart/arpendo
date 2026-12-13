@@ -9,6 +9,18 @@ carte y tient avec la copie locale du SDK (`file:`), dont un asset URP a été r
 prototype « SDK par URL git » de « Conséquences », avec le réglage URP global propre au projet et
 sans réflexion, reste dû (#156).
 
+**Corrigé le** 13 décembre 2026, par la PR de #156, sur décision du mainteneur :
+- **Le prototype « SDK par URL git » est réussi, sans repli B.** Le lock fige `99aa155f…`. Un clone
+  neuf et un worktree résolvent le SDK sans le modifier. Le projet se construit en IL2CPP ARM64 avec
+  le réglage URP global du projet, sans réflexion.
+- **Décision 7.** `Arpendo.Carte` est la seule assembly du jeu à référencer le SDK. Ses tests,
+  `Arpendo.Carte.Tests`, le référencent aussi, sous la même contrainte (ADR client-03).
+  - Chaque assembly qui lit `ARPENDO_MAPBOX` porte le même `versionDefines` : `Arpendo.Carte`,
+    `Arpendo.Carte.Tests`, et `Arpendo.Editeur`, dont la garde de build lit le symbole.
+  - Une montée de version change donc l'étiquette, le commit attendu et ces trois expressions.
+  - Le test du rappel du SDK énumère ces asmdefs à partir du dépôt.
+  - La version reste gardée trois fois.
+
 ## Contexte
 
 - **Le dépôt est public** et monorepo : `api/`, `app/` (le socle Flutter, qu'un autre chantier

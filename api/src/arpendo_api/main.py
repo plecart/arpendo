@@ -6,12 +6,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from arpendo_api.core import health, version
+from arpendo_api.core.fixed_window import FixedWindowCounter
 from arpendo_api.core.logs import configure_logging
 from arpendo_api.core.rate_limit import RateLimitMiddleware
 from arpendo_api.core.request_id import RequestIdMiddleware
 from arpendo_api.core.resources import open_resources
 from arpendo_api.core.sentry import configure_sentry
 from arpendo_api.core.settings import Settings, load_settings
+from arpendo_api.core.version import ClientBuildMiddleware
 
 
 @asynccontextmanager
@@ -32,7 +34,6 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     async with open_resources(settings) as ressources:
         app.state.engine = ressources.engine
         app.state.sessionmaker = ressources.sessionmaker
-        app.state.valkey = ressources.valkey
         yield
 
 
@@ -47,6 +48,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     pose les siens **avant** d'appeler cette fabrique, et ``configure_logging`` les reprend. Elle
     est idempotente, donc la construire plusieurs fois — ce que font les tests — n'installe qu'un
     handler.
+
+    Le compteur du limiteur naît ici, avec l'application, et non avec ses ressources : il ne
+    détient rien à fermer, et il doit exister dès la première requête, cycle de vie ou non.
 
     Les routeurs des domaines métier s'ajoutent ici sous le préfixe ``/v1``. Deux routeurs restent
     à la racine, et pour la même raison — leurs lecteurs ne connaissent pas ``/v1`` : ``/health``
@@ -69,11 +73,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     """
     app = FastAPI(title="Arpendo", lifespan=_lifespan)
     app.state.settings = settings if settings is not None else load_settings()
+    app.state.rate_counter = FixedWindowCounter()
     configure_logging()
     configure_sentry(app.state.settings)
-    # Empilés du plus extérieur au plus intérieur : Starlette ajoute chaque middleware AUTOUR des
-    # précédents, donc le dernier déclaré est traversé le premier. L'identifiant doit être lié
-    # avant le limiteur, pour qu'un refus 429 porte lui aussi son identifiant.
+    # Starlette ajoute chaque middleware AUTOUR des précédents : le dernier déclaré est traversé le
+    # premier. L'identifiant est donc lié avant tout refus, qu'il porte aussi ; le limiteur compte
+    # ensuite chaque requête, et le contrôle de version, le plus intérieur, refuse après lui — une
+    # rafale de 426 est comptée comme une autre.
+    app.add_middleware(ClientBuildMiddleware)
     app.add_middleware(RateLimitMiddleware)
     app.add_middleware(RequestIdMiddleware)
     app.include_router(health.router)

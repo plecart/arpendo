@@ -149,7 +149,7 @@ def test_le_handler_d_un_tiers_ne_fait_pas_passer_la_configuration_pour_faite(
 
 TEMOINS = {
     "database_url": "dsn-temoin-que-rien-ne-doit-imprimer",
-    "valkey_password": "mot-de-passe-temoin-que-rien-ne-doit-imprimer",
+    "sentry_dsn": "https://cle-temoin-que-rien-ne-doit-imprimer@o0.ingest.sentry.io/1",
 }
 """Des secrets choisis pour être **introuvables ailleurs** dans une ligne de journal.
 

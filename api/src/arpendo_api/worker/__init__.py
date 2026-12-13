@@ -14,6 +14,7 @@ from pathlib import Path
 
 from arpendo_api.core.resources import Resources, open_resources
 from arpendo_api.core.settings import Settings, load_settings
+from arpendo_api.worker.backups import WATCH_INTERVAL, watch_backups
 
 _journal = logging.getLogger(__name__)
 """Le journal du worker.
@@ -29,7 +30,7 @@ Task = Callable[[Resources], Awaitable[None]]
 
 Elle ne rend rien : seul compte qu'elle aboutisse — et elle a le droit de ne pas aboutir, un tour
 qui lève étant traité par ``_repeat`` sans conséquence pour les autres. Elle reçoit les ressources
-plutôt que de les ouvrir, pour que toutes les tâches partagent un seul moteur et un seul client.
+plutôt que de les ouvrir, pour que toutes les tâches partagent un seul moteur.
 """
 
 
@@ -38,7 +39,7 @@ HEARTBEAT = Path("/tmp/arpendo-worker-battement")
 
 Sous ``/tmp`` : c'est le seul chemin qui reste inscriptible en production, où le compose pose un
 système de fichiers en lecture seule et un ``tmpfs`` sur ``/tmp`` (``infra/compose.prod.yml``).
-Une clé Valkey ferait la même chose, mais la sonde du conteneur
+Une ligne en base ferait la même chose, mais la sonde du conteneur
 devrait alors embarquer un client et un mot de passe pour la lire — là, un ``stat`` suffit.
 """
 
@@ -64,13 +65,16 @@ async def _heartbeat(resources: Resources) -> None:
     HEARTBEAT.touch()
 
 
-TASKS: Mapping[str, tuple[float, Task]] = {"battement": (HEARTBEAT_INTERVAL, _heartbeat)}
+TASKS: Mapping[str, tuple[float, Task]] = {
+    "battement": (HEARTBEAT_INTERVAL, _heartbeat),
+    "sauvegardes": (WATCH_INTERVAL, watch_backups),
+}
 """Les tâches périodiques du worker, sous le nom qui les désigne.
 
 **Ajouter une tâche planifiée, c'est ajouter une entrée ici** (§13.9 règle 2) — ni la boucle, ni
-l'ouverture des ressources, ni l'arrêt n'ont à changer. Une seule à la naissance : le battement.
-Les tâches réelles — fin de partie, purges de rétention, bilans du flux, envoi des push — arrivent
-avec les domaines Territoire et Flux.
+l'ouverture des ressources, ni l'arrêt n'ont à changer. Le battement, puis la surveillance des
+sauvegardes, horaire (``backups``). Les tâches du jeu — fin de partie, purges de rétention, bilans
+du flux, envoi des push — arrivent avec les domaines Territoire et Flux.
 
 Le nom sert **au journal** : c'est lui qui dit quelle tâche a raté son tour, sans quoi il faudrait
 lire la trace pour le savoir. Le dictionnaire interdit par ailleurs deux entrées homonymes.
@@ -135,7 +139,7 @@ async def run(
     Note:
         ``TaskGroup`` plutôt que ``gather`` : si une boucle venait à lever malgré la garde par
         tour, ``gather`` rendrait la main **sans annuler ses sœurs**, qui continueraient de tourner
-        sur un moteur et un client déjà fermés — mesuré, quatre tours de plus. Le groupe, lui,
+        sur un moteur déjà fermé — mesuré, quatre tours de plus. Le groupe, lui,
         annule tout avant de remonter, donc cet état ne peut pas exister.
     """
     async with open_resources(settings if settings is not None else load_settings()) as resources:

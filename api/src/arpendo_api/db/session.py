@@ -38,7 +38,7 @@ async def _open_session(request: Request) -> AsyncIterator[AsyncSession]:
     à la fermeture.
 
     La fabrique se lit dans ``app.state``, où le cycle de vie l'a rangée — comme les sondes de
-    ``core.health`` y prennent le moteur et le client Valkey.
+    ``core.health`` y prennent le moteur.
 
     Args:
         request: la requête en cours, par qui l'application est atteignable.

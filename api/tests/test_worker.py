@@ -4,20 +4,17 @@ import asyncio
 import logging
 import os
 import signal
-import sys
-import uuid
 from collections.abc import Callable
 from pathlib import Path
 from types import FrameType
 from typing import cast
 
 import pytest
-from conftest import MoteurEspion, evenements_persistes
-from evenements import captures
-from fastapi import FastAPI
+from conftest import MoteurEspion
+from sqlalchemy import text
+from sqlalchemy.exc import ArgumentError
 
 from arpendo_api import worker
-from arpendo_api.core.bus import subscribe
 from arpendo_api.core.resources import Resources
 from arpendo_api.core.settings import Settings
 from arpendo_api.worker import TASKS, run, stop_on_sigterm
@@ -26,52 +23,8 @@ from arpendo_api.worker import __main__ as point_d_entree
 RESSOURCES_INUTILISEES = cast(Resources, None)
 """Ce que reçoit une tâche qui n'a besoin de rien.
 
-Le battement n'écrit qu'un fichier : lui ouvrir un moteur et un client Valkey pour l'éprouver
-donnerait à croire qu'il en dépend.
-"""
-
-PUBLIE_DANS_UN_AUTRE_PROCESSUS = """
-import asyncio
-import sys
-import uuid
-
-sys.path.insert(0, sys.argv[1])
-import evenements
-
-from arpendo_api.core.bus import publish
-from arpendo_api.worker import run
-
-partie = uuid.UUID(sys.argv[2])
-arret = asyncio.Event()
-
-
-async def publier(ressources):
-    async with ressources.sessionmaker() as session:
-        await publish(
-            session,
-            ressources.valkey,
-            *(evenements.Capture(game_id=partie, hexagones=n) for n in (1, 2, 3)),
-        )
-    arret.set()
-
-
-asyncio.run(run({"publier": (0.01, publier)}, arret))
-"""
-"""Ce que le second processus exécute — et rien d'autre.
-
-Il importe `run` comme le ferait le conteneur, puis lui passe une table d'une seule tâche. Aucun
-mode « test » n'existe dans le worker : c'est la table qui change, pas le code.
-
-`evenements` est atteint par `sys.path`, **sous ce nom exact** : sa docstring dit pourquoi — un
-second nom réexécuterait le corps de classe et la garde du registre lèverait.
-"""
-
-DELAI_INTEGRATION = 30.0
-"""Secondes accordées au second processus, du lancement au dernier message.
-
-Bien plus large que les autres délais de cette suite : un interpréteur neuf doit démarrer et
-importer SQLAlchemy, pydantic et redis avant d'écrire quoi que ce soit. Ce n'est pas un budget de
-fonctionnement, c'est un filet — le dépasser signifie que rien n'est parti.
+Le battement n'écrit qu'un fichier : lui ouvrir un moteur pour l'éprouver donnerait à croire qu'il
+en dépend.
 """
 
 INTERVALLE_TRES_LONG = 3600.0
@@ -93,20 +46,22 @@ async def test_run_passe_les_ressources_ouvertes_a_la_tache_qu_il_deroule() -> N
     """Une tâche reçoit de quoi travailler — les mêmes ressources que l'api, ouvertes par `run`.
 
     Elle pose elle-même l'événement d'arrêt : c'est le seul moyen d'observer *un* tour de boucle
-    sans temporisation, et donc sans dépendre de la vitesse de la machine.
+    sans temporisation, et donc sans dépendre de la vitesse de la machine. Elle se sert de ce
+    qu'elle reçoit pendant son tour, tant que `run` le tient ouvert : un aller-retour prouve que
+    les ressources servent, pas seulement qu'elles existent.
     """
     arret = asyncio.Event()
-    recues: list[Resources] = []
+    lues: list[object] = []
 
-    async def compter(ressources: Resources) -> None:
-        recues.append(ressources)
+    async def lire(ressources: Resources) -> None:
+        async with ressources.sessionmaker() as session:
+            lues.append(await session.scalar(text("SELECT 1")))
         arret.set()
 
     async with asyncio.timeout(DELAI):
-        await run({"compter": (0.01, compter)}, arret)
+        await run({"lire": (0.01, lire)}, arret)
 
-    assert len(recues) == 1
-    assert await recues[0].valkey.ping() is True
+    assert lues == [1]
 
 
 async def test_une_tache_qui_leve_ne_fait_tomber_ni_sa_boucle_ni_les_autres(
@@ -254,56 +209,6 @@ async def test_le_gestionnaire_de_sigterm_pose_l_evenement_d_arret(
     assert arret.is_set()
 
 
-async def test_le_worker_publie_et_l_api_recoit_dans_l_ordre(
-    app: FastAPI, partie: uuid.UUID, journal_nettoye: None
-) -> None:
-    """Le chemin complet **worker → Valkey → api**, à travers une vraie frontière de processus.
-
-    C'est la raison d'être de #44 : deux abonnés dans le même processus ne prouveraient pas le
-    franchissement, seulement que le pub/sub fonctionne en mémoire.
-
-    L'abonnement est ouvert — et **confirmé** — avant que le second processus ne démarre : c'est
-    l'ordre qui rend l'observation possible, un abonné qui arrive après la publication ne verrait
-    rien et le test rougirait sans raison.
-
-    C'est le seul test de la suite qui franchisse une frontière de processus, donc le seul qui
-    puisse échouer pour une raison invisible depuis pytest — un import manquant, une configuration
-    absente en CI. D'où le rattrapage de l'expiration : sans lui, le message serait un
-    `TimeoutError` nu et la `stderr` capturée exprès serait perdue. Le `finally` garantit qu'aucun
-    sous-processus ne survit au test, même coincé sur une connexion.
-    """
-    async with subscribe(app.state.valkey, partie) as flux:
-        processus = await asyncio.create_subprocess_exec(
-            sys.executable,
-            "-c",
-            PUBLIE_DANS_UN_AUTRE_PROCESSUS,
-            str(Path(__file__).parent),
-            str(partie),
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-        )
-
-        try:
-            async with asyncio.timeout(DELAI_INTEGRATION):
-                recus = [await anext(flux) for _ in range(3)]
-                _, erreurs = await processus.communicate()
-        except TimeoutError:
-            processus.kill()
-            _, erreurs = await processus.communicate()
-            pytest.fail(
-                "aucun message reçu ; le second processus a dit :\n"
-                + erreurs.decode(errors="replace")
-            )
-        finally:
-            if processus.returncode is None:
-                processus.kill()
-                await processus.wait()
-
-    assert processus.returncode == 0, erreurs.decode(errors="replace")
-    assert [recu.hexagones for recu in captures(recus)] == [1, 2, 3]
-    assert len(await evenements_persistes(app, partie)) == 3
-
-
 async def test_les_taches_tournent_de_front_et_non_l_une_apres_l_autre() -> None:
     """Une tâche lente n'en retarde aucune autre — c'est ce que la table promet, ici éprouvé.
 
@@ -351,15 +256,15 @@ async def test_l_attente_entre_deux_tours_cede_immediatement_a_l_arret() -> None
     assert premier_tour.is_set()
 
 
-@pytest.mark.parametrize("settings", [{"valkey_url": "pas-une-url"}], indirect=True)
+@pytest.mark.parametrize("settings", [{"database_url": "pas-une-url"}], indirect=True)
 async def test_run_ouvre_les_reglages_qu_on_lui_donne(settings: Settings) -> None:
     """Le paramètre `settings` n'a de valeur que si `run` s'en sert vraiment.
 
-    L'environnement décrit ici est **invalide** : un schéma d'URL que `Redis.from_url` refuse. Un
-    `run` qui lirait l'environnement de la machine au lieu du paramètre démarrerait sans broncher,
-    et ce test rougirait. C'est le même montage que celui du démarrage de l'api, à la fixture près.
+    L'environnement décrit ici est **invalide** : un DSN que SQLAlchemy refuse d'analyser à la
+    création du moteur. Un `run` qui lirait l'environnement de la machine au lieu du paramètre
+    démarrerait sans broncher, et ce test rougirait.
     """
-    with pytest.raises(ValueError):
+    with pytest.raises(ArgumentError):
         await run({}, asyncio.Event(), settings)
 
 

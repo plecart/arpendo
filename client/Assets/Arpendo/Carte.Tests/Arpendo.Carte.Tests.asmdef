@@ -1,0 +1,26 @@
+{
+    "name": "Arpendo.Carte.Tests",
+    "rootNamespace": "Arpendo.Carte.Tests",
+    "references": [
+        "Arpendo.Client",
+        "Arpendo.Carte",
+        "MapboxBaseModule",
+        "UnityEngine.TestRunner"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "ARPENDO_MAPBOX"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.mapbox.sdk",
+            "expression": "[3.2.0,3.2.0]",
+            "define": "ARPENDO_MAPBOX"
+        }
+    ]
+}

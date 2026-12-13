@@ -1,22 +1,19 @@
-import asyncio
 import uuid
-from collections.abc import AsyncIterator
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
-from conftest import VALKEY_SUR_UN_PORT_FERME, reglages_surcharges
+from conftest import COMPOSES, instructions_du_dockerfile, services_du_paquet
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from redis.asyncio import Redis
 from starlette.types import ASGIApp, Message
 from uvicorn import Config
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from arpendo_api.core import rate_limit
+from arpendo_api.core.fixed_window import FixedWindowCounter
 from arpendo_api.core.rate_limit import Dimension
 from arpendo_api.core.request_id import HEADER
 from arpendo_api.core.settings import Settings
-from arpendo_api.core.valkey import create_valkey
 from arpendo_api.main import create_app
 
 if TYPE_CHECKING:
@@ -24,7 +21,7 @@ if TYPE_CHECKING:
     # qu'un déplacement chez uvicorn rougisse le typecheck et non la collecte de toute la suite.
     from uvicorn._types import ASGI3Application
 
-DEUX_REQUETES_PAR_FENETRE = {"rate_limit_ip_requests": 2}
+DEUX_REQUETES_PAR_MINUTE = {"rate_limit_ip_requests": 2, "rate_limit_ip_window_seconds": 60}
 UNE_REQUETE_PAR_SECONDE = {"rate_limit_ip_requests": 1, "rate_limit_ip_window_seconds": 1}
 
 DERRIERE_LE_PROXY = "203.0.113.7"
@@ -36,36 +33,44 @@ PROXY = "10.0.0.9"
 EN_TETE_FACTICE = "x-cle-factice"
 """L'en-tête où la dimension inventée par les tests va chercher sa clé."""
 
-COMPTEUR_LOCAL = "ratelimit:ip:127.0.0.1"
+COMPTEUR_LOCAL = "ip:127.0.0.1"
 """Le compteur de l'adresse qu'`ASGITransport` donne à ses clients par défaut."""
 
+LANCEMENTS_MULTIPROCESSUS = ("--workers", "UVICORN_WORKERS", "WEB_CONCURRENCY")
+"""Les trois façons de lancer uvicorn sur plusieurs processus, lues dans ses sources (0.56.0).
 
-async def cles_de_limitation(valkey: Redis) -> list[str]:
-    """Les compteurs présents, triés — le seul état que le limiteur laisse derrière lui."""
-    return sorted([cle.decode() async for cle in valkey.scan_iter(match="ratelimit:*")])
-
-
-async def _purger(valkey: Redis) -> None:
-    """Supprime tous les compteurs, s'il y en a — `delete()` sans argument est une erreur."""
-    if cles := await cles_de_limitation(valkey):
-        await valkey.delete(*cles)
+L'option `--workers` ; la même option posée par l'environnement, `main.py` déclarant
+`auto_envvar_prefix="UVICORN"` à click ; et `WEB_CONCURRENCY`, que `Config` lit quand l'option
+manque. Le compteur du limiteur vit dans la mémoire du processus : sur deux processus, chacun
+tiendrait le sien, et le quota réel serait multiplié par leur nombre.
+"""
 
 
-@pytest.fixture(autouse=True)
-async def valkey() -> AsyncIterator[Redis]:
-    """Un Valkey vidé de ses compteurs avant et après CHAQUE test du module.
+class Horloge:
+    """Une horloge qu'on avance à la main : le temps ne passe que lorsque le test le dit.
 
-    `ASGITransport` donne `127.0.0.1` à tous ses clients par défaut : sans cette purge, toute la
-    suite incrémenterait un même `ratelimit:ip:127.0.0.1` d'une durée de vie d'une minute, et un
-    test à petit quota échouerait selon ce qui a tourné avant lui.
-
-    Le client est construit sur l'environnement réel et non sur la fixture `settings` : un test
-    qui décrit un Valkey injoignable doit quand même voir ses clés purgées.
+    C'est ce qui rend une fenêtre observable sans l'attendre — et sans dépendre de la vitesse de la
+    machine, qu'un `sleep` réel aurait laissé décider du verdict.
     """
-    async with create_valkey(reglages_surcharges({})) as valkey:
-        await _purger(valkey)
-        yield valkey
-        await _purger(valkey)
+
+    def __init__(self) -> None:
+        self.instant = 0.0
+
+    def __call__(self) -> float:
+        return self.instant
+
+
+@pytest.fixture
+def horloge(app: FastAPI) -> Horloge:
+    """Substitue au compteur de l'application un compteur neuf, réglé sur une horloge à la main."""
+    horloge = Horloge()
+    app.state.rate_counter = FixedWindowCounter(clock=horloge)
+    return horloge
+
+
+def compteurs(application: FastAPI) -> list[str]:
+    """Les clés que le compteur de l'application tient, triées — le seul état du limiteur."""
+    return sorted(application.state.rate_counter)
 
 
 def _client_depuis(application: ASGIApp, pair: str) -> AsyncClient:
@@ -80,20 +85,42 @@ def _client_depuis(application: ASGIApp, pair: str) -> AsyncClient:
     )
 
 
-@pytest.mark.parametrize("settings", [DEUX_REQUETES_PAR_FENETRE], indirect=True)
-async def test_au_dela_du_quota_l_api_refuse_avec_429_et_retry_after(client: AsyncClient) -> None:
+@pytest.mark.parametrize("settings", [DEUX_REQUETES_PAR_MINUTE], indirect=True)
+async def test_au_dela_du_quota_l_api_refuse_avec_429_et_retry_after(
+    horloge: Horloge, client: AsyncClient
+) -> None:
     """Le quota s'épuise sur des requêtes réelles, et la suivante est refusée.
 
-    `/health` sert d'endpoint : aucune route n'est exemptée, et c'est la seule qui existe.
+    `Retry-After` vaut ce qu'il reste de la fenêtre ouverte par la **première** requête : 20
+    secondes écoulées sur 60, il en reste 40.
     """
     for _ in range(2):
         assert (await client.get("/health")).status_code == 200
+    horloge.instant = 20.0
 
     refus = await client.get("/health")
 
     assert refus.status_code == 429
-    assert int(refus.headers["Retry-After"]) >= 1
-    assert "detail" in refus.json()
+    assert refus.headers["Retry-After"] == "40"
+    assert "40 secondes" in refus.json()["detail"]
+
+
+@pytest.mark.parametrize("settings", [DEUX_REQUETES_PAR_MINUTE], indirect=True)
+async def test_le_delai_annonce_s_arrondit_au_dessus_et_ne_vaut_jamais_zero(
+    horloge: Horloge, client: AsyncClient
+) -> None:
+    """Une demi-seconde restante s'annonce `1`, jamais `0`.
+
+    `Retry-After: 0` inviterait le client à réessayer aussitôt, dans la fenêtre qui le refuse
+    encore : arrondir au-dessous, ou au plus proche, ferait de la dernière seconde une boucle.
+    """
+    for _ in range(2):
+        await client.get("/health")
+    horloge.instant = 59.5
+
+    refus = await client.get("/health")
+
+    assert refus.headers["Retry-After"] == "1"
 
 
 @pytest.mark.parametrize("settings", [UNE_REQUETE_PAR_SECONDE], indirect=True)
@@ -113,39 +140,32 @@ async def test_une_requete_refusee_porte_quand_meme_son_identifiant(client: Asyn
 
 
 @pytest.mark.parametrize("settings", [UNE_REQUETE_PAR_SECONDE], indirect=True)
-async def test_la_fenetre_expire_et_le_quota_repart(client: AsyncClient) -> None:
-    """Une fenêtre fixe se referme d'elle-même : c'est l'expiration de la clé qui la ferme.
-
-    Le test attend réellement — mesurer une expiration sans laisser le temps passer reviendrait à
-    faire confiance à l'`EXPIRE` qu'on cherche justement à prouver.
-    """
+async def test_la_fenetre_expire_et_le_quota_repart(horloge: Horloge, client: AsyncClient) -> None:
+    """Une fenêtre fixe se referme d'elle-même, à son échéance, et le quota repart de zéro."""
     assert (await client.get("/health")).status_code == 200
     assert (await client.get("/health")).status_code == 429
 
-    await asyncio.sleep(1.1)
+    horloge.instant = 1.0
 
     assert (await client.get("/health")).status_code == 200
 
 
+@pytest.mark.parametrize("settings", [UNE_REQUETE_PAR_SECONDE], indirect=True)
 async def test_la_fenetre_ne_se_decale_pas_a_chaque_requete(
-    client: AsyncClient, valkey: Redis
+    horloge: Horloge, client: AsyncClient
 ) -> None:
-    """Seule la première requête de la fenêtre en pose l'échéance — c'est le rôle du `NX`.
+    """Seule la première requête de la fenêtre en pose l'échéance.
 
-    Sans lui, chaque requête repousserait l'expiration : un client qui frappe sans relâche ne
-    verrait jamais sa fenêtre se refermer, et resterait bloqué indéfiniment. Le défaut est
-    invisible pour un test qui laisse passer le temps, puisque l'expiration finit par arriver
-    dans les deux cas ; il ne se voit qu'en regardant l'échéance elle-même ne pas bouger.
+    Une fenêtre qui repartirait à chaque requête ne se fermerait jamais pour un client qui frappe
+    sans relâche : refusé à 0,9 s, il le serait encore à 1 s, puis à 1,9 s, indéfiniment.
     """
-    await client.get("/health")
-    echeance = await valkey.pttl(COMPTEUR_LOCAL)
+    assert (await client.get("/health")).status_code == 200
+    horloge.instant = 0.9
+    assert (await client.get("/health")).status_code == 429
 
-    assert echeance > 0, "un compteur sans échéance ne se réinitialiserait jamais"
+    horloge.instant = 1.0
 
-    await asyncio.sleep(0.05)
-    await client.get("/health")
-
-    assert await valkey.pttl(COMPTEUR_LOCAL) < echeance
+    assert (await client.get("/health")).status_code == 200
 
 
 @pytest.mark.parametrize("settings", [UNE_REQUETE_PAR_SECONDE], indirect=True)
@@ -159,13 +179,81 @@ async def test_deux_adresses_ont_des_compteurs_distincts(app: FastAPI) -> None:
         assert (await second.get("/health")).status_code == 200
 
 
+@pytest.mark.parametrize("settings", [UNE_REQUETE_PAR_SECONDE], indirect=True)
+async def test_deux_applications_ne_partagent_aucun_compteur(settings: Settings) -> None:
+    """Le compteur appartient à l'application, jamais au module.
+
+    Un compteur de module survivrait d'une application à l'autre : le quota qu'un test épuise
+    serait refusé au suivant. `/version` ne lit que les réglages, d'où l'absence de cycle de vie.
+    """
+    async with _client_depuis(create_app(settings), "198.51.100.1") as premiere:
+        assert (await premiere.get("/version")).status_code == 200
+        assert (await premiere.get("/version")).status_code == 429
+
+    async with _client_depuis(create_app(settings), "198.51.100.1") as seconde:
+        assert (await seconde.get("/version")).status_code == 200
+
+
+async def test_une_fenetre_close_ne_reste_pas_en_memoire(
+    settings: Settings, app: FastAPI, horloge: Horloge
+) -> None:
+    """Cent adresses passent dans une fenêtre ; une fois celle-ci close, il n'en reste aucune.
+
+    Sans purge, chaque adresse jamais vue garderait sa clé pour toujours : la mémoire de l'api
+    grandirait avec le nombre de clients distincts, sans borne.
+    """
+    for numero in range(100):
+        async with _client_depuis(app, f"198.51.100.{numero}") as client:
+            await client.get("/version")
+    horloge.instant = settings.rate_limit_ip_window_seconds
+
+    async with _client_depuis(app, "192.0.2.1") as client:
+        await client.get("/version")
+
+    assert compteurs(app) == ["ip:192.0.2.1"]
+
+
+ECHEANCES = {
+    "premier-refus": [(0, None), (0, None), (20, 40)],
+    "refus-suivant": [(0, None), (0, None), (20, 40), (30, 30)],
+    "passage-accepte-apres-un-autre": [(0, None), (10, None), (20, 40)],
+    "fenetre-neuve-apres-cloture": [(0, None), (0, None), (60, None), (60, None), (90, 30)],
+    "purge-a-l-echeance": [(0, None), (0, None), (59.5, 1), (60, None)],
+}
+"""Chaque chemin qui lit l'échéance d'une fenêtre, en passages `(instant, délai rendu)`.
+
+Quota 2, fenêtre de 60 s. Dénombrés le 13 décembre 2026 dans `FixedWindowCounter.hit` et
+`_drop_closed` : cinq chemins. L'échéance se lit au premier refus et à chaque refus suivant ; un
+passage accepté après un autre ne la déplace pas ; une fenêtre close en ouvre une neuve, à sa
+propre échéance ; la purge la lit pour fermer. Avant ce test, deux fuyaient — le refus suivant et
+le passage accepté après un autre : une échéance recalculée à chaque passage laissait la suite
+verte (mesuré à la relecture de `a5840cf`).
+"""
+
+
+@pytest.mark.parametrize("passages", ECHEANCES.values(), ids=ECHEANCES)
+def test_chaque_lecture_de_l_echeance_vient_de_l_ouverture_de_la_fenetre(
+    passages: list[tuple[float, int | None]],
+) -> None:
+    """Le délai rendu se compte toujours depuis le premier passage de la fenêtre — jamais depuis un
+    passage ultérieur, accepté ou refusé."""
+    horloge = Horloge()
+    compteur = FixedWindowCounter(clock=horloge)
+    rendus = []
+    for instant, _ in passages:
+        horloge.instant = instant
+        rendus.append(compteur.hit("cle", quota=2, window=60))
+
+    assert rendus == [attendu for _, attendu in passages]
+
+
 @pytest.mark.parametrize(
     ("confiance", "comptee"),
     [(PROXY, DERRIERE_LE_PROXY), ("192.0.2.1", PROXY)],
     ids=["pair-de-confiance", "pair-inconnu"],
 )
 async def test_l_en_tete_du_proxy_n_est_lu_que_derriere_un_proxy_de_confiance(
-    app: FastAPI, valkey: Redis, confiance: str, comptee: str
+    app: FastAPI, confiance: str, comptee: str
 ) -> None:
     """La frontière de confiance est celle d'uvicorn, et le limiteur en hérite sans la relire.
 
@@ -184,7 +272,7 @@ async def test_l_en_tete_du_proxy_n_est_lu_que_derriere_un_proxy_de_confiance(
     async with _client_depuis(cast(ASGIApp, derriere_le_proxy), PROXY) as client:
         await client.get("/health", headers={"X-Forwarded-For": DERRIERE_LE_PROXY})
 
-    assert await cles_de_limitation(valkey) == [f"ratelimit:ip:{comptee}"]
+    assert compteurs(app) == [f"ip:{comptee}"]
 
 
 @pytest.fixture
@@ -221,7 +309,7 @@ async def test_une_dimension_ajoutee_a_la_table_limite_sans_modifier_le_middlewa
 
 
 async def test_une_cle_absente_ne_compte_sur_aucun_axe(
-    dimension_factice: None, client: AsyncClient, valkey: Redis
+    dimension_factice: None, app: FastAPI, client: AsyncClient
 ) -> None:
     """Une dimension qui ne s'applique pas à la requête la laisse passer sans compteur.
 
@@ -231,67 +319,10 @@ async def test_une_cle_absente_ne_compte_sur_aucun_axe(
     for _ in range(3):
         assert (await client.get("/health")).status_code == 200
 
-    assert await cles_de_limitation(valkey) == [COMPTEUR_LOCAL]
+    assert compteurs(app) == [COMPTEUR_LOCAL]
 
 
-@pytest.mark.parametrize("settings", [VALKEY_SUR_UN_PORT_FERME], indirect=True)
-async def test_valkey_injoignable_laisse_passer_la_requete(client: AsyncClient) -> None:
-    """Échec ouvert : la panne du compteur ne devient pas un refus (cadrage §13.8).
-
-    La requête atteint la route, qui rend alors son propre verdict — ici le 503 de `/health`, qui
-    constate la dépendance absente. C'est bien ce 503, et non un 200, qui prouve l'échec ouvert :
-    il ne peut venir que de la route, donc le limiteur l'a laissée s'exécuter.
-
-    Le temps que coûte la panne n'est pas mesuré ici : `test_health.py` le fait déjà sur la même
-    requête, et deux chronomètres sur un même chemin ne prouvent qu'une fois.
-    """
-    reponse = await client.get("/health")
-
-    assert reponse.status_code == 503
-    assert reponse.json()["valkey"] == "unreachable"
-
-
-class ValkeyBogue:
-    """Un client dont l'échec n'est ni une coupure ni un délai — donc un défaut du code."""
-
-    def pipeline(self, transaction: bool = True) -> object:
-        raise RuntimeError("le limiteur a un bug")
-
-
-async def test_une_erreur_qui_n_est_pas_une_panne_de_valkey_n_est_pas_avalee(
-    app: FastAPI,
-) -> None:
-    """L'échec ouvert est étroit : il couvre la panne du cache, jamais un bug du limiteur.
-
-    Attraper `Exception` rendrait la limitation silencieusement inopérante — la pire des pannes,
-    celle qui ne se voit pas.
-    """
-    app.state.valkey = ValkeyBogue()
-
-    async with AsyncClient(
-        transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="http://test"
-    ) as client:
-        assert (await client.get("/health")).status_code == 500
-
-
-async def test_aucun_compteur_ne_survit_au_test_precedent(
-    client: AsyncClient, valkey: Redis
-) -> None:
-    """La purge `autouse` tient la promesse dont tous les tests à petit quota dépendent.
-
-    Les deux assertions se lisent ensemble : une requête crée bien un compteur, et pourtant
-    aucun n'existe à l'entrée du test — donc ce que les autres ont créé a été balayé.
-    """
-    assert await cles_de_limitation(valkey) == []
-
-    await client.get("/health")
-
-    assert await cles_de_limitation(valkey) == [COMPTEUR_LOCAL]
-
-
-async def test_le_cycle_de_vie_traverse_le_limiteur_sans_etre_compte(
-    settings: Settings, valkey: Redis
-) -> None:
+async def test_le_cycle_de_vie_traverse_le_limiteur_sans_etre_compte(settings: Settings) -> None:
     """uvicorn fait traverser le cycle de vie à toute la pile, exactement comme une requête.
 
     La fixture `app` ne le montre pas : elle entre dans `router.lifespan_context`, donc en aval
@@ -312,7 +343,7 @@ async def test_le_cycle_de_vie_traverse_le_limiteur_sans_etre_compte(
     await application({"type": "lifespan"}, receive, send)
 
     assert reponses == ["lifespan.startup.complete", "lifespan.shutdown.complete"]
-    assert await cles_de_limitation(valkey) == []
+    assert compteurs(application) == []
 
 
 def test_l_api_est_bien_servie_derriere_le_middleware_de_proxy() -> None:
@@ -333,3 +364,39 @@ def test_l_api_est_bien_servie_derriere_le_middleware_de_proxy() -> None:
     config.load()
 
     assert isinstance(config.loaded_app, ProxyHeadersMiddleware)
+
+
+def _lancements() -> list[Any]:
+    """Ce qui décide du nombre de processus du paquet : l'image, et chaque service qui la lance.
+
+    Le Dockerfile entier, commentaires ôtés — son `CMD` comme ses `ENV` ; pour chaque service du
+    paquet de chaque compose, sa commande et les noms de son environnement.
+    """
+    lancements = [pytest.param(instructions_du_dockerfile(), id="Dockerfile")]
+    for compose in COMPOSES:
+        for nom, bloc in sorted(services_du_paquet(compose).items()):
+            texte = " ".join(map(str, [bloc.get("command", ""), *bloc.get("environment", {})]))
+            lancements.append(pytest.param(texte, id=f"{compose.name}-{nom}"))
+    return lancements
+
+
+@pytest.mark.parametrize("lancement", _lancements())
+def test_le_paquet_tourne_sur_un_seul_processus(lancement: str) -> None:
+    """Le compteur du limiteur n'est juste que pour un processus unique (ADR `backend-01`).
+
+    Rien dans le code ne peut le voir : chaque processus démarrerait sans erreur avec son propre
+    compteur, et la suite resterait verte. Seule la lecture de ce qui lance le paquet le tient.
+    """
+    trouves = [forme for forme in LANCEMENTS_MULTIPROCESSUS if forme in lancement]
+
+    assert not trouves, (
+        f"{trouves} lancerait uvicorn sur plusieurs processus : le limiteur compte en mémoire, "
+        "chaque processus tiendrait son propre compteur et le quota serait multiplié"
+    )
+
+
+def test_la_lecture_des_lancements_voit_la_commande_de_l_image() -> None:
+    """Témoin du test précédent : un Dockerfile mal lu rendrait son absence verte sans rien lire."""
+    assert "uvicorn" in instructions_du_dockerfile(), (
+        "témoin : le `CMD` du Dockerfile n'est plus lu"
+    )

@@ -1,9 +1,9 @@
 # Pile locale — l'équivalent poste de travail du serveur unique du cadrage §13.0. Deux écarts
-# assumés avec la production, et rien d'autre : PostgreSQL est ici un conteneur (en production,
-# seul service managé) et les trois services publient un port (en production, seul `caddy` est
-# exposé — §13.10). Ces ports sont ce qui permet à `uvicorn` et à `pytest` lancés sur l'hôte de
-# joindre la base et le cache : sans eux, la boucle de développement passerait par un conteneur.
-# La base et le cache sont bornés à la boucle locale, seule l'api est publiée largement — le
+# assumés avec la production, et rien d'autre : la base est l'image officielle, sans WAL-G ni
+# `pg-backup` (le poste n'archive rien), et `postgres` comme `api` publient un port (en
+# production, seul `caddy` est exposé — §13.10). Le port de la base est ce qui permet à `uvicorn`
+# et à `pytest` lancés sur l'hôte de la joindre : sans lui, la boucle de développement passerait
+# par un conteneur. La base est bornée à la boucle locale, seule l'api est publiée largement — le
 # détail est sur chacun.
 #
 # Lancé par `just up`, depuis la racine du dépôt, avec le `.env` de la racine — voir cette recette.
@@ -23,28 +23,20 @@
 # service à exécuter uvicorn. `api/tests/test_compose.py` tient cette règle dans les deux sens,
 # et refuse aussi bien un service à qui il manque une variable qu'un service qui en porte de trop.
 x-env: &env
-  # Les conteneurs se joignent par nom de service, jamais par `localhost` — d'où des URL
-  # différentes de celles du `.env`, qui sont le point de vue de l'hôte. Seul le mot de passe est
-  # un secret, donc seul lui est interpolé.
-  #
-  # `VALKEY_URL` est un **littéral**, et le reste : l'interpoler prendrait la base logique du
-  # `.env` — celle de la suite de tests — et l'application effacerait les clés des tests pendant
-  # qu'ils les lisent (#91). `api/tests/test_isolation.py` refuse la forme interpolée. La
-  # factoriser ici ne la réécrit pas, elle la déplace.
+  # Les conteneurs se joignent par nom de service, jamais par `localhost` — d'où une URL
+  # différente de celle du `.env`, qui est le point de vue de l'hôte. Ses identifiants sont ceux,
+  # littéraux, du service `postgres` ci-dessous.
   DATABASE_URL: postgresql+asyncpg://arpendo:arpendo@postgres:5432/arpendo
-  VALKEY_URL: redis://valkey:6379/0
-  VALKEY_PASSWORD: ${VALKEY_PASSWORD}
   # Les seuils du limiteur, interpolés plutôt que littéraux : le conteneur et le poste limitent à
   # l'identique, et changer un quota ne demande pas de toucher à ce fichier. Pas de `:?` —
   # `Settings` refuse déjà de démarrer sur une valeur absente, en nommant le champ ; un second
   # garde dirait la même chose plus tôt et moins bien.
   RATE_LIMIT_IP_REQUESTS: ${RATE_LIMIT_IP_REQUESTS}
   RATE_LIMIT_IP_WINDOW_SECONDS: ${RATE_LIMIT_IP_WINDOW_SECONDS}
-  # Les deux seuils que `GET /version` publie. Interpolés comme les précédents : le conteneur et le
-  # poste annoncent la même cible, sinon l'app testée dans l'émulateur et celle testée sur le
-  # téléphone du réseau local ne verraient pas la même.
+  # Le build minimal que `GET /version` publie et que l'api applique à chaque requête. Interpolé
+  # comme les précédents : le conteneur et le poste refusent le même client, sinon l'app testée
+  # dans l'émulateur et celle testée sur le téléphone du réseau local ne verraient pas le même.
   CLIENT_BUILD_MIN: ${CLIENT_BUILD_MIN}
-  CLIENT_BUILD_RECOMMENDED: ${CLIENT_BUILD_RECOMMENDED}
   # Sentry. `:-` sur le DSN et pas sur le taux, et l'asymétrie est le sujet : un DSN absent est un
   # état légitime — Sentry désactivé, le défaut du poste — là où un taux absent est une
   # configuration trouée que `Settings` doit refuser en nommant le champ. Le worker en a autant
@@ -54,9 +46,10 @@ x-env: &env
 
 services:
   postgres:
-    # PostgreSQL 17 : même majeure que la CI et que le service managé à commander (§13.6).
-    # postgres:17 → 17.11 (lu le 6 septembre 2026).
-    image: postgres:17@sha256:67f41722b7a8cbdb868a44a4995c846eddfdc2973bccb291ce937dce88ad5675
+    # PostgreSQL 17 (ADR `backend-03`) : même majeure que la CI et que l'image de production,
+    # `infra/postgres/Dockerfile` — `api/tests/test_images.py` le vérifie. L'officielle ici, sans
+    # WAL-G : le poste n'archive rien. postgres:17 → 17.12 (lu le 13 décembre 2026).
+    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
     environment:
       # Identifiants littéraux : ce conteneur ne contient que des données jetables, et les mettre
       # dans le `.env` donnerait à croire qu'il s'agit d'un secret. Ils sont l'exacte contrepartie
@@ -77,34 +70,6 @@ services:
       # recopiés : une sonde qui répète les identifiants finit par les répéter faux, et un
       # `healthy` obtenu sur les mauvais identifiants est pire qu'un échec franc.
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
-  valkey:
-    # valkey/valkey:8 → 8.1.10 (lu le 6 septembre 2026).
-    image: valkey/valkey:8@sha256:98c6217ccc2fe5e6c4b5dcd5c40eef4de2a68924e7ecef50d5a0a30b57dfaef6
-    environment:
-      # Mot de passe obligatoire même sans port publié (§13.10, « Valkey authentifié »).
-      # `VALKEY_EXTRA_FLAGS` plutôt qu'un `command:` qui réécrirait la ligne de commande de
-      # l'image : c'est le mécanisme que la CI emploie déjà, donc une seule façon de faire dans
-      # les trois environnements. Le serveur lit le mot de passe par ce drapeau ; la sonde
-      # ci-dessous a besoin de la même valeur, sous son propre nom. Un seul `:?` protège les
-      # trois emplois : Compose résout toutes les interpolations avant de démarrer quoi que ce
-      # soit, et échoue avec ce message si le `.env` est absent ou incomplet — plutôt que de
-      # lever un Valkey sans mot de passe.
-      VALKEY_PASSWORD: ${VALKEY_PASSWORD:?VALKEY_PASSWORD est requis — copier .env.example en .env}
-      VALKEY_EXTRA_FLAGS: --requirepass ${VALKEY_PASSWORD}
-    ports:
-      # Boucle locale seule, même raison que pour `postgres`.
-      - "127.0.0.1:6379:6379"
-    healthcheck:
-      # `$$` échappe l'interpolation de Compose : c'est le shell du conteneur qui doit lire la
-      # variable, pas Compose. `--no-auth-warning` évite un avertissement sur stderr à chaque
-      # sonde, qui ferait passer un healthcheck vert pour un problème dans les journaux. Un mot
-      # de passe refusé fait sortir `valkey-cli` en erreur : le code de retour suffit, pas besoin
-      # de filtrer la sortie. Même sonde qu'en CI, à la source du mot de passe près.
-      test: ["CMD-SHELL", "valkey-cli --no-auth-warning -a \"$$VALKEY_PASSWORD\" ping"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -132,7 +97,7 @@ services:
       # `:?` et non un défaut : la valeur est déclarée une seule fois, dans le `.env` (le poste et
       # les deux composes la lisent là). Et **mesuré** : click ignore silencieusement une valeur vide
       # et retombe sur « sans borne » — un `.env` antérieur à ce lot perdrait la borne sans un mot.
-      # Ce garde le dit à voix haute, comme celui de `VALKEY_PASSWORD`.
+      # Ce garde le dit à voix haute.
       UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN: ${UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN:?UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN est requis — copier .env.example en .env}
     # Rechargement à chaud sur les sources montées. `--reload-dir` borne la surveillance à `src/` :
     # sans lui, uvicorn scrute aussi `/app/.venv`, des milliers de fichiers relus en boucle.
@@ -155,8 +120,6 @@ services:
       # PostgreSQL encore en initialisation la ferait échouer au premier lancement.
       postgres:
         condition: service_healthy
-      valkey:
-        condition: service_healthy
     # Sonde héritée de `api/Dockerfile` : une seule déclaration pour tous les environnements.
 
   worker:
@@ -176,10 +139,8 @@ services:
       # production qui ne sert qu'au poste. Après édition : `just restart-worker`.
       - ../api/src:/app/src
     depends_on:
-      # Mêmes conditions que `api` : le worker ouvre ses connexions au démarrage.
+      # Même condition que `api` : le worker ouvre ses connexions au démarrage.
       postgres:
-        condition: service_healthy
-      valkey:
         condition: service_healthy
     healthcheck:
       # L'image porte la sonde HTTP de l'api ; le worker n'écoute sur aucun port, donc il la

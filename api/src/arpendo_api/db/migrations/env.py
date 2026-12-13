@@ -22,7 +22,7 @@ from alembic import context
 from sqlalchemy import Connection
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from arpendo_api.core import journal  # noqa: F401 — enregistre `domain_event` dans Base.metadata
+from arpendo_api.core import journal  # noqa: F401 — enregistre `game_event` dans Base.metadata
 from arpendo_api.core.logs import configure_logging
 from arpendo_api.core.settings import load_settings
 from arpendo_api.db.base import Base
