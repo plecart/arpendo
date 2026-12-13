@@ -42,29 +42,29 @@ def etiquette(manifeste: dict) -> str:
     return nom
 
 
-def echeance(publication: date) -> date:
+def echeance(publiee: date) -> date:
     try:
-        return publication.replace(year=publication.year + 1)
+        return publiee.replace(year=publiee.year + 1)
     except ValueError:  # un 29 février : l'année suivante n'en a pas
-        return publication.replace(year=publication.year + 1, day=28)
+        return publiee.replace(year=publiee.year + 1, day=28)
 
 
-def decision(aujourdhui: date, echeance: date, titres_existants: set[str], titre: str) -> str:
+def decision(aujourdhui: date, limite: date, titres_existants: set[str], titre: str) -> str:
     if titre in titres_existants:
         return "rien"
-    if (echeance - aujourdhui).days <= JOURS_AVANT_ECHEANCE:
+    if (limite - aujourdhui).days <= JOURS_AVANT_ECHEANCE:
         return "ouvrir"
     return "rien"
 
 
-def titre_de(etiquette: str, echeance: date) -> str:
-    return f"Remplacer le SDK Mapbox pour Unity {etiquette} avant le {echeance.isoformat()}"
+def titre_de(nom: str, limite: date) -> str:
+    return f"Remplacer le SDK Mapbox pour Unity {nom} avant le {limite.isoformat()}"
 
 
-def corps_de(etiquette: str, publication: date, echeance: date) -> str:
+def corps_de(nom: str, publiee: date, limite: date) -> str:
     return f"""\
-Le SDK Mapbox pour Unity `{etiquette}` a été publié le {publication.isoformat()}. Il doit être \
-remplacé avant le {echeance.isoformat()}, douze mois après sa publication.
+Le SDK Mapbox pour Unity `{nom}` a été publié le {publiee.isoformat()}. Il doit être \
+remplacé avant le {limite.isoformat()}, douze mois après sa publication.
 
 **Source.** Conditions Mapbox §2.9.2 : « le SDK doit avoir été publié dans les 12 derniers mois ». \
 ADR `client-01`, décision 8.
@@ -114,13 +114,13 @@ def gh_ok(*args: str, entree: str | None = None) -> str:
     return fini.stdout
 
 
-def publication(etiquette: str) -> date:
+def publication(nom: str) -> date:
     """La date de la release de l'étiquette ; à défaut (404), celle du commit étiqueté."""
-    release = gh("api", f"repos/{DEPOT_SDK}/releases/tags/{etiquette}")
+    release = gh("api", f"repos/{DEPOT_SDK}/releases/tags/{nom}")
     if release.returncode == 0:
         horodatage = json.loads(release.stdout)["published_at"]
     elif "HTTP 404" in release.stderr:
-        commit = json.loads(gh_ok("api", f"repos/{DEPOT_SDK}/commits/{etiquette}"))
+        commit = json.loads(gh_ok("api", f"repos/{DEPOT_SDK}/commits/{nom}"))
         horodatage = commit["commit"]["committer"]["date"]
     else:
         raise Echec(motif(release))
