@@ -27,7 +27,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` | `Arpendo.Client.Tests`, EditMode |
-| `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly qui référence le SDK, compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
+| `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Demarrage/ControleDeVersion` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
@@ -48,7 +48,7 @@ et sa caméra 3D, qui place la caméra principale sur la vue puis la déplace au
 sous-classes, `CarteDuSdk`, `ModuleDesCouches` et `CameraDeCarte`, ouvrent au code les champs que
 le SDK ne laisse régler que par l'inspecteur.
 
-Ses réglages, matériaux et couches, sont les sous-assets de
+Ses réglages — matériaux, couches et courbe de la distance de la caméra — sont les sous-assets de
 `Assets/Carte/Resources/ReglagesCarte.asset`, produits par un script d'éditeur. Il vit dans
 `Arpendo.Carte`, sous `UNITY_EDITOR`, pour ne compiler qu'avec le SDK. Rien n'est copié du SDK :
 ni scène, ni échantillon, ni matériau. Chaque passage garde le GUID de l'asset et réécrit ses
