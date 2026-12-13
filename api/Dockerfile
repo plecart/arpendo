@@ -14,7 +14,7 @@
 # Étape nommée, et non `COPY --from=<image>` : c'est ce qui met l'empreinte sur une ligne `FROM`,
 # la seule que Dependabot lise. L'image ne contient que le binaire, l'étape ne construit rien.
 # ghcr.io/astral-sh/uv:0.12 → uv 0.12.10 (lu le 6 septembre 2026).
-FROM ghcr.io/astral-sh/uv:0.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af AS uv
+FROM ghcr.io/astral-sh/uv:0.13@sha256:9e1afff0fa28872489c48436636abdb8b81f1a7cb4ad2052e73cb28b834f0027 AS uv
 
 # python:3.13-slim → Python 3.13.18 (lu le 1er décembre 2026).
 FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS build
