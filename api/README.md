@@ -482,35 +482,37 @@ Sûr du côté de l'usurpation, dégradé du côté de la disponibilité — pas
 Dans la pile locale, les requêtes venues de l'hôte atteignent le conteneur avec pour pair la
 passerelle du bridge Docker : tout le trafic de la machine partage donc un seul compteur tant
 qu'aucun reverse proxy n'est devant. Sans conséquence au quota par défaut.
+
 ## Contrôle de version du client
 
-`GET /version` publie les deux seuils que l'application mobile interroge **avant tout autre appel**
-(spec UX §2.1, étape 1). Route **publique**, à la racine et non sous `/v1` : elle précède la
-session, et un client qui doit apprendre qu'il est trop vieux pour parler à `/v1` ne peut pas être
-obligé de connaître `/v1` pour le demander — la même raison qui garde `/health` à la racine.
+**Un seul seuil**, `CLIENT_BUILD_MIN` (cadrage §14.1). Le client porte son numéro de build — le
+`versionCode` Android, entier monotone, jamais du semver — dans l'en-tête `X-Client-Build` de
+**chaque** requête, et l'api le compare au seuil quelle que soit la route :
 
-```
-GET /version  →  200  {"min_build": 1, "recommended_build": 1}
-```
-
-| Réglage | Rôle |
+| `X-Client-Build` | Réponse |
 |---|---|
-| `CLIENT_BUILD_MIN` | `build < min` → l'app affiche un écran bloquant vers le magasin, sans retour ni fermeture (cadrage §14.1, spec UX §11.2) |
-| `CLIENT_BUILD_RECOMMENDED` | `build < recommended` → bandeau fermable, priorité 12 (spec UX §2.4) |
+| absent | la requête passe sans contrôle — sondes, vérification d'un déploiement, routes relayées depuis `arpendo.fr` |
+| uniquement des chiffres ASCII, au moins 1, et au moins le seuil | la requête passe ; égal au seuil, elle passe aussi |
+| sous le seuil | **426** `{"detail": …}` — l'app affiche un écran bloquant vers le magasin |
+| autre chose — lettres, signe, souligné, blancs, chiffres non ASCII, `0` | **400** `{"detail": …}` |
 
-Les deux comparaisons sont **strictes** : un build égal à un seuil l'atteint. Les deux réglages
-sont des **numéros de build** — l'entier monotone de `version: x.y.z+N` du manifeste de l'app,
-jamais du semver : c'est le seul champ dont l'ordre est total et déjà garanti par le magasin.
+La lecture n'emprunte ni `int()` ni `str.isdigit()` : le premier accepte un signe, des soulignés,
+des blancs et les chiffres d'autres écritures, le second l'exposant `²` qu'un en-tête décodé en
+latin-1 peut porter. Un nombre plus long que le seuil n'est jamais converti — il le dépasse —,
+ce qui laisse passer un en-tête de plusieurs milliers de chiffres au lieu d'en faire une 500.
 
-**Le serveur ne rend aucun verdict.** Il annonce ses seuils ; c'est l'app qui compare. Lui faire
-lire `X-Client-Version` pour répondre « à jour / obsolète » couplerait la route à l'en-tête et
-priverait l'app de la connaissance de sa cible — elle ne saurait plus quoi afficher. Un test le
-garde, et il rougit si la comparaison est rapatriée ici.
+Le contrôle est un **middleware ASGI pur** (`ClientBuildMiddleware`, `core/version.py`), pour ne
+pas retenir la SSE, et il se place **à l'intérieur** du limiteur : une rafale de 426 est comptée
+comme une autre, et finit en 429.
 
-**`CLIENT_BUILD_MIN <= CLIENT_BUILD_RECOMMENDED` est vérifié au démarrage**, par un validateur de
-modèle de `Settings` : chaque seuil est valide pris seul, c'est leur ordre qui ne l'est pas. Un
-`.env` inversé refuse de démarrer, comme un secret manquant — sans quoi l'incident serait invisible
-côté serveur, la route répondant 200.
+`GET /version` publie le seuil en vigueur — c'est là qu'on vérifie qu'un geste qui le monte a
+pris. Route **publique**, à la racine et non sous `/v1` : elle précède la session, et un client
+qui doit apprendre qu'il est trop vieux pour parler à `/v1` ne peut pas être obligé de connaître
+`/v1` pour le demander — la même raison qui garde `/health` à la racine.
+
+```
+GET /version  →  200  {"min_build": 1}
+```
 
 ## Le worker
 
@@ -621,7 +623,7 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   l'environnement du paquet), `logs.py` (le rendu JSON, une fois pour tous les loggers),
   `request_id.py` (l'identifiant de requête et son en-tête), `health.py`,
   `rate_limit.py` (le limiteur et sa table de dimensions), `fixed_window.py` (le compteur à
-  fenêtre fixe), `version.py` (les deux seuils de version du client),
+  fenêtre fixe), `version.py` (le seuil de version du client : `/version` et l'en-tête `X-Client-Build`),
   `journal.py` (la table `game_event` et la séquence `journal_seq`),
   `resources.py` (les ressources partagées et leur cycle de vie).
 - `src/arpendo_api/db/` — la persistance : `engine.py` (le moteur), `base.py` (la base

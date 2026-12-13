@@ -32,11 +32,10 @@ x-env: &env
   # garde dirait la même chose plus tôt et moins bien.
   RATE_LIMIT_IP_REQUESTS: ${RATE_LIMIT_IP_REQUESTS}
   RATE_LIMIT_IP_WINDOW_SECONDS: ${RATE_LIMIT_IP_WINDOW_SECONDS}
-  # Les deux seuils que `GET /version` publie. Interpolés comme les précédents : le conteneur et le
-  # poste annoncent la même cible, sinon l'app testée dans l'émulateur et celle testée sur le
-  # téléphone du réseau local ne verraient pas la même.
+  # Le build minimal que `GET /version` publie et que l'api applique à chaque requête. Interpolé
+  # comme les précédents : le conteneur et le poste refusent le même client, sinon l'app testée
+  # dans l'émulateur et celle testée sur le téléphone du réseau local ne verraient pas le même.
   CLIENT_BUILD_MIN: ${CLIENT_BUILD_MIN}
-  CLIENT_BUILD_RECOMMENDED: ${CLIENT_BUILD_RECOMMENDED}
   # Sentry. `:-` sur le DSN et pas sur le taux, et l'asymétrie est le sujet : un DSN absent est un
   # état légitime — Sentry désactivé, le défaut du poste — là où un taux absent est une
   # configuration trouée que `Settings` doit refuser en nommant le champ. Le worker en a autant

@@ -13,6 +13,7 @@ from arpendo_api.core.request_id import RequestIdMiddleware
 from arpendo_api.core.resources import open_resources
 from arpendo_api.core.sentry import configure_sentry
 from arpendo_api.core.settings import Settings, load_settings
+from arpendo_api.core.version import ClientBuildMiddleware
 
 
 @asynccontextmanager
@@ -75,9 +76,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.rate_counter = FixedWindowCounter()
     configure_logging()
     configure_sentry(app.state.settings)
-    # Empilés du plus extérieur au plus intérieur : Starlette ajoute chaque middleware AUTOUR des
-    # précédents, donc le dernier déclaré est traversé le premier. L'identifiant doit être lié
-    # avant le limiteur, pour qu'un refus 429 porte lui aussi son identifiant.
+    # Starlette ajoute chaque middleware AUTOUR des précédents : le dernier déclaré est traversé le
+    # premier. L'identifiant est donc lié avant tout refus, qu'il porte aussi ; le limiteur compte
+    # ensuite chaque requête, et le contrôle de version, le plus intérieur, refuse après lui — une
+    # rafale de 426 est comptée comme une autre.
+    app.add_middleware(ClientBuildMiddleware)
     app.add_middleware(RateLimitMiddleware)
     app.add_middleware(RequestIdMiddleware)
     app.include_router(health.router)

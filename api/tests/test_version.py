@@ -1,62 +1,134 @@
+"""Le contrôle de version du client : un seul seuil, publié par `/version`, appliqué partout."""
+
 import pytest
+from conftest import reglages_surcharges
+from fastapi import FastAPI
 from httpx import AsyncClient
 
-SEUILS_PUBLIES = {"client_build_min": 12, "client_build_recommended": 34}
-"""Deux valeurs **distinctes** et étrangères au `.env` du poste comme au job de CI.
+from arpendo_api.core.settings import Settings
 
-Un couple identique laisserait passer une route qui rendrait deux fois le même champ ; des valeurs
-qui coïncideraient avec celles de l'environnement laisseraient passer une route qui ne lirait pas
-les réglages qu'on lui a donnés.
+SEUIL = {"client_build_min": 5}
+"""Un seuil étranger au `.env` du poste comme au job de CI : la route ne peut pas le deviner."""
 
-Posées par paramétrisation indirecte de la fixture `settings` — la chaîne `settings` → `app` →
-`client` de `conftest` suit sans qu'on la reconstruise.
-"""
+ROUTE_DE_TEST = "/_test/servie"
+"""Une route hors de `/version`, greffée par la fixture `routes` : la 426 vaut pour toute route."""
 
 
-pytestmark = pytest.mark.parametrize("settings", [SEUILS_PUBLIES], indirect=True)
-"""Tous les tests de ce module parlent à une api dont les seuils sont ceux de [SEUILS_PUBLIES]."""
+@pytest.fixture
+def settings(request: pytest.FixtureRequest) -> Settings:
+    """Les réglages de `conftest`, au build minimal de 5 — et à toute surcharge qu'un test pose.
+
+    Elle remplace la fixture homonyme pour ce module : la chaîne `settings` → `app` → `client`
+    suit, et un test peut encore la surcharger par paramétrisation indirecte.
+    """
+    return reglages_surcharges({**SEUIL, **getattr(request, "param", {})})
 
 
-async def test_version_publie_les_deux_seuils_sans_authentification(
-    client: AsyncClient,
-) -> None:
-    """La première requête de la séquence de démarrage (spec UX §2.1), et la seule qui précède la
-    session.
+@pytest.fixture
+def routes(app: FastAPI) -> list[str]:
+    """`/version`, et une route de test greffée sur l'application — les deux que le contrôle garde.
 
-    Publique **par construction**, pas par oubli : un client obsolète doit apprendre qu'il l'est
-    sans jamais taper une api qu'il ne comprend plus. Le client de test n'envoie aucun en-tête
-    d'authentification, et la route répond quand même — ce test rougirait le jour où une
-    dépendance d'authentification serait posée globalement plutôt que sur les routeurs de domaine.
+    Starlette parcourt `router.routes` à chaque requête : une route ajoutée à une application dont
+    le cycle de vie tourne déjà est servie (voir `test_session.route_qui_ecrit`).
+    """
 
-    Elle vit à la racine, comme `/health` : un client qui doit apprendre qu'il est trop vieux pour
-    parler à `/v1` ne peut pas être obligé de connaître `/v1` pour le demander. Un préfixe la
-    ferait répondre 404 ici.
+    @app.get(ROUTE_DE_TEST)
+    async def _servie() -> dict[str, bool]:
+        return {"servie": True}
+
+    return ["/version", ROUTE_DE_TEST]
+
+
+async def test_version_publie_le_seuil_sans_authentification(client: AsyncClient) -> None:
+    """La première requête d'un client, et la seule qui précède la session.
+
+    Publique **par construction**, pas par oubli : le client de test n'envoie aucun en-tête
+    d'authentification, et la route répond quand même. Elle vit à la racine, comme `/health` : un
+    client qui doit apprendre qu'il est trop vieux pour parler à `/v1` ne peut pas être obligé de
+    connaître `/v1` pour le demander.
     """
     reponse = await client.get("/version")
 
     assert reponse.status_code == 200
-    assert reponse.json() == {"min_build": 12, "recommended_build": 34}
+    assert reponse.json() == {"min_build": 5}
 
 
-async def test_version_ne_lit_pas_l_en_tete_de_version_du_client(
-    client: AsyncClient,
+async def test_un_build_sous_le_seuil_recoit_426_sur_toute_route(
+    routes: list[str], client: AsyncClient
 ) -> None:
-    """Le serveur publie deux seuils ; il ne rend aucun verdict.
+    reponses = [await client.get(route, headers={"X-Client-Build": "4"}) for route in routes]
 
-    Calculer « cette version est-elle acceptée ? » depuis `X-Client-Version` couplerait la route à
-    l'en-tête et priverait l'app de la connaissance de sa cible — elle ne saurait plus quoi
-    afficher, ni dans l'écran bloquant, ni dans le bandeau. La réponse doit donc être **la même**
-    quelle que soit la version annoncée, y compris absente.
+    assert [reponse.status_code for reponse in reponses] == [426, 426]
+    assert [set(reponse.json()) for reponse in reponses] == [{"detail"}, {"detail"}]
 
-    C'est l'assertion qui rougit si quelqu'un rapatrie la comparaison côté serveur — une décision
-    explicitement écartée à l'interrogatoire, et que seule la lecture garantirait autrement.
+
+@pytest.mark.parametrize("build", ["5", "6", "05", "9" * 5000])
+async def test_un_build_au_seuil_ou_au_dessus_passe(
+    routes: list[str], client: AsyncClient, build: str
+) -> None:
+    """Égal au seuil, il passe — et un entier très long aussi, sans que sa conversion échoue.
+
+    Python refuse de convertir en `int` une chaîne de plus de 4 300 chiffres : un `int()` nu
+    ferait d'un en-tête trop long une 500 au lieu d'une requête servie.
     """
-    sans_en_tete = await client.get("/version")
-    obsolete = await client.get("/version", headers={"X-Client-Version": "0.0.1+1"})
-    recente = await client.get("/version", headers={"X-Client-Version": "9.9.9+999"})
+    reponses = [await client.get(route, headers={"X-Client-Build": build}) for route in routes]
 
-    # Les seuils attendus, et pas seulement l'égalité des trois réponses : trois erreurs
-    # identiques — trois 404 si la route disparaissait — satisferaient une simple égalité, et ce
-    # test resterait vert en ne mesurant plus rien.
-    attendu = {"min_build": 12, "recommended_build": 34}
-    assert [sans_en_tete.json(), obsolete.json(), recente.json()] == [attendu] * 3
+    assert [reponse.status_code for reponse in reponses] == [200, 200]
+
+
+async def test_sans_en_tete_la_requete_passe_sans_controle(
+    routes: list[str], client: AsyncClient
+) -> None:
+    """Les sondes, la vérification d'un déploiement et les routes relayées n'envoient rien."""
+    reponses = [await client.get(route) for route in routes]
+
+    assert [reponse.status_code for reponse in reponses] == [200, 200]
+
+
+INVALIDES = {
+    "lettres": b"abc",
+    "zero": b"0",
+    "zeros": b"000",
+    "vide": b"",
+    "negatif": b"-1",
+    "signe": b"+5",
+    "souligne": b"1_0",
+    "espace-avant": b" 5",
+    "espace-apres": b"5 ",
+    "espace-milieu": b"5 5",
+    "decimal": b"5.0",
+    "exposant": b"5e0",
+    "hexadecimal": b"0x5",
+    "exposant-latin-1": "²".encode("latin-1"),
+    "chiffre-arabe": "٥".encode(),
+    "chiffre-pleine-chasse": "５".encode(),
+}
+"""Ce qui n'est pas fait uniquement de chiffres ASCII, ou qui vaut moins de 1.
+
+Écrit en octets : c'est ce qui voyage, et ce qu'`int()` accepterait une fois décodé — le signe,
+le souligné, les blancs et les chiffres non ASCII — est précisément ce qu'on refuse. L'exposant
+`²` est le seul chiffre non ASCII qu'un en-tête décodé en latin-1 puisse porter tel quel, et
+`str.isdigit()` le prend pour un chiffre.
+"""
+
+
+@pytest.mark.parametrize("valeur", INVALIDES.values(), ids=INVALIDES)
+async def test_un_en_tete_qui_n_est_pas_un_entier_d_au_moins_1_recoit_400(
+    routes: list[str], client: AsyncClient, valeur: bytes
+) -> None:
+    reponses = [await client.get(route, headers={b"X-Client-Build": valeur}) for route in routes]
+
+    assert [reponse.status_code for reponse in reponses] == [400, 400]
+    assert [set(reponse.json()) for reponse in reponses] == [{"detail"}, {"detail"}]
+
+
+@pytest.mark.parametrize("settings", [{"rate_limit_ip_requests": 2}], indirect=True)
+async def test_une_rafale_de_426_est_comptee_par_le_limiteur(client: AsyncClient) -> None:
+    """Le contrôle se tient **à l'intérieur** du limiteur : un client obsolète qui insiste est
+    refusé en 429 comme un autre, au lieu de marteler l'api de 426 sans limite.
+    """
+    trop_vieux = {"X-Client-Build": "4"}
+
+    statuts = [(await client.get("/version", headers=trop_vieux)).status_code for _ in range(3)]
+
+    assert statuts == [426, 426, 429]

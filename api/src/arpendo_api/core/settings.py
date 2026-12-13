@@ -1,15 +1,8 @@
 """Réglages de l'application, lus dans l'environnement et nulle part ailleurs."""
 
-from typing import Annotated, Self
+from typing import Annotated
 
-from pydantic import (
-    AfterValidator,
-    BeforeValidator,
-    Field,
-    SecretStr,
-    ValidationError,
-    model_validator,
-)
+from pydantic import AfterValidator, BeforeValidator, Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -140,11 +133,9 @@ class Settings(BaseSettings):
             Sensible : il porte le mot de passe de la base.
         rate_limit_ip_requests: requêtes autorisées par adresse IP et par fenêtre.
         rate_limit_ip_window_seconds: durée de cette fenêtre, en secondes.
-        client_build_min: numéro de build en deçà duquel l'application mobile est refusée —
-            elle affiche un écran bloquant vers le magasin (cadrage §14.1, spec UX §11.2).
-        client_build_recommended: numéro de build en deçà duquel une mise à jour est
-            *suggérée*, par un bandeau que le joueur peut fermer. Jamais inférieur à
-            ``client_build_min`` — voir :meth:`_reject_min_above_recommended`.
+        client_build_min: numéro de build en deçà duquel l'application mobile est refusée : toute
+            requête dont l'en-tête ``X-Client-Build`` vaut moins reçoit 426, et l'application
+            affiche un écran bloquant vers le magasin (cadrage §14.1, spec UX §11.2).
         sentry_dsn: le point de collecte Sentry. **Le seul réglage facultatif** : absent ou vide,
             Sentry n'est pas initialisé du tout. Sensible — l'URL porte la clé du projet.
         sentry_sample_rate: la part des événements réellement envoyés, dans ``]0, 1]``. Requis,
@@ -154,8 +145,8 @@ class Settings(BaseSettings):
     Exemple :
         >>> Settings()  # doctest: +SKIP
         Settings(database_url=SecretStr('**********'), rate_limit_ip_requests=600,
-                 rate_limit_ip_window_seconds=60, client_build_min=1,
-                 client_build_recommended=1, sentry_dsn=None, sentry_sample_rate=1.0)
+                 rate_limit_ip_window_seconds=60, client_build_min=1, sentry_dsn=None,
+                 sentry_sample_rate=1.0)
     """
 
     model_config = SettingsConfigDict(hide_input_in_errors=True)
@@ -187,40 +178,8 @@ class Settings(BaseSettings):
     rate_limit_ip_requests: Threshold
     rate_limit_ip_window_seconds: Threshold
     client_build_min: Threshold
-    client_build_recommended: Threshold
     sentry_dsn: OptionalSecret = None
     sentry_sample_rate: SampleRate
-
-    @model_validator(mode="after")
-    def _reject_min_above_recommended(self) -> Self:
-        """Refuse un plancher de version au-dessus de la version recommandée.
-
-        Chacun des deux seuils est valide pris seul ; c'est leur **ordre** qui ne l'est pas, d'où
-        un validateur de modèle et non de champ. La configuration fautive renverrait au magasin
-        une flotte entière pour une mise à jour que le serveur ne présente que comme suggérée —
-        un incident qui ne se voit pas côté serveur, puisque la route répond 200.
-
-        Les deux seuils **égaux** passent : c'est l'état nominal, où la version publiée est à la
-        fois le plancher et la cible.
-
-        Le message ne cite que les noms des variables d'environnement. Ce qui l'y garantit n'est
-        pas le masquage de ``SecretStr`` — un validateur de modèle voit le dictionnaire brut,
-        avant tout emballage — mais ``hide_input_in_errors`` du ``model_config``, et un test
-        l'éprouve sur une valeur assez courte pour survivre à la troncature de pydantic.
-
-        Returns:
-            Les réglages inchangés — un validateur ``after`` rend le modèle, il ne le remplace pas.
-
-        Raises:
-            ValueError: si ``client_build_min`` dépasse ``client_build_recommended``. pydantic
-                l'emballe en ``ValidationError``, comme tout refus de validation.
-        """
-        if self.client_build_min > self.client_build_recommended:
-            raise ValueError(
-                "CLIENT_BUILD_MIN doit être inférieur ou égal à CLIENT_BUILD_RECOMMENDED : "
-                "un build refusé ne peut pas être seulement recommandé"
-            )
-        return self
 
 
 class ConfigurationError(RuntimeError):
@@ -256,19 +215,12 @@ def _describe(invalid: ValidationError) -> str:
 
     Returns:
         Un fragment ``champ: nature du défaut`` par champ fautif, séparés par des points-virgules.
-        Un champ imbriqué est rendu pointé, comme pydantic le nomme. Une erreur de **modèle** — la
-        faute porte sur une combinaison de champs, et ``loc`` est alors vide — se réduit à sa
-        nature, sans le séparateur qui n'introduirait plus rien.
+        Un champ imbriqué est rendu pointé, comme pydantic le nomme.
     """
-    fragments = []
-    for error in invalid.errors(include_input=False, include_url=False, include_context=False):
-        champ = ".".join(str(part) for part in error["loc"])
-        # `loc` est **vide** pour une erreur de modèle : la faute porte sur une combinaison de
-        # champs, pas sur l'un d'eux. Le fragment se réduit alors à sa nature, sans le
-        # séparateur qui n'introduirait plus rien — le validateur de paire nomme lui-même les
-        # variables en cause dans son message.
-        fragments.append(f"{champ}: {error['msg']}" if champ else error["msg"])
-    return "; ".join(fragments)
+    return "; ".join(
+        f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"
+        for error in invalid.errors(include_input=False, include_url=False, include_context=False)
+    )
 
 
 def load_settings() -> Settings:
