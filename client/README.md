@@ -94,6 +94,11 @@ unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -exec
 L'URP lit les réglages globaux de `Assets/Settings/`, propres au projet : sans eux, il prendrait ceux
 que livre le SDK et les migrerait dans le cache du paquet.
 
+Le YAML commité doit déjà être dans l'état qu'y écrirait un éditeur ouvert sur le projet, pour que
+l'ouvrir ne le salisse pas. L'URP recopie son MSAA dans le niveau de qualité courant à sa création,
+et active la température de couleur des lumières à chaque rendu : `Reglages` pose le MSAA sur chaque
+niveau, et la température de couleur.
+
 ## Build
 
 `Arpendo.Editeur.Construire.Aab()` est la build du projet : elle rejoue `Reglages.Appliquer()`,

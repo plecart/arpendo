@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.Build;
@@ -88,6 +89,17 @@ namespace Arpendo.Editeur.Tests
         public void Le_MSAA_est_en_4x()
         {
             Assert.That(PipelineParDefaut?.msaaSampleCount, Is.EqualTo(4));
+        }
+
+        // L'URP recopie son MSAA dans le niveau de qualité courant à sa création : un niveau qui ne
+        // le porte pas encore serait réécrit à l'ouverture de l'éditeur.
+        [Test]
+        public void Chaque_niveau_de_qualite_porte_le_MSAA_4x()
+        {
+            var parNiveau = new List<string>();
+            QualitySettings.ForEach((_, nom) => parNiveau.Add($"{nom} : {QualitySettings.antiAliasing}"));
+            Assert.That(parNiveau, Is.Not.Empty);
+            Assert.That(parNiveau, Is.All.EndsWith(" : 4"));
         }
 
         [Test]
