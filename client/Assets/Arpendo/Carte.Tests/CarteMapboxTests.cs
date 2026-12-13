@@ -71,13 +71,22 @@ namespace Arpendo.Carte.Tests
             }
         }
 
-        // Construire refuse la build quand ce fichier existe ; Arpendo.Editeur.Tests épingle ce
-        // chemin du côté de la garde.
+        // Le SDK écrit le jeton à ce chemin ; Construire refuse la build quand ce fichier existe,
+        // même pas encore importé. Arpendo.Editeur.Tests épingle ce chemin du côté de la garde.
         [Test]
-        public void Le_SDK_lit_son_jeton_au_chemin_dont_la_presence_refuse_la_build()
+        public void Le_SDK_ecrit_son_jeton_au_chemin_dont_la_presence_refuse_la_build()
         {
             Assert.That(Path.GetFullPath(Constants.Path.MAPBOX_CONFIG_ABSOLUTE),
                 Is.EqualTo(Path.GetFullPath("Assets/Resources/Mapbox/MapboxConfiguration.txt")));
+        }
+
+        // Construire demande ce nom au moteur, par Resources.Load<TextAsset>, avant toute build. Le
+        // SDK le compose par Path.Combine, avec le séparateur de la plateforme.
+        [Test]
+        public void Le_SDK_charge_son_jeton_sous_le_nom_que_cherche_la_garde_de_build()
+        {
+            Assert.That(Constants.Path.MAPBOX_RESOURCES_RELATIVE,
+                Is.EqualTo("Mapbox/MapboxConfiguration".Replace('/', Path.DirectorySeparatorChar)));
         }
     }
 }
