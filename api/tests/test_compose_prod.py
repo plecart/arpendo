@@ -402,12 +402,6 @@ def test_toute_variable_exigee_a_une_valeur_de_poste() -> None:
     assert exigees <= pourvues, f"sans valeur de poste dans .env.example : {exigees - pourvues}"
 
 
-def _reglage_de_wal_g(nom: str) -> dict[str, Any]:
-    """Les variables de WAL-G d'un service — son stockage (`WALG_`, `SSH_`) et son chiffrement."""
-    environnement: dict[str, Any] = _services()[nom]["environment"]
-    return {cle: v for cle, v in environnement.items() if cle.startswith(("WALG_", "SSH_"))}
-
-
 @pytest.mark.parametrize("nom", ["api", "worker", "pg-backup"])
 def test_chaque_client_de_la_base_attend_qu_elle_soit_saine(nom: str) -> None:
     """Chacun se connecte au démarrage : une base encore en initialisation le ferait échouer."""
@@ -429,6 +423,12 @@ def test_l_api_et_le_worker_joignent_postgres_avec_ses_identifiants() -> None:
     )
     for nom, bloc in sorted(services_du_paquet(COMPOSE_PROD).items()):
         assert bloc["environment"]["DATABASE_URL"] == attendue, f"`{nom}` vise une autre base"
+
+
+def _reglage_de_wal_g(nom: str) -> dict[str, Any]:
+    """Les variables de WAL-G d'un service — son stockage (`WALG_`, `SSH_`) et son chiffrement."""
+    environnement: dict[str, Any] = _services()[nom]["environment"]
+    return {cle: v for cle, v in environnement.items() if cle.startswith(("WALG_", "SSH_"))}
 
 
 def test_pg_backup_joint_postgres_avec_ses_identifiants_et_le_meme_wal_g() -> None:
@@ -539,4 +539,22 @@ def test_pg_backup_execute_la_boucle_que_l_image_installe() -> None:
     assert copie, f"`infra/postgres/Dockerfile` ne copie pas {BOUCLE_DE_SAUVEGARDE.name}"
     assert _services()["pg-backup"].get("command") == [PurePosixPath(copie[1]).name], (
         f"`pg-backup` n'exécute pas {copie[1]}"
+    )
+
+
+def test_l_image_prepare_le_repertoire_du_marqueur() -> None:
+    """Le répertoire que l'image crée à `postgres` est celui où `pg-backup` date le marqueur.
+
+    Un volume nommé neuf hérite du propriétaire de ce répertoire. Monté ailleurs, il naît à root,
+    en 755, et la boucle sous `999:999` ne peut plus dater le marqueur — mesuré le 13 décembre 2026,
+    `touch` refusé ; seule l'alerte de la sauvegarde trop ancienne le dirait, 26 h plus tard.
+    """
+    marqueur = PurePosixPath(_services()["pg-backup"]["environment"]["BACKUP_MARKER"])
+    prepares = re.findall(
+        r"^RUN\s+install\s+-d\s+-o\s+postgres\s+-g\s+postgres\s+(\S+)$",
+        instructions_du_dockerfile(DOCKERFILE_POSTGRES),
+        re.M,
+    )
+    assert prepares == [str(marqueur.parent)], (
+        f"`infra/postgres/Dockerfile` prépare {prepares} à `postgres`, le marqueur est {marqueur}"
     )
