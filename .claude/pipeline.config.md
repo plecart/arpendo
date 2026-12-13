@@ -62,10 +62,10 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - install client : `just install-client`      # import Unity en batch d'un clone ou d'un worktree, sans tests ; poste seul
 - textes app   : `just l10n`                 # dérive `fr-XA` puis génère `AppLocalizations`
 - test         : `just test`                  # suite complète : api, app, `test-client`, `test-android`, pipeline
-- test ciblé api : `just test-one <chemin|motif>`     # une seule cible, pour la boucle TDD
+- test ciblé api : `just test-one <chemin|motif>`     # une seule cible, pour la boucle TDD ; options de pytest après elle
 - test ciblé app : `just test-one-app <chemin>`       # chemin relatif à `app/`
 - test client  : `just test-client`           # le domaine du client, `dotnet test` dans `client/dotnet/`
-- test ciblé client : `just test-one-client <filtre>` # `dotnet test --filter`, pour la boucle TDD du domaine
+- test ciblé client : `just test-one-client <filtre>` # `dotnet test --filter`, pour la boucle TDD du domaine ; options de `dotnet test` après lui
 - test android : `just test-android`          # tests JVM des `.androidlib`, `./gradlew test` du harnais `client/android/`
 - test ciblé android : `just test-one-android <filtre>` # Gradle `--tests`, jokers permis
 - test appareil : `just test-android-appareil [--device-id <série>]` # test instrumenté de `Capture` sur l'appareil branché, ou celui d'`adb devices` que nomme l'option ; poste seul

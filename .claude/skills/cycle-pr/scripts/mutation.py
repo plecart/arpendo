@@ -7,20 +7,29 @@ Usage : python mutation.py <racine du dépôt> <mutations.json>
 `mutations.json` :
 
     {
-      "targets": ["back/tests/test_x.py"],
+      "label": "test ciblé api",
       "reporter": "junit",
-      "label": "test ciblé",
-      "stack": "Back",
+      "targets": ["tests/test_x.py"],
       "mutations": [
-        {"name": "garde retirée", "file": "back/x.py", "old": "if n < 0:", "new": "if False:",
+        {"name": "garde retirée", "file": "api/src/x.py", "old": "if n < 0:", "new": "if False:",
          "expect": ["test_refuse_un_negatif"]}
       ]
     }
 
-- `targets` : ce que la commande reçoit en arguments — le **fichier de test visé**, pas la suite.
-- `reporter` : `junit` (pytest), `vitest` ou `playwright` ; défaut `junit`. Les commandes du
-  projet sont des cibles `make`, donc le lanceur se nomme ici au lieu d'être deviné.
-- `label` et `stack` : la ligne de « Commandes du projet » à lire ; défauts `test ciblé` / `Back`.
+- `label` (obligatoire) : le libellé exact d'une ligne de « Commandes du projet », unique dans la
+  section — un libellé absent ou présent deux fois est refusé.
+- `targets` : ce que la commande reçoit en arguments, **avant** les options du rapport — le fichier
+  de test visé (pytest), relatif au dossier de la recette, ou le filtre (`dotnet test --filter`,
+  Gradle `--tests`) ; pas la suite.
+- `reporter` (obligatoire) : le lecteur du rapport. `junit` — pytest, à qui le harnais passe
+  `--junitxml=<rapport>`, ou Gradle avec `reports` — ; `trx` — `dotnet test`, à qui il passe
+  `--logger "trx;LogFileName=<rapport>"`. Les commandes du projet sont des recettes `just`, qui
+  doivent transmettre ces options au lanceur : son nom ne se devine pas, il se nomme ici.
+- `reports` (facultatif) : pour un lanceur qui ne prend pas de chemin de rapport — Gradle écrit
+  son XML JUnit sous `build/test-results/<tâche>/` du module —, ce dossier, relatif à la racine.
+  Le harnais n'ajoute alors aucune option : il vide le dossier de ses rapports avant chaque
+  lancement et lit ceux qu'il y trouve après.
+- `timeout` (facultatif) : le délai d'un lancement, en secondes ; défaut 900.
 - `old` s'écrit en LF : les fins de ligne du fichier muté lui sont appliquées à la lecture.
 
 Tout tient dans ce fichier, racine mise à part : un harnais paramétré par sa ligne de commande
@@ -28,8 +37,8 @@ n'est pas transmissible tel quel, et c'est ce qui a fait le réécrire sept fois
 
 Verdict par mutation : `ROUGE` (tous les attendus ont rougi), `VERT` (au moins un attendu est
 resté vert — le test ne tient pas), `PANNE` (`old` absent ou multiple, `new` identique à `old`,
-rapport illisible, refus, ou un attendu qui n'a pas tourné — sauté, à faire, absent du rapport :
-il n'a ni rougi ni tenu).
+rapport illisible, refus, ou un attendu qui n'a pas tourné — sauté ou absent du rapport : il
+n'a ni rougi ni tenu).
 
 Python 3.11 ou plus, bibliothèque standard seule.
 """
@@ -42,21 +51,23 @@ import signal
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
+import time
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, cast
 from xml.etree import ElementTree
 
-# Une pile de « Commandes du projet » : `**Back (`back/`)** — vérifiées le …`.
-STACK_HEADING = re.compile(r"^\*\*(?P<stack>\w+) \(")
-# Une ligne de commande : `- test ciblé   : uv run pytest <chemin|motif>     # commentaire`.
+# Une ligne de commande : `- test ciblé api : `just test-one <chemin|motif>`  # commentaire`.
 # Le libellé peut contenir un `:` — `format:check` en est un, et un `[^:]+?` le rendait
 # introuvable alors que sa ligne existe. Ce qui sépare le libellé de la commande est l'espace
 # **avant** le deux-points, que l'alignement du fichier garantit.
 COMMAND_LINE = re.compile(r"^- (?P<label>.+?)\s+:\s(?P<command>.+)$")
-# Un commentaire de fin de ligne, aligné sur au moins deux espaces — pas un `#` dans une
-# commande, qui serait tronquée.
+# Une commande entre accents graves : ils la bornent, commentaire compris, quel que soit
+# l'espacement qui le précède.
+QUOTED = re.compile(r"^\s*`(?P<command>[^`]+)`")
+# Sans accents graves, le commentaire de fin de ligne s'aligne sur au moins deux espaces — pas un
+# `#` dans une commande, qui serait tronquée.
 TRAILING_COMMENT = re.compile(r"\s{2,}#.*$")
 # Un gabarit à remplir par l'appelant : `<chemin|motif>`.
 PLACEHOLDER = re.compile(r"\s*<[^>]+>")
@@ -64,46 +75,46 @@ COMMANDS_SECTION = "## Commandes du projet"
 UNAVAILABLE = "n/a"
 
 
-def project_command(config: Path, label: str, stack: str = "Back") -> str:
-    """La commande que « Commandes du projet » associe à un libellé, dans une pile donnée.
+def project_command(config: Path, label: str) -> str:
+    """La commande que « Commandes du projet » associe à un libellé.
 
-    Les libellés se répètent d'une pile à l'autre — « test ciblé » existe pour le back, l'infra
-    et le front —, donc la pile fait partie de la clé. La recherche est bornée à la section :
-    un libellé homonyme ailleurs dans le fichier ne doit pas pouvoir répondre à sa place.
+    Le libellé est la clé entière : aucune pile n'est supposée. Il doit donc désigner une ligne
+    et une seule ; deux lignes homonymes rendraient la commande choisie arbitraire. La recherche
+    est bornée à la section : un libellé homonyme ailleurs dans le fichier ne répond pas.
 
     Args:
         config: le `pipeline.config.md` à lire.
         label: le libellé exact de la ligne, sans ses espaces d'alignement.
-        stack: le nom de la pile, tel que son titre en gras le porte.
 
     Returns:
-        La commande, commentaire retiré et gabarits `<…>` ôtés — l'appelant ajoute ses cibles.
+        La commande, accents graves et commentaire retirés, gabarits `<…>` ôtés — l'appelant
+        ajoute ses cibles.
 
     Raises:
-        LookupError: aucune ligne pour ce couple, ou une ligne marquée `n/a` — l'étape est
-            absente du projet, et la deviner vaudrait moins que s'arrêter.
+        LookupError: aucune ligne pour ce libellé, plusieurs, ou une ligne marquée `n/a` —
+            l'étape est absente du projet, et la deviner vaudrait moins que s'arrêter.
     """
     inside = False
-    current = ""
+    commands: list[str] = []
     for line in config.read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
             inside = line.strip() == COMMANDS_SECTION
             continue
-        if not inside:
+        found = COMMAND_LINE.match(line) if inside else None
+        if not found or found.group("label").strip() != label:
             continue
-        heading = STACK_HEADING.match(line)
-        if heading:
-            current = heading.group("stack")
-            continue
-        found = COMMAND_LINE.match(line)
-        if not found or current != stack or found.group("label").strip() != label:
-            continue
-        bare = TRAILING_COMMENT.sub("", found.group("command"))
-        command = PLACEHOLDER.sub("", bare).strip()
-        if command == UNAVAILABLE:
-            raise LookupError(f"« {label} » vaut `n/a` pour la pile {stack} : étape absente")
-        return command
-    raise LookupError(f"aucune commande « {label} » pour la pile {stack} dans {config}")
+        text = found.group("command")
+        quoted = QUOTED.match(text)
+        bare = quoted.group("command") if quoted else TRAILING_COMMENT.sub("", text)
+        commands.append(PLACEHOLDER.sub("", bare).strip())
+    if len(commands) != 1:
+        raise LookupError(
+            f"« {label} » : {len(commands)} ligne(s) dans « Commandes du projet » de {config}, "
+            "il en faut exactement une"
+        )
+    if commands[0] == UNAVAILABLE:
+        raise LookupError(f"« {label} » vaut `n/a` : étape absente")
+    return commands[0]
 
 
 # --- Les rapporteurs : demander un rapport structuré, puis le lire ----------------------------
@@ -112,19 +123,22 @@ def project_command(config: Path, label: str, stack: str = "Back") -> str:
 # l'outil muté lui-même a déjà compté comme preuve parce qu'un *autre* test échouait (complément
 # du 2026-10-04). D'où la lecture d'un rapport, et la recherche du nom attendu dedans.
 #
-# Chaque lanceur se nomme dans le fichier de mutations : les commandes du projet sont des cibles
-# `make`, donc « make test » ne contient aucun indice de son lanceur, et le renifler serait une
-# supposition de plus. Ajouter un lanceur = ajouter une entrée ici, rien d'autre.
+# Chaque lecteur se nomme dans le fichier de mutations : les commandes du projet sont des
+# recettes `just`, donc « just test-one » ne contient aucun indice de son lanceur, et le renifler
+# serait une supposition de plus. Ajouter un lecteur = ajouter une entrée ici, rien d'autre.
 
 
-def junit_outcomes(text: str) -> dict[str, str]:
-    """Les états d'un rapport JUnit (`pytest --junitxml`), par `classname::name`.
+def junit_outcomes(data: bytes) -> dict[str, str]:
+    """Les états d'un rapport JUnit, par `classname::name`.
+
+    Deux écrivains, une forme : `pytest --junitxml` écrit un `<testsuites>`, Gradle un
+    `<testsuite>` par classe de test ; seuls les `<testcase>` comptent.
 
     L'identifiant n'est jamais découpé : un test paramétré porte son cas entre crochets, espaces
     et deux-points compris, et le tronquer à la première espace rendait seize rouges « VERT ».
     """
     outcomes: dict[str, str] = {}
-    for case in ElementTree.fromstring(text).iter("testcase"):
+    for case in ElementTree.fromstring(data).iter("testcase"):
         state = "passed"
         for child in case:
             if child.tag in ("failure", "error"):
@@ -135,58 +149,35 @@ def junit_outcomes(text: str) -> dict[str, str]:
     return outcomes
 
 
-def vitest_outcomes(text: str) -> dict[str, str]:
-    """Les états d'un rapport Vitest (`--reporter=json`), par `fullName`.
+TRX = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"
+# Les `outcome` d'un résultat TRX qui disent « rouge » ou « n'a pas tourné » (énumération
+# `TestOutcome` du TrxLogger de vstest). Tout autre, `Passed` compris, se lit en minuscules : ni
+# rouge ni sauté, il compte comme un attendu resté vert.
+TRX_STATES = {
+    **dict.fromkeys(("Failed", "Error", "Timeout", "Aborted"), "failed"),
+    **dict.fromkeys(("NotExecuted", "NotRunnable"), "skipped"),
+}
 
-    Forme mesurée le 2026-10-09 sur le lanceur du dépôt :
-    `{"testResults": [{"assertionResults": [{"fullName", "status"}]}]}`.
+
+def trx_outcomes(data: bytes) -> dict[str, str]:
+    """Les états d'un rapport TRX (`dotnet test --logger trx`), par `classe.test`.
+
+    Le `testName` d'un résultat ne porte pas sa classe — NUnit y écrit la méthode et ses
+    arguments —, et deux classes peuvent avoir une méthode homonyme : la classe se lit dans la
+    définition du test, jointe par `testId`.
     """
-    report = cast(dict[str, Any], json.loads(text))
-    return {
-        str(assertion["fullName"]): str(assertion["status"])
-        for suite in cast(list[dict[str, Any]], report.get("testResults") or [])
-        for assertion in cast(list[dict[str, Any]], suite.get("assertionResults") or [])
+    run = ElementTree.fromstring(data)
+    classes = {
+        test.get("id"): method.get("className", "")
+        for test in run.iter(f"{TRX}UnitTest")
+        for method in test.iter(f"{TRX}TestMethod")
     }
-
-
-# `expected` / `unexpected` est le vocabulaire d'un `test` Playwright, distinct du
-# `passed` / `failed` de ses `results`. `flaky` n'est volontairement pas traduit en `failed` : un
-# test qui n'a rougi qu'à un essai sur deux n'a pas *attrapé* la mutation, et le compter rouge
-# ferait mentir le harnais dans le sens qui l'arrange.
-PLAYWRIGHT_STATES = {"expected": "passed", "unexpected": "failed"}
-
-
-def playwright_specs(suite: Mapping[str, Any], path: str = "") -> Iterator[tuple[str, str]]:
-    """Parcourt les `suites` imbriquées d'un rapport Playwright et rend (nom, état) par essai.
-
-    Le nom porte le chemin complet des groupes, puis le nom du projet quand la spec a tourné
-    sur plusieurs : les deux projets du dépôt jouent chaque spec, et une clé sans projet en
-    perdrait la moitié en silence.
-    """
-    here = f"{path} > {suite['title']}" if path else str(suite.get("title", ""))
-    for spec in cast(list[dict[str, Any]], suite.get("specs") or []):
-        tests = cast(list[dict[str, Any]], spec.get("tests") or [])
-        for test in tests:
-            project = str(test.get("projectName") or "")
-            suffix = f" [{project}]" if project and len(tests) > 1 else ""
-            state = str(test.get("status", ""))
-            yield f"{here} > {spec['title']}{suffix}", PLAYWRIGHT_STATES.get(state, state)
-    for nested in cast(list[dict[str, Any]], suite.get("suites") or []):
-        yield from playwright_specs(nested, here)
-
-
-def playwright_outcomes(text: str) -> dict[str, str]:
-    """Les états d'un rapport Playwright (`--reporter=json`), par chemin de spec.
-
-    Forme mesurée le 2026-10-09 sur le lanceur du dépôt : `{"suites": [{"title", "specs": [
-    {"title", "ok", "tests": [{"projectName", "status", "results": [{"status"}]}]}], "suites"}]}`.
-    """
-    report = cast(dict[str, Any], json.loads(text))
-    return dict(
-        pair
-        for suite in cast(list[dict[str, Any]], report.get("suites") or [])
-        for pair in playwright_specs(suite)
-    )
+    outcomes: dict[str, str] = {}
+    for result in run.iter(f"{TRX}UnitTestResult"):
+        outcome = result.get("outcome", "")
+        name = f"{classes[result.get('testId')]}.{result.get('testName', '')}"
+        outcomes[name] = TRX_STATES.get(outcome, outcome.lower())
+    return outcomes
 
 
 @dataclass(frozen=True)
@@ -195,24 +186,18 @@ class Reporter:
 
     Attributes:
         flags: à ajouter à la commande ; `{report}` y vaut le chemin du rapport.
-        outcomes: lit le texte du rapport et rend un état par test.
-        env: variables d'environnement à poser, `{report}` substitué de même — Playwright ne
-            prend pas le chemin de son rapport JSON en option.
+        suffix: l'extension d'un rapport, qui le reconnaît dans un dossier `reports`.
+        outcomes: lit les octets du rapport et rend un état par test.
     """
 
     flags: str
-    outcomes: Callable[[str], dict[str, str]]
-    env: Mapping[str, str] = field(default_factory=dict[str, str])
+    suffix: str
+    outcomes: Callable[[bytes], dict[str, str]]
 
 
 REPORTERS = {
-    "junit": Reporter(' --junitxml="{report}"', junit_outcomes),
-    "vitest": Reporter(' --reporter=json --outputFile="{report}"', vitest_outcomes),
-    "playwright": Reporter(
-        " --reporter=json",
-        playwright_outcomes,
-        {"PLAYWRIGHT_JSON_OUTPUT_NAME": "{report}"},
-    ),
+    "junit": Reporter(' --junitxml="{report}"', ".xml", junit_outcomes),
+    "trx": Reporter(' --logger "trx;LogFileName={report}"', ".trx", trx_outcomes),
 }
 
 
@@ -315,15 +300,11 @@ def security_refusal(mutation: Mapping[str, Any]) -> str | None:
 # --- La boucle : témoin, mutation, restauration, verdict ---------------------------------------
 
 RED = "failed"
-SKIPPED = "skipped"
-# Les états qui disent « ce test n'a pas tourné ». **Mesurés**, pas supposés : `skipped` par les
-# trois rapporteurs, `todo` en plus par Vitest — relevé le 2026-10-10 sur le lanceur du dépôt,
-# `it.skip` rendant `skipped` et `it.todo` rendant `todo`. Le `pending` de Jest n'y est pas :
-# Vitest ne l'émet pas. Un attendu dans un de ces états est dans l'état exact d'un attendu
+# L'état d'un test qui n'a pas tourné, dans les deux lecteurs — `<skipped>` de JUnit,
+# `NotExecuted` et `NotRunnable` de TRX. Un attendu sauté est dans l'état exact d'un attendu
 # **absent** du rapport — il n'a ni rougi ni tenu —, et il rendait VERT, c'est-à-dire « le test
-# ne tient pas », pour un test que personne n'a joué. `flaky` n'en fait pas partie : il a
-# tourné, et n'a pas attrapé la mutation de façon fiable.
-NOT_RUN = {SKIPPED, "todo"}
+# ne tient pas », pour un test que personne n'a joué.
+SKIPPED = "skipped"
 CONFIG = Path(".claude") / "pipeline.config.md"
 # Une mutation fabrique des boucles sans fin : la condition d'arrêt est ce qu'on vient de casser.
 DEFAULT_TIMEOUT = 900
@@ -356,7 +337,7 @@ def terminate_tree(process: "subprocess.Popen[str]") -> None:
     """Tue le processus **et toute sa descendance**, sans lever.
 
     `shell=True` fait de l'enfant direct un interpréteur de commandes : le lanceur — pytest,
-    node, make — est toujours un **petit-fils**, que `Popen.kill()` ne touche pas. Mesuré le
+    dotnet, Gradle — est toujours un **petit-fils**, que `Popen.kill()` ne touche pas. Mesuré le
     2026-10-09 : un petit-fils en boucle sans fin laissait le harnais bloqué bien au-delà de son
     délai, **le fichier muté sur disque pendant tout ce temps**. `taskkill /T` descend l'arbre
     sous Windows ; ailleurs, le groupe de processus créé au lancement se tue d'un signal.
@@ -428,20 +409,32 @@ def run_bounded(command: str, root: Path, environment: Mapping[str, str], timeou
     return errors
 
 
-def rewrite(path: Path, data: bytes, when: float) -> None:
-    """Écrit le contenu **et fixe** la date de modification du fichier.
+def rewrite(path: Path, data: bytes, after: float) -> float:
+    """Écrit le contenu et le date **au plus tôt une seconde après `after`, jamais avant
+    maintenant** ; rend cette date, que l'écriture suivante prend pour `after`.
 
-    Un cache de compilation s'invalide sur le couple (date, taille) : `__pycache__` pour Python,
-    et le même principe pour tout cache de build. Une mutation de **même longueur** écrite dans
-    la même seconde ne change ni l'un ni l'autre — le lanceur sert alors la version **témoin**,
-    et le harnais rend VERT un test qui tient. Mesuré le 2026-10-09 en CI Linux sur deux
-    mutations de longueur identique (`if n < 0:` → `if False:`, `def positive(n):` →
-    `def renommee(n):`) ; invisible sur le poste Windows, dont l'horodatage de fichier est plus
-    fin. L'erreur va dans le sens qui fait condamner un bon test, donc dépenser une session à
+    Deux familles de caches de build lisent la date du source, et chacune a fait servir la
+    version qu'on ne voulait pas :
+
+    - `__pycache__` compare la date **à la seconde** et la taille : une mutation de même
+      longueur écrite dans la même seconde passait pour le témoin. Mesuré le 2026-10-09 en CI
+      Linux sur deux mutations de longueur identique (`if n < 0:` → `if False:`,
+      `def positive(n):` → `def renommee(n):`) ; invisible sur le poste Windows, dont
+      l'horodatage de fichier est plus fin.
+    - MSBuild ne recompile qu'un source **plus récent** que sa sortie : daté d'une seconde après
+      un original ancien, le source muté restait plus vieux que la DLL déjà construite, et
+      `dotnet test` jouait le témoin — `VERT`, aucun rouge, mesuré le 2026-12-14 sur
+      `ControleDeVersion.cs`. Pour la même raison, la restauration ne remet **pas** la date
+      d'origine : la DLL de la mutation, plus récente, était servie au lancement suivant — un
+      rouge sur l'arbre restauré, mesuré le même jour.
+
+    L'erreur va dans le sens qui fait condamner un bon test, donc dépenser une session à
     renforcer ce qui tenait déjà.
     """
+    when = max(time.time(), after + 1)
     path.write_bytes(data)
     os.utime(path, (when, when))
+    return when
 
 
 def positive_seconds(value: object) -> float:
@@ -464,14 +457,31 @@ def tail(text: str, lines: int = 6) -> str:
     return " / ".join(kept) if kept else "(vide)"
 
 
+def report_folder(root: Path, declared: object) -> Path:
+    """Le dossier `reports`, à condition qu'il soit **sous** la racine : le harnais le vide.
+
+    Raises:
+        Unusable: la valeur n'est pas un chemin, ou elle sort de la racine — le vidage
+            atteindrait des fichiers hors du worktree.
+    """
+    if not isinstance(declared, str) or not declared:
+        raise Unusable(f"`reports` : {declared!r} n'est pas un chemin de dossier")
+    return under_root(root, declared)
+
+
 @dataclass(frozen=True)
 class Suite:
-    """La suite à relancer entre deux mutations : sa commande, ses cibles, son rapporteur."""
+    """La suite à relancer entre deux mutations : sa commande, ses cibles, son lecteur.
+
+    `reports` vaut `None` quand le lanceur prend le chemin de son rapport en option ; sinon, le
+    dossier où il l'écrit lui-même.
+    """
 
     root: Path
     command: str
     reporter: Reporter
     targets: Sequence[str]
+    reports: Path | None = None
     timeout: float = DEFAULT_TIMEOUT
 
     @classmethod
@@ -479,29 +489,37 @@ class Suite:
         """Construit la suite d'un fichier de mutations, commande lue dans la configuration.
 
         Raises:
-            Unusable: le rapporteur nommé n'existe pas. Une clé inconnue doit rendre un verdict,
-                pas une `KeyError` nue sur une entrée écrite à la main.
-            LookupError: propagé par `project_command` — le libellé n'existe pas pour cette
-                pile, ou la ligne y vaut `n/a`. `play` traduit les deux en PANNE de témoin.
+            Unusable: `label` ou `reporter` absent ou mal typé, lecteur inconnu, `reports` hors
+                de la racine. Une clé fautive doit rendre un verdict, pas une `KeyError` nue sur
+                une entrée écrite à la main.
+            LookupError: propagé par `project_command` — le libellé ne nomme pas exactement une
+                ligne, ou elle vaut `n/a`. `play` traduit les deux en PANNE de témoin.
         """
-        name = str(spec.get("reporter", "junit"))
+        name = text_field(spec, "reporter")
         if name not in REPORTERS:
-            raise Unusable(f"rapporteur « {name} » inconnu ; connus : {sorted(REPORTERS)}")
+            raise Unusable(f"lecteur « {name} » inconnu ; connus : {sorted(REPORTERS)}")
+        reports = spec.get("reports")
         return cls(
             root,
-            project_command(
-                root / CONFIG, str(spec.get("label", "test ciblé")), str(spec.get("stack", "Back"))
-            ),
+            project_command(root / CONFIG, text_field(spec, "label")),
             REPORTERS[name],
             string_list(spec.get("targets", []), "targets", allow_empty=True),
+            None if reports is None else report_folder(root, reports),
             positive_seconds(spec.get("timeout", DEFAULT_TIMEOUT)),
         )
 
     def outcomes(self) -> dict[str, str]:
-        """Lance la suite et rend un état par test.
+        """Lance la suite et rend un état par test, lu dans les rapports **de ce lancement**.
 
-        La commande passe par le shell : celles du projet en sont (`cd front && npm test`,
-        `make test`), et les découper en arguments les casserait.
+        La commande passe par le shell : celles du projet sont des recettes `just`, et les
+        découper en arguments les casserait. Les cibles viennent avant les options du rapport :
+        une recette prend sa cible en premier paramètre.
+
+        Avec `reports`, le dossier est vidé de ses rapports avant le lancement. Un lanceur qui
+        ne réécrit rien — Gradle laisse ses sorties en place quand rien n'a changé, ou s'arrête
+        sur une compilation cassée — laisserait sinon lire le rapport d'un lancement précédent :
+        celui du témoin, vert, sous une mutation qui n'a pas tourné. Vider vaut mieux que dater :
+        les sorties disparues, Gradle relance la tâche au lieu de la dire à jour.
 
         Raises:
             Unusable: le lanceur n'a produit aucun rapport, a dépassé le délai, ou a produit un
@@ -510,31 +528,42 @@ class Suite:
                 nue** : une mutation au milieu d'un lot abandonnerait les suivantes sur une
                 trace au lieu d'un verdict.
         """
+        pattern = f"*{self.reporter.suffix}"
         with tempfile.TemporaryDirectory() as folder:
-            report = Path(folder) / "report"
+            if self.reports is None:
+                reports = Path(folder)
+                # En barres obliques : un antislash de chemin Windows serait un échappement pour
+                # le `sh` d'une recette qui interpole ses arguments.
+                report = (reports / f"report{self.reporter.suffix}").as_posix()
+                flags = self.reporter.flags.format(report=report)
+            else:
+                # ponytail: vide sans demander à git si ces fichiers sont suivis — `reports` doit
+                # nommer un dossier de sortie du lanceur ; une garde `git ls-files` sinon.
+                reports, flags = self.reports, ""
+                for stale in reports.glob(pattern):
+                    stale.unlink()
             quoted = "".join(f' "{target}"' for target in self.targets)
-            environment = (
-                dict(os.environ)
-                # Pour que nos propres lancements ne déposent pas de cache qu'un lancement
-                # suivant servirait — la date du fichier muté est déjà distincte, ceci ferme
-                # l'autre côté du même défaut et ne laisse rien derrière.
-                | {"PYTHONDONTWRITEBYTECODE": "1"}
-                | {name: value.format(report=report) for name, value in self.reporter.env.items()}
-            )
-            command = self.command + self.reporter.flags.format(report=report) + quoted
+            command = self.command + quoted + flags
+            # Pour que nos propres lancements ne déposent pas de cache qu'un lancement suivant
+            # servirait — la date du fichier muté est déjà distincte, ceci ferme l'autre côté du
+            # même défaut et ne laisse rien derrière.
+            environment = dict(os.environ) | {"PYTHONDONTWRITEBYTECODE": "1"}
             errors = run_bounded(command, self.root, environment, self.timeout)
-            if not report.is_file():
+            produced = sorted(reports.glob(pattern))
+            if not produced:
                 raise Unusable(
-                    f"aucun rapport produit par « {command} » — le libellé doit nommer une ligne "
-                    f"qui **invoque le lanceur directement** : les options du rapport sont "
-                    f"ajoutées à la commande, et une cible `make` ou `just` les refuse. "
-                    f"Fin de sa sortie d'erreur : {tail(errors)}"
+                    f"aucun rapport produit par « {command} » — la recette doit transmettre au "
+                    f"lanceur les options reçues après ses cibles, et `reports` nommer le dossier "
+                    f"où le lanceur écrit. Fin de sa sortie d'erreur : {tail(errors)}"
                 )
             try:
-                return self.reporter.outcomes(report.read_text(encoding="utf-8"))
-            # Large à dessein : trois lecteurs, trois familles d'erreur (`ParseError`,
-            # `JSONDecodeError`, `KeyError`), et un rapport tronqué par un lanceur tué en produit
-            # d'autres. Ce qui compte est qu'aucune ne s'échappe en abandonnant le lot.
+                outcomes: dict[str, str] = {}
+                for report_file in produced:
+                    outcomes |= self.reporter.outcomes(report_file.read_bytes())
+                return outcomes
+            # Large à dessein : deux lecteurs, plusieurs familles d'erreur (`ParseError`,
+            # `KeyError` d'un `testId` sans définition), et un rapport tronqué par un lanceur tué
+            # en produit d'autres. Ce qui compte est qu'aucune ne s'échappe en abandonnant le lot.
             except Exception as unreadable:
                 raise Unusable(f"rapport illisible : {unreadable!r}") from unreadable
 
@@ -610,7 +639,7 @@ def resolve(expected: Sequence[str], known: Mapping[str, str]) -> list[str]:
 
 
 def text_field(entry: Mapping[str, Any], key: str) -> str:
-    """La valeur d'une clé obligatoire d'une entrée de mutations, qui doit être une chaîne.
+    """La valeur d'une clé obligatoire du fichier de mutations, qui doit être une chaîne.
 
     Le fichier de mutations s'écrit à la main : une clé oubliée ou mal typée doit rendre un
     verdict, pas une `KeyError` nue qui abandonne les mutations suivantes du lot avec une trace.
@@ -619,7 +648,7 @@ def text_field(entry: Mapping[str, Any], key: str) -> str:
         Unusable: la clé est absente, ou sa valeur n'est pas textuelle.
     """
     if key not in entry:
-        raise Unusable(f"clé « {key} » absente de l'entrée de mutations")
+        raise Unusable(f"clé « {key} » absente du fichier de mutations")
     value = entry[key]
     if not isinstance(value, str):
         raise Unusable(f"clé « {key} » : {type(value).__name__} au lieu d'une chaîne")
@@ -674,6 +703,19 @@ def expected_fragments(entry: Mapping[str, Any]) -> list[str]:
     return string_list(entry.get("expect"), "expect")
 
 
+def under_root(root: Path, declared: str) -> Path:
+    """`declared`, résolu, à condition qu'il reste **sous** la racine (voir `within`).
+
+    Raises:
+        Unusable: le chemin sort de la racine.
+    """
+    base = root.resolve()
+    path = (base / declared).resolve()
+    if not path.is_relative_to(base):
+        raise Unusable(f"« {declared} » sort de la racine {base} — refusé")
+    return path
+
+
 def within(root: Path, declared: str) -> Path:
     """Le fichier à muter, à condition qu'il soit **sous** la racine désignée.
 
@@ -687,12 +729,9 @@ def within(root: Path, declared: str) -> Path:
     Raises:
         Unusable: le chemin sort de la racine, ou ne désigne aucun fichier.
     """
-    base = root.resolve()
-    path = (base / declared).resolve()
-    if not path.is_relative_to(base):
-        raise Unusable(f"« {declared} » sort de la racine {base} — mutation refusée")
+    path = under_root(root, declared)
     if not path.is_file():
-        raise Unusable(f"« {declared} » ne désigne aucun fichier sous {base}")
+        raise Unusable(f"« {declared} » ne désigne aucun fichier sous {root.resolve()}")
     links = path.stat().st_nlink
     if links > 1:
         # `resolve()` ne suit pas un lien **dur** : ce n'est pas un lien dans le chemin, c'est le
@@ -718,9 +757,8 @@ def judge(suite: Suite, entry: Mapping[str, Any], witness: Mapping[str, str]) ->
 
     Returns:
         `ROUGE` si **tous** les tests résolus depuis `expect` ont rougi, `VERT` si l'un d'eux est
-        resté vert — instable compris, qui a tourné sans attraper la mutation de façon fiable —,
-        `PANNE` si la mutation n'a pas pu être jouée **ou** si un attendu n'a pas tourné : sauté,
-        à faire, ou absent du rapport muté.
+        resté vert, `PANNE` si la mutation n'a pas pu être jouée **ou** si un attendu n'a pas
+        tourné : sauté, ou absent du rapport muté.
     """
     name = str(entry.get("name", "?"))
     try:
@@ -730,17 +768,17 @@ def judge(suite: Suite, entry: Mapping[str, Any], witness: Mapping[str, str]) ->
         aimed = resolve(expected_fragments(entry), witness)
         path = within(suite.root, text_field(entry, "file"))
         original, mutated = mutated_bytes(path, text_field(entry, "old"), text_field(entry, "new"))
-        stamp = path.stat().st_mtime
+        mutated_at = path.stat().st_mtime
         try:
-            rewrite(path, mutated, stamp + 1)
+            mutated_at = rewrite(path, mutated, mutated_at)
             outcomes = suite.outcomes()
         finally:
-            rewrite(path, original, stamp)
+            rewrite(path, original, mutated_at)
     except Unusable as reason:
         return Verdict("PANNE", name, str(reason))
 
     red = sorted(test for test, state in outcomes.items() if state == RED)
-    not_run = [test for test in aimed if outcomes.get(test, SKIPPED) in NOT_RUN]
+    not_run = [test for test in aimed if outcomes.get(test, SKIPPED) == SKIPPED]
     if not_run:
         # Une mutation qui empêche la **collecte** fait disparaître le test visé du rapport, et
         # un test sauté y figure sans avoir tourné : les deux états sont le même, et un attendu
@@ -765,7 +803,7 @@ def play(root: Path, spec: Mapping[str, Any]) -> list[Verdict]:
 
     Args:
         root: la racine du dépôt muté.
-        spec: `{targets, mutations, reporter?, label?, stack?}`.
+        spec: `{label, reporter, targets, mutations, reports?, timeout?}`.
 
     Returns:
         Un `Verdict` par mutation, dans l'ordre du fichier.
