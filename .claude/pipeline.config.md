@@ -68,7 +68,7 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - test ciblé client : `just test-one-client <filtre>` # `dotnet test --filter`, pour la boucle TDD du domaine
 - test android : `just test-android`          # tests JVM des `.androidlib`, `./gradlew test` du harnais `client/android/`
 - test ciblé android : `just test-one-android <filtre>` # Gradle `--tests`, jokers permis
-- test appareil : `just test-android-appareil` # test instrumenté de `Capture` sur l'appareil branché ; poste seul
+- test appareil : `just test-android-appareil [--device-id <série>]` # test instrumenté de `Capture` sur l'appareil branché, ou celui d'`adb devices` que nomme l'option ; poste seul
 - test unity   : `just test-unity [filtre]`   # EditMode puis PlayMode, tests `Arpendo.` seuls ; palier 2 si un éditeur Pipeline est ouvert sur `client/`, palier 1 sinon ; poste seul
 - test pipeline : `just test-pipeline`                # `.claude/tests/`, dans `just test` ; ni service ni `.env`
 - test brut    : `rtk proxy just test`        # sortie du lanceur sans le résumé du hook RTK du poste (cycle-pr 3.2)
@@ -82,7 +82,7 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - build client : `just build-client`          # AAB par `Construire.Aab()`, éditeur fermé sur `client/` ; poste seul
 - run local    : `just up`
 - run app      : `just run`                   # app sur l'émulateur/appareil, `--dart-define` depuis le `.env`
-- run client   : `just run-client`            # `build-client`, puis l'AAB installé sur l'appareil branché par le bundletool de l'éditeur ; poste seul
+- run client   : `just run-client [--device-id <série>]` # `build-client`, puis l'AAB installé sur l'appareil branché, ou celui que nomme l'option, par le bundletool de l'éditeur ; poste seul
 - reprise worker : `just restart-worker`   # sources montées, mais pas de rechargement à chaud
 - migrate      : `just migrate`               # `alembic upgrade head` sur la base du `.env`
 - migration    : `just migration MSG`         # autogenerate — fichier à relire avant commit

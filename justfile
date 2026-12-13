@@ -222,9 +222,19 @@ test-one-android FILTRE:
     JAVA_HOME="{{jdk}}" ./gradlew testDebugUnitTest --tests "$1"
 
 # Le test instrumenté de `Capture` (h3-java par `newSystemInstance()`), sur l'appareil branché.
+#
+# `--device-id <série>`, ici comme pour `run-client` : l'appareil d'`adb devices` à viser. Quand adb
+# liste un même téléphone deux fois sous Windows, par son adresse `IP:port` et par son nom mDNS,
+# Gradle refuse le `:` d'un nom de dossier de sortie et bundletool perd l'appareil (mesuré par
+# #165) : viser le nom mDNS. Gradle reçoit la série par `ANDROID_SERIAL`, la variable d'adb
+# (https://developer.android.com/tools/adb, « Send commands to a specific device »), dont
+# `ConnectedDeviceProvider` d'AGP ne garde que les séries qu'elle nomme (lu le 14 décembre 2026) :
+# https://android.googlesource.com/platform/tools/base/+/refs/heads/main/build-system/builder/src/main/java/com/android/builder/testing/ConnectedDeviceProvider.java
+# Sans l'option, rien ne change : une `ANDROID_SERIAL` du shell reste celle que lit Gradle.
+[arg('SERIE', long='device-id')]
 [working-directory('client/android')]
-test-android-appareil:
-    JAVA_HOME="{{jdk}}" ./gradlew :capture:connectedDebugAndroidTest
+test-android-appareil SERIE='':
+    {{ if SERIE == '' { '' } else { 'ANDROID_SERIAL=' + quote(SERIE) } }} JAVA_HOME="{{jdk}}" ./gradlew :capture:connectedDebugAndroidTest
 
 [working-directory('client/android')]
 lint-android:
@@ -308,14 +318,20 @@ build-client: (_batch "build-client.log" "-executeMethod" "Arpendo.Editeur.Const
 # L'AAB construit, installé sur l'appareil branché par le bundletool que livre l'éditeur : un AAB
 # s'installe par les APK que `build-apks` en tire pour l'appareil, et `install-apks` les pousse par
 # l'adb de `ANDROID_HOME` (« build, puis `adb install` » de l'ADR client-08). Les APK sont signés
-# par la clé de débogage du poste, `~/.android/debug.keystore`.
+# par la clé de débogage du poste, `~/.android/debug.keystore`. L'option `--device-id=` de
+# `build-apks --connected-device` et d'`install-apks` vise un appareil parmi plusieurs
+# (https://developer.android.com/tools/bundletool, « Generate a device-specific set of APKs » et
+# « Deploy APKs to a connected device »).
+# `--device-id <série>` la passe : voir `test-android-appareil`.
+[arg('SERIE', long='device-id')]
 [script('bash')]
 [working-directory('client')]
-run-client: build-client
+run-client SERIE='': build-client
     set -euo pipefail
     bundletool() { "{{jdk}}/bin/java" -jar "{{android-unity}}"/Tools/bundletool-all-*.jar "$@"; }
-    bundletool build-apks --bundle=Build/Arpendo.aab --output=Build/Arpendo.apks --connected-device --overwrite
-    bundletool install-apks --apks=Build/Arpendo.apks
+    appareil=({{ if SERIE == '' { '' } else { quote('--device-id=' + SERIE) } }})
+    bundletool build-apks --bundle=Build/Arpendo.aab --output=Build/Arpendo.apks --connected-device --overwrite "${appareil[@]}"
+    bundletool install-apks --apks=Build/Arpendo.apks "${appareil[@]}"
 
 # Les deux gardes du dépôt, que le job `client` lance (ADR client-04, décision 1) : les paires
 # `.meta` sous `client/Assets/`, et la taille des fichiers ajoutés ou modifiés depuis BASE.
