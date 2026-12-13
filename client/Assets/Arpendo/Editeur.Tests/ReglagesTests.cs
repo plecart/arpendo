@@ -1,0 +1,118 @@
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.VersionControl;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Arpendo.Editeur.Tests
+{
+    /// <summary>
+    /// Les réglages du projet, lus dans son état tel qu'il est commité : aucun test ne rappelle
+    /// <c>Reglages.Appliquer()</c>, sinon il ne vérifierait que lui-même. Les valeurs attendues
+    /// sont écrites ici d'après l'issue #156 (décisions 7 et 8) et l'ADR client-01 (décision 4),
+    /// jamais tirées de <c>Reglages</c>.
+    /// </summary>
+    public class ReglagesTests
+    {
+        static UniversalRenderPipelineAsset PipelineParDefaut =>
+            GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
+
+        [Test]
+        public void L_identifiant_de_l_application_est_com_arpendo_game()
+        {
+            Assert.That(PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android), Is.EqualTo("com.arpendo.game"));
+        }
+
+        [Test]
+        public void Le_minSdk_est_l_API_26()
+        {
+            Assert.That(PlayerSettings.Android.minSdkVersion, Is.EqualTo(AndroidSdkVersions.AndroidApiLevel26));
+        }
+
+        [Test]
+        public void Le_targetSdk_est_l_API_36()
+        {
+            Assert.That(PlayerSettings.Android.targetSdkVersion, Is.EqualTo(AndroidSdkVersions.AndroidApiLevel36));
+        }
+
+        [Test]
+        public void Le_moteur_de_script_Android_est_IL2CPP()
+        {
+            Assert.That(PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android), Is.EqualTo(ScriptingImplementation.IL2CPP));
+        }
+
+        [Test]
+        public void ARM64_est_la_seule_architecture_Android()
+        {
+            Assert.That(PlayerSettings.Android.targetArchitectures, Is.EqualTo(AndroidArchitecture.ARM64));
+        }
+
+        [Test]
+        public void Le_stripping_du_code_manage_est_Low()
+        {
+            Assert.That(PlayerSettings.GetManagedStrippingLevel(NamedBuildTarget.Android), Is.EqualTo(ManagedStrippingLevel.Low));
+        }
+
+        [Test]
+        public void OpenGL_ES_3_est_la_seule_API_graphique_Android()
+        {
+            Assert.That(PlayerSettings.GetUseDefaultGraphicsAPIs(BuildTarget.Android), Is.False);
+            Assert.That(PlayerSettings.GetGraphicsAPIs(BuildTarget.Android), Is.EqualTo(new[] { GraphicsDeviceType.OpenGLES3 }));
+        }
+
+        [Test]
+        public void L_orientation_est_portrait()
+        {
+            Assert.That(PlayerSettings.defaultInterfaceOrientation, Is.EqualTo(UIOrientation.Portrait));
+        }
+
+        [Test]
+        public void Chaque_niveau_de_qualite_rend_par_le_pipeline_du_projet()
+        {
+            for (var niveau = 0; niveau < QualitySettings.count; niveau++)
+            {
+                var pipeline = QualitySettings.GetRenderPipelineAssetAt(niveau) ?? GraphicsSettings.defaultRenderPipeline;
+                Assert.That(AssetDatabase.GetAssetPath(pipeline), Is.EqualTo("Assets/Settings/URP.asset"), QualitySettings.names[niveau]);
+            }
+        }
+
+        [Test]
+        public void Le_MSAA_est_en_4x()
+        {
+            Assert.That(PipelineParDefaut?.msaaSampleCount, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void Le_HDR_est_coupe()
+        {
+            Assert.That(PipelineParDefaut?.supportsHDR, Is.False);
+        }
+
+        [Test]
+        public void Les_ombres_sont_coupees()
+        {
+            Assert.That(PipelineParDefaut?.shadowDistance, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void Les_reglages_globaux_URP_actifs_sont_ceux_du_projet()
+        {
+            var actifs = GraphicsSettings.GetSettingsForRenderPipeline<UniversalRenderPipeline>();
+            Assert.That(AssetDatabase.GetAssetPath(actifs), Is.EqualTo("Assets/Settings/URP_GlobalSettings.asset"));
+        }
+
+        [Test]
+        public void Les_assets_sont_serialises_en_texte()
+        {
+            Assert.That(EditorSettings.serializationMode, Is.EqualTo(SerializationMode.ForceText));
+        }
+
+        [Test]
+        public void Les_fichiers_meta_sont_visibles()
+        {
+            Assert.That(VersionControlSettings.mode, Is.EqualTo("Visible Meta Files"));
+        }
+    }
+}
