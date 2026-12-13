@@ -118,6 +118,13 @@ PostgreSQL vit sur la VM, en conteneur, archivé sur une Storage Box Hetzner par
 faire taire l'alerte qu'il émet. L'image crée le répertoire à `postgres` ; un volume nommé neuf en
 hérite, et `pg-backup` y écrit sans rien préparer (mesuré).
 
+**Ce que surveille le `worker`**, chaque heure (README d'`api/`, « Le worker ») : il lit
+`archive_mode` et `pg_stat_archiver` sur `postgres`, puis l'âge du marqueur, et émet une alerte
+Sentry de niveau erreur, jamais échantillonnée, par cause — **archivage en échec** quand le dernier
+échec est postérieur au dernier succès, **sauvegarde trop ancienne** quand le marqueur a plus de
+26 h ou qu'il manque. Au tout premier démarrage, avant la première sauvegarde, la seconde part :
+c'est attendu. Une base où `archive_mode` vaut `off` ne déclenche rien.
+
 **WAL-G se règle par l'environnement**, le même pour les deux services (ancre `x-walg`) :
 
 | Variable | Rôle | Dans le `.env` du serveur |
@@ -248,4 +255,4 @@ docker inspect <conteneur> --format \
 - **Archivage réel** : `pg_stat_archiver` compte des WAL archivés et aucun échec, et
   `wal-g backup-list`, joué dans `pg-backup`, liste la première sauvegarde de base — la clé de la
   Storage Box lisible par l'uid 999, le préfixe, l'utilisateur et la clé libsodium du `.env`
-  justes.
+  justes. Jusque-là, le `worker` alerte « sauvegarde trop ancienne » : c'est attendu.
