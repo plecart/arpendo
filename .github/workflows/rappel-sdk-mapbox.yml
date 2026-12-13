@@ -1,0 +1,34 @@
+# Rappel mensuel du remplacement du SDK Mapbox pour Unity (issue #156, décision 4 ; ADR client-01,
+# décision 8). Les conditions de Mapbox (§2.9.2) veulent un SDK publié dans les 12 derniers mois :
+# le job lit l'étiquette du SDK dans `client/Packages/manifest.json`, puis la date de publication de
+# cette étiquette sur GitHub, et ouvre une seule fois l'issue de montée de version à 90 jours de
+# l'échéance. Une montée de version déplace l'échéance sans retouche de ce workflow.
+#
+# Jamais `pull_request` ni `push` : il tourne le 1er du mois et sur demande. À la main,
+# `python .github/scripts/rappel_sdk_mapbox.py --a-blanc` montre la décision sans rien écrire.
+
+name: Rappel SDK Mapbox
+
+# Le jeton ne reçoit que la lecture ; seul le job qui ouvre l'issue élève ses droits, à son niveau.
+permissions:
+  contents: read
+
+on:
+  schedule:
+    - cron: '0 6 1 * *'
+  workflow_dispatch:
+
+jobs:
+  rappel:
+    name: Rappel du remplacement du SDK Mapbox
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Rappel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/scripts/rappel_sdk_mapbox.py
