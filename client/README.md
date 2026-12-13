@@ -52,7 +52,10 @@ Ses réglages — matériaux, couches et courbe de la distance de la caméra —
 `Assets/Carte/Resources/ReglagesCarte.asset`, produits par un script d'éditeur. Il vit dans
 `Arpendo.Carte`, sous `UNITY_EDITOR`, pour ne compiler qu'avec le SDK. Rien n'est copié du SDK :
 ni scène, ni échantillon, ni matériau. Chaque passage garde le GUID de l'asset et réécrit ses
-sous-assets.
+sous-assets. Les matériaux en sortent dans l'état que l'URP leur donne quand l'éditeur les valide :
+étiquette `RenderType`, passe des vecteurs de mouvement coupée, `_Color` recopié de `_BaseColor`.
+Un éditeur, fenêtré ou en batch, valide les matériaux qu'il charge, et réécrit l'asset en se
+fermant s'ils ont changé.
 
 ```
 unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Carte.ProductionDeLaCarte.Produire
@@ -100,10 +103,10 @@ et active la température de couleur des lumières à chaque rendu : `Reglages` 
 niveau, et la température de couleur.
 
 Les entrées passent par l'Input System seul, « Input System Package (New) » : le paquet, que le SDK
-Mapbox tire, propose sinon à chaque ouverture de l'éditeur d'activer ses entrées, en gardant celles de
-l'Input Manager. La caméra du SDK lit alors le doigt par l'Input System (`ENABLE_INPUT_SYSTEM`) ;
-le code du projet ne lit aucune entrée. Une lecture de l'Input Manager par `UnityEngine.Input` y lève
-une `InvalidOperationException` (CHANGELOG du SDK, 3.1.1).
+Mapbox tire, propose sinon à chaque ouverture de l'éditeur d'activer ses entrées, en gardant
+celles de l'Input Manager. La caméra du SDK lit alors le doigt par l'Input System
+(`ENABLE_INPUT_SYSTEM`) ; le code du projet ne lit aucune entrée. Une lecture de l'Input Manager
+par `UnityEngine.Input` y lève une `InvalidOperationException` (CHANGELOG du SDK, 3.1.1).
 
 ## Build
 
