@@ -105,13 +105,13 @@ PostgreSQL vit sur la VM, en conteneur, archivé sur une Storage Box Hetzner par
   données sont le volume nommé `postgres-data`. L'`api` et le `worker` le joignent par
   `postgres:5432` : le compose compose leur `DATABASE_URL` avec le même `POSTGRES_PASSWORD` que la
   base reçoit, et ils attendent qu'elle soit saine.
-- **`pg-backup`** — la boucle `postgres/pg-backup.sh` : `wal-g backup-push` au démarrage puis
-  toutes les 24 h, et seulement après une sauvegarde réussie, `wal-g delete retain FULL 7 --after
-  <maintenant − 8 jours> --confirm` — on peut restaurer à la minute sur 7 jours (voir « La
-  rétention » plus bas). Il monte `postgres-data` **en lecture
-  seule** : `backup-push` lit les fichiers et reçoit l'étiquette de sauvegarde par sa connexion
-  (mesuré le 13 décembre 2026 : `backup-push`, `delete retain` et `backup-list` sortent en 0 sur
-  le volume monté `:ro`). Il se connecte par `PGHOST=postgres` avec les identifiants de la base.
+- **`pg-backup`** — la boucle `postgres/pg-backup.sh` : `wal-g backup-push` une fois par jour —
+  au démarrage seulement si la dernière sauvegarde réussie a 24 h ou plus —, puis, seulement après
+  une sauvegarde réussie, `wal-g delete retain FULL 7 --confirm` (voir « La rétention » plus bas).
+  Il monte `postgres-data` **en lecture seule** : `backup-push` lit les fichiers et reçoit
+  l'étiquette de sauvegarde par sa connexion (mesuré le 13 décembre 2026 : `backup-push`,
+  `delete retain` et `backup-list` sortent en 0 sur le volume monté `:ro`). Il se connecte par
+  `PGHOST=postgres` avec les identifiants de la base.
 
 **Le marqueur.** Après chaque sauvegarde réussie, la boucle date le fichier
 `/var/lib/arpendo-sauvegarde/marqueur` (`BACKUP_MARKER`), sur le volume nommé `backup-marker`. Le
@@ -119,23 +119,25 @@ PostgreSQL vit sur la VM, en conteneur, archivé sur une Storage Box Hetzner par
 faire taire l'alerte qu'il émet. L'image crée le répertoire à `postgres` ; un volume nommé neuf en
 hérite, et `pg-backup` y écrit sans rien préparer (mesuré le 13 décembre 2026).
 
-**La rétention.** Restaurer à n'importe quelle minute des 7 derniers jours exige une sauvegarde
-complète antérieure ou égale à maintenant − 7 jours, et les WAL qui la suivent. `FULL 7` seul
-garde les 7 dernières **en nombre** (doc de WAL-G, « delete ») : environ 6 jours avec une
-sauvegarde par jour, et moins à chaque recréation du conteneur, qui en pousse une de plus — sans
-alerte, le marqueur restant frais. `--after` garde en plus toutes celles postérieures à maintenant
-− 8 jours, donc celle de ]−8 j, −7 j]. Ce qui pourrait rogner la fenêtre, et ce qui le tient :
+**La rétention.** La commande est celle de l'ADR `backend-03`, au mot près : `wal-g delete
+retain FULL 7 --confirm`, qui garde les 7 dernières sauvegardes complètes **en nombre** (doc de
+WAL-G, « delete ») et les WAL qui les suivent. Avec une sauvegarde par jour, la plus ancienne gardée
+a de 6 à 7 jours selon l'heure : on restaure à la minute sur 6 à 7 jours, et rien n'est conservé
+plus de 7 jours (cadrage §12.3, « Archives WAL-G de la base | 7 jours ») — tant que la boucle
+tourne et que ses sauvegardes réussissent. Une sauvegarde en échec, ou un service arrêté,
+suspend la rétention : les archives vieillissent au-delà, et le `worker` alerte à 26 h. Ce qui
+pourrait rogner la fenêtre, et ce qui le tient :
 
 | Cas | Ce qui le tient |
 |---|---|
-| les sauvegardes de démarrage, comptées par `FULL 7` | `--after` garde tout ce qui a moins de 8 jours, quel qu'en soit le nombre |
-| la plus ancienne gardée plus récente que maintenant − 7 jours | la borne à 8 jours, et non 7 |
+| un redémarrage, qui pousserait une sauvegarde de plus dans le compte — sans alerte, le marqueur restant frais | la boucle finit d'abord le jour entamé : un marqueur de moins de 24 h la fait attendre ce qu'il en reste, au plus une sauvegarde par jour quel que soit le nombre de redémarrages |
+| un marqueur daté du futur (horloge reculée, fichier touché à la main) | l'attente est bornée à 24 h |
+| un marqueur absent, ou dont la date ou l'heure ne se lisent pas | sauvegarde tout de suite : une de trop plutôt qu'une de moins |
 | une sauvegarde en échec | la rétention ne suit qu'une sauvegarde réussie : rien n'est effacé, et le `worker` alerte à 26 h |
-| une borne mal écrite | RFC 3339 avec `Z` : WAL-G v3.0.10 ne lit aucune autre forme comme une date et retombe en silence sur le seul compte (mesuré le 13 décembre 2026) ; un `date` qui échoue n'efface rien |
 | l'ordre des sauvegardes par timeline après une restauration ou une montée majeure | **non tenu** : `retain` range par timeline et segment de WAL, que la timeline remise à zéro peut désordonner (doc de WAL-G, `--use-sentinel-time`) — à trancher avec l'exercice de restauration, #48 |
 
-`api/tests/test_compose_prod.py` joue la boucle avec un faux `wal-g` et le vrai `date` : la borne
-doit tomber à 8 jours, au format lu, et ne jamais partir sans sauvegarde réussie ni sans borne.
+`api/tests/test_compose_prod.py` joue la boucle avec un faux `wal-g` et une horloge arrêtée, un cas
+par état du marqueur au démarrage ; la commande de rétention y est épinglée au mot près.
 
 **Ce que surveille le `worker`**, chaque heure (README d'`api/`, « Le worker ») : il lit
 `archive_mode` et `pg_stat_archiver` sur `postgres`, puis l'âge du marqueur, et émet une alerte
