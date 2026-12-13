@@ -1,4 +1,4 @@
-"""Sentry côté serveur : l'initialisation, et ce qu'on retire d'un événement avant de l'envoyer.
+"""Sentry côté serveur : l'initialisation, les alertes, et ce qu'on retire avant d'envoyer.
 
 Deux filets superposés, parce qu'aucun ne suffit seul (cadrage §13.10 — « le scrubbing PII doit
 être configuré explicitement, sinon on reconstruit exactement l'historique de localisation que
@@ -13,10 +13,12 @@ Deux filets superposés, parce qu'aucun ne suffit seul (cadrage §13.10 — « l
 """
 
 import re
+from collections.abc import Callable
 from typing import Any
 
 import sentry_sdk
 from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
+from sentry_sdk.types import Event, Hint
 
 from arpendo_api.core.settings import Settings
 
@@ -172,6 +174,47 @@ def scrub(event: Any, hint: Any = None) -> Any:
     return _scrub_value(event)
 
 
+ALERT = "alerte"
+"""Le premier élément de l'empreinte de toute alerte — ce que l'échantillonneur reconnaît.
+
+Une **alerte** est un événement que la surveillance émet (ADR `backend-03`, décision 2) : un seul
+ticket par cause, et jamais tiré au sort (décision 5 de #153) — une panne de sauvegarde vue une
+fois sur cent serait une panne invisible.
+"""
+
+
+def capture_alert(cause: str, message: str) -> None:
+    """Émet une alerte : un événement de niveau erreur, dont l'empreinte nomme la cause.
+
+    L'empreinte, fixe, groupe toutes les occurrences d'une cause en un ticket qui se répète ; le
+    message porte le détail du moment.
+
+    Args:
+        cause: l'identifiant stable de la cause — `archivage-en-echec`, par exemple.
+        message: ce que le ticket affiche.
+    """
+    sentry_sdk.capture_event({"level": "error", "message": message, "fingerprint": [ALERT, cause]})
+
+
+def error_sampler(sample_rate: float) -> Callable[[Event, Hint], float]:
+    """L'échantillonneur d'erreurs : 1 pour une alerte, `sample_rate` pour tout le reste.
+
+    Posé, il **remplace** `sample_rate` dans `sentry_sdk.init` (doc Sentry pour Python,
+    « Sampling » ; `_should_sample_error` du client 2.68.1 le lit à la place) : le taux du cadrage
+    (§13.11, garde-fou de coût) passe donc par lui, entier, pour toute erreur qui n'est pas une
+    alerte. L'alerte est reconnue à son empreinte, posée par `capture_alert` — le dictionnaire de
+    l'événement est celui que le SDK passe à l'échantillonneur.
+
+    Args:
+        sample_rate: la part des erreurs ordinaires à garder, dans `]0, 1]`.
+    """
+
+    def sample(event: Event, hint: Hint) -> float:
+        return 1.0 if event.get("fingerprint", [])[:1] == [ALERT] else sample_rate
+
+    return sample
+
+
 def configure_sentry(settings: Settings) -> None:
     """Initialise Sentry — ou ne fait **rien du tout**, si aucun DSN n'est configuré.
 
@@ -204,6 +247,9 @@ def configure_sentry(settings: Settings) -> None:
     du code, donc une donnée d'utilisateur ne peut pas s'y trouver, mais une valeur écrite en dur
     dans le code, si.
 
+    Le taux d'échantillonnage passe par ``error_sampler`` et non par ``sample_rate`` : les alertes
+    de la surveillance n'y sont jamais soumises, tout le reste l'est.
+
     Args:
         settings: les réglages validés. Seuls ``sentry_dsn`` et ``sentry_sample_rate`` sont lus.
     """
@@ -212,7 +258,7 @@ def configure_sentry(settings: Settings) -> None:
 
     sentry_sdk.init(
         dsn=settings.sentry_dsn.get_secret_value(),
-        sample_rate=settings.sentry_sample_rate,
+        error_sampler=error_sampler(settings.sentry_sample_rate),
         send_default_pii=False,
         include_local_variables=False,
         before_send=scrub,

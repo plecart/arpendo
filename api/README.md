@@ -288,7 +288,7 @@ d'exceptions non rattrapées.
 | Réglage | Rôle |
 |---|---|
 | `SENTRY_DSN` | le point de collecte. **Vide = désactivé.** Masqué : l'URL porte la clé du projet |
-| `SENTRY_SAMPLE_RATE` | part des événements envoyés, dans `]0, 1]`. `1.0` sur le poste ; la valeur de production est tranchée par #47 |
+| `SENTRY_SAMPLE_RATE` | part des erreurs envoyées, dans `]0, 1]` — sauf les alertes, toujours envoyées. `1.0` sur le poste ; la valeur de production est tranchée par #47 |
 
 ⚠️ **Un `SENTRY_DSN` posé dans le `.env` d'un poste fait aussi partir les événements de `just
 test`** : la suite construit de vraies applications, qui appellent `configure_sentry`. Et comme
@@ -303,6 +303,15 @@ contrainte** : mesuré, le SDK n'installe aucun handler sur la racine, il rempla
 effectif — les réglages, les journaux, puis le seul des trois qui ouvre une porte vers le réseau.
 L'environnement des migrations ne l'appelle pas : un processus court, sans requête, dont l'échec se
 lit dans le code de retour.
+
+**Le taux passe par un échantillonneur, `error_sampler`, et non par `sample_rate`.** Posé, il le
+remplace (doc Sentry pour Python, « Sampling ») : `core/sentry.py` rend `SENTRY_SAMPLE_RATE` pour
+toute erreur, et **1 pour une alerte** — un événement que la surveillance émet par
+`capture_alert(cause, message)`, de niveau erreur, dont l'empreinte `["alerte", <cause>]` groupe
+toutes les occurrences d'une cause en un seul ticket. Une panne de sauvegarde vue une fois sur cent
+serait une panne invisible ; le garde-fou de coût du cadrage (§13.11) reste entier pour tout le
+reste. `tests/test_sentry.py` le montre sur le vrai client, au taux de 0,01, le tirage fixé de part
+et d'autre.
 
 **Les lignes de journal atteignent Sentry**, et pas seulement stdout : l'intégration de
 journalisation du SDK en fait des breadcrumbs à partir de `INFO` et des événements à partir de
@@ -547,7 +556,10 @@ c'est le journal qui le dit.
 coroutine qui reçoit les ressources :
 
 ```python
-TASKS: Mapping[str, tuple[float, Task]] = {"battement": (HEARTBEAT_INTERVAL, _heartbeat)}
+TASKS: Mapping[str, tuple[float, Task]] = {
+    "battement": (HEARTBEAT_INTERVAL, _heartbeat),
+    "sauvegardes": (WATCH_INTERVAL, watch_backups),
+}
 ```
 
 Ni la boucle, ni l'ouverture des ressources, ni l'arrêt n'ont à changer. Chaque entrée tourne dans
@@ -557,10 +569,24 @@ laissées à tourner sur des ressources déjà fermées. L'attente entre deux to
 l'**événement d'arrêt** et non sur le temps — sans quoi un `docker compose stop` devrait patienter
 jusqu'au prochain réveil, ce qui deviendra insupportable à la première tâche horaire.
 
-Une seule tâche à la naissance : le **battement**, qui repose toutes les 10 secondes la date de
-`/tmp/arpendo-worker-battement`. Le fichier n'a pas de contenu — c'est sa date que lit la sonde
-du conteneur. Les tâches réelles (fin de partie, purges de rétention, bilans du flux, envoi des push)
-arrivent avec les domaines Territoire et Flux.
+Deux tâches aujourd'hui. Le **battement** repose toutes les 10 secondes la date de
+`/tmp/arpendo-worker-battement` ; le fichier n'a pas de contenu — c'est sa date que lit la sonde
+du conteneur. La **surveillance des sauvegardes** (`worker/backups.py`, ADR `backend-03`,
+décision 2) tourne toutes les heures : elle lit `archive_mode` et `pg_stat_archiver`, puis la date
+du marqueur que `pg-backup` pose après chaque sauvegarde réussie
+(`/var/lib/arpendo-sauvegarde/marqueur`, monté en lecture seule — `infra/README.md`), et émet une
+alerte Sentry par cause :
+
+| Cause (empreinte) | Quand |
+|---|---|
+| `archivage-en-echec` | `last_failed_time` est postérieur à `last_archived_time`, ou un échec sans aucun archivage |
+| `sauvegarde-trop-ancienne` | le marqueur a plus de 26 h, ou il manque — y compris au tout premier démarrage, avant la première sauvegarde |
+
+Sur une base où `archive_mode` vaut `off` — le poste, la CI —, elle ne lit pas le marqueur et
+n'émet rien. La décision est une fonction pure des relevés et de l'heure (`alerts`), éprouvée à
+l'horloge injectée ; la lecture réelle de `pg_stat_archiver` tourne sur le PostgreSQL de la suite.
+Les tâches du jeu (fin de partie, purges de rétention, bilans du flux, envoi des push) arrivent avec
+les domaines Territoire et Flux.
 
 **L'arrêt passe par `signal.signal`, jamais par `loop.add_signal_handler`** : le second lève
 `NotImplementedError` sous Windows, où ce projet se développe. Le gestionnaire s'exécute hors du
@@ -624,13 +650,15 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `request_id.py` (l'identifiant de requête et son en-tête), `health.py`,
   `rate_limit.py` (le limiteur et sa table de dimensions), `fixed_window.py` (le compteur à
   fenêtre fixe), `version.py` (le seuil de version du client : `/version` et l'en-tête `X-Client-Build`),
-  `journal.py` (la table `game_event` et la séquence `journal_seq`),
-  `resources.py` (les ressources partagées et leur cycle de vie).
+  `journal.py` (la table `game_event` et la séquence `journal_seq`), `sentry.py` (Sentry,
+  l'assainissement, l'échantillonneur et les alertes), `resources.py` (les ressources partagées et
+  leur cycle de vie).
 - `src/arpendo_api/db/` — la persistance : `engine.py` (le moteur), `base.py` (la base
   déclarative et les conventions de schéma — sa docstring en est la référence), `session.py` (la
   session par requête), `migrations/` (Alembic).
 - `src/arpendo_api/worker/` — le **second point d'entrée** : la boucle de tâches périodiques et
-  son point d'entrée `python -m arpendo_api.worker`.
+  son point d'entrée `python -m arpendo_api.worker` ; `backups.py`, la surveillance des
+  sauvegardes.
 - `src/arpendo_api/domains/` — un paquet par domaine métier, créé avec le premier.
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
