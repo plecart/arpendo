@@ -145,11 +145,14 @@ jobs:
       - name: Install
         run: just install
 
+      # Les recettes de ce job sont nommées, jamais les agrégats `lint`, `fmt-check` et `test` du
+      # justfile : ceux-ci comprennent le client, que le job `client` vérifie. Chaque suite ne
+      # tourne ainsi qu'une fois dans la CI.
       - name: Lint
-        run: just lint
+        run: just lint-api lint-app
 
       - name: Format check
-        run: just fmt-check
+        run: just fmt-check-api fmt-check-app
 
       - name: Typecheck
         run: just typecheck
@@ -187,7 +190,51 @@ jobs:
           CLIENT_BUILD_MIN: "1"
           SENTRY_DSN: ""
           SENTRY_SAMPLE_RATE: "1.0"
-        run: just test
+        run: just test-api test-app test-pipeline
+
+  client:
+    name: Client — domaine, plugin, gardes
+    # L'image que relève l'ADR client-04 (« Contexte ») ; son README (version 20261129.29.1, lu le
+    # 13 décembre 2026) porte le SDK .NET 10, le JDK 17 par défaut (`JAVA_HOME`), le SDK Android et
+    # sa plateforme 36 (`ANDROID_HOME`), et Python : rien à installer hormis `just`. Nommée plutôt
+    # que `ubuntu-latest`, annoncé sur Ubuntu 26.04 dès novembre 2026 : elle ne change qu'avec une
+    # relecture de ce job.
+    runs-on: ubuntu-24.04
+    # Même garde que `ci` : pas de run sur une draft.
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+
+    # Ni Unity ni le SDK Mapbox (ADR client-04, décision 3) : ce job vérifie ce qui ne demande ni
+    # l'un ni l'autre. Le reste du client se vérifie au poste, par `just test-unity`.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - *fusion
+
+      - name: Setup just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+
+      - name: Garde — paires .meta
+        run: just garde-meta
+
+      # Sur une PR, la base est la branche visée, déjà jointe par la fusion : la garde voit ce que la
+      # PR ajoute ou modifie. Sur un push vers `main`, le commit qui précédait le push. La base passe
+      # par l'environnement, jamais développée dans le script.
+      - name: Garde — taille des fichiers
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.event.pull_request.base.ref) || github.event.before }}
+        run: just garde-taille "$BASE"
+
+      - name: Lint
+        run: just lint-client lint-android
+
+      - name: Format check
+        run: just fmt-check-client
+
+      - name: Tests
+        run: just test-client test-android
 
   image:
     name: Image, scan, compose de production
