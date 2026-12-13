@@ -1,9 +1,9 @@
 #!/bin/sh
 # La boucle du service `pg-backup` (ADR `backend-03`, décision 2) : une sauvegarde de base au
 # démarrage puis toutes les 24 h, le marqueur que lit le `worker`, et la rétention — 7 sauvegardes
-# complètes au moins, et toutes celles des 8 derniers jours. WAL-G se règle par l'environnement du service (`infra/compose.prod.yml`) ; `PGDATA`
-# vient de l'image, `BACKUP_MARKER` du compose. `api/tests/test_compose_prod.py` déroule un tour
-# de cette boucle avec un faux `wal-g`.
+# complètes au moins, et toutes celles des 8 derniers jours. WAL-G se règle par l'environnement
+# du service (`infra/compose.prod.yml`) ; `PGDATA` vient de l'image, `BACKUP_MARKER` du compose.
+# `api/tests/test_compose_prod.py` déroule un tour de cette boucle avec un faux `wal-g`.
 set -u
 : "${PGDATA:?}" "${BACKUP_MARKER:?}"
 
