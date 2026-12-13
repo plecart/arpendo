@@ -117,7 +117,7 @@ Reste `mapbox-token-security`, pour la route du jeton.
 
 La navigation : les cinq écrans sont des vues UI Toolkit dans un seul `UIDocument`, pas des
 scènes (ADR `client-02`, « Décision », point 4.3). Le lien profond et le QR code sont repoussés
-(cadrage §7) : rien ne s'installe pour eux avant qu'ils soient à l'ordre du jour.
+(cadrage §6) : rien ne s'installe pour eux avant qu'ils soient à l'ordre du jour.
 
 ## Observation continue (`task-observer`)
 
