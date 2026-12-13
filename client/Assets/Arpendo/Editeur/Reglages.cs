@@ -30,7 +30,7 @@ namespace Arpendo.Editeur
         /// Effets de bord : écrit les réglages du joueur et de l'éditeur ; crée, s'ils manquent,
         /// l'asset du pipeline URP, son renderer et l'asset des réglages globaux URP sous
         /// <c>Assets/Settings/</c>, et les désigne comme ceux du projet ; retire de chaque niveau de
-        /// qualité tout pipeline qui masquerait celui du projet.
+        /// qualité tout pipeline qui masquerait celui du projet, et y pose son MSAA.
         /// </remarks>
         /// <exception cref="InvalidOperationException">
         /// L'asset des réglages globaux du projet est à créer, et URP n'en a encore enregistré aucun
@@ -61,10 +61,22 @@ namespace Arpendo.Editeur
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
         }
 
+        // L'URP écrit deux de ces réglages dans l'éditeur qui rend : il recopie son MSAA dans le
+        // niveau de qualité courant à sa création, et active la température de couleur des lumières
+        // à chaque rendu (UniversalRenderPipeline). Posés ici, l'ouverture de l'éditeur ne les
+        // réécrit pas.
         static void AppliquerGraphismes()
         {
-            GraphicsSettings.defaultRenderPipeline = PipelineDuProjet();
-            RetirerLesPipelinesDesNiveauxDeQualite();
+            var pipeline = PipelineDuProjet();
+            GraphicsSettings.defaultRenderPipeline = pipeline;
+            GraphicsSettings.lightsUseColorTemperature = true;
+            // Un niveau de qualité sans pipeline propre rend par le pipeline par défaut : vider ceux
+            // qui en portent un suffit à n'en laisser qu'un, sans le désigner deux fois.
+            QualitySettings.ForEach(() =>
+            {
+                QualitySettings.renderPipeline = null;
+                QualitySettings.antiAliasing = pipeline.msaaSampleCount;
+            });
             EditorGraphicsSettings.SetRenderPipelineGlobalSettingsAsset<UniversalRenderPipeline>(ReglagesGlobauxDuProjet());
         }
 
@@ -90,21 +102,6 @@ namespace Arpendo.Editeur
             pipeline.shadowDistance = 0f;
             EditorUtility.SetDirty(pipeline);
             return pipeline;
-        }
-
-        // Un niveau de qualité sans pipeline propre rend par le pipeline par défaut : vider ceux
-        // qui en portent un suffit à n'en laisser qu'un, sans le désigner deux fois.
-        static void RetirerLesPipelinesDesNiveauxDeQualite()
-        {
-            var niveauCourant = QualitySettings.GetQualityLevel();
-            for (var niveau = 0; niveau < QualitySettings.count; niveau++)
-            {
-                if (QualitySettings.GetRenderPipelineAssetAt(niveau) == null)
-                    continue;
-                QualitySettings.SetQualityLevel(niveau, applyExpensiveChanges: false);
-                QualitySettings.renderPipeline = null;
-            }
-            QualitySettings.SetQualityLevel(niveauCourant, applyExpensiveChanges: false);
         }
 
         // Sans asset enregistré, URP prend le premier asset de réglages globaux trouvé, paquets
