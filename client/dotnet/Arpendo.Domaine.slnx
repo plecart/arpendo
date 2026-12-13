@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Domaine.Tests/Arpendo.Domaine.Tests.csproj" />
+  <Project Path="Domaine/Arpendo.Domaine.csproj" />
+</Solution>

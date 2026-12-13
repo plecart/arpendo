@@ -4,30 +4,33 @@ Deux piles Docker Compose, un seul paquet applicatif (cadrage §13.0) :
 
 | Fichier | Rôle | Qui la lève |
 |---|---|---|
-| `docker-compose.yml` | la pile **locale** : PostgreSQL et Valkey en conteneurs, `api` en `--reload`, `worker`, trois ports publiés sur la boucle locale | `just up`, depuis la racine, avec le `.env` de la racine — README d'`api/` |
-| `compose.prod.yml` + `Caddyfile` | la pile de **production** : `caddy`, `api`, `worker`, `valkey`, PostgreSQL **managé** à côté (§13.7) | personne avant #47 : le déploiement, le `.env` du serveur et l'amorçage de la machine sont son périmètre |
+| `docker-compose.yml` | la pile **locale** : PostgreSQL en conteneur, `api` en `--reload`, `worker` ; la base publiée sur la boucle locale, l'api sur toutes les interfaces | `just up`, depuis la racine, avec le `.env` de la racine — README d'`api/` |
+| `compose.prod.yml` + `Caddyfile` | la pile de **production**, une VM CX23 (ADR `backend-01`) : `caddy`, `api`, `worker`, et la base sur la même machine — `postgres` et `pg-backup` (ADR `backend-03`) | personne avant #47 : le déploiement, le `.env` du serveur et l'amorçage de la machine sont son périmètre |
+| `postgres/Dockerfile` | l'image `postgres` de production : l'officielle, plus WAL-G — voir « L'image `postgres` » | le job `image` de la CI la construit ; #47 la publie |
 
 ## Topologie de production
 
 ```
-Internet ──443/tcp──▶ caddy ──▶ api:8000 ─┬──▶ valkey:6379          réseau 10.89.45.0/24, interne
-                      (TLS,     worker ───┘                          (sous-réseau fixé, hors du
+Internet ──443/tcp──▶ caddy ──▶ api:8000                             réseau 10.89.45.0/24, interne
+                      (TLS,     worker                               (sous-réseau fixé, hors du
                       X-Forwarded-For)                                pool par défaut de Docker)
-                                api, worker ──▶ PostgreSQL managé   réseau privé Scaleway, hors compose
+                                api, worker ──▶ postgres:5432
+                                                  │ wal-g wal-push       ┐
+                                pg-backup ──▶ postgres (backup-push)     ├─ SSH 23 ─▶ Storage Box
+                                                                         ┘
 ```
 
-**Ce qui est exposé : le port 443 de `caddy`, et rien d'autre.** `api`, `worker` et `valkey` n'ont
-aucun `ports:` ; ils se joignent par nom de service sur le réseau du compose, dont le sous-réseau
-est **fixé** (`ipam`) parce que `api` ne croit le `X-Forwarded-For` que d'un pair de ce CIDR
-(`FORWARDED_ALLOW_IPS`, cadrage §13.7). Il est pris **hors** du pool que Docker distribue lui-même
-(172.17–172.31.0.0/16, 192.168.0.0/16) : un /24 posé dedans entre en collision avec tout projet
-voisin qui aurait décroché ce /16 — la préproduction du §13.7, par exemple (« Pool overlaps with
-other one », mesuré). #47 ne doit pas non plus le donner au Private Network Scaleway.
+**Ce qui est exposé : le port 443 de `caddy`, et rien d'autre.** `api`, `worker`, `postgres` et
+`pg-backup` n'ont aucun `ports:` ; ils se joignent par nom de service sur le réseau du compose,
+dont le sous-réseau est **fixé** (`ipam`) parce que `api` ne croit le `X-Forwarded-For` que d'un
+pair de ce CIDR (`FORWARDED_ALLOW_IPS`, cadrage §13.7). Il est pris **hors** du pool que Docker
+distribue lui-même (172.17–172.31.0.0/16, 192.168.0.0/16) : un /24 posé dedans entre en collision
+avec tout projet voisin qui aurait décroché ce /16 (« Pool overlaps with other one », mesuré).
 
 Le nom de projet est `arpendo` (`name:` en tête du fichier), jamais celui du répertoire : `infra`
 est déjà le projet de la pile de développement, et un `down` sur ce fichier la viserait.
-`COMPOSE_PROJECT_NAME` le surcharge — c'est ainsi que #47 distingue la **préproduction** (second
-projet, second `.env`, second sous-réseau, second sous-domaine).
+`COMPOSE_PROJECT_NAME` le surcharge : une préproduction, hors du MVP (ADR `backend-04`), serait un
+second projet sur la même VM — second `.env`, second sous-réseau, second sous-domaine.
 
 `caddy` ne dépend d'`api` que par `service_started`, pas `service_healthy` : un reverse proxy
 réessaie à chaque requête, et conditionner son démarrage à la santé de l'api empêcherait
@@ -47,17 +50,21 @@ Chaque service de `compose.prod.yml` porte, par l'ancre `x-durci` ou en propre :
 | Mesure | Dans le fichier | Gardé par |
 |---|---|---|
 | Un seul port publié | `ports: ["443:443"]` sur `caddy` seul | `test_seul_caddy_publie_un_port_et_c_est_443` |
-| Non-root | `user:` sur `caddy` (65534) et `valkey` (999) ; `USER arpendo` dans `api/Dockerfile` pour `api` et `worker` | `test_chaque_service_tourne_sous_un_utilisateur_non_root` |
-| Lecture seule + tmpfs | `read_only: true` ; `/tmp` pour `api` et `worker`, `/data` pour `valkey`, `/config` (mode 1777) pour `caddy` | `test_chaque_service_a_un_systeme_de_fichiers_en_lecture_seule` |
+| Non-root | `user:` sur `caddy` (65534), `postgres` et `pg-backup` (999, l'utilisateur `postgres` de l'image) ; `USER arpendo` dans `api/Dockerfile` pour `api` et `worker` | `test_chaque_service_tourne_sous_un_utilisateur_non_root` |
+| Lecture seule + tmpfs | `read_only: true` ; `/tmp` pour `api`, `worker` et `pg-backup`, `/var/run/postgresql` et `/tmp` pour `postgres`, `/config` (mode 1777) pour `caddy` | `test_chaque_service_a_un_systeme_de_fichiers_en_lecture_seule` |
 | Aucune capacité superflue | `cap_drop: [ALL]`, `no-new-privileges` ; **un seul réajout**, `NET_BIND_SERVICE` sur `caddy` | `test_chaque_service_abandonne_toutes_les_capacites` |
 | Socket Docker jamais monté | aucun volume `docker.sock` | `test_aucun_service_ne_monte_le_socket_docker` |
-| Images épinglées par empreinte | `caddy:2@sha256:…`, `valkey/valkey:8@sha256:…` ; l'image du paquet est `${ARPENDO_IMAGE:?…}`, publiée par #47 | `test_images.py` |
-| Valkey authentifié | `--requirepass` dans `VALKEY_EXTRA_FLAGS`, et `--save ""` : aucune persistance | `test_valkey_exige_un_mot_de_passe` |
-| Limites de ressources | `mem_limit` et `cpus` par service, somme commentée pour le DEV1-S | `test_chaque_service_est_borne_redemarre_et_sonde` |
-| Redémarrage et sondes | `restart: unless-stopped` ; `healthcheck` sur chaque service — celui du `worker` redéclaré sur la fraîcheur de son battement | idem |
-| Arrêt gracieux | `stop_grace_period: 30s` sur **chaque** service (§13.7 : « ne jamais s'en remettre au défaut », 1 s sur Docker 29.2.1) ; borne uvicorn sous `:?` pour `api`, `grace_period 25s` du Caddyfile pour `caddy` — tous deux sous le délai | `test_compose_prod.py`, `test_compose.py` |
+| Images épinglées par empreinte | `caddy:2@sha256:…` ; les images du dépôt sont `${ARPENDO_IMAGE:?…}` et `${POSTGRES_IMAGE:?…}`, publiées par #47 — l'empreinte de la base est sur le `FROM` de `postgres/Dockerfile` | `test_images.py` |
+| Limites de ressources | `mem_limit` et `cpus` par service, somme commentée pour la CX23 | `test_chaque_service_est_borne_redemarre_et_sonde` |
+| Redémarrage et sondes | `restart: unless-stopped` ; `healthcheck` sur chaque service — celui du `worker` redéclaré sur la fraîcheur de son battement, `pg_isready` pour `postgres` et pour `pg-backup`, qui y vérifie qu'il joint le serveur — sans s'authentifier | idem |
+| Arrêt gracieux | `stop_grace_period: 30s` sur **chaque** service (§13.7 : « ne jamais s'en remettre au défaut », 1 s sur Docker 29.2.1) ; borne uvicorn sous `:?` pour `api`, `grace_period 25s` du Caddyfile pour `caddy` — tous deux sous le délai ; arrêt rapide de `postgres` (SIGINT, le `STOPSIGNAL` de l'image), piège SIGTERM de la boucle de `pg-backup` — mesuré le 13 décembre 2026, les deux sortent en 0 en moins d'une seconde | `test_compose_prod.py`, `test_compose.py` |
 
 Les gardes tournent dans `just test` ; ils lisent le YAML, pas Docker.
+
+**L'`api` tourne sur un seul processus** (ADR `backend-01`) : son limiteur compte en mémoire, et
+deux processus tiendraient chacun leurs compteurs. `api/tests/test_rate_limit.py` refuse
+`--workers`, `UVICORN_WORKERS` et `WEB_CONCURRENCY` dans l'image comme dans les services du paquet
+des deux composes.
 
 **Pourquoi `NET_BIND_SERVICE`, et pourquoi pas ailleurs.** Ce n'est pas pour le port : dans un
 conteneur Docker, 443 n'est pas privilégié (`ip_unprivileged_port_start=0` dans l'espace réseau —
@@ -78,18 +85,152 @@ Caddy n'y écrit jamais. Un **bind** vers un répertoire de l'hôte n'hériterai
 pourrait pas y écrire, d'où le volume nommé et pas autre chose. `/config`, en tmpfs, est vide au
 montage et porte pour cela un `mode` explicite.
 
-Le constater, sur une machine où le volume existe (`arpendo_` est le nom de projet, `COMPOSE_PROJECT_NAME`
-le change pour la préproduction) :
+Le constater, sur une machine où le volume existe (`arpendo_` est le nom de projet, que
+`COMPOSE_PROJECT_NAME` changerait) :
 
 ```
 docker run --rm -v arpendo_caddy-data:/data <image caddy du compose> stat -c '%u %a %n' /data/caddy /data/caddy/certificates
 # → 0 1777 /data/caddy, puis 65534 700 /data/caddy/certificates après le premier démarrage
 ```
 
+## La base — `postgres` et `pg-backup`
+
+PostgreSQL vit sur la VM, en conteneur, archivé sur une Storage Box Hetzner par WAL-G (ADR
+`backend-03`, décision 2). Deux services, une seule image — celle du dépôt, désignée par
+`${POSTGRES_IMAGE:?…}` (voir « L'image `postgres` ») :
+
+- **`postgres`** — le serveur, avec l'archivage continu sur sa ligne de commande :
+  `archive_mode=on`, `archive_command=wal-g wal-push %p`, `archive_timeout=60`. Chaque WAL part
+  chez WAL-G, un WAL incomplet au bout d'une minute : on perd au plus une minute environ. Ses
+  données sont le volume nommé `postgres-data`. L'`api` et le `worker` le joignent par
+  `postgres:5432` : le compose compose leur `DATABASE_URL` avec le même `POSTGRES_PASSWORD` que la
+  base reçoit, et ils attendent qu'elle soit saine.
+- **`pg-backup`** — la boucle `postgres/pg-backup.sh` : `wal-g backup-push` une fois par jour —
+  au démarrage seulement si la dernière sauvegarde réussie a 24 h ou plus —, puis, seulement après
+  une sauvegarde réussie, `wal-g delete retain FULL 7 --confirm` (voir « La rétention » plus bas).
+  Il monte `postgres-data` **en lecture seule** : `backup-push` lit les fichiers et reçoit
+  l'étiquette de sauvegarde par sa connexion (mesuré le 13 décembre 2026 : `backup-push`,
+  `delete retain` et `backup-list` sortent en 0 sur le volume monté `:ro`). Il se connecte par
+  `PGHOST=postgres` avec les identifiants de la base.
+
+**Le marqueur.** Après chaque sauvegarde réussie, la boucle date le fichier
+`/var/lib/arpendo-sauvegarde/marqueur` (`BACKUP_MARKER`), sur le volume nommé `backup-marker`. Le
+`worker` monte ce volume **en lecture seule** au même chemin et en lit l'âge : il ne peut pas
+faire taire l'alerte qu'il émet. L'image crée le répertoire à `postgres` ; un volume nommé neuf en
+hérite, et `pg-backup` y écrit sans rien préparer (mesuré le 13 décembre 2026).
+
+**La rétention.** La commande est celle de l'ADR `backend-03`, au mot près : `wal-g delete
+retain FULL 7 --confirm`, qui garde les 7 dernières sauvegardes complètes **en nombre** (doc de
+WAL-G, « delete ») et les WAL qui les suivent. Avec une sauvegarde par jour, la plus ancienne gardée
+a de 6 à 7 jours selon l'heure : on restaure à la minute sur 6 à 7 jours, et rien n'est conservé
+plus de 7 jours (cadrage §12.3, « Archives WAL-G de la base | 7 jours ») — tant que la boucle
+tourne et que ses sauvegardes réussissent. Une sauvegarde en échec, ou un service arrêté,
+suspend la rétention : les archives vieillissent au-delà, et le `worker` alerte à 26 h. Ce qui
+pourrait rogner la fenêtre, et ce qui le tient :
+
+| Cas | Ce qui le tient |
+|---|---|
+| un redémarrage, qui pousserait une sauvegarde de plus dans le compte — sans alerte, le marqueur restant frais | la boucle finit d'abord le jour entamé : un marqueur de moins de 24 h la fait attendre ce qu'il en reste, au plus une sauvegarde par jour quel que soit le nombre de redémarrages |
+| un marqueur daté du futur (horloge reculée, fichier touché à la main) | l'attente est bornée à 24 h |
+| un marqueur absent, ou dont la date ou l'heure ne se lisent pas | sauvegarde tout de suite : une de trop plutôt qu'une de moins |
+| une sauvegarde en échec | la rétention ne suit qu'une sauvegarde réussie : rien n'est effacé, et le `worker` alerte à 26 h |
+| l'ordre des sauvegardes par timeline après une restauration ou une montée majeure | **non tenu** : `retain` range par timeline et segment de WAL, que la timeline remise à zéro peut désordonner (doc de WAL-G, `--use-sentinel-time`) — à trancher avec l'exercice de restauration, #48 |
+
+`api/tests/test_compose_prod.py` joue la boucle avec un faux `wal-g` et une horloge arrêtée, un cas
+par état du marqueur au démarrage ; la commande de rétention y est épinglée au mot près.
+
+**Ce que surveille le `worker`**, chaque heure (README d'`api/`, « Le worker ») : il lit
+`archive_mode` et `pg_stat_archiver` sur `postgres`, puis l'âge du marqueur, et émet une alerte
+Sentry de niveau erreur, jamais échantillonnée, par cause — **archivage en échec** quand le dernier
+échec est postérieur au dernier succès, **sauvegarde trop ancienne** quand le marqueur a plus de
+26 h ou qu'il manque. Au tout premier démarrage, avant la première sauvegarde, la seconde part :
+c'est attendu. Une base où `archive_mode` vaut `off` ne déclenche rien.
+
+**WAL-G se règle par l'environnement**, le même pour les deux services (ancre `x-walg`) :
+
+| Variable | Rôle | Dans le `.env` du serveur |
+|---|---|---|
+| `WALG_SSH_PREFIX` | `ssh://<hôte>/<répertoire>` de la Storage Box | oui |
+| `SSH_PORT` | 23 pour une Storage Box | oui |
+| `SSH_USERNAME` | l'utilisateur de la Storage Box | oui |
+| `SSH_PRIVATE_KEY_PATH` | `/run/secrets/walg-ssh-key`, la clé dans le conteneur | non — fixé par le compose |
+| `SSH_PRIVATE_KEY_HOST_PATH` | le chemin de la clé sur l'hôte, montée en lecture seule dans les deux services | oui |
+| `WALG_LIBSODIUM_KEY` | la clé de chiffrement côté client, 32 octets en hexadécimal | oui |
+| `WALG_LIBSODIUM_KEY_TRANSFORM` | `hex` | non — fixé par le compose |
+| `POSTGRES_PASSWORD` | le mot de passe de la base, sans caractère réservé d'URL | oui |
+| `POSTGRES_IMAGE` | la référence de l'image publiée | oui |
+
+Toutes celles du `.env` sont exigées sous `:?` et portent une valeur de poste **factice** dans
+`.env.example` — jamais réelle. `api/tests/test_compose_prod.py` garde le tout : les gardes de
+durcissement sans exception, aucun port, les trois réglages d'archivage, un tour de la boucle joué
+par `sh` avec un faux `wal-g` (l'ordre, le marqueur, l'arrêt sur SIGTERM), les données en lecture
+seule dans `pg-backup`, le marqueur en lecture seule dans le `worker`, chaque garde `:?` et sa
+valeur de poste.
+
+**Ce qui n'est pas prouvé ici** (décision 7 de #153) : aucune sauvegarde réelle, ni Storage Box
+simulée, ni restauration. Revient à **#47** : la VM, la Storage Box et sa clé — posée sur l'hôte,
+lisible par l'uid 999 —, la publication des deux images, le `.env` du serveur, puis la première
+archive réelle. Revient à **#48** : l'exercice de restauration, qui lit le marqueur et les
+sauvegardes.
+
+## L'image `postgres` — l'officielle, plus WAL-G
+
+`postgres/Dockerfile` (ADR `backend-03`, décision 2) part de `postgres:17` épinglée par empreinte
+et y ajoute le binaire WAL-G, épinglé par sa version et sa somme SHA-256. `ADD --checksum` vérifie
+la somme au téléchargement : une somme fausse fait échouer la construction, par le message
+`digest mismatch` de BuildKit. Le job `image` de la CI construit l'image, rejoue la construction
+avec une somme fausse et exige cet échec, lance `wal-g --version`, puis passe l'image aux deux
+appels Trivy de la politique de #45 — rapport informatif, puis porte sur les critiques
+corrigeables. Sa publication sur `ghcr.io` revient à #47, avec celle de l'image du paquet.
+
+La même majeure partout : le compose local tire l'officielle `postgres:17` (le poste n'archive
+rien), la CI teste sur `postgres:17`, et l'image de production en part. `api/tests/test_images.py`
+tient les trois à la même majeure, jamais à la même empreinte : Dependabot monte le compose
+(écosystème `docker-compose` sur `/infra`) et le Dockerfile (`docker` sur `/infra/postgres`) par
+deux PR distinctes. Les majeures 18 et suivantes sont refusées sur les deux, et
+`api/tests/test_dependabot.py` lit chaque refus dans son propre fichier.
+
+**`gosu` est retiré de l'image.** Il portait la seule vulnérabilité critique corrigeable de la base
+(CVE-2025-68121, `crypto/tls` de Go 1.24.6), et rien ne s'en sert : les conteneurs tournent sous
+`999:999`, et l'entrypoint de l'image ne l'appelle qu'en root. Démarrée en root, l'image échoue
+donc, au lieu de redescendre en `postgres`.
+
+### Monter WAL-G — à la main
+
+Dependabot ne suit pas un binaire téléchargé : la montée se fait à la main, en trois temps.
+
+1. **Lire la version et sa somme.** La version sur la page des releases de `wal-g/wal-g` ; l'asset
+   est `wal-g-pg-22.04-amd64` — x86-64, l'architecture de la CX23. La somme est publiée deux fois,
+   à comparer : par GitHub pour l'asset, et par le projet dans le fichier `.sha256` voisin.
+
+   ```
+   gh api repos/wal-g/wal-g/releases/tags/<version> \
+     --jq '.assets[] | select(.name == "wal-g-pg-22.04-amd64") | [.name, .digest] | @tsv'
+   gh release download <version> -R wal-g/wal-g -p 'wal-g-pg-22.04-amd64.sha256' -O -
+   ```
+
+2. **Changer les deux `ARG`** de `postgres/Dockerfile` : `WALG_VERSION` et `WALG_SHA256` (la somme
+   sans le préfixe `sha256:`).
+
+3. **Vérifier**, depuis la racine du dépôt :
+
+   ```
+   docker build --tag arpendo-postgres:dev infra/postgres
+   docker run --rm --user 999:999 arpendo-postgres:dev wal-g --version
+   docker run --rm --user 999:999 --entrypoint ldd arpendo-postgres:dev /usr/local/bin/wal-g
+   ```
+
+   La version lue doit être la nouvelle, et `ldd` ne doit lier que la libc et la libm de la base
+   Debian (la v3.0.10 intègre libsodium) : une bibliothèque `not found` est un binaire qui
+   n'archivera pas. Sous Git Bash, préfixer `MSYS_NO_PATHCONV=1` à la commande `ldd`, sans quoi
+   le chemin du binaire est réécrit. La CI rejoue la construction, la somme fausse,
+   `wal-g --version` et Trivy.
+
 ## Comment vérifier, sans rien lever
 
 Depuis la racine du dépôt. Les valeurs de poste (`ARPENDO_IMAGE=arpendo-api:dev`,
-`API_DOMAIN=localhost`) sont dans `.env.example` ; un `.env` qui ne porte pas la section
+`API_DOMAIN=localhost`, `POSTGRES_IMAGE=arpendo-postgres:dev`, et des valeurs factices pour les
+secrets de la base et de WAL-G) sont dans `.env.example` ; un `.env` qui ne porte pas la section
 « Production » est refusé sous `:?` — la recopier.
 
 ```
@@ -122,11 +263,17 @@ docker inspect <conteneur> --format \
   volume `caddy-data` conservé entre deux déploiements, `certificates/` sous 65534.
 - **SSE sans tampon** : un flux ouvert à travers `caddy` reçoit chaque événement à l'instant où
   `api` l'émet, pas par paquets.
-- **IP réelle** : le limiteur de #41 compte l'adresse du client, pas celle de `caddy` — clé
-  `ratelimit:ip:<adresse publique>` dans Valkey, jamais une adresse en `10.89.45.`.
+- **IP réelle** : le limiteur de #41 compte l'adresse du client, pas celle de `caddy`. Ses
+  compteurs vivent dans la mémoire de l'`api`, sans rien à inspecter : cela se constate à deux
+  clients d'adresses publiques distinctes, dont la rafale de l'un, refusée en 429, ne refuse pas
+  l'autre.
 - **Arrêt gracieux** : `docker compose stop api` et `… stop caddy` rendent 0 dans le délai, jamais
   137. Mesuré sur le poste avec un flux `text/event-stream` tenu ouvert **à travers** `caddy` :
   sans `grace_period`, `docker stop -t 30` tue au SIGKILL après 29 s (code 137) ; avec
   `grace_period 25s`, arrêt propre en 24 s (code 0). Caddy journalise alors une ligne de niveau
   `error` — `server graceful shutdown 25s timeout` — tout en sortant en 0 : c'est le comportement
   attendu à chaque déploiement avec des flux ouverts, pas une alerte à câbler.
+- **Archivage réel** : `pg_stat_archiver` compte des WAL archivés et aucun échec, et
+  `wal-g backup-list`, joué dans `pg-backup`, liste la première sauvegarde de base — la clé de la
+  Storage Box lisible par l'uid 999, le préfixe, l'utilisateur et la clé libsodium du `.env`
+  justes. Jusque-là, le `worker` alerte « sauvegarde trop ancienne » : c'est attendu.

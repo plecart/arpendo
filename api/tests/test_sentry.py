@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 import pytest
@@ -14,12 +15,12 @@ from sentry_sdk.transport import Transport
 from arpendo_api import main
 from arpendo_api.core import sentry as sentry_module
 from arpendo_api.core.request_id import HEADER
-from arpendo_api.core.sentry import REDACTED, configure_sentry, scrub
+from arpendo_api.core.sentry import ALERT, REDACTED, capture_alert, configure_sentry, scrub
 from arpendo_api.core.settings import Settings
 from arpendo_api.main import create_app
 
 DSN = "https://cle-de-projet@o0.ingest.sentry.io/1"
-"""Un DSN de forme valide. Aucun réseau n'est joint : `init` est toujours doublé dans ces tests."""
+"""Un DSN de forme valide. Aucun réseau n'est joint : `init` est doublé, ou son transport l'est."""
 
 COORDONNEES = "48.858370, 2.294481"
 """Une position — le motif que le cadrage §12.3 interdit de laisser reconstituer."""
@@ -46,7 +47,7 @@ INTACTS = (
     "8a2a1072b59ffff",
     "3f2c9a4e-1b7d-4c8e-9a0f-5d6e7f8a9b0c",
     "1.0.0+42",
-    "arpendo_api.core.bus",
+    "arpendo_api.core.health",
     "p50=12.345678ms p99=98.765432ms",
     "12.50-13.75",
 )
@@ -111,7 +112,7 @@ def _evenement_complet() -> dict[str, Any]:
         "tags": {
             "request_id": "8a2a1072b59ffff",
             "trace_id": "3f2c9a4e-1b7d-4c8e-9a0f-5d6e7f8a9b0c",
-            "logger": "arpendo_api.core.bus",
+            "logger": "arpendo_api.core.health",
         },
     }
 
@@ -275,7 +276,11 @@ def test_un_dsn_pose_initialise_sentry_avec_les_garde_fous(
 
     (appel,) = appels
     assert appel["dsn"] == DSN
-    assert appel["sample_rate"] == 0.25
+    # L'échantillonneur **remplace** `sample_rate` (doc Sentry, « Sampling ») : l'un ou l'autre.
+    assert "sample_rate" not in appel
+    echantillonner = appel["error_sampler"]
+    assert echantillonner({"level": "error", "message": "ordinaire"}, {}) == 0.25
+    assert echantillonner({"level": "error", "fingerprint": [ALERT, "cause"]}, {}) == 1
     assert appel["send_default_pii"] is False
     assert appel["include_local_variables"] is False
     assert appel["before_send"] is scrub
@@ -325,9 +330,9 @@ class TransportFactice(Transport):
     """Un transport qui garde les enveloppes au lieu de les envoyer.
 
     C'est ce qui permet d'éprouver un événement **tel que le SDK le construit** — sérialisation,
-    piles, variables locales comprises — sans réseau ni projet Sentry. Les tests de `scrub` seul
-    ne peuvent pas le faire : ils partent d'un dictionnaire écrit à la main, donc de ce qu'on
-    *croit* que le SDK produit.
+    échantillonnage, piles, variables locales comprises — sans réseau ni projet Sentry. Les tests
+    de `scrub` seul ne peuvent pas le faire : ils partent d'un dictionnaire écrit à la main, donc
+    de ce qu'on *croit* que le SDK produit.
     """
 
     def __init__(self) -> None:
@@ -339,26 +344,39 @@ class TransportFactice(Transport):
             self.evenements.append(json.loads(element.payload.get_bytes()))
 
 
-@pytest.fixture
-def sentry_reel() -> Iterator[TransportFactice]:
+@contextmanager
+def _sentry_branche(**surcharges: object) -> Iterator[TransportFactice]:
     """Sentry réellement initialisé, puis branché sur un transport qui n'envoie rien.
 
     Le transport est posé **après** `configure_sentry`, sur le client : lui ouvrir un paramètre
     dans la fonction de production ajouterait à celle-ci une surface qui n'existe que pour les
     tests — et une surface par laquelle on peut avaler silencieusement tous les événements.
 
-    **Ce que le démontage ne fait pas** : il ne remet pas le SDK à l'arrêt. `init` est un effet
+    **Ce que la sortie ne fait pas** : elle ne remet pas le SDK à l'arrêt. `init` est un effet
     global de processus, et il est **irréversible** en pratique — les intégrations restent
     chargées, `sys.excepthook`, `logging.Logger.callHandlers` et `starlette.routing` restent
     remplacés. Ce qu'on annule est le seul effet qui compte ici : le transport, remis à `None`,
     de sorte qu'aucun test suivant n'expédie ses événements dans ce tampon-ci. La conséquence à
-    connaître : après ce test, le processus reste instrumenté par Sentry.
+    connaître : après ce test, le processus reste instrumenté par Sentry — d'où ces tests en fin
+    de module, après celui du tag de requête, qui suppose l'intégration ASGI absente.
+
+    Args:
+        surcharges: les réglages à amender en plus du DSN — le taux d'échantillonnage.
     """
     transport = TransportFactice()
-    configure_sentry(reglages_surcharges({"sentry_dsn": DSN}))
+    configure_sentry(reglages_surcharges({"sentry_dsn": DSN, **surcharges}))
     sentry_sdk.get_client().transport = transport
-    yield transport
-    sentry_sdk.get_client().transport = None
+    try:
+        yield transport
+    finally:
+        sentry_sdk.get_client().transport = None
+
+
+@pytest.fixture
+def sentry_reel() -> Iterator[TransportFactice]:
+    """Sentry réellement initialisé au taux de l'environnement, branché sur `TransportFactice`."""
+    with _sentry_branche() as transport:
+        yield transport
 
 
 def test_une_position_en_variable_locale_ne_part_pas_vers_sentry(
@@ -405,3 +423,44 @@ def test_la_fabrique_d_application_initialise_sentry(
     create_app(settings)
 
     assert recus == [settings]
+
+
+def test_une_alerte_est_une_erreur_dont_l_empreinte_nomme_la_cause(
+    sentry_reel: TransportFactice,
+) -> None:
+    """Niveau erreur, une empreinte par cause : un seul ticket par cause, qui se répète.
+
+    Le message porte le détail du moment ; l'empreinte, fixe, est ce qui groupe — sans elle, Sentry
+    grouperait par message, et une date dans le message ouvrirait un ticket par heure.
+    """
+    capture_alert("archivage-en-echec", "archivage en échec")
+
+    (evenement,) = sentry_reel.evenements
+    assert evenement["level"] == "error"
+    assert evenement["fingerprint"] == [ALERT, "archivage-en-echec"]
+    assert evenement["message"] == "archivage en échec"
+
+
+@pytest.mark.parametrize(
+    ("tirage", "ordinaires_gardees"),
+    [pytest.param(0.5, 0, id="tirage-au-dessus-du-taux"), pytest.param(0.005, 1, id="en-dessous")],
+)
+def test_une_alerte_part_toujours_et_une_erreur_ordinaire_garde_le_taux(
+    monkeypatch: pytest.MonkeyPatch, tirage: float, ordinaires_gardees: int
+) -> None:
+    """Le garde-fou de coût (cadrage §13.11) reste entier — sauf pour une alerte, jamais tirée.
+
+    Sur le vrai client, au taux de 0,01 : le SDK tire un nombre dans `[0, 1[` et garde l'événement
+    s'il tombe sous le taux que l'échantillonneur rend. Le tirage est fixé — l'aléatoire est une
+    frontière du système — de part et d'autre du taux : une erreur ordinaire suit le taux, une
+    alerte passe quel que soit le tirage.
+    """
+    monkeypatch.setattr("sentry_sdk.client.random.random", lambda: tirage)
+
+    with _sentry_branche(sentry_sample_rate=0.01) as transport:
+        capture_alert("sauvegarde-trop-ancienne", "sauvegarde trop ancienne")
+        sentry_sdk.capture_exception(RuntimeError("erreur ordinaire"))
+
+    empreintes = [evenement.get("fingerprint") for evenement in transport.evenements]
+    assert empreintes.count([ALERT, "sauvegarde-trop-ancienne"]) == 1
+    assert len(empreintes) - 1 == ordinaires_gardees

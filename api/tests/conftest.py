@@ -1,9 +1,9 @@
 import json
 import logging
 import re
+import subprocess
 import uuid
-from collections import Counter
-from collections.abc import AsyncIterator, Callable, Iterator, Mapping
+from collections.abc import AsyncIterator, Callable, Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +12,6 @@ import structlog
 import yaml
 from alembic import command
 from alembic.config import Config
-from evenements import PREFIXE
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from magasins import magasins_de_la_suite
@@ -20,10 +19,10 @@ from sqlalchemy import Table, delete, select
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
-from sqlalchemy.schema import CreateIndex, CreateTable
+from sqlalchemy.schema import CreateIndex, CreateSequence, CreateTable
 
 from arpendo_api.core import resources
-from arpendo_api.core.journal import DomainEvent
+from arpendo_api.core.journal import GameEvent
 from arpendo_api.core.logs import UVICORN_LOGGERS, JsonHandler
 from arpendo_api.core.settings import Settings
 from arpendo_api.main import create_app
@@ -31,16 +30,8 @@ from arpendo_api.main import create_app
 Lignes = Callable[[], list[dict[str, object]]]
 """Un lecteur des lignes de journal émises depuis le dernier appel, décodées."""
 
-VALKEY_SUR_UN_PORT_FERME = {"valkey_url": "redis://127.0.0.1:1/0"}
-"""Un Valkey absent, décrit une seule fois pour les modules qui éprouvent une panne de cache.
 
-Surcharge de `settings` par paramétrisation indirecte. Sur un runner Linux, le port fermé est
-refusé aussitôt ; sur un poste dont le pare-feu filtre la boucle locale, la connexion expire au
-bout du délai du client. Les deux mènent au même verdict, jamais à la même durée.
-"""
-
-
-def ddl(element: CreateTable | CreateIndex) -> str:
+def ddl(element: CreateTable | CreateIndex | CreateSequence) -> str:
     """Le SQL qu'un élément de schéma produirait sur PostgreSQL — sans base ni connexion.
 
     Les conventions de `db.base` s'observent dans le DDL compilé : c'est là, et nulle part dans
@@ -68,9 +59,9 @@ RACINE = Path(__file__).resolve().parent.parent.parent
 COMPOSE = RACINE / "infra" / "docker-compose.yml"
 """Le compose **local**, en chemin absolu — la suite peut être lancée d'ailleurs que d'`api/`.
 
-Les invariants qui ne lisent que lui portent sur l'application qui tourne **sur le poste, pendant
-la suite** : la séparation de sa base Valkey d'avec celle des tests, et la parité de ses images
-avec les `services:` de la CI. Le compose de production décrit une pile que personne ne lève ici.
+Les invariants qui ne lisent que lui portent sur la pile qui tourne **sur le poste, pendant la
+suite** : la parité de ses images avec les `services:` de la CI, et l'épingle `postgres` que suit
+Dependabot. Le compose de production décrit une pile que personne ne lève ici.
 """
 
 COMPOSE_PROD = RACINE / "infra" / "compose.prod.yml"
@@ -88,7 +79,11 @@ CADDYFILE = RACINE / "infra" / "Caddyfile"
 """La configuration de Caddy en production — pas du YAML, lue telle quelle par ses gardes."""
 
 DOCKERFILE = RACINE / "api" / "Dockerfile"
-"""L'image du paquet, telle qu'elle se construit — lue par le garde des images épinglées."""
+"""L'image du paquet, telle qu'elle se construit — lue par les gardes des images épinglées et du
+processus unique."""
+
+DOCKERFILE_POSTGRES = RACINE / "infra" / "postgres" / "Dockerfile"
+"""L'image `postgres` de production : l'officielle, plus WAL-G — lue par les gardes de sa base."""
 
 CI = RACINE / ".github" / "workflows" / "ci.yml"
 """Le workflow de CI — lu pour ses `services:`, les seules images du dépôt qu'aucun bot ne suit."""
@@ -103,9 +98,10 @@ rouge nommé et non une panne de session à l'import de ce module.
 ENV_EXAMPLE = RACINE / ".env.example"
 """Le modèle de `.env` — la seule déclaration des valeurs que le poste et le compose se partagent.
 
-Lu par les gardes qui portent sur un invariant **réparti** entre lui et `infra/docker-compose.yml` :
-une valeur proposée ici et relayée là-bas n'est cohérente nulle part ailleurs, et un commentaire de
-chaque côté ne la tient pas.
+Lu par les gardes qui portent sur un invariant **réparti** entre lui et un compose — la borne
+d'uvicorn sous le délai de Docker dans les deux piles, une valeur de poste pour chaque `:?` de la
+production : une valeur proposée ici et relayée là-bas n'est cohérente nulle part ailleurs, et un
+commentaire de chaque côté ne la tient pas.
 """
 
 
@@ -127,6 +123,53 @@ def document_yaml(chemin: Path) -> dict[str, Any]:
     return document
 
 
+COMMENTAIRE = re.compile(r"^[ \t]*#.*\r?\n", re.M)
+"""Une ligne de commentaire — retirée d'abord : un `\\` qui la termine ne continue rien."""
+
+CONTINUATION = re.compile(r"\\\r?\n\s*")
+"""Un `\\` en fin de ligne d'instruction : Docker lit la suite comme la même instruction."""
+
+
+INSTRUCTION_FROM = re.compile(
+    r"^FROM\s+(?:--platform=\S+\s+)?(?P<image>\S+)(?:\s+AS\s+(?P<etape>\S+))?", re.I | re.M
+)
+"""Une ligne `FROM`, telle que Docker et Dependabot la lisent : `--platform` toléré, casse libre."""
+
+
+def dockerfiles() -> list[Path]:
+    """Chaque Dockerfile que git suit, en chemin absolu et trié — la population des gardes d'images.
+
+    Lus dans l'index plutôt que sur le disque : `api/.venv` seul compte des milliers de fichiers
+    à traverser (3 799 le 13 décembre 2026), et un Dockerfile que git ne suit pas ne se construit
+    nulle part. `-z` : aucun chemin n'est cité, quel que soit `core.quotePath`.
+    """
+    suivis = subprocess.run(
+        ["git", "ls-files", "-z", "--", "*Dockerfile"],
+        cwd=RACINE,
+        capture_output=True,
+        check=True,
+        text=True,
+    ).stdout
+    return sorted(RACINE / chemin for chemin in suivis.split("\0") if chemin)
+
+
+def instructions_du_dockerfile(dockerfile: Path = DOCKERFILE) -> str:
+    """Un Dockerfile sans ses commentaires, continuations jointes : une instruction par ligne.
+
+    Dans cet ordre — mesuré : Docker exécute normalement l'instruction qui suit un commentaire
+    terminé par `\\`. Joindre avant de retirer aurait avalé cette instruction.
+    """
+    return CONTINUATION.sub(" ", COMMENTAIRE.sub("", dockerfile.read_text(encoding="utf-8")))
+
+
+def etapes_du_dockerfile(dockerfile: Path = DOCKERFILE) -> list[tuple[str, str | None]]:
+    """Chaque `FROM` d'un Dockerfile : la référence d'image, et le nom d'étape s'il y en a un."""
+    return [
+        (m["image"], m["etape"])
+        for m in INSTRUCTION_FROM.finditer(instructions_du_dockerfile(dockerfile))
+    ]
+
+
 def sans_empreinte(image: str) -> str:
     """`image:tag`, l'empreinte ôtée — ce qu'un humain compare, ce que le bot fait glisser."""
     return image.split("@", 1)[0]
@@ -144,6 +187,11 @@ def nom_et_tag(image: str) -> tuple[str, str]:
     if not deux_points or "/" in tag:
         nom, tag = reference, ""
     return nom.rsplit("/", 1)[-1], tag
+
+
+def tags_de(nom: str, images: Iterable[str]) -> list[str]:
+    """Les tags, dans l'ordre, des références d'`images` qui nomment `nom` (`nom_et_tag`)."""
+    return [tag for lu, tag in map(nom_et_tag, images) if lu == nom]
 
 
 def nom_du_fichier(chemin: Path) -> str:
@@ -166,27 +214,27 @@ def secondes(duree: str) -> int:
 def services_du_paquet(compose: Path) -> dict[str, dict[str, Any]]:
     """Les services d'un compose qui exécutent le paquet, par nom — **la** règle d'identité.
 
-    Ce sont ceux qui **partagent une même référence d'image** (cadrage §13.0 : un paquet, deux
+    Ce sont ceux qui **partagent la référence d'image de `api`** (cadrage §13.0 : un paquet, deux
     entrées, une image) — `arpendo-api:dev` construite en local, `${ARPENDO_IMAGE:?…}` tirée en
     production : la référence **brute**, telle qu'écrite, et non un littéral que la suite
     connaîtrait. Un troisième point d'entrée bâti sur la même image sera couvert le jour où il
-    naîtra ; une liste de noms, elle, aurait vieilli en silence.
+    naîtra ; une liste de noms, elle, aurait vieilli en silence. Rattachée à `api`, le point
+    d'entrée sans lequel il n'y a pas de paquet, et non à « toute image partagée » : `postgres` et
+    `pg-backup` partagent aussi la leur, et n'exécutent pas le paquet.
 
-    Une seule définition pour les trois gardes qui en dépendent — partition de la configuration,
-    épinglage des images tirées, mesures héritées d'`api/Dockerfile` : trois définitions
-    divergentes laisseraient un service tiers, référencé par une interpolation à lui, être exempté
-    d'empreinte **et** crédité du `USER` du paquet (mesuré à la relecture du lot 2 de #45).
+    Une seule définition pour les gardes qui en dépendent — partition de la configuration,
+    mesures héritées d'`api/Dockerfile`, processus unique, base jointe par le paquet : des
+    définitions divergentes laisseraient un service tiers, référencé par une interpolation à lui,
+    être crédité du `USER` du paquet (mesuré à la relecture du lot 2 de #45).
 
     Lus après développement des ancres (voir `document_yaml`) : les gardes disent ce que chaque
-    conteneur reçoit vraiment, quelle que soit la façon dont le compose l'écrit.
+    conteneur reçoit vraiment, quelle que soit la façon dont le compose l'écrit. Un compose sans
+    `api` rend un dictionnaire vide, que les témoins font rougir — jamais une exception à la
+    collecte.
     """
     services: dict[str, dict[str, Any]] = document_yaml(compose)["services"]
-    references = Counter(str(bloc["image"]) for bloc in services.values() if bloc.get("image"))
-    return {
-        nom: bloc
-        for nom, bloc in services.items()
-        if bloc.get("image") and references[str(bloc["image"])] > 1
-    }
+    image = services.get("api", {}).get("image")
+    return {nom: bloc for nom, bloc in services.items() if image and bloc.get("image") == image}
 
 
 def variables_des_reglages() -> set[str]:
@@ -251,8 +299,7 @@ def settings(request: pytest.FixtureRequest) -> Settings:
     Un test qui a besoin d'un environnement dégradé le décrit par une paramétrisation indirecte,
     et hérite alors de toute la chaîne (`app`, `client`) sans la reconstruire ::
 
-        @pytest.mark.parametrize("settings", [{"valkey_url": "redis://127.0.0.1:1/0"}],
-                                 indirect=True)
+        @pytest.mark.parametrize("settings", [{"rate_limit_ip_requests": 1}], indirect=True)
     """
     return reglages_surcharges(getattr(request, "param", {}))
 
@@ -261,8 +308,8 @@ def settings(request: pytest.FixtureRequest) -> Settings:
 async def app(settings: Settings) -> AsyncIterator[FastAPI]:
     """Une application dont le cycle de vie a réellement tourné.
 
-    `ASGITransport` ne déclenche pas le `lifespan` : sans ce contexte, ni le moteur ni le client
-    Valkey n'existeraient, et les tests parleraient à une application à moitié démarrée.
+    `ASGITransport` ne déclenche pas le `lifespan` : sans ce contexte, ni le moteur ni la fabrique
+    de sessions n'existeraient, et les tests parleraient à une application à moitié démarrée.
     """
     application = create_app(settings)
     async with application.router.lifespan_context(application):
@@ -317,9 +364,9 @@ def magasins() -> Iterator[None]:
 
     **Première fixture de la session, et `autouse` pour qu'aucun test n'ait à la demander** :
     l'environnement doit être posé avant la première lecture de la configuration, par qui que ce
-    soit — les fixtures d'ici, l'``env.py`` d'Alembic, le test des migrations, et le sous-processus
-    du worker, qui hérite de l'environnement du processus. Elle ne repose pas sur l'ordre de
-    déclaration, qui n'est pas un contrat de pytest : `schema` la **demande** explicitement.
+    soit — les fixtures d'ici, l'``env.py`` d'Alembic et le test des migrations. Elle ne repose pas
+    sur l'ordre de déclaration, qui n'est pas un contrat de pytest : `schema` la **demande**
+    explicitement.
 
     Elle ne touche à rien dans ``api/src/`` — le paquet lit déjà toute sa configuration par
     ``Settings``, et ``Settings`` lit l'environnement (cadrage §13.9 règle 5). C'est ce qui permet
@@ -366,12 +413,6 @@ def partie() -> uuid.UUID:
     """Une partie propre à chaque test — aucun test ne voit ce qu'un autre a écrit.
 
     Sans elle, l'isolation reposerait sur l'ordre d'exécution et sur le nettoyage d'un voisin.
-
-    **C'est aussi la seule chose qui isole le bus entre deux suites concurrentes**, et `magasins`
-    n'y change rien : le pub/sub ignore l'index de base de données, donc une suite réservée sur la
-    7 reçoit ce qu'une suite réservée sur la 4 publie. Un canal à **nom fixe** — canal système,
-    verrou, annonce du worker — remettrait les suites en contact, et la séparation des magasins ne
-    le rattraperait pas.
     """
     return uuid.uuid4()
 
@@ -382,11 +423,11 @@ def fabrique_de(app: FastAPI) -> async_sessionmaker[AsyncSession]:
     return fabrique
 
 
-async def evenements_persistes(app: FastAPI, partie: uuid.UUID) -> list[DomainEvent]:
+async def evenements_persistes(app: FastAPI, partie: uuid.UUID) -> list[GameEvent]:
     """Ce que voit une session *neuve* — donc ce qui a réellement été commis."""
     async with fabrique_de(app)() as session:
         resultat = await session.execute(
-            select(DomainEvent).where(DomainEvent.game_id == partie).order_by(DomainEvent.id)
+            select(GameEvent).where(GameEvent.game_id == partie).order_by(GameEvent.seq)
         )
         return list(resultat.scalars())
 
@@ -395,14 +436,12 @@ async def evenements_persistes(app: FastAPI, partie: uuid.UUID) -> list[DomainEv
 async def journal_nettoye(app: FastAPI, partie: uuid.UUID) -> AsyncIterator[None]:
     """Retire ce que le test a délibérément commis — la base est partagée par toute la suite.
 
-    Le nettoyage porte sur le **préfixe de type**, et non sur la partie : un événement publié sans
-    partie est journalisé lui aussi, et aucune clause sur ``game_id`` ne peut l'atteindre. Mesuré —
-    avec la clause par partie, une ligne orpheline survivait à la suite, et n'en disparaissait que
-    par accident, quand le test des migrations défait le schéma.
+    Par partie : ``game_id`` est requis, donc tout ce que le test écrit porte la sienne, que
+    personne d'autre ne porte.
     """
     yield
     async with fabrique_de(app)() as session:
-        await session.execute(delete(DomainEvent).where(DomainEvent.type.startswith(PREFIXE)))
+        await session.execute(delete(GameEvent).where(GameEvent.game_id == partie))
         await session.commit()
 
 

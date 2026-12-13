@@ -1,89 +1,129 @@
-"""Le journal d'événements de domaine (cadrage §12.6) : la table `domain_event`."""
+"""Le journal des parties (ADR `backend-03`, « Les quatre tables ») : séquence et table."""
 
 import uuid
-from typing import ClassVar
 
 import pytest
-from conftest import ddl, table_de
-from evenements import Capture
-from pydantic import ValidationError
-from sqlalchemy.schema import ColumnDefault, CreateIndex, CreateTable
+from conftest import ddl, fabrique_de, table_de
+from fastapi import FastAPI
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.schema import CreateIndex, CreateSequence, CreateTable
 
-from arpendo_api.core.journal import EVENTS, DomainEvent, Event
+from arpendo_api.core.journal import GAME_EVENT_TYPES, JOURNAL_SEQ, GameEvent
+
+TYPES_DE_L_ADR = (
+    "player_joined",
+    "player_left",
+    "tiles_neutralized",
+    "game_ending",
+    "game_ended",
+)
+"""Les cinq types que l'ADR écrit, en littéraux : une table de cas ne se dérive pas du code."""
 
 
-def test_la_table_du_journal_porte_les_colonnes_du_brief() -> None:
-    journal = table_de(DomainEvent)
-    table = ddl(CreateTable(journal))
+def test_la_sequence_du_journal_est_un_bigint() -> None:
+    assert ddl(CreateSequence(JOURNAL_SEQ)) == "CREATE SEQUENCE journal_seq AS BIGINT"
 
-    assert "CREATE TABLE domain_event" in table
-    assert "id UUID NOT NULL" in table
-    assert "game_id UUID" in table
-    assert journal.c.game_id.nullable
+
+def test_la_table_du_journal_porte_les_colonnes_de_l_adr() -> None:
+    table = ddl(CreateTable(table_de(GameEvent)))
+
+    assert "CREATE TABLE game_event" in table
+    assert "seq BIGINT DEFAULT nextval('journal_seq') NOT NULL" in table
+    assert "game_id UUID NOT NULL" in table
     assert "type TEXT NOT NULL" in table
-    assert "payload JSONB NOT NULL" in table
-    assert "occurred_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL" in table
-    assert "CONSTRAINT pk_domain_event PRIMARY KEY (id)" in table
+    assert "payload JSONB DEFAULT '{}' NOT NULL" in table
+    assert "created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL" in table
+    assert "CONSTRAINT pk_game_event PRIMARY KEY (seq)" in table
 
 
-def test_un_seul_index_ordonne_par_partie_puis_dans_le_temps() -> None:
-    """L'UUIDv7 est ordonné dans le temps : `(game_id, id)` donne l'ordre du flux d'une partie."""
-    (index,) = table_de(DomainEvent).indexes
+def test_le_type_est_contraint_aux_cinq_valeurs_de_l_adr() -> None:
+    contrainte = (
+        "CONSTRAINT ck_game_event_type CHECK (type IN ('player_joined', 'player_left', "
+        "'tiles_neutralized', 'game_ending', 'game_ended'))"
+    )
 
-    assert "INDEX ix_domain_event_game_id_id ON domain_event (game_id, id)" in ddl(
-        CreateIndex(index)
+    assert contrainte in ddl(CreateTable(table_de(GameEvent)))
+
+
+def test_la_constante_des_types_est_celle_de_l_adr() -> None:
+    """L'autre sens de la table de cas : un type ajouté à la constante sans l'être ici rougit."""
+    assert GAME_EVENT_TYPES == TYPES_DE_L_ADR
+
+
+def test_aucune_cle_etrangere_tant_que_game_n_existe_pas() -> None:
+    """`game` naît avec le thème Partie ; la migration qui la crée ajoutera la contrainte."""
+    assert "REFERENCES" not in ddl(CreateTable(table_de(GameEvent)))
+
+
+def test_un_seul_index_par_partie_puis_dans_l_ordre_du_journal() -> None:
+    (index,) = table_de(GameEvent).indexes
+
+    assert (
+        ddl(CreateIndex(index)) == "CREATE INDEX game_event_game_seq ON game_event (game_id, seq)"
     )
 
 
-def test_l_identifiant_par_defaut_est_un_uuid_v7() -> None:
-    """Le câblage du défaut est vérifié sans insérer : SQLAlchemy ne l'applique qu'à l'insertion.
+async def inserer(session: AsyncSession, partie: uuid.UUID, type_: str) -> GameEvent:
+    """Écrit un événement sans le commettre : la session, en se fermant, annule tout.
 
-    `ColumnDefault.arg` est la fabrique telle que la colonne l'a reçue ; on l'appelle avec le
-    contexte d'exécution que SQLAlchemy lui passerait — `None` suffit, `uuid6.uuid7` l'ignore.
-    Tester `uuid6.uuid7()` directement prouverait la bibliothèque, pas le câblage.
+    Rien ne reste en base, donc rien à nettoyer ; la séquence, elle, avance hors transaction.
     """
-    default = table_de(DomainEvent).c.id.default
-    assert isinstance(default, ColumnDefault)
-
-    identifiant = default.arg(None)
-
-    assert isinstance(identifiant, uuid.UUID)
-    assert identifiant.version == 7
+    evenement = GameEvent(game_id=partie, type=type_)
+    session.add(evenement)
+    await session.flush()
+    return evenement
 
 
-def test_une_sous_classe_s_inscrit_au_registre_sous_son_identifiant_de_type() -> None:
-    """Déclarer la classe suffit : rien à inscrire à la main, donc rien à oublier d'inscrire."""
-    assert EVENTS["test.captured"] is Capture
+async def test_deux_insertions_successives_recoivent_des_seq_croissants(
+    app: FastAPI, partie: uuid.UUID
+) -> None:
+    """La base numérote, pas l'application : le modèle n'envoie jamais `seq`."""
+    async with fabrique_de(app)() as session:
+        premier = (await inserer(session, partie, "player_joined")).seq
+        second = (await inserer(session, partie, "player_left")).seq
+
+    assert premier < second
 
 
-def test_un_identifiant_de_type_deja_inscrit_leve_a_la_declaration() -> None:
-    """Sans cette garde, la seconde classe remplacerait la première en silence.
+async def test_le_seq_d_un_evenement_est_tire_de_journal_seq(
+    app: FastAPI, partie: uuid.UUID
+) -> None:
+    """Des `seq` croissants ne disent pas d'où ils viennent : une colonne `BIGSERIAL`, avec sa
+    propre séquence, en donnerait aussi — et `capture_event` ne partagerait alors rien.
 
-    L'erreur se paie alors très loin de sa cause : un abonné décode un message dans la mauvaise
-    classe, des semaines après le copier-coller qui a dupliqué l'identifiant.
+    `currval` rend la dernière valeur que **cette** session a tirée de `journal_seq` : l'égalité
+    dit que la base a numéroté l'événement par elle, et par elle seule.
     """
-    with pytest.raises(ValueError, match="test.captured"):
+    async with fabrique_de(app)() as session:
+        evenement = await inserer(session, partie, "player_joined")
 
-        class Doublon(Event):  # noqa: F841 — la déclaration EST le comportement éprouvé
-            type: ClassVar[str] = "test.captured"
-
-
-def test_un_evenement_neuf_n_a_ni_partie_ni_identifiant_ni_horodatage() -> None:
-    """Les trois champs que la publication remplit sont vides tant qu'elle n'a pas eu lieu.
-
-    Ils ne sont pas facultatifs par commodité : leur absence *dit* que l'événement n'est pas encore
-    dans le journal, et leur présence qu'il y est, avec l'`id` qui servira de `Last-Event-ID`.
-    """
-    evenement = Capture(hexagones=3)
-
-    assert (evenement.game_id, evenement.id, evenement.occurred_at) == (None, None, None)
+        assert evenement.seq == await session.scalar(text("SELECT currval('journal_seq')"))
 
 
-def test_une_cle_inconnue_est_refusee_au_decodage() -> None:
-    """Le fil est une frontière, même entre deux processus à nous.
+async def test_la_base_remplit_la_charge_et_la_date_d_un_evenement_qui_les_tait(
+    app: FastAPI, partie: uuid.UUID
+) -> None:
+    async with fabrique_de(app)() as session:
+        evenement = await inserer(session, partie, "game_ending")
 
-    Sans `extra="forbid"`, pydantic **jette la clé en silence** — mesuré : le décodage réussit et
-    l'écart entre ce qui a été publié et ce qui a été reçu ne se voit nulle part.
-    """
-    with pytest.raises(ValidationError):
-        Capture.model_validate({"hexagones": 3, "inconnue": 1})
+        assert evenement.payload == {}
+        assert evenement.created_at.tzinfo is not None
+
+
+@pytest.mark.parametrize("type_", TYPES_DE_L_ADR)
+async def test_chacun_des_cinq_types_est_accepte_par_la_base(
+    app: FastAPI, partie: uuid.UUID, type_: str
+) -> None:
+    async with fabrique_de(app)() as session:
+        await inserer(session, partie, type_)
+
+
+async def test_un_type_hors_des_cinq_est_refuse_par_la_base(
+    app: FastAPI, partie: uuid.UUID
+) -> None:
+    """C'est la base qui refuse : le modèle ne valide rien en Python, il n'a que la contrainte."""
+    async with fabrique_de(app)() as session:
+        with pytest.raises(IntegrityError, match="ck_game_event_type"):
+            await inserer(session, partie, "tile_captured")

@@ -1,0 +1,290 @@
+# Client Unity d'Arpendo
+
+Le client Android d'Arpendo : un projet Unity 6.3 en URP, avec le SDK Mapbox pour Unity. Ses
+décisions vivent dans les ADR `client-01` à `client-08` (`documents/adr/`).
+
+## Éditeur
+
+Unity **6000.3.30f1** et son module Android : la version de `ProjectSettings/ProjectVersion.txt`.
+
+Le projet se pilote par les recettes `just` de la racine (`.claude/pipeline.config.md`,
+« Commandes du projet »), et Unity par le Unity CLI (`unity`), seule porte des paliers 1 et 2 (ADR
+`client-02`, décision 1). Les recettes trouvent l'éditeur de cette version par le Unity CLI : aucun
+chemin du poste n'est écrit dans le dépôt.
+
+Un clone ou un worktree s'importe par `just install-client` : en batch, il résout les paquets, SDK
+Mapbox compris, importe et compile le projet, puis rend la main, sans tests. Comme toute recette en
+batch, elle exige l'éditeur fermé sur ce dossier ; son journal est `Logs/install-client.log`.
+
+## Le SDK Mapbox
+
+Le manifeste (`Packages/manifest.json`) résout le SDK par son URL git, à l'étiquette `v3.2.0` ;
+`Packages/packages-lock.json` en fige le commit. Rien du SDK n'entre dans le dépôt : chaque clone et
+chaque worktree le tire du dépôt public de Mapbox au premier import, puis du cache d'Unity.
+
+## Code
+
+| Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
+|---|---|---|
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` | `Arpendo.Client.Tests`, EditMode |
+| `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
+| `Arpendo.Editeur` | `Reglages`, `Construire`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Demarrage/ControleDeVersion` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+
+Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
+plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
+place de la République, zoom 16, inclinaison 30°.
+
+Le symbole `ARPENDO_MAPBOX` est posé par le `versionDefines` des asmdefs `Arpendo.Carte`,
+`Arpendo.Carte.Tests` et `Arpendo.Editeur`, quand le SDK résolu est en 3.2.0 exactement. Sans lui,
+`Arpendo.Carte` n'est pas compilée, rien ne s'enregistre, et `Amorce` prend `CarteAbsente`.
+
+## La carte
+
+`Arpendo.Carte` s'enregistre au chargement (`RuntimeInitializeOnLoadMethod`, avant la première
+scène). `CarteMapbox` construit la carte par le code, sous un objet `Carte` : la carte du SDK
+(`MapboxMapBehaviour`), son module vectoriel avec les couches de l'essai (routes, eau, parcs, bâti)
+et sa caméra 3D, qui place la caméra principale sur la vue puis la déplace au doigt. Trois
+sous-classes, `CarteDuSdk`, `ModuleDesCouches` et `CameraDeCarte`, ouvrent au code les champs que
+le SDK ne laisse régler que par l'inspecteur.
+
+Ses réglages — matériaux, couches et courbe de la distance de la caméra — sont les sous-assets de
+`Assets/Carte/Resources/ReglagesCarte.asset`, produits par un script d'éditeur. Il vit dans
+`Arpendo.Carte`, sous `UNITY_EDITOR`, pour ne compiler qu'avec le SDK. Rien n'est copié du SDK :
+ni scène, ni échantillon, ni matériau. Chaque passage garde le GUID de l'asset et réécrit ses
+sous-assets. Les matériaux en sortent dans l'état que l'URP leur donne quand l'éditeur les valide :
+étiquette `RenderType`, passe des vecteurs de mouvement coupée, `_Color` recopié de `_BaseColor`.
+Un éditeur, fenêtré ou en batch, valide les matériaux qu'il charge, et réécrit l'asset en se
+fermant s'ils ont changé.
+
+```
+unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Carte.ProductionDeLaCarte.Produire
+```
+
+Sans fichier de jeton, le SDK journalise deux erreurs au démarrage de la carte, « Need Mapbox
+Access Token » puis une `Exception` sans message (`MapboxContext.LoadAndParseConfig`), et la carte
+reste sans tuiles.
+
+## La scène
+
+`Assets/Scenes/Jeu.unity` est la seule scène, et la seule de la liste de build. Elle contient la
+caméra principale et la racine `Amorce`, qui porte `Amorce` et un `UIDocument` sur
+`Assets/Interface/Panneau.asset` ; aucun UXML tant qu'aucune vue n'existe. La carte n'y est pas :
+`Amorce` la crée au démarrage.
+
+La scène et la liste de build sont produites par `Arpendo.Editeur.SceneDeJeu.Produire()`, jamais
+écrites à la main : elles se changent dans ce script, puis se rejouent. Chaque passage réécrit toute
+la scène, car Unity tire au hasard les identifiants locaux des objets qu'il crée.
+
+```
+unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Editeur.SceneDeJeu.Produire
+```
+
+À la création du `PanelSettings`, Unity lui a donné son thème par défaut,
+`Assets/UI Toolkit/UnityThemes/UnityDefaultRuntimeTheme.tss`.
+
+## Réglages du projet
+
+`Arpendo.Editeur.Reglages.Appliquer()` (`Assets/Arpendo/Editeur/`) est la source des réglages du
+joueur, d'Android, des entrées, des graphismes, de l'URP et de la sérialisation. Le YAML de
+`ProjectSettings/` et les assets de `Assets/Settings/` en sont la conséquence : un réglage se change
+dans ce script, puis se rejoue.
+
+```
+unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Editeur.Reglages.Appliquer
+```
+
+L'URP lit les réglages globaux de `Assets/Settings/`, propres au projet : sans eux, il prendrait ceux
+que livre le SDK et les migrerait dans le cache du paquet.
+
+Le YAML commité doit déjà être dans l'état qu'y écrirait un éditeur ouvert sur le projet, pour que
+l'ouvrir ne le salisse pas. L'URP recopie son MSAA dans le niveau de qualité courant à sa création,
+et active la température de couleur des lumières à chaque rendu : `Reglages` pose le MSAA sur chaque
+niveau, et la température de couleur.
+
+Les entrées passent par l'Input System seul, « Input System Package (New) » : le paquet, que le SDK
+Mapbox tire, propose sinon à chaque ouverture de l'éditeur d'activer ses entrées, en gardant
+celles de l'Input Manager. La caméra du SDK lit alors le doigt par l'Input System
+(`ENABLE_INPUT_SYSTEM`) ; le code du projet ne lit aucune entrée. Une lecture de l'Input Manager
+par `UnityEngine.Input` y lève une `InvalidOperationException` (CHANGELOG du SDK, 3.1.1).
+
+## Build
+
+`Arpendo.Editeur.Construire.Aab()` est la build du projet : elle rejoue `Reglages.Appliquer()`,
+puis construit l'AAB IL2CPP ARM64 des scènes de la liste de build vers `Build/Arpendo.aab`, ignoré
+par git. `just build-client` la lance en batch, éditeur fermé sur ce dossier, journal sous
+`Logs/build-client.log`.
+
+`just run-client` construit l'AAB, puis l'installe sur l'appareil branché par le bundletool que livre
+l'éditeur : `build-apks --connected-device` en tire les APK de cet appareil, signés par la clé de
+débogage du poste (`~/.android/debug.keystore`), et `install-apks` les pousse par l'adb de
+`ANDROID_HOME`. Sans appareil, bundletool refuse : « No connected devices found ».
+
+Toute build du joueur refuse de partir dans deux cas ; `Aab()` sort alors avec le code 1 :
+
+- le symbole `ARPENDO_MAPBOX` n'est pas défini : le `versionDefines` de l'asmdef `Arpendo.Editeur`
+  ne le pose que si le SDK résolu est à la version attendue ;
+- un jeton Mapbox est dans le projet, pour qu'il n'atteigne jamais l'AAB. La garde le cherche par
+  deux voies :
+  - la question que pose le SDK, `Resources.Load<TextAsset>("Mapbox/MapboxConfiguration")` : ce nom
+    sous tout dossier `Resources/`, avec n'importe laquelle des dix extensions d'un `TextAsset`
+    (`.bytes`, `.csv`, `.fnt`, `.htm`, `.html`, `.json`, `.md`, `.txt`, `.xml`, `.yaml`). Elle ne
+    voit que les fichiers importés ;
+  - le disque, à `Assets/Resources/Mapbox/MapboxConfiguration.txt`, avant tout import. C'est là que
+    « Mapbox > Token Configuration » écrit le jeton de l'éditeur, ignoré par git. Le
+    `TelemetryConfigurationButton` du SDK y écrit aussi, en Play Mode ; rien du projet ne l'emploie.
+
+  Le motif du refus nomme le fichier trouvé.
+
+Ces refus sont joués par un rappel de pré-build (`IPreprocessBuildWithReport`), donc quelle que soit
+la voie qui lance la build : `Aab()`, File > Build Profiles, un script qui appelle
+`BuildPipeline.BuildPlayer`, l'export du projet Gradle.
+
+La build réécrit quelques assets d'Unity, qui se committent : les drapeaux de préfiltrage des
+variantes de shader de `Assets/Settings/URP.asset`, les réglages d'exécution de
+`URP_GlobalSettings.asset`, le profil de volume par défaut et le batching d'Android.
+
+### Gabarits Gradle
+
+`Assets/Plugins/Android/` porte trois gabarits d'Unity 6000.3.30f1
+(`Editor/Data/PlaybackEngines/AndroidPlayer/Tools/GradleTemplates/`) :
+
+- `mainTemplate.gradle` et `launcherTemplate.gradle`, complétés des seules lignes que le SDK exige :
+  ses huit dépendances Maven et le `pickFirsts` de `libc++_shared.so`. Chacune porte en commentaire
+  son origine, les gabarits `Runtime/AndroidBuildSettings/6000/Plugins/Android/` du SDK 3.2.0. Les
+  gabarits du SDK eux-mêmes n'entrent pas dans le dépôt ;
+- `gradleTemplate.properties`, suivi de `android.builtInKotlin=true`. Unity écrit `false`, qui
+  priverait les bibliothèques `.androidlib` de leur Kotlin (« Le plugin Android ») ; la dernière
+  valeur d'une clé l'emporte.
+
+Unity les prend à l'export dès qu'ils sont là : le projet Gradle de la build, sous
+`Library/Bee/Android/Prj/IL2CPP/Gradle/`, porte ces lignes. Une montée de version d'Unity dont les
+gabarits changent impose de refaire les nôtres à partir des nouveaux (manuel d'Unity, « Gradle
+template files »).
+
+## Le domaine
+
+`Arpendo.Domaine` est compilé deux fois, sans copie (ADR `client-03`, décision 1) : par Unity, et
+par `client/dotnet/`, hors d'Unity, que l'éditeur ignore. Ce dossier porte :
+
+- `global.json`, qui épingle le SDK .NET 10 : `10.0.100` ou toute bande de fonctionnalités
+  ultérieure de la 10.0 (`rollForward: latestFeature`) ;
+- `Domaine/Arpendo.Domaine.csproj`, en `netstandard2.1` et C# 9, comme Unity. Il compile les `.cs`
+  d'`Assets/Arpendo/Domaine/`. Un membre public sans commentaire XML y lève CS1591 ;
+- `Domaine.Tests/Arpendo.Domaine.Tests.csproj`, en `net10.0` et C# 9. Il compile les `.cs`
+  d'`Assets/Arpendo/Domaine.Tests/`, avec NUnit 3.14.0, la dernière 3.x ;
+- `Arpendo.Domaine.slnx`, la solution des deux, que lisent les commandes sans argument.
+
+Le même fichier de test tourne donc par `dotnet test` et en EditMode, dans `Arpendo.Domaine.Tests`.
+Il s'en tient au sous-ensemble de NUnit 3.5, celui d'Unity (ADR `client-03`, décision 2) : `[Test]`,
+`[TestCase]`, `[TestCaseSource]`, `Assert.That` et ses contraintes, `Assert.Throws`.
+
+Les recettes se lancent dans `client/dotnet/`, où `dotnet` trouve `global.json` :
+
+```
+just test-client                # dotnet test
+just test-one-client <filtre>   # dotnet test --filter <filtre>
+just lint-client                # dotnet build -warnaserror --no-incremental
+just fmt-check-client           # dotnet format --verify-no-changes
+just fmt-client                 # dotnet format
+```
+
+`--no-incremental` est nécessaire au lint : une compilation à jour ne réémet pas ses
+avertissements, et un CS1591 compilé par `dotnet test` passerait. `dotnet format`, lancé sur un
+seul projet, saute les projets qu'il référence : d'où la solution.
+
+Les dossiers suivent les fonctions (ADR `client-08`, décision 4). `Demarrage/` porte le contrôle de
+version, première étape de la séquence de démarrage (spec UX §2.1) : la réponse 426 exige la mise à
+jour, un succès 2xx accepte la version, toute autre issue rend le serveur injoignable, et
+« Réessayer » repasse par l'attente. Le transport HTTP lui donnera ses entrées avec son issue.
+
+## Le plugin Android
+
+`Assets/Plugins/Android/Capture.androidlib/` est la bibliothèque Android du processus `:capture`
+(ADR `client-06`, décision 1), en Kotlin. Elle porte pour l'heure `Tuiles` : l'index H3 de la tuile
+d'une position, en résolution 10 (cadrage §4.1), par h3-java 4.5.1, épinglé dans son `build.gradle`.
+Unity ne pose qu'un `.meta`, celui du dossier. À la build, il la copie dans l'export Gradle, sous
+`unityLibrary/Capture.androidlib/`, où elle se construit avec ses dépendances Maven.
+
+h3-java range sa bibliothèque native dans son jar, et l'empaquetage d'Android écarte les `.so` des
+ressources Java. Une tâche du `build.gradle` extrait donc `android-arm64/libh3-java.so` du jar que
+résout chaque variante, vers ses jniLibs `arm64-v8a`, dans toute build du module, celle d'Unity
+comprise. `Tuiles.surAndroid()` charge la bibliothèque par `H3Core.newSystemInstance()` ; les tests
+JVM, par `H3Core.newInstance()`, qui la tire du jar.
+
+Le test JVM resterait donc vert si la bibliothèque extraite n'atteignait plus l'AAR. Une tâche du même
+`build.gradle`, dont `test` dépend, exige l'entrée `jni/arm64-v8a/libh3-java.so` dans l'AAR release.
+Sa présence dans l'AAB construit par Unity se vérifie au poste.
+
+Le module exige `android.builtInKotlin=true`, le Kotlin intégré d'AGP. Sans lui, AGP construirait le
+module sans ses sources Kotlin, en silence : son `build.gradle` refuse alors de construire.
+
+Le `minSdk` et le `compileSdk` de chaque dossier `.androidlib` sont ceux du joueur, 26 et le niveau
+d'API cible, 36 : `AndroidlibTests` (`Arpendo.Editeur.Tests`) les lit dans chaque `build.gradle`,
+écrits `minSdk = 26` ou `minSdk 26`, seuls sur leur ligne, et les compare aux réglages du projet. Une
+bibliothèque ajoutée y entre sans retouche du test.
+
+### Le harnais
+
+`android/`, hors d'`Assets/`, construit et teste la bibliothèque sans Unity (ADR `client-06`,
+décision 2). Il l'inclut là où elle vit, déclare AGP 9.1.1 sans l'appliquer et porte le wrapper de
+Gradle 9.3.1 : les versions d'Unity 6000.3.30f1 (page « Gradle version compatibility »). Le
+`build.gradle` du module ne déclare aucune version d'outil. Les sorties vont sous `android/build/`,
+jamais dans le dossier `.androidlib`, qu'Unity verrait.
+
+Le harnais tourne sur le JDK 17 livré par l'éditeur du projet, que les recettes trouvent par le
+Unity CLI, et sans lui sur `JAVA_HOME`, comme en CI ; le SDK Android est celui de `ANDROID_HOME`,
+plateforme 36 :
+
+```
+just test-android               # ./gradlew test : tests JVM, et la .so dans l'AAR release
+just test-one-android <filtre>  # ./gradlew testDebugUnitTest --tests <filtre>
+just lint-android               # ./gradlew lint
+just test-android-appareil      # ./gradlew :capture:connectedDebugAndroidTest, sur l'appareil branché
+```
+
+Une autre tâche Gradle se lance depuis `android/`, avec `JAVA_HOME` sur le JDK que rend
+`just --evaluate jdk`.
+
+Les six positions publiques de l'essai 3 et leurs tuiles selon h3-py vivent dans
+`src/testCommun/kotlin/`, que lisent le test JVM et le test instrumenté ; la commande qui produit
+les tuiles attendues est notée en tête du fichier.
+
+## Tests
+
+```
+just test-unity [filtre]
+```
+
+EditMode puis PlayMode, nos seuls tests : ceux dont le nom complet commence par `Arpendo.`. Les
+tests que livre le SDK restent dehors. Un filtre, fragment du nom d'un test, remplace cette
+sélection.
+
+- **Palier 2**, si un éditeur avec le paquet Pipeline est ouvert sur ce dossier (`unity status`) :
+  `unity recompile`, puis les tests sans redémarrer. EditMode y tourne en synchrone, et un échec y
+  nomme ses tests. PlayMode ne s'y lance qu'en asynchrone, et un run qui échoue n'y rend qu'une
+  « Unknown error » (Pipeline 1.1.0) : son détail est au palier 1.
+- **Palier 1** sinon : `unity test`, un éditeur en batch par mode. Rapport NUnit et journal sous
+  `Logs/tests-EditMode.*` et `Logs/tests-PlayMode.*` ; les tests en échec sont nommés.
+
+Un vert vide ne prouverait rien. Sans filtre, chaque mode doit trouver des tests : sans le SDK, par
+exemple, `Arpendo.Carte.Tests` ne compile pas, et PlayMode n'en trouverait aucun. Avec un filtre,
+il suffit que l'un des deux modes en trouve.
+
+Le domaine se teste aussi hors d'Unity, par `just test-client` (« Le domaine »), et le plugin
+Android par son harnais (« Le plugin Android »).
+
+## La CI et les gardes
+
+Le job `client` de `.github/workflows/ci.yml` vérifie ce qui ne demande ni Unity ni le SDK Mapbox
+(ADR `client-04`) : `test-client`, `test-android`, le lint et le format du client, et deux gardes
+du dépôt (`.github/scripts/gardes.py`) :
+
+- `just garde-meta` : tout fichier et tout dossier suivis sous `Assets/` ont leur `.meta`, et tout
+  `.meta` a son fichier ou son dossier. Le contenu d'un dossier `.androidlib` en est exempté ;
+- `just garde-taille [base]` : aucun fichier ajouté ou modifié depuis la base, `origin/main` par
+  défaut, ne dépasse 2 Mio (ADR `client-01`, décision 5).
+
+Leur population est celle de git, jamais l'arbre de travail : le jeton du poste n'y entre pas. Les
+tests EditMode et PlayMode, la build IL2CPP et tout comportement sur l'appareil ne se vérifient
+qu'au poste.

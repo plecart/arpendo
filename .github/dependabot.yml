@@ -1,17 +1,17 @@
 # Mises à jour de dépendances — cadrage §13.11 (« Dependabot ou Renovate, fichiers de
 # verrouillage commités »). Une bibliothèque de géolocalisation abandonnée est un risque réel.
 #
-# Cinq écosystèmes : les actions du dépôt à la racine, puis `/api` (dépendances Python **et**
-# images de base du Dockerfile), `/app` et `/infra`, qui portent chacun leur manifeste. Il n'y a
-# **pas** de `/worker` : le worker est un second point d'entrée du paquet `arpendo_api`, pas un
-# projet distinct — il n'a ni manifeste ni verrou propres, et une entrée pour lui surveillerait un
-# répertoire inexistant.
+# Une entrée par manifeste : les actions du dépôt à la racine, puis `/api` (dépendances Python
+# **et** images de base du Dockerfile), `/app`, `/infra` (les composes) et `/infra/postgres` (la
+# base de l'image `postgres`). Il n'y a **pas** de `/worker` : le worker est un
+# second point d'entrée du paquet `arpendo_api`, pas un projet distinct — il n'a ni manifeste ni
+# verrou propres, et une entrée pour lui surveillerait un répertoire inexistant.
 #
 # Les images sont épinglées `tag@sha256:…` (cadrage §13.10). Sur cette forme, le bot garde le tag
 # et propose l'empreinte suivante quand il bouge : c'est lui, et lui seul, qui rafraîchit les
 # empreintes. Il propose aussi les tags voisins (`python:3.14-slim`, `postgres:18`) :
-# `api/tests/test_images.py` rend rouges celles de `python`, `postgres` et `valkey`, un humain les
-# tranche — les deux premières sont désormais refusées plus bas ; `uv` monte seule,
+# `api/tests/test_images.py` rend rouges celles de `python` et `postgres`, un humain les
+# tranche — toutes deux sont désormais refusées plus bas ; `uv` monte seule,
 # `uv sync --locked` ne dépend pas de sa version.
 #
 # Un refus s'écrit ici en règle `ignore`, jamais en fermeture à la main ni en `@dependabot ignore`
@@ -50,7 +50,7 @@ updates:
     commit-message:
       prefix: "chore(api)"
     ignore:
-      # `documents/refonte/adr/backend-02-langage.md` garde Python 3.13, choisi par
+      # `documents/adr/backend-02-langage.md` garde Python 3.13, choisi par
       # `api/.python-version`. Réexamen : quand une montée de Python est décidée.
       - dependency-name: "python"
         versions: [">=3.14"]
@@ -72,7 +72,73 @@ updates:
     commit-message:
       prefix: "chore(infra)"
     ignore:
-      # `documents/refonte/adr/backend-03-base-et-schema.md` fixe PostgreSQL 17 (compose, CI, VM).
+      # `documents/adr/backend-03-base-et-schema.md` fixe PostgreSQL 17 (compose, CI, VM).
       # Réexamen : quand une montée majeure est décidée — `pg_upgrade` et WAL-G à reprendre.
       - dependency-name: "postgres"
         versions: [">=18"]
+
+  # Le `FROM` d'`infra/postgres/Dockerfile`, l'image de production. Le binaire WAL-G qu'elle
+  # télécharge n'est suivi par aucun écosystème : il se monte à la main (`infra/README.md`).
+  - package-ecosystem: "docker"
+    directory: "/infra/postgres"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(infra)"
+    ignore:
+      # Même refus et même réexamen que pour le compose local : la majeure se monte partout à la
+      # fois — `api/tests/test_images.py` tient le compose, la CI et cette image à la même.
+      - dependency-name: "postgres"
+        versions: [">=18"]
+
+  # ─── Client Unity — ADR client-04, « Conséquences » ───────────────────────────
+  # Trois entrées qui s'ajoutent à celles ci-dessus. Le manifeste d'Unity (UPM) n'en a pas : le
+  # SDK Mapbox se monte à la main, avec l'essai sur téléphone (ADR client-01, décision 7).
+
+  # Le domaine hors d'Unity. La solution `Arpendo.Domaine.slnx` y est un point d'entrée que le bot
+  # lit (NuGetUpdater, `DiscoveryWorker`, lu le 13 décembre 2026).
+  - package-ecosystem: "nuget"
+    directory: "/client/dotnet"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(client)"
+    groups:
+      mineures:
+        update-types: ["minor", "patch"]
+    ignore:
+      # NUnit reste en 3.x : le Test Framework d'Unity repose sur un NUnit 3.5 modifié
+      # (`com.unity.ext.nunit`, ADR client-03), et un même fichier de test tourne dans les deux.
+      # Réexamen : quand le Test Framework quitte cette base — `api/tests/test_dependabot.py` la lit
+      # dans `client/Packages/packages-lock.json`.
+      - dependency-name: "NUnit"
+        versions: [">=4"]
+
+  # Le harnais Gradle des `.androidlib` : AGP, que déclare son `build.gradle.kts`, et le wrapper.
+  - package-ecosystem: "gradle"
+    directory: "/client/android"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(client)"
+    ignore:
+      # Les versions de la page de compatibilité d'Unity 6000.3.30f1 (ADR client-06, décision 4) :
+      # une montée romprait l'alignement avec l'export Gradle d'Unity. Réexamen : la montée
+      # d'éditeur, qui relit cette page et change ces versions avec `ProjectVersion.txt`.
+      - dependency-name: "com.android.library"
+        versions: [">9.1.1"]
+      - dependency-name: "gradle-wrapper"
+        versions: [">9.3.1"]
+
+  # Chaque `.androidlib` a son entrée : celle du harnais ne lit pas leurs dépendances. Le bot y suit
+  # bien le `projectDir` du `settings.gradle.kts`, mais il cherche le fichier de build d'un
+  # sous-projet sous le nom de celui de la racine, `build.gradle.kts`, et un `.androidlib` porte un
+  # `build.gradle` (dependabot-core, `gradle/file_fetcher.rb`, lu le 13 décembre 2026). Sans
+  # dépôt déclaré dans ce fichier, le bot n'y interroge que Maven Central (`repositories_finder.rb`) :
+  # h3-java et JUnit y sont suivis, `androidx.test:runner`, publié chez Google, ne l'est pas.
+  - package-ecosystem: "gradle"
+    directory: "/client/Assets/Plugins/Android/Capture.androidlib"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(client)"

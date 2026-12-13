@@ -1,0 +1,19 @@
+<!-- Le domaine compilé hors d'Unity, sans copie (ADR client-03, décision 1) : la cible et le langage
+     d'Unity 6.3, profil .NET Standard 2.1 et C# 9. Seuls les .cs d'Assets/Arpendo/Domaine/ entrent,
+     ceux qu'Unity compile dans l'assembly Arpendo.Domaine. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <RootNamespace>Arpendo.Domaine</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- Un type ou un membre public sans commentaire XML lève CS1591, une erreur sous -warnaserror. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../Assets/Arpendo/Domaine/**/*.cs" />
+  </ItemGroup>
+
+</Project>

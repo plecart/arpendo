@@ -40,7 +40,7 @@ async def _sans_message(*_: object) -> NoReturn:
 async def client() -> AsyncIterator[AsyncClient]:
     """Une application minimale : le middleware, et une route qui journalise.
 
-    Elle n'ouvre ni base ni cache — ce qu'on éprouve ici est une propriété de la couche ASGI, et
+    Elle n'ouvre aucune base — ce qu'on éprouve ici est une propriété de la couche ASGI, et
     la brancher sur les ressources partagées ne ferait qu'ajouter des raisons d'échouer.
 
     Elle n'appelle pas non plus `configure_logging()` : c'est au test de le faire, pour la raison

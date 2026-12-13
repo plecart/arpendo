@@ -4,7 +4,6 @@ import asyncio
 from collections.abc import Awaitable, Callable
 
 from fastapi import APIRouter, Request, Response, status
-from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -23,11 +22,12 @@ PROBE_TIMEOUT = 1.0
 
 Une sonde de santé qui pend est pire qu'une sonde qui échoue : le reverse proxy et le moniteur
 d'uptime attendraient, et un ``docker compose up`` resterait bloqué sur un ``healthcheck`` sans
-réponse. Une seconde est très au-dessus de ce que coûtent un ``SELECT 1`` et un ``PING`` sur le
-réseau local ; la dépasser signifie que quelque chose ne va pas, pas que la machine est lente.
+réponse. Une seconde est très au-dessus de ce que coûte un ``SELECT 1`` sur le réseau local ; la
+dépasser signifie que quelque chose ne va pas, pas que la machine est lente.
 
-C'est un **filet**, pas un délai de fonctionnement : chaque client sait échouer plus vite que ça
-tout seul, et un test le vérifie.
+C'est aussi ce qui borne une base injoignable : le délai de connexion d'asyncpg, laissé à son
+défaut, est de 60 secondes (``connect(timeout=60)``, asyncpg 0.32), et un port fermé de la boucle
+locale peut expirer au lieu d'être refusé — c'est alors ce filet qui conclut.
 """
 
 OK = "ok"
@@ -51,16 +51,7 @@ async def _probe_postgres(request: Request) -> None:
         await connection.execute(text("SELECT 1"))
 
 
-async def _probe_valkey(request: Request) -> None:
-    """Un ``PING`` — le seul ordre dont la réussite prouve que le serveur répond."""
-    valkey: Redis = request.app.state.valkey
-    await valkey.ping()
-
-
-PROBES: dict[str, Probe] = {
-    "postgres": _probe_postgres,
-    "valkey": _probe_valkey,
-}
+PROBES: dict[str, Probe] = {"postgres": _probe_postgres}
 """Les dépendances dont la santé de l'api dépend, sous le nom qui les désignera dans la réponse.
 
 **Ajouter une dépendance, c'est ajouter une entrée ici.** Ni la route, ni le calcul du verdict, ni

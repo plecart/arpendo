@@ -55,10 +55,11 @@ jobs:
       DART_CMD: dart
 
     services:
-      # PostgreSQL 17 : disponible chez tous les hébergeurs managés UE, supporté jusqu'en
-      # novembre 2029, et le projet n'utilise aucune fonctionnalité postérieure — H3 est stocké
-      # en BIGINT sans extension (cadrage §13.6). Le service managé doit être commandé dans la
-      # même majeure : une CI qui teste sur une autre ne prouve rien sur les migrations.
+      # PostgreSQL 17 (ADR `backend-03`) : supporté jusqu'en novembre 2029, et le projet n'utilise
+      # aucune fonctionnalité postérieure — H3 est stocké en BIGINT sans extension (cadrage
+      # §13.6). Même majeure que le compose local et que l'image de production,
+      # `infra/postgres/Dockerfile` : une CI qui teste sur une autre ne prouve rien sur les
+      # migrations. `api/tests/test_images.py` tient les trois à la même.
       postgres:
         image: postgres:17
         env:
@@ -67,26 +68,6 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-      valkey:
-        image: valkey/valkey:8
-        # Mot de passe même sur un runner jetable. Le §13.10 exige un Valkey authentifié dans
-        # tous les environnements ; une CI qui tournerait sans lui validerait une configuration
-        # que personne ne déploie. `VALKEY_EXTRA_FLAGS` est le mécanisme de l'image officielle,
-        # le même que `infra/docker-compose.yml` emploie en local.
-        #
-        # Valeur en clair, et répétée trois fois — ici, dans la sonde, et dans le step Tests.
-        # Le contexte `env` n'est pas disponible dans `services`, donc rien ne peut la factoriser :
-        # **les trois doivent rester identiques**. Ce n'est pas un secret : le conteneur naît et
-        # meurt avec le job et ne contient rien.
-        env:
-          VALKEY_EXTRA_FLAGS: --requirepass valkey-de-ci
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "valkey-cli --no-auth-warning -a valkey-de-ci ping"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -164,11 +145,14 @@ jobs:
       - name: Install
         run: just install
 
+      # Les recettes de ce job sont nommées, jamais les agrégats `lint`, `fmt-check` et `test` du
+      # justfile : ceux-ci comprennent le client, que le job `client` vérifie. Chaque suite ne
+      # tourne ainsi qu'une fois dans la CI.
       - name: Lint
-        run: just lint
+        run: just lint-api lint-app
 
       - name: Format check
-        run: just fmt-check
+        run: just fmt-check-api fmt-check-app
 
       - name: Typecheck
         run: just typecheck
@@ -181,11 +165,11 @@ jobs:
           API_BASE_URL: https://ci.invalid
 
       - name: Tests
-        # Coordonnées des conteneurs `services` ci-dessus — les tests parlent à de vrais
-        # PostgreSQL et Valkey, jamais à des doubles. Ce sont les huit variables que
+        # Coordonnées du conteneur `services` ci-dessus — les tests parlent à un vrai PostgreSQL,
+        # jamais à un double. Ce sont les variables que
         # `arpendo_api.core.settings.Settings` lit, et les seules : toute autre est absente parce
-        # qu'aucun code ne la lit encore — y compris les deux seuils de version du client, qui
-        # ne parlent à aucun service mais que `Settings` exige sans défaut.
+        # qu'aucun code ne la lit encore — y compris le seuil de version du client, qui ne parle
+        # à aucun service mais que `Settings` exige sans défaut.
         #
         # `SENTRY_DSN` est posée **vide**, et c'est une assertion, pas un remplissage : la suite
         # doit s'exécuter avec Sentry désactivé, sans réseau et sans projet Sentry. La poser vide
@@ -201,18 +185,56 @@ jobs:
         # dans les trois environnements, et aucune dépendance à l'ordre du résolveur.
         env:
           DATABASE_URL: postgresql+asyncpg://postgres:postgres@127.0.0.1:5432/postgres
-          # Base logique 1, comme sur le poste — et ce n'est pas une préférence
-          # d'homogénéité : `tests/test_isolation.py` tourne ici aussi, y lit le compose du
-          # dépôt et le compare à cet environnement. Avec la base 0, la CI serait rouge.
-          VALKEY_URL: redis://127.0.0.1:6379/1
-          VALKEY_PASSWORD: valkey-de-ci
           RATE_LIMIT_IP_REQUESTS: "600"
           RATE_LIMIT_IP_WINDOW_SECONDS: "60"
           CLIENT_BUILD_MIN: "1"
-          CLIENT_BUILD_RECOMMENDED: "1"
           SENTRY_DSN: ""
           SENTRY_SAMPLE_RATE: "1.0"
-        run: just test
+        run: just test-api test-app test-pipeline
+
+  client:
+    name: Client — domaine, plugin, gardes
+    # L'image que relève l'ADR client-04 (« Contexte ») ; son README (version 20261129.29.1, lu le
+    # 13 décembre 2026) porte le SDK .NET 10, le JDK 17 par défaut (`JAVA_HOME`), le SDK Android et
+    # sa plateforme 36 (`ANDROID_HOME`), et Python : rien à installer hormis `just`. Nommée plutôt
+    # que `ubuntu-latest`, annoncé sur Ubuntu 26.04 dès novembre 2026 : elle ne change qu'avec une
+    # relecture de ce job.
+    runs-on: ubuntu-24.04
+    # Même garde que `ci` : pas de run sur une draft.
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+
+    # Ni Unity ni le SDK Mapbox (ADR client-04, décision 3) : ce job vérifie ce qui ne demande ni
+    # l'un ni l'autre. Le reste du client se vérifie au poste, par `just test-unity`.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - *fusion
+
+      - name: Setup just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+
+      - name: Garde — paires .meta
+        run: just garde-meta
+
+      # Sur une PR, la base est la branche visée, déjà jointe par la fusion : la garde voit ce que la
+      # PR ajoute ou modifie. Sur un push vers `main`, le commit qui précédait le push. La base passe
+      # par l'environnement, jamais développée dans le script.
+      - name: Garde — taille des fichiers
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.event.pull_request.base.ref) || github.event.before }}
+        run: just garde-taille "$BASE"
+
+      - name: Lint
+        run: just lint-client lint-android
+
+      - name: Format check
+        run: just fmt-check-client
+
+      - name: Tests
+        run: just test-client test-android
 
   image:
     name: Image, scan, compose de production
@@ -221,8 +243,10 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
 
     env:
-      # Balise locale au runner, jamais poussée : la balise publiée est le sujet de #39.
-      IMAGE: arpendo-api:ci
+      # Balises locales au runner, jamais poussées : la publication des deux images est le sujet
+      # de #47, la balise de version celui de #39.
+      IMAGE_API: arpendo-api:ci
+      IMAGE_POSTGRES: arpendo-postgres:ci
 
     steps:
       # La tête fusionnée au trunk courant, comme le job `ci` : l'image se construit sur ce qui
@@ -237,7 +261,7 @@ jobs:
       # L'image que `just up` construit sur le poste, bâtie ici pour être éprouvée — le job `ci`
       # teste le paquet depuis le runner, jamais depuis l'image.
       - name: Build
-        run: docker build --tag "$IMAGE" api
+        run: docker build --tag "$IMAGE_API" api
 
       # Le code et le venv appartiennent à root, l'utilisateur d'exécution ne peut pas y écrire
       # (cadrage §13.10 ; `api/Dockerfile`). Trois `touch` qui doivent échouer : `/app` seul ne
@@ -245,24 +269,58 @@ jobs:
       # copiés depuis l'étape de build, qui portaient un `--chown`. Ce step n'exécute que `sh` :
       # que l'application démarre sur cette image se vérifie par `just up`, pas ici.
       - name: Code non inscriptible par l'utilisateur d'exécution
-        run: docker run --rm "$IMAGE" sh -c '! touch /app/verrou && ! touch /app/src/verrou && ! touch /app/.venv/verrou'
+        run: docker run --rm "$IMAGE_API" sh -c '! touch /app/verrou && ! touch /app/src/verrou && ! touch /app/.venv/verrou'
 
       # Scan de vulnérabilités (cadrage §13.10, « Analyse de vulnérabilités »), en deux appels
       # parce que `exit-code` s'applique à toutes les gravités affichées : le premier montre tout
       # sans jamais bloquer, le second ne montre que ce qui bloque. Politique verrouillée au triage
       # de #45 : rouge sur une CRITICAL **corrigeable** seulement — une critique sans correctif
       # amont laisserait la PR rouge sans geste possible. La base de vulnérabilités est mise en
-      # cache par l'action entre les deux appels et d'un run à l'autre.
+      # cache par l'action entre les deux appels et d'un run à l'autre. Les deux mêmes appels
+      # passent ensuite sur l'image `postgres`.
       - name: Rapport de vulnérabilités (toutes gravités, informatif)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: ${{ env.IMAGE }}
+          image-ref: ${{ env.IMAGE_API }}
           exit-code: "0"
 
       - name: Porte — aucune critique corrigeable
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: ${{ env.IMAGE }}
+          image-ref: ${{ env.IMAGE_API }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      # L'image `postgres` de production : l'officielle, plus WAL-G (ADR `backend-03`). Le binaire
+      # est vérifié à la construction par `ADD --checksum` — `infra/postgres/Dockerfile`.
+      - name: Image postgres — construction
+        run: docker build --tag "$IMAGE_POSTGRES" infra/postgres
+
+      # La vérification de la somme, éprouvée à chaque run : une somme fausse doit faire échouer la
+      # construction, et par le motif attendu — un échec de réseau ne compte pas pour une preuve.
+      # « digest mismatch » est le message de BuildKit, mesuré sur Docker 29.2.1 avec et sans cache.
+      - name: Image postgres — une somme fausse fait échouer la construction
+        run: |
+          if docker build --build-arg WALG_SHA256="$(printf '0%.0s' $(seq 64))" infra/postgres 2> construction.log; then
+            echo "::error::La construction a réussi avec une somme fausse : WAL-G n'est plus vérifié."
+            exit 1
+          fi
+          grep -q "digest mismatch" construction.log || { cat construction.log; exit 1; }
+
+      - name: Image postgres — WAL-G répond
+        run: docker run --rm --user 999:999 "$IMAGE_POSTGRES" wal-g --version
+
+      - name: Image postgres — rapport de vulnérabilités (toutes gravités, informatif)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_POSTGRES }}
+          exit-code: "0"
+
+      - name: Image postgres — porte, aucune critique corrigeable
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_POSTGRES }}
           severity: CRITICAL
           ignore-unfixed: true
           exit-code: "1"
