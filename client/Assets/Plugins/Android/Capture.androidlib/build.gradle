@@ -2,6 +2,7 @@
 // dans l'export Gradle du joueur, le harnais client/android/ la construit et la teste sans Unity :
 // aucune version d'outil ici, elles viennent de l'un ou de l'autre (décision 2).
 
+import com.android.build.api.artifact.SingleArtifact
 import javax.inject.Inject
 
 apply plugin: 'com.android.library'
@@ -77,6 +78,28 @@ abstract class ExtraireH3Arm64 extends DefaultTask {
     }
 }
 
+// Le test JVM charge h3-java depuis son jar : il resterait vert si la bibliothèque extraite
+// n'atteignait plus l'AAR, et l'app planterait au démarrage. Cette tâche exige son entrée dans l'AAR
+// release ; `test` en dépend, donc le harnais et la CI la jouent. L'AAB d'Unity se vérifie au poste.
+abstract class VerifierH3DansAar extends DefaultTask {
+    static final String ENTREE = 'jni/arm64-v8a/libh3-java.so'
+
+    /** L'AAR que produit la variante (SingleArtifact.AAR). */
+    @InputFile
+    abstract RegularFileProperty getAar()
+
+    @Inject
+    abstract ArchiveOperations getArchives()
+
+    @TaskAction
+    void verifier() {
+        def fichierAar = aar.get().asFile
+        if (archives.zipTree(fichierAar).matching { include ENTREE }.isEmpty()) {
+            throw new GradleException("${fichierAar.name} ne contient pas ${ENTREE} : l'app planterait au chargement de h3-java")
+        }
+    }
+}
+
 androidComponents {
     onVariants(selector().all()) { variante ->
         def extraction = tasks.register("extraireH3Arm64${variante.name.capitalize()}", ExtraireH3Arm64) { tache ->
@@ -87,5 +110,11 @@ androidComponents {
             }.files)
         }
         variante.sources.jniLibs.addGeneratedSourceDirectory(extraction, ExtraireH3Arm64::getJniLibs)
+    }
+    onVariants(selector().withBuildType('release')) { variante ->
+        def verification = tasks.register("verifierH3DansAar${variante.name.capitalize()}", VerifierH3DansAar) { tache ->
+            tache.aar.set(variante.artifacts.get(SingleArtifact.AAR.INSTANCE))
+        }
+        tasks.named { it == 'test' }.configureEach { dependsOn verification }
     }
 }
