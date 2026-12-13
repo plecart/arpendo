@@ -11,6 +11,13 @@ test et sur ARM64 » de « Conséquences » a sa réponse : sur le téléphone, 
 extraite du jar par une tâche Gradle, chargée par `newSystemInstance()` — est porté par #156. La
 remontée des plantages de `:capture` dans Sentry reste ouverte.
 
+**Corrigé le** 13 décembre 2026 : `Pont.androidlib` naît avec son premier contenu, dans la première
+PR qui y écrit, le lot client de #154 ou #157 s'il passe au candidat OkHttp ; #156 ne crée que
+`Capture.androidlib` (décision 1 de #156, tranchée par le mainteneur). Jusque-là, le harnais
+n'inclut que `:capture`, et le point « le harnais construit et teste les deux modules » de
+« Conséquences » se vérifie à la PR qui crée `Pont`. La décision ne change pas : deux
+bibliothèques, un harnais, l'option 3.
+
 ## Contexte
 
 - **Essai 2** (`Arpendo-essai-unity/COMPTE-RENDU-CAPTURE.md`, relu le 6 décembre 2026).
