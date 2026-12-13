@@ -632,8 +632,8 @@ table, de colonne, de type, de nullabilité ou d'index le fait rougir.
 qu'aucun import n'a enregistrée dans `Base.metadata` passe pour supprimée.
 
 **La base du poste est à recréer une fois** depuis le premier lot du backend : la migration
-initiale a été réécrite (`game_event` remplace l'ancienne table du journal), et la révision `ada3c4690df8` que
-porte une base plus ancienne n'existe plus — `just migrate` s'y arrête sur « Can't locate revision
+initiale a été réécrite (`game_event` remplace l'ancienne table du journal), et la révision
+`ada3c4690df8` que porte une base plus ancienne n'existe plus — `just migrate` s'y arrête sur « Can't locate revision
 identified by 'ada3c4690df8' ». La base ne contient que des données jetables. Depuis la racine,
 pile levée :
 

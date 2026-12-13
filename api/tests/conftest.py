@@ -98,9 +98,10 @@ rouge nommé et non une panne de session à l'import de ce module.
 ENV_EXAMPLE = RACINE / ".env.example"
 """Le modèle de `.env` — la seule déclaration des valeurs que le poste et le compose se partagent.
 
-Lu par les gardes qui portent sur un invariant **réparti** entre lui et `infra/docker-compose.yml` :
-une valeur proposée ici et relayée là-bas n'est cohérente nulle part ailleurs, et un commentaire de
-chaque côté ne la tient pas.
+Lu par les gardes qui portent sur un invariant **réparti** entre lui et un compose — la borne
+d'uvicorn sous le délai de Docker dans les deux piles, une valeur de poste pour chaque `:?` de la
+production : une valeur proposée ici et relayée là-bas n'est cohérente nulle part ailleurs, et un
+commentaire de chaque côté ne la tient pas.
 """
 
 

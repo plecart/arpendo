@@ -139,7 +139,7 @@ async def run(
     Note:
         ``TaskGroup`` plutôt que ``gather`` : si une boucle venait à lever malgré la garde par
         tour, ``gather`` rendrait la main **sans annuler ses sœurs**, qui continueraient de tourner
-        sur un moteur et un client déjà fermés — mesuré, quatre tours de plus. Le groupe, lui,
+        sur un moteur déjà fermé — mesuré, quatre tours de plus. Le groupe, lui,
         annule tout avant de remonter, donc cet état ne peut pas exister.
     """
     async with open_resources(settings if settings is not None else load_settings()) as resources:

@@ -73,9 +73,9 @@ def _refusal(request: Request) -> JSONResponse | None:
     numérotation des builds commence à 1 ; **426** s'il est sous le seuil. Un build égal au seuil
     passe. Même corps que les autres refus de l'api, ``{"detail": …}``.
 
-    La 426 ne porte pas d'en-tête ``Upgrade``, à dessein : la RFC 9110 (§15.5.22) l'exige quand le
-    serveur demande un autre protocole, et le protocole ne change pas ici — il n'y a rien à nommer.
-    La 426 est la voie du contrôle de version que fixe le cadrage (§14.1).
+    La 426 ne porte pas d'en-tête ``Upgrade``, et c'est un écart assumé à la RFC 9110 (§15.5.22),
+    qui l'exige sur toute 426 pour nommer le protocole attendu : ici le protocole ne change pas, il
+    n'y aurait rien à nommer. La 426 est la voie du contrôle de version que fixe le cadrage (§14.1).
     """
     value = request.headers.get(HEADER)
     if value is None:

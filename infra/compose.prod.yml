@@ -240,7 +240,8 @@ services:
               "-c", "archive_timeout=60"]
     tmpfs:
       # Le socket et le fichier de verrou du serveur, puis les fichiers temporaires : le reste
-      # s'écrit dans le volume de données. Mesuré, le serveur démarre et archive ainsi.
+      # s'écrit dans le volume de données. Mesuré le 13 décembre 2026, sous `999:999` et
+      # `cap_drop: [ALL]` : le serveur démarre et archive ainsi.
       - /var/run/postgresql
       - /tmp
     volumes:
@@ -291,9 +292,10 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      # `pg-backup` n'écoute rien ; sa sonde dit qu'il peut faire son travail — joindre la base
-      # avec ses identifiants (`PGHOST`, `PGUSER`, `PGDATABASE` de l'environnement). L'âge de la
-      # dernière sauvegarde, lui, est surveillé par le `worker`, qui alerte.
+      # `pg-backup` n'écoute rien ; sa sonde dit qu'il joint le serveur (`PGHOST` de
+      # l'environnement). Elle ne vérifie pas ses identifiants : `pg_isready` ne s'authentifie pas
+      # (doc PostgreSQL, `pg_isready`, « Notes »). Un mot de passe faux se lit dans l'échec de
+      # `backup-push`, et l'âge de la dernière sauvegarde est surveillé par le `worker`, qui alerte.
       test: ["CMD", "pg_isready"]
       interval: 30s
       timeout: 5s
