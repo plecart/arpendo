@@ -118,7 +118,10 @@ par git. `just build-client` la lance en batch, éditeur fermé sur ce dossier, 
 `just run-client` construit l'AAB, puis l'installe sur l'appareil branché par le bundletool que livre
 l'éditeur : `build-apks --connected-device` en tire les APK de cet appareil, signés par la clé de
 débogage du poste (`~/.android/debug.keystore`), et `install-apks` les pousse par l'adb de
-`ANDROID_HOME`. Sans appareil, bundletool refuse : « No connected devices found ».
+`ANDROID_HOME`. Sans appareil, bundletool refuse : « No connected devices found ». Avec plusieurs,
+`--device-id <série>` nomme celui d'`adb devices` à viser — le nom mDNS quand adb liste un même
+téléphone deux fois sous Windows, par son adresse `IP:port` et par ce nom (commentaire de la
+recette dans le `justfile`) ; `just test-android-appareil` prend la même option.
 
 Toute build du joueur refuse de partir dans deux cas ; `Aab()` sort alors avec le code 1 :
 
@@ -240,7 +243,7 @@ plateforme 36 :
 just test-android               # ./gradlew test : tests JVM, et la .so dans l'AAR release
 just test-one-android <filtre>  # ./gradlew testDebugUnitTest --tests <filtre>
 just lint-android               # ./gradlew lint
-just test-android-appareil      # ./gradlew :capture:connectedDebugAndroidTest, sur l'appareil branché
+just test-android-appareil      # ./gradlew :capture:connectedDebugAndroidTest, sur l'appareil branché ou --device-id <série>
 ```
 
 Une autre tâche Gradle se lance depuis `android/`, avec `JAVA_HOME` sur le JDK que rend
