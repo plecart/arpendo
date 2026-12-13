@@ -25,8 +25,8 @@ from pathlib import PurePosixPath
 ASSETS = PurePosixPath("client/Assets")
 META = ".meta"
 ANDROIDLIB = ".androidlib"
-SEUIL = 2 * 1024 * 1024
-SEUIL_ECRIT = "2 * 1024 * 1024"
+SEUIL_MIO = 2
+SEUIL = SEUIL_MIO * 1024 * 1024
 
 
 class Refus(Exception):
@@ -87,7 +87,8 @@ def taille(base: str) -> str:
         if chemin in ajoutes and sorte == "blob":
             tailles[chemin] = int(octets)
     motifs = [
-        f"{chemin} : {octets} octets, au-delà de 2 Mio ({SEUIL_ECRIT} = {SEUIL} octets)"
+        f"{chemin} : {octets} octets, au-delà de {SEUIL_MIO} Mio "
+        f"({SEUIL_MIO} * 1024 * 1024 = {SEUIL} octets)"
         for chemin, octets in sorted(tailles.items())
         if octets > SEUIL
     ]
@@ -95,7 +96,7 @@ def taille(base: str) -> str:
         raise Refus("\n".join(motifs))
     return (
         f"taille : {len(tailles)} fichiers ajoutés ou modifiés depuis {base}, "
-        "aucun au-delà de 2 Mio"
+        f"aucun au-delà de {SEUIL_MIO} Mio"
     )
 
 
