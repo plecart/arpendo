@@ -202,11 +202,8 @@ Les PR Dependabot gardent leurs labels `dependencies` / écosystème et n'entren
   - embarqués (7) : `ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`,
     `ponytail-gain`, `ponytail-help` — exigés par cadrage §13.10, `ponytail` activé par
     `CLAUDE.md` ; `task-observer`, invoqué sur demande (`CLAUDE.md`, « Observation continue »)
-- Flutter (5) : `flutter-apply-architecture-best-practices`, `flutter-setup-declarative-routing`,
-  `flutter-setup-localization`, `flutter-build-responsive-layout`, `flutter-fix-layout-issues`
-- Mapbox (6) : `mapbox-flutter-patterns`, `mapbox-cartography`, `mapbox-token-security`,
-  `mapbox-data-visualization-patterns`, `mapbox-style-patterns`, `mapbox-style-quality` — les
-  trois derniers sous conditions, voir `CLAUDE.md` (« Carte (Mapbox) et navigation »)
+- Mapbox (1) : `mapbox-token-security` — la route du jeton ; l'ADR `client-08` (« Décision »,
+  point 6) a sorti les dix autres skills de la carte et de l'ancien client
 - Design / UI (4) : `design-system`, `mobile-design`, `game-ui-ux`, `design-motion-principles` —
   un seul par situation, table d'arbitrage dans `CLAUDE.md` (« Design et UI »)
 - Transverses : `find-skills`, `i-have-adhd`, `no-ai-slop` (prose des documents : PRD, cadrage,
@@ -216,7 +213,8 @@ Les PR Dependabot gardent leurs labels `dependencies` / écosystème et n'entren
 - Fourni par le runtime, **non épinglé** : `dataviz` — son `scripts/validate_palette.py` est le
   validateur normatif de la palette (identité visuelle §1.2, §4.3). Absent de `skills-lock.json`.
 - Écartés :
-  - `0xGF/boneyard` — incompatible Flutter par construction : mesure la géométrie du DOM réel
+  - `0xGF/boneyard` — incompatible avec le client par construction : mesure la géométrie du DOM
+    réel
   - `leonxlnx/taste-skill` — borné aux landing pages / portfolios en Tailwind
   - `Graphify-Labs/graphify` — compatible `.dart`, **reporté** faute de code ; CLI déjà présente
   - `obra/superpowers` — chevauche `cycle-pr` / `pr-paralleles` / `triage` / `interroge-moi`

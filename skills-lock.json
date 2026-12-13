@@ -19,36 +19,6 @@
       "skillPath": "skills/find-skills/SKILL.md",
       "computedHash": "b146008599c31057cef1c145774cea5d5afb30e8f43fa802e47a4b461419aaaf"
     },
-    "flutter-apply-architecture-best-practices": {
-      "source": "flutter/agent-plugins",
-      "sourceType": "github",
-      "skillPath": "skills/flutter-apply-architecture-best-practices/SKILL.md",
-      "computedHash": "baeb208b1cab90c559677626dbd101b96ba93f803cbed85122abdadeb3283a8b"
-    },
-    "flutter-build-responsive-layout": {
-      "source": "flutter/agent-plugins",
-      "sourceType": "github",
-      "skillPath": "skills/flutter-build-responsive-layout/SKILL.md",
-      "computedHash": "6d74a9504c4e355c4c62f6fcb6c6dc0df67b56dd6616bea199e4e58f75b7729b"
-    },
-    "flutter-fix-layout-issues": {
-      "source": "flutter/agent-plugins",
-      "sourceType": "github",
-      "skillPath": "skills/flutter-fix-layout-issues/SKILL.md",
-      "computedHash": "b2f9789451224e6df8d1d7ac63854c2f1beb30fa35d13ea06fbae9ba2b1b0a7f"
-    },
-    "flutter-setup-declarative-routing": {
-      "source": "flutter/agent-plugins",
-      "sourceType": "github",
-      "skillPath": "skills/flutter-setup-declarative-routing/SKILL.md",
-      "computedHash": "4c2ed2fd729230be581b15d84741688e206632fb2b38af320060cd3518b91179"
-    },
-    "flutter-setup-localization": {
-      "source": "flutter/agent-plugins",
-      "sourceType": "github",
-      "skillPath": "skills/flutter-setup-localization/SKILL.md",
-      "computedHash": "fc0811b1b775c52c1b8f7df600f5c52b83029aea0586b8cc55169812affd408f"
-    },
     "game-ui-ux": {
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github",
@@ -60,36 +30,6 @@
       "sourceType": "github",
       "skillPath": "skills/i-have-adhd/SKILL.md",
       "computedHash": "8464da28e98a4f7884a7ebc060bab0cec318aa30e874239e48e505b95e814132"
-    },
-    "mapbox-cartography": {
-      "source": "mapbox/mapbox-agent-skills",
-      "sourceType": "github",
-      "skillPath": "skills/mapbox-cartography/SKILL.md",
-      "computedHash": "e0de5323eaa8054e4773ed077e3cda384e645d445eafeb1e6334ab1267558dbb"
-    },
-    "mapbox-data-visualization-patterns": {
-      "source": "mapbox/mapbox-agent-skills",
-      "sourceType": "github",
-      "skillPath": "skills/mapbox-data-visualization-patterns/SKILL.md",
-      "computedHash": "0c4be1df43142cbbc535a589a2d9c17e0b3f6ae2ca9f0fdba7c4fb84cf32cdb9"
-    },
-    "mapbox-flutter-patterns": {
-      "source": "mapbox/mapbox-agent-skills",
-      "sourceType": "github",
-      "skillPath": "skills/mapbox-flutter-patterns/SKILL.md",
-      "computedHash": "486587833af50e8a291ac8eeeb261d9c0ed5c58fe8b2b00a93cd2a93e97cc09f"
-    },
-    "mapbox-style-patterns": {
-      "source": "mapbox/mapbox-agent-skills",
-      "sourceType": "github",
-      "skillPath": "skills/mapbox-style-patterns/SKILL.md",
-      "computedHash": "f9c363a4fb1d02c501c3aa700e03283eab43a1704d28f6ce4b59c5ddcadf2dd1"
-    },
-    "mapbox-style-quality": {
-      "source": "mapbox/mapbox-agent-skills",
-      "sourceType": "github",
-      "skillPath": "skills/mapbox-style-quality/SKILL.md",
-      "computedHash": "f4e2b639fc3aa7fc8142f4dee4bb22ac2e6614c018d09dcf109ee963c5cfb43f"
     },
     "mapbox-token-security": {
       "source": "mapbox/mapbox-agent-skills",
