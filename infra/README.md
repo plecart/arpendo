@@ -56,8 +56,8 @@ Chaque service de `compose.prod.yml` porte, par l'ancre `x-durci` ou en propre :
 | Socket Docker jamais monté | aucun volume `docker.sock` | `test_aucun_service_ne_monte_le_socket_docker` |
 | Images épinglées par empreinte | `caddy:2@sha256:…` ; les images du dépôt sont `${ARPENDO_IMAGE:?…}` et `${POSTGRES_IMAGE:?…}`, publiées par #47 — l'empreinte de la base est sur le `FROM` de `postgres/Dockerfile` | `test_images.py` |
 | Limites de ressources | `mem_limit` et `cpus` par service, somme commentée pour la CX23 | `test_chaque_service_est_borne_redemarre_et_sonde` |
-| Redémarrage et sondes | `restart: unless-stopped` ; `healthcheck` sur chaque service — celui du `worker` redéclaré sur la fraîcheur de son battement, `pg_isready` pour `postgres` et pour `pg-backup`, qui y vérifie qu'il joint sa base | idem |
-| Arrêt gracieux | `stop_grace_period: 30s` sur **chaque** service (§13.7 : « ne jamais s'en remettre au défaut », 1 s sur Docker 29.2.1) ; borne uvicorn sous `:?` pour `api`, `grace_period 25s` du Caddyfile pour `caddy` — tous deux sous le délai ; arrêt rapide de `postgres` (SIGINT, le `STOPSIGNAL` de l'image), piège SIGTERM de la boucle de `pg-backup` — mesuré, les deux sortent en 0 en quelques secondes | `test_compose_prod.py`, `test_compose.py` |
+| Redémarrage et sondes | `restart: unless-stopped` ; `healthcheck` sur chaque service — celui du `worker` redéclaré sur la fraîcheur de son battement, `pg_isready` pour `postgres` et pour `pg-backup`, qui y vérifie qu'il joint le serveur — sans s'authentifier | idem |
+| Arrêt gracieux | `stop_grace_period: 30s` sur **chaque** service (§13.7 : « ne jamais s'en remettre au défaut », 1 s sur Docker 29.2.1) ; borne uvicorn sous `:?` pour `api`, `grace_period 25s` du Caddyfile pour `caddy` — tous deux sous le délai ; arrêt rapide de `postgres` (SIGINT, le `STOPSIGNAL` de l'image), piège SIGTERM de la boucle de `pg-backup` — mesuré le 13 décembre 2026, les deux sortent en 0 en moins d'une seconde | `test_compose_prod.py`, `test_compose.py` |
 
 Les gardes tournent dans `just test` ; ils lisent le YAML, pas Docker.
 
@@ -116,7 +116,7 @@ PostgreSQL vit sur la VM, en conteneur, archivé sur une Storage Box Hetzner par
 `/var/lib/arpendo-sauvegarde/marqueur` (`BACKUP_MARKER`), sur le volume nommé `backup-marker`. Le
 `worker` monte ce volume **en lecture seule** au même chemin et en lit l'âge : il ne peut pas
 faire taire l'alerte qu'il émet. L'image crée le répertoire à `postgres` ; un volume nommé neuf en
-hérite, et `pg-backup` y écrit sans rien préparer (mesuré).
+hérite, et `pg-backup` y écrit sans rien préparer (mesuré le 13 décembre 2026).
 
 **Ce que surveille le `worker`**, chaque heure (README d'`api/`, « Le worker ») : il lit
 `archive_mode` et `pg_stat_archiver` sur `postgres`, puis l'âge du marqueur, et émet une alerte
