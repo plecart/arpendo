@@ -1,9 +1,10 @@
 # Pile locale — l'équivalent poste de travail du serveur unique du cadrage §13.0. Deux écarts
-# assumés avec la production, et rien d'autre : PostgreSQL est ici un conteneur (en production,
-# seul service managé) et `postgres` comme `api` publient un port (en production, seul `caddy` est
-# exposé — §13.10). Le port de la base est ce qui permet à `uvicorn` et à `pytest` lancés sur
-# l'hôte de la joindre : sans lui, la boucle de développement passerait par un conteneur. La base
-# est bornée à la boucle locale, seule l'api est publiée largement — le détail est sur chacun.
+# assumés avec la production, et rien d'autre : la base est l'image officielle, sans WAL-G ni
+# `pg-backup` (le poste n'archive rien), et `postgres` comme `api` publient un port (en
+# production, seul `caddy` est exposé — §13.10). Le port de la base est ce qui permet à `uvicorn`
+# et à `pytest` lancés sur l'hôte de la joindre : sans lui, la boucle de développement passerait
+# par un conteneur. La base est bornée à la boucle locale, seule l'api est publiée largement — le
+# détail est sur chacun.
 #
 # Lancé par `just up`, depuis la racine du dépôt, avec le `.env` de la racine — voir cette recette.
 #

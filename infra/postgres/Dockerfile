@@ -25,3 +25,8 @@ ADD --checksum=sha256:${WALG_SHA256} --chmod=755 \
 # l'uid de `postgres`, et l'entrypoint n'appelle `gosu` que démarré en root. Un démarrage en root
 # échoue donc (`exec: gosu: not found`), au lieu de redescendre en `postgres`.
 RUN rm /usr/local/bin/gosu
+
+# Pour `pg-backup` : sa boucle, et le répertoire de son marqueur, à `postgres`. Un volume nommé
+# neuf monté là en hérite le propriétaire : `pg-backup` y écrit sans rien préparer.
+COPY --chmod=755 pg-backup.sh /usr/local/bin/pg-backup
+RUN install -d -o postgres -g postgres /var/lib/arpendo-sauvegarde

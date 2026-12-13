@@ -3,7 +3,6 @@ import logging
 import re
 import subprocess
 import uuid
-from collections import Counter
 from collections.abc import AsyncIterator, Callable, Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
@@ -214,27 +213,27 @@ def secondes(duree: str) -> int:
 def services_du_paquet(compose: Path) -> dict[str, dict[str, Any]]:
     """Les services d'un compose qui exécutent le paquet, par nom — **la** règle d'identité.
 
-    Ce sont ceux qui **partagent une même référence d'image** (cadrage §13.0 : un paquet, deux
+    Ce sont ceux qui **partagent la référence d'image de `api`** (cadrage §13.0 : un paquet, deux
     entrées, une image) — `arpendo-api:dev` construite en local, `${ARPENDO_IMAGE:?…}` tirée en
     production : la référence **brute**, telle qu'écrite, et non un littéral que la suite
     connaîtrait. Un troisième point d'entrée bâti sur la même image sera couvert le jour où il
-    naîtra ; une liste de noms, elle, aurait vieilli en silence.
+    naîtra ; une liste de noms, elle, aurait vieilli en silence. Rattachée à `api`, le point
+    d'entrée sans lequel il n'y a pas de paquet, et non à « toute image partagée » : `postgres` et
+    `pg-backup` partagent aussi la leur, et n'exécutent pas le paquet.
 
-    Une seule définition pour les trois gardes qui en dépendent — partition de la configuration,
-    épinglage des images tirées, mesures héritées d'`api/Dockerfile` : trois définitions
-    divergentes laisseraient un service tiers, référencé par une interpolation à lui, être exempté
-    d'empreinte **et** crédité du `USER` du paquet (mesuré à la relecture du lot 2 de #45).
+    Une seule définition pour les gardes qui en dépendent — partition de la configuration,
+    mesures héritées d'`api/Dockerfile`, processus unique, base jointe par le paquet : des
+    définitions divergentes laisseraient un service tiers, référencé par une interpolation à lui,
+    être crédité du `USER` du paquet (mesuré à la relecture du lot 2 de #45).
 
     Lus après développement des ancres (voir `document_yaml`) : les gardes disent ce que chaque
-    conteneur reçoit vraiment, quelle que soit la façon dont le compose l'écrit.
+    conteneur reçoit vraiment, quelle que soit la façon dont le compose l'écrit. Un compose sans
+    `api` rend un dictionnaire vide, que les témoins font rougir — jamais une exception à la
+    collecte.
     """
     services: dict[str, dict[str, Any]] = document_yaml(compose)["services"]
-    references = Counter(str(bloc["image"]) for bloc in services.values() if bloc.get("image"))
-    return {
-        nom: bloc
-        for nom, bloc in services.items()
-        if bloc.get("image") and references[str(bloc["image"])] > 1
-    }
+    image = services.get("api", {}).get("image")
+    return {nom: bloc for nom, bloc in services.items() if image and bloc.get("image") == image}
 
 
 def variables_des_reglages() -> set[str]:

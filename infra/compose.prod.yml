@@ -1,31 +1,34 @@
-# Pile de production — le serveur unique du cadrage §13.0 et §13.7 : `caddy`, `api` et `worker` en
-# conteneurs, PostgreSQL managé à côté (aucun service `postgres` ici). Seul `caddy`
-# publie un port ; les autres ne se joignent que par le réseau interne. Chaque service applique la
-# table « Durcissement des conteneurs » du §13.10 — `api/tests/test_compose_prod.py` la relit ligne
-# à ligne, et `api/tests/test_compose.py` comme `test_images.py` jouent ici les mêmes règles qu'en
-# local (partition de la configuration, ordre borne uvicorn / délai Docker, images épinglées).
+# Pile de production — le serveur unique du cadrage §13.0, une VM Hetzner CX23 (ADR `backend-01`) :
+# `caddy`, `api`, `worker`, et la base sur la même machine (ADR `backend-03`) — `postgres`, qui
+# archive chaque WAL par WAL-G vers la Storage Box, et `pg-backup`, qui y pousse une sauvegarde de
+# base par jour. Seul `caddy` publie un port ; les autres ne se joignent que par le réseau interne.
+# Chaque service applique la table « Durcissement des conteneurs » du §13.10 —
+# `api/tests/test_compose_prod.py` la relit ligne à ligne, et `api/tests/test_compose.py` comme
+# `test_images.py` jouent ici les mêmes règles qu'en local (partition de la configuration, ordre
+# borne uvicorn / délai Docker, images épinglées).
 #
 # Personne ne lève cette pile sur le poste. Pour la relire interpolée avec les valeurs de poste :
 #   docker compose -f infra/compose.prod.yml --env-file .env config
-# Le déploiement, le `.env` du serveur (registre, balise, domaine, secrets) et l'amorçage de la
-# machine sont le périmètre de #47 — voir `infra/README.md`.
+# Le déploiement, le `.env` du serveur (registre, balises, domaine, secrets, clé de la Storage
+# Box) et l'amorçage de la machine sont le périmètre de #47 — voir `infra/README.md`.
 #
-# Dimensionnement — DEV1-S, 2 vCPU / 2 Go (§13.7). Mémoire : api 512 + worker 256 + caddy 128 =
-# 896 Mo, le reste à l'hôte, au démon Docker et à la marge. CPU : des plafonds, pas
-# des réservations — la somme dépasse 2 à dessein, chaque service peut prendre le sien quand les
-# autres dorment ; aucun ne peut prendre la machine.
+# Dimensionnement — CX23, 2 vCPU / 4 Go (ADR `backend-01`). Mémoire : postgres 1024 + pg-backup
+# 512 + api 512 + worker 256 + caddy 128 = 2 432 Mo, le reste à l'hôte, au démon Docker, au cache
+# de pages et à la marge. CPU : des plafonds, pas des réservations — la somme dépasse 2 à dessein,
+# chaque service peut prendre le sien quand les autres dorment ; aucun ne peut prendre la machine.
 
 # Nom de projet : sans lui, Compose prendrait celui du répertoire — `infra`, le même que la pile
 # de développement lancée par `just up` ; un `down` sur ce fichier viserait alors ses conteneurs.
-# `COMPOSE_PROJECT_NAME` le surcharge : c'est ainsi que #47 distingue la préproduction (§13.7).
+# `COMPOSE_PROJECT_NAME` le surcharge : une préproduction, hors du MVP (ADR `backend-04`), serait
+# un second projet sur la même VM.
 name: arpendo
 
 # L'environnement commun aux deux points d'entrée du paquet — même règle qu'en local, tenue par
 # `api/tests/test_compose.py` : ce que lit `Settings` est ici, ce que lit uvicorn reste sur `api`.
-# Une différence avec le compose local : `DATABASE_URL` est interpolée, sous `:?` — c'est l'URL de
-# la base managée, réseau privé, mot de passe compris, qui vit dans le `.env` du serveur (#47).
+# Une différence avec le compose local : le mot de passe de `DATABASE_URL` est interpolé sous
+# `:?`, le même que reçoit `postgres` — il vit dans le `.env` du serveur (#47).
 x-env: &env
-  DATABASE_URL: ${DATABASE_URL:?DATABASE_URL est requis — l'URL de la base managée, dans le .env du serveur}
+  DATABASE_URL: postgresql+asyncpg://arpendo:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD est requis}@postgres:5432/arpendo
   RATE_LIMIT_IP_REQUESTS: ${RATE_LIMIT_IP_REQUESTS}
   RATE_LIMIT_IP_WINDOW_SECONDS: ${RATE_LIMIT_IP_WINDOW_SECONDS}
   CLIENT_BUILD_MIN: ${CLIENT_BUILD_MIN}
@@ -46,10 +49,40 @@ x-durci: &durci
   # la version — mesuré à 1 seconde sur Docker 29.2.1 » ; « ne jamais s'en remettre au défaut »).
   # Pour `api` c'est le temps qu'uvicorn a pour laisser partir les flux ouverts, pour `caddy`
   # celui de fermer la moitié client de ces mêmes flux (`grace_period` du Caddyfile, en dessous),
-  # pour `worker` celui de finir le tour de tâche en cours (#44). Aucun ne s'en passe :
+  # pour `worker` celui de finir le tour de tâche en cours (#44), pour `postgres` celui d'un arrêt
+  # rapide et de son point de contrôle (SIGINT, le `STOPSIGNAL` de l'image), pour `pg-backup`
+  # celui de quitter son attente — une sauvegarde interrompue se rejoue au démarrage suivant.
+  # Aucun ne s'en passe :
   # la règle est « explicite partout », pas « là où ça compte ». `api/tests/test_compose_prod.py`
   # vérifie la présence sur chaque service, `test_compose.py` l'ordre avec la borne uvicorn.
   stop_grace_period: 30s
+
+# Le réglage de WAL-G, le même pour `postgres` qui archive et pour `pg-backup` qui sauvegarde —
+# deux réglages différents feraient deux jeux d'archives dont aucun ne se restaure seul. Tout vient
+# de l'environnement (doc de WAL-G, `STORAGES.md` et `README.md` « Encryption », lus le 13
+# décembre 2026) : le stockage SSH de la Storage Box, et le chiffrement côté client par libsodium.
+x-walg: &walg
+  # `ssh://<hôte>/<répertoire>` : l'hôte de la Storage Box et le répertoire des archives.
+  WALG_SSH_PREFIX: ${WALG_SSH_PREFIX:?WALG_SSH_PREFIX est requis}
+  # 23 pour une Storage Box (décision 4 de #153).
+  SSH_PORT: ${SSH_PORT:?SSH_PORT est requis}
+  SSH_USERNAME: ${SSH_USERNAME:?SSH_USERNAME est requis}
+  # Le chemin DANS le conteneur ; la clé vient de l'hôte, montée en lecture seule par chaque service.
+  SSH_PRIVATE_KEY_PATH: /run/secrets/walg-ssh-key
+  # 32 octets aléatoires en hexadécimal (`openssl rand -hex 32`), d'où la transformation `hex`.
+  # Sans elle, une archive est illisible : la clé vit aussi hors de la machine (ADR `backend-03`).
+  WALG_LIBSODIUM_KEY: ${WALG_LIBSODIUM_KEY:?WALG_LIBSODIUM_KEY est requis}
+  WALG_LIBSODIUM_KEY_TRANSFORM: hex
+
+# La clé SSH de la Storage Box : un fichier de l'hôte, monté en lecture seule là où
+# `SSH_PRIVATE_KEY_PATH` la désigne. Syntaxe longue : lisible champ par champ, par Compose comme
+# par `api/tests/test_compose_prod.py`, dont la lecture de la syntaxe courte découpe sur `:` — que
+# contient le garde de la source.
+x-cle-walg: &cle-walg
+  type: bind
+  source: ${SSH_PRIVATE_KEY_HOST_PATH:?SSH_PRIVATE_KEY_HOST_PATH est requis}
+  target: /run/secrets/walg-ssh-key
+  read_only: true
 
 networks:
   default:
@@ -59,10 +92,9 @@ networks:
         # que d'un pair de ce CIDR (voir `FORWARDED_ALLOW_IPS`), et une valeur littérale ne tient
         # que si le réseau ne change pas d'adresse à sa prochaine création. Pris HORS du pool que
         # Docker distribue lui-même (172.17–172.31.0.0/16 et 192.168.0.0/16) : un /24 posé dedans
-        # entre en collision avec tout autre projet — la préproduction du §13.7 sur le même
-        # serveur, ou n'importe quelle pile voisine — qui aurait décroché ce /16 (« Pool overlaps
-        # with other one », mesuré). #47 ne doit pas non plus donner ce CIDR au Private Network
-        # Scaleway, sinon la base managée deviendrait injoignable depuis les conteneurs.
+        # entre en collision avec tout autre projet — un second projet sur la même VM, ou
+        # n'importe quelle pile voisine — qui aurait décroché ce /16 (« Pool overlaps with other
+        # one », mesuré).
         - subnet: 10.89.45.0/24
 
 services:
@@ -150,6 +182,11 @@ services:
       - /tmp
     mem_limit: 512m
     cpus: 1.0
+    depends_on:
+      # L'api ouvre ses connexions au démarrage : une base encore en initialisation la ferait
+      # échouer au premier lancement.
+      postgres:
+        condition: service_healthy
     # Sonde héritée de `api/Dockerfile` : une seule déclaration pour tous les environnements.
 
   worker:
@@ -161,8 +198,16 @@ services:
     tmpfs:
       # `/tmp` porte le fichier de battement — le seul chemin que le worker écrit.
       - /tmp
+    volumes:
+      # Le marqueur que `pg-backup` date après chaque sauvegarde réussie, pour la surveillance de
+      # la dernière sauvegarde (ADR `backend-03`, décision 2) — en lecture seule : le worker le
+      # lit, il ne peut pas le dater.
+      - backup-marker:/var/lib/arpendo-sauvegarde:ro
     mem_limit: 256m
     cpus: 0.5
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       # La sonde de l'image est HTTP ; le worker n'écoute sur aucun port et la remplace par la
       # fraîcheur de son battement. 20 = deux fois `arpendo_api.worker.HEARTBEAT_INTERVAL`,
@@ -173,8 +218,94 @@ services:
       retries: 3
       start_period: 15s
 
+  postgres:
+    <<: *durci
+    # L'image du dépôt, `infra/postgres/Dockerfile` : l'officielle `postgres:17`, plus WAL-G.
+    # Construite par la CI, publiée par #47 et désignée par le `.env` du serveur, comme celle du
+    # paquet — l'empreinte est sur le `FROM` du Dockerfile.
+    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE est requis — la référence de l'image publiée ; arpendo-postgres:dev sur le poste}
+    # L'utilisateur `postgres` de l'image, jamais root : l'entrypoint n'a alors rien à redescendre,
+    # et l'image n'a plus de `gosu` pour le faire.
+    user: "999:999"
+    environment:
+      <<: *walg
+      # Lus par l'entrypoint à l'initialisation seulement, sur un volume vide : changer le mot de
+      # passe ensuite se fait en SQL (`ALTER ROLE`), puis dans le `.env`.
+      POSTGRES_USER: arpendo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD est requis}
+      POSTGRES_DB: arpendo
+    # L'archivage continu (ADR `backend-03`, décision 2) : chaque WAL part par WAL-G, et un WAL
+    # incomplet au bout de 60 s — on perd au plus une minute environ.
+    command: ["postgres", "-c", "archive_mode=on", "-c", "archive_command=wal-g wal-push %p",
+              "-c", "archive_timeout=60"]
+    tmpfs:
+      # Le socket et le fichier de verrou du serveur, puis les fichiers temporaires : le reste
+      # s'écrit dans le volume de données. Mesuré, le serveur démarre et archive ainsi.
+      - /var/run/postgresql
+      - /tmp
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - *cle-walg
+    mem_limit: 1024m
+    cpus: 1.0
+    healthcheck:
+      # Par le socket local, avec l'utilisateur et la base du service : la base répond.
+      test: ["CMD", "pg_isready", "-U", "arpendo", "-d", "arpendo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+
+  pg-backup:
+    <<: *durci
+    # La même image, pour le même WAL-G et la même majeure que la base qu'il sauvegarde.
+    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE est requis — la référence de l'image publiée ; arpendo-postgres:dev sur le poste}
+    user: "999:999"
+    # La boucle `infra/postgres/pg-backup.sh`, que l'image installe sous ce nom : `backup-push` au
+    # démarrage puis toutes les 24 h, `delete retain FULL 7 --confirm`, puis le marqueur.
+    command: ["pg-backup"]
+    environment:
+      <<: *walg
+      # `backup-push` se connecte au serveur pour ouvrir et fermer la sauvegarde, et lit les
+      # fichiers dans le volume de données.
+      PGHOST: postgres
+      PGUSER: arpendo
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD est requis}
+      PGDATABASE: arpendo
+      # Le fichier que la boucle date après chaque sauvegarde réussie, dans le volume que le
+      # `worker` monte en lecture seule.
+      BACKUP_MARKER: /var/lib/arpendo-sauvegarde/marqueur
+    tmpfs:
+      - /tmp
+    volumes:
+      # Les données en LECTURE SEULE : `backup-push` les lit et reçoit l'étiquette de sauvegarde
+      # par la connexion. Mesuré le 13 décembre 2026 : `backup-push`, `delete retain` et
+      # `backup-list` sortent en 0 sur ce volume monté `:ro`.
+      - postgres-data:/var/lib/postgresql/data:ro
+      - backup-marker:/var/lib/arpendo-sauvegarde
+      - *cle-walg
+    # Non mesuré : une sauvegarde de base compresse et téléverse en flux ; la marge est large.
+    mem_limit: 512m
+    cpus: 0.5
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # `pg-backup` n'écoute rien ; sa sonde dit qu'il peut faire son travail — joindre la base
+      # avec ses identifiants (`PGHOST`, `PGUSER`, `PGDATABASE` de l'environnement). L'âge de la
+      # dernière sauvegarde, lui, est surveillé par le `worker`, qui alerte.
+      test: ["CMD", "pg_isready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
 volumes:
-  # Le seul état de la machine qui ne se reconstruit pas depuis le dépôt : les certificats de
-  # Caddy. Volume nommé, initialisé depuis l'image (`/data/caddy` en 1777) : rien à préparer,
-  # `nobody` y écrit dès le premier démarrage — voir le service `caddy`.
+  # Les certificats de Caddy. Volume nommé, initialisé depuis l'image (`/data/caddy` en 1777) :
+  # rien à préparer, `nobody` y écrit dès le premier démarrage — voir le service `caddy`.
   caddy-data:
+  # Les données de la base : ce que WAL-G archive, et restaure depuis la Storage Box (#48).
+  postgres-data:
+  # Le marqueur de `pg-backup`, initialisé depuis l'image (`/var/lib/arpendo-sauvegarde`, à
+  # `postgres`) : rien à préparer, la boucle y écrit dès sa première sauvegarde.
+  backup-marker:
