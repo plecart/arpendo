@@ -1,11 +1,14 @@
 # ADR client-03 — Les tests du client et la boucle TDD
 
-**Statut : Accepté** le 7 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T.
+**Statut : Accepté** le 7 décembre 2026 · points 5 (sa portée) et 6 remplacés par l'ADR client-09 le 13 décembre 2026 · proposé le 6 décembre 2026 · chantier 8 · voie T.
 
 **Corrigé le** 13 décembre 2026 : statut « Accepté sous réserve du contrat Mapbox » devenu
 « Accepté ». La réserve est levée par l'essai 3, en IL2CPP ARM64 sur le Nothing Phone (1) du
 mainteneur (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`, `documents/adr/LISEZMOI.md`). Rien
 de propre à cet ADR ne reste dû.
+
+**Corrigé le** 13 décembre 2026 : la portée du point 5 et le point 6 sont remplacés par l'ADR client-09
+(niveaux d'exigence des tests) ; renvois ajoutés aux deux points.
 
 ## Contexte
 
@@ -68,7 +71,7 @@ de propre à cet ADR ne reste dû.
    et résultats attendus (ADR backend-02) ; les messages du pont Kotlin (ADR client-06). Elles sont
    lues par `pytest`, `dotnet test` et Gradle. Une table modifiée rougit chez tous ceux qu'elle
    contredit.
-5. **La boucle de `cycle-pr`** :
+5. **La boucle de `cycle-pr`** *(sa portée : ADR client-09, « Décision »)* :
 
    | Pas | Commande | Durée attendue, **à mesurer** |
    |---|---|---|
@@ -80,8 +83,9 @@ de propre à cet ADR ne reste dû.
 
    La lenteur d'Unity pousse la logique vers le domaine : c'est voulu. Une règle qui n'y entre pas
    fait payer chaque pas de sa boucle.
-6. **Mutations du `relecteur`** : sur le domaine, une mutation se rejoue par `dotnet test` en
-   quelques secondes. Sur le reste, par `just test-unity`.
+6. **Mutations du `relecteur`** *(remplacé par l'ADR client-09, « Décision »)* : sur le domaine, une
+   mutation se rejoue par `dotnet test` en quelques secondes. Sur le reste, par
+   `just test-unity`.
 
 ## Conséquences
 

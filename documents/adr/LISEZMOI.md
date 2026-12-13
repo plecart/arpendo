@@ -11,6 +11,7 @@ Chaque ADR porte son statut en tête, avec sa date.
 | Accepté | oui | La décision vaut. |
 | Proposé | non | Brouillon à arrêter par le mainteneur. |
 | Remplacé par … | non | Un ADR plus récent porte la décision. |
+| Accepté, points … remplacés par … | oui, hors les points nommés | Un ADR plus récent porte ces points ; le reste vaut. |
 
 **La réserve du contrat Mapbox est levée depuis le 13 décembre 2026.** Neuf ADR la portaient,
 `backend-11` et `client-01` à `client-08`, sous le statut « Accepté sous réserve du contrat
@@ -41,10 +42,13 @@ notification détachée et déchiffrement juste après `BOOT_COMPLETED` (ADR `ba
 réflexion (ADR `client-01`).
 
 **Un ADR accepté ne se réécrit pas sur le fond.** Pour changer une décision, un nouvel ADR le
-remplace, et son statut devient « Remplacé par » suivi du nom du nouvel ADR. Le § du cadrage qui
-renvoyait à l'ancien renvoie au nouveau. Son statut, ses renvois et ses citations d'un autre
-document se corrigent en place, avec une ligne « **Corrigé le** JJ mois AAAA : … » qui dit ce qui
-a changé. Les notes « Amendé le … » sont antérieures à l'acceptation : elles datent de la rédaction.
+remplace, et son statut devient « Remplacé par » suivi du nom du nouvel ADR. Un nouvel ADR peut ne
+remplacer que certains points : le statut de l'ancien les nomme, avec l'ADR qui les porte, et le
+reste vaut. Le § du cadrage qui renvoyait à l'ancien renvoie au nouveau. Son statut, ses renvois,
+ses citations d'un autre document, et un fait de mise en œuvre que la PR qui l'applique mesure
+autrement — version, chemin, liste d'assemblies — sans changer la décision, se corrigent en place,
+avec une ligne « **Corrigé le** JJ mois AAAA : … » qui dit ce qui a changé. Les notes « Amendé le … »
+sont antérieures à l'acceptation : elles datent de la rédaction.
 Les corrections faites au versement des vingt premiers, avant le merge de la PR #146, n'ont pas de
 ligne propre : l'inventaire des contradictions et cette PR les tracent.
 
