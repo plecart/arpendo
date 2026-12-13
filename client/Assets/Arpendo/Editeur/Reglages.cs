@@ -49,6 +49,7 @@ namespace Arpendo.Editeur
         static void AppliquerJoueur()
         {
             var android = NamedBuildTarget.Android;
+            PlayerSettings.productName = "Arpendo";
             PlayerSettings.SetApplicationIdentifier(android, "com.arpendo.game");
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel36;
