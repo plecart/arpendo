@@ -25,6 +25,7 @@ import os
 import re
 import subprocess
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path, PurePosixPath
 from typing import Any, NamedTuple
@@ -473,37 +474,66 @@ FAUX_WAL_G = (
 FAUX_SLEEP = '#!/bin/sh\necho "sleep $*" >> "$JOURNAL"\nkill -TERM "$PPID"\n'
 """Un `sleep` qui note sa durée puis envoie SIGTERM à la boucle — l'arrêt de `docker stop`."""
 
+DATE_EN_PANNE = "#!/bin/sh\nexit 1\n"
+"""Un `date` qui échoue : sans borne, aucune rétention ne doit partir."""
+
 SAUVEGARDE = "wal-g backup-push donnees"
-RETENTION = "wal-g delete retain FULL 7 --confirm"
+RETENTION = "wal-g delete retain FULL 7 --after <maintenant - 8 j> --confirm"
 ATTENTE = "sleep 86400"
+
+GARDE_PAR_DATE = timedelta(days=8)
+"""Tout ce qui est postérieur à maintenant − 8 jours est gardé, quel que soit le nombre.
+
+Restaurer à n'importe quelle minute des 7 derniers jours exige une sauvegarde complète antérieure
+ou égale à maintenant − 7 jours : avec une sauvegarde par jour, c'est celle de ]−8 j, −7 j]. Le
+compte seul (`FULL 7`) laisse une fenêtre d'environ 6 jours, moins à chaque redémarrage.
+"""
+
+APRES = re.compile(r"^(wal-g delete retain FULL 7 --after )(\S+)( --confirm)$")
+"""La ligne de rétention, sa borne isolée pour être lue puis remplacée par un libellé stable."""
+
+FORMAT_DE_LA_BORNE = "%Y-%m-%dT%H:%M:%SZ"
+"""RFC 3339 en UTC, `Z` compris. Mesuré le 13 décembre 2026 sur WAL-G v3.0.10 : sans fuseau
+(`2026-12-13T01:16:30`), ou illisible, la borne n'est pas lue comme une date et la rétention
+retombe en silence sur le seul compte."""
 
 
 @pytest.mark.parametrize(
-    ("echec", "appels", "marque"),
+    ("echec", "date_en_panne", "appels", "marque"),
     [
-        pytest.param({}, [SAUVEGARDE, RETENTION, ATTENTE], True, id="tout-reussit"),
+        pytest.param({}, False, [SAUVEGARDE, RETENTION, ATTENTE], True, id="tout-reussit"),
         pytest.param(
-            {"ECHEC_SAUVEGARDE": "1"}, [SAUVEGARDE, ATTENTE], False, id="sauvegarde-ratee"
+            {"ECHEC_SAUVEGARDE": "1"}, False, [SAUVEGARDE, ATTENTE], False, id="sauvegarde-ratee"
         ),
         pytest.param(
-            {"ECHEC_RETENTION": "1"}, [SAUVEGARDE, RETENTION, ATTENTE], True, id="retention-ratee"
+            {"ECHEC_RETENTION": "1"},
+            False,
+            [SAUVEGARDE, RETENTION, ATTENTE],
+            True,
+            id="retention-ratee",
         ),
+        pytest.param({}, True, [SAUVEGARDE, ATTENTE], True, id="date-en-echec"),
     ],
 )
 def test_un_tour_de_pg_backup_sauvegarde_date_le_marqueur_puis_applique_la_retention(
-    tmp_path: Path, echec: dict[str, str], appels: list[str], marque: bool
+    tmp_path: Path, echec: dict[str, str], date_en_panne: bool, appels: list[str], marque: bool
 ) -> None:
     """Un tour de la boucle, joué par `sh` avec un faux `wal-g` : l'ordre, le marqueur, l'arrêt.
 
-    `backup-push`, puis `delete retain FULL 7 --confirm` seulement après une sauvegarde réussie,
-    puis 24 h d'attente ; le marqueur date la sauvegarde réussie, que la rétention réussisse ou non.
-    Le faux `sleep` envoie SIGTERM : la boucle doit sortir en 0 sans attendre — sinon `docker stop`
-    attendrait son délai, puis tuerait. `sh` est celui que `just` exige déjà sur chaque poste ; en
-    CI, le `dash` du runner Ubuntu, le même interpréteur que la base Debian de l'image.
+    `backup-push`, puis — seulement après une sauvegarde réussie, et seulement si la borne se lit —
+    `delete retain FULL 7 --after <maintenant − 8 j> --confirm`, puis 24 h d'attente ; le marqueur
+    date la sauvegarde réussie, que la rétention réussisse ou non. La borne vient du vrai `date` :
+    elle doit tomber à 8 jours d'ici, au format que WAL-G lit. Le faux `sleep` envoie SIGTERM : la
+    boucle doit sortir en 0 sans attendre — sinon `docker stop` attendrait son délai, puis tuerait.
+    `sh` est celui que `just` exige déjà sur chaque poste ; en CI, le `dash` du runner Ubuntu, le
+    même interpréteur que la base Debian de l'image.
     """
     binaires = tmp_path / "bin"
     binaires.mkdir()
-    for nom, corps in {"wal-g": FAUX_WAL_G, "sleep": FAUX_SLEEP}.items():
+    faux = {"wal-g": FAUX_WAL_G, "sleep": FAUX_SLEEP}
+    if date_en_panne:
+        faux["date"] = DATE_EN_PANNE
+    for nom, corps in faux.items():
         (binaires / nom).write_text(corps, encoding="utf-8", newline="\n")
         (binaires / nom).chmod(0o755)
     journal, marqueur = tmp_path / "journal", tmp_path / "marqueur"
@@ -516,6 +546,7 @@ def test_un_tour_de_pg_backup_sauvegarde_date_le_marqueur_puis_applique_la_reten
         "JOURNAL": journal.as_posix(),
     }
 
+    plus_tot = datetime.now(UTC).replace(microsecond=0) - GARDE_PAR_DATE
     fini = subprocess.run(
         ["sh", BOUCLE_DE_SAUVEGARDE.as_posix()],
         env=environnement,
@@ -523,9 +554,14 @@ def test_un_tour_de_pg_backup_sauvegarde_date_le_marqueur_puis_applique_la_reten
         text=True,
         timeout=10,
     )
+    plus_tard = datetime.now(UTC) - GARDE_PAR_DATE
 
     assert fini.returncode == 0, f"la boucle ne sort pas proprement sur SIGTERM : {fini.stderr}"
-    assert journal.read_text(encoding="utf-8").splitlines() == appels
+    lignes = journal.read_text(encoding="utf-8").splitlines()
+    for borne in filter(None, map(APRES.match, lignes)):
+        lue = datetime.strptime(borne[2], FORMAT_DE_LA_BORNE).replace(tzinfo=UTC)
+        assert plus_tot <= lue <= plus_tard, f"borne {borne[2]} : attendue à 8 jours d'ici"
+    assert [APRES.sub(r"\1<maintenant - 8 j>\3", ligne) for ligne in lignes] == appels
     assert marqueur.exists() is marque
 
 
