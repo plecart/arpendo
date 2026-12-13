@@ -90,3 +90,55 @@ updates:
       # fois — `api/tests/test_images.py` tient le compose, la CI et cette image à la même.
       - dependency-name: "postgres"
         versions: [">=18"]
+
+  # ─── Client Unity — ADR client-04, « Conséquences » ───────────────────────────
+  # Trois entrées qui s'ajoutent à celles ci-dessus. Le manifeste d'Unity (UPM) n'en a pas : le
+  # SDK Mapbox se monte à la main, avec l'essai sur téléphone (ADR client-01, décision 7).
+
+  # Le domaine hors d'Unity. La solution `Arpendo.Domaine.slnx` y est un point d'entrée que le bot
+  # lit (NuGetUpdater, `DiscoveryWorker`, lu le 13 décembre 2026).
+  - package-ecosystem: "nuget"
+    directory: "/client/dotnet"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(client)"
+    groups:
+      mineures:
+        update-types: ["minor", "patch"]
+    ignore:
+      # NUnit reste en 3.x : le Test Framework d'Unity repose sur un NUnit 3.5 modifié
+      # (`com.unity.ext.nunit`, ADR client-03), et un même fichier de test tourne dans les deux.
+      # Réexamen : quand le Test Framework quitte cette base — `api/tests/test_dependabot.py` la lit
+      # dans `client/Packages/packages-lock.json`.
+      - dependency-name: "NUnit"
+        versions: [">=4"]
+
+  # Le harnais Gradle des `.androidlib` : AGP, que déclare son `build.gradle.kts`, et le wrapper.
+  - package-ecosystem: "gradle"
+    directory: "/client/android"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(client)"
+    ignore:
+      # Les versions de la page de compatibilité d'Unity 6000.3.30f1 (ADR client-06, décision 4) :
+      # une montée romprait l'alignement avec l'export Gradle d'Unity. Réexamen : la montée
+      # d'éditeur, qui relit cette page et change ces versions avec `ProjectVersion.txt`.
+      - dependency-name: "com.android.library"
+        versions: [">9.1.1"]
+      - dependency-name: "gradle-wrapper"
+        versions: [">9.3.1"]
+
+  # Chaque `.androidlib` a son entrée : celle du harnais ne lit pas leurs dépendances. Le bot y suit
+  # bien le `projectDir` du `settings.gradle.kts`, mais il cherche le fichier de build d'un
+  # sous-projet sous le nom de celui de la racine, `build.gradle.kts`, et un `.androidlib` porte un
+  # `build.gradle` (dependabot-core, `gradle/file_fetcher.rb`, lu le 13 décembre 2026). Sans
+  # dépôt déclaré dans ce fichier, le bot n'y interroge que Maven Central (`repositories_finder.rb`) :
+  # h3-java et JUnit y sont suivis, `androidx.test:runner`, publié chez Google, ne l'est pas.
+  - package-ecosystem: "gradle"
+    directory: "/client/Assets/Plugins/Android/Capture.androidlib"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(client)"
