@@ -1,3 +1,24 @@
 # Un script exécuté dans un conteneur Linux garde ses fins de ligne LF, même extrait sous Windows
 # (`core.autocrlf=true` sur le poste) : un `\r` final casserait chaque ligne pour `sh`.
 *.sh text eol=lf
+
+# Client Unity (ADR client-01, décision 4).
+
+# YAML d'Unity : l'éditeur l'écrit en LF. « eol=lf » évite les faux changements qu'une copie de
+# travail en CRLF (core.autocrlf=true) ferait apparaître à chaque sauvegarde.
+*.unity      text eol=lf
+*.prefab     text eol=lf
+*.asset      text eol=lf
+*.mat        text eol=lf
+*.meta       text eol=lf
+*.controller text eol=lf
+*.anim       text eol=lf
+
+# Polices, images et modèles : ni conversion de fin de ligne, ni diff, ni fusion texte.
+*.ttf  binary
+*.otf  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.fbx  binary
+*.glb  binary
