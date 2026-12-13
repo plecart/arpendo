@@ -262,8 +262,9 @@ services:
     # La même image, pour le même WAL-G et la même majeure que la base qu'il sauvegarde.
     image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE est requis — la référence de l'image publiée ; arpendo-postgres:dev sur le poste}
     user: "999:999"
-    # La boucle `infra/postgres/pg-backup.sh`, que l'image installe sous ce nom : `backup-push` au
-    # démarrage puis toutes les 24 h, le marqueur, puis `delete retain FULL 7 --after <−8 j>`.
+    # La boucle `infra/postgres/pg-backup.sh`, que l'image installe sous ce nom : `backup-push`
+    # une fois par jour — au démarrage seulement si la dernière a 24 h ou plus —, le marqueur,
+    # puis `delete retain FULL 7 --confirm`.
     command: ["pg-backup"]
     environment:
       <<: *walg
