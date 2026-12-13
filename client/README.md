@@ -27,6 +27,23 @@ Unity.exe -batchmode -nographics -quit -projectPath <dossier client> -executeMet
 L'URP lit les réglages globaux de `Assets/Settings/`, propres au projet : sans eux, il prendrait ceux
 que livre le SDK et les migrerait dans le cache du paquet.
 
+## Build
+
+`Arpendo.Editeur.Construire.Aab()` est la seule porte de la build : elle rejoue
+`Reglages.Appliquer()`, puis construit l'AAB IL2CPP ARM64 des scènes de la liste de build vers
+`Build/Arpendo.aab`, ignoré par git.
+
+```
+Unity.exe -batchmode -nographics -quit -projectPath <dossier client> -executeMethod Arpendo.Editeur.Construire.Aab -logFile <journal>
+```
+
+Elle refuse, avec le code de sortie 1, dans deux cas :
+
+- le symbole `ARPENDO_MAPBOX` n'est pas défini : le `versionDefines` de l'asmdef `Arpendo.Editeur`
+  ne le pose que si le SDK résolu est à la version attendue ;
+- `Assets/Resources/Mapbox/MapboxConfiguration.txt` existe. C'est là que « Mapbox > Token
+  Configuration » écrit le jeton de l'éditeur : ignoré par git, il n'atteint jamais l'AAB.
+
 ## Tests EditMode
 
 ```

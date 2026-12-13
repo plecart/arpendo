@@ -146,7 +146,7 @@ crashlytics-build.properties
 # --- Propre au projet ---
 
 # Jeton Mapbox de l'éditeur, écrit par « Mapbox > Token Configuration » : jamais dans le dépôt
-# (ADR client-01, décision 3).
+# (ADR client-01, décision 3). Construire.Aab() refuse en plus de construire s'il existe.
 /Assets/Resources/Mapbox/MapboxConfiguration.txt
 # Son .meta, créé par l'import : le fichier n'étant pas suivi, il serait orphelin.
 /Assets/Resources/Mapbox/MapboxConfiguration.txt.meta
