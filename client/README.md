@@ -281,7 +281,10 @@ Le job `client` de `.github/workflows/ci.yml` vérifie ce qui ne demande ni Unit
 du dépôt (`.github/scripts/gardes.py`) :
 
 - `just garde-meta` : tout fichier et tout dossier suivis sous `Assets/` ont leur `.meta`, et tout
-  `.meta` a son fichier ou son dossier. Le contenu d'un dossier `.androidlib` en est exempté ;
+  `.meta` a son fichier ou son dossier. En sont exemptés ce qu'Unity n'importe pas — un nom en `.`
+  hors de `StreamingAssets/`, en `~` ou `cvs`, un fichier `.tmp`, et ce que contient un dossier
+  ainsi nommé —, dont un `.meta` suivi est un orphelin, et le contenu d'un dossier `.androidlib`,
+  où un `.meta` suivi est un refus ;
 - `just garde-taille [base]` : aucun fichier ajouté ou modifié depuis la base, `origin/main` par
   défaut, ne dépasse 2 Mio (ADR `client-01`, décision 5).
 

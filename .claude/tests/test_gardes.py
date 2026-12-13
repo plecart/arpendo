@@ -20,7 +20,9 @@ DEUX_MIO = 2 * 1024 * 1024
 
 class Depot:
     """Un dépôt git jetable. La configuration du poste en est isolée : une clé globale ou système
-    changerait ce que git rend (`.claude/rules/cleanup-verbatim.md`)."""
+    changerait ce que git rend (`.claude/rules/cleanup-verbatim.md`). `add --force` passe outre le
+    fichier d'exclusions par défaut du poste (`~/.config/git/ignore`), que cette isolation laisse
+    lu : un `*.tmp` ou un `*~` qui s'y trouverait viderait un cas sans le faire rougir."""
 
     def __init__(self, racine: Path) -> None:
         self.racine = racine / "depot"
@@ -55,7 +57,7 @@ class Depot:
             fichier.write_bytes(b"x" * octets)
 
     def commit(self) -> str:
-        self.git("add", "--all")
+        self.git("add", "--all", "--force")
         self.git("commit", "--quiet", "--allow-empty", "-m", "etape")
         return self.git("rev-parse", "HEAD")
 
@@ -81,9 +83,11 @@ def verdict(resultat: subprocess.CompletedProcess[str]) -> str | None:
 
 
 A = "client/Assets"
+PAIRE = [f"{A}/A.cs", f"{A}/A.cs.meta"]
+"""Une paire complète : le vert de base, qui garde un cas d'exemption de n'avoir rien à voir."""
 
 META = {
-    "fichier et son .meta": ([f"{A}/A.cs", f"{A}/A.cs.meta"], None),
+    "fichier et son .meta": (PAIRE, None),
     "fichier sans .meta": ([f"{A}/A.cs"], f"{A}/A.cs : sans .meta"),
     ".meta orphelin": ([f"{A}/A.cs.meta"], f"{A}/A.cs.meta : orphelin"),
     "dossier et son .meta": ([f"{A}/D.meta", f"{A}/D/A.cs", f"{A}/D/A.cs.meta"], None),
@@ -110,8 +114,55 @@ META = {
         [f"{A}/androidlib.meta", f"{A}/androidlib/build.gradle"],
         f"{A}/androidlib/build.gradle : sans .meta",
     ),
+    ".meta dans un .androidlib": (
+        [f"{A}/X.androidlib.meta", f"{A}/X.androidlib/K.kt", f"{A}/X.androidlib/K.kt.meta"],
+        f"{A}/X.androidlib/K.kt.meta : .meta dans un dossier .androidlib",
+    ),
+    ".meta au fond d'un .androidlib": (
+        [
+            f"{A}/X.androidlib.meta",
+            f"{A}/X.androidlib/src/main/K.kt",
+            f"{A}/X.androidlib/src/main/K.kt.meta",
+        ],
+        f"{A}/X.androidlib/src/main/K.kt.meta : .meta dans un dossier .androidlib",
+    ),
+    "fichier en point, sans .meta": ([*PAIRE, f"{A}/.gitkeep"], None),
+    "témoin : le même nom sans le point": ([*PAIRE, f"{A}/gitkeep"], f"{A}/gitkeep : sans .meta"),
+    "dossier en point, contenu sans .meta": ([*PAIRE, f"{A}/.D/B.cs"], None),
+    "fichier en tilde, sans .meta": ([*PAIRE, f"{A}/B.cs~"], None),
+    "témoin : le tilde en tête": ([*PAIRE, f"{A}/~B.cs"], f"{A}/~B.cs : sans .meta"),
+    "dossier en tilde, contenu sans .meta": ([*PAIRE, f"{A}/D~/B.cs"], None),
+    "dossier cvs, contenu sans .meta": ([*PAIRE, f"{A}/cvs/B.cs"], None),
+    "dossier CVS, contenu sans .meta": ([*PAIRE, f"{A}/CVS/B.cs"], None),
+    "témoin : un nom qui commence par cvs": ([*PAIRE, f"{A}/cvs.txt"], f"{A}/cvs.txt : sans .meta"),
+    "fichier .tmp, sans .meta": ([*PAIRE, f"{A}/B.tmp"], None),
+    "témoin : un dossier en .tmp": ([*PAIRE, f"{A}/D.tmp/B.cs"], f"{A}/D.tmp : sans .meta"),
+    "fichier en point sous StreamingAssets": (
+        [*PAIRE, f"{A}/StreamingAssets.meta", f"{A}/StreamingAssets/.x"],
+        f"{A}/StreamingAssets/.x : sans .meta",
+    ),
+    "dossier dont le seul contenu est ignoré, sans .meta": (
+        [*PAIRE, f"{A}/D/.gitkeep"],
+        f"{A}/D : sans .meta",
+    ),
+    "dossier dont le seul contenu est ignoré, et son .meta": (
+        [*PAIRE, f"{A}/D.meta", f"{A}/D/.gitkeep"],
+        None,
+    ),
+    ".meta d'un fichier ignoré": (
+        [*PAIRE, f"{A}/.gitkeep", f"{A}/.gitkeep.meta"],
+        f"{A}/.gitkeep.meta : orphelin",
+    ),
+    ".meta dans un dossier ignoré": (
+        [*PAIRE, f"{A}/D~/B.cs", f"{A}/D~/B.cs.meta"],
+        f"{A}/D~/B.cs.meta : orphelin",
+    ),
+    "seulement ce qu'Unity n'importe pas": (
+        [f"{A}/.gitkeep", f"{A}/D~/B.cs"],
+        f"aucun fichier suivi sous {A}/ qu'Unity importe",
+    ),
     "fichier suivi hors de client/Assets/, sans .meta": (
-        [f"{A}/A.cs", f"{A}/A.cs.meta", "client/ProjectSettings/X.asset"],
+        [*PAIRE, "client/ProjectSettings/X.asset"],
         None,
     ),
     "aucun fichier suivi sous client/Assets/": (
@@ -136,11 +187,35 @@ def test_la_garde_meta_refuse_une_paire_incomplete(
 
 def test_la_garde_meta_ignore_un_fichier_du_poste_que_git_ne_suit_pas(depot: Depot) -> None:
     """Le jeton Mapbox, sur le disque mais non suivi, sans `.meta` : hors de la population."""
-    depot.ecrire(f"{A}/A.cs", f"{A}/A.cs.meta")
+    depot.ecrire(*PAIRE)
     depot.commit()
     depot.ecrire(f"{A}/Resources/Mapbox/MapboxConfiguration.txt")
 
     assert verdict(depot.garde("meta")) is None
+
+
+def test_le_vert_de_la_garde_meta_denombre_ce_qu_elle_garde_et_ce_qu_elle_exempte(
+    depot: Depot,
+) -> None:
+    depot.ecrire(
+        *PAIRE,
+        f"{A}/D.meta",
+        f"{A}/D/.gitkeep",
+        f"{A}/E~/B.cs",
+        f"{A}/X.androidlib.meta",
+        f"{A}/X.androidlib/build.gradle",
+        f"{A}/X.androidlib/src/K.kt",
+    )
+    depot.commit()
+
+    resultat = depot.garde("meta")
+
+    assert resultat.returncode == 0, resultat.stderr
+    assert resultat.stdout.strip() == (
+        f"meta : 1 fichiers et 2 dossiers suivis sous {A}/ ont leur .meta ; 2 fichiers et "
+        "1 dossiers exemptés qu'Unity n'importe pas ; 2 fichiers exemptés dans un dossier "
+        ".androidlib"
+    )
 
 
 TAILLE = {
@@ -223,7 +298,7 @@ def test_une_erreur_de_git_rend_un_refus_d_une_ligne_qui_la_nomme(
     depot: Depot, args: tuple[str, ...], env: dict[str, str], debut: str
 ) -> None:
     """Le motif de git, que `capture_output` cacherait derrière une trace Python."""
-    depot.ecrire(f"{A}/A.cs", f"{A}/A.cs.meta")
+    depot.ecrire(*PAIRE)
     depot.commit()
     depot.env.update(env)
 
