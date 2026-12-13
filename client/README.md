@@ -106,6 +106,24 @@ Ces refus sont joués par un rappel de pré-build (`IPreprocessBuildWithReport`)
 la voie qui lance la build : `Aab()`, File > Build Profiles, un script qui appelle
 `BuildPipeline.BuildPlayer`, l'export du projet Gradle.
 
+La build réécrit quelques assets d'Unity, qui se committent : les drapeaux de préfiltrage des
+variantes de shader de `Assets/Settings/URP.asset`, les réglages d'exécution de
+`URP_GlobalSettings.asset`, le profil de volume par défaut et le batching d'Android.
+
+### Gabarits Gradle
+
+`Assets/Plugins/Android/` porte deux gabarits : `mainTemplate.gradle` et `launcherTemplate.gradle`
+d'Unity 6000.3.30f1 (`Editor/Data/PlaybackEngines/AndroidPlayer/Tools/GradleTemplates/`), complétés
+des seules lignes que le SDK exige : ses huit dépendances Maven et le `pickFirsts` de
+`libc++_shared.so`. Chacune porte en commentaire son origine, les gabarits
+`Runtime/AndroidBuildSettings/6000/Plugins/Android/` du SDK 3.2.0. Les gabarits du SDK eux-mêmes
+n'entrent pas dans le dépôt.
+
+Unity les prend à l'export dès qu'ils sont là : le projet Gradle de la build, sous
+`Library/Bee/Android/Prj/IL2CPP/Gradle/`, porte ces lignes. Une montée de version d'Unity dont les
+gabarits changent impose de refaire les nôtres à partir des nouveaux (manuel d'Unity, « Gradle
+template files »).
+
 ## Tests
 
 ```

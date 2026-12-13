@@ -19,8 +19,7 @@ namespace Arpendo.Carte
         const float PlanDeCoupeProche = 0.01f;
         const float PlanDeCoupeLointain = 80f;
 
-        // Avant le chargement de la première scène, donc avant le Start d'Amorce. Rejoué à chaque
-        // entrée en Play Mode, rechargement du domaine ou non.
+        // Avant le chargement de la première scène, donc avant le Start d'Amorce.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Enregistrer() => Cartes.Enregistrer(() => new CarteMapbox());
 
