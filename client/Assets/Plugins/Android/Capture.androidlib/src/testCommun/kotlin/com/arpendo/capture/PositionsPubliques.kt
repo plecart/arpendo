@@ -5,7 +5,8 @@ internal class PositionPublique(val nom: String, val latitude: Double, val longi
 
 /**
  * Les six positions publiques de l'essai 3 (`51-h3-positions-connues.txt`), et l'index de leur
- * tuile tel que l'écrit h3-py 4.5.1, une autre implémentation que h3-java, par :
+ * tuile tel que l'écrit h3-py 4.5.1, la liaison Python du cœur C de H3 dont h3-java est la liaison
+ * Java, par :
  *
  * ```
  * uv run --no-project --with h3==4.5.1 python -I -c "import h3; [print(h3.latlng_to_cell(la, lo, 10)) for la, lo in [(48.86745, 2.3635), (48.85826, 2.2945), (43.2951, 5.374), (0.0, 0.0), (-16.5, 179.99), (-33.85678, 151.2153)]]"

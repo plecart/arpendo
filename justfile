@@ -194,7 +194,7 @@ test-one-client FILTRE:
     dotnet test --filter "$1"
 
 # `--no-incremental` : une compilation à jour ne réémet pas ses avertissements, et un CS1591
-# compilé par `dotnet test` passerait (mesuré au bloc 3 de #156).
+# compilé par `dotnet test` passerait (mesuré le 13 décembre 2026, bloc 3 de #156).
 [working-directory('client/dotnet')]
 lint-client:
     dotnet build -warnaserror --no-incremental
