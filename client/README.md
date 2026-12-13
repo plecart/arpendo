@@ -188,6 +188,11 @@ JVM, par `H3Core.newInstance()`, qui la tire du jar.
 Le module exige `android.builtInKotlin=true`, le Kotlin intégré d'AGP. Sans lui, AGP construirait le
 module sans ses sources Kotlin, en silence : son `build.gradle` refuse alors de construire.
 
+Le `minSdk` et le `compileSdk` de chaque dossier `.androidlib` sont ceux du joueur, 26 et le niveau
+d'API cible, 36 : `AndroidlibTests` (`Arpendo.Editeur.Tests`) les lit dans chaque `build.gradle`,
+écrits `minSdk = 26` ou `minSdk 26`, seuls sur leur ligne, et les compare aux réglages du projet. Une
+bibliothèque ajoutée y entre sans retouche du test.
+
 ### Le harnais
 
 `android/`, hors d'`Assets/`, construit et teste la bibliothèque sans Unity (ADR `client-06`,
