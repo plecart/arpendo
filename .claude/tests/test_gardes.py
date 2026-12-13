@@ -1,0 +1,208 @@
+"""Tests des deux gardes du dépôt (`.github/scripts/gardes.py`), que le job `client` lance.
+
+Chaque cas joue l'exécuteur lui-même sur un dépôt git jetable : la population des gardes vient de
+git, et seul un vrai dépôt la produit. Chaque refus a son témoin vert, qui ne diffère que par ce qui
+manque ; chaque cas d'évaporation — un filtre qui ne voit plus rien, un `.androidlib` mal reconnu,
+une base qui ne laisse rien à comparer — rend un refus, jamais un vert vide.
+"""
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from conftest import REPOSITORY_ROOT
+
+SCRIPT = REPOSITORY_ROOT / ".github" / "scripts" / "gardes.py"
+DEUX_MIO = 2 * 1024 * 1024
+
+
+class Depot:
+    """Un dépôt git jetable. La configuration du poste en est isolée : une clé globale ou système
+    changerait ce que git rend (`.claude/rules/cleanup-verbatim.md`)."""
+
+    def __init__(self, racine: Path) -> None:
+        self.racine = racine / "depot"
+        self.racine.mkdir()
+        vide = racine / "gitconfig"
+        vide.write_text("", encoding="utf-8")
+        self.env = {
+            **os.environ,
+            "GIT_CONFIG_GLOBAL": str(vide),
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_AUTHOR_NAME": "garde",
+            "GIT_AUTHOR_EMAIL": "garde@example.invalid",
+            "GIT_COMMITTER_NAME": "garde",
+            "GIT_COMMITTER_EMAIL": "garde@example.invalid",
+        }
+        self.git("init", "--quiet")
+
+    def git(self, *args: str) -> str:
+        return subprocess.run(
+            ["git", *args],
+            cwd=self.racine,
+            env=self.env,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+    def ecrire(self, *chemins: str, octets: int = 1) -> None:
+        for chemin in chemins:
+            fichier = self.racine / chemin
+            fichier.parent.mkdir(parents=True, exist_ok=True)
+            fichier.write_bytes(b"x" * octets)
+
+    def commit(self) -> str:
+        self.git("add", "--all")
+        self.git("commit", "--quiet", "--allow-empty", "-m", "etape")
+        return self.git("rev-parse", "HEAD")
+
+    def garde(self, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), *args],
+            cwd=self.racine,
+            env=self.env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+
+
+@pytest.fixture
+def depot(tmp_path: Path) -> Depot:
+    return Depot(tmp_path)
+
+
+def verdict(resultat: subprocess.CompletedProcess[str]) -> str | None:
+    """`None` pour un vert, la sortie d'erreur pour un refus."""
+    return None if resultat.returncode == 0 else resultat.stderr
+
+
+A = "client/Assets"
+
+META = {
+    "fichier et son .meta": ([f"{A}/A.cs", f"{A}/A.cs.meta"], None),
+    "fichier sans .meta": ([f"{A}/A.cs"], f"{A}/A.cs : sans .meta"),
+    ".meta orphelin": ([f"{A}/A.cs.meta"], f"{A}/A.cs.meta : orphelin"),
+    "dossier et son .meta": ([f"{A}/D.meta", f"{A}/D/A.cs", f"{A}/D/A.cs.meta"], None),
+    "dossier sans .meta": ([f"{A}/D/A.cs", f"{A}/D/A.cs.meta"], f"{A}/D : sans .meta"),
+    ".meta d'un dossier sans fichier suivi": ([f"{A}/D.meta"], f"{A}/D.meta : orphelin"),
+    "contenu d'un .androidlib, sans .meta": (
+        [
+            f"{A}/P.meta",
+            f"{A}/P/X.androidlib.meta",
+            f"{A}/P/X.androidlib/build.gradle",
+            f"{A}/P/X.androidlib/src/main/K.kt",
+        ],
+        None,
+    ),
+    ".androidlib sans son .meta": (
+        [f"{A}/X.androidlib/build.gradle"],
+        f"{A}/X.androidlib : sans .meta",
+    ),
+    "dossier dont le nom continue après .androidlib": (
+        [f"{A}/X.androidlib.bak.meta", f"{A}/X.androidlib.bak/build.gradle"],
+        f"{A}/X.androidlib.bak/build.gradle : sans .meta",
+    ),
+    "dossier nommé androidlib, sans extension": (
+        [f"{A}/androidlib.meta", f"{A}/androidlib/build.gradle"],
+        f"{A}/androidlib/build.gradle : sans .meta",
+    ),
+    "fichier suivi hors de client/Assets/, sans .meta": (
+        [f"{A}/A.cs", f"{A}/A.cs.meta", "client/ProjectSettings/X.asset"],
+        None,
+    ),
+    "aucun fichier suivi sous client/Assets/": (
+        ["client/ProjectSettings/X.asset"],
+        f"aucun fichier suivi sous {A}/",
+    ),
+}
+"""Par cas : les fichiers suivis, puis `None` pour un vert ou un fragment du motif du refus."""
+
+
+@pytest.mark.parametrize(("suivis", "refus"), META.values(), ids=META.keys())
+def test_la_garde_meta_refuse_une_paire_incomplete(
+    depot: Depot, suivis: list[str], refus: str | None
+) -> None:
+    depot.ecrire(*suivis)
+    depot.commit()
+
+    resultat = verdict(depot.garde("meta"))
+
+    assert resultat is None if refus is None else refus in (resultat or ""), resultat
+
+
+def test_la_garde_meta_ignore_un_fichier_du_poste_que_git_ne_suit_pas(depot: Depot) -> None:
+    """Le jeton Mapbox, sur le disque mais non suivi, sans `.meta` : hors de la population."""
+    depot.ecrire(f"{A}/A.cs", f"{A}/A.cs.meta")
+    depot.commit()
+    depot.ecrire(f"{A}/Resources/Mapbox/MapboxConfiguration.txt")
+
+    assert verdict(depot.garde("meta")) is None
+
+
+TAILLE = {
+    "ajouté de 2 Mio et un octet": ({}, {"gros.bin": DEUX_MIO + 1}, "gros.bin : 2097153 octets"),
+    "ajouté de 2 Mio pile": ({}, {"gros.bin": DEUX_MIO}, None),
+    "modifié jusqu'à 2 Mio et un octet": (
+        {"gros.bin": 1},
+        {"gros.bin": DEUX_MIO + 1},
+        "gros.bin : 2097153 octets",
+    ),
+    "gros dans la base, non modifié": ({"gros.bin": DEUX_MIO + 1}, {"petit.txt": 1}, None),
+}
+"""Par cas : les fichiers de la base, ceux que la tête ajoute ou modifie (chemin → taille), puis
+`None` pour un vert ou un fragment du motif du refus."""
+
+
+@pytest.mark.parametrize(("base", "tete", "refus"), TAILLE.values(), ids=TAILLE.keys())
+def test_la_garde_de_taille_refuse_un_fichier_ajoute_ou_modifie_au_dela_de_2_mio(
+    depot: Depot, base: dict[str, int], tete: dict[str, int], refus: str | None
+) -> None:
+    for chemin, octets in base.items():
+        depot.ecrire(chemin, octets=octets)
+    depart = depot.commit()
+    for chemin, octets in tete.items():
+        depot.ecrire(chemin, octets=octets)
+    depot.commit()
+
+    resultat = verdict(depot.garde("taille", depart))
+
+    assert resultat is None if refus is None else refus in (resultat or ""), resultat
+
+
+def test_le_refus_de_taille_dit_le_seuil_exact(depot: Depot) -> None:
+    depart = depot.commit()
+    depot.ecrire("gros.bin", octets=DEUX_MIO + 1)
+    depot.commit()
+
+    assert "2 * 1024 * 1024" in (verdict(depot.garde("taille", depart)) or "")
+
+
+def test_la_garde_de_taille_ignore_un_fichier_supprime_ou_non_suivi(depot: Depot) -> None:
+    depot.ecrire("supprime.bin", octets=DEUX_MIO + 1)
+    depart = depot.commit()
+    depot.git("rm", "--quiet", "supprime.bin")
+    depot.ecrire("petit.txt")
+    depot.commit()
+    depot.ecrire("non-suivi.bin", octets=DEUX_MIO + 1)
+
+    assert verdict(depot.garde("taille", depart)) is None
+
+
+@pytest.mark.parametrize("base", ["HEAD", "suivant"])
+def test_la_garde_de_taille_refuse_une_base_qui_ne_laisse_rien_a_comparer(
+    depot: Depot, base: str
+) -> None:
+    """La tête déjà dans la base : aucun fichier ne pourrait être vu, le vert serait vide."""
+    depot.ecrire("petit.txt")
+    tete = depot.commit()
+    depot.ecrire("autre.txt")
+    suivant = depot.commit()
+    depot.git("checkout", "--quiet", tete)
+
+    resultat = verdict(depot.garde("taille", {"HEAD": tete, "suivant": suivant}[base]))
+
+    assert "rien à comparer" in (resultat or ""), resultat
