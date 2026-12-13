@@ -185,6 +185,10 @@ résout chaque variante, vers ses jniLibs `arm64-v8a`, dans toute build du modul
 comprise. `Tuiles.surAndroid()` charge la bibliothèque par `H3Core.newSystemInstance()` ; les tests
 JVM, par `H3Core.newInstance()`, qui la tire du jar.
 
+Le test JVM resterait donc vert si la bibliothèque extraite n'atteignait plus l'AAR. Une tâche du même
+`build.gradle`, dont `test` dépend, exige l'entrée `jni/arm64-v8a/libh3-java.so` dans l'AAR release.
+Sa présence dans l'AAB construit par Unity se vérifie au poste.
+
 Le module exige `android.builtInKotlin=true`, le Kotlin intégré d'AGP. Sans lui, AGP construirait le
 module sans ses sources Kotlin, en silence : son `build.gradle` refuse alors de construire.
 
