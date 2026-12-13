@@ -150,3 +150,11 @@ crashlytics-build.properties
 /Assets/Resources/Mapbox/MapboxConfiguration.txt
 # Son .meta, créé par l'import : le fichier n'étant pas suivi, il serait orphelin.
 /Assets/Resources/Mapbox/MapboxConfiguration.txt.meta
+
+# Le domaine compilé hors d'Unity (ADR client-03, décision 1). Sa solution et ses deux projets se
+# committent : « *.slnx » et « *.csproj » du gabarit visent ceux qu'Unity génère à la racine. Leurs
+# sorties de build, non.
+!/dotnet/*.slnx
+!/dotnet/**/*.csproj
+/dotnet/**/bin/
+/dotnet/**/obj/

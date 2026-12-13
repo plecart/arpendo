@@ -20,6 +20,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly qui référence le SDK, compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Demarrage/ControleDeVersion` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
@@ -132,13 +133,49 @@ Unity les prend à l'export dès qu'ils sont là : le projet Gradle de la build,
 gabarits changent impose de refaire les nôtres à partir des nouveaux (manuel d'Unity, « Gradle
 template files »).
 
+## Le domaine
+
+`Arpendo.Domaine` est compilé deux fois, sans copie (ADR `client-03`, décision 1) : par Unity, et
+par `client/dotnet/`, hors d'Unity, que l'éditeur ignore. Ce dossier porte :
+
+- `global.json`, qui épingle le SDK .NET 10 : `10.0.100` ou toute bande de fonctionnalités
+  ultérieure de la 10.0 (`rollForward: latestFeature`) ;
+- `Domaine/Arpendo.Domaine.csproj`, en `netstandard2.1` et C# 9, comme Unity. Il compile les `.cs`
+  d'`Assets/Arpendo/Domaine/`. Un membre public sans commentaire XML y lève CS1591 ;
+- `Domaine.Tests/Arpendo.Domaine.Tests.csproj`, en `net10.0` et C# 9. Il compile les `.cs`
+  d'`Assets/Arpendo/Domaine.Tests/`, avec NUnit 3.14.0, la dernière 3.x ;
+- `Arpendo.Domaine.slnx`, la solution des deux, que lisent les commandes sans argument.
+
+Le même fichier de test tourne donc par `dotnet test` et en EditMode, dans `Arpendo.Domaine.Tests`.
+Il s'en tient au sous-ensemble de NUnit 3.5, celui d'Unity (ADR `client-03`, décision 2) : `[Test]`,
+`[TestCase]`, `[TestCaseSource]`, `Assert.That` et ses contraintes, `Assert.Throws`.
+
+Les commandes se lancent depuis `client/dotnet/`, où `dotnet` trouve `global.json` :
+
+```
+dotnet test
+dotnet build -warnaserror --no-incremental
+dotnet format --verify-no-changes
+```
+
+`--no-incremental` est nécessaire au lint : une compilation à jour ne réémet pas ses
+avertissements, et un CS1591 compilé par `dotnet test` passerait. `dotnet format`, lancé sur un
+seul projet, saute les projets qu'il référence : d'où la solution.
+
+Les dossiers suivent les fonctions (ADR `client-08`, décision 4). `Demarrage/` porte le contrôle de
+version, première étape de la séquence de démarrage (spec UX §2.1) : la réponse 426 exige la mise à
+jour, un succès 2xx accepte la version, toute autre issue rend le serveur injoignable, et
+« Réessayer » repasse par l'attente. Le transport HTTP lui donnera ses entrées avec son issue.
+
 ## Tests
 
 ```
-Unity.exe -batchmode -nographics -projectPath <dossier client> -runTests -testPlatform EditMode -assemblyNames "Arpendo.Client.Tests;Arpendo.Editeur.Tests" -testResults <résultats.xml> -logFile <journal>
+Unity.exe -batchmode -nographics -projectPath <dossier client> -runTests -testPlatform EditMode -assemblyNames "Arpendo.Client.Tests;Arpendo.Editeur.Tests;Arpendo.Domaine.Tests" -testResults <résultats.xml> -logFile <journal>
 Unity.exe -batchmode -nographics -projectPath <dossier client> -runTests -testPlatform PlayMode -assemblyNames Arpendo.Carte.Tests -testResults <résultats.xml> -logFile <journal>
 ```
 
 `-assemblyNames` prend une liste séparée par des points-virgules. `-quit` est incompatible avec
 `-runTests`. Le code de sortie vaut 0 quand tout passe, 2 quand un test
 échoue. Sans `-assemblyNames`, les tests EditMode que le SDK livre tournent aussi.
+
+Le domaine se teste aussi hors d'Unity, par `dotnet test` (« Le domaine »).
