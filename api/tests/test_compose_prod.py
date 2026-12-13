@@ -13,17 +13,31 @@ est la spécification, le fichier est l'implémentation, et ce module est ce qui
 Deux mesures viennent de l'image plutôt que du compose pour les services bâtis sur l'image du
 paquet : `USER` et `HEALTHCHECK` sont dans `api/Dockerfile`, une seule déclaration pour tous les
 environnements. Le garde va les y lire plutôt que d'exiger une redite dans le compose.
+
+La base a ses propres gardes (ADR `backend-03`, décision 2 ; décision 4 de #153) : les trois
+réglages d'archivage de `postgres`, les données en lecture seule dans `pg-backup`, le marqueur en
+lecture seule dans le `worker`, un même réglage de WAL-G des deux côtés, chaque secret sous `:?`
+avec sa valeur de poste — et un tour de la boucle de `pg-backup`, joué par `sh` avec un faux
+`wal-g`. Aucune sauvegarde réelle (décision 7) : la première preuve est le déploiement, #47.
 """
 
+import os
 import re
-from typing import Any
+import subprocess
+from collections.abc import Iterator
+from itertools import pairwise
+from pathlib import Path, PurePosixPath
+from typing import Any, NamedTuple
 
 import pytest
 from conftest import (
     CADDYFILE,
     COMPOSE_PROD,
     DOCKERFILE,
+    DOCKERFILE_POSTGRES,
+    ENV_EXAMPLE,
     document_yaml,
+    instructions_du_dockerfile,
     secondes,
     services_du_paquet,
 )
@@ -78,15 +92,31 @@ def _garanti_par_le_dockerfile(nom: str, instruction: str) -> str | None:
     return trouve[1].strip() if trouve else None
 
 
-def _montages(bloc: dict[str, Any]) -> list[str]:
-    """Les sources des volumes d'un service, syntaxe courte (`a:b`) ou longue (`source:`)."""
-    sources = []
+class Montage(NamedTuple):
+    """Un volume monté dans un service : sa source, sa cible, et s'il est en lecture seule."""
+
+    source: str
+    cible: str
+    lecture_seule: bool
+
+
+def _montages(bloc: dict[str, Any]) -> list[Montage]:
+    """Les volumes d'un service, syntaxe courte (`source:cible[:mode]`) ou longue (`source:`).
+
+    La syntaxe courte se découpe sur `:` : une source interpolée sous garde (`${…:?…}`) s'écrit
+    donc en syntaxe longue, et c'est ce que fait le compose.
+    """
+    montages = []
     for volume in bloc.get("volumes", []):
         if isinstance(volume, str):
-            sources.append(volume.split(":", 1)[0])
+            # Un chemin seul est la cible d'un volume anonyme : il n'a pas de source.
+            parties = volume.split(":") if ":" in volume else ["", volume]
+            source, cible, mode = (*parties, "")[:3]
+            montages.append(Montage(source, cible, "ro" in mode.split(",")))
         else:
-            sources.append(str(volume.get("source", "")))
-    return sources
+            source, cible = str(volume.get("source", "")), str(volume.get("target", ""))
+            montages.append(Montage(source, cible, volume.get("read_only") is True))
+    return montages
 
 
 def _port(publie: Any) -> str:
@@ -116,8 +146,8 @@ def _tmpfs(bloc: dict[str, Any]) -> list[str]:
 
 
 def test_le_compose_de_production_declare_les_services_attendus() -> None:
-    """Témoin positif des paramétrages : les trois services de la table (pas de `postgres`)."""
-    assert set(_services()) == {"caddy", "api", "worker"}, (
+    """Témoin positif des paramétrages : les cinq services, la base et sa sauvegarde comprises."""
+    assert set(_services()) == {"caddy", "api", "worker", "postgres", "pg-backup"}, (
         "témoin : les services du compose de production ont changé"
     )
 
@@ -177,7 +207,7 @@ def test_chaque_service_est_borne_redemarre_et_sonde(nom: str, bloc: dict[str, A
 @pytest.mark.parametrize(("nom", "bloc"), _par_service())
 def test_aucun_service_ne_monte_le_socket_docker(nom: str, bloc: dict[str, Any]) -> None:
     """« Socket Docker jamais monté » : ce serait une évasion triviale vers root sur l'hôte."""
-    fautifs = [source for source in _montages(bloc) if "docker.sock" in source]
+    fautifs = [montage.source for montage in _montages(bloc) if "docker.sock" in montage.source]
     assert not fautifs, f"`{nom}` monte {fautifs}"
 
 
@@ -243,4 +273,270 @@ def test_caddy_ferme_ses_connexions_avant_que_docker_n_abrege() -> None:
     assert delai, "`stop_grace_period` de caddy absent"
     assert secondes(grace[1]) < secondes(delai), (
         f"Caddy s'accorde {grace[1]} là où Docker le tue à {delai} : le SIGKILL arrive le premier"
+    )
+
+
+ARCHIVAGE = {"archive_mode": "on", "archive_command": "wal-g wal-push %p", "archive_timeout": "60"}
+"""L'archivage continu de l'ADR `backend-03`, décision 2 : chaque WAL part chez WAL-G, et un WAL
+incomplet part au bout d'une minute — on perd au plus une minute environ."""
+
+PGDATA = "/var/lib/postgresql/data"
+"""Le répertoire des données dans l'image officielle `postgres:17` (`ENV PGDATA` de l'image)."""
+
+VARIABLES_DE_LA_BASE = {
+    "POSTGRES_IMAGE",
+    "POSTGRES_PASSWORD",
+    "WALG_SSH_PREFIX",
+    "SSH_PORT",
+    "SSH_USERNAME",
+    "SSH_PRIVATE_KEY_HOST_PATH",
+    "WALG_LIBSODIUM_KEY",
+}
+"""Ce que le `.env` du serveur fournit à `postgres` et à `pg-backup` (décision 4 de #153)."""
+
+INTERPOLATION = re.compile(r"(?<!\$)\$\{(?P<nom>\w+)(?P<garde>:?[?-])?")
+"""Une interpolation de Compose, `${NOM}` ou gardée (`:?`, `?`, `:-`, `-`) ; `$$` échappe."""
+
+BOUCLE_DE_SAUVEGARDE = DOCKERFILE_POSTGRES.parent / "pg-backup.sh"
+"""Le script que `pg-backup` exécute, copié dans l'image par `infra/postgres/Dockerfile`."""
+
+
+def _chaines(valeur: Any) -> Iterator[str]:
+    """Toutes les chaînes d'un document YAML, à toute profondeur — clés comprises."""
+    if isinstance(valeur, str):
+        yield valeur
+    elif isinstance(valeur, dict):
+        for cle, sous_valeur in valeur.items():
+            yield from _chaines(cle)
+            yield from _chaines(sous_valeur)
+    elif isinstance(valeur, list):
+        for element in valeur:
+            yield from _chaines(element)
+
+
+def _interpolations() -> list[tuple[str, str]]:
+    """Chaque interpolation du compose de production : la variable, et son garde (`""` sans).
+
+    Lue dans le YAML chargé et non dans le texte : un commentaire qui cite `${…}` n'interpole rien.
+    """
+    return [
+        (m["nom"], m["garde"] or "")
+        for chaine in _chaines(document_yaml(COMPOSE_PROD))
+        for m in INTERPOLATION.finditer(chaine)
+    ]
+
+
+def _reglages_du_serveur(commande: list[str]) -> dict[str, str]:
+    """Les `-c clé=valeur` d'une commande `postgres`, par clé."""
+    return dict(valeur.split("=", 1) for option, valeur in pairwise(commande) if option == "-c")
+
+
+def test_postgres_archive_chaque_wal_par_wal_g() -> None:
+    """Les trois réglages d'archivage, passés au serveur sur sa ligne de commande."""
+    commande = list(_services()["postgres"].get("command") or [])
+    assert commande[:1] == ["postgres"], f"`postgres` ne lance pas le serveur : {commande}"
+    reglages = _reglages_du_serveur(commande)
+    assert {cle: reglages.get(cle) for cle in ARCHIVAGE} == ARCHIVAGE, (
+        f"réglages d'archivage lus : {reglages}, attendus : {ARCHIVAGE}"
+    )
+
+
+def test_pg_backup_lit_les_donnees_de_postgres_en_lecture_seule() -> None:
+    """Même volume que `postgres`, en lecture seule : `backup-push` n'y écrit rien (mesuré).
+
+    WAL-G lit les fichiers et reçoit l'étiquette de sauvegarde par la connexion — une sauvegarde
+    non exclusive. Mesuré le 13 décembre 2026 sur conteneurs jetables : `backup-push`,
+    `delete retain` et `backup-list` sortent en 0 sur un volume de données monté `:ro`.
+    """
+    (donnees,) = [m for m in _montages(_services()["postgres"]) if m.cible == PGDATA]
+    assert not donnees.lecture_seule, "`postgres` monte ses propres données en lecture seule"
+    assert donnees.source in document_yaml(COMPOSE_PROD).get("volumes", {}), (
+        f"les données de `postgres` ne sont pas un volume nommé : {donnees.source}"
+    )
+    montes = [m for m in _montages(_services()["pg-backup"]) if m.source == donnees.source]
+    assert montes == [Montage(donnees.source, PGDATA, True)], (
+        f"`pg-backup` monte les données ainsi : {montes} ; attendu en lecture seule sur {PGDATA}"
+    )
+
+
+def test_le_marqueur_de_pg_backup_est_monte_en_lecture_seule_dans_le_worker() -> None:
+    """`pg-backup` date le marqueur ; le `worker` en lit la date, sans pouvoir l'écrire.
+
+    Un `worker` qui pourrait écrire le marqueur pourrait aussi faire taire l'alerte qu'il émet.
+    """
+    marqueur = PurePosixPath(_services()["pg-backup"]["environment"]["BACKUP_MARKER"])
+    ecrits = [m for m in _montages(_services()["pg-backup"]) if m.cible == str(marqueur.parent)]
+    assert len(ecrits) == 1 and not ecrits[0].lecture_seule, (
+        f"`pg-backup` doit monter en écriture le répertoire de {marqueur} : {ecrits}"
+    )
+    (ecrit,) = ecrits
+    lus = [m for m in _montages(_services()["worker"]) if m.source == ecrit.source]
+    assert lus == [ecrit._replace(lecture_seule=True)], (
+        f"le `worker` monte le marqueur ainsi : {lus} ; attendu {ecrit.cible} en lecture seule"
+    )
+
+
+def test_chaque_variable_de_la_base_est_exigee_sous_garde() -> None:
+    """`:?` sur chaque variable de la base : une valeur absente **ou vide** arrête Compose.
+
+    Un mot de passe ou une clé de chiffrement vide ne doit jamais atteindre un conteneur — WAL-G
+    archiverait en clair, ou pas du tout, sans un mot.
+    """
+    gardes: dict[str, set[str]] = {}
+    for nom, garde in _interpolations():
+        gardes.setdefault(nom, set()).add(garde)
+    lues = {nom: gardes.get(nom) for nom in VARIABLES_DE_LA_BASE}
+    assert lues == dict.fromkeys(VARIABLES_DE_LA_BASE, {":?"}), (
+        f"gardes lus par variable : {lues} ; chacune attendue, et toujours sous `:?`"
+    )
+
+
+def test_toute_variable_exigee_a_une_valeur_de_poste() -> None:
+    """Le `docker compose config` du job `image`, joué ici : chaque `:?` a sa valeur de poste.
+
+    `.env.example` porte une valeur **factice** pour chacune (décision 8 de #153) — jamais réelle.
+    """
+    exigees = {nom for nom, garde in _interpolations() if garde == ":?"}
+    lignes = ENV_EXAMPLE.read_text(encoding="utf-8").splitlines()
+    pourvues = {cle for cle, _, valeur in (ligne.partition("=") for ligne in lignes) if valeur}
+    assert exigees <= pourvues, f"sans valeur de poste dans .env.example : {exigees - pourvues}"
+
+
+def _reglage_de_wal_g(nom: str) -> dict[str, Any]:
+    """Les variables de WAL-G d'un service — son stockage (`WALG_`, `SSH_`) et son chiffrement."""
+    environnement: dict[str, Any] = _services()[nom]["environment"]
+    return {cle: v for cle, v in environnement.items() if cle.startswith(("WALG_", "SSH_"))}
+
+
+@pytest.mark.parametrize("nom", ["api", "worker", "pg-backup"])
+def test_chaque_client_de_la_base_attend_qu_elle_soit_saine(nom: str) -> None:
+    """Chacun se connecte au démarrage : une base encore en initialisation le ferait échouer."""
+    assert _services()[nom].get("depends_on", {}).get("postgres") == {
+        "condition": "service_healthy"
+    }, f"`{nom}` n'attend pas que `postgres` soit sain"
+
+
+def test_l_api_et_le_worker_joignent_postgres_avec_ses_identifiants() -> None:
+    """`DATABASE_URL` se compose vers `postgres:5432`, avec le mot de passe que la base reçoit.
+
+    Même chaîne, garde compris, que le `POSTGRES_PASSWORD` du service : deux écritures
+    différentes du même secret finissent par diverger.
+    """
+    base = _services()["postgres"]["environment"]
+    attendue = (
+        f"postgresql+asyncpg://{base['POSTGRES_USER']}:{base['POSTGRES_PASSWORD']}"
+        f"@postgres:5432/{base['POSTGRES_DB']}"
+    )
+    for nom, bloc in sorted(services_du_paquet(COMPOSE_PROD).items()):
+        assert bloc["environment"]["DATABASE_URL"] == attendue, f"`{nom}` vise une autre base"
+
+
+def test_pg_backup_joint_postgres_avec_ses_identifiants_et_le_meme_wal_g() -> None:
+    """`pg-backup` parle à la même base et au même stockage que `postgres` qui archive.
+
+    Un stockage ou une clé de chiffrement différents feraient deux jeux d'archives dont aucun ne
+    se restaure seul.
+    """
+    base, sauvegarde = (_services()[nom]["environment"] for nom in ("postgres", "pg-backup"))
+    assert {cle: sauvegarde.get(cle) for cle in ("PGHOST", "PGUSER", "PGPASSWORD")} == {
+        "PGHOST": "postgres",
+        "PGUSER": base["POSTGRES_USER"],
+        "PGPASSWORD": base["POSTGRES_PASSWORD"],
+    }, "`pg-backup` ne joint pas `postgres` avec ses identifiants"
+    assert _reglage_de_wal_g("postgres") == _reglage_de_wal_g("pg-backup"), (
+        "WAL-G n'est pas réglé pareil des deux côtés"
+    )
+    assert _reglage_de_wal_g("postgres").get("WALG_LIBSODIUM_KEY_TRANSFORM") == "hex", (
+        "la clé libsodium n'est pas lue en hexadécimal"
+    )
+
+
+@pytest.mark.parametrize("nom", ["postgres", "pg-backup"])
+def test_la_cle_ssh_de_wal_g_est_montee_en_lecture_seule(nom: str) -> None:
+    """La clé de la Storage Box vient de l'hôte, en lecture seule, là où WAL-G la cherche."""
+    bloc = _services()[nom]
+    cle = bloc["environment"]["SSH_PRIVATE_KEY_PATH"]
+    montes = [m for m in _montages(bloc) if m.cible == cle]
+    assert montes and montes[0].lecture_seule, f"`{nom}` ne monte pas {cle} en lecture seule"
+    assert montes[0].source.startswith("${SSH_PRIVATE_KEY_HOST_PATH:?"), (
+        f"`{nom}` monte la clé depuis {montes[0].source} : attendu le chemin de l'hôte, sous garde"
+    )
+
+
+FAUX_WAL_G = (
+    '#!/bin/sh\necho "wal-g $*" >> "$JOURNAL"\n'
+    'case "$1" in backup-push) exit "${ECHEC_SAUVEGARDE:-0}" ;; '
+    'delete) exit "${ECHEC_RETENTION:-0}" ;; esac\n'
+)
+"""Un `wal-g` qui note ses arguments et réussit, sauf l'étape qu'on lui demande de rater."""
+
+FAUX_SLEEP = '#!/bin/sh\necho "sleep $*" >> "$JOURNAL"\nkill -TERM "$PPID"\n'
+"""Un `sleep` qui note sa durée puis envoie SIGTERM à la boucle — l'arrêt de `docker stop`."""
+
+SAUVEGARDE = "wal-g backup-push donnees"
+RETENTION = "wal-g delete retain FULL 7 --confirm"
+ATTENTE = "sleep 86400"
+
+
+@pytest.mark.parametrize(
+    ("echec", "appels", "marque"),
+    [
+        pytest.param({}, [SAUVEGARDE, RETENTION, ATTENTE], True, id="tout-reussit"),
+        pytest.param(
+            {"ECHEC_SAUVEGARDE": "1"}, [SAUVEGARDE, ATTENTE], False, id="sauvegarde-ratee"
+        ),
+        pytest.param(
+            {"ECHEC_RETENTION": "1"}, [SAUVEGARDE, RETENTION, ATTENTE], True, id="retention-ratee"
+        ),
+    ],
+)
+def test_un_tour_de_pg_backup_sauvegarde_date_le_marqueur_puis_applique_la_retention(
+    tmp_path: Path, echec: dict[str, str], appels: list[str], marque: bool
+) -> None:
+    """Un tour de la boucle, joué par `sh` avec un faux `wal-g` : l'ordre, le marqueur, l'arrêt.
+
+    `backup-push`, puis `delete retain FULL 7 --confirm` seulement après une sauvegarde réussie,
+    puis 24 h d'attente ; le marqueur date la sauvegarde réussie, que la rétention réussisse ou non.
+    Le faux `sleep` envoie SIGTERM : la boucle doit sortir en 0 sans attendre — sinon `docker stop`
+    attendrait son délai, puis tuerait. `sh` est celui que `just` exige déjà sur chaque poste ; en
+    CI, le `dash` du runner Ubuntu, le même interpréteur que la base Debian de l'image.
+    """
+    binaires = tmp_path / "bin"
+    binaires.mkdir()
+    for nom, corps in {"wal-g": FAUX_WAL_G, "sleep": FAUX_SLEEP}.items():
+        (binaires / nom).write_text(corps, encoding="utf-8", newline="\n")
+        (binaires / nom).chmod(0o755)
+    journal, marqueur = tmp_path / "journal", tmp_path / "marqueur"
+    environnement = {
+        **os.environ,
+        **echec,
+        "PATH": f"{binaires}{os.pathsep}{os.environ['PATH']}",
+        "PGDATA": "donnees",
+        "BACKUP_MARKER": marqueur.as_posix(),
+        "JOURNAL": journal.as_posix(),
+    }
+
+    fini = subprocess.run(
+        ["sh", BOUCLE_DE_SAUVEGARDE.as_posix()],
+        env=environnement,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+
+    assert fini.returncode == 0, f"la boucle ne sort pas proprement sur SIGTERM : {fini.stderr}"
+    assert journal.read_text(encoding="utf-8").splitlines() == appels
+    assert marqueur.exists() is marque
+
+
+def test_pg_backup_execute_la_boucle_que_l_image_installe() -> None:
+    """La commande du service est le script que le Dockerfile copie dans l'image — pas un autre."""
+    copie = re.search(
+        rf"^COPY\s.*\b{BOUCLE_DE_SAUVEGARDE.name}\s+(\S+)$",
+        instructions_du_dockerfile(DOCKERFILE_POSTGRES),
+        re.M,
+    )
+    assert copie, f"`infra/postgres/Dockerfile` ne copie pas {BOUCLE_DE_SAUVEGARDE.name}"
+    assert _services()["pg-backup"].get("command") == [PurePosixPath(copie[1]).name], (
+        f"`pg-backup` n'exécute pas {copie[1]}"
     )

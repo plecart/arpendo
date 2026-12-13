@@ -21,11 +21,11 @@ Trois choses que le bot ne voit pas, gardées ici parce que rien d'autre ne les 
   la majeure de PostgreSQL à celle de l'image de production.
 
 Ce qui **n'est pas** tiré n'a pas d'empreinte à porter : un service qui construit son image
-(`build:`) la nomme, il ne la tire pas ; et les services du paquet — ceux qui **partagent** une
-référence d'image, `services_du_paquet` de `conftest`, la seule définition — désignent une image
-publiée par #47 et nommée par le `.env` du serveur, dont l'empreinte n'a pas sa place dans le
-fichier. Ce sont ces deux règles, pas un nom, qui excluent : le garde suit une image renommée
-sans qu'on y pense, et une interpolation posée sur un service tiers ne l'exempte de rien.
+(`build:`) la nomme, il ne la tire pas ; et un service de production qui désigne une image que ce
+dépôt construit — par une variable de `IMAGES_DU_DEPOT`, sous garde `:?` — nomme une image
+publiée par #47 par le `.env` du serveur : son empreinte est sur le `FROM` de son Dockerfile, pas
+dans le compose. Ce sont ces deux règles, pas un nom de service, qui excluent : une interpolation
+posée sur un service tiers ne l'exempte de rien, seule une variable de la liste le fait.
 
 **Chaque famille porte son témoin** : un paramétrage vide ne rougit jamais, et une population qui
 rétrécit parce qu'un motif ne lit plus le fichier est un garde qui disparaît en silence. Les deux
@@ -53,7 +53,6 @@ from conftest import (
     instructions_du_dockerfile,
     nom_du_fichier,
     sans_empreinte,
-    services_du_paquet,
     tags_de,
 )
 
@@ -78,14 +77,24 @@ def _sources_des_copies(dockerfile: Path = DOCKERFILE) -> list[str]:
     return COPIE_DEPUIS.findall(instructions_du_dockerfile(dockerfile))
 
 
+IMAGES_DU_DEPOT = {"ARPENDO_IMAGE", "POSTGRES_IMAGE"}
+"""Les variables du `.env` du serveur qui désignent une image construite par ce dépôt.
+
+Celle du paquet (`api/Dockerfile`) et celle de la base (`infra/postgres/Dockerfile`) : la CI les
+construit, #47 les publie. Une liste et non un motif : ajouter une image du dépôt est une décision.
+"""
+
+IMAGE_DU_DEPOT = re.compile(rf"^\$\{{(?:{'|'.join(sorted(IMAGES_DU_DEPOT))}):\?")
+"""Une référence d'image qui interpole l'une de ces variables, sous garde `:?`."""
+
+
 def _images_tirees_du_compose(compose: Path) -> dict[str, str]:
     """Les images d'un compose que Docker **tire** d'un registre, par nom de service."""
     services: dict[str, dict[str, Any]] = document_yaml(compose)["services"]
-    paquet = services_du_paquet(compose)
     return {
         nom: str(bloc.get("image", ""))
         for nom, bloc in services.items()
-        if "build" not in bloc and nom not in paquet
+        if "build" not in bloc and not IMAGE_DU_DEPOT.match(str(bloc.get("image", "")))
     }
 
 
@@ -108,7 +117,7 @@ def test_le_dockerfile_declare_les_etapes_attendues() -> None:
 
 
 IMAGES_TIREES_ATTENDUES = {COMPOSE: {"postgres"}, COMPOSE_PROD: {"caddy"}}
-"""Témoin par compose : la production tire `caddy` et n'a pas de `postgres` (managé, §13.7)."""
+"""Témoin par compose : la production tire `caddy` ; sa base est une image du dépôt."""
 
 
 @pytest.mark.parametrize("compose", COMPOSES, ids=nom_du_fichier)

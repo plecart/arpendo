@@ -1,0 +1,3 @@
+# Un script exécuté dans un conteneur Linux garde ses fins de ligne LF, même extrait sous Windows
+# (`core.autocrlf=true` sur le poste) : un `\r` final casserait chaque ligne pour `sh`.
+*.sh text eol=lf
