@@ -7,6 +7,11 @@
 mainteneur (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`, `documents/adr/LISEZMOI.md`). Rien
 de propre à cet ADR ne reste dû.
 
+**Corrigé le** 14 décembre 2026 : la population du contrôle des `.meta` (« Décision », point 1)
+est celle qu'Unity importe, mesurée par la garde de la PR #172 : les dossiers en sont, les
+« Hidden assets » de son manuel 6000.3 n'en sont pas, et un `.meta` suivi dans un `.androidlib`
+est refusé. La décision, une garde des `.meta` en CI, ne change pas.
+
 ## Contexte
 
 - **Étude 04, décision 7** (statuée le 5 décembre 2026) : « AAB construit en local, SDK Mapbox hors
@@ -52,9 +57,12 @@ de propre à cet ADR ne reste dû.
 1. **Il lance, par `just` :**
    - les tests de domaine (`dotnet test`, ADR client-03) ;
    - les tests JVM du plugin (`./gradlew test` dans le harnais de l'ADR client-06) ;
-   - le contrôle des `.meta` : tout fichier sous `client/Assets/` a son `.meta`, et tout `.meta`
-     a son fichier (ADR client-02). Le contenu d'un dossier `.androidlib` en est exempté : Unity
-     ne pose qu'un `.meta`, celui du dossier (ADR client-06) ;
+   - le contrôle des `.meta` : tout fichier et tout dossier qu'Unity importe sous `client/Assets/`
+     ont leur `.meta`, et tout `.meta` a son fichier ou son dossier (ADR client-02). Ce qu'Unity
+     n'importe pas — les « Hidden assets » de son manuel 6000.3, dont la garde
+     `.github/scripts/gardes.py` tient la liste — n'en a pas. Le contenu d'un dossier `.androidlib`
+     non plus : Unity ne pose qu'un `.meta`, celui du dossier (ADR client-06), et un `.meta` suivi
+     à l'intérieur est refusé ;
    - la garde de taille des fichiers ajoutés (ADR client-01).
 2. **Il suit le gabarit des jobs existants** : pas de run sur une draft, tête extraite puis
    fusion explicite du trunk par l'ancre `*fusion`.
