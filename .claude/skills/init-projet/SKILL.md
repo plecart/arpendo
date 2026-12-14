@@ -189,6 +189,10 @@ Lues par `cycle-pr`, `execution-qa` et la génération de CI. `n/a` = étape abs
 - test         : <cmd>                  # suite complète
 - test ciblé   : <cmd> <chemin|motif>   # une seule cible, pour la boucle TDD
 - test brut    : n/a                    # sortie du lanceur sans résumeur, si le poste en a un (cycle-pr 3.2)
+- validation   : `claude plugin validate . --strict`   # avant chaque push d'un delta sur `.claude/` ou `CLAUDE.md` (cycle-pr 3.2)
+- relecture    : `/code-review medium <n> --comment`   # commande intégrée ; session de relecture (cycle-pr/references/session-relecture.md, « Réveil »)
+- restrictions : `python .claude/skills/cycle-pr/scripts/restrictions-du-delta.py <début>`   # même session, même référence
+- sécurité     : `/security-review`     # commande intégrée ; seulement si le diff touche une zone sensible ou une surface exposée
 - lint         : <cmd>
 - format       : <cmd>                  # écrit
 - format:check : <cmd>                  # vérifie sans écrire

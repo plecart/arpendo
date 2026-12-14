@@ -72,6 +72,10 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - test unity   : `just test-unity [filtre]`   # EditMode puis PlayMode, tests `Arpendo.` seuls ; palier 2 si un éditeur Pipeline est ouvert sur `client/`, palier 1 sinon ; poste seul
 - test pipeline : `just test-pipeline`                # `.claude/tests/`, dans `just test` ; ni service ni `.env`
 - test brut    : `rtk proxy just test`        # sortie du lanceur sans le résumé du hook RTK du poste (cycle-pr 3.2)
+- validation   : `claude plugin validate . --strict` # depuis la racine, poste seul, pas en CI ; jouée par un `releveur` avant chaque push d'un delta sur `.claude/` ou `CLAUDE.md` (`cycle-pr` 3.2) ; sans `--strict`, un avertissement sort en 0 ; mesuré le 2026-12-14 (v2.1.295) : verte sur l'arbre, sortie 1 sur un `SKILL.md` sans frontmatter
+- relecture    : `/code-review medium <n> --comment` # commande intégrée au binaire, pas un skill du dépôt ; `<n>` : numéro de la PR ; jouée par la session de relecture à chaque réveil (`cycle-pr/references/session-relecture.md`, « Réveil ») ; le niveau passé n'est pas garanti, elle rapporte celui de l'en-tête rendu
+- restrictions : `python .claude/skills/cycle-pr/scripts/restrictions-du-delta.py <début>` # passe « restrictions du delta » ; `<début>` : début de la plage relue ; même session, même référence
+- sécurité     : `/security-review`           # commande intégrée au binaire ; seulement si le diff touche une zone sensible ou une surface exposée (« Périmètre ») ; même session, même référence
 - lint         : `just lint`                  # dont `lint-client` (`dotnet build -warnaserror --no-incremental`) et `lint-android` (`./gradlew lint`)
 - format       : `just fmt`                   # écrit ; dont `fmt-client` (`dotnet format`) ; pas de formateur Kotlin
 - format:check : `just fmt-check`             # vérifie sans écrire ; dont `fmt-check-client`
@@ -118,6 +122,25 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
   | les autres scripts de `.claude/` — scripts des skills, `.claude/tests/` | léger |
 - règles sensibles à la plateforme : poste Windows, CI Linux — casse des chemins et fins de ligne
   (copie de travail en CRLF, `core.autocrlf=true`), vérifiées en CI
+- pièges du poste, lus par les rôles et les scripts de la pipeline :
+  - **sortie Python en cp1252** — Python écrit un tube dans la page de code du poste, et un texte
+    accentué arrive illisible : les scripts de la pipeline écrivent leur sortie en UTF-8, et une
+    commande Python lancée à la main prend `PYTHONIOENCODING=utf-8`. Mesuré le 2026-12-14 :
+    `python -c "import locale,sys;print(locale.getpreferredencoding(False), sys.stdout.encoding)" | cat`
+    rend `cp1252 cp1252`, et `print('tête')` en tube écrit l'octet `0xEA`
+  - **heredoc de l'outil Bash et antislashs** — relevé dans le projet d'origine de la pipeline : un
+    fichier écrit par `cat <<'EOF'` depuis l'outil Bash y arrivait avec ses antislashs divisés par
+    deux, et `Write` comme `Edit` y ont décodé un échappement en route. Non reproduit ici le
+    2026-12-14 : deux antislashs tapés dans un heredoc et dans `printf '%s'`, deux arrivés. La
+    règle tient : un fichier qui doit porter un échappement se construit par programme
+    (`chr(92)`…), puis se recompte après écriture — caractères `Cc`/`Cf` par
+    `unicodedata.category`, nombre d'antislashs
+  - **`<rev>:<chemin>`** — relevé dans le projet d'origine, où `git show main:<chemin>` rendait
+    zéro octet en sortant en 0 ; non reproduit ici le 2026-12-14 (`git show HEAD:CLAUDE.md` rend
+    autant d'octets que `git cat-file -s`). Une sortie vide se recoupe par `git cat-file -s` avant
+    de valoir absence
+  - **RTK** — un hook réécrit les commandes et résume leur sortie : le verdict d'une suite se lit
+    sur la forme brute, `rtk proxy <commande>` (ligne « test brut »)
 - gates bloquants en CI : lint, format:check, typecheck, build, test (dont `test-pipeline`, les
   gardes de `.claude/settings.json`) ; le job `client` (ADR `client-04`) : le domaine
   (`test-client`), les tests JVM du plugin (`test-android`), le lint et le format du client, les
@@ -240,7 +263,8 @@ Les PR Dependabot gardent leurs labels `dependencies` / écosystème et n'entren
   - `0xGF/boneyard` — incompatible avec le client par construction : mesure la géométrie du DOM
     réel
   - `leonxlnx/taste-skill` — borné aux landing pages / portfolios en Tailwind
-  - `Graphify-Labs/graphify` — compatible `.dart`, **reporté** faute de code ; CLI déjà présente
+  - `Graphify-Labs/graphify` — lit `.cs`, `.kt` et `.py` (`CODE_EXTENSIONS` de `detect.py`,
+    graphifyy 0.9.6 installé, lu le 2026-12-14), **reporté** faute de code ; CLI déjà présente
   - `obra/superpowers` — chevauche `cycle-pr` / `pr-paralleles` / `triage` / `interroge-moi`
   - `thedotmack/claude-mem` — doublonne la mémoire native de Claude Code
   - Strix — agent de pentest, pas un skill ; sorti du MVP avec la préproduction (cadrage §13.10)
