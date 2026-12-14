@@ -117,7 +117,7 @@ def project_command(config: Path, label: str) -> str:
     return commands[0]
 
 
-# --- Les rapporteurs : demander un rapport structuré, puis le lire ----------------------------
+# --- Les lecteurs : demander un rapport structuré, puis le lire -------------------------------
 #
 # Un code de sortie dit qu'« un » test a rougi, jamais lequel : une mutation neutralisée par
 # l'outil muté lui-même a déjà compté comme preuve parce qu'un *autre* test échouait (complément

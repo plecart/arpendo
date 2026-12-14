@@ -29,15 +29,15 @@ retrait — au même fichier, « Repli ».
 
 ## Le contrat du harnais de mutation et ses pièges
 
-Son `--help` porte le contrat complet — le JSON `{label, reporter, targets, mutations, reports?, timeout?}`,
-les trois verdicts `ROUGE` / `VERT` / `PANNE`, le témoin joué **une seule fois** sur l'arbre
-propre avant toute mutation, les fins de ligne du fichier muté appliquées à `old`, la
-restauration octet pour octet. Il l'imprime en **sortant en 2** : le lire seul, jamais enchaîné
+Son `--help` porte le contrat complet — le JSON
+`{label, reporter, targets, mutations, reports?, timeout?}`, les trois verdicts `ROUGE` /
+`VERT` / `PANNE`, le témoin joué **une seule fois** sur l'arbre propre avant toute mutation, les
+fins de ligne du fichier muté appliquées à `old`, la restauration octet pour octet. Il l'imprime en **sortant en 2** : le lire seul, jamais enchaîné
 derrière un `&&`. Ni 4.2 ni `relecteur.md` ne le redécrivent : un harnais décrit est un harnais
 réécrit, et celui-ci l'a été **sept fois**, deux fois faux dans le sens qui mente.
 
-Deux réglages tiennent tout l'écart de coût : `targets` reçoit le **fichier de test visé**, pas
-la suite entière, et `file` est indépendant de `targets` — muter un fichier en lançant le test
+Deux réglages tiennent tout l'écart de coût : `targets` reçoit le **fichier de test visé** — ou
+le filtre du lanceur —, pas la suite entière, et `file` est indépendant de `targets` — muter un fichier en lançant le test
 d'un autre ne demande donc aucune cérémonie, ce qui rend bon marché la preuve d'un épinglage
 inter-fichiers. Trois pièges d'usage, payés : une ancre `old` se relit dans le fichier
 **formaté** (une ancre tapée avant la commande de format rend `PANNE`) ; un `expect` qui nomme

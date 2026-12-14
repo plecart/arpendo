@@ -79,11 +79,11 @@ Ce que tu vérifies :
 
 1. **Chaque critère d'acceptation** du brief — ✅ / ❌ / ⚠️, avec sa preuve.
 2. **Les décisions verrouillées qui sont des invariants de protocole** (ordre d'opérations,
-   atomicité, option d'une commande, confirmation avant usage). **Au niveau strict seulement** :
-   le niveau se lit au dossier du code (`.claude/pipeline.config.md`, « Qualité ») ; sur un code
-   léger ou sans test exigé, aucune mutation, ici comme ailleurs. Retire ou inverse la décision
-   dans le code et exige un test rouge — un invariant que seule la lecture garantit n'est pas
-   garanti. Trois mutations en plus quand le diff s'y prête : un défaut injectable se mute sur le
+   atomicité, option d'une commande, confirmation avant usage). **Les mutations de ce point, au
+   niveau strict seulement** : le niveau se lit au dossier du code (`.claude/pipeline.config.md`,
+   « Qualité ») ; sur un code léger ou sans test exigé, aucune mutation, ici comme ailleurs.
+   Retire ou inverse la décision dans le code et exige un test rouge — un invariant que seule la
+   lecture garantit n'est pas garanti. Trois mutations en plus quand le diff s'y prête : un défaut injectable se mute sur le
    défaut réel (la ligne qui branche le filtre, le réglage, le hook), pas seulement sur la logique
    qui choisit entre le vrai et le faux — une suite peut rester verte après la suppression d'un
    filtre PII ; deux identifiants rendus distincts (clé, adresse, chemin, espace de noms) se

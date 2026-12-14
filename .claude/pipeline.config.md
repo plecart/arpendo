@@ -122,7 +122,7 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
   | les autres scripts de `.claude/` — scripts des skills, `.claude/tests/` | léger |
 - règles sensibles à la plateforme : poste Windows, CI Linux — casse des chemins et fins de ligne
   (copie de travail en CRLF, `core.autocrlf=true`), vérifiées en CI
-- pièges du poste, lus par les rôles et les scripts de la pipeline :
+- pièges du poste, lus par les rôles de la pipeline et suivis par ses scripts :
   - **sortie Python en cp1252** — Python écrit un tube dans la page de code du poste, et un texte
     accentué arrive illisible : les scripts de la pipeline écrivent leur sortie en UTF-8, et une
     commande Python lancée à la main prend `PYTHONIOENCODING=utf-8`. Mesuré le 2026-12-14 :

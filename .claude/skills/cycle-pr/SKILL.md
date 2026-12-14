@@ -55,8 +55,9 @@ draft (`gh pr ready --undo`), son body reçoit le briefing de l'Étape 1, et le 
    `gh pr create` **direct, non draft**, `--assignee @me`, label et milestone
    (`.claude/pipeline.config.md`, « Métadonnées d'une PR »), body : Summary, Changes, une ligne
    « Relecture indépendante » et, quand le diff les a appelées, le compte rendu des portes du
-   poste avec ses deux SHA et « observe : » (Étape 5, « Test plan ») : la PR naît hors draft. La qualification de correctif évident s'y écrit avec sa preuve
-   (Étape 1, « Porte d'entrée obligatoire »). Née d'une case ` 🔴 correctif évident — …` d'un
+   poste avec ses deux SHA et « observe : » (Étape 5, « Test plan ») : la PR naît hors draft. La
+   qualification de correctif évident s'y écrit avec sa preuve (Étape 1, « Porte d'entrée
+   obligatoire »). Née d'une case ` 🔴 correctif évident — …` d'un
    plan de QA, la session la remplace par ` 🔴 PR #<M>` dès l'ouverture, par le geste de l'Étape 2.
 3. **Une passe** de relecture à contexte vierge : le sous-agent `relecteur`
    ([references/session-relecture.md](references/session-relecture.md), « Repli »), sans session
@@ -329,9 +330,9 @@ aussi « test unity » (ADR `client-03`, « Décision », point 5) : c'est la se
 (ADR `client-08`, « Décision », point 3). Un commit qui touche `client/ProjectSettings/`,
 `client/Assets/Settings/` ou `client/Assets/Arpendo/Editeur/Reglages.cs` joue aussi
 `just garde-reglages` (ligne « gardes »), sur des réglages indexés : elle refuse un écart à
-l'index (commentaire de la recette au `justfile`). Toutes deux tournent sur le poste seul ; rouge → pas de
-commit. Leur compte rendu remonte avec le commit (3.5) et entre au Test plan avant `gh pr ready`
-(Étape 5).
+l'index (commentaire de la recette au `justfile`). Toutes deux tournent sur le poste seul ;
+rouge → pas de commit. Leur compte rendu remonte avec le commit (3.5) et entre au Test plan
+avant `gh pr ready` (Étape 5).
 
 ### 3.3 Le « cleanup pass » — relecture distincte du delta
 
@@ -617,9 +618,8 @@ body définitif, puis de sortir du draft.
       dossiers dont son résultat dépend (Étape 7)>
 - [x] <exécutable livré : sa sortie réelle (entrée : <nommée>), chaque ligne confrontée au
       critère qui la décrit (3.2) — avec les deux SHA et « observe : », comme ci-dessus>
-- [x] <portes du poste, quand le delta touche `client/` hors du domaine ou les réglages (3.2) :
-      le compte rendu de `just test-unity`, et de `just garde-reglages` — avec les deux SHA et
-      « observe : », comme ci-dessus>
+- [x] <portes du poste que le delta appelle (3.2) : le compte rendu de chacune — `just test-unity`,
+      `just garde-reglages` — avec les deux SHA et « observe : », comme ci-dessus>
 - [x] <étape non applicable — cochée avec sa raison (« sans objet »), jamais laissée décochée>
 
 ## Relecture indépendante
@@ -639,10 +639,9 @@ Sur une zone sensible, il a été pris au commit qui assemble l'écran (3.5). Si
 depuis, rejouer la vérification sur ce qui a changé (Étape 7, « Rejouer les vérifications
 périmées ») **avant `gh pr ready`**.
 
-**Les portes du poste, avant `gh pr ready`.** Une PR qui touche `client/` hors du domaine ne sort
-pas du draft sans la case du Test plan qui porte le compte rendu de `just test-unity`, ni celle
-qui touche les réglages sans celui de `just garde-reglages` (3.2) : la CI ne voit pas ce code.
-Une case périmée se rejoue d'abord (Étape 7, « Rejouer les vérifications périmées »).
+**Les portes du poste, avant `gh pr ready`.** Une PR dont le delta appelle une porte du poste
+(3.2) ne sort pas du draft sans sa case au Test plan : la CI ne voit pas ce code. Une case
+périmée se rejoue d'abord (Étape 7, « Rejouer les vérifications périmées »).
 
 **Sortir du draft, puis lire le run du SHA de tête.** Une PR en draft n'a aucun run (Étape 2) :
 `gh pr ready` déclenche le premier run de la PR (`ready_for_review`), puis chaque push
