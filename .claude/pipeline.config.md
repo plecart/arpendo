@@ -117,7 +117,7 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
   |---|---|
   | `client/`, `contrats/` | la table de l'ADR `client-09`, « Décision », et ses points 1 à 3 |
   | `api/` | strict, en entier, au seuil de couverture ci-dessus |
-  | `.github/scripts/` — les gardes de la CI | strict |
+  | `.github/scripts/` — les gardes de la CI — et leurs tests, `.claude/tests/test_gardes.py` | strict |
   | `.claude/settings.json` et ses gardes, `.claude/tests/test_agent_permissions.py` | strict |
   | les autres scripts de `.claude/` — scripts des skills, `.claude/tests/` | léger |
 - règles sensibles à la plateforme : poste Windows, CI Linux — casse des chemins et fins de ligne
