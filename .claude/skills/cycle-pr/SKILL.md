@@ -502,7 +502,9 @@ un run de CI complet et le rejeu des vérifications manuelles (Étape 7).
 
 **Un worktree de relecture par PR, jamais l'arbre de la session PR.** → [references/relecture.md](references/relecture.md), « Un worktree de relecture par PR, jamais l'arbre de la session PR ».
 
-**La mutation s'appelle, elle ne se décrit pas.** Le harnais existe et il est versionné :
+**La mutation s'appelle, elle ne se décrit pas — au niveau strict seulement.** Le niveau se lit
+au dossier du code muté (`.claude/pipeline.config.md`, « Qualité ») : un bloc léger ou sans test
+n'en reçoit aucune. Le harnais existe et il est versionné :
 
 ```
 python <répertoire de ce skill>/scripts/mutation.py <racine du dépôt> <mutations.json>
