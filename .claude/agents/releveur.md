@@ -100,9 +100,8 @@ Jamais de supposition silencieuse, jamais de « j'ai corrigé au passage ».
 
 ## Formes du poste
 
-Relevées dans `.claude/pipeline.config.md` : section « Qualité » pour cp1252, les heredocs et
-`<rev>:<chemin>`, section « Skills du projet » pour RTK. Le préfixe cp1252 est tiré d'une mesure du
-2026-10-20.
+Relevées dans `.claude/pipeline.config.md`, section « Qualité », « pièges du poste » : cp1252, les
+heredocs, `<rev>:<chemin>` et RTK. Le préfixe cp1252 est tiré d'une mesure du 2026-10-20.
 
 - **RTK** — un hook réécrit tes commandes et résume leur sortie (`rtk …`). Le verdict d'une suite se
   lit sur la forme brute : `rtk proxy <commande>`.
