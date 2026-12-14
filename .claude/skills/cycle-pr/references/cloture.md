@@ -15,8 +15,9 @@ et leurs renvois de position (« ci-dessous », « plus bas ») depuis l'emplace
    compris.
 4. **Deux filets de cleanup** : un par commit (regard local), un sur la PR entière avant la
    passe finale (4.1, regard global, inter-commits) — et une relecture à contexte vierge
-   **par bloc** (une passe pour une PR à un commit de code ; voie courte : un sous-agent), à
-   chaque frontière de bloc puis à la fin, jamais par commit, par **une seule session de relecture pour toute la PR**, démarrée au go et réveillée par message, dans son propre
+   **par bloc strict** (une passe pour une PR à un commit de code ; voie courte : un sous-agent),
+   à la frontière de chaque bloc strict puis à la fin, qui relit aussi les blocs légers ou sans
+   test, jamais par commit, par **une seule session de relecture pour toute la PR**, démarrée au go et réveillée par message, dans son propre
    worktree, avec une passe de plus tant que la dernière trouve un bloquant ou un important. Elle ne se nettoie qu'à
    la fermeture de la boucle : plus tôt, la relance n'a plus de destinataire.
 5. La PR n'est **terminée qu'après la passe `repercussions`**, quand elle est due (`cycle-pr`

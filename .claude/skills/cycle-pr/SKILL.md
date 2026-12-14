@@ -246,8 +246,9 @@ Chaque commit suit :
 ```
 
 **La boucle s'enchaîne sans rendre la main.** Un cycle AFK va de 3.1 à 3.5 puis repart en 3.1
-jusqu'à l'Étape 4 — en lançant au passage, à chaque frontière de bloc (3.5), la **passe de
-relecture 4.2** de ce bloc ; l'annonce de
+jusqu'à l'Étape 4 — en lançant au passage, à la frontière d'un bloc strict (3.5), qui touche du
+code de niveau strict (`.claude/pipeline.config.md`, « Qualité »), la **passe de relecture 4.2**
+de ce bloc ; l'annonce de
 l'étape suivante (« Next : commit 2/3 ») est un **titre**, pas une demande d'autorisation. Les
 seuls arrêts légitimes du cycle : une question `[V]` dont dépend **tout** ce qui reste à faire, un
 arrêt `decisions-vs-doc` (`[C]`), le point d'arrêt humain (zone sensible, une fois par PR, au
@@ -394,19 +395,20 @@ correctifs rejoue d'abord la passe « affirmations » de `cleanup-verbatim.md` s
 morceau **seul** : chaque docstring s'y lit contre le code de ce morceau, pas contre l'état final,
 et les limites que le morceau suivant lève s'y nomment.
 
-Puis la session PR pousse et enchaîne sur le bloc suivant (retour 3.1) — ou, à une frontière de
-bloc, lance d'abord la passe de ce bloc (4.2). Si ce commit assemble un écran
+Puis la session PR pousse et enchaîne sur le bloc suivant (retour 3.1) — ou, à la frontière d'un
+bloc strict, lance d'abord la passe de ce bloc (4.2). Si ce commit assemble un écran
 d'une zone sensible, c'est maintenant qu'elle prend le point d'arrêt humain — cadence et forme
 dans `.claude/rules/contraintes.md`, « Points d'arrêt humains », source unique.
 
 ## Étape 4 — Relecture indépendante
 
 Deux relectures. Le cleanup pass holistique (4.1) quand tous les commits sont faits. La relecture
-à contexte vierge (4.2) **par bloc** (`taille-pr.md`, point 5) — une seule passe quand la PR tient
-en un commit de code — : une passe à chaque frontière de bloc (3.5), en plein cycle de commit, la
-première sur `<base>..HEAD` ; puis la **passe finale** après 4.1, sur ce qui a été écrit depuis la
-dernière ; et une passe de plus tant que la dernière trouve un bloquant ou un important (« La
-boucle », ci-dessous). `<base>` est le point de fork,
+à contexte vierge (4.2) **par bloc strict** (`taille-pr.md`, point 5) — une seule passe quand la
+PR tient en un commit de code — : une passe à la frontière de chaque bloc strict (3.5), en plein
+cycle de commit, la première sur `<base>..HEAD` ; puis la **passe finale** après 4.1, sur ce qui a
+été écrit depuis la dernière — les blocs légers ou sans test n'ont qu'elle ; et une passe de plus
+tant que la dernière trouve un bloquant ou un important (« La boucle », ci-dessous). `<base>` est
+le point de fork,
 `git merge-base origin/main HEAD`, jamais le nom du trunk : une plage adossée à un trunk qui
 avance se diffe à l'envers.
 
@@ -492,13 +494,14 @@ repayé **un contexte entier** pour un diff que le relecteur de la passe 1 conna
 coût se compare **par contact** — passe, reprise, relance —, tel que `bilan-session.py` le lit
 dans son transcript.
 
-**Une passe par bloc, jamais par commit — et une passe suffit quand la PR tient en un commit de
-code.** Sinon, une passe à chaque frontière de bloc (3.5), qui remplace la passe au socle, puis la
-passe finale, plus courte, sur ce qui a été écrit après la dernière. Placée seulement à la fin, la
-relecture rend
-ses constats à la distance maximale du moment où ils auraient pu être absorbés. Un constat d'une
-passe de bloc se fond dans le bloc suivant ; un constat qui arrive après le passage en ready coûte
-un run de CI complet et le rejeu des vérifications manuelles (Étape 7).
+**Une passe par bloc strict, jamais par commit — et une passe suffit quand la PR tient en un
+commit de code.** Sinon, une passe à la frontière de chaque bloc strict (3.5), qui remplace la
+passe au socle, puis la passe finale, plus courte, sur ce qui a été écrit après la dernière, blocs
+légers ou sans test compris. Placée seulement à la fin, la relecture rend ses constats à la
+distance maximale du moment où ils auraient pu être absorbés : c'est le prix qu'un bloc strict
+ne paie pas. Un constat d'une passe de bloc se fond dans le bloc suivant ; un constat qui arrive
+après le passage en ready coûte un run de CI complet et le rejeu des vérifications manuelles
+(Étape 7).
 
 **Un worktree de relecture par PR, jamais l'arbre de la session PR.** → [references/relecture.md](references/relecture.md), « Un worktree de relecture par PR, jamais l'arbre de la session PR ».
 
@@ -556,7 +559,8 @@ contact de relecture chacune.
 
 **La boucle — une passe de plus tant que la dernière trouve un bloquant ou un important.**
 (`taille-pr.md`, point 5.) Les constats
-d'une passe de bloc se ferment dans le bloc suivant, que sa passe relit. Après la passe finale, la
+d'une passe de bloc se ferment dans le bloc suivant, que relit la passe suivante — la sienne s'il
+est strict, la passe finale sinon. Après la passe finale, la
 passe de plus est la **relance** : une **revue des commits de correction**, ciblée par un diff
 explicite (`<sha avant>..<sha après>`) et par la liste de ce que chaque commit prétend régler et du
 test qui épingle chacun, avec la question obligatoire : « qu'est-ce que ce correctif a cassé, ou
