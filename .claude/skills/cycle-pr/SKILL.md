@@ -319,6 +319,17 @@ du projet »). **Si rouge → pas de commit.** Il répare. Contrôles complémen
 
 → [references/tests.md](references/tests.md), « Contrôles complémentaires de 3.2 ».
 
+**Les portes du poste — le code de `client/` que la CI ne voit pas.** Le domaine du client est ce
+qu'éprouve « test client » : `client/dotnet/` et les dossiers `Domaine/` et `Domaine.Tests/` de
+`client/Assets/Arpendo/`, qu'il compile. Un commit qui touche `client/` hors du domaine joue
+aussi « test unity » (ADR `client-03`, « Décision », point 5) : c'est la seule porte de ce code
+(ADR `client-08`, « Décision », point 3). Un commit qui touche `client/ProjectSettings/`,
+`client/Assets/Settings/` ou `client/Assets/Arpendo/Editeur/Reglages.cs` joue aussi
+`just garde-reglages` (ligne « gardes »), sur des réglages indexés : elle refuse un écart à
+l'index (commentaire de la recette au `justfile`). Toutes deux tournent sur le poste seul ; rouge → pas de
+commit. Leur compte rendu remonte avec le commit (3.5) et entre au Test plan avant `gh pr ready`
+(Étape 5).
+
 ### 3.3 Le « cleanup pass » — relecture distincte du delta
 
 Une fois le delta fonctionnel et vert, le `developpeur` en fait une **relecture distincte** (pas
@@ -357,7 +368,8 @@ Pas de corps, pas de footer, pas de `Co-Authored-By`, pas de numéro de PR. Brea
 dans le titre.
 
 **Puis la frontière de bloc** (`taille-pr.md`, points 5 et 7). Le `developpeur` rend avec chaque
-commit le chiffre du gabarit, `git diff --stat <base>...HEAD`, la base de son brief ; seul un
+commit le chiffre du gabarit, `git diff --stat <base>...HEAD`, la base de son brief, et le compte
+rendu des portes du poste que 3.2 a fait jouer, avec le SHA du commit ; seul un
 changement de périmètre l'arrête, jamais un chiffre. La remise d'un bloc — ou le commit de la
 session qui le code elle-même (3.1) — en est la frontière, où la session PR lit trois choses :
 
@@ -597,6 +609,9 @@ body définitif, puis de sortir du draft.
       dossiers dont son résultat dépend (Étape 7)>
 - [x] <exécutable livré : sa sortie réelle (entrée : <nommée>), chaque ligne confrontée au
       critère qui la décrit (3.2) — avec les deux SHA et « observe : », comme ci-dessus>
+- [x] <portes du poste, quand le delta touche `client/` hors du domaine ou les réglages (3.2) :
+      le compte rendu de `just test-unity`, et de `just garde-reglages` — avec les deux SHA et
+      « observe : », comme ci-dessus>
 - [x] <étape non applicable — cochée avec sa raison (« sans objet »), jamais laissée décochée>
 
 ## Relecture indépendante
@@ -615,6 +630,11 @@ body définitif, puis de sortir du draft.
 Sur une zone sensible, il a été pris au commit qui assemble l'écran (3.5). Si l'écran a bougé
 depuis, rejouer la vérification sur ce qui a changé (Étape 7, « Rejouer les vérifications
 périmées ») **avant `gh pr ready`**.
+
+**Les portes du poste, avant `gh pr ready`.** Une PR qui touche `client/` hors du domaine ne sort
+pas du draft sans la case du Test plan qui porte le compte rendu de `just test-unity`, ni celle
+qui touche les réglages sans celui de `just garde-reglages` (3.2) : la CI ne voit pas ce code.
+Une case périmée se rejoue d'abord (Étape 7, « Rejouer les vérifications périmées »).
 
 **Sortir du draft, puis lire le run du SHA de tête.** Une PR en draft n'a aucun run (Étape 2) :
 `gh pr ready` déclenche le premier run de la PR (`ready_for_review`), puis chaque push
