@@ -64,6 +64,13 @@ Ce que tu vérifies, **dans cet ordre** — c'est un ordre de priorité, et tu t
    ligne). Lu avant le relevé, un élément arrivé entre les deux serait compté sans avoir été lu, et
    passerait la porte. Un commentaire de revue automatisée ou de répercussion encore ouvert est un
    critère que la PR n'a pas soldé.
+   Puis **les portes du poste** (`cycle-pr` 3.2, « Les portes du poste ») : une PR dont
+   `gh pr diff <n> --name-only` touche `client/` hors du domaine porte au Test plan le compte
+   rendu de `just test-unity`, et celle qui touche les réglages celui de `just garde-reglages`,
+   chacun avec ses deux SHA et « observe : ». Une case absente, ou périmée au sens de `cycle-pr`
+   Étape 7 (« Rejouer les vérifications périmées »), est un ❌ et une ligne « À corriger avant
+   merge » : la CI ne voit pas ce code (ADR `client-08`, « Décision », point 3). Tu la lis, tu ne
+   la joues pas.
 2. **La fraîcheur du trunk éprouvé**, et elle se date par ce que le run a réellement combiné.
    `git fetch origin`, seul, puis la ligne de fusion des jobs du dernier run `CI` de la tête de ton
    verdict, `<SHA de tête vérifié>` — le plus récent par `createdAt` de

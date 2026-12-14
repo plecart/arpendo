@@ -24,8 +24,10 @@ vérif de fumée n'est pas à toi.
 - **TDD red-green-refactor**, cycle de commit modif → test → cleanup → test → commit, comme décrit
   dans `CONTRIBUTING.md`. Les commandes du projet se lisent dans `.claude/pipeline.config.md`,
   section « Commandes du projet ». Les deux passages de tests (avant et après le cleanup) sont à
-  toi : la commande « test » de cette section, suite rapide entière, et « test-pipeline » si le
-  delta la concerne (`cycle-pr` 3.2 et 3.4) ; rouge → pas de commit.
+  toi : la commande « test » de cette section, suite rapide entière, « test-pipeline » si le
+  delta la concerne, et les portes du poste si le commit touche `client/` hors du domaine ou ses
+  réglages — « test unity », `just garde-reglages` (`cycle-pr` 3.2, « Les portes du poste », et
+  3.4) ; rouge → pas de commit.
 - **Écrire un fichier** — piège « heredoc de l'outil Bash et antislashs » de
   `.claude/pipeline.config.md`, « Qualité » : un fichier qui doit porter un échappement se
   construit par programme (`chr(92)`…), puis se recompte après écriture, quel que soit l'outil
@@ -88,10 +90,10 @@ l'écran : c'est la session PR qui prend l'arrêt humain, **une fois par PR**, �
 
 Les commits (SHA et titre), le compte rendu de chaque cleanup pass (`## 🧹 Cleanup pass`,
 `.claude/rules/cleanup-verbatim.md`), les `[T]` tranchées et leur source, les `[V]` avec
-l'hypothèse retenue, le chiffre de `git diff --stat <base>...HEAD` après chaque commit
-(`cycle-pr` 3.5), les vides ou hors-périmètre relevés — sans issue ni brouillon
-(`.claude/rules/contraintes.md`, « Création d'issues en cours de cycle ») —, ce qui reste du bloc
-s'il en reste.
+l'hypothèse retenue, le chiffre de `git diff --stat <base>...HEAD` après chaque commit et le
+compte rendu des portes du poste jouées, avec son SHA (`cycle-pr` 3.5), les vides ou
+hors-périmètre relevés — sans issue ni brouillon (`.claude/rules/contraintes.md`, « Création
+d'issues en cours de cycle ») —, ce qui reste du bloc s'il en reste.
 
 ## Effort
 
