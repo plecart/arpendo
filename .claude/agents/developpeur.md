@@ -25,7 +25,7 @@ vérif de fumée n'est pas à toi.
   dans `CONTRIBUTING.md`. Les commandes du projet se lisent dans `.claude/pipeline.config.md`,
   section « Commandes du projet ». Les deux passages de tests (avant et après le cleanup) sont à
   toi : la commande « test » de cette section, suite rapide entière, « test-pipeline » si le
-  delta la concerne, et les portes du poste si le commit touche le périmètre de « test unity » ou ses
+  delta la concerne, et les portes du poste si le commit touche `client/` hors du domaine ou ses
   réglages — « test unity », `just garde-reglages` (`cycle-pr` 3.2, « Les portes du poste », et
   3.4) ; rouge → pas de commit.
 - **Écrire un fichier** — piège « heredoc de l'outil Bash et antislashs » de
