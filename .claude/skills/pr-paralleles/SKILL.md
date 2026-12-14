@@ -163,7 +163,7 @@ soit. Recommander un degré de parallélisme raisonnable (souvent 2–4, ou le n
 plutôt que tout d'un coup. La question nomme les sessions que l'étape 3 démarrera, demande du même
 coup l'accord d'archiver chacune après le merge de sa PR (étape 8) et celui que chacune lance son
 `verificateur` d'avant-go (étape 6), et, si la session lead est en
-dessous d'Opus 5.5, effort `max`, de l'y passer d'abord quand une issue du lot est au barème `max`
+dessous d'Opus 5.5, effort `xhigh`, de l'y passer d'abord quand une issue du lot est au barème `xhigh`
 — le lead tourne sinon à `high` : la première session fixe le plafond de
 l'arbre (`sessions-liees.md`, « Héritage »). C'est la réponse à cette question qui ouvre le seul
 tour où le lead peut démarrer les sessions.

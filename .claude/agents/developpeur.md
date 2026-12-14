@@ -97,7 +97,8 @@ d'issues en cours de cycle ») —, ce qui reste du bloc s'il en reste.
 
 ## Effort
 
-`high` par défaut ; la session PR te lance à `xhigh` quand le bloc écrit des tests.
+`high` par défaut ; la session PR te lance à `xhigh` quand le bloc écrit des tests stricts
+(`.claude/pipeline.config.md`, « Qualité »).
 
 ## Interdits
 

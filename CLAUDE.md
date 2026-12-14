@@ -161,9 +161,9 @@ pas choisi par tâche, il est choisi par rôle** au moment de créer l'équipier
 
 | Rôle | Modèle | Confier |
 |---|---|---|
-| `developpeur` | Opus, effort `high` | l'implémentation TDD d'un bloc borné et sa doc descriptive (`xhigh` à l'appel quand il écrit des tests), la correction de tests rouges |
+| `developpeur` | Opus, effort `high` | l'implémentation TDD d'un bloc borné et sa doc descriptive (`xhigh` à l'appel quand il écrit des tests stricts), la correction de tests rouges |
 | `relecteur` | Opus, effort `high` | le protocole de relecture à contexte vierge d'un diff (`cycle-pr` 4.2), suivi par la session de relecture de la PR dans son propre worktree — sous-agent en repli |
-| `executant` | Sonnet, effort `high` | codage et commit d'une tranche entièrement spécifiée (`xhigh` à l'appel quand elle écrit des tests), cartographie du code, passes mécaniques, mise en place d'`init-projet` |
+| `executant` | Sonnet, effort `high` | codage et commit d'une tranche entièrement spécifiée (`xhigh` à l'appel quand elle écrit des tests stricts), cartographie du code, passes mécaniques, mise en place d'`init-projet` |
 | `releveur` | Haiku, effort `medium` | relevés sans décision : tests, lint, format, croisements, édits verbatim, écritures distantes verbatim |
 | `verificateur` | Opus, effort `medium` | la vérification d'avant-go d'une PR (`cycle-pr` Étape 7), **éphémère, un par (PR, go)**, sans worktree et sans lancer de commande du projet |
 | `unity-specialist`, `unity-ui-specialist`, `unity-shader-specialist` | Sonnet, effort `high` | un avis sans décision sur le code Unity, l'interface UI Toolkit ou les shaders, en lecture et context7 seulement ; la session tranche, puis porte l'avis au brief du `developpeur`, qui n'a pas l'outil `Agent` (ADR `client-08`, « Décision », point 9) |
@@ -185,9 +185,11 @@ Déléguer à un rôle sans
 décision suppose que la session ait écrit la tranche entièrement — fichiers, signatures, tests
 attendus, comportement — avant l'envoi : si la spécifier demande encore de réfléchir, c'est son
 travail. L'effort d'une session PR se fixe à son démarrage — le brief de `start_session`, ou
-`/effort` avant le briefing — et ne change plus en cours de session ; la
-coordinatrice et le lead ne reçoivent `/effort max` qu'au go, avant tout enfant, quand le barème
-le demande (`cycle-pr/references/coordinatrice.md`, « Au go du découpage »).
+`/effort` avant le briefing — et ne change plus en cours de session : `high` par défaut, `xhigh`
+pour une PR qui touche du code de niveau strict (`.claude/pipeline.config.md`, « Qualité ») ;
+`max` n'est pas au barème. La coordinatrice et le lead tournent à `high` et ne reçoivent
+`/effort xhigh` qu'au go, avant tout enfant, quand le barème le demande
+(`cycle-pr/references/coordinatrice.md`, « Au go du découpage »).
 
 **Le brief porte ce que l'équipier ne charge pas.** Un sous-agent ne voit jamais la conversation
 de sa session : son brief porte le bloc, le niveau `ponytail` (« Minimalisme »)
