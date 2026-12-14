@@ -103,6 +103,19 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 
 ## Qualité
 - seuil de couverture : 85 % côté `api/` (appliqué par `--cov-fail-under=85`) ; `n/a` côté `app/`
+- niveaux d'exigence des tests, par dossier (décision 1 de #160) — chacun une exigence minimale,
+  rien n'interdit un test de plus : **strict**, TDD, tables de cas et mutations du `relecteur`
+  (`cycle-pr` 4.2) ; **léger**, TDD sur un cas nominal et un cas d'échec, sans mutation ; **aucun
+  test exigé**, vérifié à l'arrêt visuel. Un fichier relève de la ligne la plus précise qui le
+  couvre.
+
+  | Dossier | Niveau |
+  |---|---|
+  | `client/`, `contrats/` | la table de l'ADR `client-09`, « Décision », et ses points 1 à 3 |
+  | `api/` | strict, en entier, au seuil de couverture ci-dessus |
+  | `.github/scripts/` — les gardes de la CI | strict |
+  | `.claude/settings.json` et ses gardes, `.claude/tests/test_agent_permissions.py` | strict |
+  | les autres scripts de `.claude/` — scripts des skills, `.claude/tests/` | léger |
 - règles sensibles à la plateforme : poste Windows, CI Linux — casse des chemins et fins de ligne
   (copie de travail en CRLF, `core.autocrlf=true`), vérifiées en CI
 - gates bloquants en CI : lint, format:check, typecheck, build, test (dont `test-pipeline`, les
