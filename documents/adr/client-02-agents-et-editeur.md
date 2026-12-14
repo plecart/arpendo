@@ -8,6 +8,9 @@ ouvert du mainteneur (voie V, tranchée par le mainteneur le 6 décembre 2026).
 mainteneur (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`, `documents/adr/LISEZMOI.md`). Rien
 de propre à cet ADR ne reste dû.
 
+**Corrigé le** 14 décembre 2026 : « Décision », point 10, ne vise que ce qu'Unity importe, comme
+le contrôle de l'ADR client-04 corrigé le même jour. La décision ne change pas.
+
 ## Contexte
 
 - **La pipeline** : tout le développement passe par des agents Claude Code, en TDD, souvent dans
@@ -106,8 +109,10 @@ de propre à cet ADR ne reste dû.
    9. **Jamais d'édition à la main du YAML d'Unity** (`.unity`, `.prefab`, `.asset`, `.mat`,
       `.meta`). Une modification passe par l'éditeur (palier 2), par un script d'éditeur
       (palier 1) ou par le mainteneur. Un `.meta` ne s'invente pas.
-   10. **Tout fichier ajouté sous `Assets/` se committe avec son `.meta`**, produit par un import.
-       La CI vérifie les paires (ADR client-04) : un `.meta` absent ferait tirer à chaque clone un
+   10. **Tout fichier ajouté sous `Assets/` qu'Unity importe se committe avec son `.meta`**,
+       produit par un import ; ce qu'il n'importe pas, et le contenu d'un dossier `.androidlib`,
+       n'en a pas. La CI vérifie les paires et ces exemptions (ADR client-04, « Décision »,
+       point 1) : un `.meta` absent ferait tirer à chaque clone un
        `guid` différent, et casserait les références.
    11. **La build ne part que d'un script**, `Construire.Aab()`. Il refuse si `ARPENDO_MAPBOX` n'est
        pas défini, ou si `Assets/Resources/Mapbox/MapboxConfiguration.txt` existe (ADR client-01).
