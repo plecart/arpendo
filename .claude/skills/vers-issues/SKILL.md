@@ -88,6 +88,8 @@ Il rend la table marqueur → numéro et ce décompte.
 
 **Un critère chiffré, ou qui décrit une sortie, suit « Critères d'acceptation complets » de `triage/brief-agent.md`** : un dénombrement porte sa population et la commande qui la recense ; une sortie, sa valeur attendue sur une entrée nommée. Écrit ici pour la première fois, un chiffre sans population se recopie dans chaque issue, ou chaque lot, qui en dérive.
 
+**Un corps nomme une décision d'ADR par sa section, il ne la réécrit pas** — règle de `triage/brief-agent.md` (« Rédiger les décisions verrouillées »), qui vaut pour le corps comme pour le brief. Aucun plafond de longueur.
+
 <issue-template>
 ## Parent
 

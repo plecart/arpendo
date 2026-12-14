@@ -78,6 +78,10 @@ une issue interrogée avant que la section « Décisions » existe, ses « Déci
 consignées en commentaire, jamais des notes de triage (`triage`, étape 4, « Déjà interrogée »).
 Des règles de rédaction :
 
+- **Une décision d'ADR se nomme par sa section, elle ne se réécrit pas** — « ADR `client-08`,
+  « Décision », point 3 », jamais sa paraphrase : une recopie diverge de l'ADR à son premier
+  amendement, et c'est elle que l'agent exécute. La règle sert la précision, pas la longueur : un
+  brief n'a aucun plafond, et un plafond ferait couper ce qui sert.
 - **Une décision négative nomme ce qui survit au rejet.** Quand l'option rejetée est une
   *combinaison*, « écarté : X seul » est ambigu — écrire « écarté : X **sans** Y ; X reste
   nécessaire ». Lu vite, « écarté » se comprend comme « ne pas le mettre », et l'implémentation
