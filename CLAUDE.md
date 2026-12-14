@@ -268,3 +268,32 @@ Ne pas les employer à la place de la pipeline : la relecture d'un diff suit `cy
 `.claude/rules/cleanup-verbatim.md` (pas `engineering:code-review`) ; les tests s'écrivent en TDD
 dans `cycle-pr` et la QA se planifie par `plan-qa` (pas `engineering:testing-strategy`) ; la dette
 se relève par `ponytail-audit` et `ponytail-debt` (pas `engineering:tech-debt`).
+
+## Plugin `unity` (niveau utilisateur)
+
+Le plugin officiel Unity pour Claude Code (`unity@unity-agent-plugin`, dépôt
+`Unity-Technologies/unity-agent-plugin`) est installé **au niveau de l'utilisateur**, hors du dépôt,
+par le mainteneur (ADR `client-08`, « Décision », point 10) : vérifier qu'il figure dans la liste des
+skills de la session avant de s'y appuyer. Relu sur la version installée, 0.1.10-beta, le
+14 décembre 2026 : il ne publie qu'un skill, `unity:using-unity`, index de 35 références.
+
+Il porte aussi un hook `SessionStart` et une règle qui demandent de charger `using-unity` **à
+chaque demande**, même sans rapport avec Unity. Ici, on ne le charge que pour un travail sur
+`client/`, et l'on n'y lit que les références de la table ci-dessous.
+
+| Besoin | Référence de `using-unity` |
+|---|---|
+| Piloter l'éditeur et le projet en ligne de commande (palier 1 de l'ADR `client-02`) | `unity-cli` |
+| Compiler, tester, entrer en Play Mode dans un éditeur ouvert (palier 2) | `unity-pipeline` |
+| UXML et USS, sous la spec (« Design et UI ») | `create-ui` |
+| Paquets UPM | `unity-package-management` |
+
+**Écartées**, parce qu'une étude ou un ADR a tranché autrement : `urp-postprocessing` (étude 03),
+`localize-unity-project` (ADR `client-07`), `shader-graph-create-custom-node` (ADR `client-02`,
+HLSL), `migrate-birp-to-urp` et `new-unity-project` (le projet est né en URP, une fois). Les autres
+références sont hors sujet au MVP. Un besoin qui en appellerait une passe d'abord par
+`decisions-vs-doc`.
+
+Le plugin informe l'agent, il ne remplace pas une commande du projet : les recettes `just` restent
+la porte de `cycle-pr` et de la CI. Et la limite de l'ADR `client-02`, point 3, prime sur ses
+références : dans l'éditeur du clone principal, lecture et tests seulement.
