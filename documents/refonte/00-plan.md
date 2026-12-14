@@ -5,34 +5,44 @@ lead : il dit ce qui a été décidé et dans quel ordre. Les sources de vérit�
 `documents/reference/` et les ADR de `documents/adr/`, amendés par la refonte ; ce registre n'en
 est pas une. Il se lit par sa première section ; le journal, plus bas, est l'historique.
 
-## État au 13 décembre 2026 et passation
+## État au 14 décembre 2026 et passation
 
-**Sur `main`** (`1ee286a`, CI verte) :
-- les sources de vérité alignées : cadrage, spec UX, identité, vingt ADR acceptés sans réserve,
-  le PRD (issue #4) ;
-- le premier lot du backend (#153, PR #162) : Valkey retiré, journal `game_event`, contrôle de
-  version par une réponse 426, image `postgres` avec WAL-G, `pg-backup` ;
-- le client Unity dans `client/` (#156, PR #165) : SDK Mapbox par URL git, quatre assemblies,
-  plugin `Capture`, recettes `just`, job `client` de la CI, gardes, rappel du remplacement du SDK ;
+**Sur `main`** (`02479cf`, CI verte) :
+- les sources de vérité alignées : cadrage, spec UX, identité, vingt et un ADR acceptés — dont
+  `client-09`, niveaux d'exigence des tests (PR #171) ; `client-04` et `client-02` corrigés en
+  place sur la population de la garde des `.meta` (PR #173) — et le PRD (issue #4) ;
+- le premier lot du backend (#153, PR #162) et le client Unity dans `client/` (#156, PR #165) ;
+- **la pipeline reconfigurée pour Unity** (#160, PR #172) : `mutation.py` lit une pile par
+  exécuteur, porte `just test-unity` hors du domaine, règle `client-unity.md`, trois consultants
+  `unity-*` dans `.claude/agents/`, skills Flutter et serveur DevKit retirés, arbitrage du plugin
+  Unity dans `CLAUDE.md`, niveaux strict / léger / aucun, passe de relecture par bloc strict
+  seulement, effort `high` par défaut et `xhigh` pour du code strict ;
+- les mises à jour Dependabot #166 à #169 ;
 - le socle Flutter, `app/`, encore présent et voué au retrait (#159).
 
 **Issues ouvertes** : quinze, plus le PRD ; aucune n'est `ready-for-agent`.
-- `needs-triage` : #154, #155, #157, #158, #159, #160, #80.
+- `needs-triage` : #154, #155, #157, #158, #159, #80.
 - `needs-interrogation` : #31, #36, #37, #39, #47, #48, #49, #92.
 
 **Ordre conseillé**
-1. **#160 seule, avant toute vague parallèle.** `.claude/pipeline.config.md` décrit encore la
-   stack Flutter et range les domaines sous `app/lib/` ; `mutation.py` n'y trouve aucune commande.
-   À y trancher : le niveau d'exigence des tests par nature de code (section « À trancher à
-   l'interrogatoire » de son corps ; un niveau « léger » amenderait l'ADR `client-03`, point 6) ;
-   la frontière avec #159, qui touche les mêmes fichiers ; le guide des ADR, qui ne prévoit pas la
-   correction en place d'un fait de mise en œuvre alors que `client-01` et `client-06` viennent
-   de l'être ; le nom du dépôt, `plecart/arpendo` en minuscules ; le sort de
-   `client/ProjectSettings/PackageManagerSettings.asset`, qu'Unity écrit à l'ouverture de l'éditeur.
-2. **Première vague** par `pr-paralleles`, après le merge de #160 : #154 (lot serveur), #157, #158,
-   puis #159. L'interrogatoire de #154 peut se faire pendant #160 ; son développement attend.
-3. #47 attend la passe 2 des secrets ; #155, le test de #49 et le volet api de #80 suivent le lot
+1. **Première vague** par `pr-paralleles`, dans une session neuve : #154 (lot serveur), #157, #158,
+   puis #159 — à vérifier contre le recouvrement des fichiers. Aucune n'est prête : la vague
+   commence par leur tri et leur interrogatoire. À y reprendre : deux tests de #159 (`fr-XA` en
+   PlayMode, parité des variables USS) dépassent le minimum de `client-09` ; #159 (lot 2) retire
+   les lignes de `pipeline.config.md` qui décrivent `app/`, #160 ayant pris `.claude/` et
+   `CLAUDE.md`.
+2. #47 attend la passe 2 des secrets ; #155, le test de #49 et le volet api de #80 suivent le lot
    serveur de #154 ; #48 suit #47.
+
+**À constater par la première session neuve** : les trois consultants `unity-specialist`,
+`unity-ui-specialist` et `unity-shader-specialist` dans sa liste d'agents — dernier critère de #160,
+qu'aucune session n'a pu voir.
+
+**Vides relevés par #160, sans issue** (règle « Création d'issues en cours de cycle ») :
+`build-client` réécrit `client/ProjectSettings/ProjectSettings.asset` (batching `Standalone`) ;
+aucune recette ne passe ruff sur `.github/scripts/` ni `.claude/tests/` ; « Qualité » ne donne pas
+de niveau à `justfile`, `infra/` ni `.github/workflows/` ; « e2e ciblé » et les « portes d'avis »
+que cite `cycle-pr` sont absents de la configuration.
 
 **Sans issue, pour le prochain découpage** (`vers-issues`, thème par thème) : le socle client des
 stories 20 à 22 — démarrage câblé, transport HTTP, composants d'interface — ; le rôle de base de
@@ -42,19 +52,27 @@ l'écran Jeu ; 81 stories du PRD (Partie 24, Territoire 20, Carte & rendu 17, Fl
 9, Socle 7, Compte 2, Exploitation 2).
 
 **À la main du mainteneur** : révoquer les jetons Mapbox listés dans le fichier des comptes, gardé
-hors du dépôt ; la passe 2 des secrets (#36, #49) ; les trois actions du compte Google avant le
-1er février 2027.
+hors du dépôt, dont ceux du serveur DevKit (critère de #36) ; retirer de son fichier de réglages
+local la variable et l'approbation du serveur DevKit ; la passe 2 des secrets (#36, #49) ; les
+trois actions du compte Google avant le 1er février 2027.
 
-**Petits restes** : les PR Dependabot #166 à #169 ; le brouillon d'issue des constats d'audit de la
-spec ; quatre défauts de la pipeline à remonter au Boilerplate ; la reprise des cas Flutter de #159,
-à peser contre l'ADR `client-07` (quatre cas repris sur dix-huit pour la machine de démarrage).
+**Petits restes** : le brouillon d'issue des constats d'audit de la spec ; quatre défauts de la
+pipeline à remonter au Boilerplate ; la reprise des cas Flutter de #159, à peser contre l'ADR
+`client-07` (quatre cas repris sur dix-huit pour la machine de démarrage).
 
 **Leçons de conduite, pour la session lead suivante**
 - Une session qui en lance d'autres est réveillée à chaque fin de tour de ses enfants : garder le
   lead léger, et archiver une session de relais dès que son travail est fini.
-- Les estimations de taille ont été de moitié trop basses sur #153 et sur #156.
-- La CI de `main` peut rougir sur un refus 429 de Maven Central pendant le build Flutter ; une
-  relance du job suffit, jusqu'au retrait d'`app/`.
+- Une session démarrée par une autre ne peut pas démarrer de session quand le mainteneur la pilote
+  en Remote Control, ni sur le seul message d'une session enfant : elle propose une carte, ou le
+  mainteneur ouvre lui-même la session.
+- Les estimations de taille ont été de moitié trop basses sur #153 et sur #156 ; #160, estimée à
+  quatre blocs après interrogatoire, les a tenus.
+- La CI peut rougir sur un refus 429 de Maven Central pendant un build Gradle, Flutter ou plugin
+  Android ; une relance du seul job en échec suffit — attendre la fin d'une tentative avant d'en
+  relancer une autre.
+- Dependabot n'a pas répondu à `@dependabot rebase` en trente minutes ; `gh pr update-branch`
+  remet une branche à jour.
 - Une commande réécrite par le hook `rtk` peut rester bloquée sans fin : elle tient alors son
   dossier ouvert et empêche l'archivage de sa session.
 
