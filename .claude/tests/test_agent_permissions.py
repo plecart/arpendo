@@ -262,7 +262,14 @@ FAULTY_SETTINGS: dict[str, tuple[str, str, Section, str, str, bool]] = {
         SIBLING_SCRIPT[1],
         True,
     ),
-    "merge hors ask": ('"Bash(gh pr merge *)"', '"Bash(retiré)"', "ask", "Bash", "gh pr merge 200", False),
+    "merge hors ask": (
+        '"Bash(gh pr merge *)"',
+        '"Bash(retiré)"',
+        "ask",
+        "Bash",
+        "gh pr merge 200",
+        False,
+    ),
     "gh pr rendu en bloc": (
         '"Bash(gh pr view *)"',
         '"Bash(gh pr *)"',

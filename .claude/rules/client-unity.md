@@ -21,8 +21,8 @@ font foi ; elle ne les recopie pas.
   4.8), se rejoue, puis passe la porte **`just garde-reglages`** avant le commit : éditeur fermé
   sur `client/`, elle rougit si le rejeu change le YAML commité (`client/README.md`, « Réglages du
   projet »).
-- **Entrées** : l'Input System seul — `activeInputHandler` = 1, posé par `Reglages` (même
-  section du `client/README.md`). Tout `EventSystem` UGUI prend `InputSystemUIInputModule` (PR
+- **Entrées** : l'Input System seul — `activeInputHandler` = 1, posé par `Reglages`
+  (`InputSystemSeul`, `client/Assets/Arpendo/Editeur/Reglages.cs`). Tout `EventSystem` UGUI prend `InputSystemUIInputModule` (PR
   #165, Notes ; UGUI est le repli 1 de l'ADR `client-05`).
 - **« Enter Play Mode » sans rechargement du domaine** : mesuré par la PR #165 (1 882 ms →
   214 ms), il ne s'active qu'avec deux conditions réunies — la remise à zéro de chaque état
