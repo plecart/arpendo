@@ -41,7 +41,8 @@ Un **correctif évident** au sens du barreau 3 de `.claude/rules/contraintes.md`
 lecture des lignes, sans décision de comportement — dont le diff attendu tient en **≤ 50 lignes et
 ≤ 3 fichiers**, sans zone sensible ni surface visible (`.claude/pipeline.config.md`, « Périmètre »)
 et sans toucher `.claude/`, emprunte cette voie. Elle **remplace** les Étapes 1, 2, 5, 7 et 8 ;
-les Étapes 3 et 6 s'appliquent telles quelles — 3.2 et 3.4 réduits au `lint` et au test ciblé —,
+les Étapes 3 et 6 s'appliquent telles quelles — 3.2 et 3.4 réduits au `lint`, au test ciblé et
+aux portes du poste quand le diff les appelle (3.2, « Les portes du poste ») —,
 la session codant elle-même (3.1), l'Étape 4 sous la forme du point 3. Dès qu'une condition tombe
 en cours de route — diff qui dépasse, décision à prendre, fichier de `.claude/` —, la PR repasse en
 draft (`gh pr ready --undo`), son body reçoit le briefing de l'Étape 1, et le cycle complet reprend
@@ -52,8 +53,9 @@ draft (`gh pr ready --undo`), son body reçoit le briefing de l'Étape 1, et le 
 2. **Un commit TDD par la session**, par le cycle 3.1→3.5 — le test vu rouge reste, le prompt de
    `.claude/rules/cleanup-verbatim.md` mot pour mot, `lint` et test ciblé verts — ; push ;
    `gh pr create` **direct, non draft**, `--assignee @me`, label et milestone
-   (`.claude/pipeline.config.md`, « Métadonnées d'une PR »), body : Summary, Changes et une ligne
-   « Relecture indépendante ». La qualification de correctif évident s'y écrit avec sa preuve
+   (`.claude/pipeline.config.md`, « Métadonnées d'une PR »), body : Summary, Changes, une ligne
+   « Relecture indépendante » et, quand le diff les a appelées, le compte rendu des portes du
+   poste avec ses deux SHA et « observe : » (Étape 5, « Test plan ») : la PR naît hors draft. La qualification de correctif évident s'y écrit avec sa preuve
    (Étape 1, « Porte d'entrée obligatoire »). Née d'une case ` 🔴 correctif évident — …` d'un
    plan de QA, la session la remplace par ` 🔴 PR #<M>` dès l'ouverture, par le geste de l'Étape 2.
 3. **Une passe** de relecture à contexte vierge : le sous-agent `relecteur`
