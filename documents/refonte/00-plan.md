@@ -14,6 +14,13 @@ foi. Cette section ne garde que ce qui n'a pas d'autre place.
 conseillée #154 (lot serveur), #157, #158, #159, à vérifier contre le recouvrement des fichiers.
 Aucune n'est `ready-for-agent` : la vague commence par leur tri et leur interrogatoire.
 
+**Ordre de priorité, fixé par le mainteneur le 15 décembre 2026** : d'abord toutes les issues de
+l'application et du jeu, y compris celles du socle sans lesquelles l'app ne tourne pas sur un
+téléphone (#47, #80, #92, et la suppression du compte dans l'app, qui fait partie de #154) ;
+puis la page de suppression du compte et la politique de confidentialité sur `arpendo.fr`
+(#155) ; Google Play en dernier — #31, puis #39. C'est un ordre de travail, pas une redéfinition : « MVP fini » reste celui
+de l'étude 04, piste interne comprise.
+
 **Vides relevés par #160, sans issue** (règle « Création d'issues en cours de cycle ») :
 `build-client` réécrit `client/ProjectSettings/ProjectSettings.asset` (batching `Standalone`) ;
 aucune recette ne passe ruff sur `.github/scripts/` ni `.claude/tests/` ; « Qualité » ne donne pas
