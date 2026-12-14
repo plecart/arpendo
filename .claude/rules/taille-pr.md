@@ -23,8 +23,10 @@ Règle d'une étude du 2026-10-29 (relevé d'origine non joint au seed).
 5. **La taille organise la PR, elle ne la découpe pas.**
    - On estime en blocs : ≈ 650 lignes ou ≈ 350 K de contexte de `developpeur` chacun (`cycle-pr`
      Étape 1, « Estimation »).
-   - Chaque bloc a sa passe de relecture, puis vient la passe finale. Une passe s'ajoute si la
-     dernière trouve encore un bloquant ou un important (`cycle-pr` Étape 4).
+   - Un bloc **strict** — qui touche du code de niveau strict (`.claude/pipeline.config.md`,
+     « Qualité ») — a sa passe de relecture ; les blocs légers ou sans test sont relus à la passe
+     finale. Une passe s'ajoute toujours si la dernière trouve un bloquant ou un important
+     (`cycle-pr` Étape 4).
    - Le `developpeur` rend le chiffre de `git diff --stat <base>...HEAD` avec chaque commit, la base
      de son brief (`cycle-pr` 3.5). Un dépassement tient en une ligne de Notes. Seul le
      **périmètre** rouvre le découpage.

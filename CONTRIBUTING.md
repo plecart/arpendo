@@ -29,7 +29,7 @@ Chaque maillon nomme qui l'exécute ; la répartition des rôles est dans `CLAUD
 3. **Implémenter** — `cycle-pr`, porté par la session PR, qui orchestre et délègue : briefing
    pré-PR (relevés au `releveur`, cartographie à l'`executant`) → **PR draft ouverte avant tout
    code** → un `developpeur` neuf par bloc de plus de ~50 lignes : TDD red-green-refactor, cycle
-   `modif → test → cleanup → test → commit` (relecture à contexte vierge à chaque bloc, par la session
+   `modif → test → cleanup → test → commit` (relecture à contexte vierge à chaque bloc strict, par la session
    de relecture que la session PR démarre à son go) → cleanup holistique par un `developpeur`
    neuf au-delà de 3 commits ou 150 lignes → relecture à contexte vierge finale, par la même
    session → `gh pr ready` → CI → vérif de fumée → vérification d'avant-go par le `verificateur`,
