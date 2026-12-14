@@ -365,7 +365,7 @@ _reglages-a-l-index MOMENT:
     [ "$suivis" -gt 0 ] || { echo "aucun fichier suivi sous ${dossiers[*]} : la garde ne verrait rien" >&2; exit 1; }
     etat=$(git status --porcelain --untracked-files=normal -- "${dossiers[@]}")
     ecarts=$(grep -v '^. ' <<< "$etat" || true)
-    [ -z "$ecarts" ] || { echo "$1, écarts à l'index :" >&2; echo "$ecarts" >&2; echo "remise en état avant un nouveau rejeu : git restore -- ${dossiers[*]}" >&2; exit 1; }
+    [ -z "$ecarts" ] || { echo "$1, écarts à l'index :" >&2; echo "$ecarts" >&2; echo "remise en état avant un nouveau rejeu : git restore -- ${dossiers[*]}" >&2; echo "puis, pour les non suivis, que git restore ne retire pas : git clean -n -- ${dossiers[*]} (les voir), git clean -f -- ${dossiers[*]} (les retirer)" >&2; exit 1; }
     echo "$1 : les $suivis fichiers suivis de ${dossiers[*]} sont ceux de l'index, aucun non suivi"
 
 # ─── infra/ ────────────────────────────────────────────────────────────────────

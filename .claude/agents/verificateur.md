@@ -65,7 +65,7 @@ Ce que tu vérifies, **dans cet ordre** — c'est un ordre de priorité, et tu t
    passerait la porte. Un commentaire de revue automatisée ou de répercussion encore ouvert est un
    critère que la PR n'a pas soldé.
    Puis **les portes du poste** (`cycle-pr` 3.2, « Les portes du poste ») : une PR dont
-   `gh pr diff <n> --name-only` touche `client/` hors du domaine porte au Test plan le compte
+   `gh pr diff <n> --name-only` touche le périmètre de « test unity » porte au Test plan le compte
    rendu de `just test-unity`, et celle qui touche les réglages celui de `just garde-reglages`,
    chacun avec ses deux SHA et « observe : ». Une case absente, ou périmée au sens de `cycle-pr`
    Étape 7 (« Rejouer les vérifications périmées »), est un ❌ et une ligne « À corriger avant

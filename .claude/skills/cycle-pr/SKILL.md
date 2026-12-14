@@ -325,9 +325,12 @@ du projet »). **Si rouge → pas de commit.** Il répare. Contrôles complémen
 
 **Les portes du poste — le code de `client/` que la CI ne voit pas.** Le domaine du client est ce
 qu'éprouve « test client » : `client/dotnet/` et les dossiers `Domaine/` et `Domaine.Tests/` de
-`client/Assets/Arpendo/`, qu'il compile. Un commit qui touche `client/` hors du domaine joue
-aussi « test unity » (ADR `client-03`, « Décision », point 5) : c'est la seule porte de ce code
-(ADR `client-08`, « Décision », point 3). Un commit qui touche `client/ProjectSettings/`,
+`client/Assets/Arpendo/`, qu'il compile. Le périmètre de « test unity » est `client/Assets/` hors
+des assemblies `Domaine/` et `Domaine.Tests/` et hors des dossiers `*.androidlib/`, plus
+`client/ProjectSettings/` et `client/Packages/` : un commit qui le touche joue aussi « test unity »
+(ADR `client-03`, « Décision », point 5), la seule porte de ce code (ADR `client-08`, « Décision »,
+point 3). `client/android/`, les `.androidlib` et la doc de `client/` en sont hors : « test unity »
+ne les compile pas, le Kotlin passe par `test-android`, que la CI joue. Un commit qui touche `client/ProjectSettings/`,
 `client/Assets/Settings/` ou `client/Assets/Arpendo/Editeur/Reglages.cs` joue aussi
 `just garde-reglages` (ligne « gardes »), sur des réglages indexés : elle refuse un écart à
 l'index (commentaire de la recette au `justfile`). Toutes deux tournent sur le poste seul ;

@@ -70,7 +70,7 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - test ciblé android : `just test-one-android <filtre>` # Gradle `--tests`, jokers permis
 - test appareil : `just test-android-appareil [--device-id <série>]` # test instrumenté de `Capture` sur l'appareil branché, ou celui d'`adb devices` que nomme l'option ; poste seul
 - test unity   : `just test-unity [filtre]`   # EditMode puis PlayMode, tests `Arpendo.` seuls ; palier 2 si un éditeur Pipeline est ouvert sur `client/`, palier 1 sinon ; poste seul
-- test pipeline : `just test-pipeline`                # `.claude/tests/`, dans `just test` ; ni service ni `.env`
+- test pipeline : `just test-pipeline`                # `.claude/tests/`, dans `just test` ; ni service ni `.env`, mais le SDK .NET 10, un JDK et `ANDROID_HOME` (`dotnet test` et Gradle, `.claude/tests/test_mutation.py`)
 - test brut    : `rtk proxy just test`        # sortie du lanceur sans le résumé du hook RTK du poste (cycle-pr 3.2)
 - validation   : `claude plugin validate . --strict` # depuis la racine, poste seul, pas en CI ; jouée par un `releveur` avant chaque push d'un delta sur `.claude/` ou `CLAUDE.md` (`cycle-pr` 3.2) ; sans `--strict`, un avertissement sort en 0 ; mesuré le 2026-12-14 (v2.1.295) : verte sur l'arbre, sortie 1 sur un `SKILL.md` sans frontmatter
 - relecture    : `/code-review medium <n> --comment` # commande intégrée au binaire, pas un skill du dépôt ; `<n>` : numéro de la PR ; jouée par la session de relecture à chaque réveil (`cycle-pr/references/session-relecture.md`, « Réveil ») ; le niveau passé n'est pas garanti, elle rapporte celui de l'en-tête rendu
@@ -95,7 +95,7 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 > ses coordonnées dans le `.env` de la racine (`set dotenv-load` du justfile) ; en CI, ce sont le
 > conteneur `services:` et les variables du job qui les fournissent. Copier `.env.example` en
 > `.env` fait partie de l'installation d'un poste.
-> Les suites du client exigent le SDK .NET 10, et pour Gradle l'éditeur Unity du projet (son JDK)
+> Les suites du client et `test-pipeline` exigent le SDK .NET 10, et pour Gradle l'éditeur Unity du projet (son JDK)
 > ou à défaut `JAVA_HOME`, plus `ANDROID_HOME` (`.env.example`, « Client Unity »).
 >
 > **La CI ne lance pas les agrégats** : le job `ci` nomme ses recettes (`test-api`, `test-app`,
