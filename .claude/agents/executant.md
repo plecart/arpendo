@@ -78,7 +78,8 @@ Ces textes te sont chargés comme à toute session ; ils ne sont pas pour toi :
 
 ## Effort
 
-`high` par défaut ; ton appelant te lance à `xhigh` quand la tranche écrit des tests.
+`high` par défaut ; ton appelant te lance à `xhigh` quand la tranche écrit des tests stricts
+(`.claude/pipeline.config.md`, « Qualité »).
 
 ## Interdits
 

@@ -45,8 +45,8 @@ annonce un go par lot, dans sa fenêtre : chaque session de lot y démarre sa se
 — sauf go délégué, où la relecture passe au repli `relecteur` (« La session de lot »).
 La coordinatrice y tourne en Opus 5.5, effort `high` : un enfant n'étant ni plus fort ni d'effort plus haut
 que son parent (`sessions-liees.md`, « Héritage »), la question du go ne demande au mainteneur
-`/effort max` — et Opus 5.5 au sélecteur de modèle — que si le découpage contient un lot que le
-barème du point 3 met à `max`, le geste tombant avant tout enfant. Dans ce tour, dans cet ordre :
+`/effort xhigh` — et Opus 5.5 au sélecteur de modèle — que si le découpage contient un lot que le
+barème du point 3 met à `xhigh`, le geste tombant avant tout enfant. Dans ce tour, dans cet ordre :
 
 1. **La branche d'intégration**, depuis le trunk :
    `git fetch origin && git checkout -b <type>/<slug> --no-track origin/<trunk>`, puis une amorce
@@ -64,10 +64,10 @@ barème du point 3 met à `max`, le geste tombant avant tout enfant. Dans ce tou
    nomme d'abord), suffixe
    `lot <k> › <k><x>` pour un sous-lot. Effort par lot, fixé
    au démarrage par ce brief et jamais changé en cours de session (l'effet d'un
-   `/effort` en cours de session sur le cache n'est pas mesuré) : `high` par défaut, `max` si le
-   bloc du lot porte un ADR, une surface de sécurité ou un contrat entre piles, `medium` pour un
-   lot de doc ou de config seule ; `model` omis quand la coordinatrice est en Opus 5.5,
-   `claude-opus-5-5` si elle est au-dessus. La forme démarrée à son ouverture remplace ce
+   `/effort` en cours de session sur le cache n'est pas mesuré) : `high` par défaut, `xhigh` si le
+   lot touche du code de niveau strict (`.claude/pipeline.config.md`, « Qualité »), `medium` pour
+   un lot de doc ou de config seule ; `max` n'est pas au barème ; `model` omis quand la
+   coordinatrice est en Opus 5.5, `claude-opus-5-5` si elle est au-dessus. La forme démarrée à son ouverture remplace ce
    démarrage, pas le renommage (« La session de lot »).
 
 Le brief d'une session de lot porte : le bloc du lot dans le corps de l'issue, l'effort retenu, la
