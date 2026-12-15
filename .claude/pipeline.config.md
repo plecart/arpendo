@@ -128,9 +128,9 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
   - **RTK** — un hook réécrit les commandes et résume leur sortie : le verdict d'une suite se lit
     sur la forme brute, `rtk proxy <commande>` (ligne « test brut »)
   - **`just test-pipeline` et les démons Gradle** — le cas Kotlin de `.claude/tests/test_mutation.py`
-    y reste bloqué 900 s, les démons Gradle et Kotlin gardant ouverts les tubes du lanceur (PR #180,
-    Test plan, « CI locale verte »). Sans démons, il passe en une minute environ (210 tests en
-    58 s le 15 décembre 2026, #159 lot 2) :
+    y reste bloqué 900 s par les démons Gradle du poste, que `GRADLE_OPTS=-Dorg.gradle.daemon=false`
+    lève (PR #180, Test plan, « CI locale verte »). Avec la compilation Kotlin hors démon en plus,
+    il passe en une minute environ (210 tests en 58 s le 15 décembre 2026, #159 lot 2) :
     `env GRADLE_OPTS=-Dorg.gradle.daemon=false ORG_GRADLE_PROJECT_kotlin.compiler.execution.strategy=in-process just test-pipeline`
 - gates bloquants en CI : lint, format:check, typecheck, test (dont `test-pipeline`, les
   gardes de `.claude/settings.json`) ; le job `client` (ADR `client-04`) : le domaine
