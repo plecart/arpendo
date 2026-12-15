@@ -2,10 +2,12 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 
 from fastapi import FastAPI
 
 from arpendo_api.core import health, version
+from arpendo_api.core.body_limit import BodyLimitMiddleware
 from arpendo_api.core.fixed_window import FixedWindowCounter
 from arpendo_api.core.logs import configure_logging
 from arpendo_api.core.rate_limit import RateLimitMiddleware
@@ -14,6 +16,10 @@ from arpendo_api.core.resources import open_resources
 from arpendo_api.core.sentry import configure_sentry
 from arpendo_api.core.settings import Settings, load_settings
 from arpendo_api.core.version import ClientBuildMiddleware
+from arpendo_api.domains.compte import routes as compte_routes
+from arpendo_api.domains.compte.google import google_keys
+from arpendo_api.domains.compte.nonces import NonceStore
+from arpendo_api.domains.compte.tokens import check_access_token_key
 
 
 @asynccontextmanager
@@ -37,6 +43,10 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
 
 
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Assemble l'application HTTP.
 
@@ -50,7 +60,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     handler.
 
     Le compteur du limiteur naît ici, avec l'application, et non avec ses ressources : il ne
-    détient rien à fermer, et il doit exister dès la première requête, cycle de vie ou non.
+    détient rien à fermer, et il doit exister dès la première requête, cycle de vie ou non. Ce qui
+    sert la connexion naît de même : le magasin de nonces, la source des clés de Google — qui ne
+    lit rien avant la première vérification — et l'horloge, UTC, que lisent l'ouverture d'une
+    session et l'émission de ses jetons. Les tests remplacent l'une ou l'autre dans ``app.state``.
+
+    La clé des jetons d'accès est contrôlée ici, par un jeton de contrôle signé avant tout le
+    reste : une clé de moins de 256 bits arrête l'api sans que sa valeur s'imprime.
 
     Les routeurs des domaines métier s'ajoutent ici sous le préfixe ``/v1``. Deux routeurs restent
     à la racine, et pour la même raison — leurs lecteurs ne connaissent pas ``/v1`` : ``/health``
@@ -69,20 +85,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     Raises:
         ConfigurationError: si les réglages sont omis et que l'environnement en décrit une
-            configuration invalide.
+            configuration invalide, ou si la clé des jetons d'accès ne signe pas en HS256.
     """
     app = FastAPI(title="Arpendo", lifespan=_lifespan)
     app.state.settings = settings if settings is not None else load_settings()
+    check_access_token_key(app.state.settings.auth_access_token_key.get_secret_value())
     app.state.rate_counter = FixedWindowCounter()
+    app.state.nonces = NonceStore()
+    app.state.google_keys = google_keys()
+    app.state.clock = _utc_now
     configure_logging()
     configure_sentry(app.state.settings)
     # Starlette ajoute chaque middleware AUTOUR des précédents : le dernier déclaré est traversé le
     # premier. L'identifiant est donc lié avant tout refus, qu'il porte aussi ; le limiteur compte
-    # ensuite chaque requête, et le contrôle de version, le plus intérieur, refuse après lui — une
-    # rafale de 426 est comptée comme une autre.
+    # ensuite chaque requête, et le contrôle de version refuse après lui — une rafale de 426 est
+    # comptée comme une autre. La borne des corps, la plus intérieure, ne lit un corps qu'une fois
+    # les trois autres passés.
+    app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(ClientBuildMiddleware)
     app.add_middleware(RateLimitMiddleware)
     app.add_middleware(RequestIdMiddleware)
     app.include_router(health.router)
     app.include_router(version.router)
+    app.include_router(compte_routes.router, prefix="/v1")
     return app

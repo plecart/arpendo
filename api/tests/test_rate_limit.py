@@ -2,7 +2,7 @@ import uuid
 from typing import TYPE_CHECKING, Any, cast
 
 import pytest
-from conftest import COMPOSES, instructions_du_dockerfile, services_du_paquet
+from conftest import COMPOSES, Horloge, instructions_du_dockerfile, services_du_paquet
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from starlette.types import ASGIApp, Message
@@ -46,20 +46,6 @@ tiendrait le sien, et le quota réel serait multiplié par leur nombre.
 """
 
 
-class Horloge:
-    """Une horloge qu'on avance à la main : le temps ne passe que lorsque le test le dit.
-
-    C'est ce qui rend une fenêtre observable sans l'attendre — et sans dépendre de la vitesse de la
-    machine, qu'un `sleep` réel aurait laissé décider du verdict.
-    """
-
-    def __init__(self) -> None:
-        self.instant = 0.0
-
-    def __call__(self) -> float:
-        return self.instant
-
-
 @pytest.fixture
 def horloge(app: FastAPI) -> Horloge:
     """Substitue au compteur de l'application un compteur neuf, réglé sur une horloge à la main."""
@@ -92,7 +78,8 @@ async def test_au_dela_du_quota_l_api_refuse_avec_429_et_retry_after(
     """Le quota s'épuise sur des requêtes réelles, et la suivante est refusée.
 
     `Retry-After` vaut ce qu'il reste de la fenêtre ouverte par la **première** requête : 20
-    secondes écoulées sur 60, il en reste 40.
+    secondes écoulées sur 60, il en reste 40. Le corps a la forme d'erreur de l'ADR `backend-09`
+    (décision 4) : un code, que le client lit sans dépendre d'une phrase.
     """
     for _ in range(2):
         assert (await client.get("/health")).status_code == 200
@@ -102,7 +89,7 @@ async def test_au_dela_du_quota_l_api_refuse_avec_429_et_retry_after(
 
     assert refus.status_code == 429
     assert refus.headers["Retry-After"] == "40"
-    assert "40 secondes" in refus.json()["detail"]
+    assert refus.json() == {"detail": {"code": "trop_de_requetes"}}
 
 
 @pytest.mark.parametrize("settings", [DEUX_REQUETES_PAR_MINUTE], indirect=True)
@@ -320,6 +307,53 @@ async def test_une_cle_absente_ne_compte_sur_aucun_axe(
         assert (await client.get("/health")).status_code == 200
 
     assert compteurs(app) == [COMPTEUR_LOCAL]
+
+
+ROUTES_DE_CONNEXION = {"/v1/auth/nonce": 200, "/v1/auth/google": 422}
+"""Les routes anonymes de connexion, et ce qu'y rend un `POST` sans corps quand il est servi :
+un nonce, ou le refus d'un corps absent — jamais le limiteur."""
+
+
+def test_chaque_chemin_de_la_dimension_de_connexion_est_une_route_de_l_application(
+    settings: Settings,
+) -> None:
+    """Un chemin mal écrit dans la table ne limiterait rien, et rien ne le signalerait.
+
+    Les chemins se lisent dans le schéma OpenAPI, pas dans `app.routes` : FastAPI 0.166 y range un
+    routeur inclus tel quel (`_IncludedRouter`, sans `path`), sans en aplatir les routes.
+    """
+    chemins = set(create_app(settings).openapi()["paths"])
+
+    assert rate_limit.SIGN_IN_PATHS <= chemins
+
+
+def test_la_dimension_de_connexion_porte_les_routes_anonymes_de_connexion() -> None:
+    """La table, en littéraux : `/v1/compte/suppression-web` s'y ajoutera avec sa route."""
+    assert set(rate_limit.SIGN_IN_PATHS) == set(ROUTES_DE_CONNEXION)
+
+
+@pytest.mark.parametrize(
+    ("route", "autre"), [tuple(ROUTES_DE_CONNEXION), tuple(reversed(ROUTES_DE_CONNEXION))]
+)
+async def test_la_21e_requete_d_une_adresse_sur_une_route_de_connexion_rend_429(
+    app: FastAPI, horloge: Horloge, route: str, autre: str
+) -> None:
+    """20 par minute, par adresse **et par route** (ADR `backend-09`, décision 4).
+
+    L'autre route de la même adresse reste servie, et la même route d'une autre adresse aussi.
+    """
+    async with _client_depuis(app, "198.51.100.7") as client:
+        for _ in range(20):
+            assert (await client.post(route)).status_code == ROUTES_DE_CONNEXION[route]
+        refus = await client.post(route)
+        assert (await client.post(autre)).status_code == ROUTES_DE_CONNEXION[autre]
+
+    async with _client_depuis(app, "198.51.100.8") as voisin:
+        assert (await voisin.post(route)).status_code == ROUTES_DE_CONNEXION[route]
+
+    assert refus.status_code == 429
+    assert refus.headers["Retry-After"] == "60"
+    assert refus.json() == {"detail": {"code": "trop_de_requetes"}}
 
 
 async def test_le_cycle_de_vie_traverse_le_limiteur_sans_etre_compte(settings: Settings) -> None:

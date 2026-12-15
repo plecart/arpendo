@@ -421,19 +421,92 @@ base les pose, et `GameEvent` les relit à l'insertion. Un seul index, `game_eve
 Aucun bus ne diffuse ces événements : l'`api` est un processus unique (ADR `backend-01`), et le
 chemin `worker` → `NOTIFY` → `LISTEN` de l'`api` naîtra avec son premier appelant.
 
+## Authentification
+
+Google seul (ADR `backend-08` à `backend-10`), par deux routes anonymes. Le client demande un
+nonce, le passe à Credential Manager, puis présente le jeton d'identité que Google a signé :
+
+```
+POST /v1/auth/nonce                       →  200  {"nonce": "…", "expires_in": 600}
+POST /v1/auth/google  {"id_token": "…"}   →  200  {"access_token": "…", "expires_in": 900,
+                                                   "refresh_token": "…",
+                                                   "account": {"id": "…", "pseudo": null}}
+```
+
+| Refus | Quand |
+|---|---|
+| `401 id_token_invalide` | l'un des sept contrôles du jeton échoue (`documents/setup/google-oauth.md` §5) ; la raison va au journal, ligne `auth.id_token_refuse`, jamais le jeton |
+| `403 compte_banni` | le compte est `banned` ; aucune session ne s'ouvre |
+| `413 corps_trop_volumineux` | un corps de plus de 4 096 octets sous `/v1/auth/` ou `/v1/compte` |
+| `429 trop_de_requetes` | 20 requêtes par minute, par adresse et par route ; ou le magasin de nonces plein |
+
+**Les modules** (`domains/compte/`) : `nonces.py` le magasin de nonces, `google.py` le vérificateur,
+`sessions.py` l'ouverture d'une session, `tokens.py` les jetons, `routes.py` les deux routes.
+
+- **Le nonce** : 32 octets aléatoires, valable 10 minutes, consommé une fois. Le magasin vit en
+  mémoire, une instance par application (`app.state.nonces`), 10 000 nonces vivants au plus :
+  plein, il **refuse** — 429, `Retry-After` jusqu'à l'expiration du plus ancien — et n'évince
+  jamais un nonce vivant, dont l'éviction ferait échouer une connexion en cours.
+- **Le vérificateur** : PyJWT, sur les clés de Google lues par un `PyJWKClient` gardé une heure
+  (`app.state.google_keys`) ; le décodage tourne dans le pool de fils, la lecture des clés étant
+  bloquante, et le nonce se consomme ensuite sur la boucle — le magasin n'a pas de verrou.
+- **La session** : le compte est retrouvé par son identité (`google`, `sub`) et verrouillé
+  `FOR UPDATE` — deux connexions se suivent ; absent, il est créé sans pseudo, et deux premières
+  connexions simultanées n'en créent qu'un (`ON CONFLICT DO NOTHING` sur l'identité). Toute
+  session non révoquée passe à `replaced` ; la nouvelle ne garde que l'**empreinte** SHA-256 du
+  jeton de rafraîchissement, jamais le jeton.
+- **Les jetons** : d'accès, un JWT HS256 (`sub` le compte, `sid` la session, `iat`, `exp`), vérifié
+  en HS256 seul, ses quatre revendications requises ; de rafraîchissement, 32 octets aléatoires.
+- **L'horloge** (`app.state.clock`, UTC) date la session et l'`iat` du jeton d'accès. L'expiration
+  d'un jeton se vérifie, elle, sur l'horloge murale, celle de PyJWT.
+
+| Réglage | Rôle |
+|---|---|
+| `GOOGLE_WEB_CLIENT_ID` | l'`aud` exact du jeton d'identité ; pas un secret, lisible en clair |
+| `AUTH_ACCESS_TOKEN_KEY` | la clé HS256 des jetons d'accès — un `Secret`, 32 octets au moins |
+| `AUTH_ACCESS_TOKEN_TTL_SECONDS` | la durée de vie d'un jeton d'accès, 900 |
+| `AUTH_REFRESH_IDLE_SECONDS` | l'inactivité qui fait expirer une session, 7 776 000 (90 jours) |
+
+**La clé se contrôle au démarrage.** `create_app` signe un jeton de contrôle : sous 32 octets,
+l'api s'arrête sur une `ConfigurationError` qui nomme `auth_access_token_key`, jamais sa valeur,
+sans cause chaînée. Le refus vient de PyJWT, par l'option `enforce_minimum_key_length` posée sur
+**son instance** : le `jwt.encode` du module n'en fait qu'un avertissement.
+
+**Les tests se passent de Google** : une clé RSA tirée en mémoire, publiée en JWKS par une
+sous-classe de `PyJWKClient` dont seule la lecture réseau (`fetch_data`) est remplacée. Ils
+substituent leur horloge, leur magasin et leur source de clés dans `app.state`.
+
+**La borne des corps** est un middleware ASGI pur (`core/body_limit.py`), le plus intérieur : une
+426 et un 429 passent avant elle. Un `Content-Length` trop grand est refusé sans rien lire ; sinon
+le corps est lu jusqu'à la borne — un corps `chunked` n'annonce pas sa taille —, puis rejoué à
+l'application.
+
 ## Limitation de débit
 
 Chaque requête est comptée en mémoire, par **dimension** et par clé, en fenêtre fixe. Au-delà du
-quota, l'api répond **429** avec un `Retry-After` valant ce qu'il reste de la fenêtre, arrondi
-à la seconde supérieure — jamais `0`. Aucune route n'est exemptée : `/health` compte comme les
-autres, ses quelques sondes par minute étant négligeables devant le quota — et c'est ce qui en
-fait l'endpoint réel des tests.
+quota, l'api répond **429** `{"detail": {"code": "trop_de_requetes"}}`, avec un `Retry-After`
+valant ce qu'il reste de la fenêtre, arrondi à la seconde supérieure — jamais `0`. C'est la forme
+d'erreur de l'ADR `backend-09` (décision 4), et la seule forme d'un 429 dans l'api :
+`too_many_requests` la construit pour le limiteur comme pour une route dont la ressource est
+pleine — le magasin de nonces. Aucune route n'est exemptée : `/health` compte comme les autres,
+ses quelques sondes par minute étant négligeables devant le quota — et c'est ce qui en fait
+l'endpoint réel des tests.
 
 **Ajouter un axe de limitation, c'est ajouter une entrée à `DIMENSIONS`** (`core/rate_limit.py`),
 sur le modèle de `PROBES` : un nom, une fonction qui tire la clé de la requête, et deux fonctions
 qui lisent le quota et la fenêtre dans les réglages. Le middleware ne les connaît pas et ne change
 pas. Une clé `None` veut dire « cet axe ne s'applique pas à cette requête » : elle passe alors sans
-être comptée. Seul axe aujourd'hui : `ip`, sous la clé `ip:<adresse>`.
+être comptée. Deux axes aujourd'hui :
+
+| Axe | Clé | Quota |
+|---|---|---|
+| `ip` | `ip:<adresse>` | `RATE_LIMIT_IP_REQUESTS` par `RATE_LIMIT_IP_WINDOW_SECONDS` |
+| `sign_in` | `sign_in:<route>:<adresse>`, sur les routes de `SIGN_IN_PATHS` seules | 20 par minute, par adresse **et par route** (ADR `backend-09`, décision 4) |
+
+`SIGN_IN_PATHS` liste les routes anonymes de connexion — `POST /v1/auth/nonce` et
+`POST /v1/auth/google` ; un test vérifie que chacune existe dans l'application. Les débits « par
+compte » ne passent pas par ce middleware : ils se posent par une dépendance de route, après
+l'authentification.
 
 | Réglage | Rôle |
 |---|---|
@@ -660,7 +733,7 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   fenêtre fixe), `version.py` (le seuil de version du client : `/version` et l'en-tête `X-Client-Build`),
   `journal.py` (la table `game_event` et la séquence `journal_seq`), `sentry.py` (Sentry,
   l'assainissement, l'échantillonneur et les alertes), `resources.py` (les ressources partagées et
-  leur cycle de vie).
+  leur cycle de vie), `body_limit.py` (la borne des corps des routes du compte).
 - `src/arpendo_api/db/` — la persistance : `engine.py` (le moteur), `base.py` (la base
   déclarative et les conventions de schéma — sa docstring en est la référence), `ids.py` (les
   identifiants UUIDv7, tirés côté Python), `session.py` (la session par requête), `migrations/`
@@ -671,13 +744,15 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
 - `src/arpendo_api/domains/` — un paquet par domaine métier. `compte/` (Compte & identité) :
   `models.py`, les tables `pseudo_claim`, `account`, `auth_identity` et `auth_session` de l'ADR
   `backend-10`, dont les règles sont des contraintes de la base — l'immuabilité du pseudo, un
-  déclencheur de la migration.
+  déclencheur de la migration ; et la connexion Google — `nonces.py`, `google.py`, `sessions.py`,
+  `tokens.py`, `routes.py`, montés sous `/v1/auth` (voir « Authentification »).
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
-passe de PostgreSQL. Les afficher, les journaliser ou les sérialiser rend `SecretStr('**********')`
-et rien d'autre ; la valeur ne sort que par un `.get_secret_value()` explicite, dans la seule
-fabrique qui la consomme. Un futur secret — clé de session, jeton FCM — se déclare avec le même
-alias.
+passe de PostgreSQL, et la clé des jetons d'accès. Les afficher, les journaliser ou les sérialiser
+rend `SecretStr('**********')` et rien d'autre ; la valeur ne sort que par un
+`.get_secret_value()` explicite, là où elle se consomme. Un futur secret — jeton FCM — se déclare
+avec le même alias. Un réglage requis qui n'est **pas** un secret — le client Web de Google — se
+déclare `Text` : non blanc, et lisible en clair.
 
 **Le DSN Sentry est la seule exception, et elle est instructive** : il se déclare `OptionalSecret`,
 pas `Secret`. `Secret` refuse le blanc, parce que partout ailleurs une variable posée mais vide est

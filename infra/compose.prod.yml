@@ -34,6 +34,14 @@ x-env: &env
   CLIENT_BUILD_MIN: ${CLIENT_BUILD_MIN}
   SENTRY_DSN: ${SENTRY_DSN:-}
   SENTRY_SAMPLE_RATE: ${SENTRY_SAMPLE_RATE}
+  # L'authentification (ADR `backend-08`, `backend-09`). `:?` sur le client Web et la clé, comme
+  # sur le mot de passe de la base : ils vivent dans le `.env` du serveur (#47), et Compose refuse
+  # de démarrer sans eux — une clé absente n'atteint jamais un conteneur. Les deux durées, comme
+  # les seuils, sont laissées à `Settings`.
+  GOOGLE_WEB_CLIENT_ID: ${GOOGLE_WEB_CLIENT_ID:?GOOGLE_WEB_CLIENT_ID est requis}
+  AUTH_ACCESS_TOKEN_KEY: ${AUTH_ACCESS_TOKEN_KEY:?AUTH_ACCESS_TOKEN_KEY est requis}
+  AUTH_ACCESS_TOKEN_TTL_SECONDS: ${AUTH_ACCESS_TOKEN_TTL_SECONDS}
+  AUTH_REFRESH_IDLE_SECONDS: ${AUTH_REFRESH_IDLE_SECONDS}
 
 # Le durcissement commun à tous les services (§13.10), écrit une fois et fusionné dans chacun.
 # Le reste de la table est propre à chaque service : `user:`, `tmpfs`, limites, sonde.

@@ -6,7 +6,7 @@ from pydantic import AfterValidator, BeforeValidator, Field, SecretStr, Validati
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-def _reject_blank(secret: SecretStr) -> SecretStr:
+def _reject_blank[T: (str, SecretStr)](value: T) -> T:
     """Rejette une valeur que le shell a posée mais qui ne porte rien.
 
     ``DATABASE_URL="   "`` n'est pas une variable absente : elle existe, elle est non vide, et
@@ -14,19 +14,29 @@ def _reject_blank(secret: SecretStr) -> SecretStr:
     ramène ce cas à celui qu'on sait déjà traiter — un démarrage qui échoue bruyamment.
 
     Args:
-        secret: la valeur lue dans l'environnement, déjà emballée.
+        value: la valeur lue dans l'environnement — en clair, ou déjà emballée pour un secret.
 
     Returns:
-        Le secret reçu, inchangé. On ne le rogne pas : c'est une validation, pas une correction,
+        La valeur reçue, inchangée. On ne la rogne pas : c'est une validation, pas une correction,
         et rogner en silence masquerait un ``.env`` mal écrit au lieu de le signaler.
 
     Raises:
         ValueError: si la valeur ne contient que des blancs. Le message ne cite jamais la valeur —
             pydantic nomme le champ, pas son contenu.
     """
-    if not secret.get_secret_value().strip():
+    text = value.get_secret_value() if isinstance(value, SecretStr) else value
+    if not text.strip():
         raise ValueError("valeur vide ou faite uniquement de blancs")
-    return secret
+    return value
+
+
+Text = Annotated[str, AfterValidator(_reject_blank)]
+"""Une chaîne requise et non blanche, **lisible en clair** : un réglage qui n'est pas un secret.
+
+L'identifiant du client Web de Google en est un — l'APK le porte (ADR ``backend-08``,
+« Conséquences ») : le masquer ne cacherait rien, et rendrait illisible le réglage qu'on relit
+quand un jeton est refusé sur son ``aud``.
+"""
 
 
 Secret = Annotated[SecretStr, AfterValidator(_reject_blank)]
@@ -37,11 +47,12 @@ Le type de tout réglage sensible : ``repr``, ``str`` et ``model_dump()`` en ren
 sérialise les réglages ne peut le divulguer. La valeur ne s'obtient que par un
 ``.get_secret_value()`` explicite, et seule la fabrique qui la consomme a une raison de l'écrire.
 
-Tout futur secret — clé de session, jeton FCM — se déclare avec cet alias. **Une règle ajoutée ici
-ne doit jamais rejeter sur le contenu** : pydantic recopie l'entrée *brute* dans le ``input_value``
-de sa ``ValidationError``, avant l'emballage. Refuser le blanc est sûr — la valeur imprimée est
-alors du blanc ; refuser un format ferait imprimer le secret dans la trace même que cet alias
-existe pour assainir.
+Tout secret se déclare avec cet alias — l'URL de la base, la clé des jetons d'accès, demain le
+jeton FCM. **Une règle ajoutée ici ne doit jamais rejeter sur le contenu** : pydantic recopie
+l'entrée *brute* dans le ``input_value`` de sa ``ValidationError``, avant l'emballage. Refuser le
+blanc est sûr — la valeur imprimée est alors du blanc ; refuser un format ferait imprimer le
+secret dans la trace même que cet alias existe pour assainir. C'est pourquoi la longueur de la clé
+des jetons d'accès se contrôle ailleurs, au démarrage, par un jeton de contrôle.
 
 ``hide_input_in_errors`` (voir ``Settings.model_config``) retire cette entrée du **message**, et
 :func:`_describe` la retire de ``errors()`` sur le chemin de démarrage — mais la règle ci-dessus
@@ -103,7 +114,8 @@ Threshold = Annotated[int, Field(ge=1)]
 
 Le type de toute borne de limitation : un quota de zéro requête, ou une fenêtre de zéro seconde,
 ne limite pas, il ferme. Et celui de tout **numéro de build** : la numérotation commence à 1, si
-bien qu'un seuil de zéro ne désigne aucune version publiable. Dans les deux cas c'est une
+bien qu'un seuil de zéro ne désigne aucune version publiable. Et celui de toute **durée de vie**
+d'un jeton ou d'une session : à zéro seconde, ils naîtraient expirés. Dans chaque cas c'est une
 configuration qu'on ne peut avoir voulue, et la refuser au démarrage évite de la découvrir en
 production — une requête rejetée à la fois, ou une flotte entière renvoyée au magasin. La borne
 est ici et non au point d'usage : un réglage impossible ne doit pas exister, plutôt que d'être
@@ -126,11 +138,21 @@ class Settings(BaseSettings):
     ``pydantic.ValidationError``. Cet échec est voulu bruyant et immédiat — une api qui démarre
     avec une configuration trouée échoue plus tard, plus loin, et sur une erreur moins lisible.
 
-    Les champs sensibles sont des ``Secret`` : afficher les réglages ne révèle aucun mot de passe.
+    Les champs sensibles sont des ``Secret`` : afficher les réglages ne révèle aucun mot de passe
+    ni aucune clé.
 
     Attributs :
         database_url: DSN PostgreSQL au format SQLAlchemy async (``postgresql+asyncpg://…``).
             Sensible : il porte le mot de passe de la base.
+        google_web_client_id: l'identifiant du client OAuth **Web** de Google — l'``aud`` exact
+            qu'un jeton d'identité doit porter (ADR ``backend-08``). Lisible en clair (``Text``).
+        auth_access_token_key: la clé HS256 des jetons d'accès (ADR ``backend-09``, décision 1),
+            32 octets aléatoires au moins. Sensible. Aucun validateur ne la refuse sur son contenu
+            (voir ``Secret``) : sa longueur se contrôle au démarrage, par un jeton de contrôle que
+            ``create_app`` signe.
+        auth_access_token_ttl_seconds: la durée de vie d'un jeton d'accès, en secondes — 900.
+        auth_refresh_idle_seconds: l'inactivité au-delà de laquelle une session expire, comptée
+            depuis son dernier rafraîchissement, en secondes — 7 776 000, 90 jours.
         rate_limit_ip_requests: requêtes autorisées par adresse IP et par fenêtre.
         rate_limit_ip_window_seconds: durée de cette fenêtre, en secondes.
         client_build_min: numéro de build en deçà duquel l'application mobile est refusée : toute
@@ -146,7 +168,10 @@ class Settings(BaseSettings):
         >>> Settings()  # doctest: +SKIP
         Settings(database_url=SecretStr('**********'), rate_limit_ip_requests=600,
                  rate_limit_ip_window_seconds=60, client_build_min=1, sentry_dsn=None,
-                 sentry_sample_rate=1.0)
+                 sentry_sample_rate=1.0,
+                 google_web_client_id='….apps.googleusercontent.com',
+                 auth_access_token_key=SecretStr('**********'),
+                 auth_access_token_ttl_seconds=900, auth_refresh_idle_seconds=7776000)
     """
 
     model_config = SettingsConfigDict(hide_input_in_errors=True)
@@ -180,6 +205,10 @@ class Settings(BaseSettings):
     client_build_min: Threshold
     sentry_dsn: OptionalSecret = None
     sentry_sample_rate: SampleRate
+    google_web_client_id: Text
+    auth_access_token_key: Secret
+    auth_access_token_ttl_seconds: Threshold
+    auth_refresh_idle_seconds: Threshold
 
 
 class ConfigurationError(RuntimeError):

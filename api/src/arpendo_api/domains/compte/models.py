@@ -34,9 +34,10 @@ REVOKED_REASONS = ("logout", "replaced")
 class PseudoClaim(Base):
     """Une forme de pseudo jamais attribuée : son empreinte seule, sans texte ni compte.
 
-    Jamais supprimée, même avec le compte (cadrage §5.1) : c'est elle qui empêche de reprendre un
-    pseudo. Choisir un pseudo, c'est l'insérer ici et la poser sur le compte, dans une même
-    transaction ; un conflit de clé est un pseudo indisponible (décision 2).
+    Jamais supprimée, même avec le compte (cadrage §5.1) — par convention : aucune contrainte de
+    la base ne refuse le `DELETE` d'une empreinte qu'aucun compte ne porte plus : c'est elle qui
+    empêche de reprendre un pseudo. Choisir un pseudo, c'est l'insérer ici et la poser sur le
+    compte, dans une même transaction ; un conflit de clé est un pseudo indisponible (décision 2).
 
     Attributs :
         digest: ``sha256(lower(pseudo))`` — la casse ne distingue pas deux pseudos.

@@ -68,17 +68,34 @@ GOOGLE_ANDROID_CLIENT_ID=<client Android>.apps.googleusercontent.com
 GOOGLE_WEB_CLIENT_ID=<client Web>.apps.googleusercontent.com
 ```
 
-## 5. Ce que le backend doit vérifier
+## 5. Ce que le backend vérifie
 
-À l'implémentation, l'api valide le jeton d'identité Google en contrôlant **quatre** choses.
-En omettre une transforme l'authentification en décoration :
+L'api valide le jeton d'identité Google par **sept** contrôles, tous bloquants (ADR `backend-08`,
+décision 3 ; `api/src/arpendo_api/domains/compte/google.py`). En omettre un transforme
+l'authentification en décoration :
 
-1. **Signature** contre les clés publiques JWKS de Google, mises en cache avec un TTL
-   (cadrage §13.0 — « JWKS en cache local »).
-2. **`aud`** égal à `GOOGLE_WEB_CLIENT_ID`. Sans ce contrôle, un jeton émis pour **n'importe
-   quelle autre application Google** est accepté.
-3. **`iss`** égal à `https://accounts.google.com` ou `accounts.google.com`.
-4. **`exp`** non dépassé.
+| # | Contrôle | Règle |
+|---|---|---|
+| 1 | Signature | Clé du `kid`, parmi les clés publiques de Google ; `RS256` seul, donc `none` et `HS256` sont refusés |
+| 2 | `aud` | Égal à `GOOGLE_WEB_CLIENT_ID`, chaîne exacte — sans lui, un jeton émis pour **n'importe quelle autre application Google** passerait |
+| 3 | `iss` | `https://accounts.google.com` ou `accounts.google.com` |
+| 4 | `exp` | Non dépassé, avec 30 s de tolérance d'horloge |
+| 5 | `iat` | Présent |
+| 6 | `sub` | De 1 à 255 caractères ASCII |
+| 7 | `nonce` | Émis par l'api il y a moins de 10 min, jamais consommé ; il est consommé ici |
+
+Un refus, quel qu'il soit, rend la même réponse, `401 {"detail": {"code": "id_token_invalide"}}` ;
+sa raison va au journal du serveur, jamais le jeton.
+
+**Le nonce est émis par le serveur.** Le client le demande à `POST /v1/auth/nonce` juste avant la
+connexion, et le passe à Credential Manager (`setNonce`), qui le recopie dans le jeton : un jeton
+volé ne se rejoue pas. Il vit en mémoire, 10 000 au plus ; un redémarrage de l'api entre le nonce et
+la connexion fait échouer celle-ci, et le client la relance.
+
+**Les clés sont gardées une heure**, sous le `max-age` que Google annonce ; un `kid` inconnu les
+fait relire, au plus une fois toutes les 30 s. Leur lecture est bloquante : **la vérification
+tourne dans le pool de fils**, jamais dans la boucle de l'api, qui sert aussi les flux SSE. Une
+panne de Google empêche une nouvelle connexion, jamais un rafraîchissement.
 
 ---
 

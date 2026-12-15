@@ -12,6 +12,7 @@ import structlog
 import yaml
 from alembic import command
 from alembic.config import Config
+from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from magasins import magasins_de_la_suite
@@ -415,6 +416,31 @@ def partie() -> uuid.UUID:
     Sans elle, l'isolation reposerait sur l'ordre d'exécution et sur le nettoyage d'un voisin.
     """
     return uuid.uuid4()
+
+
+class Horloge:
+    """Une horloge monotone qu'on avance à la main : le temps ne passe que lorsque le test le dit.
+
+    C'est ce qui rend une fenêtre — du limiteur, d'un nonce — observable sans l'attendre, et sans
+    dépendre de la vitesse de la machine, qu'un `sleep` réel aurait laissé décider du verdict.
+    """
+
+    def __init__(self) -> None:
+        self.instant = 0.0
+
+    def __call__(self) -> float:
+        return self.instant
+
+
+def nouvelle_cle_rsa() -> rsa.RSAPrivateKey:
+    """Une clé RSA de 2 048 bits, la taille des clés de Google — tirée en mémoire, sans réseau."""
+    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+@pytest.fixture(scope="session")
+def cle_rsa() -> rsa.RSAPrivateKey:
+    """La clé RSA de la suite, tirée une fois : chaque tirage cherche deux grands premiers."""
+    return nouvelle_cle_rsa()
 
 
 def fabrique_de(app: FastAPI) -> async_sessionmaker[AsyncSession]:
