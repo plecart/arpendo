@@ -34,7 +34,7 @@ les lignes restent jusqu'au retrait d'`app/` (#159, lot 2).
   `minSdk = 26` dans `app/android/app/build.gradle.kts` ; iOS en phase 2
 - frameworks :
   - client : Unity 6.3 LTS, URP, UI Toolkit ; SDK Mapbox pour Unity 3.2.0, par son URL git
-    (ADR `client-01`) ; Sentry pour Unity, avec son issue (#159) ;
+    (ADR `client-01`) ; Sentry pour Unity, qui entrera avec son branchement (PRD #4, story 13) ;
   - serveur : FastAPI + Pydantic ; Caddy, PostgreSQL, Docker Compose ;
   - `app/` : Flutter + `mapbox_maps_flutter` v11.27, Tracelet (géoloc arrière-plan)
 - gestionnaire de paquets : UPM (Unity), Gradle (plugins Android), NuGet (tests du domaine
