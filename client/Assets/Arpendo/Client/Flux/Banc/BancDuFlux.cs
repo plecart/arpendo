@@ -74,6 +74,9 @@ namespace Arpendo.Client.Flux.Banc
         void Lancer(string cleDEssai, PiloteDuFlux pilote)
         {
             cle = cleDEssai;
+            // Les sessions de 60 min se tiennent sans toucher l'écran : sa mise en veille serait une
+            // pause, donc une coupure prévue, et fausserait le seuil « Connexion longue ».
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
             var nom = "mesures-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", Invariante) + ".txt";
             fichier = new StreamWriter(Path.Combine(Application.persistentDataPath, nom), false, new UTF8Encoding(false))
             {
