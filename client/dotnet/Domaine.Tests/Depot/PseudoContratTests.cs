@@ -26,17 +26,14 @@ namespace Arpendo.Domaine.Tests.Depot
             { "hors_du_jeu", NatureDuVerdict.HorsDuJeu },
         };
 
-        static IEnumerable<JsonElement> LesCas() => Contrats.Lire("pseudo.json").GetProperty("cas").EnumerateArray();
+        static JsonElement Table() => Contrats.Lire("pseudo.json");
 
-        static IEnumerable<TestCaseData> Cas() =>
-            LesCas().Select(cas =>
-                new TestCaseData(cas.GetProperty("entree").GetString(), cas.GetProperty("sortie").GetString())
-                    .SetName(cas.GetProperty("nom").GetString()));
+        static IEnumerable<TestCaseData> Cas() => Contrats.Cas("pseudo.json", valeur => valeur.GetString());
 
         [Test]
         public void La_table_porte_ses_cas_aux_noms_uniques()
         {
-            var noms = LesCas().Select(cas => cas.GetProperty("nom").GetString()).ToList();
+            var noms = Contrats.Noms(Table());
 
             Assert.That(noms.Count, Is.EqualTo(NombreDeCas));
             Assert.That(noms, Is.Unique);
@@ -48,7 +45,8 @@ namespace Arpendo.Domaine.Tests.Depot
         public void La_table_emploie_l_identifiant_de_chaque_nature_du_verdict()
         {
             Assert.That(Natures.Values, Is.EquivalentTo(Enum.GetValues(typeof(NatureDuVerdict))));
-            Assert.That(LesCas().Select(cas => cas.GetProperty("sortie").GetString()).Distinct(), Is.EquivalentTo(Natures.Keys));
+            var sorties = Table().GetProperty("cas").EnumerateArray().Select(cas => cas.GetProperty("sortie").GetString());
+            Assert.That(sorties.Distinct(), Is.EquivalentTo(Natures.Keys));
         }
 
         [TestCaseSource(nameof(Cas))]
