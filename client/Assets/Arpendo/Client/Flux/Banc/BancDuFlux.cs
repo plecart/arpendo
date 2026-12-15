@@ -55,6 +55,7 @@ namespace Arpendo.Client.Flux.Banc
 
         // Le t de l'émission de la dernière reprise, jusqu'à son retour par le flux.
         string tDeLaReprise;
+        bool dejaConnecte;
 
         /// <summary>L'horloge du fichier de mesures, en ms.</summary>
         internal static double MaintenantMs => Time.realtimeSinceStartupAsDouble * 1000;
@@ -130,12 +131,16 @@ namespace Arpendo.Client.Flux.Banc
             Ecrire("reprise");
             debutDuReleveS = Time.realtimeSinceStartupAsDouble;
             imagesDuReleve = 0;
-            tDeLaReprise = Emettre();
+            // Avant la première connexion, le flux n'a pas d'id à reprendre : un événement émis
+            // là ne lui reviendrait pas, et l'analyse le compterait perdu.
+            if (dejaConnecte)
+                tDeLaReprise = Emettre();
         }
 
         /// <summary>Le premier octet d'une réponse 200.</summary>
         internal void Connecter()
         {
+            dejaConnecte = true;
             ouvert = true;
             Ecrire("connecte");
         }
