@@ -20,7 +20,7 @@ key.properties
 # Fichiers d'identifiants entiers (compte de service FCM, etc. — cf. `.env.example`)
 secrets/
 
-# Python — `api/` et `worker/` (uv, pytest, ruff, mypy)
+# Python — `api/`, l'api et le worker (uv, pytest, ruff, mypy)
 # `uv.lock` est VOLONTAIREMENT versionné.
 .venv/
 __pycache__/
