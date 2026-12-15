@@ -266,8 +266,10 @@ aussi le code d'erreur du corps et, sur une 429, le délai demandé. Une 426 vau
 d'où qu'elle vienne. Elle ne réessaie rien : l'espacement de 1 s à 30 s viendra avec le transport.
 
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
-textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter ; `Mouvement`, les durées en
-millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ; `Bandeau`, les 13 entrées de
+textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles des champs du
+pseudo et du code de partie (spec UX §4.1 et §5.2), dont deux à paramètres ; `Mouvement`, les
+durées en millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ; `Bandeau`, les
+13 entrées de
 la table de la spec UX §2.4 — sévérité, actions, disparition seule — et leur résolution : la plus
 prioritaire des conditions vraies l'emporte, sauf la 1 quand la 2, qui la précise, est vraie aussi,
 l'exception écrite de la spec ; sans condition vraie, pas de bandeau. Les conditions lui sont

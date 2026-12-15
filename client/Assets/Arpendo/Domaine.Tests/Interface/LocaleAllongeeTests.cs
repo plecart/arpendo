@@ -31,6 +31,14 @@ namespace Arpendo.Domaine.Tests.Interface
             Assert.That(Allonger(texte), Is.EqualTo(attendu));
         }
 
+        // Les paramètres d'un texte survivent à l'allongement : le texte allongé se compose comme
+        // sa source, entre ses marqueurs et avant son remplissage. « {0} / {1} » compte 9 unités.
+        [Test]
+        public void Un_texte_a_parametres_allonge_se_compose_encore()
+        {
+            Assert.That(string.Format(Allonger("{0} / {1}"), 7, 16), Is.EqualTo("⟦7 / 16···⟧"));
+        }
+
         [Test]
         public void La_table_allongee_garde_les_cles_de_la_source_sans_en_perdre_ni_en_ajouter()
         {
