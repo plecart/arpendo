@@ -28,11 +28,14 @@ namespace Arpendo.Domaine.Rapports
     /// type Sentry n'entre ici.
     /// </para>
     /// <para>
-    /// Écarts mesurés avec le serveur le 15 décembre 2026, qui tiennent au moteur d'expressions : .NET
-    /// lit le texte en unités UTF-16, Python en points de code, et leurs classes Unicode diffèrent. Des
-    /// chiffres hors du plan multilingue de base, un séparateur de onze émojis, un exposant (²) dans un
-    /// jeton porteur : le serveur les retire, ce filtre les laisse. Sous les mêmes motifs, il retire
-    /// donc moins que le serveur aux marges d'Unicode.
+    /// Écarts avec le serveur, qui tiennent au moteur d'expressions : .NET lit le texte en unités
+    /// UTF-16, Python en points de code, et leurs classes Unicode diffèrent. Ce filtre laisse ce que le
+    /// serveur retire : des chiffres hors du plan multilingue de base, un séparateur de onze émojis, un
+    /// exposant (²) dans un jeton porteur ou une adresse e-mail (<c>\w</c> sans les catégories No et
+    /// Nl), un séparateur d'information (<c>\x1c</c>–<c>\x1f</c>) après « Bearer » (<c>\s</c>). Il retire ce
+    /// que le serveur laisse : une marque combinante (catégorie Mn, un « é » décomposé) dans une adresse
+    /// e-mail. Les deux codes diffèrent donc aux marges d'Unicode, dans les deux sens (mesuré sous .NET 10
+    /// contre Python le 15 décembre 2026).
     /// </para>
     /// </remarks>
     public static class FiltrageSentry

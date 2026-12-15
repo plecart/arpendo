@@ -6,11 +6,13 @@ namespace Arpendo.Domaine.Interface
     /// garde le nom que la spec lui donne (<c>motion-press</c> → <c>Press</c>).
     /// </summary>
     /// <remarks>
-    /// La sortie dure 75 % de l'entrée ; la spec n'en chiffre que deux, celles de <c>motion-press</c>
-    /// et de <c>motion-base</c>. Les courbes — <i>ease-out cubic</i> à l'entrée, <i>ease-in
-    /// cubic</i> à la sortie — ne sont pas des constantes du domaine : elles relèvent des
-    /// transitions USS. Le réglage système qui coupe les animations ramène toutes les durées à
-    /// 0 ms ; celles-ci sont les durées hors de ce réglage.
+    /// La sortie dure 75 % de l'entrée, une règle que le code calcule au lieu de la recopier ; la
+    /// spec n'en chiffre que deux, celles de <c>motion-press</c> et de <c>motion-base</c>. Aucun
+    /// test ne compare ces valeurs à la spec : leur fidélité se relit (PRD #4, « Décisions de
+    /// test »). Les courbes — <i>ease-out cubic</i> à l'entrée, <i>ease-in cubic</i> à la sortie —
+    /// ne sont pas des constantes du domaine : elles relèvent des transitions USS. Le réglage
+    /// système qui coupe les animations ramène toutes les durées à 0 ms ; celles-ci sont les durées
+    /// hors de ce réglage.
     /// </remarks>
     public static class Mouvement
     {
@@ -18,7 +20,7 @@ namespace Arpendo.Domaine.Interface
         public const int PressEntreeMs = 120;
 
         /// <summary><c>motion-press</c>, sortie : 75 % de <see cref="PressEntreeMs"/>.</summary>
-        public const int PressSortieMs = 90;
+        public const int PressSortieMs = PressEntreeMs * 3 / 4;
 
         /// <summary><c>motion-fast</c> : apparition d'une pastille.</summary>
         public const int FastMs = 120;
@@ -27,7 +29,7 @@ namespace Arpendo.Domaine.Interface
         public const int BaseEntreeMs = 240;
 
         /// <summary><c>motion-base</c>, sortie : fermeture, 75 % de <see cref="BaseEntreeMs"/>.</summary>
-        public const int BaseSortieMs = 180;
+        public const int BaseSortieMs = BaseEntreeMs * 3 / 4;
 
         /// <summary><c>motion-map</c> : transition de couleur d'un hexagone capturé.</summary>
         public const int MapMs = 300;
