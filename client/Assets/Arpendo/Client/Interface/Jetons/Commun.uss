@@ -1,0 +1,62 @@
+/*
+ * Les jetons d'interface communs aux deux thèmes, relus dans la spec UX §1, seule source (ADR
+ * client-07, « Jetons d'interface ») ; chacun porte le nom du jeton de la spec.
+ * 1 px vaut 1 dp sous un PanelSettings en taille physique constante à 160 dpi de référence, réglé
+ * au premier écran.
+ */
+:root {
+    /* §1.1 Espacements : base 4 dp, sans valeur intermédiaire. */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-12: 48px;
+
+    /*
+     * §1.2 Typographie : les tailles. L'interligne n'a pas de propriété USS. La graisse viendra de
+     * la police du jeton (Polices/) : -unity-font-style ne connaît que bold. Les chiffres
+     * tabulaires (tnum) non plus : UI Toolkit n'applique que le crénage.
+     */
+    --type-display-size: 32px;      /* interligne 38, graisse 700 */
+    --type-title-size: 24px;        /* interligne 30, graisse 600 */
+    --type-headline-size: 20px;     /* interligne 26, graisse 600 */
+    --type-body-size: 16px;         /* interligne 24, graisse 400 */
+    --type-label-size: 14px;        /* interligne 20, graisse 500 */
+    --type-caption-size: 12px;      /* interligne 16, graisse 400 */
+    --type-mono-size: 20px;         /* interligne 26, graisse 500, monospace */
+    --type-mono-display-size: 40px; /* interligne 48, graisse 500, monospace */
+
+    /*
+     * L'interlettrage est en em (§1.2, §1.7) ; USS ne mesure qu'en px et en % : il s'écrit ici en
+     * px, à la taille de son jeton.
+     */
+    --type-caption-letter-spacing: 0.12px;     /* 0,01 em × 12 */
+    --type-mono-letter-spacing: 4px;           /* 0,20 em × 20 */
+    --type-mono-display-letter-spacing: 8px;   /* 0,20 em × 40 */
+
+    /* §1.3 Rayons. Les élévations (elev-0 à elev-6) n'ont pas de propriété USS : aucune ombre. */
+    --radius-sm: 8px;
+    --radius-md: 16px;
+    --radius-lg: 28px;
+    --radius-full: 9999px; /* ∞ */
+
+    /* §1.4 Cibles tactiles. L'écart entre deux cibles est --space-2 ; la marge de bord, --space-4. */
+    --touch-target-min: 48px;
+    --touch-target-fab: 56px;
+
+    /*
+     * §1.6 Mouvement d'interface : les valeurs des constantes de Mouvement (Arpendo.Domaine), qu'une
+     * garde compare (client/dotnet/Domaine.Tests/Depot/InterfaceTests.cs). motion-map et
+     * motion-camera n'animent pas l'interface : elles restent en C#.
+     */
+    --motion-press-entree: 120ms;
+    --motion-press-sortie: 90ms;
+    --motion-press-echelle: 0.98;
+    --motion-fast: 120ms;
+    --motion-base-entree: 240ms;
+    --motion-base-sortie: 180ms;
+    --ease-entree: ease-out-cubic;
+    --ease-sortie: ease-in-cubic;
+}

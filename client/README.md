@@ -83,6 +83,29 @@ unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -exec
 À la création du `PanelSettings`, Unity lui a donné son thème par défaut,
 `Assets/UI Toolkit/UnityThemes/UnityDefaultRuntimeTheme.tss`.
 
+## L'interface
+
+`Assets/Arpendo/Client/Interface/` porte ce que les vues liront. Aucune vue n'existe encore.
+
+`Jetons/` : les jetons de la spec UX §1 en variables USS (ADR `client-07`, « Jetons d'interface »),
+aux noms des jetons de la spec. `Commun.uss` porte les espacements, les tailles et l'interlettrage du
+texte, les rayons, les cibles tactiles et le mouvement d'interface ; `Clair.uss` et `Sombre.uss`, les
+couleurs de chrome de chaque mode, sous les mêmes variables. Une valeur se relit dans la spec, jamais
+ailleurs. 1 px y vaut 1 dp sous un `PanelSettings` en taille physique constante à 160 dpi de
+référence, à régler au premier écran : `Assets/Interface/Panneau.asset` est aujourd'hui à 96. Ce qu'USS ne
+sait pas porter — l'interligne, une graisse autre que `bold`, l'ombre d'une élévation, les chiffres
+tabulaires — est dit en commentaire, au jeton.
+
+Les gardes de ces fichiers vivent dans `dotnet/Domaine.Tests/Depot/InterfaceTests.cs` et tournent
+par `just test-client`, donc en CI :
+
+- `Clair.uss` et `Sombre.uss` déclarent le même ensemble de variables, commentaires retirés ;
+- les variables `--motion-*` de `Commun.uss` ont les valeurs des constantes de `Mouvement`, sorties
+  comprises, et chacune a la sienne — `MapMs`, `CameraMs` et la profondeur d'appui n'animent pas
+  l'interface et restent en C# ;
+- aucun `.uxml` sous `Assets/` ne porte un attribut `text`, `label` ou `tooltip` non vide : les textes
+  viennent de `Textes` (ADR `client-07`, « Les 9 textes »).
+
 ## Réglages du projet
 
 `Arpendo.Editeur.Reglages.Appliquer()` (`Assets/Arpendo/Editeur/`) est la source des réglages du

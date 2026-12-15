@@ -1,0 +1,17 @@
+/*
+ * Les couleurs de chrome du mode clair, le défaut : spec UX §1.5. Sombre.uss déclare les mêmes
+ * variables, ce qu'une garde vérifie (client/dotnet/Domaine.Tests/Depot/InterfaceTests.cs).
+ */
+:root {
+    --surface: #FDFBF6;
+    --surface-dim: #F1EDE2;
+    --on-surface: #1A1D18;
+    --on-surface-muted: #5C6157;
+    --outline: #C7C3B5;
+    --scrim: rgba(26, 29, 24, 0.4); /* #1A1D18 à 40 % */
+    --accent: #123D1E;
+    --accent-pressed: #052D11;
+    --accent-light: #E8EFE9;
+    --danger: #B3261E;
+    --warning: #7A4F00;
+}

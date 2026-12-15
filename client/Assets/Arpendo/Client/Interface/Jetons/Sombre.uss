@@ -1,0 +1,17 @@
+/*
+ * Les couleurs de chrome du mode sombre, qui suit le réglage système : spec UX §1.5. Clair.uss
+ * déclare les mêmes variables, ce qu'une garde vérifie (client/dotnet/Domaine.Tests/Depot/InterfaceTests.cs).
+ */
+:root {
+    --surface: #1A1E1A;
+    --surface-dim: #101310;
+    --on-surface: #EDEAE0;
+    --on-surface-muted: #9CA096;
+    --outline: #3A403A;
+    --scrim: rgba(0, 0, 0, 0.55); /* #000000 à 55 % */
+    --accent: #C9F7BE;
+    --accent-pressed: #D2F8C8;
+    --accent-light: #23331F;
+    --danger: #F2B8B5;
+    --warning: #F5C77E;
+}
