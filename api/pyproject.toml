@@ -8,6 +8,7 @@ dependencies = [
     "asyncpg>=0.31.0",
     "fastapi>=0.141.1",
     "pydantic-settings>=2",
+    "pyjwt[crypto]>=2.15.1",
     "sentry-sdk[fastapi]>=2.68.1",
     "sqlalchemy[asyncio]>=2.0.52",
     "structlog>=26.1.0",
@@ -39,8 +40,14 @@ enable_error_code = ["ignore-without-code"]
 # option, ses lignes ne sont pas comptées : pytest-cov 7 a retiré son support des sous-processus et
 # renvoie aux « patch options » de coverage, qui font le travail à sa place. Poser `subprocess`
 # active aussi `parallel` — chaque processus écrit sa propre mesure, et pytest-cov les combine.
+#
+# `concurrency` : SQLAlchemy asyncio passe par des greenlets, et sans le mode `greenlet` coverage
+# perd le fil après eux — « Without this, coverage.py will get incorrect results » (coverage 7.15,
+# `control.py`). Mesuré : la route de connexion rendait 200 avec son corps entier, et les lignes
+# qui le construisent sortaient non couvertes. `thread` reste, pour le pool de fils.
 [tool.coverage.run]
 patch = ["subprocess"]
+concurrency = ["greenlet", "thread"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

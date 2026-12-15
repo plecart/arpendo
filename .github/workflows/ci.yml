@@ -168,6 +168,12 @@ jobs:
           CLIENT_BUILD_MIN: "1"
           SENTRY_DSN: ""
           SENTRY_SAMPLE_RATE: "1.0"
+          # Factices : la suite ne parle jamais à Google, elle forge ses jetons sur une clé RSA
+          # locale ; la clé de signature n'a qu'à faire ses 32 octets.
+          GOOGLE_WEB_CLIENT_ID: ci.apps.googleusercontent.com
+          AUTH_ACCESS_TOKEN_KEY: ci-seulement-cle-de-signature-des-jetons-d-acces
+          AUTH_ACCESS_TOKEN_TTL_SECONDS: "900"
+          AUTH_REFRESH_IDLE_SECONDS: "7776000"
         run: just test-api test-pipeline
 
   client:

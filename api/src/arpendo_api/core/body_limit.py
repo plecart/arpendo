@@ -1,0 +1,75 @@
+"""La borne des corps de requête : 4 Kio au plus sur les routes du compte (ADR ``backend-09``)."""
+
+from starlette.datastructures import Headers
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+BOUNDED_PREFIXES = ("/v1/auth/", "/v1/compte")
+"""Les chemins dont le corps est borné : ceux de la table des routes de l'ADR ``backend-09``.
+
+Un lot de positions a sa propre borne, 64 Kio (ADR ``backend-03``) : pas celle-ci.
+"""
+
+MAX_BODY_BYTES = 4096
+"""La taille d'un corps au-delà de laquelle la requête est refusée en 413."""
+
+
+def _too_large() -> JSONResponse:
+    return JSONResponse({"detail": {"code": "corps_trop_volumineux"}}, status_code=413)
+
+
+def _declared_too_large(scope: Scope) -> bool:
+    """Dit si le ``Content-Length`` annonce déjà plus que la borne.
+
+    ``isdecimal`` avant ``int`` : derrière uvicorn, h11 n'a laissé passer qu'un entier, mais un
+    appel ASGI direct peut porter n'importe quoi, et un en-tête illisible ne doit pas faire une
+    500. Il est alors ignoré, et c'est le décompte des octets qui tranche.
+    """
+    declared = Headers(scope=scope).get("content-length", "")
+    return declared.isdecimal() and int(declared) > MAX_BODY_BYTES
+
+
+class BodyLimitMiddleware:
+    """Refuse en **413** un corps de plus de ``MAX_BODY_BYTES`` sur les chemins bornés.
+
+    Middleware ASGI **pur**, comme le limiteur, et parce qu'il le faut : une dépendance FastAPI
+    n'arrive qu'après la lecture du corps, et un corps ``chunked`` n'a pas de ``Content-Length``
+    à lire d'avance. Un ``Content-Length`` trop grand est refusé sans rien lire ; sinon le corps est
+    lu jusqu'à la borne, puis **rejoué** à l'application en un seul message — les lectures
+    suivantes vont au serveur, qui y annoncera une déconnexion.
+
+    Le plus intérieur des middlewares (``create_app``) : une 426 et un 429 passent avant lui, et
+    un corps trop gros est compté par le limiteur comme une autre requête.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Borne les requêtes HTTP des chemins bornés ; laisse passer tout le reste."""
+        if scope["type"] != "http" or not scope["path"].startswith(BOUNDED_PREFIXES):
+            return await self.app(scope, receive, send)
+        if _declared_too_large(scope):
+            return await _too_large()(scope, receive, send)
+
+        body = b""
+        more_body = True
+        while more_body:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            body += message.get("body", b"")
+            if len(body) > MAX_BODY_BYTES:
+                return await _too_large()(scope, receive, send)
+            more_body = message.get("more_body", False)
+
+        replay: Message | None = {"type": "http.request", "body": body, "more_body": False}
+
+        async def replayed() -> Message:
+            nonlocal replay
+            if replay is None:
+                return await receive()
+            message, replay = replay, None
+            return message
+
+        await self.app(scope, replayed, send)

@@ -45,18 +45,42 @@ def _client_ip(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
+SIGN_IN_PATHS = frozenset({"/v1/auth/nonce", "/v1/auth/google"})
+"""Les routes anonymes de connexion, limitées par adresse **et par route**.
+``/v1/compte/suppression-web`` s'y ajoutera avec sa route."""
+
+SIGN_IN_QUOTA = 20
+SIGN_IN_WINDOW_SECONDS = 60
+"""« 20/min par IP » sur chaque route de connexion (ADR ``backend-09``, décision 4) : des constantes
+de l'ADR, pas des réglages — rien ne les fait varier d'un environnement à l'autre."""
+
+
+def _sign_in_route(request: Request) -> str | None:
+    """L'adresse et la route, sur une route de connexion ; ``None`` partout ailleurs."""
+    ip = _client_ip(request)
+    if ip is None or request.url.path not in SIGN_IN_PATHS:
+        return None
+    return f"{request.url.path}:{ip}"
+
+
 DIMENSIONS: dict[str, Dimension] = {
     "ip": Dimension(
         key=_client_ip,
         quota=lambda settings: settings.rate_limit_ip_requests,
         window=lambda settings: settings.rate_limit_ip_window_seconds,
     ),
+    "sign_in": Dimension(
+        key=_sign_in_route,
+        quota=lambda _: SIGN_IN_QUOTA,
+        window=lambda _: SIGN_IN_WINDOW_SECONDS,
+    ),
 }
 """Les axes sur lesquels une requête est comptée, sous le nom qui préfixe leur clé de compteur.
 
 **Ajouter un axe, c'est ajouter une entrée ici** — le middleware ne les connaît pas et ne change
-pas. La dimension « compte », plus serrée, arrivera avec le premier endpoint authentifié ; une
-limite par route s'écrirait de même, par une fonction de clé qui rend ``None`` ailleurs.
+pas. Une limite par route s'écrit par une fonction de clé qui rend ``None`` ailleurs : c'est
+``sign_in``. Les débits « par compte » ne vivent pas ici : ils se posent par une dépendance de
+route, après l'authentification (ADR ``backend-09``, décision 4, « Où se comptent les débits »).
 """
 
 
@@ -88,14 +112,15 @@ def _first_exceeded(request: Request) -> int | None:
     return None
 
 
-def _too_many_requests(delay: int) -> JSONResponse:
-    """La réponse **429**, annonçant en clair le délai qu'elle porte aussi en en-tête.
+def too_many_requests(delay: int) -> JSONResponse:
+    """La réponse **429** de toute l'api, le délai dans ``Retry-After``.
 
-    Même forme de corps que les erreurs de FastAPI — ``{"detail": …}`` — pour qu'un client n'ait
-    pas deux formats d'erreur à connaître selon qui le refuse.
+    Le corps a la forme d'erreur de l'ADR ``backend-09`` (décision 4), ``{"detail": {"code":
+    "trop_de_requetes"}}``, pour qu'un client n'ait pas deux formats d'erreur à connaître selon
+    qui le refuse : le limiteur, ou une route dont la ressource est pleine — le magasin de nonces.
     """
     return JSONResponse(
-        {"detail": f"Trop de requêtes. Réessayez dans {delay} secondes."},
+        {"detail": {"code": "trop_de_requetes"}},
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         headers={"Retry-After": str(delay)},
     )
@@ -110,7 +135,7 @@ class RateLimitMiddleware:
     traversée, donc deux applications de test ne partagent jamais un compteur.
 
     La classe ne porte que la plomberie ASGI — filtrer, demander, transmettre ou refuser. La
-    politique est dans ``_first_exceeded``, la réponse dans ``_too_many_requests`` : trois raisons
+    politique est dans ``_first_exceeded``, la réponse dans ``too_many_requests`` : trois raisons
     de changer, trois endroits.
     """
 
@@ -128,6 +153,6 @@ class RateLimitMiddleware:
 
         delay = _first_exceeded(Request(scope))
         if delay is not None:
-            return await _too_many_requests(delay)(scope, receive, send)
+            return await too_many_requests(delay)(scope, receive, send)
 
         return await self.app(scope, receive, send)

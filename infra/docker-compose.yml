@@ -43,6 +43,14 @@ x-env: &env
   # besoin que l'api : un tour de tâche qui échoue est exactement ce qu'on veut voir remonter.
   SENTRY_DSN: ${SENTRY_DSN:-}
   SENTRY_SAMPLE_RATE: ${SENTRY_SAMPLE_RATE}
+  # L'authentification (ADR `backend-08`, `backend-09`). Interpolées sans garde, comme les seuils :
+  # `Settings` refuse de démarrer sur une valeur absente ou blanche, en nommant le champ, et
+  # `create_app` sur une clé de moins de 32 octets. Le worker les reçoit aussi, la partition est
+  # une règle : il valide la configuration entière au démarrage.
+  GOOGLE_WEB_CLIENT_ID: ${GOOGLE_WEB_CLIENT_ID}
+  AUTH_ACCESS_TOKEN_KEY: ${AUTH_ACCESS_TOKEN_KEY}
+  AUTH_ACCESS_TOKEN_TTL_SECONDS: ${AUTH_ACCESS_TOKEN_TTL_SECONDS}
+  AUTH_REFRESH_IDLE_SECONDS: ${AUTH_REFRESH_IDLE_SECONDS}
 
 services:
   postgres:

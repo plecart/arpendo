@@ -12,7 +12,9 @@ from arpendo_api.core import settings as settings_module
 from arpendo_api.core.settings import ConfigurationError, Settings, load_settings
 
 MOT_DE_PASSE_POSTGRESQL = "mot-de-passe-postgresql"
-SECRETS = (MOT_DE_PASSE_POSTGRESQL,)
+CLE_D_ACCES = "cle-de-signature-des-jetons-d-acces-de-test"
+SECRETS = (MOT_DE_PASSE_POSTGRESQL, CLE_D_ACCES)
+CLIENT_WEB = "client-web-de-test.apps.googleusercontent.com"
 
 DSN_COURT = "p://s3cr3t"
 """Un DSN **court** — le pire cas pour la divulgation : pydantic n'en tronque rien."""
@@ -24,6 +26,8 @@ SEUILS = (
     "RATE_LIMIT_IP_REQUESTS",
     "RATE_LIMIT_IP_WINDOW_SECONDS",
     "CLIENT_BUILD_MIN",
+    "AUTH_ACCESS_TOKEN_TTL_SECONDS",
+    "AUTH_REFRESH_IDLE_SECONDS",
 )
 """Les réglages dont la valeur est un entier borné — les seuls que `0` doit faire échouer."""
 
@@ -35,6 +39,10 @@ REQUISES = {
     "RATE_LIMIT_IP_WINDOW_SECONDS": "60",
     "CLIENT_BUILD_MIN": "1",
     "SENTRY_SAMPLE_RATE": "1.0",
+    "GOOGLE_WEB_CLIENT_ID": CLIENT_WEB,
+    "AUTH_ACCESS_TOKEN_KEY": CLE_D_ACCES,
+    "AUTH_ACCESS_TOKEN_TTL_SECONDS": "900",
+    "AUTH_REFRESH_IDLE_SECONDS": "7776000",
 }
 
 FACULTATIVES = ("SENTRY_DSN",)
@@ -135,6 +143,15 @@ def test_afficher_les_reglages_ne_divulgue_aucun_secret(
     affichage = afficher(Settings())
 
     assert [secret for secret in SECRETS if secret in affichage] == []
+
+
+def test_le_client_web_google_se_lit_en_clair(environnement_complet: None) -> None:
+    """Il n'est pas un secret — l'APK le porte (ADR `backend-08`, « Conséquences ») : le masquer
+    ne cacherait rien, et rendrait illisible le réglage qu'on relit à un refus sur l'`aud`."""
+    reglages = Settings()
+
+    assert reglages.google_web_client_id == CLIENT_WEB
+    assert CLIENT_WEB in repr(reglages)
 
 
 def test_une_surcharge_de_reglages_en_test_repasse_par_la_validation() -> None:
