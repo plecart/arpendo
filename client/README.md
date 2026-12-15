@@ -80,19 +80,24 @@ la scène, car Unity tire au hasard les identifiants locaux des objets qu'il cr�
 unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Editeur.SceneDeJeu.Produire
 ```
 
-À la création du `PanelSettings`, Unity lui a donné son thème par défaut,
-`Assets/UI Toolkit/UnityThemes/UnityDefaultRuntimeTheme.tss`.
+Chaque passage pose aussi sur le panneau son thème, `Assets/Arpendo/Client/Interface/Theme.tss`, et
+son échelle : taille physique constante à 160 dpi de référence, la densité où un dp vaut un pixel
+sous Android (« L'interface »).
 
 ## L'interface
 
 `Assets/Arpendo/Client/Interface/` porte ce que les vues liront. Aucune vue n'existe encore.
 
+`Theme.tss` : le thème du panneau, écrit comme du texte. Il importe le thème par défaut d'Unity
+(`unity-theme://default`), puis `Jetons/Commun.uss` et `Jetons/Clair.uss` : le mode sombre attend la
+première vue qui suit le réglage du système.
+
 `Jetons/` : les jetons de la spec UX §1 en variables USS (ADR `client-07`, « Jetons d'interface »),
 aux noms des jetons de la spec. `Commun.uss` porte les espacements, les tailles du texte (l'interlettrage,
 en em, attend la première vue), les rayons, les cibles tactiles et le mouvement d'interface ; `Clair.uss` et `Sombre.uss`, les
 couleurs de chrome de chaque mode, sous les mêmes variables. Une valeur se relit dans la spec, jamais
-ailleurs. 1 px y vaut 1 dp sous un `PanelSettings` en taille physique constante à 160 dpi de
-référence, à régler au premier écran : `Assets/Interface/Panneau.asset` est aujourd'hui à 96. Ce
+ailleurs. 1 px y vaut 1 dp : `Assets/Interface/Panneau.asset` est en taille physique constante à
+160 dpi de référence (« La scène »). Ce
 qu'USS ne sait pas porter — l'interligne, une graisse autre que `bold`, l'ombre d'une élévation, les
 chiffres tabulaires — est dit en commentaire, au jeton.
 
