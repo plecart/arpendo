@@ -16,7 +16,8 @@ namespace Arpendo.Domaine.Rapports
     /// <para>
     /// La règle est celle de <c>scrub</c>, dans <c>api/src/arpendo_api/core/sentry.py</c>, qui fait
     /// foi (ADR client-07, « Conséquences ») : mêmes motifs, même marqueur, même règle de la paire,
-    /// mêmes bornes.
+    /// mêmes bornes. Chaque code garde ses valeurs, et la table <c>contrats/filtrage-sentry.json</c>
+    /// les épingle des deux côtés.
     /// </para>
     /// <para>
     /// L'événement est un arbre neutre, celui que le SDK Python passe à <c>before_send</c> après

@@ -1,7 +1,9 @@
 <!-- Les tests du domaine hors d'Unity, sans copie (ADR client-03, décisions 1 et 2) : les mêmes
      fichiers qu'Unity compile dans l'assembly Arpendo.Domaine.Tests et lance en EditMode. C# 9 comme
      Unity, pour qu'un test qu'Unity ne compilerait pas rougisse ici aussi. NUnit reste en 3.x, la
-     série dont dérive celui d'Unity ; les tests s'en tiennent au sous-ensemble de NUnit 3.5. -->
+     série dont dérive celui d'Unity ; les tests s'en tiennent au sous-ensemble de NUnit 3.5.
+     S'y ajoutent ceux de Depot/, qui lisent le dépôt — une table de contrats/, par exemple — et ne
+     tournent qu'ici : Unity ne compile pas ce dossier, et n'a pas System.Text.Json. -->
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
@@ -13,6 +15,7 @@
 
   <ItemGroup>
     <Compile Include="../../Assets/Arpendo/Domaine.Tests/**/*.cs" />
+    <Compile Include="Depot/**/*.cs" />
   </ItemGroup>
 
   <ItemGroup>
