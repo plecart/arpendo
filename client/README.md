@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Rapports/FiltrageSentry` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
@@ -211,6 +211,14 @@ textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter ; `Mouveme
 millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6. Et, pour les tests,
 `LocaleAllongee`, la locale `fr-XA`, qui dérive d'une table la même table allongée de 30 % (spec UX
 §0), sans fichier.
+
+`Rapports/` porte `FiltrageSentry`, ce qu'un événement Sentry perd avant de partir : les paires de
+coordonnées, les jetons `Bearer` et les adresses e-mail, partout où ils logent. Sa règle est celle de
+`scrub` dans `api/src/arpendo_api/core/sentry.py`, qui fait foi (ADR `client-07`). La fonction
+reçoit l'événement en arbre neutre — cartes à clés textuelles, listes, chaînes, nombres, booléens,
+`null` —, en rend une copie assainie, et abandonne ce qu'elle ne sait pas filtrer, sans jamais lever.
+Le SDK Sentry n'est pas encore dans le client : son branchement sur `SetBeforeSend` y ramènera son
+événement.
 
 ## Le plugin Android
 
