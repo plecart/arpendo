@@ -11,9 +11,9 @@ Ce script s'exécute sur le poste (``just migrate``), dans un conteneur éphém�
 démarrage de l'application (§13.9 règle 3). Il appelle ``asyncio.run`` : l'appelant ne doit pas
 être lui-même dans une boucle d'événements.
 
-**Ajouter un domaine, c'est ajouter son module de modèles aux imports ci-dessous** : Alembic
-compare ``Base.metadata`` au schéma réel, et une table qu'aucun import n'a enregistrée passe pour
-supprimée.
+**Ajouter un domaine, c'est ajouter son module de modèles aux imports ci-dessous** — et à ceux de
+``tests/test_migrations.py`` : Alembic compare ``Base.metadata`` au schéma réel, et une table
+qu'aucun import n'a enregistrée passe pour supprimée.
 """
 
 import asyncio
@@ -27,6 +27,7 @@ from arpendo_api.core.logs import configure_logging
 from arpendo_api.core.settings import load_settings
 from arpendo_api.db.base import Base
 from arpendo_api.db.engine import create_engine
+from arpendo_api.domains.compte import models  # noqa: F401 — enregistre les tables du compte
 
 
 def _run_migrations(connection: Connection) -> None:

@@ -11,7 +11,8 @@ que chaque type reçoit sa forme SQL, la même pour toute table du projet :
 - ``str`` → ``TEXT`` — PostgreSQL ne gagne rien à borner un ``VARCHAR`` ; une longueur est une
   règle métier, donc une contrainte.
 - ``uuid.UUID`` → ``UUID`` — défaut de SQLAlchemy, repris tel quel ; les identifiants sont des
-  UUIDv7 (§12.4), générés côté Python.
+  UUIDv7 (§12.4), générés côté Python par ``db.ids.uuid7``.
+- ``bytes`` → ``BYTEA`` — défaut de SQLAlchemy (``LargeBinary``), repris tel quel : les empreintes.
 
 Un ``Mapped[int]`` ne **peut** donc pas produire d'``INTEGER`` : la règle du §12.4 n'est pas un
 rappel en revue de code, elle est mécanique.
