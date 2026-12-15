@@ -39,18 +39,51 @@ class InvalidIdToken(Exception):
         self.reason = reason
 
 
-def google_keys() -> jwt.PyJWKClient:
+class GoogleUnavailable(Exception):
+    """Les clés de Google n'ont pas pu être lues : une panne, pas un jeton refusé (ADR
+    ``backend-08``, « Conséquences »). Le nonce n'est pas consommé : le client relance la même
+    connexion.
+
+    Attributs :
+        reason: le nom de l'erreur de lecture, pour le journal du serveur.
+    """
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+class GoogleKeys(jwt.PyJWKClient):
+    """``PyJWKClient``, dont un jeu de clés illisible lève ``GoogleUnavailable``.
+
+    Tout ce que lève ``get_signing_keys`` est une lecture en échec — dénombré dans PyJWT 2.15.1,
+    ``jwks_client.py`` : le réseau, emballé en ``PyJWKClientConnectionError`` ; une lecture du
+    corps interrompue (``OSError``) et un corps non JSON (``ValueError``), qui ne le sont pas ; un
+    JSON qui n'est pas un objet, un objet sans clé utilisable, aucune clé de signature, et
+    ``cryptography`` absent (``PyJWKClientError``, ``PyJWKSetError``,
+    ``MissingCryptographyError``). Un ``kid`` absent d'un jeu bien lu est levé plus loin, par
+    ``get_signing_key`` : il reste un jeton refusé.
+    """
+
+    def get_signing_keys(self, refresh: bool = False) -> list[jwt.PyJWK]:
+        try:
+            return super().get_signing_keys(refresh)
+        except Exception as failure:
+            raise GoogleUnavailable(type(failure).__name__) from failure
+
+
+def google_keys() -> GoogleKeys:
     """La source des clés de Google, pour toute la vie de l'application (décision 2).
 
     Construite sans réseau : ``PyJWKClient`` ne lit les clés qu'à la première vérification
     (PyJWT 2.15.1, ``jwks_client.py``).
     """
-    return jwt.PyJWKClient(
+    return GoogleKeys(
         GOOGLE_CERTS_URL, lifespan=KEYS_LIFESPAN_SECONDS, timeout=KEYS_TIMEOUT_SECONDS
     )
 
 
-def _decode(id_token: str, keys: jwt.PyJWKClient, audience: str) -> dict[str, Any]:
+def _decode(id_token: str, keys: GoogleKeys, audience: str) -> dict[str, Any]:
     """Les contrôles 1 à 5 par PyJWT, et la présence de ``sub`` et ``nonce`` — bloquant.
 
     La clé se lit par le ``kid`` de l'en-tête, et sa lecture peut partir sur le réseau.
@@ -71,7 +104,7 @@ def _is_google_sub(sub: str) -> bool:
 
 
 async def verify_id_token(
-    id_token: str, keys: jwt.PyJWKClient, audience: str, nonces: NonceStore
+    id_token: str, keys: GoogleKeys, audience: str, nonces: NonceStore
 ) -> str:
     """Vérifie un jeton d'identité Google, consomme son nonce, et rend son ``sub``.
 
@@ -92,6 +125,7 @@ async def verify_id_token(
 
     Raises:
         InvalidIdToken: au premier contrôle qui échoue ; le nonce n'est consommé qu'en dernier.
+        GoogleUnavailable: si les clés de Google n'ont pas pu être lues — le nonce reste vivant.
     """
     try:
         claims = await run_in_threadpool(_decode, id_token, keys, audience)

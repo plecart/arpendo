@@ -68,15 +68,27 @@ def verify_access_token(token: str, key: str) -> AccessClaims:
 
     Raises:
         InvalidAccessToken: pour tout refus — signature, algorithme, revendication absente,
-            expiration.
+            expiration, ``sub`` ou ``sid`` qui n'est pas un UUID écrit en chaîne.
     """
     try:
         claims = _jwt.decode(
             token, key, algorithms=[ACCESS_ALGORITHM], options={"require": ACCESS_CLAIMS}
         )
-    except jwt.PyJWTError as refused:
+        return AccessClaims(_uuid_claim(claims["sub"]), _uuid_claim(claims["sid"]))
+    except (jwt.PyJWTError, ValueError) as refused:
         raise InvalidAccessToken from refused
-    return AccessClaims(uuid.UUID(claims["sub"]), uuid.UUID(claims["sid"]))
+
+
+def _uuid_claim(value: object) -> uuid.UUID:
+    """Une revendication qui désigne un compte ou une session : un UUID, écrit en chaîne.
+
+    Raises:
+        ValueError: pour toute autre valeur — ``uuid.UUID`` lèverait ``AttributeError`` sur un
+            nombre.
+    """
+    if not isinstance(value, str):
+        raise ValueError("revendication hors chaîne")
+    return uuid.UUID(value)
 
 
 def check_access_token_key(key: str) -> None:

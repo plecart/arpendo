@@ -1,5 +1,6 @@
 """Limitation du débit : une table de dimensions, un compteur par clé, un refus au-delà."""
 
+import uuid
 from collections.abc import Callable
 from typing import NamedTuple
 
@@ -21,7 +22,7 @@ class Dimension(NamedTuple):
     Attributs :
         key: ce qui identifie l'appelant sur cet axe, tiré de la requête. ``None`` signifie que
             l'axe ne s'applique pas à cette requête — elle passe alors sans être comptée, ce qui
-            est le cas d'un axe « compte » sur une requête anonyme.
+            est le cas de l'axe ``sign_in`` hors des routes de connexion.
         quota: le nombre de requêtes autorisées par fenêtre.
         window: la durée de la fenêtre, en secondes.
     """
@@ -79,8 +80,8 @@ DIMENSIONS: dict[str, Dimension] = {
 
 **Ajouter un axe, c'est ajouter une entrée ici** — le middleware ne les connaît pas et ne change
 pas. Une limite par route s'écrit par une fonction de clé qui rend ``None`` ailleurs : c'est
-``sign_in``. Les débits « par compte » ne vivent pas ici : ils se posent par une dépendance de
-route, après l'authentification (ADR ``backend-09``, décision 4, « Où se comptent les débits »).
+``sign_in``. Les débits « par compte » ne vivent pas ici : ils se posent après l'authentification,
+par ``limit_per_account`` (ADR ``backend-09``, décision 4, « Où se comptent les débits »).
 """
 
 
@@ -117,13 +118,58 @@ def too_many_requests(delay: int) -> JSONResponse:
 
     Le corps a la forme d'erreur de l'ADR ``backend-09`` (décision 4), ``{"detail": {"code":
     "trop_de_requetes"}}``, pour qu'un client n'ait pas deux formats d'erreur à connaître selon
-    qui le refuse : le limiteur, ou une route dont la ressource est pleine — le magasin de nonces.
+    qui le refuse : le limiteur, un débit par compte (``RateLimited``), ou une route dont la
+    ressource est pleine — le magasin de nonces.
     """
     return JSONResponse(
         {"detail": {"code": "trop_de_requetes"}},
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         headers={"Retry-After": str(delay)},
     )
+
+
+class RateLimited(Exception):
+    """Un débit dépassé derrière le middleware — dans une route ou une dépendance de route.
+
+    ``create_app`` le rend par ``rate_limited`` : une dépendance ne peut que lever, et la réponse
+    reste celle de ``too_many_requests``.
+    """
+
+    def __init__(self, retry_after: int) -> None:
+        super().__init__(retry_after)
+        self.retry_after = retry_after
+
+
+async def rate_limited(_: Request, refused: RateLimited) -> JSONResponse:
+    """Le gestionnaire de ``RateLimited`` : le 429 de toute l'api."""
+    return too_many_requests(refused.retry_after)
+
+
+def limit_per_account(
+    request: Request, action: str, account_id: uuid.UUID, quota: int, window: int
+) -> None:
+    """Compte un passage de ce compte sur cette action ; au-delà du quota, lève ``RateLimited``.
+
+    Les débits « par compte » de l'ADR ``backend-09`` (décision 4, « Où se comptent les débits ») :
+    appelée une fois le compte connu — par une dépendance de route après l'authentification, ou par
+    le rafraîchissement, qui ne le connaît qu'après avoir lu la session. Sur le compteur de
+    l'application, sous ``account:<action>:<compte>`` : deux actions ne se mêlent pas, ni avec les
+    axes du middleware.
+
+    Args:
+        request: la requête, dont l'application porte le compteur.
+        action: ce qui est compté — ``refresh`` ; une route par action.
+        account_id: le compte.
+        quota: le nombre de passages autorisés par fenêtre.
+        window: la durée de la fenêtre, en secondes.
+
+    Raises:
+        RateLimited: au-delà du quota, avec les secondes jusqu'à la clôture de la fenêtre.
+    """
+    counter: FixedWindowCounter = request.app.state.rate_counter
+    delay = counter.hit(f"account:{action}:{account_id}", quota, window)
+    if delay is not None:
+        raise RateLimited(delay)
 
 
 class RateLimitMiddleware:

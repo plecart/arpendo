@@ -236,6 +236,22 @@ _journal.info("partie créée", hexagones=3)
 domaine qui le connaît ; `merge_contextvars` est en tête de la chaîne et le verse dans chaque
 ligne. Rien à changer dans `core/logs.py`.
 
+**Aucun jeton n'atteint une ligne** (décision 1 de #154). Le dernier processeur de la chaîne
+partagée, `redact_tokens` (`core/redaction.py`), voit la ligne entière, pour les deux origines —
+message, valeurs liées, arguments, trace d'exception — et y remplace par `[retiré]` :
+
+- la valeur des clés `authorization`, `id_token`, `refresh_token`, `access_token`, sans la casse,
+  à toute profondeur — toute correspondance, liste ou tuple est descendu ;
+- dans toute chaîne, `Bearer …`, un JWT (trois segments base64url, l'en-tête en `eyJ`), et une
+  suite isolée de **exactement 43** caractères base64url — la forme de
+  `secrets.token_urlsafe(32)`, celle du jeton de rafraîchissement et du nonce. Faux positif
+  assumé : un identifiant de 43 caractères exactement ; 42 ou 44 traversent ;
+- un autre objet — ni chaîne, ni nombre, ni correspondance, liste ou tuple — est écrit par son
+  `repr` : il est remplacé par son `repr` assaini si ce `repr` portait un jeton.
+
+`tests/test_masquage_jetons.py` éprouve trois jetons, logés de cinq façons, émis par les deux
+origines. Les coordonnées, elles, ne sont pas retirées des journaux : #92 les porte.
+
 Aucun `--log-config` n'est passé à uvicorn : ce serait une troisième déclaration à tenir à jour
 dans le Dockerfile, dans le compose et sur le poste.
 
@@ -326,12 +342,21 @@ Le cadrage §13.10 est explicite : « le scrubbing PII doit être configuré exp
 reconstruit exactement l'historique de localisation que §12.3 interdit ».
 
 - **`EventScrubber`** (fourni par le SDK) travaille **par clé** : `password`, `token`,
-  `authorization`, `cookie`… plus les clés de position que ce projet ajoute — `latitude`,
-  `longitude`, `lat`, `lon`, `email`. Attention, **il remplace son denylist par défaut quand on lui
-  en passe un** : `DENYLIST` reprend donc les 33 du SDK avant d'ajouter les cinq nôtres. Un test
-  l'épingle, parce que l'erreur inverse — croire ajouter et en fait retirer — ne se voit nulle
-  part. (Les quatre clés d'adresse IP font exception : le SDK les ajoute de lui-même dès que
-  `send_default_pii` est faux.)
+  `authorization`, `cookie`… plus les clés que ce projet ajoute — `latitude`, `longitude`, `lat`,
+  `lon`, `email`, et les trois champs de jeton, `refresh_token`, `id_token`, `access_token`, que
+  `token` ne couvre pas (comparaison exacte). Attention, **il remplace son denylist par défaut
+  quand on lui en passe un** : `DENYLIST` reprend donc les 33 du SDK avant d'ajouter les huit
+  nôtres. Un test l'épingle, parce que l'erreur inverse — croire ajouter et en fait retirer — ne se
+  voit nulle part. (Les quatre clés d'adresse IP font exception : le SDK les ajoute de lui-même dès
+  que `send_default_pii` est faux.)
+  Il est posé sous la forme de `TokenScrubber`, qui passe d'abord sur l'événement entier le
+  masquage des jetons des journaux (`core/redaction.py`) : un jeton dans un message, un paramètre,
+  un `extra`, un fil d'Ariane ou un corps de requête ne part pas. Le SDK l'appelle **avant** de
+  sérialiser l'événement (`client.py`, `_prepare_event`) : un paramètre de journal qui est un
+  objet y est remplacé par son `repr` assaini s'il porte un jeton. Il vit là et non en
+  `before_send`, où `scrub` reste seul : sa table de cas est partagée avec le client
+  (`contrats/filtrage-sentry.json`). `tests/test_sentry_jetons.py` l'éprouve sur un vrai client du
+  SDK, construit avec les options que `configure_sentry` passe à `init`.
 - **`scrub`**, en `before_send`, travaille **par forme** sur le corps entier de l'événement :
   paires de coordonnées, `Bearer …`, adresses e-mail. C'est lui qui attrape ce que l'autre ne peut
   pas voir — une coordonnée noyée dans un message, ou le secret qu'une `ValidationError` de
@@ -361,9 +386,9 @@ tous — on assainirait la seule chose qui permet de dater une erreur. Un test �
 un index H3 et un numéro de build comme devant **survivre**.
 
 **Ce que ces deux filets ne couvrent pas** : les lignes de journal. `scrub` est un `before_send`
-Sentry, il ne traverse jamais la sortie standard. L'assainissement des coordonnées dans les
-journaux est porté par #92, à traiter avant que le domaine Territoire journalise sa première
-position.
+Sentry, il ne traverse jamais la sortie standard. Les jetons y sont retirés par la chaîne des
+journaux elle-même (« Journaux ») ; l'assainissement des coordonnées est porté par #92, à traiter
+avant que le domaine Territoire journalise sa première position.
 
 **L'identifiant de requête est posé en tag Sentry** par `RequestIdMiddleware` — c'est lui qui relie
 une erreur remontée dans Sentry aux lignes de journal qu'elle a produites.
@@ -423,25 +448,39 @@ chemin `worker` → `NOTIFY` → `LISTEN` de l'`api` naîtra avec son premier ap
 
 ## Authentification
 
-Google seul (ADR `backend-08` à `backend-10`), par deux routes anonymes. Le client demande un
-nonce, le passe à Credential Manager, puis présente le jeton d'identité que Google a signé :
+Google seul (ADR `backend-08` à `backend-10`). Le client demande un nonce, le passe à Credential
+Manager, puis présente le jeton d'identité que Google a signé ; il vit ensuite avec sa session —
+la rafraîchir, la fermer — et présente son jeton d'accès aux routes qui le demandent :
 
 ```
-POST /v1/auth/nonce                       →  200  {"nonce": "…", "expires_in": 600}
-POST /v1/auth/google  {"id_token": "…"}   →  200  {"access_token": "…", "expires_in": 900,
-                                                   "refresh_token": "…",
-                                                   "account": {"id": "…", "pseudo": null}}
+POST /v1/auth/nonce                            →  200  {"nonce": "…", "expires_in": 600}
+POST /v1/auth/google   {"id_token": "…"}       →  200  {"access_token": "…", "expires_in": 900,
+                                                        "refresh_token": "…",
+                                                        "account": {"id": "…", "pseudo": null}}
+POST /v1/auth/refresh  {"refresh_token": "…"}  →  200  {"access_token": "…", "expires_in": 900}
+POST /v1/auth/logout   {"refresh_token": "…"}  →  204, toujours, même pour un jeton inconnu
+GET  /v1/compte        Authorization: Bearer …  →  200  {"id": "…", "pseudo": null}
 ```
+
+Ces quatre routes `/v1/auth/` sont les seules anonymes, et les seules de connexion — même en
+développement ; toute autre route `/v1` demande le jeton d'accès. `tests/test_porte_derobee.py`
+parcourt les routes que l'application sert réellement et rougit sur une route qui s'en passerait.
 
 | Refus | Quand |
 |---|---|
 | `401 id_token_invalide` | l'un des sept contrôles du jeton échoue (`documents/setup/google-oauth.md` §5) ; la raison va au journal, ligne `auth.id_token_refuse`, jamais le jeton |
-| `403 compte_banni` | le compte est `banned` ; aucune session ne s'ouvre |
-| `413 corps_trop_volumineux` | un corps de plus de 4 096 octets sous `/v1/auth/` ou `/v1/compte` |
-| `429 trop_de_requetes` | 20 requêtes par minute, par adresse et par route ; ou le magasin de nonces plein |
+| `503 google_injoignable` | les clés de Google ne se lisent pas — réseau, réponse illisible, jeu de clés vide : une panne, pas un jeton refusé ; le nonce n'est pas consommé, le client relance la même connexion ; ligne `auth.google_injoignable` |
+| `401 jeton_invalide` | sur une route à jeton d'accès : l'en-tête manque ou n'est pas `Bearer`, la signature, l'algorithme (HS256 seul), l'expiration, une revendication manque ou n'est pas un UUID, le `sub` n'est pas le compte de la session |
+| `401 session_inconnue` · `session_remplacee` · `session_fermee` · `session_expiree` | la session n'existe pas, a été remplacée par une connexion plus récente, fermée (déconnexion, script d'administration), ou est inactive depuis plus de `AUTH_REFRESH_IDLE_SECONDS` — au rafraîchissement comme sur une route à jeton d'accès |
+| `403 compte_banni` | le compte est `banned` : aucune session ne s'ouvre, aucune ne se rafraîchit, aucune route à jeton ne le sert |
+| `413 corps_trop_volumineux` | un corps de plus de 4 096 octets sous `/v1/auth` ou `/v1/compte` |
+| `429 trop_de_requetes` | 20 requêtes par minute, par adresse et par route de connexion ; le magasin de nonces plein ; ou le débit du rafraîchissement d'un compte dépassé |
 
 **Les modules** (`domains/compte/`) : `nonces.py` le magasin de nonces, `google.py` le vérificateur,
-`sessions.py` l'ouverture d'une session, `tokens.py` les jetons, `routes.py` les deux routes.
+`sessions.py` les sessions — les ouvrir, les rafraîchir, les reconnaître, les révoquer —,
+`tokens.py` les jetons, `dependencies.py` le contrat HTTP des sessions et la dépendance du jeton
+d'accès, `routes.py` les routes, `purge.py` la purge horaire, `revocation.py` le script
+d'administration.
 
 - **Le nonce** : 32 octets aléatoires, valable 10 minutes, consommé une fois. Le magasin vit en
   mémoire, une instance par application (`app.state.nonces`), 10 000 nonces vivants au plus :
@@ -457,8 +496,37 @@ POST /v1/auth/google  {"id_token": "…"}   →  200  {"access_token": "…", "e
   jeton de rafraîchissement, jamais le jeton.
 - **Les jetons** : d'accès, un JWT HS256 (`sub` le compte, `sid` la session, `iat`, `exp`), vérifié
   en HS256 seul, ses quatre revendications requises ; de rafraîchissement, 32 octets aléatoires.
-- **L'horloge** (`app.state.clock`, UTC) date la session et l'`iat` du jeton d'accès. L'expiration
-  d'un jeton se vérifie, elle, sur l'horloge murale, celle de PyJWT.
+- **L'horloge** (`app.state.clock`, UTC) date la session, son rafraîchissement, l'inactivité qui
+  la fait expirer, et l'`iat` du jeton d'accès. L'expiration d'un jeton d'accès se vérifie, elle,
+  sur l'horloge murale, celle de PyJWT.
+- **Le rafraîchissement** retrouve la session par l'empreinte du jeton, la refuse si elle est
+  inconnue, révoquée, inactive depuis plus de `AUTH_REFRESH_IDLE_SECONDS` — l'échéance elle-même
+  passe — ou si le compte est banni, puis pose `last_refreshed_at` : l'échéance glisse. Chaque
+  refus écrit la ligne `auth.refresh_refuse` : `raison` (`inconnue`, `expiree`,
+  `revoquee:logout`, `revoquee:replaced`, `banni`), `session_id` et `account_id` quand ils sont
+  connus (`null` sinon), jamais le jeton. Son débit est par compte : 5 × 3 600 /
+  `AUTH_ACCESS_TOKEN_TTL_SECONDS` par heure (20 à 15 min), arrondi au-dessus, compté sur le seul
+  chemin qui émet un jeton — un refus ne l'entame pas.
+- **La déconnexion** passe la session vivante du jeton à `logout` ; une session déjà remplacée
+  garde sa raison.
+- **La dépendance du jeton d'accès** (`CurrentAccount`, `dependencies.py`) : le jeton d'abord —
+  `HTTPBearer` de FastAPI lit l'en-tête, PyJWT le reste —, puis sa session et son compte, **lus
+  ensemble en une requête**. Révocation et bannissement prennent effet dès la requête suivante. Une
+  route à jeton d'accès s'écrit `async def route(account: CurrentAccount)`.
+- **La purge** : le worker supprime chaque heure les sessions révoquées, ou expirées, depuis plus
+  de 90 jours (voir « Le worker »).
+
+**Révoquer les sessions d'un compte** — pas de back-office (cadrage §12.6), une commande, dans un
+conteneur éphémère de l'`api`, depuis la racine :
+
+```
+docker compose -f infra/docker-compose.yml --env-file .env run --rm api python -m arpendo_api.domains.compte.revocation <account_id>
+```
+
+En production, sur la VM, la même commande avec `-f infra/compose.prod.yml`. Les sessions
+vivantes du compte passent à `logout` — la seule raison de révocation qui ne soit pas un
+remplacement — et une ligne `auth.sessions_revoquees` dit combien. Le téléphone l'apprend à son rafraîchissement suivant, le
+jeton d'accès à sa requête suivante. Bannir passe par `account.status`, pas par ce script.
 
 | Réglage | Rôle |
 |---|---|
@@ -504,9 +572,19 @@ pas. Une clé `None` veut dire « cet axe ne s'applique pas à cette requête »
 | `sign_in` | `sign_in:<route>:<adresse>`, sur les routes de `SIGN_IN_PATHS` seules | 20 par minute, par adresse **et par route** (ADR `backend-09`, décision 4) |
 
 `SIGN_IN_PATHS` liste les routes anonymes de connexion — `POST /v1/auth/nonce` et
-`POST /v1/auth/google` ; un test vérifie que chacune existe dans l'application. Les débits « par
-compte » ne passent pas par ce middleware : ils se posent par une dépendance de route, après
-l'authentification.
+`POST /v1/auth/google` ; un test vérifie que chacune existe dans l'application.
+
+**Les débits « par compte » ne passent pas par ce middleware** (ADR `backend-09`, décision 4, « Où
+se comptent les débits ») : le compte n'est connu qu'après l'authentification. Ils se posent par
+`limit_per_account(request, action, account_id, quota, window)`, sur le même compteur, sous
+`account:<action>:<compte>` — dans une dépendance de route, ou dans la route qui ne connaît son
+compte qu'après avoir lu la session, comme le rafraîchissement. Au-delà du quota, elle lève
+`RateLimited`, que `create_app` rend par `too_many_requests` : le même 429, avec son
+`Retry-After`.
+
+| Action | Quota |
+|---|---|
+| `refresh` | 5 × 3 600 / `AUTH_ACCESS_TOKEN_TTL_SECONDS` par heure, arrondi au-dessus — 20 à 15 min, 300 pendant l'essai à jetons d'une minute |
 
 | Réglage | Rôle |
 |---|---|
@@ -514,9 +592,9 @@ l'authentification.
 | `RATE_LIMIT_IP_WINDOW_SECONDS` | durée de la fenêtre, en secondes |
 | `FORWARDED_ALLOW_IPS` | lue par **uvicorn**, pas par `Settings` — voir plus bas |
 
-**Le compteur** est un `FixedWindowCounter` (`core/fixed_window.py`), que réutiliseront la
-dimension « compte » et le débit des lots de positions. La fenêtre d'une clé s'ouvre à son premier
-passage et ne glisse pas ; à sa clôture, la clé est purgée au passage suivant, quelle que soit la
+**Le compteur** est un `FixedWindowCounter` (`core/fixed_window.py`), que partagent les axes du
+middleware et les débits par compte, et que réutilisera le débit des lots de positions. La fenêtre
+d'une clé s'ouvre à son premier passage et ne glisse pas ; à sa clôture, la clé est purgée au passage suivant, quelle que soit la
 clé qui passe — un tas des échéances évite de balayer toutes les clés à chaque requête. Il est
 synchrone, donc juste sans verrou sur la boucle d'événements, et son horloge est injectable : les
 tests avancent le temps à la main au lieu de l'attendre.
@@ -637,8 +715,12 @@ coroutine qui reçoit les ressources :
 TASKS: Mapping[str, tuple[float, Task]] = {
     "battement": (HEARTBEAT_INTERVAL, _heartbeat),
     "sauvegardes": (WATCH_INTERVAL, watch_backups),
+    "sessions": (PURGE_INTERVAL, purge_dead_sessions),
 }
 ```
+
+Une tâche reçoit les ressources ouvertes, **réglages compris** (`resources.settings`) : la purge des
+sessions y lit leur durée d'inactivité.
 
 Ni la boucle, ni l'ouverture des ressources, ni l'arrêt n'ont à changer. Chaque entrée tourne dans
 sa **propre tâche asyncio**, réunies par un `TaskGroup` : une tâche lente n'en retarde aucune
@@ -647,7 +729,7 @@ laissées à tourner sur des ressources déjà fermées. L'attente entre deux to
 l'**événement d'arrêt** et non sur le temps — sans quoi un `docker compose stop` devrait patienter
 jusqu'au prochain réveil, ce qui deviendra insupportable à la première tâche horaire.
 
-Deux tâches aujourd'hui. Le **battement** repose toutes les 10 secondes la date de
+Trois tâches aujourd'hui. Le **battement** repose toutes les 10 secondes la date de
 `/tmp/arpendo-worker-battement` ; le fichier n'a pas de contenu — c'est sa date que lit la sonde
 du conteneur. La **surveillance des sauvegardes** (`worker/backups.py`, ADR `backend-03`,
 décision 2) tourne toutes les heures : elle lit `archive_mode` et `pg_stat_archiver`, puis la date
@@ -663,6 +745,10 @@ alerte Sentry par cause :
 Sur une base où `archive_mode` vaut `off` — le poste, la CI —, elle ne lit pas le marqueur et
 n'émet rien. La décision est une fonction pure des relevés et de l'heure (`alerts`), éprouvée à
 l'horloge injectée ; la lecture réelle de `pg_stat_archiver` tourne sur le PostgreSQL de la suite.
+La **purge des sessions** (`domains/compte/purge.py`, ADR `backend-09`, décision 6) tourne toutes
+les heures : elle supprime les sessions révoquées depuis plus de 90 jours, et celles expirées —
+`last_refreshed_at` + `AUTH_REFRESH_IDLE_SECONDS` — depuis plus de 90 jours : l'ADR les garde 90
+jours, le temps de mesurer le critère 4 de « MVP fini » aux sessions créées par compte.
 Les tâches du jeu (fin de partie, purges de rétention, bilans du flux, envoi des push) arrivent avec
 les domaines Territoire et Flux.
 
@@ -732,8 +818,9 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `rate_limit.py` (le limiteur et sa table de dimensions), `fixed_window.py` (le compteur à
   fenêtre fixe), `version.py` (le seuil de version du client : `/version` et l'en-tête `X-Client-Build`),
   `journal.py` (la table `game_event` et la séquence `journal_seq`), `sentry.py` (Sentry,
-  l'assainissement, l'échantillonneur et les alertes), `resources.py` (les ressources partagées et
-  leur cycle de vie), `body_limit.py` (la borne des corps des routes du compte).
+  l'assainissement, l'échantillonneur et les alertes), `redaction.py` (le masquage des jetons, pour
+  les journaux et Sentry), `resources.py` (les ressources partagées et leur cycle de vie),
+  `body_limit.py` (la borne des corps des routes du compte).
 - `src/arpendo_api/db/` — la persistance : `engine.py` (le moteur), `base.py` (la base
   déclarative et les conventions de schéma — sa docstring en est la référence), `ids.py` (les
   identifiants UUIDv7, tirés côté Python), `session.py` (la session par requête), `migrations/`
@@ -744,8 +831,9 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
 - `src/arpendo_api/domains/` — un paquet par domaine métier. `compte/` (Compte & identité) :
   `models.py`, les tables `pseudo_claim`, `account`, `auth_identity` et `auth_session` de l'ADR
   `backend-10`, dont les règles sont des contraintes de la base — l'immuabilité du pseudo, un
-  déclencheur de la migration ; et la connexion Google — `nonces.py`, `google.py`, `sessions.py`,
-  `tokens.py`, `routes.py`, montés sous `/v1/auth` (voir « Authentification »).
+  déclencheur de la migration ; la connexion Google et les sessions — `nonces.py`, `google.py`,
+  `sessions.py`, `tokens.py`, `dependencies.py`, `routes.py`, montés sous `/v1` ; la purge horaire,
+  `purge.py`, et le script d'administration, `revocation.py` (voir « Authentification »).
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, et la clé des jetons d'accès. Les afficher, les journaliser ou les sérialiser

@@ -12,8 +12,9 @@ from starlette.types import Message, Receive, Scope, Send
 
 from arpendo_api.core.body_limit import BodyLimitMiddleware
 
-BORNES = ["/v1/auth/google", "/v1/compte/pseudo"]
-"""Un chemin sous chacun des deux préfixes bornés, `/v1/auth/` et `/v1/compte`."""
+BORNES = ["/v1/auth/google", "/v1/compte", "/v1/compte/pseudo"]
+"""Un chemin sous chacune des deux racines bornées, `/v1/auth` et `/v1/compte`, et `/v1/compte`
+elle-même — la route du compte."""
 
 TROP_GROS = {"detail": {"code": "corps_trop_volumineux"}}
 
@@ -66,9 +67,13 @@ async def test_4097_octets_rendent_413(chemin: str, cadrage: str) -> None:
 
 
 @pytest.mark.parametrize("cadrage", CADRAGES)
-@pytest.mark.parametrize("chemin", ["/v1/parties/positions", "/health", "/v1/comptoir"])
+@pytest.mark.parametrize(
+    "chemin",
+    ["/v1/parties/positions", "/health", "/v1/comptoir", "/v1/compteur", "/v1/authentique"],
+)
 async def test_un_chemin_non_borne_n_est_pas_touche(chemin: str, cadrage: str) -> None:
-    """Un lot de positions a sa propre borne, 64 Kio (ADR `backend-03`) : pas celle-ci."""
+    """Un lot de positions a sa propre borne, 64 Kio (ADR `backend-03`) : pas celle-ci. Une racine
+    bornée ne borne que ce qui est dessous : `/v1/compteur` n'est pas sous `/v1/compte`."""
     corps = b"y" * 70_000
 
     reponse = await _envoyer(chemin, corps, cadrage)
