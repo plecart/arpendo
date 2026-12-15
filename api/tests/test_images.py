@@ -1,7 +1,7 @@
 """Toute image tirée est-elle épinglée par empreinte — et suivie par qui la rafraîchit ?
 
 Cadrage §13.10, « Images épinglées par empreinte ». L'invariant est réparti sur des fichiers que
-deux écosystèmes Dependabot différents rafraîchissent — `docker` sur chaque Dockerfile du dépôt,
+deux écosystèmes Dependabot différents rafraîchissent — `docker` sur chaque Dockerfile du produit,
 `docker-compose` sur `infra/` — et le bot conserve la forme `tag@sha256:…` ; ce garde vise la main
 qui ajoute une image par tag seul, ou qui retire une empreinte pour « débloquer » un build. Aucun
 test de code ne peut le voir : les tests parlent aux services, jamais à l'image qui les porte.
@@ -103,6 +103,8 @@ def test_le_depot_construit_les_images_attendues() -> None:
     assert {_relatif(d) for d in dockerfiles()} == {
         "api/Dockerfile",
         "infra/postgres/Dockerfile",
+        # Le serveur d'essai SSE de #157, hors du produit : épinglé, mais Dependabot ne le suit pas.
+        "essais/sse/Dockerfile",
     }, "témoin : les Dockerfiles du dépôt ont changé"
 
 
