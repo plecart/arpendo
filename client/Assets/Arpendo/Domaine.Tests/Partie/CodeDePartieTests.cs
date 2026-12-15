@@ -1,0 +1,80 @@
+using System;
+using Arpendo.Domaine.Partie;
+using NUnit.Framework;
+
+namespace Arpendo.Domaine.Tests.Partie
+{
+    /// <summary>
+    /// La normalisation du code de partie : majuscules, tout caractère hors de l'alphabet de la spec
+    /// UX §1.7 ignoré, coupe à 6. La table <c>contrats/code-partie.json</c> en reprend les cas avec
+    /// l'alphabet et la longueur. Ce fichier tourne par <c>dotnet test</c> et en EditMode : il s'en
+    /// tient au sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
+    /// </summary>
+    public class CodeDePartieTests
+    {
+        // Les 28 caractères de l'alphabet, écrits ici en littéraux, par tranches de 6 au plus.
+        [TestCase("ACDEFH")]
+        [TestCase("JKLMNP")]
+        [TestCase("QRTUVW")]
+        [TestCase("XY2345")]
+        [TestCase("6789")]
+        public void Chaque_caractere_de_l_alphabet_est_garde_tel_quel(string code)
+        {
+            Assert.That(CodeDePartie.Normaliser(code), Is.EqualTo(code));
+        }
+
+        [TestCase("acdefh", "ACDEFH")]
+        [TestCase("jklmnp", "JKLMNP")]
+        [TestCase("qrtuvw", "QRTUVW")]
+        [TestCase("xy", "XY")]
+        [TestCase("k7m-p2q", "K7MP2Q")]
+        public void Les_minuscules_passent_en_majuscules(string saisie, string code)
+        {
+            Assert.That(CodeDePartie.Normaliser(saisie), Is.EqualTo(code));
+        }
+
+        // Lettres et chiffres mêlés, puis chaque caractère écarté par la spec UX §1.7, en capitale, et ses
+        // lettres en minuscule. Hors de l'ASCII : « é » précomposé ; « e » suivi de l'accent
+        // combinant U+0301, dont seul l'accent part ; le « M » pleine chasse (U+FF2D) ; le chiffre
+        // trois arabe-indien (U+0663) ; la ligature « fi » (U+FB01), sans majuscule simple. Puis
+        // les espaces, la tabulation et le saut de ligne d'un code collé.
+        [TestCase("abc010", "AC")]
+        [TestCase("AOC", "AC")]
+        [TestCase("AIC", "AC")]
+        [TestCase("A0C", "AC")]
+        [TestCase("A1C", "AC")]
+        [TestCase("ASC", "AC")]
+        [TestCase("ABC", "AC")]
+        [TestCase("AZC", "AC")]
+        [TestCase("AGC", "AC")]
+        [TestCase("aoisbzgc", "AC")]
+        [TestCase("c\u00E97", "C7")]
+        [TestCase("ce\u03017", "CE7")]
+        [TestCase("K\uFF2D7", "K7")]
+        [TestCase("K\u06637", "K7")]
+        [TestCase("K\uFB017", "K7")]
+        [TestCase(" K7M P2Q ", "K7MP2Q")]
+        [TestCase("K7M\tP2Q\n", "K7MP2Q")]
+        public void Tout_caractere_hors_de_l_alphabet_est_ignore(string saisie, string code)
+        {
+            Assert.That(CodeDePartie.Normaliser(saisie), Is.EqualTo(code));
+        }
+
+        // La coupe se fait après le filtre : un caractère ignoré ne compte pas dans les 6.
+        [TestCase("", "")]
+        [TestCase("K7MP2", "K7MP2")]
+        [TestCase("ACDEFHJ", "ACDEFH")]
+        [TestCase("A-C-D-E-F-H-J", "ACDEFH")]
+        [TestCase("K7MP2QACDEFH", "K7MP2Q")]
+        public void Le_code_est_coupe_a_6_caracteres_apres_le_filtre(string saisie, string code)
+        {
+            Assert.That(CodeDePartie.Normaliser(saisie), Is.EqualTo(code));
+        }
+
+        [Test]
+        public void Une_saisie_null_leve()
+        {
+            Assert.Throws<ArgumentNullException>(() => CodeDePartie.Normaliser(null));
+        }
+    }
+}

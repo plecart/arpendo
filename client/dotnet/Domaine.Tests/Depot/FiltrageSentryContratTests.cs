@@ -36,16 +36,13 @@ namespace Arpendo.Domaine.Tests.Depot
             _ => throw new JsonException($"valeur JSON inattendue : {element.ValueKind}"),
         };
 
-        static IEnumerable<TestCaseData> Cas() =>
-            Table().GetProperty("cas").EnumerateArray().Select(cas =>
-                new TestCaseData(Arbre(cas.GetProperty("entree")), Arbre(cas.GetProperty("sortie")))
-                    .SetName(cas.GetProperty("nom").GetString()));
+        static IEnumerable<TestCaseData> Cas() => Contrats.Cas("filtrage-sentry.json", Arbre);
 
         [Test]
         public void La_table_porte_ses_cas_aux_noms_uniques_et_le_marqueur_du_domaine()
         {
             var table = Table();
-            var noms = table.GetProperty("cas").EnumerateArray().Select(cas => cas.GetProperty("nom").GetString()).ToList();
+            var noms = Contrats.Noms(table);
 
             Assert.That(noms.Count, Is.EqualTo(NombreDeCas));
             Assert.That(noms, Is.Unique);

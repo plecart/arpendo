@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo`, `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo`, `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
@@ -253,6 +253,11 @@ textuel fautif, entier, que le message « Pas de é dans un pseudo. » affiche ;
 jeu l'emporte sur la longueur. Le filtre de grossièretés et la disponibilité restent au serveur. La
 table `contrats/pseudo.json` en épingle les cas, que lira aussi le serveur (#154).
 
+`Partie/` porte `CodeDePartie`, l'alphabet du code de partie — 28 caractères, sans paire de
+glyphes confondables (spec UX §1.7) —, sa longueur, 6, et la normalisation d'une saisie, que le
+champ applique à la frappe : majuscules, tout caractère hors de l'alphabet ignoré sans message,
+coupe à 6. La table `contrats/code-partie.json` épingle l'alphabet, la longueur et les cas, et la
+génération du code par le serveur en lira l'alphabet.
 `Reseau/` porte `ClassificationDesEchanges`, la règle que suivra le transport HTTP (ADR
 `backend-11`) : d'une réponse — statut, `Retry-After`, octets du corps — ou d'une panne — délai
 dépassé ou non, réseau présent ou non —, une issue parmi succès, réponse invalide, 401, 403, compte
