@@ -15,6 +15,7 @@ from conftest import (
     modifier_session,
     ouvrir_remplacee,
     poser_statut,
+    refus,
 )
 from fastapi import FastAPI
 from httpx import AsyncClient, Response
@@ -25,10 +26,6 @@ from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.models import AuthSession
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.compte.tokens import verify_access_token
-
-
-def _refus(code: str) -> dict[str, dict[str, str]]:
-    return {"detail": {"code": code}}
 
 
 async def _rafraichir(client: AsyncClient, jeton: str) -> Response:
@@ -80,7 +77,7 @@ async def test_une_session_expire_apres_son_inactivite_et_pas_avant(
 
     assert reponse.status_code == statut
     if statut == 401:
-        assert reponse.json() == _refus("session_expiree")
+        assert reponse.json() == refus("session_expiree")
 
 
 async def test_un_rafraichissement_repousse_l_echeance(
@@ -155,7 +152,7 @@ async def test_un_rafraichissement_refuse_rend_le_code_de_sa_raison(
 
     reponse = await _rafraichir(client, jeton)
 
-    assert (reponse.status_code, reponse.json()) == (statut, _refus(code))
+    assert (reponse.status_code, reponse.json()) == (statut, refus(code))
 
 
 @pytest.mark.parametrize(("raison", "preparer"), [(r, p) for r, (p, _, _) in REFUS.items()])
@@ -201,10 +198,10 @@ async def test_au_dela_de_cinq_rafraichissements_par_duree_de_vie_le_compte_reco
     dernier = horloge_utc.instant
     horloge_utc.instant += timedelta(seconds=1)
 
-    refus = await _rafraichir(client, ouverte.refresh_token)
+    refuse = await _rafraichir(client, ouverte.refresh_token)
 
-    assert (refus.status_code, refus.json()) == (429, _refus("trop_de_requetes"))
-    assert refus.headers["Retry-After"] == "3600"
+    assert (refuse.status_code, refuse.json()) == (429, refus("trop_de_requetes"))
+    assert refuse.headers["Retry-After"] == "3600"
     assert (await _session(app, ouverte)).last_refreshed_at == dernier
     assert (await _rafraichir(client, autre.refresh_token)).status_code == 200
 
@@ -249,4 +246,4 @@ async def test_la_deconnexion_d_une_session_remplacee_la_laisse_remplacee(
 
     await _fermer(client, jeton)
 
-    assert (await _rafraichir(client, jeton)).json() == _refus("session_remplacee")
+    assert (await _rafraichir(client, jeton)).json() == refus("session_remplacee")

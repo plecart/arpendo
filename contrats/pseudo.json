@@ -1,0 +1,139 @@
+{
+  "cas": [
+    {
+      "nom": "vide",
+      "entree": "",
+      "sortie": "trop_court"
+    },
+    {
+      "nom": "deux caractères, sous la borne basse",
+      "entree": "ab",
+      "sortie": "trop_court"
+    },
+    {
+      "nom": "trois caractères, la borne basse",
+      "entree": "abc",
+      "sortie": "valide"
+    },
+    {
+      "nom": "seize caractères, la borne haute",
+      "entree": "abcdefghijklmnop",
+      "sortie": "valide"
+    },
+    {
+      "nom": "dix-sept caractères, au-dessus de la borne haute",
+      "entree": "abcdefghijklmnopq",
+      "sortie": "trop_long"
+    },
+    {
+      "nom": "majuscules, bornes de la plage comprises",
+      "entree": "AMZ",
+      "sortie": "valide"
+    },
+    {
+      "nom": "minuscules, bornes de la plage comprises",
+      "entree": "amz",
+      "sortie": "valide"
+    },
+    {
+      "nom": "chiffres, bornes de la plage comprises",
+      "entree": "059",
+      "sortie": "valide"
+    },
+    {
+      "nom": "tirets",
+      "entree": "---",
+      "sortie": "valide"
+    },
+    {
+      "nom": "soulignés",
+      "entree": "___",
+      "sortie": "valide"
+    },
+    {
+      "nom": "les cinq classes mêlées",
+      "entree": "Alex_42-b",
+      "sortie": "valide"
+    },
+    {
+      "nom": "arobase, juste avant A",
+      "entree": "ab@",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "crochet ouvrant, juste après Z",
+      "entree": "ab[",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "accent grave, juste avant a",
+      "entree": "ab`",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "accolade ouvrante, juste après z",
+      "entree": "ab{",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "barre oblique, juste avant 0",
+      "entree": "ab/",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "deux-points, juste après 9",
+      "entree": "ab:",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "point",
+      "entree": "a.bc",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "espace",
+      "entree": "ab c",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "e accent aigu",
+      "entree": "abé",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "e accent aigu dans un pseudo trop court, le jeu l'emporte",
+      "entree": "aé",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "e accent aigu dans un pseudo trop long, le jeu l'emporte",
+      "entree": "abcdefghijklmnopé",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "emoji",
+      "entree": "abc😀",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "saut de ligne final",
+      "entree": "abc\n",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "chiffre arabe-indien",
+      "entree": "ab٣",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "lettre pleine chasse",
+      "entree": "Ａbc",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "signe kelvin, un k pour la casse Unicode",
+      "entree": "Kab",
+      "sortie": "hors_du_jeu"
+    }
+  ]
+}

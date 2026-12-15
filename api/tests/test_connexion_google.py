@@ -6,139 +6,45 @@ import base64
 import hashlib
 import hmac
 import json
-import secrets
 import socket
 import ssl
 import threading
 import time
 import uuid
-from collections.abc import AsyncIterator, Callable
-from dataclasses import dataclass
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
 import jwt
 import pytest
-from conftest import Horloge, HorlogeUtc, Lignes, fabrique_de, nouvelle_cle_rsa
+from conftest import (
+    ABSENT,
+    KID,
+    Forge,
+    Horloge,
+    HorlogeUtc,
+    JwksEnPanne,
+    JwksLocal,
+    Lignes,
+    attendre_un_verrou,
+    fabrique_de,
+    jwks_de,
+)
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from fastapi import FastAPI
 from httpx import AsyncClient, Response
-from sqlalchemy import delete, func, insert, select, text
+from sqlalchemy import func, insert, select
 
 from arpendo_api.core.logs import configure_logging
 from arpendo_api.core.settings import Settings
-from arpendo_api.domains.compte.google import GoogleKeys
 from arpendo_api.domains.compte.models import Account, AuthIdentity, AuthSession
 from arpendo_api.domains.compte.nonces import NonceStore
 from arpendo_api.domains.compte.sessions import open_session
 from arpendo_api.domains.compte.tokens import verify_access_token
 from arpendo_api.main import create_app
 
-KID = "cle-locale-de-test"
-"""Le `kid` sous lequel le faux JWKS publie la clé de la suite."""
-
-ISSUER = "https://accounts.google.com"
-
-ABSENT = object()
-"""Une revendication retirée du jeton, plutôt que posée à une valeur."""
-
 ID_TOKEN_INVALIDE = {"detail": {"code": "id_token_invalide"}}
-
-
-class JwksLocal(GoogleKeys):
-    """La source de clés de Google, servie depuis la mémoire : la vraie `GoogleKeys`, cache,
-    recherche du `kid` et pannes compris, dont seule la lecture réseau est remplacée.
-
-    `fetch_data` est le point d'extension que PyJWT prévoit (`jwks_client.py`, `get_jwk_set` :
-    « `fetch_data()` may be overridden by a subclass »). Elle note le fil qui la lit.
-    """
-
-    def __init__(self, jwks: dict[str, Any]) -> None:
-        super().__init__("https://jwks.invalid/certs")
-        self._jwks = jwks
-        self.fils: list[int] = []
-
-    def fetch_data(self) -> Any:
-        self.fils.append(threading.get_ident())
-        return self._jwks
-
-
-def _jwks(cle: rsa.RSAPrivateKey) -> dict[str, Any]:
-    publique = jwt.algorithms.RSAAlgorithm.to_jwk(cle.public_key(), as_dict=True)
-    return {"keys": [{**publique, "kid": KID, "alg": "RS256", "use": "sig"}]}
-
-
-@pytest.fixture
-def google(app: FastAPI, cle_rsa: rsa.RSAPrivateKey) -> JwksLocal:
-    """Substitue à la source de clés de Google celle de la clé locale."""
-    source = JwksLocal(_jwks(cle_rsa))
-    app.state.google_keys = source
-    return source
-
-
-@pytest.fixture(scope="module")
-def autre_cle_rsa() -> rsa.RSAPrivateKey:
-    return nouvelle_cle_rsa()
-
-
-@pytest.fixture
-async def sub(app: FastAPI) -> AsyncIterator[str]:
-    """Un `sub` Google neuf ; le compte qui le porte est supprimé après le test, en cascade."""
-    valeur = str(secrets.randbits(70))
-    yield valeur
-    async with fabrique_de(app)() as session:
-        lies = select(AuthIdentity.account_id).where(AuthIdentity.provider_user_id == valeur)
-        await session.execute(delete(Account).where(Account.id.in_(lies)))
-        await session.commit()
-
-
-@dataclass
-class Forge:
-    """De quoi forger un jeton d'identité : la clé, l'`aud`, un nonce vivant, un `sub`."""
-
-    cle: rsa.RSAPrivateKey
-    autre_cle: rsa.RSAPrivateKey
-    audience: str
-    nonce: str
-    sub: str
-
-    def revendications(self, **surcharges: object) -> dict[str, object]:
-        maintenant = int(time.time())
-        revendications: dict[str, object] = {
-            "iss": ISSUER,
-            "aud": self.audience,
-            "sub": self.sub,
-            "nonce": self.nonce,
-            "iat": maintenant - 60,
-            "exp": maintenant + 3600,
-            **surcharges,
-        }
-        return {nom: valeur for nom, valeur in revendications.items() if valeur is not ABSENT}
-
-    def jeton(
-        self, cle: rsa.RSAPrivateKey | None = None, kid: str = KID, **surcharges: object
-    ) -> str:
-        return jwt.encode(
-            self.revendications(**surcharges),
-            cle or self.cle,
-            algorithm="RS256",
-            headers={"kid": kid},
-        )
-
-
-@pytest.fixture
-async def forge(
-    client: AsyncClient,
-    google: JwksLocal,
-    settings: Settings,
-    cle_rsa: rsa.RSAPrivateKey,
-    autre_cle_rsa: rsa.RSAPrivateKey,
-    sub: str,
-) -> Forge:
-    """Une forge, son nonce obtenu par la route — comme le client l'obtient."""
-    nonce = (await client.post("/v1/auth/nonce")).json()["nonce"]
-    return Forge(cle_rsa, autre_cle_rsa, settings.google_web_client_id, nonce, sub)
 
 
 def _b64(octets: bytes) -> str:
@@ -366,24 +272,6 @@ async def test_un_compte_banni_recoit_403_sans_session(
     assert ouvertes == 0
 
 
-async def _attendre_un_verrou(app: FastAPI, tache: asyncio.Task[Any]) -> None:
-    """Attend qu'une transaction de la base soit en attente d'un verrou — celle de `tache`."""
-    async with app.state.engine.connect() as connexion:
-        for _ in range(500):
-            if tache.done():
-                break
-            en_attente = await connexion.scalar(
-                text(
-                    "SELECT count(*) FROM pg_stat_activity "
-                    "WHERE datname = current_database() AND wait_event_type = 'Lock'"
-                )
-            )
-            if en_attente:
-                return
-            await asyncio.sleep(0.01)
-    pytest.fail("la seconde connexion n'a attendu aucun verrou : la course n'a pas eu lieu")
-
-
 async def test_deux_premieres_connexions_concurrentes_ne_creent_qu_un_compte(
     app: FastAPI, sub: str
 ) -> None:
@@ -395,7 +283,7 @@ async def test_deux_premieres_connexions_concurrentes_ne_creent_qu_un_compte(
     async with fabrique() as premiere, fabrique() as seconde:
         ouverte = await open_session(premiere, sub, datetime.now(UTC))
         concurrente = asyncio.create_task(open_session(seconde, sub, datetime.now(UTC)))
-        await _attendre_un_verrou(app, concurrente)
+        await attendre_un_verrou(app, concurrente)
         await premiere.commit()
         rattrapee = await concurrente
         await seconde.commit()
@@ -417,7 +305,7 @@ async def test_deux_connexions_concurrentes_d_un_compte_existant_se_suivent(
     async with fabrique() as premiere, fabrique() as seconde:
         ouverte = await open_session(premiere, sub, datetime.now(UTC))
         concurrente = asyncio.create_task(open_session(seconde, sub, datetime.now(UTC)))
-        await _attendre_un_verrou(app, concurrente)
+        await attendre_un_verrou(app, concurrente)
         await premiere.commit()
         rattrapee = await concurrente
         await seconde.commit()
@@ -456,17 +344,6 @@ async def test_un_refus_va_au_journal_avec_sa_raison_et_sans_le_jeton(
     assert [ligne for ligne in lues if jeton in json.dumps(ligne)] == []
 
 
-class JwksEnPanne(JwksLocal):
-    """Une source de clés dont la lecture échoue, ou rend autre chose qu'un jeu de clés."""
-
-    def __init__(self, lire: Callable[[], Any]) -> None:
-        super().__init__({})
-        self._lire = lire
-
-    def fetch_data(self) -> Any:
-        return self._lire()
-
-
 def _leve(erreur: Exception) -> Callable[[rsa.RSAPrivateKey], Any]:
     def lever(_: rsa.RSAPrivateKey) -> Any:
         raise erreur
@@ -483,7 +360,7 @@ PANNES: dict[str, Callable[[rsa.RSAPrivateKey], Any]] = {
     "corps-non-json": _leve(json.JSONDecodeError("Expecting value", "<html>", 0)),
     "json-non-objet": lambda _: [],
     "objet-sans-cles": lambda _: {},
-    "aucune-cle-de-signature": lambda cle: {"keys": [{**_jwks(cle)["keys"][0], "use": "enc"}]},
+    "aucune-cle-de-signature": lambda cle: {"keys": [{**jwks_de(cle)["keys"][0], "use": "enc"}]},
 }
 """Ce qu'une lecture des clés de Google peut rendre au lieu d'un jeu de clés (PyJWT 2.15.1,
 `jwks_client.py`, de `get_signing_keys` à `fetch_data`) : le réseau, que `fetch_data` emballe en

@@ -1,11 +1,13 @@
 """Le contrat HTTP des sessions (ADR ``backend-09``, décision 4) : la réponse d'une session
-refusée, et la dépendance des routes à jeton d'accès."""
+refusée, la dépendance des routes à jeton d'accès, et son débit par compte."""
 
+from collections.abc import Awaitable, Callable
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from arpendo_api.core.rate_limit import limit_per_account
 from arpendo_api.core.settings import Settings
 from arpendo_api.db.session import Session
 from arpendo_api.domains.compte.models import Account
@@ -64,3 +66,22 @@ async def current_account(
 
 CurrentAccount = Annotated[Account, Depends(current_account)]
 """Le paramètre d'une route à jeton d'accès : ``async def route(account: CurrentAccount)``."""
+
+
+def rate_limited_account(
+    action: str, quota: int, window: int
+) -> Callable[[Request, Account], Awaitable[Account]]:
+    """La dépendance d'une route à jeton d'accès dont le débit se compte par compte (ADR
+    ``backend-09``, décision 4, « Où se comptent les débits ») : le compte, une fois compté sur
+    ``action`` par ``limit_per_account`` — au-delà de ``quota`` par ``window`` secondes, ``429``.
+
+    S'emploie à la place de ``CurrentAccount`` ::
+
+        account: Annotated[Account, Depends(rate_limited_account("pseudo", 20, 3600))]
+    """
+
+    async def counted(request: Request, account: CurrentAccount) -> Account:
+        limit_per_account(request, action, account.id, quota, window)
+        return account
+
+    return counted

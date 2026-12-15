@@ -1,11 +1,14 @@
+import asyncio
 import json
 import logging
 import re
 import secrets
 import subprocess
+import threading
 import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Iterator, Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -18,9 +21,9 @@ from alembic import command
 from alembic.config import Config
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI
-from httpx import ASGITransport, AsyncClient
+from httpx import ASGITransport, AsyncClient, Response
 from magasins import magasins_de_la_suite
-from sqlalchemy import Table, delete, select, update
+from sqlalchemy import Table, delete, select, text, update
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
@@ -30,7 +33,8 @@ from arpendo_api.core import resources
 from arpendo_api.core.journal import GameEvent
 from arpendo_api.core.logs import UVICORN_LOGGERS, JsonHandler
 from arpendo_api.core.settings import Settings
-from arpendo_api.domains.compte.models import Account, AuthSession
+from arpendo_api.domains.compte.google import GoogleKeys
+from arpendo_api.domains.compte.models import Account, AuthIdentity, AuthSession
 from arpendo_api.domains.compte.sessions import OpenedSession, open_session
 from arpendo_api.domains.compte.tokens import issue_access_token
 from arpendo_api.main import create_app
@@ -111,6 +115,16 @@ d'uvicorn sous le délai de Docker dans les deux piles, une valeur de poste pour
 production : une valeur proposée ici et relayée là-bas n'est cohérente nulle part ailleurs, et un
 commentaire de chaque côté ne la tient pas.
 """
+
+
+def table_de_contrat(nom: str) -> dict[str, Any]:
+    """Une table de cas de `contrats/` (`contrats/LISEZMOI.md`), telle que `json` la rend.
+
+    Appelée à la **collecte** par le module qui la lit : une table absente fait échouer sa
+    collecte, donc la suite, au lieu de la laisser verte sans un cas.
+    """
+    table: dict[str, Any] = json.loads((RACINE / "contrats" / nom).read_text(encoding="utf-8"))
+    return table
 
 
 def document_yaml(chemin: Path) -> dict[str, Any]:
@@ -518,6 +532,58 @@ async def poser_statut(app: FastAPI, ouverte: OpenedSession, statut: str) -> Non
         await session.commit()
 
 
+def jeton_d_acces(settings: Settings, ouverte: OpenedSession) -> str:
+    """Un jeton d'accès valide de cette session, émis maintenant."""
+    ttl = settings.auth_access_token_ttl_seconds
+    cle = settings.auth_access_token_key.get_secret_value()
+    return issue_access_token(cle, ouverte.account_id, ouverte.session_id, datetime.now(UTC), ttl)
+
+
+def autorisation(settings: Settings, ouverte: OpenedSession) -> dict[str, str]:
+    """L'en-tête `Authorization` d'une route à jeton d'accès, pour cette session."""
+    return {"Authorization": f"Bearer {jeton_d_acces(settings, ouverte)}"}
+
+
+def pseudo_neuf() -> str:
+    """Un pseudo qu'aucun autre test ne prend : une empreinte réservée ne se libère jamais, même
+    quand la suite supprime le compte qui la porte. Treize caractères, `p` puis de l'hexadécimal,
+    sans séparateur : seule une entrée longue du filtre faite de chiffres et de `a` à `f` pourrait
+    s'y loger — la liste réelle n'en a pas."""
+    return f"p{secrets.token_hex(6)}"
+
+
+async def choisir(
+    client: AsyncClient, settings: Settings, ouverte: OpenedSession, pseudo: str
+) -> Response:
+    """Choisit ce pseudo pour le compte de cette session, par `PUT /v1/compte/pseudo`."""
+    return await client.put(
+        "/v1/compte/pseudo", json={"pseudo": pseudo}, headers=autorisation(settings, ouverte)
+    )
+
+
+def refus(code: str) -> dict[str, dict[str, str]]:
+    """Le corps d'un refus de l'api (ADR `backend-09`, décision 4)."""
+    return {"detail": {"code": code}}
+
+
+async def attendre_un_verrou(app: FastAPI, tache: asyncio.Task[Any]) -> None:
+    """Attend qu'une transaction de la base soit en attente d'un verrou — celle de `tache`."""
+    async with app.state.engine.connect() as connexion:
+        for _ in range(500):
+            if tache.done():
+                break
+            en_attente = await connexion.scalar(
+                text(
+                    "SELECT count(*) FROM pg_stat_activity "
+                    "WHERE datname = current_database() AND wait_event_type = 'Lock'"
+                )
+            )
+            if en_attente:
+                return
+            await asyncio.sleep(0.01)
+    pytest.fail("la transaction concurrente n'a attendu aucun verrou : la course n'a pas eu lieu")
+
+
 class Jeton(NamedTuple):
     """Un jeton tel qu'il se loge : sous sa clé, avec la valeur qu'on écrit, et ce qui ne doit pas
     sortir — le jeton nu, que l'en-tête `Authorization` porte derrière `Bearer`."""
@@ -581,6 +647,123 @@ def nouvelle_cle_rsa() -> rsa.RSAPrivateKey:
 def cle_rsa() -> rsa.RSAPrivateKey:
     """La clé RSA de la suite, tirée une fois : chaque tirage cherche deux grands premiers."""
     return nouvelle_cle_rsa()
+
+
+KID = "cle-locale-de-test"
+"""Le `kid` sous lequel le faux JWKS publie la clé de la suite — Google sans Google (ADR
+`backend-12`) : `JwksLocal`, `Forge` et leurs fixtures servent la connexion et la suppression
+web."""
+
+ISSUER = "https://accounts.google.com"
+
+ABSENT = object()
+"""Une revendication retirée du jeton, plutôt que posée à une valeur."""
+
+
+class JwksLocal(GoogleKeys):
+    """La source de clés de Google, servie depuis la mémoire : la vraie `GoogleKeys`, cache,
+    recherche du `kid` et pannes compris, dont seule la lecture réseau est remplacée.
+
+    `fetch_data` est le point d'extension que PyJWT prévoit (`jwks_client.py`, `get_jwk_set` :
+    « `fetch_data()` may be overridden by a subclass »). Elle note le fil qui la lit.
+    """
+
+    def __init__(self, jwks: dict[str, Any]) -> None:
+        super().__init__("https://jwks.invalid/certs")
+        self._jwks = jwks
+        self.fils: list[int] = []
+
+    def fetch_data(self) -> Any:
+        self.fils.append(threading.get_ident())
+        return self._jwks
+
+
+def jwks_de(cle: rsa.RSAPrivateKey) -> dict[str, Any]:
+    publique = jwt.algorithms.RSAAlgorithm.to_jwk(cle.public_key(), as_dict=True)
+    return {"keys": [{**publique, "kid": KID, "alg": "RS256", "use": "sig"}]}
+
+
+@pytest.fixture
+def google(app: FastAPI, cle_rsa: rsa.RSAPrivateKey) -> JwksLocal:
+    """Substitue à la source de clés de Google celle de la clé locale."""
+    source = JwksLocal(jwks_de(cle_rsa))
+    app.state.google_keys = source
+    return source
+
+
+@pytest.fixture(scope="module")
+def autre_cle_rsa() -> rsa.RSAPrivateKey:
+    return nouvelle_cle_rsa()
+
+
+@pytest.fixture
+async def sub(app: FastAPI) -> AsyncIterator[str]:
+    """Un `sub` Google neuf ; le compte qui le porte est supprimé après le test, en cascade."""
+    valeur = str(secrets.randbits(70))
+    yield valeur
+    async with fabrique_de(app)() as session:
+        lies = select(AuthIdentity.account_id).where(AuthIdentity.provider_user_id == valeur)
+        await session.execute(delete(Account).where(Account.id.in_(lies)))
+        await session.commit()
+
+
+@dataclass
+class Forge:
+    """De quoi forger un jeton d'identité : la clé, l'`aud`, un nonce vivant, un `sub`."""
+
+    cle: rsa.RSAPrivateKey
+    autre_cle: rsa.RSAPrivateKey
+    audience: str
+    nonce: str
+    sub: str
+
+    def revendications(self, **surcharges: object) -> dict[str, object]:
+        maintenant = int(time.time())
+        revendications: dict[str, object] = {
+            "iss": ISSUER,
+            "aud": self.audience,
+            "sub": self.sub,
+            "nonce": self.nonce,
+            "iat": maintenant - 60,
+            "exp": maintenant + 3600,
+            **surcharges,
+        }
+        return {nom: valeur for nom, valeur in revendications.items() if valeur is not ABSENT}
+
+    def jeton(
+        self, cle: rsa.RSAPrivateKey | None = None, kid: str = KID, **surcharges: object
+    ) -> str:
+        return jwt.encode(
+            self.revendications(**surcharges),
+            cle or self.cle,
+            algorithm="RS256",
+            headers={"kid": kid},
+        )
+
+
+@pytest.fixture
+async def forge(
+    client: AsyncClient,
+    google: JwksLocal,
+    settings: Settings,
+    cle_rsa: rsa.RSAPrivateKey,
+    autre_cle_rsa: rsa.RSAPrivateKey,
+    sub: str,
+) -> Forge:
+    """Une forge, son nonce obtenu par la route — comme le client l'obtient."""
+    nonce = (await client.post("/v1/auth/nonce")).json()["nonce"]
+    return Forge(cle_rsa, autre_cle_rsa, settings.google_web_client_id, nonce, sub)
+
+
+class JwksEnPanne(JwksLocal):
+    """Une source de clés dont la lecture échoue, ou rend autre chose qu'un jeu de clés."""
+
+    def __init__(self, lire: Callable[[], Any]) -> None:
+        super().__init__({})
+        self._lire = lire
+
+    def fetch_data(self) -> Any:
+        return self._lire()
 
 
 def fabrique_de(app: FastAPI) -> async_sessionmaker[AsyncSession]:

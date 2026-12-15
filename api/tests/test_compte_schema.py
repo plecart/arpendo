@@ -7,7 +7,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractContextManager, nullcontext
 
 import pytest
-from conftest import ddl, fabrique_de, table_de
+from conftest import ddl, fabrique_de, table_de, table_de_contrat
 from fastapi import FastAPI
 from sqlalchemy import ColumnElement, delete, func, insert, select, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
@@ -204,34 +204,24 @@ async def test_un_compte_qui_tait_tout_recoit_un_uuidv7_le_statut_actif_et_sa_da
     assert cree_le.tzinfo is not None
 
 
-@pytest.mark.parametrize(
-    ("pseudo", "contrainte"),
-    [
-        ("abc", None),
-        ("abcdefghijklmnop", None),
-        ("ABC", None),
-        ("123", None),
-        ("___", None),
-        ("---", None),
-        ("ab", "ck_account_pseudo_format"),
-        ("abcdefghijklmnopq", "ck_account_pseudo_format"),
-        ("abé", "ck_account_pseudo_format"),
-        ("ab c", "ck_account_pseudo_format"),
-        ("abc\n", "ck_account_pseudo_format"),
-    ],
-)
-async def test_le_pseudo_suit_le_motif_de_l_adr(
-    transaction: AsyncSession, pseudo: str, contrainte: str | None
+TABLE_DU_PSEUDO: list[dict[str, str]] = table_de_contrat("pseudo.json")["cas"]
+"""La table du format du pseudo, partagée avec le client (décision 7 de #154) ; son nombre de cas
+est épinglé dans `test_pseudo.py`, avec le validateur de la couche de services."""
+
+
+@pytest.mark.parametrize("cas", TABLE_DU_PSEUDO, ids=[cas["nom"] for cas in TABLE_DU_PSEUDO])
+async def test_le_pseudo_suit_le_motif_de_l_adr_sur_chaque_cas_de_la_table(
+    transaction: AsyncSession, cas: dict[str, str]
 ) -> None:
-    """3 et 16 caractères, chaque classe seule ; 2 et 17, `é`, l'espace, le saut de ligne final.
+    """Un cas `valide` est accepté, tout autre refusé par `ck_account_pseudo_format`.
 
     Le `$` de Python s'arrête avant un saut de ligne final ; celui de PostgreSQL, non : c'est la
     base qui juge, quoi que la couche de services ait vérifié avant elle.
     """
     digest = await reserver(transaction)
 
-    with attendu(contrainte):
-        await creer_compte(transaction, pseudo=pseudo, pseudo_digest=digest)
+    with attendu(None if cas["sortie"] == "valide" else "ck_account_pseudo_format"):
+        await creer_compte(transaction, pseudo=cas["entree"], pseudo_digest=digest)
 
 
 @pytest.mark.parametrize(

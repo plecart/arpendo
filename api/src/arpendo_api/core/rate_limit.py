@@ -8,6 +8,7 @@ from fastapi import Request, status
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from arpendo_api.core.errors import error_response
 from arpendo_api.core.fixed_window import FixedWindowCounter
 from arpendo_api.core.settings import Settings
 
@@ -46,14 +47,14 @@ def _client_ip(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
-SIGN_IN_PATHS = frozenset({"/v1/auth/nonce", "/v1/auth/google"})
-"""Les routes anonymes de connexion, limitées par adresse **et par route**.
-``/v1/compte/suppression-web`` s'y ajoutera avec sa route."""
+SIGN_IN_PATHS = frozenset({"/v1/auth/nonce", "/v1/auth/google", "/v1/compte/suppression-web"})
+"""Les routes anonymes qui présentent un jeton Google, ou en préparent un — la connexion et la
+suppression web —, limitées par adresse **et par route**."""
 
 SIGN_IN_QUOTA = 20
 SIGN_IN_WINDOW_SECONDS = 60
-"""« 20/min par IP » sur chaque route de connexion (ADR ``backend-09``, décision 4) : des constantes
-de l'ADR, pas des réglages — rien ne les fait varier d'un environnement à l'autre."""
+"""« 20/min par IP » sur chacune de ces routes (ADR ``backend-09``, décision 4) : des constantes de
+l'ADR, pas des réglages — rien ne les fait varier d'un environnement à l'autre."""
 
 
 def _sign_in_route(request: Request) -> str | None:
@@ -121,10 +122,8 @@ def too_many_requests(delay: int) -> JSONResponse:
     qui le refuse : le limiteur, un débit par compte (``RateLimited``), ou une route dont la
     ressource est pleine — le magasin de nonces.
     """
-    return JSONResponse(
-        {"detail": {"code": "trop_de_requetes"}},
-        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-        headers={"Retry-After": str(delay)},
+    return error_response(
+        status.HTTP_429_TOO_MANY_REQUESTS, "trop_de_requetes", {"Retry-After": str(delay)}
     )
 
 
@@ -158,7 +157,8 @@ def limit_per_account(
 
     Args:
         request: la requête, dont l'application porte le compteur.
-        action: ce qui est compté — ``refresh`` ; une route par action.
+        action: ce qui est compté — ``refresh``, ``pseudo``, ``disponibilite`` ; une route par
+            action.
         account_id: le compte.
         quota: le nombre de passages autorisés par fenêtre.
         window: la durée de la fenêtre, en secondes.
