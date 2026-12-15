@@ -88,8 +88,8 @@ unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -exec
 `Assets/Arpendo/Client/Interface/` porte ce que les vues liront. Aucune vue n'existe encore.
 
 `Jetons/` : les jetons de la spec UX §1 en variables USS (ADR `client-07`, « Jetons d'interface »),
-aux noms des jetons de la spec. `Commun.uss` porte les espacements, les tailles et l'interlettrage du
-texte, les rayons, les cibles tactiles et le mouvement d'interface ; `Clair.uss` et `Sombre.uss`, les
+aux noms des jetons de la spec. `Commun.uss` porte les espacements, les tailles du texte (l'interlettrage,
+en em, attend la première vue), les rayons, les cibles tactiles et le mouvement d'interface ; `Clair.uss` et `Sombre.uss`, les
 couleurs de chrome de chaque mode, sous les mêmes variables. Une valeur se relit dans la spec, jamais
 ailleurs. 1 px y vaut 1 dp sous un `PanelSettings` en taille physique constante à 160 dpi de
 référence, à régler au premier écran : `Assets/Interface/Panneau.asset` est aujourd'hui à 96. Ce
