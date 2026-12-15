@@ -1,0 +1,125 @@
+{
+  "marqueur": "[retiré]",
+  "cas": [
+    {
+      "nom": "paire en texte à quatre décimales",
+      "entree": {"message": "échec à 48.8583, 2.2944"},
+      "sortie": {"message": "échec à [retiré]"}
+    },
+    {
+      "nom": "paire en texte à trois décimales de latitude",
+      "entree": {"message": "48.858, 2.2944"},
+      "sortie": {"message": "48.858, 2.2944"}
+    },
+    {
+      "nom": "paire en texte à trois décimales de longitude",
+      "entree": {"message": "48.8583, 2.294"},
+      "sortie": {"message": "48.8583, 2.294"}
+    },
+    {
+      "nom": "paire en texte séparée par vingt caractères",
+      "entree": {"message": "48.8583abcdefghijklmnopqrst2.2944"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "paire en texte séparée par vingt et un caractères",
+      "entree": {"message": "48.8583abcdefghijklmnopqrstu2.2944"},
+      "sortie": {"message": "48.8583abcdefghijklmnopqrstu2.2944"}
+    },
+    {
+      "nom": "paire en texte de latitude négative",
+      "entree": {"message": "-48.8583, 2.2944"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "paire en texte à quatre chiffres entiers",
+      "entree": {"message": "1234.5678, 2.2944"},
+      "sortie": {"message": "1[retiré]"}
+    },
+    {
+      "nom": "flottant seul en texte",
+      "entree": {"message": "durée 12.345678 ms"},
+      "sortie": {"message": "durée 12.345678 ms"}
+    },
+    {
+      "nom": "jeton porteur",
+      "entree": {"message": "refus pour Bearer abc.def_ghi"},
+      "sortie": {"message": "refus pour [retiré]"}
+    },
+    {
+      "nom": "jeton porteur en capitales",
+      "entree": {"message": "refus pour BEARER abc.def_ghi"},
+      "sortie": {"message": "refus pour [retiré]"}
+    },
+    {
+      "nom": "jeton porteur à chacun de ses caractères",
+      "entree": {"message": "Bearer a-b.c_d~e+f/g== refusé"},
+      "sortie": {"message": "[retiré] refusé"}
+    },
+    {
+      "nom": "jeton porteur collé à un mot",
+      "entree": {"message": "monBearer abc"},
+      "sortie": {"message": "monBearer abc"}
+    },
+    {
+      "nom": "adresse e-mail",
+      "entree": {"message": "compte joueur.un+test@exemple.fr introuvable"},
+      "sortie": {"message": "compte [retiré] introuvable"}
+    },
+    {
+      "nom": "adresse e-mail à domaine de premier niveau d'une lettre",
+      "entree": {"message": "a@b.c"},
+      "sortie": {"message": "a@b.c"}
+    },
+    {
+      "nom": "adresse e-mail à domaine de premier niveau de deux lettres",
+      "entree": {"message": "a@b.co"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "paire de nombres à quatre décimales",
+      "entree": {"extra": {"lat": 48.8583, "lon": 2.2944}},
+      "sortie": {"extra": {"lat": "[retiré]", "lon": "[retiré]"}}
+    },
+    {
+      "nom": "paire de nombres dont un à trois décimales",
+      "entree": {"extra": {"lat": 48.858, "lon": 2.2944}},
+      "sortie": {"extra": {"lat": 48.858, "lon": 2.2944}}
+    },
+    {
+      "nom": "flottant seul en nombre",
+      "entree": {"extra": {"duree": 12.345678, "appels": 3}},
+      "sortie": {"extra": {"duree": 12.345678, "appels": 3}}
+    },
+    {
+      "nom": "paire de nombres en liste",
+      "entree": {"extra": {"position": [48.8583, 2.2944]}},
+      "sortie": {"extra": {"position": ["[retiré]", "[retiré]"]}}
+    },
+    {
+      "nom": "paire de nombres à 179,9999 en valeur absolue",
+      "entree": {"extra": {"a": 179.9999, "b": -179.9999}},
+      "sortie": {"extra": {"a": "[retiré]", "b": "[retiré]"}}
+    },
+    {
+      "nom": "nombres à 180,0001 en valeur absolue",
+      "entree": {"extra": {"a": 180.0001, "b": -180.0001, "c": 2.2944}},
+      "sortie": {"extra": {"a": 180.0001, "b": -180.0001, "c": 2.2944}}
+    },
+    {
+      "nom": "paire de nombres à un dix-millième",
+      "entree": {"extra": {"a": 0.0001, "b": 2.2944}},
+      "sortie": {"extra": {"a": "[retiré]", "b": "[retiré]"}}
+    },
+    {
+      "nom": "nombre écrit en notation scientifique sans décimale",
+      "entree": {"extra": {"a": 1e-05, "b": 2.2944}},
+      "sortie": {"extra": {"a": 1e-05, "b": 2.2944}}
+    },
+    {
+      "nom": "nombre écrit en notation scientifique à décimale",
+      "entree": {"extra": {"a": 1.5e-05, "b": 2.2944}},
+      "sortie": {"extra": {"a": "[retiré]", "b": "[retiré]"}}
+    }
+  ]
+}

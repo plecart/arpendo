@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 import sentry_sdk
-from conftest import reglages_surcharges
+from conftest import RACINE, reglages_surcharges
 from httpx import AsyncClient
 from pydantic import BaseModel, ValidationError
 from sentry_sdk.transport import Transport
@@ -194,9 +194,11 @@ qui l'a révélée. Les chaînes d'abord, puis les quatre formes en **nombres** 
 que rien ne rapproche à la lecture, et qui ont chacune fait fuir une position pendant que l'autre
 était couverte.
 
-Les formes en chaînes sont **recopiées, aux mêmes libellés**, dans la suite de l'app
-(`app/test/data/services/rapport_erreurs_test.dart`) : aucune gate ne compare les deux tables,
-c'est la relecture du diff des identifiants de tests qui voit une dérive.
+Les formes en chaînes sont **recopiées** dans la suite de l'app
+(`app/test/data/services/rapport_erreurs_test.dart`), aux mêmes libellés, et dans celle du domaine
+du client (`client/Assets/Arpendo/Domaine.Tests/Rapports/FiltrageSentryTests.cs`), libellés en
+commentaire : aucune gate ne compare ces tables, c'est la relecture du diff qui voit une dérive.
+Les bornes, elles, sont partagées par `contrats/filtrage-sentry.json` (`FILTRAGE`).
 """
 
 NOMBRES_LEGITIMES = {
@@ -230,6 +232,33 @@ def test_aucune_forme_de_position_n_atteint_sentry(evenement: dict[str, Any]) ->
 @pytest.mark.parametrize("evenement", NOMBRES_LEGITIMES.values(), ids=NOMBRES_LEGITIMES)
 def test_un_nombre_qui_n_est_pas_une_position_survit(evenement: dict[str, Any]) -> None:
     assert REDACTED not in json.dumps(scrub(evenement))
+
+
+FILTRAGE: dict[str, Any] = json.loads(
+    (RACINE / "contrats" / "filtrage-sentry.json").read_text(encoding="utf-8")
+)
+"""La table de cas aux bornes du filtrage, que le domaine du client applique aussi.
+
+`scrub` garde ses propres valeurs et ne lit aucun fichier — l'image d'`api` n'embarque pas
+`contrats/` : c'est cette suite qui lit la table, et elle rougit si la table contredit `scrub`. Lue
+à la collecte : une table absente fait échouer la suite entière, au lieu de la laisser verte.
+"""
+
+CAS_DU_FILTRAGE = 24
+"""Le nombre de cas de la table, épinglé : sans lui, un cas retiré passerait sans un mot."""
+
+
+def test_la_table_du_filtrage_porte_ses_cas_et_le_marqueur_de_scrub() -> None:
+    noms = [cas["nom"] for cas in FILTRAGE["cas"]]
+
+    assert len(noms) == CAS_DU_FILTRAGE
+    assert len(set(noms)) == len(noms), "un nom de cas identifie un test : il est unique"
+    assert FILTRAGE["marqueur"] == REDACTED
+
+
+@pytest.mark.parametrize("cas", FILTRAGE["cas"], ids=[cas["nom"] for cas in FILTRAGE["cas"]])
+def test_scrub_rend_la_sortie_de_chaque_cas_de_la_table(cas: dict[str, Any]) -> None:
+    assert scrub(cas["entree"]) == cas["sortie"]
 
 
 def test_scrub_ne_rend_jamais_none_quel_que_soit_l_evenement() -> None:

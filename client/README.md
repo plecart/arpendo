@@ -187,6 +187,12 @@ Le même fichier de test tourne donc par `dotnet test` et en EditMode, dans `Arp
 Il s'en tient au sous-ensemble de NUnit 3.5, celui d'Unity (ADR `client-03`, décision 2) : `[Test]`,
 `[TestCase]`, `[TestCaseSource]`, `Assert.That` et ses contraintes, `Assert.Throws`.
 
+Les tests qui lisent le dépôt — une table de `contrats/` à la racine (`contrats/LISEZMOI.md`), par
+exemple — vivent à part, dans `dotnet/Domaine.Tests/Depot/`, et ne tournent que par `dotnet test` :
+Unity ne compile pas ce dossier, et n'a pas `System.Text.Json`. `Racine.Chemin(…)` y donne le
+chemin d'un fichier sous la racine du dépôt, trouvée en remontant depuis l'assembly de test, sans
+chemin écrit ni répertoire courant.
+
 Les recettes se lancent dans `client/dotnet/`, où `dotnet` trouve `global.json` :
 
 ```
@@ -214,7 +220,8 @@ millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6. Et, pour
 
 `Rapports/` porte `FiltrageSentry`, ce qu'un événement Sentry perd avant de partir : les paires de
 coordonnées, les jetons `Bearer` et les adresses e-mail, partout où ils logent. Sa règle est celle de
-`scrub` dans `api/src/arpendo_api/core/sentry.py`, qui fait foi (ADR `client-07`). La fonction
+`scrub` dans `api/src/arpendo_api/core/sentry.py`, qui fait foi (ADR `client-07`) ; leurs bornes
+sont épinglées des deux côtés par la table `contrats/filtrage-sentry.json`. La fonction
 reçoit l'événement en arbre neutre — cartes à clés textuelles, listes, chaînes, nombres, booléens,
 `null` —, en rend une copie assainie, et abandonne ce qu'elle ne sait pas filtrer, sans jamais lever.
 Le SDK Sentry n'est pas encore dans le client : son branchement sur `SetBeforeSend` y ramènera son

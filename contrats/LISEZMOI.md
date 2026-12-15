@@ -1,0 +1,26 @@
+# Contrats
+
+Les tables de cas que deux codes du dépôt appliquent chacun de leur côté (ADR `client-03`,
+« Décision », point 4). Chaque code garde ses propres valeurs et ne lit jamais la table : l'image
+d'`api` ne contient pas ce dossier, et le client ne lit aucun fichier du dépôt sur le téléphone. Ce
+sont leurs suites de tests qui la lisent, et une table qui contredit un code rougit chez lui.
+
+## Forme d'une table
+
+Un fichier JSON par contrat, en UTF-8 :
+
+- `cas` : la liste des cas, chacun avec un `nom` stable et unique, qui nomme le test de chaque côté,
+  une `entree` et la `sortie` attendue ;
+- d'autres clés de premier niveau pour les valeurs que le contrat fixe hors de ses cas.
+
+Chaque suite épingle le **nombre** de cas, et rougit sur une table absente ou vide : un cas retiré
+doit se voir des deux côtés, pas seulement un cas altéré.
+
+## Les tables
+
+| Table | Ce qu'elle épingle | Qui la lit |
+|---|---|---|
+| `filtrage-sentry.json` | Les bornes du filtrage des événements Sentry : décimales, degré, séparateur et règle de la paire, formes du jeton porteur et de l'adresse e-mail ; et `marqueur` | pytest, sur `scrub` (`api/tests/test_sentry.py`) ; `dotnet test`, sur `FiltrageSentry.Assainir` (`client/dotnet/Domaine.Tests/Depot/FiltrageSentryContratTests.cs`) |
+
+Dans `filtrage-sentry.json`, une entrée et une sortie sont des événements entiers. Un nombre sans
+point ni exposant y est un entier, tout autre un flottant, comme pour `json` en Python.

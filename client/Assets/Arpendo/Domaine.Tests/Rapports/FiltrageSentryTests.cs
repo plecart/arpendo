@@ -11,9 +11,10 @@ namespace Arpendo.Domaine.Tests.Rapports
     /// <summary>
     /// Le filtrage des événements Sentry. Ses cas viennent de <c>rapport_erreurs_test.dart</c>, dans
     /// le socle Flutter (ADR client-07, « Filtrage Sentry »), ses règles de <c>scrub</c>, dans
-    /// <c>api/src/arpendo_api/core/sentry.py</c>, qui fait foi. Ce fichier tourne par
-    /// <c>dotnet test</c> et en EditMode, et s'en tient au sous-ensemble de NUnit 3.5 (ADR client-03,
-    /// décision 2).
+    /// <c>api/src/arpendo_api/core/sentry.py</c>, qui fait foi. Les bornes partagées avec le serveur
+    /// sont épinglées à part, par <c>contrats/filtrage-sentry.json</c> : ce fichier garde ses propres
+    /// valeurs, et n'y lit rien. Il tourne par <c>dotnet test</c> et en EditMode, et s'en tient au
+    /// sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
     public class FiltrageSentryTests
     {
