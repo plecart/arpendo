@@ -19,7 +19,10 @@ namespace Arpendo.Domaine.Tests.Depot
     /// </summary>
     public class InterfaceTests
     {
-        static readonly string[] Jetons = { "client", "Assets", "Arpendo", "Client", "Interface", "Jetons" };
+        // Le chemin de `segments` sous `client/Assets/Arpendo/Client/Interface/`, où vivent les
+        // fichiers que ces gardes lisent.
+        static string DansLInterface(params string[] segments) =>
+            Racine.Chemin(new[] { "client", "Assets", "Arpendo", "Client", "Interface" }.Concat(segments).ToArray());
 
         // Les variables `--nom: valeur;` d'une feuille USS, commentaires retirés. Ce n'est pas un
         // analyseur USS : il suffit aux feuilles de jetons, qui ne déclarent que des variables.
@@ -28,7 +31,7 @@ namespace Arpendo.Domaine.Tests.Depot
                 .ToDictionary(declaration => declaration.Groups[1].Value, declaration => declaration.Groups[2].Value.Trim());
 
         static Dictionary<string, string> Feuille(string nom) =>
-            Variables(File.ReadAllText(Racine.Chemin(Jetons.Append(nom).ToArray())));
+            Variables(File.ReadAllText(DansLInterface("Jetons", nom)));
 
         // ─── Les deux thèmes ────────────────────────────────────────────────────────────────────
 
@@ -140,7 +143,7 @@ namespace Arpendo.Domaine.Tests.Depot
         public void Le_signe_du_client_est_celui_de_l_identite_octet_pour_octet()
         {
             var original = File.ReadAllBytes(Racine.Chemin("documents", "assets", "signe-arpendo.svg"));
-            var copie = Racine.Chemin("client", "Assets", "Arpendo", "Client", "Interface", "Images", "signe-arpendo.svg");
+            var copie = DansLInterface("Images", "signe-arpendo.svg");
 
             Assert.That(original, Is.Not.Empty);
             Assert.That(File.ReadAllBytes(copie), Is.EqualTo(original));
