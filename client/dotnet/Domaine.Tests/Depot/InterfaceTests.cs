@@ -13,9 +13,9 @@ namespace Arpendo.Domaine.Tests.Depot
 {
     /// <summary>
     /// Les gardes des fichiers de l'interface, sous <c>client/Assets/</c> : les jetons USS (ADR
-    /// client-07, « Jetons d'interface » et « Mouvement ») et l'UXML sans texte en dur (« Les 9
-    /// textes »). Chacune échoue sur un fichier ou un dossier absent, et une garde de jetons sur une
-    /// feuille qui ne déclare rien.
+    /// client-07, « Jetons d'interface » et « Mouvement »), la copie du signe (« Signe ») et l'UXML
+    /// sans texte en dur (« Les 9 textes »). Chacune échoue sur un fichier ou un dossier absent ; une
+    /// garde de jetons, sur une feuille qui ne déclare rien ; celle du signe, sur un original vide.
     /// </summary>
     public class InterfaceTests
     {
@@ -132,6 +132,18 @@ namespace Arpendo.Domaine.Tests.Depot
                 "--motion-glisse : aucune constante",
                 "GlisseMs : aucune variable",
             }));
+        }
+
+        // ─── Le signe ───────────────────────────────────────────────────────────────────────────
+
+        [Test]
+        public void Le_signe_du_client_est_celui_de_l_identite_octet_pour_octet()
+        {
+            var original = File.ReadAllBytes(Racine.Chemin("documents", "assets", "signe-arpendo.svg"));
+            var copie = Racine.Chemin("client", "Assets", "Arpendo", "Client", "Interface", "Images", "signe-arpendo.svg");
+
+            Assert.That(original, Is.Not.Empty);
+            Assert.That(File.ReadAllBytes(copie), Is.EqualTo(original));
         }
 
         // ─── L'UXML ─────────────────────────────────────────────────────────────────────────────

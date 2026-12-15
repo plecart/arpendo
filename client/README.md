@@ -92,9 +92,19 @@ aux noms des jetons de la spec. `Commun.uss` porte les espacements, les tailles 
 texte, les rayons, les cibles tactiles et le mouvement d'interface ; `Clair.uss` et `Sombre.uss`, les
 couleurs de chrome de chaque mode, sous les mêmes variables. Une valeur se relit dans la spec, jamais
 ailleurs. 1 px y vaut 1 dp sous un `PanelSettings` en taille physique constante à 160 dpi de
-référence, à régler au premier écran : `Assets/Interface/Panneau.asset` est aujourd'hui à 96. Ce qu'USS ne
-sait pas porter — l'interligne, une graisse autre que `bold`, l'ombre d'une élévation, les chiffres
-tabulaires — est dit en commentaire, au jeton.
+référence, à régler au premier écran : `Assets/Interface/Panneau.asset` est aujourd'hui à 96. Ce
+qu'USS ne sait pas porter — l'interligne, une graisse autre que `bold`, l'ombre d'une élévation, les
+chiffres tabulaires — est dit en commentaire, au jeton.
+
+`Images/signe-arpendo.svg` : le signe, copie de `documents/assets/signe-arpendo.svg` (ADR
+`client-07`, « Signe »). L'importeur SVG intégré à l'éditeur en fait une image vectorielle d'UI
+Toolkit sans paquet ajouté : son `.meta` porte `svgType: 3`, la valeur de `SVGType.VectorImage`.
+
+`Polices/` : Roboto en quatre graisses — `Regular`, `Medium`, `SemiBold`, `Bold`, soit 400, 500, 600
+et 700 — et Phosphor, graisse Regular (v2.1.2), avec leurs licences : `Roboto-OFL.txt`, la SIL Open
+Font License 1.1 que Google Fonts publie avec Roboto, et `Phosphor-LICENSE.txt`, MIT. Elles sont
+importées par défaut. Aucun `FontAsset` encore : il naîtra avec la première vue qui affiche du
+texte, et c'est lui que `-unity-font-definition` désignera.
 
 Les gardes de ces fichiers vivent dans `dotnet/Domaine.Tests/Depot/InterfaceTests.cs` et tournent
 par `just test-client`, donc en CI :
@@ -104,7 +114,8 @@ par `just test-client`, donc en CI :
   comprises, et chacune a la sienne — `MapMs`, `CameraMs` et la profondeur d'appui n'animent pas
   l'interface et restent en C# ;
 - aucun `.uxml` sous `Assets/` ne porte un attribut `text`, `label` ou `tooltip` non vide : les textes
-  viennent de `Textes` (ADR `client-07`, « Les 9 textes »).
+  viennent de `Textes` (ADR `client-07`, « Les 9 textes ») ;
+- la copie du signe est identique, octet pour octet, à l'original de `documents/assets/`.
 
 ## Réglages du projet
 
