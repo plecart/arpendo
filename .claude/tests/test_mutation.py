@@ -166,8 +166,8 @@ STRICT: dict[str, dict[str, Any]] = {
             {
                 "name": "la réponse 426 n'exige plus la mise à jour",
                 "file": "client/Assets/Arpendo/Domaine/Demarrage/ControleDeVersion.cs",
-                "old": "MiseAJourExigee => EtatDuDemarrage.MiseAJourRequise,",
-                "new": "MiseAJourExigee => EtatDuDemarrage.Injoignable,",
+                "old": "IssueDEchange.MiseAJourRequise => EtatDuDemarrage.MiseAJourRequise,",
+                "new": "IssueDEchange.MiseAJourRequise => EtatDuDemarrage.Injoignable,",
                 "expect": ["Une_reponse_426_exige_la_mise_a_jour"],
             }
         ],

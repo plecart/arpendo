@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Rapports/FiltrageSentry` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
@@ -209,8 +209,15 @@ seul projet, saute les projets qu'il référence : d'où la solution.
 
 Les dossiers suivent les fonctions (ADR `client-08`, décision 4). `Demarrage/` porte le contrôle de
 version, première étape de la séquence de démarrage (spec UX §2.1) : la réponse 426 exige la mise à
-jour, un succès 2xx accepte la version, toute autre issue rend le serveur injoignable, et
-« Réessayer » repasse par l'attente. Le transport HTTP lui donnera ses entrées avec son issue.
+jour, un 2xx accepte la version, quel que soit son corps, toute autre issue rend le serveur
+injoignable, et « Réessayer » repasse par l'attente. Il reçoit l'issue que classe `Reseau/`.
+
+`Reseau/` porte `ClassificationDesEchanges`, la règle que suivra le transport HTTP (ADR
+`backend-11`) : d'une réponse — statut, `Retry-After`, octets du corps — ou d'une panne — délai
+dépassé ou non, réseau présent ou non —, une issue parmi succès, réponse invalide, 401, 403, compte
+banni, 426, 429, 5xx, autre statut, délai dépassé, pas de réseau, serveur injoignable. Elle rend
+aussi le code d'erreur du corps et, sur une 429, le délai demandé. Une 426 vaut mise à jour requise
+d'où qu'elle vienne. Elle ne réessaie rien : l'espacement de 1 s à 30 s viendra avec le transport.
 
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter ; `Mouvement`, les durées en
