@@ -12,7 +12,7 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 16 textes, sans pluriel. Deux ont
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 17 textes, sans pluriel. Deux ont
         /// des paramètres, que <see cref="string.Format(string, object[])"/> compose :
         /// <c>pseudoHorsDuJeu</c> et <c>pseudoCompteur</c>. Une langue de plus serait une table de
         /// plus, aux mêmes clés.
@@ -74,12 +74,18 @@ namespace Arpendo.Domaine.Interface
             { "pseudoAide", "3 à 16 caractères, lettres, chiffres, tiret et souligné." },
 
             // Cité — spec UX §4.1, ne pas modifier. Format invalide, un élément hors du jeu de
-            // caractères : {0}, cet élément (`VerdictDuPseudo.ElementFautif`), la partie en italique
-            // de la spec. S'affiche dès la frappe.
+            // caractères qui a un glyphe : {0}, cet élément (`VerdictDuPseudo.ElementFautif`), la
+            // partie en italique de la spec. S'affiche après `Pseudo.InactiviteDeFrappeMs` sans
+            // frappe, ou à la validation du champ : touche d'action, perte du focus.
             { "pseudoHorsDuJeu", "Pas de {0} dans un pseudo." },
 
+            // Hypothèse de la relecture de la PR #181, en attente du mainteneur : la spec UX §4.1 n'a
+            // pas de texte pour un élément fautif sans glyphe (`VerdictDuPseudo.ElementFautifVisible`
+            // faux), qui laisserait un blanc dans `pseudoHorsDuJeu`. S'affiche comme lui.
+            { "pseudoEspace", "Pas d'espace dans un pseudo." },
+
             // Cité — spec UX §4.1, ne pas modifier. Format invalide, moins de 3 caractères.
-            // S'affiche à la validation du champ : touche d'action, perte du focus.
+            // S'affiche comme `pseudoHorsDuJeu`.
             { "pseudoTropCourt", "Il faut au moins 3 caractères." },
 
             // Compteur sous le champ du pseudo, « 7 / 16 » dans la spec UX §4.1 : {0}, le nombre de

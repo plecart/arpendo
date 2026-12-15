@@ -35,10 +35,22 @@ namespace Arpendo.Domaine.Compte
     /// <summary>Le verdict sur le format d'un pseudo : sa nature, et l'élément qui le fait refuser.</summary>
     public sealed class VerdictDuPseudo
     {
+        // Les catégories Unicode sans glyphe visible : espaces et séparateurs, caractères de contrôle
+        // et de format.
+        static readonly UnicodeCategory[] CategoriesSansGlyphe =
+        {
+            UnicodeCategory.SpaceSeparator,
+            UnicodeCategory.LineSeparator,
+            UnicodeCategory.ParagraphSeparator,
+            UnicodeCategory.Control,
+            UnicodeCategory.Format,
+        };
+
         internal VerdictDuPseudo(NatureDuVerdict nature, string elementFautif = null)
         {
             Nature = nature;
             ElementFautif = elementFautif;
+            ElementFautifVisible = elementFautif != null && !SansGlyphe(elementFautif);
         }
 
         /// <summary>La nature du verdict.</summary>
@@ -49,7 +61,35 @@ namespace Arpendo.Domaine.Compte
         /// (<see cref="StringInfo"/>) : un « é » décomposé, « e » et l'accent combinant U+0301, ou un
         /// caractère hors du plan multilingue de base, deux unités UTF-16. <c>null</c> sinon.
         /// </summary>
+        /// <remarks>
+        /// La segmentation est celle de l'exécution, et deux mesures du 16 décembre 2026 diffèrent
+        /// (<c>PseudoTests</c>). .NET 10, par <c>dotnet test</c>, suit les grappes étendues d'UAX #29 :
+        /// « \r\n » et une famille d'emojis liés par U+200D y sortent chacun entiers. Le Mono
+        /// d'Unity 6000.3.30f1, en EditMode, n'en rend que le premier élément : « \r », ou l'emoji
+        /// U+1F468 seul. Le verdict, lui, ne change pas.
+        /// </remarks>
         public string ElementFautif { get; }
+
+        /// <summary>
+        /// L'élément fautif a un glyphe, qu'un message peut afficher : faux pour un élément dont
+        /// chaque caractère est un espace ou un séparateur (catégories Unicode Zs, Zl, Zp), un
+        /// caractère de contrôle (Cc) ou de format (Cf) — espace, tabulation, saut de ligne, U+200B.
+        /// Un accent combinant seul est visible. Faux hors de <see cref="NatureDuVerdict.HorsDuJeu"/>.
+        /// </summary>
+        public bool ElementFautifVisible { get; }
+
+        static bool SansGlyphe(string element)
+        {
+            for (var indice = 0; indice < element.Length; indice += char.IsSurrogatePair(element, indice) ? 2 : 1)
+            {
+                if (Array.IndexOf(CategoriesSansGlyphe, CharUnicodeInfo.GetUnicodeCategory(element, indice)) < 0)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
     }
 
     /// <summary>
@@ -65,6 +105,13 @@ namespace Arpendo.Domaine.Compte
 
         /// <summary>Le nombre maximal de caractères d'un pseudo.</summary>
         public const int LongueurMaximale = 16;
+
+        /// <summary>
+        /// Les millisecondes sans frappe après lesquelles le verdict de format s'affiche et la
+        /// disponibilité se vérifie : en deçà, la saisie est en cours et le message d'aide reste
+        /// (spec UX §4.1, « États du champ »).
+        /// </summary>
+        public const int InactiviteDeFrappeMs = 400;
 
         /// <summary>
         /// Le verdict sur le format de <paramref name="pseudo"/>. Un élément hors du jeu l'emporte
