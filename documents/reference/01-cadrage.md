@@ -1262,6 +1262,12 @@ joueurs francophones ; pas d'exposition au CLOUD Act.
 Les noms de domaine `arpendo.com` et `arpendo.fr` sont réservés chez Scaleway depuis le 30 août
 2026, qui garde leur DNS (ADR `backend-06`).
 
+**La VM de production naît avant le déploiement, avec le prototype du client SSE (#157)** : son
+serveur d'essai y tourne derrière le Caddyfile de production, pare-feu ouvert au seul 443, sous
+`api.arpendo.fr`. Le déploiement (#47) la reprend et la reconstruit par son script d'amorçage.
+Aucune autre ressource n'est créée avant que le déploiement l'exige : la facturation démarre à la
+création. Engagé d'ici là : 5,99 € HT, environ 7,2 € TTC par mois (ADR `backend-05`).
+
 Le compte est au nom d'un **particulier** : ajouter 20 % de TVA, non récupérable. **Le TTC est le
 budget de référence.**
 
@@ -1581,7 +1587,7 @@ moins de 8 h/semaine.
 | CI/CD | **GitHub Actions** |
 | Versioning | **Versioning sémantique automatique** (commits conventionnels → changelog, tag et release GitHub) |
 | Publication | **Manuelle.** L'AAB se construit en local : le SDK Mapbox reste hors du dépôt public, et la CI ne construit que le backend. Le mainteneur le signe et l'envoie sur la **piste de test interne Google Play** (ADR `client-01`, `client-02`, `client-04`) |
-| Url du serveur dans le bundle | **`API_BASE_URL` est fournie au build** — aucune url par défaut n'est écrite en dur. La construction échoue si la variable est absente, et l'app **refuse de démarrer** sans elle : un bundle construit sans cette variable ne démarre pas. La construction locale doit donc la fournir ; sa **valeur de production** naît avec le déploiement, qui fait exister le domaine (§13.11). Déclarée dans `.env.example`, section « Application » |
+| Url du serveur dans le bundle | **`API_BASE_URL` est fournie au build** — aucune url par défaut n'est écrite en dur. La construction échoue si la variable est absente, et l'app **refuse de démarrer** sans elle : un bundle construit sans cette variable ne démarre pas. La construction locale doit donc la fournir ; sa **valeur de production** naît avec le déploiement (§13.11) ; le domaine pointe vers la VM dès sa création (§13.7). Déclarée dans `.env.example`, section « Application » |
 | Déploiement backend | Déclenché par la CI : **SSH → `compose pull` → migration en conteneur éphémère → `compose up -d`** (§13.9, règle 3) |
 | Monitoring | **Sentry** + logs structurés et métriques + alertes automatiques. **Plus un moniteur d'uptime dès le jour 1** : Sentry ne voit pas une machine morte (§13.11) |
 | Analytics produit | Repoussé après le MVP |
@@ -2009,6 +2015,19 @@ la spec et le glossaire, sans mandat pour les trancher. Le mainteneur les a tran
 Raisonnement : `documents/archive/decision-ecarts-du-11-decembre.md`. Répercuté dans le §1
 (l'accroche). Les autres écarts tranchés le même jour — spec §1.2, §2.2 et §5.1, glossaire
 « Bandeau », `documents/setup/mapbox.md` — ne remplacent aucune décision du cadrage.
+
+### 18.15 Révision du 15 décembre 2026, la VM de production avant le déploiement
+
+Le prototype 1 de l'ADR `client-05` (#157) mesure un flux SSE servi par le même Caddy que la
+production, avec la même configuration TLS. Le mainteneur a tranché le 15 décembre 2026 de créer
+la VM de production pour cela, sans attendre le déploiement.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §18.10 : « Aucune ressource de calcul n'est créée avant que le déploiement l'exige » ; #47 « crée donc la machine qu'elle déploie » | **La VM de production est créée par #157**, pare-feu 443 seul, `api.arpendo.fr`, pour son serveur d'essai ; #47 la reprend et la reconstruit par son script d'amorçage. Environ 7,2 € TTC par mois engagés jusqu'au déploiement (ADR `backend-05`) |
+
+Raisonnement : `documents/archive/decision-vm-avant-deploiement.md`. Répercuté dans le §13.7, le
+§14.1 et `.env.example`.
 
 ---
 
