@@ -17,7 +17,7 @@
     /*
      * §1.2 Typographie : les tailles. L'interligne n'a pas de propriété USS. La graisse viendra de
      * la police du jeton (Polices/) : -unity-font-style ne connaît que bold. Les chiffres
-     * tabulaires (tnum) non plus : UI Toolkit n'applique que le crénage.
+     * tabulaires (tnum) non plus : UI Toolkit ne les applique pas.
      */
     --type-display-size: 32px;      /* interligne 38, graisse 700 */
     --type-title-size: 24px;        /* interligne 30, graisse 600 */
