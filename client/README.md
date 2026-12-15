@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Demarrage/ControleDeVersion` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Demarrage/ControleDeVersion`, `Flux/LecteurSse` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
@@ -205,6 +205,15 @@ Les dossiers suivent les fonctions (ADR `client-08`, décision 4). `Demarrage/` 
 version, première étape de la séquence de démarrage (spec UX §2.1) : la réponse 426 exige la mise à
 jour, un succès 2xx accepte la version, toute autre issue rend le serveur injoignable, et
 « Réessayer » repasse par l'attente. Le transport HTTP lui donnera ses entrées avec son issue.
+
+`Flux/` porte le lecteur du flux SSE (ADR `client-05`, prototype 1), selon l'interprétation d'un
+flux d'événements de la spécification WHATWG HTML. `LecteurSse` reçoit les octets en morceaux
+coupés n'importe où — au milieu d'une ligne, d'un caractère UTF-8 ou d'un CRLF — et rend les
+événements complets, `EvenementSse`. Il signale le battement de cœur, une ligne de commentaire, et
+tient `DernierId`, à renvoyer en `Last-Event-ID` : il ne suit un `id` qu'à la ligne vide qui termine
+son événement, et un événement coupé avant la fin est donc redemandé à la reconnexion.
+`Reinitialiser()` prépare la connexion suivante. Ses tests rejouent chaque cas sous plusieurs
+découpages du flux : en un morceau, octet par octet, et coupé en deux à chaque position.
 
 ## Le plugin Android
 
