@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo`, `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
@@ -225,7 +225,7 @@ Les tests qui lisent le dépôt — une table de `contrats/` à la racine (`cont
 exemple — vivent à part, dans `dotnet/Domaine.Tests/Depot/`, et ne tournent que par `dotnet test` :
 Unity ne compile pas ce dossier, et n'a pas `System.Text.Json`. `Racine.Chemin(…)` y donne le
 chemin d'un fichier sous la racine du dépôt, trouvée en remontant depuis l'assembly de test, sans
-chemin écrit ni répertoire courant.
+chemin écrit ni répertoire courant ; `Contrats.Lire(…)`, l'objet JSON d'une table de `contrats/`.
 
 Les recettes se lancent dans `client/dotnet/`, où `dotnet` trouve `global.json` :
 
@@ -245,6 +245,13 @@ Les dossiers suivent les fonctions (ADR `client-08`, décision 4). `Demarrage/` 
 version, première étape de la séquence de démarrage (spec UX §2.1) : la réponse 426 exige la mise à
 jour, un 2xx accepte la version, quel que soit son corps, toute autre issue rend le serveur
 injoignable, et « Réessayer » repasse par l'attente. Il reçoit l'issue que classe `Reseau/`.
+
+`Compte/` porte `Pseudo`, le format du pseudo, seule règle que le client en vérifie : de 3 à 16
+caractères, `A-Z`, `a-z`, `0-9`, tiret et souligné, ASCII seul — la contrainte `CHECK` de l'ADR
+`backend-10`. Son verdict : valide, trop court, trop long, ou hors du jeu avec le premier élément
+textuel fautif, entier, que le message « Pas de é dans un pseudo. » affiche ; un caractère hors du
+jeu l'emporte sur la longueur. Le filtre de grossièretés et la disponibilité restent au serveur. La
+table `contrats/pseudo.json` en épingle les cas, que lira aussi le serveur (#154).
 
 `Reseau/` porte `ClassificationDesEchanges`, la règle que suivra le transport HTTP (ADR
 `backend-11`) : d'une réponse — statut, `Retry-After`, octets du corps — ou d'une panne — délai
