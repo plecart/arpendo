@@ -1,0 +1,169 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace Arpendo.Domaine.Rapports
+{
+    /// <summary>
+    /// Ce qu'un événement Sentry perd avant de partir : les paires de coordonnées, les jetons
+    /// <c>Bearer</c> et les adresses e-mail, remplacés par <see cref="Marqueur"/> partout où ils
+    /// logent (cadrage §12.3 ; ADR client-07, « Filtrage Sentry »).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// La règle est celle de <c>scrub</c>, dans <c>api/src/arpendo_api/core/sentry.py</c>, qui fait
+    /// foi (ADR client-07, « Conséquences ») : mêmes motifs, même marqueur, même règle de la paire,
+    /// mêmes bornes.
+    /// </para>
+    /// <para>
+    /// L'événement est un arbre neutre, celui que le SDK Python passe à <c>before_send</c> après
+    /// l'avoir sérialisé (<c>sentry_sdk/client.py</c>, 2.68.1) : des cartes à clés
+    /// <see cref="string"/> (<see cref="IDictionary"/>), des listes (<see cref="IList"/>), des
+    /// chaînes, des nombres (<see cref="int"/>, <see cref="long"/>, <see cref="double"/>), des
+    /// booléens et <c>null</c>. Le branchement sur le SDK pour Unity y ramènera son événement ; aucun
+    /// type Sentry n'entre ici.
+    /// </para>
+    /// <para>
+    /// Écarts mesurés avec le serveur le 15 décembre 2026, qui tiennent au moteur d'expressions : .NET
+    /// lit le texte en unités UTF-16, Python en points de code, et leurs classes Unicode diffèrent. Des
+    /// chiffres hors du plan multilingue de base, un séparateur de onze émojis, un exposant (²) dans un
+    /// jeton porteur : le serveur les retire, ce filtre les laisse. Sous les mêmes motifs, il retire
+    /// donc moins que le serveur aux marges d'Unicode.
+    /// </para>
+    /// </remarks>
+    public static class FiltrageSentry
+    {
+        /// <summary>
+        /// Ce qui remplace un motif retiré. Explicite : une valeur simplement absente se lit comme un
+        /// bogue.
+        /// </summary>
+        public const string Marqueur = "[retiré]";
+
+        // `PATTERNS`, recopiés caractère pour caractère, appliqués dans cet ordre. La position se
+        // reconnaît à la paire, jamais à un nombre seul : un horodatage porte la même forme décimale.
+        // Le séparateur est large à dessein, tiret compris (docstring de `PATTERNS`).
+        static readonly Regex[] Motifs =
+        {
+            new Regex(@"-?\d{1,3}\.\d{4,}[^\d]{1,20}-?\d{1,3}\.\d{4,}"),
+            new Regex(@"\bBearer\s+[\w\-._~+/]+=*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+            new Regex(@"\b[\w.%+-]+@[\w.-]+\.[A-Za-z]{2,}\b"),
+        };
+
+        // `DEGREE_LIMIT` : au-delà, ce n'est pas une longitude.
+        const double DegreMaximal = 180.0;
+
+        // `DEGREE_PRECISION` : quatre décimales valent environ 11 m ; en dessous, la valeur ne
+        // localise plus personne.
+        const int DecimalesMinimales = 4;
+
+        // Les conteneurs imbriqués qu'un événement peut porter, racine comprise. La borne tient le
+        // parcours loin d'un débordement de pile, qui ne se rattrape pas en .NET et tue le processus.
+        // Elle est large : le SDK Python coupe chaque sac de données — `extra`, un contexte, les données
+        // d'un fil d'Ariane — à 5 niveaux avant `before_send` (`MAX_DATABAG_DEPTH`,
+        // `sentry_sdk/serializer.py`, 2.68.1).
+        const int ProfondeurMaximale = 64;
+
+        /// <summary>
+        /// Rend une copie assainie de cet événement, ou <c>null</c> pour l'abandonner : ce qu'elle ne
+        /// sait pas filtrer ne part pas.
+        /// </summary>
+        /// <remarks>
+        /// Chaque chaîne perd ses motifs (<see cref="AssainirTexte"/>). Dans chaque carte et chaque
+        /// liste, un nombre de la forme d'un degré — un <see cref="double"/> d'au moins quatre
+        /// décimales et d'au plus 180 en valeur absolue — est remplacé si le même conteneur en porte
+        /// au moins deux : une position se reconnaît à la paire. Les décimales se comptent sur le
+        /// nombre écrit comme Python l'écrit (<c>repr</c>) : <c>0.00001</c> s'écrit <c>1e-05</c>, sans
+        /// décimale. Les clés ne sont pas lues, comme côté serveur. L'événement reçu n'est pas
+        /// modifié.
+        /// <para>
+        /// Elle ne lève jamais. Une feuille de type inconnu, plus de 64 conteneurs imbriqués — un
+        /// cycle en fait partie — ou toute exception levée pendant le parcours abandonnent
+        /// l'événement, comme le SDK Python abandonne celui dont le <c>before_send</c> lève.
+        /// </para>
+        /// </remarks>
+        /// <param name="evenement">L'événement, en arbre neutre. Il n'est pas modifié.</param>
+        /// <returns>Une copie neuve, ou <c>null</c> : l'événement est abandonné, ou il était absent.</returns>
+        public static IReadOnlyDictionary<string, object> Assainir(IDictionary evenement)
+        {
+            try
+            {
+                return (IReadOnlyDictionary<string, object>)Assainie(evenement, ProfondeurMaximale);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Retire de ce texte chaque motif sensible : position, jeton porteur, adresse e-mail.</summary>
+        /// <param name="texte">Le texte, ou <c>null</c>.</param>
+        /// <returns>Le texte assaini, ou <c>null</c> s'il était absent.</returns>
+        public static string AssainirTexte(string texte) =>
+            texte == null ? null : Motifs.Aggregate(texte, (resultat, motif) => motif.Replace(resultat, Marqueur));
+
+        // Lève sur ce qu'elle ne sait pas parcourir : `Assainir` en fait un abandon. `profondeur` est
+        // le nombre de conteneurs que cette valeur peut encore ouvrir, elle comprise.
+        static object Assainie(object valeur, int profondeur)
+        {
+            switch (valeur)
+            {
+                case string texte:
+                    return AssainirTexte(texte);
+                case null:
+                case bool _:
+                case int _:
+                case long _:
+                case double _:
+                    return valeur;
+                case IDictionary carte when profondeur > 0:
+                    return CopieDeCarte(carte, profondeur - 1);
+                case IList liste when profondeur > 0:
+                    return CopieDeListe(liste, profondeur - 1);
+                default:
+                    throw new NotSupportedException("feuille de type inconnu, ou imbrication trop profonde");
+            }
+        }
+
+        static Dictionary<string, object> CopieDeCarte(IDictionary carte, int profondeur)
+        {
+            var paire = FormeUnePaire(carte.Values.Cast<object>());
+            var copie = new Dictionary<string, object>(carte.Count);
+            foreach (DictionaryEntry entree in carte)
+            {
+                copie.Add((string)entree.Key, Enfant(entree.Value, paire, profondeur));
+            }
+            return copie;
+        }
+
+        static List<object> CopieDeListe(IList liste, int profondeur)
+        {
+            var paire = FormeUnePaire(liste.Cast<object>());
+            return liste.Cast<object>().Select(element => Enfant(element, paire, profondeur)).ToList();
+        }
+
+        // La règle de la paire : un nombre n'est retiré que si ses voisins en portent un second de même
+        // forme.
+        static object Enfant(object valeur, bool dansUnePaire, int profondeur) =>
+            dansUnePaire && ALaFormeDUnDegre(valeur) ? Marqueur : Assainie(valeur, profondeur);
+
+        static bool FormeUnePaire(IEnumerable<object> voisins) => voisins.Count(ALaFormeDUnDegre) >= 2;
+
+        // « R » écrit un nombre qui se relit à l'identique : 0.1 + 0.2 y garde ses dix-sept décimales,
+        // comme sous `repr`, quand 15 chiffres significatifs (« G15 ») l'arrondiraient à « 0.3 ». Un
+        // test le tient, sous .NET et sous Mono. La culture invariante garde le point d'un téléphone
+        // français.
+        static bool ALaFormeDUnDegre(object valeur)
+        {
+            if (!(valeur is double nombre) || Math.Abs(nombre) > DegreMaximal)
+            {
+                return false;
+            }
+            var ecriture = nombre.ToString("R", CultureInfo.InvariantCulture);
+            var point = ecriture.IndexOf('.');
+            return point >= 0 && ecriture.Length - point - 1 >= DecimalesMinimales;
+        }
+    }
+}
