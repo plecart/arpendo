@@ -26,19 +26,15 @@ Toute référence croisée cite un **§ ou un titre de section**, jamais un num�
 position périme à la première édition du document.
 
 ## Stack
-Le client Unity (`client/`, ADR `client-08`, décision 1) remplace le client Flutter (`app/`), dont
-les lignes restent jusqu'au retrait d'`app/` (#159, lot 2).
-- langages : C# 9 (Unity), Kotlin (plugins Android), Python 3.13 ; Dart (`app/`)
+- langages : C# 9 (Unity), Kotlin (plugins Android), Python 3.13
 - cible mobile : **Android 8.0 (API 26) minimum** (cadrage §1) — côté client Unity, `minSdk 26`
-  posé par `Reglages.Appliquer()` et par le `build.gradle` de chaque `.androidlib` ; côté Flutter,
-  `minSdk = 26` dans `app/android/app/build.gradle.kts` ; iOS en phase 2
+  posé par `Reglages.Appliquer()` et par le `build.gradle` de chaque `.androidlib` ; iOS en phase 2
 - frameworks :
   - client : Unity 6.3 LTS, URP, UI Toolkit ; SDK Mapbox pour Unity 3.2.0, par son URL git
     (ADR `client-01`) ; Sentry pour Unity, qui entrera avec son branchement (PRD #4, story 13) ;
-  - serveur : FastAPI + Pydantic ; Caddy, PostgreSQL, Docker Compose ;
-  - `app/` : Flutter + `mapbox_maps_flutter` v11.27, Tracelet (géoloc arrière-plan)
+  - serveur : FastAPI + Pydantic ; Caddy, PostgreSQL, Docker Compose
 - gestionnaire de paquets : UPM (Unity), Gradle (plugins Android), NuGet (tests du domaine
-  seulement), `uv` (Python) ; `pub` (Dart)
+  seulement), `uv` (Python)
 - runtime + version :
   - **Éditeur Unity 6000.3.30f1** — `client/ProjectSettings/ProjectVersion.txt`, installé par
     `unity install` avec le module Android ; les recettes trouvent l'éditeur par le Unity CLI.
@@ -48,22 +44,14 @@ les lignes restent jusqu'au retrait d'`app/` (#159, lot 2).
     JDK est celui de l'éditeur sur le poste, celui de l'image en CI.
   - **Python 3.13** — épinglée dans `api/.python-version` (`3.13`, mineure : `uv` installe le
     dernier patch, en local comme en CI ; le job CI ne déclare aucune version).
-  - **Flutter 3.47.1** (Dart 3.13.1, révision `6655482ec0`) — épinglée
-    dans `.fvmrc` à la racine, **source unique en local comme en CI**. Seul le fournisseur
-    diffère : FVM sur le poste de dev, `subosito/flutter-action` sur le runner (qui lit le
-    même `.fvmrc`). Les recettes `app/` du justfile passent par les variables `{{flutter}}` /
-    `{{dart}}`, valant `fvm flutter` / `fvm dart` par défaut et surchargées en CI via
-    `FLUTTER_CMD` / `DART_CMD`. Changer de version = éditer `.fvmrc`, puis `fvm install`.
 
 ## Commandes du projet
 Lues par `cycle-pr`, `execution-qa` et la génération de CI. `n/a` = étape absente du projet.
 Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est modifier le justfile**.
-- install      : `just install`               # api et app ; sans `install-client`, qui demande Unity
+- install      : `just install`               # api ; sans `install-client`, qui demande Unity
 - install client : `just install-client`      # import Unity en batch d'un clone ou d'un worktree, sans tests ; poste seul
-- textes app   : `just l10n`                 # dérive `fr-XA` puis génère `AppLocalizations`
-- test         : `just test`                  # suite complète : api, app, `test-client`, `test-android`, pipeline
+- test         : `just test`                  # suite complète : api, `test-client`, `test-android`, pipeline
 - test ciblé api : `just test-one <chemin|motif>`     # une seule cible, pour la boucle TDD ; options de pytest après elle
-- test ciblé app : `just test-one-app <chemin>`       # chemin relatif à `app/`
 - test client  : `just test-client`           # le domaine du client, `dotnet test` dans `client/dotnet/`
 - test ciblé client : `just test-one-client <filtre>` # `dotnet test --filter`, pour la boucle TDD du domaine ; options de `dotnet test` après lui
 - test android : `just test-android`          # tests JVM des `.androidlib`, `./gradlew test` du harnais `client/android/`
@@ -82,10 +70,8 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - typecheck    : `just typecheck`             # `mypy --strict` sur `api/src/` et `api/tests/` ; le client se vérifie en compilant (`lint-client`, `test-unity`)
 - audit        : n/a                          # aucun audit des dépendances ; l'image passe le scan Trivy du job `image`
 - gardes       : `just garde-meta`, `just garde-taille [base]`, `just garde-reglages` # paires `.meta` sous `client/Assets/` ; fichiers ajoutés ou modifiés de plus de 2 Mio ; `Reglages.Appliquer()` rejoué en batch ne change pas le YAML commité de `client/ProjectSettings/` et `client/Assets/Settings/`, poste seul
-- build        : `just build`
-- build client : `just build-client`          # AAB par `Construire.Aab()`, éditeur fermé sur `client/` ; poste seul
+- build        : `just build-client`          # AAB par `Construire.Aab()`, éditeur fermé sur `client/` ; poste seul
 - run local    : `just up`
-- run app      : `just run`                   # app sur l'émulateur/appareil, `--dart-define` depuis le `.env`
 - run client   : `just run-client [--device-id <série>]` # `build-client`, puis l'AAB installé sur l'appareil branché, ou celui que nomme l'option, par le bundletool de l'éditeur ; poste seul
 - reprise worker : `just restart-worker`   # sources montées, mais pas de rechargement à chaud
 - migrate      : `just migrate`               # `alembic upgrade head` sur la base du `.env`
@@ -98,15 +84,15 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 > Les suites du client et `test-pipeline` exigent le SDK .NET 10, et pour Gradle l'éditeur Unity du projet (son JDK)
 > ou à défaut `JAVA_HOME`, plus `ANDROID_HOME` (`.env.example`, « Client Unity »).
 >
-> **La CI ne lance pas les agrégats** : le job `ci` nomme ses recettes (`test-api`, `test-app`,
+> **La CI ne lance pas les agrégats** : le job `ci` nomme ses recettes (`test-api`,
 > `test-pipeline`…) et le job `client` les siennes, pour que chaque suite n'y tourne qu'une fois.
 
-> Toutes exécutées et vertes depuis le scaffold `api/` + `app/` du 26 août 2026 ; celles du client
+> Toutes exécutées et vertes depuis le scaffold d'`api/` du 26 août 2026 ; celles du client
 > jouées sur le poste le 13 décembre 2026 (#156), `test-android-appareil` et `run-client` jusqu'au
 > refus « aucun appareil ».
 
 ## Qualité
-- seuil de couverture : 85 % côté `api/` (appliqué par `--cov-fail-under=85`) ; `n/a` côté `app/`
+- seuil de couverture : 85 % côté `api/` (appliqué par `--cov-fail-under=85`)
 - niveaux d'exigence des tests, par dossier (décision 1 de #160) — chacun une exigence minimale,
   rien n'interdit un test de plus : **strict**, TDD, tables de cas et mutations du `relecteur`
   (`cycle-pr` 4.2) ; **léger**, TDD sur un cas nominal et un cas d'échec, sans mutation ; **aucun
@@ -141,7 +127,12 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
     de valoir absence
   - **RTK** — un hook réécrit les commandes et résume leur sortie : le verdict d'une suite se lit
     sur la forme brute, `rtk proxy <commande>` (ligne « test brut »)
-- gates bloquants en CI : lint, format:check, typecheck, build, test (dont `test-pipeline`, les
+  - **`just test-pipeline` et les démons Gradle** — le cas Kotlin de `.claude/tests/test_mutation.py`
+    y reste bloqué 900 s, les démons Gradle et Kotlin gardant ouverts les tubes du lanceur (PR #180,
+    Test plan, « CI locale verte »). Sans démons, il passe en une minute environ (210 tests en
+    58 s le 15 décembre 2026, #159 lot 2) :
+    `env GRADLE_OPTS=-Dorg.gradle.daemon=false ORG_GRADLE_PROJECT_kotlin.compiler.execution.strategy=in-process just test-pipeline`
+- gates bloquants en CI : lint, format:check, typecheck, test (dont `test-pipeline`, les
   gardes de `.claude/settings.json`) ; le job `client` (ADR `client-04`) : le domaine
   (`test-client`), les tests JVM du plugin (`test-android`), le lint et le format du client, les
   gardes des paires `.meta` et de la taille ; dans chaque job, le pas « Fusion explicite du trunk »,
@@ -207,8 +198,6 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
   « identifiants publics d'`api/src` » — la ligne écrite sur-étendait la décision qu'elle
   enregistrait. Les fonctions d'`api/tests/` relèvent, avec les noms de tests et les docstrings
   qu'elles côtoient, de la ligne « commentaires / docstrings / noms de tests »
-- code Dart d'`app/` : français (`Bandeau`, `resoudre`, `enLigne`…), hors identifiants techniques
-  ci-dessus — convention établie par les composants mergés et le glossaire (préambule)
 - identifiants C# et Kotlin de `client/` : français (`Amorce`, `Reglages`, `Capture.demarrer`),
   hors identifiants techniques ci-dessus et noms imposés par Unity et Android ; tests nommés en
   français (ADR `client-08`, « Décision », point 5)

@@ -111,9 +111,9 @@ services:
     volumes:
       - ../api/src:/app/src
     ports:
-      # Publié sur toutes les interfaces, lui : une application Flutter installée sur un
-      # téléphone du réseau local doit pouvoir joindre cette api. C'est le seul service qui
-      # ait un lecteur hors de la machine — comme en production, où seul `caddy` est exposé.
+      # Publié sur toutes les interfaces, lui : l'application installée sur un téléphone du
+      # réseau local doit pouvoir joindre cette api. C'est le seul service qui ait un lecteur hors
+      # de la machine — comme en production, où seul `caddy` est exposé.
       - "8000:8000"
     depends_on:
       # `service_healthy`, pas `service_started` : l'api ouvre ses connexions au démarrage, un

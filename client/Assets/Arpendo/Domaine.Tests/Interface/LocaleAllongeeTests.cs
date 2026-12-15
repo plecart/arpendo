@@ -5,11 +5,11 @@ using NUnit.Framework;
 namespace Arpendo.Domaine.Tests.Interface
 {
     /// <summary>
-    /// La locale de test <c>fr-XA</c>. Sa règle est celle d'<c>app/tool/allonger_arb.dart</c>, que
-    /// reprend l'ADR client-07 : chaque texte encadré de <c>⟦</c> et <c>⟧</c>, suivi de
-    /// ⌈0,3 × n⌉ fois <c>·</c>, n étant sa longueur en unités UTF-16. Ce fichier tourne par
-    /// <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de NUnit 3.5 (ADR
-    /// client-03, décision 2).
+    /// La locale de test <c>fr-XA</c>. Sa règle est celle d'<c>allonger_arb.dart</c>, du socle
+    /// Flutter retiré (lisible dans l'historique git), que reprend l'ADR client-07 : chaque texte
+    /// encadré de <c>⟦</c> et <c>⟧</c>, suivi de ⌈0,3 × n⌉ fois <c>·</c>, n étant sa longueur en
+    /// unités UTF-16. Ce fichier tourne par <c>dotnet test</c> et en EditMode : il s'en tient au
+    /// sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
     public class LocaleAllongeeTests
     {

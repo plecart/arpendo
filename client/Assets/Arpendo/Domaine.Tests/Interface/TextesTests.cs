@@ -6,10 +6,11 @@ using NUnit.Framework;
 namespace Arpendo.Domaine.Tests.Interface
 {
     /// <summary>
-    /// La table des textes <c>fr</c>. Ses valeurs sont celles de <c>app/lib/l10n/app_fr.arb</c>,
-    /// recopiées en littéraux (ADR client-07, « Les 9 textes ») : l'ARB part avec le socle Flutter,
-    /// et ce fichier reste la trace de chaque valeur. Il tourne par <c>dotnet test</c> et en
-    /// EditMode : il s'en tient au sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
+    /// La table des textes <c>fr</c>. Ses valeurs sont celles d'<c>app_fr.arb</c>, l'ARB du socle
+    /// Flutter, recopiées en littéraux (ADR client-07, « Les 9 textes ») : l'ARB est parti avec le
+    /// socle, lisible dans l'historique git, et ce fichier reste la trace de chaque valeur. Il tourne
+    /// par <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de NUnit 3.5 (ADR
+    /// client-03, décision 2).
     /// </summary>
     public class TextesTests
     {

@@ -215,7 +215,7 @@ jouer cinq gestes, dans l'ordre :
    (ADR `client-08`, « Conséquences »). Sous le repli B de l'ADR `client-01`, `just install-sdk`
    le précéderait ; le repli n'est pas pris, et le `justfile` n'a pas cette recette. Ailleurs, le
    lien de SDK posé par le gestionnaire de version déclaré dans « runtime + version » de
-   `.claude/pipeline.config.md` (FVM, mise, asdf…). **Jamais de lien fabriqué à la main**
+   `.claude/pipeline.config.md` (mise, asdf…). **Jamais de lien fabriqué à la main**
    (`mklink`, `ln -s`) : l'outil qui crée le lien sait aussi le défaire, un lien manuel se fait
    traverser à la suppression (étape 8). Si l'outil n'est pas résolvable depuis le shell, utiliser
    la surcharge que la CI emploie déjà plutôt que d'improviser.

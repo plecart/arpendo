@@ -37,19 +37,18 @@ sont dans le [cadrage](documents/reference/01-cadrage.md) (§4), l'interface dan
 
 ## Où en est le projet
 
-Le code est un socle : il n'y a encore ni carte, ni compte, ni partie, ni client Unity, et rien
-n'est déployé.
+Le code est un socle : il n'y a encore ni carte, ni compte, ni partie, et rien n'est déployé.
 
 - **Fait** : le cadrage, la spécification d'interface, l'identité visuelle et le chiffrage, amendés
-  sur la refonte de décembre 2026 ; vingt ADR acceptés le 7 décembre ; quatre études et deux essais
-  sur émulateur. Côté code, un socle d'API (FastAPI, `/health` et `/version`, journal d'événements,
-  worker réduit à son battement, CI) et un socle Flutter que le client Unity remplacera.
-- **En cours** : lever la réserve de neuf ADR, qui ne tient plus qu'à un essai sur un vrai
-  téléphone ARM64. D'ici là ils sont « acceptés sous réserve » et un repli sur Flutter reste
-  possible. Le chantier 9 du registre n'est pas fini non plus : il reste la réécriture du PRD et le
-  tri des issues à partir des décisions de la refonte.
-- **Plus tard** : le client Unity, après deux prototypes (flux SSE, saisie de texte) ; la
-  connexion Google, les parties et le premier déploiement. Le MVP est fini quand deux parties se
+  sur la refonte de décembre 2026, close le 13 ; vingt ADR acceptés, dont neuf sous une réserve
+  levée le 13 décembre ; quatre études et deux essais sur émulateur. Côté code, un socle d'API
+  (FastAPI, `/health` et `/version`, journal d'événements, worker réduit à son battement, CI), et
+  le projet Unity amorcé le 13 décembre : SDK Mapbox par URL git, assemblies, plugin Kotlin et job
+  CI `client`. Le domaine C# a repris le 15 décembre les règles du socle Flutter, retiré depuis.
+- **En cours** : la vague 1 — les prototypes du client SSE (#157) et de la saisie de texte en UI
+  Toolkit (#158), sur téléphone, et l'authentification Google côté serveur (#154).
+- **Plus tard** : le client de jeu sur ces prototypes, la connexion Google côté client, les parties
+  et le premier déploiement. Le MVP est fini quand deux parties se
   terminent au timer, sur des téléphones installés depuis la piste de test interne, dont un Xiaomi
   et un Samsung. Viennent ensuite iOS, les notifications push et le flux d'activité complet.
 
@@ -106,10 +105,12 @@ flowchart LR
 - **Tests** : pytest contre un vrai PostgreSQL, pas des doubles, avec un seuil de couverture de
   85 % sur l'API. Le domaine du client est testé par `dotnet test`, sans Unity.
 - **Analyse statique** : ruff, et mypy en mode strict sur le code et les tests de l'API.
-- **CI à chaque PR prête** : lint, format, typecheck, build et tests. L'image de l'API est
-  construite et scannée par Trivy, qui rougit sur une vulnérabilité critique corrigeable ; le
-  compose de production et le Caddyfile sont validés. La CI vérifie encore le socle Flutter, et le
-  job du client Unity est décidé mais pas écrit.
+- **CI à chaque PR prête** : lint, format, typecheck et tests. L'image de l'API est construite et
+  scannée par Trivy, qui rougit sur une vulnérabilité critique corrigeable ; le compose de
+  production et le Caddyfile sont validés. Le job `client` teste le domaine par `dotnet test` et le
+  plugin par ses tests JVM, passe le lint et le format du client, et garde les paires `.meta` et la
+  taille des fichiers ; il n'a ni Unity ni le SDK Mapbox, et le reste du client se vérifie au poste
+  par `just test-unity`.
 - **Dépendances** : suivies par Dependabot, images du Dockerfile et des compose épinglées par
   empreinte.
 
