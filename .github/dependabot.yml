@@ -2,8 +2,9 @@
 # verrouillage commités »). Une bibliothèque de géolocalisation abandonnée est un risque réel.
 #
 # Une entrée par manifeste : les actions du dépôt à la racine, puis `/api` (dépendances Python
-# **et** images de base du Dockerfile), `/infra` (les composes) et `/infra/postgres` (la
-# base de l'image `postgres`). Il n'y a **pas** de `/worker` : le worker est un
+# **et** images de base du Dockerfile), `/infra` (les composes), `/infra/postgres` (la base de
+# l'image `postgres`), puis `/client/dotnet` (NuGet, les tests du domaine), `/client/android` et
+# `Capture.androidlib` (Gradle). Il n'y a **pas** de `/worker` : le worker est un
 # second point d'entrée du paquet `arpendo_api`, pas un projet distinct — il n'a ni manifeste ni
 # verrou propres, et une entrée pour lui surveillerait un répertoire inexistant.
 #
