@@ -18,11 +18,14 @@ namespace Arpendo.Domaine.Interface
     /// </remarks>
     public static class Mouvement
     {
+        // La part de l'entrée que dure la sortie, en pour cent.
+        const int SortiePourCent = 75;
+
         /// <summary><c>motion-press</c>, entrée : retour d'appui sur toute cible tactile.</summary>
         public const int PressEntreeMs = 120;
 
         /// <summary><c>motion-press</c>, sortie : 75 % de <see cref="PressEntreeMs"/>.</summary>
-        public const int PressSortieMs = PressEntreeMs * 3 / 4;
+        public const int PressSortieMs = PressEntreeMs * SortiePourCent / 100;
 
         /// <summary><c>motion-fast</c> : apparition d'une pastille.</summary>
         public const int FastMs = 120;
@@ -31,7 +34,7 @@ namespace Arpendo.Domaine.Interface
         public const int BaseEntreeMs = 240;
 
         /// <summary><c>motion-base</c>, sortie : fermeture, 75 % de <see cref="BaseEntreeMs"/>.</summary>
-        public const int BaseSortieMs = BaseEntreeMs * 3 / 4;
+        public const int BaseSortieMs = BaseEntreeMs * SortiePourCent / 100;
 
         /// <summary><c>motion-map</c> : transition de couleur d'un hexagone capturé.</summary>
         public const int MapMs = 300;
