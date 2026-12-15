@@ -44,10 +44,18 @@ namespace Arpendo.Domaine.Interface
     /// </summary>
     public enum ConditionDuBandeau
     {
-        /// <summary>Priorité 1 : localisation de base refusée.</summary>
+        /// <summary>
+        /// Priorité 1 : localisation de base refusée. Vraie avec la 2, qui la précise, elle lui cède
+        /// le bandeau (<see cref="LocalisationRefuseeApresDeuxRefus"/>).
+        /// </summary>
         LocalisationRefusee,
 
-        /// <summary>Priorité 2 : localisation de base refusée, après deux refus.</summary>
+        /// <summary>
+        /// Priorité 2 : localisation de base refusée, après deux refus. Elle ne va pas sans la 1, et
+        /// l'emporte alors sur elle : le texte change après le second refus, sinon le bouton
+        /// « Réglages » semble ne rien faire. C'est la seule exception écrite à la priorité (spec UX
+        /// §2.4, « Notes de comportement » ; §9.3).
+        /// </summary>
         LocalisationRefuseeApresDeuxRefus,
 
         /// <summary>Priorité 3 : permission retirée en cours de partie.</summary>
@@ -122,14 +130,16 @@ namespace Arpendo.Domaine.Interface
 
     /// <summary>
     /// Le bandeau, composant unique : un seul à la fois, et la plus prioritaire des conditions
-    /// vraies l'emporte ; les autres sont muettes jusqu'à résolution (spec UX §2.4, « Règle
-    /// d'unicité et priorité » ; ADR client-07, « Bandeau »).
+    /// vraies l'emporte, sauf la 1 quand la 2 est vraie aussi ; les autres sont muettes jusqu'à
+    /// résolution (spec UX §2.4, « Règle d'unicité et priorité » ; ADR client-07, « Bandeau »).
     /// </summary>
     /// <remarks>
     /// Les conditions lui sont données, jamais calculées ici : permissions, réseau et durée de la
-    /// coupure appartiennent au client, qui les garde mutuellement exclusives (spec UX §2.4, « Notes
-    /// de comportement »). Les textes appartiennent à la vue ; celui de la priorité 6,
-    /// <c>bandeauPasDeReseau</c>, est déjà dans <see cref="Textes"/>.
+    /// coupure appartiennent au client, qui les garde mutuellement exclusives, sauf le couple 1/2
+    /// (spec UX §2.4, « Notes de comportement »). La 2 précise la 1 et ne va pas sans elle : sans
+    /// l'exception, elle ne s'afficherait jamais, et c'est pourquoi la spec l'écrit. Les textes
+    /// appartiennent à la vue ; celui de la priorité 6, <c>bandeauPasDeReseau</c>, est déjà dans
+    /// <see cref="Textes"/>.
     /// </remarks>
     public static class Bandeau
     {
@@ -138,8 +148,8 @@ namespace Arpendo.Domaine.Interface
 
         /// <summary>
         /// Les 13 entrées de la table de la spec UX §2.4, dans l'ordre de leurs priorités : chacune
-        /// l'emporte sur toutes celles qui la suivent. La table est en lecture seule jusque sous un
-        /// transtypage.
+        /// l'emporte sur toutes celles qui la suivent, sauf la première sur la deuxième
+        /// (<see cref="Resoudre"/>). La table est en lecture seule jusque sous un transtypage.
         /// </summary>
         public static readonly IReadOnlyList<EntreeDuBandeau> Entrees = Array.AsReadOnly(new[]
         {
@@ -160,13 +170,21 @@ namespace Arpendo.Domaine.Interface
             new EntreeDuBandeau(ConditionDuBandeau.CapturesPerdues, Severite.Info, Array.Empty<ActionDuBandeau>(), DisparitionDesCapturesPerduesMs),
         });
 
-        /// <summary>L'entrée à afficher : celle de la plus prioritaire des conditions vraies.</summary>
+        /// <summary>
+        /// L'entrée à afficher : celle de la plus prioritaire des conditions vraies, la 2 l'emportant
+        /// sur la 1 quand les deux sont vraies.
+        /// </summary>
         /// <param name="actives">Les conditions vraies, dans n'importe quel ordre.</param>
         /// <returns>L'entrée qui l'emporte, ou <c>null</c> si aucune condition n'est vraie : pas de
         /// bandeau.</returns>
         public static EntreeDuBandeau Resoudre(IEnumerable<ConditionDuBandeau> actives)
         {
             var vraies = new HashSet<ConditionDuBandeau>(actives);
+            // Le couple 1/2, seule exception écrite (spec UX §2.4) : la 2 précise la 1.
+            if (vraies.Contains(ConditionDuBandeau.LocalisationRefuseeApresDeuxRefus))
+            {
+                vraies.Remove(ConditionDuBandeau.LocalisationRefusee);
+            }
             return Entrees.FirstOrDefault(entree => vraies.Contains(entree.Condition));
         }
 
