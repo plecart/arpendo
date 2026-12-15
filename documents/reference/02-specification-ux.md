@@ -71,7 +71,7 @@ Base **4 dp**. Échelle utilisée, sans valeur intermédiaire :
 
 ### 1.2 Typographie
 
-Famille : **Roboto**, embarquée dans l'APK (Apache 2.0, ADR `client-07`). Décision **définitive** : la direction « Relevé »
+Famille : **Roboto**, embarquée dans l'APK (SIL OFL 1.1, ADR `client-07`). Décision **définitive** : la direction « Relevé »
 porte son identité par la couleur et le trait, pas par la lettre. Couverture française totale — `œ`, `Œ`,
 `Æ`, guillemets français, capitales accentuées.
 

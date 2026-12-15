@@ -7,6 +7,11 @@
 mainteneur (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`, `documents/adr/LISEZMOI.md`). Rien
 de propre à cet ADR ne reste dû.
 
+**Corrigé le** 15 décembre 2026 : la licence de Roboto, « Apache 2.0 » devenue « SIL OFL 1.1 »
+(« Conséquences »). C'est celle de la version que publie Google Fonts, seule à porter la graisse
+600 de la spec UX §1.2 ; le Roboto sous Apache, la v2, est archivé (#159, lot 1 ; cadrage §18.16).
+La décision ne change pas.
+
 ## Contexte
 
 - **Le socle Flutter** (`app/`) sera retiré par un autre chantier. La cartographie du 6 décembre
@@ -80,7 +85,7 @@ attend qu'il soit mergé. Après, le Dart reste lisible dans l'historique git.
   de l'étude 04, décision 6.
 - **Une seule source par valeur** : la spec UX §1 pour les jetons, `core/sentry.py` et sa table
   pour les bornes du filtrage, l'ADR backend-11 pour les statuts.
-- **Polices** : Roboto (Apache 2.0) et Phosphor entrent comme fichiers binaires, sous la garde de
+- **Polices** : Roboto (SIL OFL 1.1) et Phosphor entrent comme fichiers binaires, sous la garde de
   taille de l'ADR client-01.
 - **Contradiction** : aucune nouvelle.
   - La table par clés, une langue par table, tient la « table de chaînes `fr` » du cadrage §3 sans

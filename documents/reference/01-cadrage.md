@@ -36,7 +36,7 @@
 | Identifiant de package | **`com.arpendo.game`** — définitif sur Google Play, jamais modifiable après la première publication |
 | Vérification marque | TMview, 30 août 2026 : **aucune marque « Arpendo » n'existe.** Six enregistrements voisins, dont **trois vivants sous deux noms** — « Carpendo » (Sellbee GmbH, EUIPO + Royaume-Uni, **classe 35 seule**) et « Harpendore » (UK00003105925, **classes 9 et 41 comprises**). Aucun n'est identique ; seul « Harpendore » couvre nos classes, et seulement au Royaume-Uni. Non bloquant. À réévaluer avant tout dépôt réel |
 | Dépôt de marque | Non fait, non urgent (~190 € INPI 1 classe, ~850 € EUIPO). Classes pertinentes : 9 (logiciels) et 41 (jeux) |
-| **Identité visuelle** | **Direction « Relevé », retenue le 13 août 2026.** Accent `#123D1E` (vert forêt), typographie Roboto (embarquée, Apache 2.0), signe = courbes de niveau refermées sur un hexagone. Produite dans `03-identite-visuelle.md`, intégrée dans `02-specification-ux.md` §1.2, §1.5, §1.6, §3.4.1 et §4 |
+| **Identité visuelle** | **Direction « Relevé », retenue le 13 août 2026.** Accent `#123D1E` (vert forêt), typographie Roboto (embarquée, SIL OFL 1.1), signe = courbes de niveau refermées sur un hexagone. Produite dans `03-identite-visuelle.md`, intégrée dans `02-specification-ux.md` §1.2, §1.5, §1.6, §3.4.1 et §4 |
 | **Cible Android** | **Android 8.0 (API 26) minimum** — `minSdk` 26, posé par le script de réglages d'Unity et par les `build.gradle` des bibliothèques Android du client (ADR `client-01`). Décidé le 26 août 2026 (#50) : un seul adaptive icon vectoriel, aucun `mipmap` PNG ; aucune dépendance n'exige davantage |
 
 L'accroche est une chaîne traduisible : elle vit dans la table des textes (§12.6), jamais en dur.
@@ -2028,6 +2028,19 @@ la VM de production pour cela, sans attendre le déploiement.
 
 Raisonnement : `documents/archive/decision-vm-avant-deploiement.md`. Répercuté dans le §13.7, le
 §14.1 et `.env.example`.
+
+### 18.16 Révision du 15 décembre 2026, la licence de Roboto
+
+La reprise du socle Flutter (#159, lot 1) embarque Roboto depuis Google Fonts, dont la version
+actuelle est sous SIL Open Font License 1.1. Le Roboto sous Apache 2.0, la v2, est archivé et n'a
+pas la graisse 600 qu'exige la spec UX §1.2. Le mainteneur a tranché le 15 décembre 2026 (arrêt
+`decisions-vs-doc`).
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §1 : « typographie Roboto (embarquée, Apache 2.0) » | **Roboto embarquée, sous SIL OFL 1.1** ; la famille, ses graisses et l'embarquement ne changent pas |
+
+Répercuté dans la spec UX §1.2, l'identité visuelle §1.3 et l'ADR `client-07` (« Conséquences »).
 
 ---
 
