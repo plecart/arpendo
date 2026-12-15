@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Demarrage/ControleDeVersion` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
@@ -205,6 +205,11 @@ Les dossiers suivent les fonctions (ADR `client-08`, décision 4). `Demarrage/` 
 version, première étape de la séquence de démarrage (spec UX §2.1) : la réponse 426 exige la mise à
 jour, un succès 2xx accepte la version, toute autre issue rend le serveur injoignable, et
 « Réessayer » repasse par l'attente. Le transport HTTP lui donnera ses entrées avec son issue.
+
+`Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
+textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter. Et, pour les tests,
+`LocaleAllongee`, la locale `fr-XA`, qui dérive d'une table la même table allongée de 30 % (spec UX
+§0), sans fichier.
 
 ## Le plugin Android
 
