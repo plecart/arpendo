@@ -26,7 +26,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Reseau/TransportUnity` et `Banc/BancDeConnexion` (« Le compte ») | `Arpendo.Client.Tests`, EditMode |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Reseau/TransportUnity` et `Banc/BancDeConnexion` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/ControleDeVersion`, `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
@@ -368,6 +368,24 @@ tient `DernierId`, à renvoyer en `Last-Event-ID` : il ne suit un `id` qu'à la 
 son événement, et un événement coupé avant la fin est donc redemandé à la reconnexion.
 `Reinitialiser()` prépare la connexion suivante. Ses tests rejouent chaque cas sous plusieurs
 découpages du flux : en un morceau, octet par octet, et coupé en deux à chaque position.
+
+## Le transport du flux
+
+`Arpendo.Client`, sous `Flux/`, porte le transport du flux SSE autour de `LecteurSse` (ADR
+`client-05`, prototype 1) :
+
+- `FluxSse`, la logique, sans moteur : il demande le jeton à une `ISourceDeJeton` — le relais de
+  l'ADR `backend-11` —, ouvre une `IConnexionSse`, passe les octets reçus au lecteur et lève ses
+  événements. Une connexion sans octet depuis 35 s est morte ; une connexion morte, ou terminée sur
+  un autre code que 401, est rouverte une seconde plus tard au dernier id, en `Last-Event-ID`.
+  Sur un 401, il redemande aussitôt le jeton en forçant et rejoue une fois ; un second 401 de suite
+  le refuse. `Fermer()` ne laisse rien se rouvrir. L'heure lui arrive par `Tic` ;
+- `ConnexionUnityWebRequest`, le candidat (a) : `UnityWebRequest` et un `DownloadHandlerScript` à
+  tampon préalloué, sans `timeout`, en HTTP/2 ou en HTTP/1.1 forcé ;
+- `PiloteDuFlux`, le `MonoBehaviour` qui le fait vivre : `Tic` à chaque image, fermé à la pause,
+  rouvert à la reprise.
+
+Ses tests EditMode jouent `FluxSse` sur une fausse connexion et une fausse source de jeton.
 
 ## Le plugin Android
 
