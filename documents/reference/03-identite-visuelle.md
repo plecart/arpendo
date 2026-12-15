@@ -185,7 +185,7 @@ valide.**
 
 ### 1.3 Typographie
 
-**Roboto**, embarquée dans l'APK (Apache 2.0). Assumée, sans réserve.
+**Roboto**, embarquée dans l'APK (SIL OFL 1.1). Assumée, sans réserve.
 
 - **Coût d'APK : un fichier de police.** Aucun chargement à l'exécution, aucun *flash of unstyled
   text*.
