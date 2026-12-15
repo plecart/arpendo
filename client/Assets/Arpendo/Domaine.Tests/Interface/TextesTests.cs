@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
 
@@ -31,6 +33,17 @@ namespace Arpendo.Domaine.Tests.Interface
         public void La_table_fr_compte_9_textes()
         {
             Assert.That(Textes.Fr.Count, Is.EqualTo(9));
+        }
+
+        // La table est partagée par tout le client : un transtypage ne doit pas suffire à l'écrire.
+        // La valeur écrite est celle qui y est déjà, pour qu'une table encore modifiable ne fausse
+        // pas les autres cas en rougissant ici.
+        [Test]
+        public void La_table_fr_refuse_l_ecriture_meme_apres_un_transtypage()
+        {
+            var table = (IDictionary<string, string>)Textes.Fr;
+
+            Assert.Throws<NotSupportedException>(() => table["marqueNom"] = Textes.Fr["marqueNom"]);
         }
     }
 }
