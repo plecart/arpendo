@@ -1,0 +1,36 @@
+using Arpendo.Domaine.Interface;
+using NUnit.Framework;
+
+namespace Arpendo.Domaine.Tests.Interface
+{
+    /// <summary>
+    /// La table des textes <c>fr</c>. Ses valeurs sont celles de <c>app/lib/l10n/app_fr.arb</c>,
+    /// recopiées en littéraux (ADR client-07, « Les 9 textes ») : l'ARB part avec le socle Flutter,
+    /// et ce fichier reste la trace de chaque valeur. Il tourne par <c>dotnet test</c> et en
+    /// EditMode : il s'en tient au sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
+    /// </summary>
+    public class TextesTests
+    {
+        [TestCase("marqueNom", "Arpendo")]
+        [TestCase("marqueAccroche", "prends du terrain")]
+        [TestCase("attenteServeurInjoignable", "Le serveur ne répond pas.")]
+        [TestCase("attenteActionReessayer", "Réessayer")]
+        [TestCase("bandeauPasDeReseau", "Pas de réseau. La reprise est automatique.")]
+        [TestCase("bandeauMiseAJourDisponible", "Une nouvelle version est disponible.")]
+        [TestCase("miseAJourTitre", "Mise à jour nécessaire")]
+        [TestCase("miseAJourCorps", "Cette version d'Arpendo n'est plus compatible avec le serveur. Installe la dernière version pour continuer à jouer.")]
+        [TestCase("miseAJourAction", "Mettre à jour")]
+        public void Chaque_cle_porte_son_texte(string cle, string texte)
+        {
+            Assert.That(Textes.Fr[cle], Is.EqualTo(texte));
+        }
+
+        // Une clé retirée de la table fait rougir son cas ci-dessus et ce compte ; une clé ajoutée
+        // sans son cas ne se voit qu'ici.
+        [Test]
+        public void La_table_fr_compte_9_textes()
+        {
+            Assert.That(Textes.Fr.Count, Is.EqualTo(9));
+        }
+    }
+}
