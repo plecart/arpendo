@@ -25,10 +25,13 @@ class Resources:
     remplacer se fait à l'ouverture, là où les fabriques sont substituables.
 
     Attributs :
+        settings: les réglages avec lesquels elles ont été ouvertes — une tâche du worker y lit
+            les siens.
         engine: le moteur SQLAlchemy, un par processus.
         sessionmaker: la fabrique de sessions, qui ne détient rien et ne se ferme pas.
     """
 
+    settings: Settings
     engine: AsyncEngine
     sessionmaker: async_sessionmaker[AsyncSession]
 
@@ -56,4 +59,4 @@ async def open_resources(settings: Settings) -> AsyncIterator[Resources]:
     async with AsyncExitStack() as pile:
         engine = create_engine(settings)
         pile.push_async_callback(engine.dispose)
-        yield Resources(engine=engine, sessionmaker=create_sessionmaker(engine))
+        yield Resources(settings=settings, engine=engine, sessionmaker=create_sessionmaker(engine))

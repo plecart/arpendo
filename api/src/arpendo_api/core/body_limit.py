@@ -4,8 +4,9 @@ from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-BOUNDED_PREFIXES = ("/v1/auth/", "/v1/compte")
-"""Les chemins dont le corps est borné : ceux de la table des routes de l'ADR ``backend-09``.
+BOUNDED_ROOTS = ("/v1/auth", "/v1/compte")
+"""Les racines dont le corps est borné, elles et ce qui est dessous : les routes de la table de
+l'ADR ``backend-09``. ``/v1/compteur`` n'est pas sous ``/v1/compte``.
 
 Un lot de positions a sa propre borne, 64 Kio (ADR ``backend-03``) : pas celle-ci.
 """
@@ -16,6 +17,11 @@ MAX_BODY_BYTES = 4096
 
 def _too_large() -> JSONResponse:
     return JSONResponse({"detail": {"code": "corps_trop_volumineux"}}, status_code=413)
+
+
+def _bounded(path: str) -> bool:
+    """Une racine bornée, ou un chemin sous elle."""
+    return any(path == root or path.startswith(f"{root}/") for root in BOUNDED_ROOTS)
 
 
 def _declared_too_large(scope: Scope) -> bool:
@@ -47,7 +53,7 @@ class BodyLimitMiddleware:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Borne les requêtes HTTP des chemins bornés ; laisse passer tout le reste."""
-        if scope["type"] != "http" or not scope["path"].startswith(BOUNDED_PREFIXES):
+        if scope["type"] != "http" or not _bounded(scope["path"]):
             return await self.app(scope, receive, send)
         if _declared_too_large(scope):
             return await _too_large()(scope, receive, send)

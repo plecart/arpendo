@@ -1,16 +1,26 @@
-"""L'ouverture d'une session à la connexion Google (ADR ``backend-10``, décision 1 ; ADR 09)."""
+"""Les sessions d'un compte (ADR ``backend-09`` ; ADR ``backend-10``, décision 1) : les ouvrir à la
+connexion Google, les rafraîchir, les reconnaître depuis un jeton d'accès, les fermer.
+
+L'instant est toujours un paramètre, celui de l'horloge de l'application : aucune fonction ne lit
+l'heure elle-même. Aucune ne commet : l'appelant commet (``db/session.py``).
+"""
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import NamedTuple
 
-from sqlalchemy import Select, delete, insert, select, update
+from sqlalchemy import ColumnElement, Select, delete, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.db.ids import uuid7
 from arpendo_api.domains.compte.models import Account, AuthIdentity, AuthSession
-from arpendo_api.domains.compte.tokens import new_refresh_token, refresh_digest
+from arpendo_api.domains.compte.tokens import (
+    AccessClaims,
+    InvalidAccessToken,
+    new_refresh_token,
+    refresh_digest,
+)
 
 GOOGLE = "google"
 
@@ -87,11 +97,7 @@ async def open_session(session: AsyncSession, sub: str, now: datetime) -> Opened
     if account.status == "banned":
         raise AccountBanned
 
-    await session.execute(
-        update(AuthSession)
-        .where(AuthSession.account_id == account.id, AuthSession.revoked_at.is_(None))
-        .values(revoked_at=now, revoked_reason="replaced")
-    )
+    await revoke(session, AuthSession.account_id == account.id, now, "replaced")
     refresh_token = new_refresh_token()
     session_id = uuid7()
     await session.execute(
@@ -104,3 +110,114 @@ async def open_session(session: AsyncSession, sub: str, now: datetime) -> Opened
         )
     )
     return OpenedSession(account.id, account.pseudo, session_id, refresh_token)
+
+
+class SessionRefused(Exception):
+    """Une session qui ne sert plus, sous la raison de la ligne ``auth.refresh_refuse`` (ADR
+    ``backend-09``, décision 6).
+
+    Attributs :
+        reason: ``inconnue``, ``revoquee:logout``, ``revoquee:replaced``, ``expiree`` ou
+            ``banni``.
+        session_id: la session, telle que le journal l'écrit — ``None`` si elle est inconnue.
+        account_id: son compte, de même.
+    """
+
+    def __init__(self, reason: str, auth_session: AuthSession | None = None) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.session_id = str(auth_session.id) if auth_session else None
+        self.account_id = str(auth_session.account_id) if auth_session else None
+
+
+async def _live_session(
+    session: AsyncSession, which: ColumnElement[bool], now: datetime, idle_seconds: int
+) -> tuple[AuthSession, Account]:
+    """La session désignée et son compte, lus en une requête ; refusée si elle ne vit plus.
+
+    Dans l'ordre de l'ADR ``backend-09`` (décision 1) : la session existe, n'est pas révoquée,
+    n'est pas inactive depuis **plus de** ``idle_seconds`` — l'échéance elle-même passe.
+
+    Raises:
+        SessionRefused: ``inconnue``, ``revoquee:<raison>`` ou ``expiree``.
+    """
+    found = (
+        await session.execute(
+            select(AuthSession, Account)
+            .join(Account, AuthSession.account_id == Account.id)
+            .where(which)
+        )
+    ).one_or_none()
+    if found is None:
+        raise SessionRefused("inconnue")
+    auth_session, account = found
+    if auth_session.revoked_reason is not None:
+        raise SessionRefused(f"revoquee:{auth_session.revoked_reason}", auth_session)
+    if now - auth_session.last_refreshed_at > timedelta(seconds=idle_seconds):
+        raise SessionRefused("expiree", auth_session)
+    return auth_session, account
+
+
+def _refuse_banned(auth_session: AuthSession, account: Account) -> None:
+    """``banned`` arrête tout dès la requête suivante (ADR ``backend-09``, décision 1)."""
+    if account.status == "banned":
+        raise SessionRefused("banni", auth_session)
+
+
+async def refresh_session(
+    session: AsyncSession, refresh_token: str, now: datetime, idle_seconds: int
+) -> AuthSession:
+    """La session de ce jeton de rafraîchissement, rafraîchie à ``now`` : l'échéance glisse.
+
+    Raises:
+        SessionRefused: pour toute raison de la ligne ``auth.refresh_refuse``.
+    """
+    which = AuthSession.refresh_digest == refresh_digest(refresh_token)
+    auth_session, account = await _live_session(session, which, now, idle_seconds)
+    _refuse_banned(auth_session, account)
+    auth_session.last_refreshed_at = now
+    return auth_session
+
+
+async def authenticate(
+    session: AsyncSession, claims: AccessClaims, now: datetime, idle_seconds: int
+) -> Account:
+    """Le compte d'un jeton d'accès valide, une fois sa session reconnue vivante.
+
+    Raises:
+        SessionRefused: comme au rafraîchissement.
+        InvalidAccessToken: si le ``sub`` du jeton n'est pas le compte de sa session.
+    """
+    auth_session, account = await _live_session(
+        session, AuthSession.id == claims.session_id, now, idle_seconds
+    )
+    if account.id != claims.account_id:
+        raise InvalidAccessToken
+    _refuse_banned(auth_session, account)
+    return account
+
+
+async def revoke(
+    session: AsyncSession, which: ColumnElement[bool], now: datetime, reason: str
+) -> int:
+    """Révoque à ``now``, sous ``reason``, les sessions **vivantes** que ``which`` désigne.
+
+    Une session déjà révoquée garde sa raison : une déconnexion ne transforme pas un remplacement.
+
+    Returns:
+        Le nombre de sessions révoquées.
+    """
+    revoked = await session.scalars(
+        update(AuthSession)
+        .where(which, AuthSession.revoked_at.is_(None))
+        .values(revoked_at=now, revoked_reason=reason)
+        .returning(AuthSession.id)
+    )
+    return len(revoked.all())
+
+
+async def close_session(session: AsyncSession, refresh_token: str, now: datetime) -> None:
+    """Ferme la session de ce jeton — ``logout`` —, sans rien dire si elle n'existe pas."""
+    await revoke(
+        session, AuthSession.refresh_digest == refresh_digest(refresh_token), now, "logout"
+    )

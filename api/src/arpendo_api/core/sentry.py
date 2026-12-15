@@ -5,8 +5,10 @@ Deux filets superposés, parce qu'aucun ne suffit seul (cadrage §13.10 — « l
 §12.3 interdit ») :
 
 - ``EventScrubber``, fourni par le SDK, travaille **par clé** — il vide ``password``, ``token``,
-  ``authorization``, et les clés de position qu'on lui ajoute. Il ne regarde ni le message, ni la
-  valeur d'une exception : mesuré, il les laisse passer entiers.
+  ``authorization``, et les clés de position et de jeton qu'on lui ajoute. Il ne regarde ni le
+  message, ni la valeur d'une exception : mesuré, il les laisse passer entiers. Il est posé sous la
+  forme de ``TokenScrubber``, qui retire d'abord tout jeton de l'événement entier
+  (``core/redaction.py``), comme la chaîne des journaux.
 - ``scrub``, en ``before_send``, travaille **par motif** sur tout le corps de l'événement. C'est
   lui qui attrape une coordonnée noyée dans un message, ou le secret qu'une ``ValidationError``
   de pydantic recopie en clair dans son texte.
@@ -14,22 +16,35 @@ Deux filets superposés, parce qu'aucun ne suffit seul (cadrage §13.10 — « l
 
 import re
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 import sentry_sdk
 from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
 from sentry_sdk.types import Event, Hint
 
+from arpendo_api.core.redaction import redact
 from arpendo_api.core.settings import Settings
 
-PROJECT_KEYS = ["latitude", "longitude", "lat", "lon", "email"]
-"""Les clés que **ce projet** ajoute au denylist du SDK : la position, et l'adresse e-mail.
+PROJECT_KEYS = [
+    "latitude",
+    "longitude",
+    "lat",
+    "lon",
+    "email",
+    "refresh_token",
+    "id_token",
+    "access_token",
+]
+"""Les clés que **ce projet** ajoute au denylist du SDK : la position, l'adresse e-mail, et les
+trois champs de jeton des corps de l'authentification.
 
 Nommées par leur provenance et non par leur nature — « les clés de position » exclurait ``email``,
 qui est là pour la même raison sans être une position.
 
 ``token``, ``authorization``, ``password``, ``cookie`` et 29 autres y sont **déjà** : les répéter
-ici donnerait à croire qu'ils n'y seraient pas sans nous.
+ici donnerait à croire qu'ils n'y seraient pas sans nous. ``token`` n'y couvre pas
+``refresh_token`` : la comparaison est exacte, sans la casse (``scrub_dict`` de
+``sentry_sdk/scrubber.py``).
 """
 
 DENYLIST = [*DEFAULT_DENYLIST, *PROJECT_KEYS]
@@ -44,6 +59,27 @@ ne sont pas concernées : ``EventScrubber`` les ajoute **toujours** ici, quel qu
 qu'on lui passe — mesuré. Elles dépendent du paramètre ``send_default_pii`` de *son constructeur*,
 qu'on ne lui passe pas et dont le défaut est faux ; ce n'est pas l'option homonyme d'``init``.
 """
+
+
+class TokenScrubber(EventScrubber):
+    """``EventScrubber``, précédé du masquage des jetons (``core/redaction.py``) sur l'événement
+    entier.
+
+    Posé en ``event_scrubber`` et non en ``before_send``, où ``scrub`` reste seul : sa table de
+    cas est partagée avec le client (``contrats/filtrage-sentry.json``). Le client du SDK appelle
+    ``scrub_event`` **avant** de sérialiser l'événement, puis d'appeler ``before_send``
+    (``client.py``, ``_prepare_event``, SDK 2.68.1) : un paramètre de journal y est encore un
+    objet, que ``redact`` remplace par son ``repr`` assaini quand ce ``repr`` porte un jeton.
+
+    Le masquage passe le premier : une clé que le denylist retire aussi finit annotée par le SDK
+    (``AnnotatedValue``), que Sentry affiche comme une valeur retirée.
+    """
+
+    def scrub_event(self, event: Event) -> None:
+        raw = cast(dict[str, Any], event)
+        raw.update(cast(dict[str, Any], redact(raw)))
+        super().scrub_event(event)
+
 
 PATTERNS = (
     re.compile(r"-?\d{1,3}\.\d{4,}[^\d]{1,20}-?\d{1,3}\.\d{4,}"),
@@ -268,5 +304,5 @@ def configure_sentry(settings: Settings) -> None:
         send_default_pii=False,
         include_local_variables=False,
         before_send=scrub,
-        event_scrubber=EventScrubber(denylist=DENYLIST, recursive=True),
+        event_scrubber=TokenScrubber(denylist=DENYLIST, recursive=True),
     )

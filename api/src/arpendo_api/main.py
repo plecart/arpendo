@@ -10,7 +10,7 @@ from arpendo_api.core import health, version
 from arpendo_api.core.body_limit import BodyLimitMiddleware
 from arpendo_api.core.fixed_window import FixedWindowCounter
 from arpendo_api.core.logs import configure_logging
-from arpendo_api.core.rate_limit import RateLimitMiddleware
+from arpendo_api.core.rate_limit import RateLimited, RateLimitMiddleware, rate_limited
 from arpendo_api.core.request_id import RequestIdMiddleware
 from arpendo_api.core.resources import open_resources
 from arpendo_api.core.sentry import configure_sentry
@@ -87,7 +87,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ConfigurationError: si les réglages sont omis et que l'environnement en décrit une
             configuration invalide, ou si la clé des jetons d'accès ne signe pas en HS256.
     """
-    app = FastAPI(title="Arpendo", lifespan=_lifespan)
+    app = FastAPI(
+        title="Arpendo", lifespan=_lifespan, exception_handlers={RateLimited: rate_limited}
+    )
     app.state.settings = settings if settings is not None else load_settings()
     check_access_token_key(app.state.settings.auth_access_token_key.get_secret_value())
     app.state.rate_counter = FixedWindowCounter()

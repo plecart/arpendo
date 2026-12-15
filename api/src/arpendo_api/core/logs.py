@@ -17,6 +17,8 @@ from collections.abc import MutableMapping
 import structlog
 from structlog.typing import Processor
 
+from arpendo_api.core.redaction import redact_tokens
+
 UVICORN_LOGGERS = ("uvicorn", "uvicorn.error", "uvicorn.access")
 """Les loggers qu'uvicorn configure **avant** d'appeler la fabrique d'application.
 
@@ -32,6 +34,7 @@ SHARED_PROCESSORS: tuple[Processor, ...] = (
     structlog.stdlib.add_log_level,
     structlog.processors.TimeStamper(fmt="iso", utc=True),
     structlog.processors.format_exc_info,
+    redact_tokens,
 )
 """Ce qui compose une ligne, avant son rendu — et pour les deux origines à la fois.
 
@@ -42,6 +45,10 @@ listes divergeraient au premier ajout, et la divergence ne se verrait que dans l
 ``merge_contextvars`` en tête : c'est lui qui verse dans la ligne le contexte lié à la requête en
 cours — l'identifiant de requête, et demain la partie ou le compte. Un contexte de plus s'ajoute
 par un ``bind_contextvars`` dans le domaine qui le connaît, sans toucher à cette liste.
+
+``redact_tokens`` en dernier (``core/redaction.py``) : il voit la ligne entière — le contexte
+versé, le message, les arguments, la trace que ``format_exc_info`` vient d'écrire — et en retire
+tout jeton, pour les deux origines (décision 1 de #154).
 
 Le rendu de la pile, lui, **ne peut pas** être partagé : voir ``_rename_stack_info``.
 """

@@ -1,12 +1,16 @@
 import json
 import logging
 import re
+import secrets
 import subprocess
+import time
 import uuid
-from collections.abc import AsyncIterator, Callable, Iterable, Iterator, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Iterator, Mapping
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
+import jwt
 import pytest
 import structlog
 import yaml
@@ -16,7 +20,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from magasins import magasins_de_la_suite
-from sqlalchemy import Table, delete, select
+from sqlalchemy import Table, delete, select, update
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
@@ -26,6 +30,9 @@ from arpendo_api.core import resources
 from arpendo_api.core.journal import GameEvent
 from arpendo_api.core.logs import UVICORN_LOGGERS, JsonHandler
 from arpendo_api.core.settings import Settings
+from arpendo_api.domains.compte.models import Account, AuthSession
+from arpendo_api.domains.compte.sessions import OpenedSession, open_session
+from arpendo_api.domains.compte.tokens import issue_access_token
 from arpendo_api.main import create_app
 
 Lignes = Callable[[], list[dict[str, object]]]
@@ -430,6 +437,139 @@ class Horloge:
 
     def __call__(self) -> float:
         return self.instant
+
+
+class HorlogeUtc:
+    """L'horloge de l'application (`app.state.clock`), qu'on avance à la main.
+
+    Elle part de l'instant présent : un jeton d'accès émis à cet instant se vérifie sur l'horloge
+    murale, celle de PyJWT. L'avancer déplace l'inactivité d'une session, jamais un jeton d'accès.
+    """
+
+    def __init__(self) -> None:
+        self.instant = datetime.now(UTC).replace(microsecond=0)
+
+    def __call__(self) -> datetime:
+        return self.instant
+
+
+@pytest.fixture
+def horloge_utc(app: FastAPI) -> HorlogeUtc:
+    """Substitue à l'horloge de l'application une horloge qu'on avance à la main."""
+    horloge = HorlogeUtc()
+    app.state.clock = horloge
+    return horloge
+
+
+Ouvrir = Callable[..., Awaitable[OpenedSession]]
+"""Ouvre une session — pour un compte neuf, ou pour le `sub` donné."""
+
+
+@pytest.fixture
+async def ouvrir(app: FastAPI) -> AsyncIterator[Ouvrir]:
+    """Ouvre des sessions par le service de la connexion, sans Google, à l'instant de l'horloge de
+    l'application ; leurs comptes sont supprimés après le test, sessions comprises, en cascade."""
+    comptes: set[uuid.UUID] = set()
+
+    async def ouvrir_une(sub: str | None = None) -> OpenedSession:
+        async with fabrique_de(app)() as session:
+            ouverte = await open_session(
+                session, sub or str(secrets.randbits(70)), app.state.clock()
+            )
+            await session.commit()
+        comptes.add(ouverte.account_id)
+        return ouverte
+
+    yield ouvrir_une
+    async with fabrique_de(app)() as session:
+        await session.execute(delete(Account).where(Account.id.in_(comptes)))
+        await session.commit()
+
+
+async def ouvrir_remplacee(ouvrir: Ouvrir) -> OpenedSession:
+    """Une session remplacée : le même joueur se reconnecte (ADR `backend-09`, décision 2)."""
+    sub = str(secrets.randbits(70))
+    premiere = await ouvrir(sub)
+    await ouvrir(sub)
+    return premiere
+
+
+async def lire_session(app: FastAPI, ouverte: OpenedSession) -> AuthSession | None:
+    """La session telle qu'elle est en base — ``None`` si elle n'y est plus."""
+    async with fabrique_de(app)() as session:
+        return await session.get(AuthSession, ouverte.session_id)
+
+
+async def modifier_session(app: FastAPI, ouverte: OpenedSession, **valeurs: object) -> None:
+    """Écrit ces colonnes sur la session, et commet."""
+    async with fabrique_de(app)() as session:
+        await session.execute(
+            update(AuthSession).where(AuthSession.id == ouverte.session_id).values(**valeurs)
+        )
+        await session.commit()
+
+
+async def poser_statut(app: FastAPI, ouverte: OpenedSession, statut: str) -> None:
+    """Pose le statut du compte de cette session — `banned`, ou `active` pour le lever."""
+    async with fabrique_de(app)() as session:
+        await session.execute(
+            update(Account).where(Account.id == ouverte.account_id).values(status=statut)
+        )
+        await session.commit()
+
+
+class Jeton(NamedTuple):
+    """Un jeton tel qu'il se loge : sous sa clé, avec la valeur qu'on écrit, et ce qui ne doit pas
+    sortir — le jeton nu, que l'en-tête `Authorization` porte derrière `Bearer`."""
+
+    cle: str
+    valeur: str
+    secret: str
+
+
+def _id_token(cle_rsa: rsa.RSAPrivateKey) -> Jeton:
+    maintenant = int(time.time())
+    jeton = jwt.encode(
+        {"iss": "https://accounts.google.com", "sub": "1", "iat": maintenant, "exp": maintenant},
+        cle_rsa,
+        algorithm="RS256",
+        headers={"kid": "cle-locale-de-test"},
+    )
+    return Jeton("id_token", jeton, jeton)
+
+
+def _refresh_token(_: rsa.RSAPrivateKey) -> Jeton:
+    jeton = secrets.token_urlsafe(32)
+    return Jeton("refresh_token", jeton, jeton)
+
+
+def _authorization(_: rsa.RSAPrivateKey) -> Jeton:
+    cle = secrets.token_urlsafe(32)
+    acces = issue_access_token(cle, uuid.uuid4(), uuid.uuid4(), datetime.now(UTC), 900)
+    return Jeton("Authorization", f"Bearer {acces}", acces)
+
+
+JETONS: dict[str, Callable[[rsa.RSAPrivateKey], Jeton]] = {
+    "id_token": _id_token,
+    "refresh_token": _refresh_token,
+    "authorization": _authorization,
+}
+"""Les trois jetons qu'aucun journal ni Sentry ne doit porter (décision 1 de #154), chacun sous sa
+forme réelle : un JWT RS256, `secrets.token_urlsafe(32)`, et un jeton d'accès derrière `Bearer`."""
+
+R42, R43, R44 = (secrets.token_urlsafe(48)[:taille] for taille in (42, 43, 44))
+"""Des suites base64url de 42, 43 et 44 caractères : seule la longueur de `token_urlsafe(32)`,
+43, est celle d'un jeton."""
+
+
+class Porteur:
+    """Un objet qui n'est ni chaîne ni conteneur, et dont le `repr` porte un jeton."""
+
+    def __init__(self, jeton: str) -> None:
+        self.jeton = jeton
+
+    def __repr__(self) -> str:
+        return f"Porteur(refresh_token={self.jeton!r})"
 
 
 def nouvelle_cle_rsa() -> rsa.RSAPrivateKey:

@@ -1,0 +1,66 @@
+"""Le contrat HTTP des sessions (ADR ``backend-09``, décision 4) : la réponse d'une session
+refusée, et la dépendance des routes à jeton d'accès."""
+
+from typing import Annotated
+
+from fastapi import Depends, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from arpendo_api.core.settings import Settings
+from arpendo_api.db.session import Session
+from arpendo_api.domains.compte.models import Account
+from arpendo_api.domains.compte.sessions import SessionRefused, authenticate
+from arpendo_api.domains.compte.tokens import InvalidAccessToken, verify_access_token
+
+SESSION_REFUSALS: dict[str, tuple[int, str]] = {
+    "inconnue": (status.HTTP_401_UNAUTHORIZED, "session_inconnue"),
+    "revoquee:replaced": (status.HTTP_401_UNAUTHORIZED, "session_remplacee"),
+    "revoquee:logout": (status.HTTP_401_UNAUTHORIZED, "session_fermee"),
+    "expiree": (status.HTTP_401_UNAUTHORIZED, "session_expiree"),
+    "banni": (status.HTTP_403_FORBIDDEN, "compte_banni"),
+}
+"""Chaque raison d'un refus de session, et la réponse qui la porte — au rafraîchissement comme
+sur une route à jeton d'accès."""
+
+
+def session_refused(refused: SessionRefused) -> HTTPException:
+    """La réponse d'une session refusée : son statut, et son code dans ``detail``."""
+    status_code, code = SESSION_REFUSALS[refused.reason]
+    return HTTPException(status_code, {"code": code})
+
+
+_bearer = HTTPBearer(auto_error=False)
+"""L'en-tête ``Authorization: Bearer`` : ``None`` s'il manque, s'il est vide ou d'un autre schéma
+(``fastapi/security/http.py``, ``HTTPBearer.__call__``) — un jeton invalide pour la dépendance."""
+
+
+async def current_account(
+    request: Request,
+    session: Session,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> Account:
+    """Le compte d'une requête à jeton d'accès (ADR ``backend-09``, décisions 1 et 4).
+
+    Le jeton d'abord — en-tête, signature, algorithme, revendications, expiration : ``401
+    jeton_invalide`` —, puis sa session et son compte, lus ensemble en une requête : ``401
+    session_*``, puis ``403 compte_banni``. Révocation et bannissement prennent donc effet dès la
+    requête suivante.
+    """
+    settings: Settings = request.app.state.settings
+    try:
+        if credentials is None:
+            raise InvalidAccessToken
+        claims = verify_access_token(
+            credentials.credentials, settings.auth_access_token_key.get_secret_value()
+        )
+        return await authenticate(
+            session, claims, request.app.state.clock(), settings.auth_refresh_idle_seconds
+        )
+    except InvalidAccessToken:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, {"code": "jeton_invalide"}) from None
+    except SessionRefused as refused:
+        raise session_refused(refused) from None
+
+
+CurrentAccount = Annotated[Account, Depends(current_account)]
+"""Le paramètre d'une route à jeton d'accès : ``async def route(account: CurrentAccount)``."""

@@ -8,6 +8,7 @@ import hmac
 import json
 import secrets
 import socket
+import ssl
 import threading
 import time
 import uuid
@@ -18,7 +19,7 @@ from typing import Any
 
 import jwt
 import pytest
-from conftest import Horloge, Lignes, fabrique_de, nouvelle_cle_rsa
+from conftest import Horloge, HorlogeUtc, Lignes, fabrique_de, nouvelle_cle_rsa
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from fastapi import FastAPI
@@ -27,6 +28,7 @@ from sqlalchemy import delete, func, insert, select, text
 
 from arpendo_api.core.logs import configure_logging
 from arpendo_api.core.settings import Settings
+from arpendo_api.domains.compte.google import GoogleKeys
 from arpendo_api.domains.compte.models import Account, AuthIdentity, AuthSession
 from arpendo_api.domains.compte.nonces import NonceStore
 from arpendo_api.domains.compte.sessions import open_session
@@ -44,9 +46,9 @@ ABSENT = object()
 ID_TOKEN_INVALIDE = {"detail": {"code": "id_token_invalide"}}
 
 
-class JwksLocal(jwt.PyJWKClient):
-    """La source de clés de Google, servie depuis la mémoire : la vraie `PyJWKClient`, cache et
-    recherche du `kid` compris, dont seule la lecture réseau est remplacée.
+class JwksLocal(GoogleKeys):
+    """La source de clés de Google, servie depuis la mémoire : la vraie `GoogleKeys`, cache,
+    recherche du `kid` et pannes compris, dont seule la lecture réseau est remplacée.
 
     `fetch_data` est le point d'extension que PyJWT prévoit (`jwks_client.py`, `get_jwk_set` :
     « `fetch_data()` may be overridden by a subclass »). Elle note le fil qui la lit.
@@ -78,17 +80,6 @@ def google(app: FastAPI, cle_rsa: rsa.RSAPrivateKey) -> JwksLocal:
 @pytest.fixture(scope="module")
 def autre_cle_rsa() -> rsa.RSAPrivateKey:
     return nouvelle_cle_rsa()
-
-
-@pytest.fixture
-def horloge(app: FastAPI) -> datetime:
-    """Fige l'horloge de l'application à l'instant présent, et le rend.
-
-    Présent, parce que le jeton d'accès émis à cet instant se vérifie sur l'horloge murale.
-    """
-    instant = datetime.now(UTC).replace(microsecond=0)
-    app.state.clock = lambda: instant
-    return instant
 
 
 @pytest.fixture
@@ -229,6 +220,26 @@ async def test_une_forme_refusee_rend_401_sans_creer_de_compte(
     assert await _nombre_de_comptes(app) == avant
 
 
+REQUISES = ["exp", "iat", "iss", "aud", "sub", "nonce"]
+"""Les six revendications que l'ADR `backend-08` exige (décision 3, `options={"require": …}`), en
+littéraux : chacune absente est refusée, quel que soit le contrôle qui la lit ensuite."""
+
+
+@pytest.mark.parametrize("revendication", REQUISES)
+async def test_un_jeton_sans_une_revendication_requise_rend_401_sans_creer_de_compte(
+    app: FastAPI, client: AsyncClient, forge: Forge, revendication: str
+) -> None:
+    avant = await _nombre_de_comptes(app)
+
+    revendications = forge.revendications(**{revendication: ABSENT})
+    jeton = jwt.encode(revendications, forge.cle, algorithm="RS256", headers={"kid": KID})
+
+    reponse = await _connecter(client, jeton)
+
+    assert (reponse.status_code, reponse.json()) == (401, ID_TOKEN_INVALIDE)
+    assert await _nombre_de_comptes(app) == avant
+
+
 async def test_un_aud_en_liste_est_refuse_meme_s_il_nomme_le_client(
     client: AsyncClient, forge: Forge
 ) -> None:
@@ -283,7 +294,7 @@ async def test_un_nonce_expire_est_refuse(
 
 
 async def test_la_premiere_connexion_cree_le_compte_sans_pseudo_et_ouvre_sa_session(
-    app: FastAPI, client: AsyncClient, forge: Forge, horloge: datetime, settings: Settings
+    app: FastAPI, client: AsyncClient, forge: Forge, horloge_utc: HorlogeUtc, settings: Settings
 ) -> None:
     """La sortie exacte de la table de l'ADR `backend-09` ; en base, l'empreinte du jeton."""
     reponse = await _connecter(client, forge.jeton())
@@ -304,14 +315,14 @@ async def test_la_premiere_connexion_cree_le_compte_sans_pseudo_et_ouvre_sa_sess
     assert (acces.account_id, acces.session_id) == (compte, ouverte.id)
     assert ouverte.refresh_digest == hashlib.sha256(corps["refresh_token"].encode()).digest()
     assert (ouverte.created_at, ouverte.last_refreshed_at, ouverte.revoked_at) == (
-        horloge,
-        horloge,
+        horloge_utc.instant,
+        horloge_utc.instant,
         None,
     )
 
 
 async def test_une_seconde_connexion_retrouve_le_compte_et_remplace_l_ancienne_session(
-    app: FastAPI, client: AsyncClient, forge: Forge, horloge: datetime
+    app: FastAPI, client: AsyncClient, forge: Forge, horloge_utc: HorlogeUtc
 ) -> None:
     premiere = (await _connecter(client, forge.jeton())).json()
     forge.nonce = (await client.post("/v1/auth/nonce")).json()["nonce"]
@@ -328,7 +339,7 @@ async def test_une_seconde_connexion_retrouve_le_compte_et_remplace_l_ancienne_s
             )
         ).all()
     assert [(s.revoked_at, s.revoked_reason) for s in sessions] == [
-        (horloge, "replaced"),
+        (horloge_utc.instant, "replaced"),
         (None, None),
     ]
 
@@ -443,6 +454,97 @@ async def test_un_refus_va_au_journal_avec_sa_raison_et_sans_le_jeton(
         "InvalidAudienceError"
     ]
     assert [ligne for ligne in lues if jeton in json.dumps(ligne)] == []
+
+
+class JwksEnPanne(JwksLocal):
+    """Une source de clés dont la lecture échoue, ou rend autre chose qu'un jeu de clés."""
+
+    def __init__(self, lire: Callable[[], Any]) -> None:
+        super().__init__({})
+        self._lire = lire
+
+    def fetch_data(self) -> Any:
+        return self._lire()
+
+
+def _leve(erreur: Exception) -> Callable[[rsa.RSAPrivateKey], Any]:
+    def lever(_: rsa.RSAPrivateKey) -> Any:
+        raise erreur
+
+    return lever
+
+
+GOOGLE_INJOIGNABLE = {"detail": {"code": "google_injoignable"}}
+
+PANNES: dict[str, Callable[[rsa.RSAPrivateKey], Any]] = {
+    "reseau": _leve(jwt.PyJWKClientConnectionError("Fail to fetch data from the url")),
+    "lecture-interrompue": _leve(ConnectionResetError()),
+    "tls-en-lecture": _leve(ssl.SSLError()),
+    "corps-non-json": _leve(json.JSONDecodeError("Expecting value", "<html>", 0)),
+    "json-non-objet": lambda _: [],
+    "objet-sans-cles": lambda _: {},
+    "aucune-cle-de-signature": lambda cle: {"keys": [{**_jwks(cle)["keys"][0], "use": "enc"}]},
+}
+"""Ce qu'une lecture des clés de Google peut rendre au lieu d'un jeu de clés (PyJWT 2.15.1,
+`jwks_client.py`, de `get_signing_keys` à `fetch_data`) : le réseau, que `fetch_data` emballe en
+`PyJWKClientConnectionError` ; une lecture du corps interrompue, en clair ou en TLS, et un corps
+non JSON, qu'il n'emballe pas ; un JSON qui n'est pas un objet, un objet sans clés, des clés dont
+aucune ne signe. La septième forme, `MissingCryptographyError`, ne se monte pas sans désinstaller
+`cryptography` : elle suit le chemin de l'objet sans clés."""
+
+
+@pytest.mark.parametrize("panne", PANNES.values(), ids=PANNES)
+async def test_une_panne_des_cles_de_google_rend_503_et_laisse_le_nonce_vivant(
+    app: FastAPI,
+    client: AsyncClient,
+    forge: Forge,
+    google: JwksLocal,
+    cle_rsa: rsa.RSAPrivateKey,
+    panne: Callable[[rsa.RSAPrivateKey], Any],
+) -> None:
+    """Une panne de Google n'est pas un jeton refusé (ADR `backend-08`, « Conséquences ») : le
+    client relance la même connexion, avec le même jeton, une fois Google revenu."""
+    jeton = forge.jeton()
+    app.state.google_keys = JwksEnPanne(lambda: panne(cle_rsa))
+
+    reponse = await _connecter(client, jeton)
+
+    assert (reponse.status_code, reponse.json()) == (503, GOOGLE_INJOIGNABLE)
+    app.state.google_keys = google
+    assert (await _connecter(client, jeton)).status_code == 200
+
+
+async def test_une_panne_des_cles_va_au_journal_sans_le_jeton(
+    app: FastAPI, client: AsyncClient, forge: Forge, lignes: Lignes
+) -> None:
+    configure_logging()
+    jeton = forge.jeton()
+    app.state.google_keys = JwksEnPanne(lambda: PANNES["lecture-interrompue"](forge.cle))
+
+    await _connecter(client, jeton)
+
+    lues = lignes()
+    assert [ligne["raison"] for ligne in lues if ligne["event"] == "auth.google_injoignable"] == [
+        "ConnectionResetError"
+    ]
+    assert [ligne for ligne in lues if jeton in json.dumps(ligne)] == []
+
+
+async def test_la_source_de_production_sans_reseau_rend_503(
+    client: AsyncClient, cle_rsa: rsa.RSAPrivateKey, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """La vraie source de clés, réseau coupé : `urllib` lève, `PyJWKClient` emballe, la route
+    répond 503 — la chaîne de production entière, sans Google."""
+
+    def interdite(*_: object, **__: object) -> socket.socket:
+        raise OSError("réseau interdit pendant ce test")
+
+    monkeypatch.setattr(socket, "create_connection", interdite)
+    jeton = jwt.encode({"sub": "1"}, cle_rsa, algorithm="RS256", headers={"kid": KID})
+
+    reponse = await _connecter(client, jeton)
+
+    assert (reponse.status_code, reponse.json()) == (503, GOOGLE_INJOIGNABLE)
 
 
 def test_la_source_des_cles_de_google_nait_sans_lire_le_reseau(
