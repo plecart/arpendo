@@ -626,10 +626,13 @@ ordinaire — en CI comme sur le poste. La fixture `schema` de `conftest.py` mon
 `head` avant la suite : `just test` après `just up` ne demande aucune étape manuelle. Elle est
 synchrone parce que `env.py` appelle `asyncio.run()`, qui refuse une boucle déjà en cours. Le même
 module compare ensuite les modèles au schéma migré, comme le fait l'autogénération : un écart de
-table, de colonne, de type, de nullabilité ou d'index le fait rougir.
+table, de colonne, de type, de nullabilité ou d'index le fait rougir. Les `CHECK`, les défauts, la
+clause `WHERE` d'un index partiel et les colonnes d'une clé primaire lui échappent : les tests de
+chaque table les éprouvent sur la base migrée.
 
-**Ajouter un domaine, c'est ajouter son module de modèles aux imports de `env.py`** : une table
-qu'aucun import n'a enregistrée dans `Base.metadata` passe pour supprimée.
+**Ajouter un domaine, c'est ajouter son module de modèles aux imports de `env.py`** — et de
+`tests/test_migrations.py`, qui compare les modèles au schéma : une table qu'aucun import n'a
+enregistrée dans `Base.metadata` passe pour supprimée.
 
 **La base du poste est à recréer une fois** depuis le premier lot du backend : la migration
 initiale a été réécrite (`game_event` remplace l'ancienne table du journal), et la révision
@@ -659,12 +662,16 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   l'assainissement, l'échantillonneur et les alertes), `resources.py` (les ressources partagées et
   leur cycle de vie).
 - `src/arpendo_api/db/` — la persistance : `engine.py` (le moteur), `base.py` (la base
-  déclarative et les conventions de schéma — sa docstring en est la référence), `session.py` (la
-  session par requête), `migrations/` (Alembic).
+  déclarative et les conventions de schéma — sa docstring en est la référence), `ids.py` (les
+  identifiants UUIDv7, tirés côté Python), `session.py` (la session par requête), `migrations/`
+  (Alembic).
 - `src/arpendo_api/worker/` — le **second point d'entrée** : la boucle de tâches périodiques et
   son point d'entrée `python -m arpendo_api.worker` ; `backups.py`, la surveillance des
   sauvegardes.
-- `src/arpendo_api/domains/` — un paquet par domaine métier, créé avec le premier.
+- `src/arpendo_api/domains/` — un paquet par domaine métier. `compte/` (Compte & identité) :
+  `models.py`, les tables `pseudo_claim`, `account`, `auth_identity` et `auth_session` de l'ADR
+  `backend-10`, dont les règles sont des contraintes de la base — l'immuabilité du pseudo, un
+  déclencheur de la migration.
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL. Les afficher, les journaliser ou les sérialiser rend `SecretStr('**********')`

@@ -8,11 +8,12 @@ from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import Connection, inspect
+from sqlalchemy import Connection, inspect, text
 
 from arpendo_api.core.journal import GameEvent
 from arpendo_api.core.settings import Settings
 from arpendo_api.db.engine import create_engine
+from arpendo_api.domains.compte import models  # noqa: F401 — enregistre les tables du compte
 
 
 def interroger[T](lecture: Callable[[Connection], T]) -> T:
@@ -46,19 +47,29 @@ def sequences() -> set[str]:
     return set(interroger(lambda c: inspect(c).get_sequence_names()))
 
 
+def fonctions() -> set[str]:
+    """Les fonctions du schéma — qu'un `DROP TABLE` laisse derrière lui, déclencheur ôté."""
+    requete = text(
+        "SELECT proname FROM pg_proc WHERE pronamespace = current_schema()::regnamespace"
+    )
+    return set(interroger(lambda c: c.execute(requete).scalars().all()))
+
+
 def test_les_migrations_montent_descendent_et_remontent(alembic_config: Config) -> None:
-    """Le journal existe à `head`, disparaît à `base`, revient — sans rien laisser derrière."""
+    """Le schéma existe à `head`, disparaît à `base`, revient — sans rien laisser derrière."""
     tete = tuple(ScriptDirectory.from_config(alembic_config).get_heads())
 
     command.upgrade(alembic_config, "head")
     assert revisions_appliquees() == tete
     assert "game_event" in tables()
     assert "journal_seq" in sequences()
+    assert "account_pseudo_immuable" in fonctions()
 
     command.downgrade(alembic_config, "base")
     assert revisions_appliquees() == ()
     assert tables() == {"alembic_version"}
     assert sequences() == set()
+    assert fonctions() == set()
 
     command.upgrade(alembic_config, "head")
     assert revisions_appliquees() == tete
@@ -85,8 +96,10 @@ def test_le_modele_suit_la_migration(alembic_config: Config) -> None:
     """Le modèle déclaratif et le schéma que la migration construit ne diffèrent en rien.
 
     C'est la comparaison même que fait l'autogénération : tables, colonnes et leurs types,
-    nullabilité, index, clés étrangères. Elle ne voit ni les défauts de colonne ni les contraintes
-    `CHECK` — ceux-là, les tests de `test_journal.py` les éprouvent sur la base migrée.
+    nullabilité, index, clés étrangères. Elle ne voit ni les défauts de colonne, ni les contraintes
+    `CHECK`, ni la clause `WHERE` d'un index partiel, ni les colonnes d'une clé primaire (les deux
+    dernières mesurées par mutation le 15 décembre 2026, Alembic 1.20.1) — ceux-là, les tests de
+    chaque table les éprouvent sur la base migrée : `test_journal.py`, `test_compte_schema.py`.
     """
     command.upgrade(alembic_config, "head")
     options = {"compare_type": True, "include_object": _du_paquet}

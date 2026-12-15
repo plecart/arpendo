@@ -24,6 +24,7 @@ class Mesure(Base):
     libelle: Mapped[str]
     charge: Mapped[dict[str, Any]]
     survenu_a: Mapped[datetime]
+    empreinte: Mapped[bytes]
 
 
 def test_les_annotations_python_donnent_les_types_du_cadrage() -> None:
@@ -36,6 +37,7 @@ def test_les_annotations_python_donnent_les_types_du_cadrage() -> None:
     assert "libelle TEXT NOT NULL" in table
     assert "id UUID NOT NULL" in table
     assert "partie UUID" in table
+    assert "empreinte BYTEA NOT NULL" in table
 
 
 def test_les_contraintes_et_index_sont_nommes_par_convention() -> None:
