@@ -35,8 +35,8 @@ namespace Arpendo.Domaine.Tests.Interface
         }
 
         // L'ordre des 13 entrées, par paires voisines : chacune bat la suivante, donnée avant ou
-        // après elle.
-        [TestCase(ConditionDuBandeau.LocalisationRefusee, ConditionDuBandeau.LocalisationRefuseeApresDeuxRefus)]
+        // après elle. Le couple 1/2 fait exception : la 1 bat donc la 3, et la 2 la 3.
+        [TestCase(ConditionDuBandeau.LocalisationRefusee, ConditionDuBandeau.PermissionRetireeEnPartie)]
         [TestCase(ConditionDuBandeau.LocalisationRefuseeApresDeuxRefus, ConditionDuBandeau.PermissionRetireeEnPartie)]
         [TestCase(ConditionDuBandeau.PermissionRetireeEnPartie, ConditionDuBandeau.SessionPerdueEnPartie)]
         [TestCase(ConditionDuBandeau.SessionPerdueEnPartie, ConditionDuBandeau.ServeurInjoignable)]
@@ -54,6 +54,18 @@ namespace Arpendo.Domaine.Tests.Interface
             Assert.That(Gagnante(suivante, prioritaire), Is.EqualTo(prioritaire));
         }
 
+        // Le couple 1/2, seule exception écrite à la priorité (spec UX §2.4, « Notes de
+        // comportement ») : la condition 2 précise la 1, et son texte doit paraître après le second
+        // refus.
+        [Test]
+        public void Les_conditions_1_et_2_vraies_ensemble_rendent_l_entree_2()
+        {
+            var deuxiemeRefus = ConditionDuBandeau.LocalisationRefuseeApresDeuxRefus;
+
+            Assert.That(Gagnante(ConditionDuBandeau.LocalisationRefusee, deuxiemeRefus), Is.EqualTo(deuxiemeRefus));
+            Assert.That(Gagnante(deuxiemeRefus, ConditionDuBandeau.LocalisationRefusee), Is.EqualTo(deuxiemeRefus));
+        }
+
         // Une entrée retirée fait rougir ce compte avec d'autres cas ; une entrée ajoutée sans sa
         // paire, avec sa condition, ne fait rougir que lui.
         [Test]
@@ -62,12 +74,13 @@ namespace Arpendo.Domaine.Tests.Interface
             Assert.That(Bandeau.Entrees.Count, Is.EqualTo(13));
         }
 
-        // Une condition n'a qu'une entrée, à un seul rang : la table n'en double ni n'en oublie
-        // aucune.
+        // Une condition n'a qu'une entrée, à un seul rang, celui de la condition : la table n'en
+        // double ni n'en oublie aucune. Le rang tient aussi l'ordre du couple 1/2, que la résolution
+        // ne montre plus.
         [Test]
-        public void Chaque_condition_a_une_seule_entree()
+        public void Chaque_condition_a_une_seule_entree_a_son_rang()
         {
-            Assert.That(Bandeau.Entrees.Select(entree => entree.Condition), Is.EquivalentTo(Enum.GetValues(typeof(ConditionDuBandeau))));
+            Assert.That(Bandeau.Entrees.Select(entree => entree.Condition), Is.EqualTo(Enum.GetValues(typeof(ConditionDuBandeau))));
         }
 
         // L'anatomie du bandeau : de zéro à deux boutons texte (spec UX §2.4, « Paramètres du

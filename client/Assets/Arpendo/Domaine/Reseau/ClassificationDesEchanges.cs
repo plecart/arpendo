@@ -17,7 +17,9 @@ namespace Arpendo.Domaine.Reseau
 
         /// <summary>
         /// Une réponse 2xx dont le corps n'est pas un objet JSON : absent, vide, illisible, ou d'une
-        /// autre racine. Le corps d'une réponse est une frontière de confiance.
+        /// autre racine. Le corps d'une réponse est une frontière de confiance. Un 204 y tombe : aucune
+        /// route que le C# appelle n'en rend (ADR backend-11, point 3 — <c>SeDeconnecter</c> et
+        /// <c>SupprimerCompte</c> passent par <c>:capture</c>).
         /// </summary>
         ReponseInvalide,
 
