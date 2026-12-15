@@ -244,7 +244,7 @@ FILTRAGE: dict[str, Any] = json.loads(
 à la collecte : une table absente fait échouer la suite entière, au lieu de la laisser verte.
 """
 
-CAS_DU_FILTRAGE = 24
+CAS_DU_FILTRAGE = 51
 """Le nombre de cas de la table, épinglé : sans lui, un cas retiré passerait sans un mot."""
 
 
@@ -258,6 +258,20 @@ def test_la_table_du_filtrage_porte_ses_cas_et_le_marqueur_de_scrub() -> None:
 
 @pytest.mark.parametrize("cas", FILTRAGE["cas"], ids=[cas["nom"] for cas in FILTRAGE["cas"]])
 def test_scrub_rend_la_sortie_de_chaque_cas_de_la_table(cas: dict[str, Any]) -> None:
+    """Chaque cas de la table, appliqué à `scrub`.
+
+    La population est celle des **atomes** des trois `PATTERNS` — chaque quantificateur, chaque
+    classe, chaque ancre, chaque littéral —, et chacun a un cas de chaque côté de son seuil : sa
+    mutation fait rougir au moins un cas, ici comme dans le domaine du client. Un atome ajouté vient
+    avec ses cas. Dénombrement (#159, 15 décembre 2026, `mutation.py` des deux côtés) : 31 atomes,
+    dont `@`, sans seuil ; 72 mutations — chaque borne de quantificateur à ±1 et la borne infinie
+    plafonnée, l'option de `-?` retirée ou exigée, chaque membre de classe retiré, chaque `\\w`,
+    `\\d` et `\\s` ramené à l'ASCII, l'exclusion des chiffres du séparateur levée, chaque ancre
+    retirée, chaque point rendu quelconque, la casse de `Bearer` respectée. Deux sont équivalentes :
+    `_`, que `\\w` contient déjà, et la partie locale vide, que l'ancre interdit. À 24 cas, 30
+    mutations, sur 22 atomes, restaient vertes d'un côté au moins, 28 des deux ; les 27 cas ajoutés
+    font rougir les 70 autres des deux côtés.
+    """
     assert scrub(cas["entree"]) == cas["sortie"]
 
 

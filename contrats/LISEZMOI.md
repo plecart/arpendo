@@ -20,7 +20,7 @@ doit se voir des deux côtés, pas seulement un cas altéré.
 
 | Table | Ce qu'elle épingle | Qui la lit |
 |---|---|---|
-| `filtrage-sentry.json` | Les bornes du filtrage des événements Sentry : décimales, degré, séparateur et règle de la paire, formes du jeton porteur et de l'adresse e-mail ; et `marqueur` | pytest, sur `scrub` (`api/tests/test_sentry.py`) ; `dotnet test`, sur `FiltrageSentry.Assainir` (`client/dotnet/Domaine.Tests/Depot/FiltrageSentryContratTests.cs`) |
+| `filtrage-sentry.json` | Les bornes du filtrage des événements Sentry : chaque atome des trois motifs — position, jeton porteur, adresse e-mail — de chaque côté de son seuil (dénombrement dans `test_sentry.py`), degré et règle de la paire ; et `marqueur` | pytest, sur `scrub` (`api/tests/test_sentry.py`) ; `dotnet test`, sur `FiltrageSentry.Assainir` (`client/dotnet/Domaine.Tests/Depot/FiltrageSentryContratTests.cs`) |
 
 Dans `filtrage-sentry.json`, une entrée et une sortie sont des événements entiers. Un nombre sans
 point ni exposant y est un entier, tout autre un flottant, comme pour `json` en Python.

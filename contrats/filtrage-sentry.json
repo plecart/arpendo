@@ -120,6 +120,141 @@
       "nom": "nombre écrit en notation scientifique à décimale",
       "entree": {"extra": {"a": 1.5e-05, "b": 2.2944}},
       "sortie": {"extra": {"a": "[retiré]", "b": "[retiré]"}}
+    },
+    {
+      "nom": "paire en texte sans chiffre entier de latitude",
+      "entree": {"message": ".8583, 2.2944"},
+      "sortie": {"message": ".8583, 2.2944"}
+    },
+    {
+      "nom": "paire en texte sans chiffre entier de longitude",
+      "entree": {"message": "48.8583, .2944"},
+      "sortie": {"message": "48.8583, .2944"}
+    },
+    {
+      "nom": "paire en texte à un chiffre entier",
+      "entree": {"message": "8.8583, 2.2944"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "paire en texte de longitude à trois chiffres entiers",
+      "entree": {"message": "48.8583, 123.4567"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "paire en texte de longitude à quatre chiffres entiers",
+      "entree": {"message": "48.8583, 1234.5678"},
+      "sortie": {"message": "48.8583, 1234.5678"}
+    },
+    {
+      "nom": "paire en texte à virgule décimale de latitude",
+      "entree": {"message": "48,8583, 2.2944"},
+      "sortie": {"message": "48,8583, 2.2944"}
+    },
+    {
+      "nom": "paire en texte à virgule décimale de longitude",
+      "entree": {"message": "48.8583, 2,2944"},
+      "sortie": {"message": "48.8583, 2,2944"}
+    },
+    {
+      "nom": "paire en texte à cinq décimales",
+      "entree": {"message": "48.85837, 2.29448"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "paire en texte en chiffres pleine chasse",
+      "entree": {"message": "４８.８５８３, ２.２９４４"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "paire en texte sans séparateur",
+      "entree": {"message": "48.85832.2944"},
+      "sortie": {"message": "48.85832.2944"}
+    },
+    {
+      "nom": "paire en texte séparée par un caractère",
+      "entree": {"message": "48.8583;2.2944"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "paire en texte séparée par un chiffre",
+      "entree": {"message": "48.8583 1 2.2944"},
+      "sortie": {"message": "48.8583 1 2.2944"}
+    },
+    {
+      "nom": "paire en texte à longitude négative séparée par vingt caractères",
+      "entree": {"message": "48.8583abcdefghijklmnopqrst-2.2944"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "jeton porteur après une espace insécable",
+      "entree": {"message": "Bearer\u00a0abc"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "jeton porteur après deux espaces",
+      "entree": {"message": "Bearer  abc"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "porteur collé à son jeton",
+      "entree": {"message": "Bearerabc"},
+      "sortie": {"message": "Bearerabc"}
+    },
+    {
+      "nom": "porteur sans jeton",
+      "entree": {"message": "Bearer !"},
+      "sortie": {"message": "Bearer !"}
+    },
+    {
+      "nom": "jeton porteur d'un caractère",
+      "entree": {"message": "Bearer a"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "jeton porteur en lettres accentuées",
+      "entree": {"message": "Bearer été"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "adresse e-mail précédée d'un tiret",
+      "entree": {"message": "-a@b.fr"},
+      "sortie": {"message": "-[retiré]"}
+    },
+    {
+      "nom": "adresse e-mail à chacun de ses caractères",
+      "entree": {"message": "a.b%c+d-e@mon-site.exemple.fr"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "adresse e-mail en capitales",
+      "entree": {"message": "JOUEUR@EXEMPLE.FR"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "adresse e-mail accentuée",
+      "entree": {"message": "élise@exémple.fr"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "adresse e-mail sans domaine",
+      "entree": {"message": "a@.fr"},
+      "sortie": {"message": "a@.fr"}
+    },
+    {
+      "nom": "adresse e-mail à domaine de premier niveau de trois lettres",
+      "entree": {"message": "a@b.com"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "adresse e-mail collée à un chiffre",
+      "entree": {"message": "a@b.fr1"},
+      "sortie": {"message": "a@b.fr1"}
+    },
+    {
+      "nom": "paire de nombres répartie sur deux conteneurs",
+      "entree": {"extra": {"a": 48.8583, "b": {"c": 2.2944}}},
+      "sortie": {"extra": {"a": 48.8583, "b": {"c": 2.2944}}}
     }
   ]
 }

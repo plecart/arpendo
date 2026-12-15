@@ -11,12 +11,14 @@ namespace Arpendo.Domaine.Tests.Depot
     /// <summary>
     /// La table <c>contrats/filtrage-sentry.json</c>, appliquée au filtrage du domaine. Le serveur
     /// l'applique à <c>scrub</c> (<c>api/tests/test_sentry.py</c>) : chaque code garde ses valeurs, et
-    /// la table rougit chez celui qu'elle contredit (ADR client-03, « Décision », point 4).
+    /// la table rougit chez celui qu'elle contredit (ADR client-03, « Décision », point 4). Elle
+    /// couvre chaque atome des motifs de chaque côté de son seuil ; le dénombrement est à
+    /// <c>test_scrub_rend_la_sortie_de_chaque_cas_de_la_table</c>.
     /// </summary>
     public class FiltrageSentryContratTests
     {
         // Épinglé : sans lui, un cas retiré de la table passerait sans un mot.
-        const int NombreDeCas = 24;
+        const int NombreDeCas = 51;
 
         static JsonElement Table()
         {
