@@ -120,18 +120,20 @@ namespace Arpendo.Domaine.Tests.Depot
             Assert.That(Ecarts(variables, Constantes()), Is.Empty);
         }
 
+        // La valeur qui diffère se dérive de la constante, que le test ne recopie pas.
         [Test]
         public void Signale_une_valeur_qui_differe_et_une_orpheline_de_chaque_cote()
         {
+            var autre = Mouvement.FastMs + 1;
             var variables = Feuille("Commun.uss");
-            variables["--motion-fast"] = "100ms";
+            variables["--motion-fast"] = $"{autre}ms";
             variables["--motion-glisse"] = "200ms";
             var constantes = Constantes();
             constantes["GlisseMs"] = 200;
 
             Assert.That(Ecarts(variables, constantes), Is.EquivalentTo(new[]
             {
-                "--motion-fast = 100ms, FastMs = 120",
+                $"--motion-fast = {autre}ms, FastMs = {Mouvement.FastMs}",
                 "--motion-glisse : aucune constante",
                 "GlisseMs : aucune variable",
             }));
