@@ -10,9 +10,11 @@ namespace Arpendo.Domaine.Interface
     /// spec n'en chiffre que deux, celles de <c>motion-press</c> et de <c>motion-base</c>. Aucun
     /// test ne compare ces valeurs à la spec : leur fidélité se relit (PRD #4, « Décisions de
     /// test »). Les courbes — <i>ease-out cubic</i> à l'entrée, <i>ease-in cubic</i> à la sortie —
-    /// ne sont pas des constantes du domaine : elles relèvent des transitions USS. Le réglage
-    /// système qui coupe les animations ramène toutes les durées à 0 ms ; celles-ci sont les durées
-    /// hors de ce réglage.
+    /// ne sont pas des constantes du domaine : elles relèvent des transitions USS. Les variables
+    /// <c>--motion-*</c> de <c>Commun.uss</c> recopient les durées et l'échelle d'interface, et une
+    /// garde les compare à ces constantes (<c>InterfaceTests</c>, sous <c>client/dotnet/</c>). Le
+    /// réglage système qui coupe les animations ramène toutes les durées à 0 ms ; celles-ci sont les
+    /// durées hors de ce réglage.
     /// </remarks>
     public static class Mouvement
     {
