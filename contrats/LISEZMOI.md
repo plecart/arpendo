@@ -21,7 +21,11 @@ doit se voir des deux côtés, pas seulement un cas altéré.
 | Table | Ce qu'elle épingle | Qui la lit |
 |---|---|---|
 | `filtrage-sentry.json` | Les bornes du filtrage des événements Sentry : chaque atome des trois motifs — position, jeton porteur, adresse e-mail — de chaque côté de son seuil (dénombrement dans `test_sentry.py`), degré et règle de la paire ; et `marqueur` | pytest, sur `scrub` (`api/tests/test_sentry.py`) ; `dotnet test`, sur `FiltrageSentry.Assainir` (`client/dotnet/Domaine.Tests/Depot/FiltrageSentryContratTests.cs`) |
-| `pseudo.json` | Le format du pseudo (décision 7 de #154) : 3 à 16 caractères `A-Z`, `a-z`, `0-9`, `-` et `_`, chaque borne de longueur et de plage de chaque côté, et les pièges d'un motif — saut de ligne final, chiffre et lettre non ASCII, signe kelvin sous la casse ignorée. Une `entree` est un pseudo, une `sortie` l'un de `valide`, `trop_court`, `trop_long`, `hors_du_jeu` ; un caractère hors du jeu l'emporte sur la longueur, qui ne se compte donc que sur de l'ASCII | pytest, sur `has_valid_format` (`api/tests/test_pseudo.py`, tout verdict autre que `valide` en `422 pseudo_format`) et sur la contrainte `CHECK` de `account.pseudo` (`api/tests/test_compte_schema.py`) ; `dotnet test` dans #158 |
+| `pseudo.json` | Le format du pseudo (décision 7 de #154 ; contrainte `CHECK` de l'ADR `backend-10`) : 3 à 16 caractères `A-Z`, `a-z`, `0-9`, `-` et `_`, chaque borne de longueur et de plage de chaque côté, et les pièges d'un motif — saut de ligne final, lettre accentuée précomposée ou décomposée, chiffre et lettre non ASCII, lettre pleine chasse, espace, emoji, signe kelvin sous la casse ignorée. Une `entree` est un pseudo, une `sortie` l'un de `valide`, `trop_court`, `trop_long`, `hors_du_jeu` ; un caractère hors du jeu l'emporte sur la longueur, qui ne se compte donc que sur de l'ASCII | pytest, sur `has_valid_format` (`api/tests/test_pseudo.py`, tout verdict autre que `valide` en `422 pseudo_format`) et sur la contrainte `CHECK` de `account.pseudo` (`api/tests/test_compte_schema.py`) ; `dotnet test`, sur `Pseudo.Valider` (`client/dotnet/Domaine.Tests/Depot/PseudoContratTests.cs`) |
 
 Dans `filtrage-sentry.json`, une entrée et une sortie sont des événements entiers. Un nombre sans
 point ni exposant y est un entier, tout autre un flottant, comme pour `json` en Python.
+
+Dans `pseudo.json`, une entrée est une chaîne dont chaque caractère hors de l'ASCII s'écrit en
+échappement JSON : un « é » décomposé ou une lettre pleine chasse ne s'y confondent pas à l'œil avec
+leurs voisins.

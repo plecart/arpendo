@@ -43,7 +43,7 @@ PSEUDO = table_de_contrat("pseudo.json")
 lit, et elle rougit si la table contredit le validateur. La contrainte `CHECK` de la base est
 éprouvée sur les mêmes cas, dans `test_compte_schema.py`."""
 
-CAS_DU_PSEUDO = 27
+CAS_DU_PSEUDO = 33
 """Le nombre de cas de la table, épinglé : sans lui, un cas retiré passerait sans un mot."""
 
 SORTIES = {"valide", "trop_court", "trop_long", "hors_du_jeu"}
