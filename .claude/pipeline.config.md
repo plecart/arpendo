@@ -107,6 +107,7 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
   | `.github/scripts/` — les gardes de la CI — et leurs tests, `.claude/tests/test_gardes.py` | strict |
   | `.claude/settings.json` et ses gardes, `.claude/tests/test_agent_permissions.py` | strict |
   | les autres scripts de `.claude/` — scripts des skills, `.claude/tests/` | léger |
+  | `essais/` — les prototypes de l'ADR `client-05`, hors du produit | aucun test exigé |
 - règles sensibles à la plateforme : poste Windows, CI Linux — casse des chemins et fins de ligne
   (copie de travail en CRLF, `core.autocrlf=true`), vérifiées en CI
 - pièges du poste, lus par les rôles de la pipeline et suivis par ses scripts :
