@@ -65,9 +65,9 @@ namespace Arpendo.Domaine.Rapports
 
         // Les conteneurs imbriqués qu'un événement peut porter, racine comprise. La borne tient le
         // parcours loin d'un débordement de pile, qui ne se rattrape pas en .NET et tue le processus.
-        // Elle est large : le SDK Python coupe chaque sac de données — `extra`, un contexte, les données
-        // d'un fil d'Ariane — à 5 niveaux avant `before_send` (`MAX_DATABAG_DEPTH`,
-        // `sentry_sdk/serializer.py`, 2.68.1).
+        // Elle est large : avant `before_send`, le SDK Python coupe à 5 niveaux `extra` et chaque fil
+        // d'Ariane, qu'il tient pour des sacs de données ; un contexte, non (`MAX_DATABAG_DEPTH` et
+        // `_is_databag`, `sentry_sdk/serializer.py`, 2.68.1).
         const int ProfondeurMaximale = 64;
 
         /// <summary>
