@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from arpendo_api.core.errors import error_response
 from arpendo_api.core.settings import Settings
 
 HEADER = "X-Client-Build"
@@ -69,9 +70,10 @@ def _below(build: str, minimum: int) -> bool:
 def _refusal(request: Request) -> JSONResponse | None:
     """La réponse qui refuse la requête, ou ``None`` si elle passe.
 
-    **400** si l'en-tête n'est pas fait uniquement de chiffres ASCII ou vaut moins de 1 — la
-    numérotation des builds commence à 1 ; **426** s'il est sous le seuil. Un build égal au seuil
-    passe. Même corps que les autres refus de l'api, ``{"detail": …}``.
+    **400** ``build_invalide`` si l'en-tête n'est pas fait uniquement de chiffres ASCII ou vaut
+    moins de 1 — la numérotation des builds commence à 1 ; **426** ``mise_a_jour_requise`` s'il est
+    sous le seuil. Un build égal au seuil passe. La forme d'erreur de toute l'api
+    (``core/errors.py``).
 
     La 426 ne porte pas d'en-tête ``Upgrade``, et c'est un écart assumé à la RFC 9110 (§15.5.22),
     qui l'exige sur toute 426 pour nommer le protocole attendu : ici le protocole ne change pas, il
@@ -83,17 +85,11 @@ def _refusal(request: Request) -> JSONResponse | None:
 
     build = value.lstrip("0")
     if not DIGITS.fullmatch(value) or not build:
-        return JSONResponse(
-            {"detail": f"En-tête {HEADER} invalide : un numéro de build, entier et à partir de 1."},
-            status_code=status.HTTP_400_BAD_REQUEST,
-        )
+        return error_response(status.HTTP_400_BAD_REQUEST, "build_invalide")
 
     settings: Settings = request.app.state.settings
     if _below(build, settings.client_build_min):
-        return JSONResponse(
-            {"detail": "Cette version de l'application n'est plus acceptée. Mettez-la à jour."},
-            status_code=status.HTTP_426_UPGRADE_REQUIRED,
-        )
+        return error_response(status.HTTP_426_UPGRADE_REQUIRED, "mise_a_jour_requise")
     return None
 
 

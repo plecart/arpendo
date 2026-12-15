@@ -450,7 +450,8 @@ chemin `worker` → `NOTIFY` → `LISTEN` de l'`api` naîtra avec son premier ap
 
 Google seul (ADR `backend-08` à `backend-10`). Le client demande un nonce, le passe à Credential
 Manager, puis présente le jeton d'identité que Google a signé ; il vit ensuite avec sa session —
-la rafraîchir, la fermer — et présente son jeton d'accès aux routes qui le demandent :
+la rafraîchir, la fermer — et présente son jeton d'accès aux routes qui le demandent : son compte,
+son pseudo, sa suppression. La page web de suppression présente, elle, un jeton Google :
 
 ```
 POST /v1/auth/nonce                            →  200  {"nonce": "…", "expires_in": 600}
@@ -460,11 +461,21 @@ POST /v1/auth/google   {"id_token": "…"}       →  200  {"access_token": "…
 POST /v1/auth/refresh  {"refresh_token": "…"}  →  200  {"access_token": "…", "expires_in": 900}
 POST /v1/auth/logout   {"refresh_token": "…"}  →  204, toujours, même pour un jeton inconnu
 GET  /v1/compte        Authorization: Bearer …  →  200  {"id": "…", "pseudo": null}
+PUT  /v1/compte/pseudo  Bearer, {"pseudo": "Alex"}  →  200  {"pseudo": "Alex"}
+GET  /v1/compte/pseudo/disponibilite?pseudo=Alex  Bearer
+                                                →  200  {"disponible": true, "motif": null}
+DELETE /v1/compte      Authorization: Bearer …  →  204
+POST /v1/compte/suppression-web  {"id_token": "…"}  →  204
 ```
 
-Ces quatre routes `/v1/auth/` sont les seules anonymes, et les seules de connexion — même en
-développement ; toute autre route `/v1` demande le jeton d'accès. `tests/test_porte_derobee.py`
-parcourt les routes que l'application sert réellement et rougit sur une route qui s'en passerait.
+Les quatre routes `/v1/auth/` et la suppression web sont les seules anonymes ; les quatre premières
+sont les seules de connexion — même en développement. Toute autre route `/v1` demande le jeton
+d'accès. `tests/test_porte_derobee.py` parcourt les routes que l'application sert réellement et
+rougit sur une route qui s'en passerait — puis, sur chacune de celles qui le demandent, refuse un
+compte banni.
+
+Chaque refus a la forme `{"detail": {"code": "…"}}` (ADR `backend-09`, décision 4 ;
+`core/errors.py`) :
 
 | Refus | Quand |
 |---|---|
@@ -472,15 +483,22 @@ parcourt les routes que l'application sert réellement et rougit sur une route q
 | `503 google_injoignable` | les clés de Google ne se lisent pas — réseau, réponse illisible, jeu de clés vide : une panne, pas un jeton refusé ; le nonce n'est pas consommé, le client relance la même connexion ; ligne `auth.google_injoignable` |
 | `401 jeton_invalide` | sur une route à jeton d'accès : l'en-tête manque ou n'est pas `Bearer`, la signature, l'algorithme (HS256 seul), l'expiration, une revendication manque ou n'est pas un UUID, le `sub` n'est pas le compte de la session |
 | `401 session_inconnue` · `session_remplacee` · `session_fermee` · `session_expiree` | la session n'existe pas, a été remplacée par une connexion plus récente, fermée (déconnexion, script d'administration), ou est inactive depuis plus de `AUTH_REFRESH_IDLE_SECONDS` — au rafraîchissement comme sur une route à jeton d'accès |
-| `403 compte_banni` | le compte est `banned` : aucune session ne s'ouvre, aucune ne se rafraîchit, aucune route à jeton ne le sert |
+| `403 compte_banni` | le compte est `banned` : aucune session ne s'ouvre, aucune ne se rafraîchit, aucune route à jeton ne le sert — la suppression depuis l'app comprise ; la suppression web, seule, l'ignore |
+| `404 aucun_compte` | la suppression web : aucun compte n'est lié au `sub` du jeton — vérifié, son nonce consommé |
+| `409 pseudo_deja_choisi` | le compte a déjà son pseudo |
+| `409 pseudo_indisponible` | la forme en minuscules du pseudo a déjà été attribuée — à un compte vivant ou supprimé : un pseudo n'est jamais libéré |
 | `413 corps_trop_volumineux` | un corps de plus de 4 096 octets sous `/v1/auth` ou `/v1/compte` |
-| `429 trop_de_requetes` | 20 requêtes par minute, par adresse et par route de connexion ; le magasin de nonces plein ; ou le débit du rafraîchissement d'un compte dépassé |
+| `422 pseudo_format` | le pseudo n'a pas de 3 à 16 caractères `A-Z`, `a-z`, `0-9`, `-` et `_` |
+| `422 pseudo_refuse` | le pseudo porte une entrée du filtre de grossièretés — jamais laquelle (spec UX §4.1) |
+| `422 requete_invalide` | un corps ou un paramètre malformé — JSON illisible, champ absent ou d'un autre type —, refusé par FastAPI avant la route ; la réponse ne recopie rien de l'entrée, qui peut porter un jeton |
+| `429 trop_de_requetes` | 20 requêtes par minute, par adresse, sur chaque route de connexion et sur la suppression web ; le magasin de nonces plein ; ou le débit d'un compte dépassé — rafraîchissement, choix du pseudo, disponibilité |
 
 **Les modules** (`domains/compte/`) : `nonces.py` le magasin de nonces, `google.py` le vérificateur,
 `sessions.py` les sessions — les ouvrir, les rafraîchir, les reconnaître, les révoquer —,
-`tokens.py` les jetons, `dependencies.py` le contrat HTTP des sessions et la dépendance du jeton
-d'accès, `routes.py` les routes, `purge.py` la purge horaire, `revocation.py` le script
-d'administration.
+`tokens.py` les jetons, `dependencies.py` le contrat HTTP des sessions, la dépendance du jeton
+d'accès et son débit par compte, `pseudo.py` le pseudo — format, filtre, empreinte, choix —,
+`grossieretes.txt` la liste du filtre, `suppression.py` la suppression du compte, `routes.py` les
+routes, `purge.py` la purge horaire, `revocation.py` le script d'administration.
 
 - **Le nonce** : 32 octets aléatoires, valable 10 minutes, consommé une fois. Le magasin vit en
   mémoire, une instance par application (`app.state.nonces`), 10 000 nonces vivants au plus :
@@ -515,6 +533,29 @@ d'administration.
   route à jeton d'accès s'écrit `async def route(account: CurrentAccount)`.
 - **La purge** : le worker supprime chaque heure les sessions révoquées, ou expirées, depuis plus
   de 90 jours (voir « Le worker »).
+- **Le pseudo** se juge dans cet ordre : son format, le filtre, le compte qui en a déjà un, son
+  empreinte. Le format est le motif de la contrainte `CHECK` de `account.pseudo`, en
+  correspondance entière — le `$` de Python admet un saut de ligne final ; sa table de cas,
+  `contrats/pseudo.json`, est partagée avec le client. Le filtre compare le pseudo en minuscules à
+  `grossieretes.txt`, lue une fois par `create_app` (`app.state.profanities`) : une entrée de 4
+  lettres ou plus est refusée où qu'elle soit, une plus courte comme segment entier seulement,
+  entre le début, la fin, `-` ou `_` — `con` refuse `gros-con`, pas `Constance`. **Le mainteneur
+  complète la liste** : une entrée par ligne, en minuscules, sans accent, et aucune qui se loge
+  dans un mot courant — `tests/test_pseudo.py` épingle ceux que la graine a écartés. Le choix lit
+  le compte sous verrou — deux choix du même compte se suivent —, puis insère l'empreinte
+  `sha256(lower(pseudo))` dans `pseudo_claim` (`ON CONFLICT DO NOTHING`) : une empreinte déjà là,
+  même posée par un joueur qui valide au même instant sans avoir commis, rend
+  `pseudo_indisponible`. L'empreinte et le pseudo se posent dans la même transaction.
+- **La disponibilité** juge comme le choix, sans rien réserver ni lire le compte : `motif` vaut
+  `null`, `pseudo_format`, `pseudo_refuse` ou `pseudo_indisponible`.
+- **La suppression** est un service, `delete_account` — le `supprimer_compte` de l'ADR
+  `backend-10`, décision 5 —, en une transaction : le verrou du compte, puis `DELETE FROM
+  account` ; identités et sessions partent en cascade, `pseudo_claim` reste. Ses deux entrées :
+  `DELETE /v1/compte`, et la suppression web, qui passe par le même vérificateur que la connexion,
+  ignore `banned` (décision 7) et rend `404 aucun_compte` sans compte lié au `sub`. Un téléphone
+  qui tournerait encore reçoit `401 session_inconnue` à sa requête suivante. Les étapes sur une
+  participation, ses lots de positions et ses instantanés s'ajouteront au service avec leurs
+  tables.
 
 **Révoquer les sessions d'un compte** — pas de back-office (cadrage §12.6), une commande, dans un
 conteneur éphémère de l'`api`, depuis la racine :
@@ -542,7 +583,8 @@ sans cause chaînée. Le refus vient de PyJWT, par l'option `enforce_minimum_key
 
 **Les tests se passent de Google** : une clé RSA tirée en mémoire, publiée en JWKS par une
 sous-classe de `PyJWKClient` dont seule la lecture réseau (`fetch_data`) est remplacée. Ils
-substituent leur horloge, leur magasin et leur source de clés dans `app.state`.
+substituent leur horloge, leur magasin, leur source de clés et la liste du filtre dans
+`app.state`.
 
 **La borne des corps** est un middleware ASGI pur (`core/body_limit.py`), le plus intérieur : une
 426 et un 429 passent avant elle. Un `Content-Length` trop grand est refusé sans rien lire ; sinon
@@ -571,20 +613,26 @@ pas. Une clé `None` veut dire « cet axe ne s'applique pas à cette requête »
 | `ip` | `ip:<adresse>` | `RATE_LIMIT_IP_REQUESTS` par `RATE_LIMIT_IP_WINDOW_SECONDS` |
 | `sign_in` | `sign_in:<route>:<adresse>`, sur les routes de `SIGN_IN_PATHS` seules | 20 par minute, par adresse **et par route** (ADR `backend-09`, décision 4) |
 
-`SIGN_IN_PATHS` liste les routes anonymes de connexion — `POST /v1/auth/nonce` et
-`POST /v1/auth/google` ; un test vérifie que chacune existe dans l'application.
+`SIGN_IN_PATHS` liste les routes anonymes qui présentent un jeton Google, ou en préparent un —
+`POST /v1/auth/nonce`, `POST /v1/auth/google` et `POST /v1/compte/suppression-web` ; un test
+vérifie que chacune existe dans l'application.
 
 **Les débits « par compte » ne passent pas par ce middleware** (ADR `backend-09`, décision 4, « Où
 se comptent les débits ») : le compte n'est connu qu'après l'authentification. Ils se posent par
 `limit_per_account(request, action, account_id, quota, window)`, sur le même compteur, sous
-`account:<action>:<compte>` — dans une dépendance de route, ou dans la route qui ne connaît son
-compte qu'après avoir lu la session, comme le rafraîchissement. Au-delà du quota, elle lève
-`RateLimited`, que `create_app` rend par `too_many_requests` : le même 429, avec son
-`Retry-After`.
+`account:<action>:<compte>` — dans une dépendance de route, `rate_limited_account(action,
+quota, window)` (`dependencies.py`), qui remplace `CurrentAccount`, ou dans la route qui ne
+connaît son compte qu'après avoir lu la session, comme le rafraîchissement. Au-delà du quota, elle
+lève `RateLimited`, que `create_app` rend par `too_many_requests` : le même 429, avec son
+`Retry-After`. Derrière `rate_limited_account`, chaque requête authentifiée compte, que la route
+la serve ou la refuse : un compte n'essaie pas plus de pseudos que son débit. Le rafraîchissement,
+lui, ne compte que ce qui émet un jeton.
 
 | Action | Quota |
 |---|---|
 | `refresh` | 5 × 3 600 / `AUTH_ACCESS_TOKEN_TTL_SECONDS` par heure, arrondi au-dessus — 20 à 15 min, 300 pendant l'essai à jetons d'une minute |
+| `pseudo` | 20 par heure — `PUT /v1/compte/pseudo` |
+| `disponibilite` | 30 par minute — `GET /v1/compte/pseudo/disponibilite` |
 
 | Réglage | Rôle |
 |---|---|
@@ -653,8 +701,8 @@ qu'aucun reverse proxy n'est devant. Sans conséquence au quota par défaut.
 |---|---|
 | absent | la requête passe sans contrôle — sondes, vérification d'un déploiement, routes relayées depuis `arpendo.fr` |
 | uniquement des chiffres ASCII, au moins 1, et au moins le seuil | la requête passe ; égal au seuil, elle passe aussi |
-| sous le seuil | **426** `{"detail": …}` — l'app affiche un écran bloquant vers le magasin |
-| autre chose — lettres, signe, souligné, blanc intérieur, chiffres non ASCII, `0` | **400** `{"detail": …}` |
+| sous le seuil | **426** `{"detail": {"code": "mise_a_jour_requise"}}` — l'app affiche un écran bloquant vers le magasin |
+| autre chose — lettres, signe, souligné, blanc intérieur, chiffres non ASCII, `0` | **400** `{"detail": {"code": "build_invalide"}}` |
 
 **Les blancs des bords n'arrivent pas jusqu'à l'api** : le serveur HTTP les retire de la valeur —
 mesuré sur h11 0.16.0, le parseur d'uvicorn ici, `X-Client-Build:   5  ` arrive `5`. ` 5` et `5 `
@@ -820,7 +868,8 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `journal.py` (la table `game_event` et la séquence `journal_seq`), `sentry.py` (Sentry,
   l'assainissement, l'échantillonneur et les alertes), `redaction.py` (le masquage des jetons, pour
   les journaux et Sentry), `resources.py` (les ressources partagées et leur cycle de vie),
-  `body_limit.py` (la borne des corps des routes du compte).
+  `body_limit.py` (la borne des corps des routes du compte), `errors.py` (la forme d'erreur
+  `{"detail": {"code": …}}` et le 422 de FastAPI à cette forme).
 - `src/arpendo_api/db/` — la persistance : `engine.py` (le moteur), `base.py` (la base
   déclarative et les conventions de schéma — sa docstring en est la référence), `ids.py` (les
   identifiants UUIDv7, tirés côté Python), `session.py` (la session par requête), `migrations/`
@@ -832,8 +881,10 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `models.py`, les tables `pseudo_claim`, `account`, `auth_identity` et `auth_session` de l'ADR
   `backend-10`, dont les règles sont des contraintes de la base — l'immuabilité du pseudo, un
   déclencheur de la migration ; la connexion Google et les sessions — `nonces.py`, `google.py`,
-  `sessions.py`, `tokens.py`, `dependencies.py`, `routes.py`, montés sous `/v1` ; la purge horaire,
-  `purge.py`, et le script d'administration, `revocation.py` (voir « Authentification »).
+  `sessions.py`, `tokens.py`, `dependencies.py`, `routes.py`, montés sous `/v1` ; le pseudo,
+  `pseudo.py` et sa liste `grossieretes.txt` ; la suppression du compte, `suppression.py` ; la
+  purge horaire, `purge.py`, et le script d'administration, `revocation.py` (voir
+  « Authentification »).
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, et la clé des jetons d'accès. Les afficher, les journaliser ou les sérialiser

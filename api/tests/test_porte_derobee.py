@@ -4,6 +4,7 @@ Le test parcourt les routes **effectives** de l'application — celles que FastA
 routeurs inclus compris — : une route ajoutée plus tard y tombe sans qu'on le modifie.
 """
 
+from conftest import Ouvrir, autorisation, poser_statut
 from fastapi import FastAPI
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import iter_route_contexts
@@ -18,9 +19,10 @@ ANONYMES = {
     ("POST", "/v1/auth/google"),
     ("POST", "/v1/auth/refresh"),
     ("POST", "/v1/auth/logout"),
+    ("POST", "/v1/compte/suppression-web"),
 }
-"""Les routes `/v1` sans jeton d'accès, toutes de la table de l'ADR `backend-09` (décision 4) —
-`POST /v1/compte/suppression-web` s'y ajoutera avec sa route."""
+"""Les routes `/v1` sans jeton d'accès, toutes de la table de l'ADR `backend-09` (décision 4) : la
+connexion, la session, et la suppression web, qui prouve la possession du compte par Google."""
 
 
 def _routes_v1(app: FastAPI) -> dict[tuple[str, str], Dependant]:
@@ -83,7 +85,9 @@ def test_il_n_existe_aucune_autre_route_d_authentification(settings: Settings) -
     """Google seul, même en développement : aucune autre route sous `/v1/auth/`."""
     routes = _routes_v1(create_app(settings))
 
-    assert {route for route in routes if route[1].startswith("/v1/auth/")} == ANONYMES
+    assert {route for route in routes if route[1].startswith("/v1/auth/")} == {
+        route for route in ANONYMES if route[1].startswith("/v1/auth/")
+    }
 
 
 def test_une_route_ajoutee_sans_le_jeton_est_reperee_sans_toucher_au_test(
@@ -100,3 +104,26 @@ def test_une_route_ajoutee_sans_le_jeton_est_reperee_sans_toucher_au_test(
     async def gardee(_: CurrentAccount) -> None: ...
 
     assert routes_sans_jeton(app) == [("GET", "/v1/fuite")]
+
+
+async def test_chaque_route_a_jeton_d_acces_refuse_un_compte_banni(
+    app: FastAPI, client: AsyncClient, ouvrir: Ouvrir, settings: Settings
+) -> None:
+    """`banned` arrête tout dès la requête suivante (ADR `backend-09`, décision 1) : chaque route
+    que la marche trouve rend `403 compte_banni`, avant de lire son corps ou ses paramètres — la
+    suppression depuis l'app comprise. Le rafraîchissement et la connexion le
+    refusent aussi (`test_rafraichissement.py`, `test_connexion_google.py`) ; la suppression web,
+    seule, l'ignore (`test_suppression.py`)."""
+    ouverte = await ouvrir()
+    await poser_statut(app, ouverte, "banned")
+    attendu = (403, {"detail": {"code": "compte_banni"}})
+    protegees = _protegees(app)
+    en_tete = autorisation(settings, ouverte)
+    reponses = {route: await client.request(*route, headers=en_tete) for route in protegees}
+
+    assert protegees, "témoin : aucune route protégée à éprouver"
+    assert {
+        route: (reponse.status_code, reponse.json())
+        for route, reponse in reponses.items()
+        if (reponse.status_code, reponse.json()) != attendu
+    } == {}

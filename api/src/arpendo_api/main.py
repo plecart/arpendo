@@ -5,9 +5,11 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 
 from arpendo_api.core import health, version
 from arpendo_api.core.body_limit import BodyLimitMiddleware
+from arpendo_api.core.errors import invalid_request
 from arpendo_api.core.fixed_window import FixedWindowCounter
 from arpendo_api.core.logs import configure_logging
 from arpendo_api.core.rate_limit import RateLimited, RateLimitMiddleware, rate_limited
@@ -19,6 +21,7 @@ from arpendo_api.core.version import ClientBuildMiddleware
 from arpendo_api.domains.compte import routes as compte_routes
 from arpendo_api.domains.compte.google import google_keys
 from arpendo_api.domains.compte.nonces import NonceStore
+from arpendo_api.domains.compte.pseudo import load_profanities
 from arpendo_api.domains.compte.tokens import check_access_token_key
 
 
@@ -63,7 +66,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     détient rien à fermer, et il doit exister dès la première requête, cycle de vie ou non. Ce qui
     sert la connexion naît de même : le magasin de nonces, la source des clés de Google — qui ne
     lit rien avant la première vérification — et l'horloge, UTC, que lisent l'ouverture d'une
-    session et l'émission de ses jetons. Les tests remplacent l'une ou l'autre dans ``app.state``.
+    session et l'émission de ses jetons ; et la liste du filtre de grossièretés du pseudo, lue
+    une fois. Les tests remplacent l'une ou l'autre dans ``app.state``.
+
+    Deux gestionnaires d'exception rendent la forme d'erreur de l'api (``core/errors.py``) :
+    ``RateLimited``, le 429 d'un débit par compte, et ``RequestValidationError``, le 422 natif
+    de FastAPI — ``requete_invalide``.
 
     La clé des jetons d'accès est contrôlée ici, par un jeton de contrôle signé avant tout le
     reste : une clé de moins de 256 bits arrête l'api sans que sa valeur s'imprime.
@@ -88,13 +96,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             configuration invalide, ou si la clé des jetons d'accès ne signe pas en HS256.
     """
     app = FastAPI(
-        title="Arpendo", lifespan=_lifespan, exception_handlers={RateLimited: rate_limited}
+        title="Arpendo",
+        lifespan=_lifespan,
+        exception_handlers={RateLimited: rate_limited, RequestValidationError: invalid_request},
     )
     app.state.settings = settings if settings is not None else load_settings()
     check_access_token_key(app.state.settings.auth_access_token_key.get_secret_value())
     app.state.rate_counter = FixedWindowCounter()
     app.state.nonces = NonceStore()
     app.state.google_keys = google_keys()
+    app.state.profanities = load_profanities()
     app.state.clock = _utc_now
     configure_logging()
     configure_sentry(app.state.settings)

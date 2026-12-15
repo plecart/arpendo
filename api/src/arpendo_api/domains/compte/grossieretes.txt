@@ -1,0 +1,35 @@
+# Le filtre de grossièretés du pseudo (décision 3 de #154 ; ADR backend-10, décision 2), que le
+# mainteneur complète. Le refus ne dit jamais l'entrée en cause (spec UX §4.1).
+#
+# Une entrée par ligne, en minuscules, dans le jeu du pseudo — a-z, 0-9, - et _ : une majuscule ou
+# un accent ne refuserait jamais rien. Le pseudo est comparé en minuscules :
+# - une entrée de 4 lettres ou plus est refusée où qu'elle soit dans le pseudo ;
+# - une plus courte ne l'est que comme segment entier, entre le début, la fin, - ou _.
+#
+# Une entrée longue refuse aussi tout mot qui la contient : n'ajouter que ce qui ne se loge dans
+# aucun mot courant — « pute » est dans « computer », « chier » dans « fichier ». Les mots courants
+# déjà écartés sont épinglés dans api/tests/test_pseudo.py (MOTS_COURANTS).
+ass
+asshole
+bitch
+branleur
+con
+connard
+connasse
+couille
+cul
+encule
+enfoire
+fdp
+foutre
+fuck
+merde
+negre
+nigga
+ntm
+pd
+putain
+salaud
+shit
+wanker
+whore

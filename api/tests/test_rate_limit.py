@@ -309,9 +309,14 @@ async def test_une_cle_absente_ne_compte_sur_aucun_axe(
     assert compteurs(app) == [COMPTEUR_LOCAL]
 
 
-ROUTES_DE_CONNEXION = {"/v1/auth/nonce": 200, "/v1/auth/google": 422}
-"""Les routes anonymes de connexion, et ce qu'y rend un `POST` sans corps quand il est servi :
-un nonce, ou le refus d'un corps absent — jamais le limiteur."""
+ROUTES_DE_CONNEXION = {
+    "/v1/auth/nonce": 200,
+    "/v1/auth/google": 422,
+    "/v1/compte/suppression-web": 422,
+}
+"""Les routes anonymes qui présentent un jeton Google, ou en préparent un, et ce qu'y rend un
+`POST` sans corps quand il est servi : un nonce, ou le refus d'un corps absent — jamais le
+limiteur."""
 
 
 def test_chaque_chemin_de_la_dimension_de_connexion_est_une_route_de_l_application(
@@ -328,12 +333,13 @@ def test_chaque_chemin_de_la_dimension_de_connexion_est_une_route_de_l_applicati
 
 
 def test_la_dimension_de_connexion_porte_les_routes_anonymes_de_connexion() -> None:
-    """La table, en littéraux : `/v1/compte/suppression-web` s'y ajoutera avec sa route."""
+    """La table, en littéraux."""
     assert set(rate_limit.SIGN_IN_PATHS) == set(ROUTES_DE_CONNEXION)
 
 
 @pytest.mark.parametrize(
-    ("route", "autre"), [tuple(ROUTES_DE_CONNEXION), tuple(reversed(ROUTES_DE_CONNEXION))]
+    ("route", "autre"),
+    [(route, [*ROUTES_DE_CONNEXION][i - 1]) for i, route in enumerate(ROUTES_DE_CONNEXION)],
 )
 async def test_la_21e_requete_d_une_adresse_sur_une_route_de_connexion_rend_429(
     app: FastAPI, horloge: Horloge, route: str, autre: str

@@ -9,7 +9,14 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
-from conftest import Ouvrir, fabrique_de, modifier_session, ouvrir_remplacee, poser_statut
+from conftest import (
+    Ouvrir,
+    fabrique_de,
+    jeton_d_acces,
+    modifier_session,
+    ouvrir_remplacee,
+    poser_statut,
+)
 from fastapi import FastAPI
 from httpx import AsyncClient, Response
 from sqlalchemy import delete, event
@@ -24,14 +31,6 @@ JETON_INVALIDE = {"detail": {"code": "jeton_invalide"}}
 
 def _cle(settings: Settings) -> str:
     return settings.auth_access_token_key.get_secret_value()
-
-
-def _acces(settings: Settings, ouverte: OpenedSession) -> str:
-    """Un jeton d'accès valide de cette session, émis maintenant."""
-    ttl = settings.auth_access_token_ttl_seconds
-    return issue_access_token(
-        _cle(settings), ouverte.account_id, ouverte.session_id, datetime.now(UTC), ttl
-    )
 
 
 async def _compte(client: AsyncClient, autorisation: str | None) -> Response:
@@ -51,7 +50,7 @@ async def test_un_jeton_valide_rend_le_compte_sans_pseudo(
 ) -> None:
     ouverte = await ouvrir()
 
-    reponse = await _compte(client, f"Bearer {_acces(settings, ouverte)}")
+    reponse = await _compte(client, f"Bearer {jeton_d_acces(settings, ouverte)}")
 
     assert (reponse.status_code, reponse.json()) == (
         200,
@@ -176,7 +175,7 @@ async def test_un_jeton_valide_d_une_session_qui_ne_sert_plus_est_refuse(
 ) -> None:
     ouverte = await preparer(app, ouvrir)
 
-    reponse = await _compte(client, f"Bearer {_acces(settings, ouverte)}")
+    reponse = await _compte(client, f"Bearer {jeton_d_acces(settings, ouverte)}")
 
     assert (reponse.status_code, reponse.json()) == (statut, corps)
 
@@ -186,7 +185,7 @@ async def test_une_session_inactive_juste_avant_son_echeance_est_servie(
 ) -> None:
     ouverte = await _inactive(app, ouvrir, -1)
 
-    reponse = await _compte(client, f"Bearer {_acces(settings, ouverte)}")
+    reponse = await _compte(client, f"Bearer {jeton_d_acces(settings, ouverte)}")
 
     assert reponse.status_code == 200
 
@@ -195,7 +194,7 @@ async def test_la_dependance_lit_la_session_et_le_compte_en_une_requete(
     app: FastAPI, client: AsyncClient, ouvrir: Ouvrir, settings: Settings
 ) -> None:
     ouverte = await ouvrir()
-    autorisation = f"Bearer {_acces(settings, ouverte)}"
+    autorisation = f"Bearer {jeton_d_acces(settings, ouverte)}"
     requetes: list[str] = []
 
     def noter(*arguments: object) -> None:

@@ -1,8 +1,11 @@
 """La borne des corps de requête : 4 Kio au plus sur les routes du compte (ADR ``backend-09``)."""
 
+from fastapi import status
 from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from arpendo_api.core.errors import error_response
 
 BOUNDED_ROOTS = ("/v1/auth", "/v1/compte")
 """Les racines dont le corps est borné, elles et ce qui est dessous : les routes de la table de
@@ -16,7 +19,7 @@ MAX_BODY_BYTES = 4096
 
 
 def _too_large() -> JSONResponse:
-    return JSONResponse({"detail": {"code": "corps_trop_volumineux"}}, status_code=413)
+    return error_response(status.HTTP_413_CONTENT_TOO_LARGE, "corps_trop_volumineux")
 
 
 def _bounded(path: str) -> bool:

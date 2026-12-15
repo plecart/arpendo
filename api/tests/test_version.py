@@ -58,8 +58,9 @@ async def test_un_build_sous_le_seuil_recoit_426_sur_toute_route(
 ) -> None:
     reponses = [await client.get(route, headers={"X-Client-Build": "4"}) for route in routes]
 
-    assert [reponse.status_code for reponse in reponses] == [426, 426]
-    assert [set(reponse.json()) for reponse in reponses] == [{"detail"}, {"detail"}]
+    assert [(reponse.status_code, reponse.json()) for reponse in reponses] == [
+        (426, {"detail": {"code": "mise_a_jour_requise"}})
+    ] * 2
 
 
 @pytest.mark.parametrize("build", ["5", "6", "05", "9" * 5000])
@@ -121,8 +122,9 @@ async def test_un_en_tete_qui_n_est_pas_un_entier_d_au_moins_1_recoit_400(
 ) -> None:
     reponses = [await client.get(route, headers={b"X-Client-Build": valeur}) for route in routes]
 
-    assert [reponse.status_code for reponse in reponses] == [400, 400]
-    assert [set(reponse.json()) for reponse in reponses] == [{"detail"}, {"detail"}]
+    assert [(reponse.status_code, reponse.json()) for reponse in reponses] == [
+        (400, {"detail": {"code": "build_invalide"}})
+    ] * 2
 
 
 @pytest.mark.parametrize("settings", [{"rate_limit_ip_requests": 2}], indirect=True)
