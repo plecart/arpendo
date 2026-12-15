@@ -249,8 +249,10 @@ injoignable, et « Réessayer » repasse par l'attente. Il reçoit l'issue que c
 `Compte/` porte `Pseudo`, le format du pseudo, seule règle que le client en vérifie : de 3 à 16
 caractères, `A-Z`, `a-z`, `0-9`, tiret et souligné, ASCII seul — la contrainte `CHECK` de l'ADR
 `backend-10`. Son verdict : valide, trop court, trop long, ou hors du jeu avec le premier élément
-textuel fautif, entier, que le message « Pas de é dans un pseudo. » affiche ; un caractère hors du
-jeu l'emporte sur la longueur. Le filtre de grossièretés et la disponibilité restent au serveur. La
+textuel fautif, entier, que le message « Pas de é dans un pseudo. » affiche s'il a un glyphe — un
+espace, un contrôle ou un caractère de format n'en ont pas ; un caractère hors du jeu l'emporte sur
+la longueur. Le champ rend ce verdict après 400 ms sans frappe (`InactiviteDeFrappeMs`, spec UX
+§4.1), ou à sa validation. Le filtre de grossièretés et la disponibilité restent au serveur. La
 table `contrats/pseudo.json` en épingle les cas, que lira aussi le serveur (#154).
 
 `Partie/` porte `CodeDePartie`, l'alphabet du code de partie — 28 caractères, sans paire de
@@ -258,6 +260,7 @@ glyphes confondables (spec UX §1.7) —, sa longueur, 6, et la normalisation d'
 champ applique à la frappe : majuscules, tout caractère hors de l'alphabet ignoré sans message,
 coupe à 6. La table `contrats/code-partie.json` épingle l'alphabet, la longueur et les cas, et la
 génération du code par le serveur en lira l'alphabet.
+
 `Reseau/` porte `ClassificationDesEchanges`, la règle que suivra le transport HTTP (ADR
 `backend-11`) : d'une réponse — statut, `Retry-After`, octets du corps — ou d'une panne — délai
 dépassé ou non, réseau présent ou non —, une issue parmi succès, réponse invalide, 401, 403, compte

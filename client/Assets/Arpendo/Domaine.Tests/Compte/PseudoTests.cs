@@ -72,6 +72,66 @@ namespace Arpendo.Domaine.Tests.Compte
             Assert.That(verdict.ElementFautif, Is.EqualTo(element));
         }
 
+        // Deux séquences que .NET 10 et le Mono d'Unity segmentent autrement (remarques de
+        // VerdictDuPseudo.ElementFautif) : « \r\n », et une famille de trois emojis liés par U+200D
+        // (ZWJ). L'élément fautif est la séquence entière, ou son premier élément sous Mono.
+        [TestCase("abc\r\n", "\r\n", "\r")]
+        [TestCase("abc\U0001F468\u200D\U0001F469\u200D\U0001F467", "\U0001F468\u200D\U0001F469\u200D\U0001F467", "\U0001F468")]
+        public void Une_sequence_hors_du_jeu_sort_entiere_ou_par_son_premier_element_selon_l_execution(string pseudo, string entiere, string premier)
+        {
+            var verdict = Pseudo.Valider(pseudo);
+
+            Assert.That(verdict.Nature, Is.EqualTo(NatureDuVerdict.HorsDuJeu));
+            Assert.That(verdict.ElementFautif, Is.EqualTo(entiere).Or.EqualTo(premier));
+        }
+
+        // Sans glyphe visible, l'élément fautif ne peut pas s'afficher dans « Pas de … dans un
+        // pseudo. ». Au moins un cas par catégorie Unicode : Zs (espace, espace insécable U+00A0),
+        // Zl (U+2028), Zp (U+2029), Cc (tabulation, saut de ligne, « \r\n »), Cf (U+200B).
+        [TestCase("Jean Pierre")]
+        [TestCase("ab\u00A0c")]
+        [TestCase("ab\u2028c")]
+        [TestCase("ab\u2029c")]
+        [TestCase("ab\tc")]
+        [TestCase("abc\n")]
+        [TestCase("abc\r\n")]
+        [TestCase("ab\u200Bc")]
+        public void Un_element_fautif_sans_glyphe_est_invisible(string pseudo)
+        {
+            var verdict = Pseudo.Valider(pseudo);
+
+            Assert.That(verdict.Nature, Is.EqualTo(NatureDuVerdict.HorsDuJeu));
+            Assert.That(verdict.ElementFautifVisible, Is.False);
+        }
+
+        // Un glyphe visible, même seul : l'accent combinant U+0301 en tête, sans lettre qui le porte.
+        [TestCase("a\u00E9")]
+        [TestCase("Rene\u0301")]
+        [TestCase("\u0301ab")]
+        [TestCase("abc\U0001F600")]
+        [TestCase("abc\U0001F468\u200D\U0001F469\u200D\U0001F467")]
+        [TestCase("ab@")]
+        public void Un_element_fautif_a_glyphe_est_visible(string pseudo)
+        {
+            var verdict = Pseudo.Valider(pseudo);
+
+            Assert.That(verdict.Nature, Is.EqualTo(NatureDuVerdict.HorsDuJeu));
+            Assert.That(verdict.ElementFautifVisible, Is.True);
+        }
+
+        [TestCase("Alex_42")]
+        [TestCase("ab")]
+        public void Hors_de_hors_du_jeu_aucun_element_fautif_n_est_visible(string pseudo)
+        {
+            Assert.That(Pseudo.Valider(pseudo).ElementFautifVisible, Is.False);
+        }
+
+        [Test]
+        public void Le_verdict_attend_400_ms_d_inactivite_de_frappe()
+        {
+            Assert.That(Pseudo.InactiviteDeFrappeMs, Is.EqualTo(400));
+        }
+
         [Test]
         public void Un_pseudo_null_leve()
         {
