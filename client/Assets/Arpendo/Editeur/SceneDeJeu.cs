@@ -1,3 +1,4 @@
+using System;
 using Arpendo.Client;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -17,6 +18,10 @@ namespace Arpendo.Editeur
     {
         const string CheminDeJeu = "Assets/Scenes/Jeu.unity";
         const string CheminDuPanneau = "Assets/Interface/Panneau.asset";
+        const string CheminDuTheme = "Assets/Arpendo/Client/Interface/Theme.tss";
+
+        // La densité de référence d'Android : un dp y vaut un pixel.
+        const float DpiDuDp = 160f;
 
         /// <summary>
         /// Recrée <c>Jeu.unity</c> de zéro : la caméra principale et la racine <c>Amorce</c>, qui
@@ -27,8 +32,11 @@ namespace Arpendo.Editeur
         /// </summary>
         /// <remarks>
         /// Effets de bord : remplace la scène ouverte ; écrit <c>Assets/Scenes/Jeu.unity</c> ; crée
-        /// <c>Assets/Interface/Panneau.asset</c> s'il manque ; remplace la liste de build.
+        /// <c>Assets/Interface/Panneau.asset</c> s'il manque, et y pose le thème
+        /// <c>Assets/Arpendo/Client/Interface/Theme.tss</c> et la taille physique constante à 160 dpi
+        /// de référence ; remplace la liste de build.
         /// </remarks>
+        /// <exception cref="InvalidOperationException">Le thème est introuvable.</exception>
         public static void Produire()
         {
             var jeu = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -44,15 +52,25 @@ namespace Arpendo.Editeur
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(CheminDeJeu, true) };
         }
 
+        // Le panneau du projet, créé s'il manque, sur le thème du client et en taille physique
+        // constante à 160 dpi de référence, où 1 px d'USS vaut 1 dp Android, l'unité de la spec UX.
         static PanelSettings PanneauDuProjet()
         {
             var panneau = AssetDatabase.LoadAssetAtPath<PanelSettings>(CheminDuPanneau);
-            if (panneau != null)
-                return panneau;
+            if (panneau == null)
+            {
+                CoreUtils.EnsureFolderTreeInAssetFilePath(CheminDuPanneau);
+                panneau = ScriptableObject.CreateInstance<PanelSettings>();
+                AssetDatabase.CreateAsset(panneau, CheminDuPanneau);
+            }
 
-            CoreUtils.EnsureFolderTreeInAssetFilePath(CheminDuPanneau);
-            panneau = ScriptableObject.CreateInstance<PanelSettings>();
-            AssetDatabase.CreateAsset(panneau, CheminDuPanneau);
+            panneau.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(CheminDuTheme)
+                ?? throw new InvalidOperationException(CheminDuTheme + " est introuvable : le panneau resterait sans thème.");
+            panneau.scaleMode = PanelScaleMode.ConstantPhysicalSize;
+            panneau.referenceDpi = DpiDuDp;
+            panneau.fallbackDpi = DpiDuDp;
+            EditorUtility.SetDirty(panneau);
+            AssetDatabase.SaveAssetIfDirty(panneau);
             return panneau;
         }
     }
