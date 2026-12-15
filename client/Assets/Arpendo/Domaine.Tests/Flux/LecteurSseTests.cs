@@ -78,6 +78,10 @@ namespace Arpendo.Domaine.Tests.Flux
                 "\uFEFF\uFEFFdata: a\n\n", null, false);
             yield return Cas("Un_BOM_apres_la_premiere_ligne_n_est_pas_retire",
                 "\n\uFEFFdata: a\n\n", null, false);
+            yield return Cas("Une_ligne_d_espaces_n_est_pas_une_ligne_vide",
+                "data: a\n \ndata: b\n\n", null, false, (null, "message", "a\nb"));
+            yield return Cas("Le_nom_du_champ_se_compare_exactement",
+                "Data: a\ndata : b\n data: c\ndata: d\n\n", null, false, (null, "message", "d"));
         }
 
         [TestCaseSource(nameof(Table))]
