@@ -104,7 +104,7 @@ flowchart LR
 ## Qualité
 
 - **Tests** : pytest contre un vrai PostgreSQL, pas des doubles, avec un seuil de couverture de
-  85 % sur l'API. Le domaine du client sera testé par `dotnet test`, sans Unity.
+  85 % sur l'API. Le domaine du client est testé par `dotnet test`, sans Unity.
 - **Analyse statique** : ruff, et mypy en mode strict sur le code et les tests de l'API.
 - **CI à chaque PR prête** : lint, format, typecheck, build et tests. L'image de l'API est
   construite et scannée par Trivy, qui rougit sur une vulnérabilité critique corrigeable ; le
