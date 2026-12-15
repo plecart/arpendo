@@ -1,0 +1,200 @@
+using System;
+using Arpendo.Domaine.Flux;
+
+namespace Arpendo.Client.Flux
+{
+    /// <summary>
+    /// Le flux SSE du jeu, quel que soit le transport (ADR client-05, prototype 1) : il ouvre la
+    /// connexion avec le jeton du relais, passe les octets reçus au <see cref="LecteurSse"/> du
+    /// domaine, et rouvre au <see cref="DernierId"/> la connexion qui se termine ou meurt. Sur un
+    /// 401, il redemande le jeton en forçant et rejoue une fois ; un second 401 de suite le refuse
+    /// (ADR backend-11, « Décision », point 3). L'heure lui arrive par <see cref="Tic"/>.
+    /// </summary>
+    /// <remarks>
+    /// Tout se passe sur le thread principal : les rappels de la connexion y arrivent, et la suite
+    /// d'une demande de jeton revient au contexte de synchronisation qui l'a lancée.
+    /// </remarks>
+    public sealed class FluxSse
+    {
+        /// <summary>
+        /// Une connexion sans octet depuis ce délai, en secondes, est morte : le serveur bat toutes
+        /// les 20 s (<c>essais/sse/serveur.py</c>), et l'ADR client-05 exige de la détecter en moins
+        /// de 45 s.
+        /// </summary>
+        public const double DelaiDeConnexionMorteS = 35;
+
+        /// <summary>L'attente, en secondes, entre la fin d'une connexion et sa réouverture.</summary>
+        public const double DelaiDeReconnexionS = 1;
+
+        const long NonAutorise = 401;
+
+        enum Etat
+        {
+            Ferme,
+            AttenteDuJeton,
+            Connecte,
+            AttenteDeReconnexion,
+        }
+
+        readonly string url;
+        readonly IConnexionSse connexion;
+        readonly ISourceDeJeton jetons;
+        readonly LecteurSse lecteur;
+        Etat etat = Etat.Ferme;
+
+        // Le numéro de la dernière demande de jeton : la réponse d'une demande antérieure est périmée.
+        int demande;
+
+        // Les 401 de suite, depuis le dernier octet d'une réponse 200.
+        int refus401;
+
+        // Le dernier octet reçu (Connecte) ou la fin de la connexion (AttenteDeReconnexion), en
+        // secondes ; null : à dater au prochain Tic, ni le transport ni Ouvrir() ne lisant l'heure.
+        double? depuisS;
+
+        /// <summary>Un flux fermé, prêt à <see cref="Ouvrir"/>.</summary>
+        /// <param name="url">La route du flux.</param>
+        /// <param name="connexion">Le transport.</param>
+        /// <param name="jetons">Le relais qui rend le jeton d'accès.</param>
+        /// <param name="dernierId">Le <see cref="DernierId"/> d'une session précédente, pour la
+        /// reprendre ; <c>null</c> si aucune.</param>
+        public FluxSse(string url, IConnexionSse connexion, ISourceDeJeton jetons, string dernierId = null)
+        {
+            this.url = url;
+            this.connexion = connexion;
+            this.jetons = jetons;
+            lecteur = new LecteurSse(dernierId);
+        }
+
+        /// <summary>Un événement complet du flux.</summary>
+        public event Action<EvenementSse> EvenementRecu;
+
+        /// <summary>Un battement de cœur du serveur, une ligne de commentaire du flux.</summary>
+        public event Action Battement;
+
+        /// <summary>
+        /// Une connexion terminée d'elle-même, avec le code HTTP de sa réponse, 0 sur une erreur
+        /// réseau ; jamais après <see cref="Fermer"/>.
+        /// </summary>
+        public event Action<long> Ferme;
+
+        /// <summary>
+        /// Une connexion fermée parce que morte, sans octet depuis
+        /// <see cref="DelaiDeConnexionMorteS"/> ; la réouverture suit.
+        /// </summary>
+        public event Action Morte;
+
+        /// <summary>Un second 401 de suite : le flux reste fermé.</summary>
+        public event Action Refuse;
+
+        /// <summary>L'id à renvoyer en <c>Last-Event-ID</c> : voir <see cref="LecteurSse.DernierId"/>.</summary>
+        public string DernierId => lecteur.DernierId;
+
+        /// <summary>Demande le jeton, puis ouvre la connexion ; sans effet si le flux n'est pas fermé.</summary>
+        public void Ouvrir()
+        {
+            if (etat != Etat.Ferme)
+                return;
+            refus401 = 0;
+            Demander(forcer: false);
+        }
+
+        /// <summary>
+        /// Ferme le flux, sans reconnexion : la connexion ouverte, la réouverture attendue, ou le
+        /// jeton attendu, qui n'ouvrira rien.
+        /// </summary>
+        public void Fermer()
+        {
+            if (etat == Etat.Connecte)
+                connexion.Fermer();
+            etat = Etat.Ferme;
+            demande++;
+        }
+
+        /// <summary>Fait avancer l'horloge : connexion morte, réouverture.</summary>
+        /// <param name="maintenantS">Une horloge monotone, en secondes.</param>
+        public void Tic(double maintenantS)
+        {
+            if (etat != Etat.Connecte && etat != Etat.AttenteDeReconnexion)
+                return;
+            depuisS ??= maintenantS;
+            var ecouleS = maintenantS - depuisS.Value;
+            if (etat == Etat.Connecte && ecouleS >= DelaiDeConnexionMorteS)
+            {
+                connexion.Fermer();
+                Morte?.Invoke();
+                Reprendre(maintenantS);
+            }
+            else if (etat == Etat.AttenteDeReconnexion && ecouleS >= DelaiDeReconnexionS)
+            {
+                Demander(forcer: false);
+            }
+        }
+
+        // async void : personne n'attend l'ouverture, et l'échec du relais est pris ici.
+        async void Demander(bool forcer)
+        {
+            etat = Etat.AttenteDuJeton;
+            var numero = ++demande;
+            string jeton;
+            try
+            {
+                jeton = await jetons.JetonAcces(forcer);
+            }
+            catch (Exception)
+            {
+                // Le relais n'a pas rendu de jeton, le réseau coupé par exemple : on réessaie
+                // comme après une fin de connexion.
+                if (numero == demande)
+                    Reprendre(null);
+                return;
+            }
+
+            if (numero != demande)
+                return;
+            etat = Etat.Connecte;
+            depuisS = null;
+            connexion.Ouvrir(url, jeton, lecteur.DernierId, Recevoir, Terminer);
+        }
+
+        void Recevoir(byte[] octets, int longueur)
+        {
+            refus401 = 0;
+            depuisS = null;
+            var evenements = lecteur.Lire(octets, longueur, out var battement);
+            if (battement)
+                Battement?.Invoke();
+            for (var i = 0; i < evenements.Count; i++)
+                EvenementRecu?.Invoke(evenements[i]);
+        }
+
+        void Terminer(long code)
+        {
+            Ferme?.Invoke(code);
+            if (code != NonAutorise)
+            {
+                Reprendre(null);
+                return;
+            }
+
+            refus401++;
+            if (refus401 == 1)
+            {
+                Demander(forcer: true);
+                return;
+            }
+
+            etat = Etat.Ferme;
+            Refuse?.Invoke();
+        }
+
+        // Après une connexion morte, terminée sur un autre code que 401, ou un jeton manqué : la
+        // suivante repart d'un lecteur réinitialisé, au DernierId, DelaiDeReconnexionS après depuisS.
+        void Reprendre(double? depuisS)
+        {
+            lecteur.Reinitialiser();
+            etat = Etat.AttenteDeReconnexion;
+            this.depuisS = depuisS;
+        }
+    }
+}

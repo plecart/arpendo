@@ -1,0 +1,68 @@
+# Le serveur d'essai SSE de #157, hors du produit, derrière le `Caddyfile` de production monté tel
+# quel — `README.md`, à côté. Sur la VM de production, d'ici à ce que #47 la reprenne.
+#
+#   docker compose -f essais/sse/compose.yml up -d --build
+#
+# Compose lit `API_DOMAIN` et `ESSAI_SSE_CLE` dans l'environnement, ou dans le `.env` de ce dossier.
+name: arpendo-essai-sse
+
+services:
+  # Le nom et le port que nomme `infra/Caddyfile` : `reverse_proxy api:8000`.
+  api:
+    build: .
+    restart: unless-stopped
+    # Le serveur n'est pas le PID 1 : il reçoit le SIGTERM de `docker stop` et s'arrête aussitôt,
+    # au lieu d'attendre le SIGKILL de la fin du délai.
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      ESSAI_SSE_CLE: ${ESSAI_SSE_CLE:?ESSAI_SSE_CLE est requise — la clé des routes de commande}
+      # Vide : la valeur par défaut du serveur, 900 s.
+      ESSAI_SSE_DUREE_JETON: ${ESSAI_SSE_DUREE_JETON:-}
+    volumes:
+      # Le journal des événements : la reprise par `Last-Event-ID` traverse un redémarrage.
+      - evenements:/donnees
+
+  # RECOPIE du service `caddy` d'`infra/compose.prod.yml`, ancre `x-durci` comprise — chaque
+  # réglage y est justifié. Pas d'`extends` : Compose interpole alors tout le fichier de production
+  # et exige ses variables `:?` (`POSTGRES_IMAGE`, `WALG_…`), qui n'ont rien à faire ici (mesuré le
+  # 15 décembre 2026, Compose 5.0.2). Une montée de l'image de production se recopie ici à la main.
+  caddy:
+    image: caddy:2@sha256:13ba145cba2f3e28fa801994876e4c086d1b95d5aa2a520a734765ffb6b12017
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    user: "65534:65534"
+    cap_add:
+      - NET_BIND_SERVICE
+    ports:
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?API_DOMAIN est requis — le site que Caddy sert ; localhost sur le poste}
+    volumes:
+      - ../../infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - type: tmpfs
+        target: /config
+        tmpfs:
+          mode: 0o1777
+    mem_limit: 128m
+    cpus: 0.5
+    depends_on:
+      api:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:2019/config/"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  # Les certificats de Caddy : à conserver, jamais de `down -v` sur la VM (`README.md`).
+  caddy-data:
+  evenements:
