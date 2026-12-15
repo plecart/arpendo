@@ -1,43 +1,46 @@
 using Arpendo.Domaine.Demarrage;
+using Arpendo.Domaine.Reseau;
 using NUnit.Framework;
 
 namespace Arpendo.Domaine.Tests.Demarrage
 {
     /// <summary>
     /// La machine du contrôle de version. Ses cas viennent des tests Flutter du démarrage (ADR
-    /// client-07, « Démarrage et version »), plus les bornes du succès 2xx et du seuil 426. Ce
-    /// fichier tourne par <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de
-    /// NUnit 3.5 (ADR client-03, décision 2).
+    /// client-07, « Démarrage et version ») ; les bornes du succès 2xx et du seuil 426 sont celles de
+    /// la classification des échanges, qui lui donne son entrée. Ce fichier tourne par
+    /// <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de NUnit 3.5 (ADR
+    /// client-03, décision 2).
     /// </summary>
     public class ControleDeVersionTests
     {
         [Test]
         public void Une_reponse_426_exige_la_mise_a_jour()
         {
-            Assert.That(ControleDeVersion.ApresLaReponse(426), Is.EqualTo(EtatDuDemarrage.MiseAJourRequise));
+            Assert.That(ControleDeVersion.ApresLaReponse(IssueDEchange.MiseAJourRequise), Is.EqualTo(EtatDuDemarrage.MiseAJourRequise));
         }
 
-        [TestCase(200)]
-        [TestCase(204)]
-        [TestCase(299)]
-        public void Une_reponse_2xx_accepte_la_version(int statut)
+        // Le contrôle ne lit pas le corps : un 2xx accepte la version, que son corps soit un objet
+        // JSON ou non.
+        [TestCase(IssueDEchange.Succes)]
+        [TestCase(IssueDEchange.ReponseInvalide)]
+        public void Une_reponse_2xx_accepte_la_version_quel_que_soit_son_corps(IssueDEchange issue)
         {
-            Assert.That(ControleDeVersion.ApresLaReponse(statut), Is.EqualTo(EtatDuDemarrage.VersionAcceptee));
+            Assert.That(ControleDeVersion.ApresLaReponse(issue), Is.EqualTo(EtatDuDemarrage.VersionAcceptee));
         }
 
-        // Aucune réponse (hors ligne, serveur injoignable, délai dépassé), une erreur HTTP, et les
-        // bornes du succès et du seuil 426.
-        [TestCase(null)]
-        [TestCase(503)]
-        [TestCase(500)]
-        [TestCase(404)]
-        [TestCase(199)]
-        [TestCase(300)]
-        [TestCase(425)]
-        [TestCase(427)]
-        public void Toute_autre_issue_rend_le_serveur_injoignable(int? statut)
+        // Les pannes de transport, puis chaque refus et erreur du serveur.
+        [TestCase(IssueDEchange.PasDeReseau)]
+        [TestCase(IssueDEchange.ServeurInjoignable)]
+        [TestCase(IssueDEchange.DelaiDepasse)]
+        [TestCase(IssueDEchange.ErreurServeur)]
+        [TestCase(IssueDEchange.AutreStatut)]
+        [TestCase(IssueDEchange.TropDeRequetes)]
+        [TestCase(IssueDEchange.NonAuthentifie)]
+        [TestCase(IssueDEchange.Interdit)]
+        [TestCase(IssueDEchange.CompteBanni)]
+        public void Toute_autre_issue_rend_le_serveur_injoignable(IssueDEchange issue)
         {
-            Assert.That(ControleDeVersion.ApresLaReponse(statut), Is.EqualTo(EtatDuDemarrage.Injoignable));
+            Assert.That(ControleDeVersion.ApresLaReponse(issue), Is.EqualTo(EtatDuDemarrage.Injoignable));
         }
 
         [Test]

@@ -1,3 +1,5 @@
+using Arpendo.Domaine.Reseau;
+
 namespace Arpendo.Domaine.Demarrage
 {
     /// <summary>
@@ -33,29 +35,27 @@ namespace Arpendo.Domaine.Demarrage
 
     /// <summary>
     /// La machine du contrôle de version (ADR client-07, « Démarrage et version »). Un seul seuil :
-    /// la réponse 426, que le serveur rend à une version trop ancienne (cadrage §14.1). Ses entrées
-    /// sont des valeurs, que le transport HTTP lui donnera.
+    /// la réponse 426, que le serveur rend à une version trop ancienne (cadrage §14.1), et que la
+    /// classification des échanges rend en <see cref="IssueDEchange.MiseAJourRequise"/>. Ses
+    /// entrées sont des valeurs, que le transport HTTP lui donnera.
     /// </summary>
     public static class ControleDeVersion
     {
-        // Le statut HTTP par lequel le serveur exige une mise à jour (cadrage §14.1).
-        const int MiseAJourExigee = 426;
-
         /// <summary>
-        /// L'état où mène la réponse au contrôle lancé depuis <see cref="EtatDuDemarrage.Attente"/>.
+        /// L'état où mène l'issue du contrôle lancé depuis <see cref="EtatDuDemarrage.Attente"/>.
         /// </summary>
-        /// <param name="statut">Le statut HTTP de la réponse, ou <c>null</c> si aucune réponse n'est
-        /// arrivée : hors ligne, serveur injoignable, délai dépassé.</param>
+        /// <param name="issue">L'issue de l'échange, classée par
+        /// <see cref="ClassificationDesEchanges"/>.</param>
         /// <returns>
-        /// <see cref="EtatDuDemarrage.MiseAJourRequise"/> sur 426 ;
-        /// <see cref="EtatDuDemarrage.VersionAcceptee"/> sur un succès 2xx ;
-        /// <see cref="EtatDuDemarrage.Injoignable"/> sinon : la seule issue offerte au joueur est
-        /// « Réessayer », quelle que soit la panne (spec UX §2.1).
+        /// <see cref="EtatDuDemarrage.MiseAJourRequise"/> sur une 426 ;
+        /// <see cref="EtatDuDemarrage.VersionAcceptee"/> sur un 2xx, quel que soit son corps, que
+        /// le contrôle ne lit pas ; <see cref="EtatDuDemarrage.Injoignable"/> sinon : la seule issue
+        /// offerte au joueur est « Réessayer », quelle que soit la panne (spec UX §2.1).
         /// </returns>
-        public static EtatDuDemarrage ApresLaReponse(int? statut) => statut switch
+        public static EtatDuDemarrage ApresLaReponse(IssueDEchange issue) => issue switch
         {
-            MiseAJourExigee => EtatDuDemarrage.MiseAJourRequise,
-            >= 200 and < 300 => EtatDuDemarrage.VersionAcceptee,
+            IssueDEchange.MiseAJourRequise => EtatDuDemarrage.MiseAJourRequise,
+            IssueDEchange.Succes or IssueDEchange.ReponseInvalide => EtatDuDemarrage.VersionAcceptee,
             _ => EtatDuDemarrage.Injoignable,
         };
 
