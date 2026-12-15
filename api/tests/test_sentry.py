@@ -194,10 +194,9 @@ qui l'a révélée. Les chaînes d'abord, puis les quatre formes en **nombres** 
 que rien ne rapproche à la lecture, et qui ont chacune fait fuir une position pendant que l'autre
 était couverte.
 
-Les formes en chaînes sont **recopiées** dans la suite de l'app
-(`app/test/data/services/rapport_erreurs_test.dart`), aux mêmes libellés, et dans celle du domaine
-du client (`client/Assets/Arpendo/Domaine.Tests/Rapports/FiltrageSentryTests.cs`), libellés en
-commentaire : aucune gate ne compare ces tables, c'est la relecture du diff qui voit une dérive.
+Les formes en chaînes sont **recopiées** dans la suite du domaine du client
+(`client/Assets/Arpendo/Domaine.Tests/Rapports/FiltrageSentryTests.cs`), libellés en commentaire :
+aucune gate ne compare ces tables, c'est la relecture du diff qui voit une dérive.
 Les bornes, elles, sont partagées par `contrats/filtrage-sentry.json` (`FILTRAGE`).
 """
 

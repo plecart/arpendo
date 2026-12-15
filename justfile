@@ -3,24 +3,8 @@
 # quand une commande change, elle change ICI, à un seul endroit.
 #
 # Monorepo : `api/` en Python (uv) — dont le worker, second point d'entrée du même paquet —
-# et `app/` en Flutter.
+# et `client/` en Unity (C#, et Kotlin pour le plugin Android).
 
-# Version du SDK Flutter : `.fvmrc` à la racine en est la source unique, dans TOUS les
-# environnements. Seul le *fournisseur* diffère, parce que le besoin diffère : en local, FVM isole
-# cette version des autres projets de la machine ; en CI, le runner est jetable et dédié, donc
-# `subosito/flutter-action` lit le même `.fvmrc` et met `flutter` sur le PATH sans couche FVM.
-#
-# On vise le lien `.fvm/flutter_sdk` que FVM pose dans le projet, PAS la commande `fvm` : sous
-# Windows elle s'installe en `fvm.bat`, que Git Bash ne sait pas résoudre, et son dossier n'est
-# pas dans le PATH par défaut. Le lien, lui, marche dans tous les shells sans rien configurer.
-# `.fvm/` est ignoré par git : sur un clone neuf, `fvm install` le recrée depuis `.fvmrc`.
-# La CI n'a pas de lien — elle surcharge via FLUTTER_CMD / DART_CMD.
-#
-# Ne jamais écrire `flutter` ou `dart` nus dans une recette : ce serait le SDK global du PATH,
-# dont la version n'a aucune raison de correspondre, et l'épinglage deviendrait décoratif.
-# `justfile_directory()` rend un chemin Windows à antislashs, que `sh` interprète comme des
-# échappements et avale (`E:\Projets` devient `E:Projets`). On normalise en slashs : Windows les
-# accepte partout, et le chemin traverse alors n'importe quel shell intact.
 # Le `.env` de la racine alimente l'environnement des recettes — `just test` en a besoin, puisque
 # `Settings` ne lit que l'environnement (cadrage §13.9 règle 5) et n'ouvre aucun fichier. Sans
 # effet en CI : une variable déjà posée dans l'environnement l'emporte sur le `.env`, et le runner
@@ -31,10 +15,6 @@ set dotenv-load := true
 # que seules les recettes du client demandent, et que la CI n'a pas.
 set lazy := true
 
-racine := replace(justfile_directory(), '\', '/')
-flutter := env('FLUTTER_CMD', racine / '.fvm/flutter_sdk/bin/flutter')
-dart := env('DART_CMD', racine / '.fvm/flutter_sdk/bin/dart')
-
 default:
     @just --list
 
@@ -42,11 +22,11 @@ default:
 
 # La CI ne lance pas ces agrégats : chacun de ses jobs nomme ses recettes, pour que chaque suite
 # n'y tourne qu'une fois. `install-client` n'entre pas dans `install` : il demande Unity.
-install: install-api install-app
-test: test-api test-app test-client test-android test-pipeline
-lint: lint-api lint-app lint-client lint-android
-fmt: fmt-api fmt-app fmt-client
-fmt-check: fmt-check-api fmt-check-app fmt-check-client
+install: install-api
+test: test-api test-client test-android test-pipeline
+lint: lint-api lint-client lint-android
+fmt: fmt-api fmt-client
+fmt-check: fmt-check-api fmt-check-client
 
 # ─── api/ (Python) — api HTTP et worker, un seul paquet ───────────────────────
 
@@ -67,7 +47,8 @@ test-api:
 test-pipeline:
     uv run pytest ../.claude/tests
 
-# Une seule cible côté `api/`, pour la boucle TDD de `cycle-pr` ; pendant Flutter : `test-one-app`.
+# Une seule cible côté `api/`, pour la boucle TDD de `cycle-pr` ; pendants : `test-one-client`,
+# `test-one-android`.
 # OPTIONS passe à pytest après la cible : `--junitxml` du harnais de mutation (`mutation.py`).
 [positional-arguments]
 [working-directory('api')]
@@ -108,66 +89,6 @@ migrate:
 [working-directory('api')]
 migration MSG:
     uv run alembic revision --autogenerate -m "{{MSG}}"
-
-# ─── app/ (Flutter) ────────────────────────────────────────────────────────────
-
-# `&&` place `l10n` APRÈS le corps, jamais avant : `gen-l10n` a besoin de
-# `flutter_localizations`, que seul `pub get` met dans l'arbre.
-[working-directory('app')]
-install-app: && l10n
-    "{{flutter}}" pub get
-
-# Textes de l'app. `app_fr.arb` est la seule source versionnée : le script en dérive la locale de
-# test `fr-XA` (+30 % de longueur, marqueurs), puis `gen-l10n` écrit la classe. Les deux sorties
-# sont ignorées par git, donc régénérées à chaque `just install` — en CI comme sur un clone neuf.
-[working-directory('app')]
-l10n:
-    "{{dart}}" run tool/allonger_arb.dart
-    "{{flutter}}" gen-l10n
-
-[working-directory('app')]
-test-app:
-    "{{flutter}}" test
-
-# Une seule cible côté `app/` (chemin relatif à `app/`), pendant de `test-one`
-[working-directory('app')]
-test-one-app CIBLE:
-    "{{flutter}}" test {{CIBLE}}
-
-[working-directory('app')]
-lint-app:
-    "{{flutter}}" analyze
-
-[working-directory('app')]
-fmt-app:
-    "{{dart}}" format .
-
-# `--output none` est indispensable : `dart format` ÉCRIT par défaut, et `--set-exit-if-changed`
-# ne règle que le code de sortie. Sans lui, la vérification reformate les fichiers qu'elle contrôle.
-[working-directory('app')]
-fmt-check-app:
-    "{{dart}}" format --output none --set-exit-if-changed .
-
-# Lance l'app sur l'émulateur ou l'appareil branché, configurée depuis le `.env` de la racine
-# (chargé par `set dotenv-load`). `env_var` échoue avec un message clair si la variable manque —
-# le pendant, côté recette, du refus de démarrer de l'app.
-#
-# Les deux réglages Sentry prennent `env` et son défaut vide, PAS `env_var` : absente et vide y
-# veulent dire la même chose — Sentry désactivé pour le DSN, tout envoyer pour le taux —, là où
-# `API_BASE_URL` manquante est un trou qui doit faire échouer la recette. Côté api, `Settings`
-# exige au contraire `SENTRY_SAMPLE_RATE` : la dissymétrie est voulue et documentée dans
-# `.env.example`, l'application ne pouvant pas refuser de démarrer pour un garde-fou de coût.
-#
-# Toutes les valeurs sont entre guillemets : elles viennent d'un `.env` que personne ne valide, et
-# une valeur portant une espace se découperait sinon en deux arguments — le SDK recevrait un
-# réglage tronqué au lieu d'échouer lisiblement.
-[working-directory('app')]
-run:
-    "{{flutter}}" run --dart-define=API_BASE_URL="{{env_var("API_BASE_URL")}}" --dart-define=SENTRY_DSN="{{env("SENTRY_DSN", "")}}" --dart-define=SENTRY_SAMPLE_RATE="{{env("SENTRY_SAMPLE_RATE", "")}}"
-
-[working-directory('app')]
-build:
-    "{{flutter}}" build appbundle --dart-define=API_BASE_URL="{{env_var("API_BASE_URL")}}" --dart-define=SENTRY_DSN="{{env("SENTRY_DSN", "")}}" --dart-define=SENTRY_SAMPLE_RATE="{{env("SENTRY_SAMPLE_RATE", "")}}"
 
 # ─── client/ (Unity, Kotlin, .NET) — ADR client-08, décision 2 ────────────────
 

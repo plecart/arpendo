@@ -12,7 +12,8 @@ namespace Arpendo.Domaine.Interface
     /// </summary>
     public static class LocaleAllongee
     {
-        // La règle d'`app/tool/allonger_arb.dart`, dans le socle Flutter, reprise telle quelle.
+        // La règle d'`allonger_arb.dart`, du socle Flutter retiré (lisible dans l'historique git),
+        // reprise telle quelle.
         const char MarqueurDebut = '⟦';
         const char MarqueurFin = '⟧';
         const char Remplissage = '·';

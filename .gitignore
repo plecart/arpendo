@@ -21,7 +21,7 @@ key.properties
 secrets/
 
 # Python — `api/` et `worker/` (uv, pytest, ruff, mypy)
-# `uv.lock` est VOLONTAIREMENT versionné, au même titre que `pubspec.lock`.
+# `uv.lock` est VOLONTAIREMENT versionné.
 .venv/
 __pycache__/
 *.py[cod]
@@ -33,48 +33,8 @@ __pycache__/
 htmlcov/
 *.egg-info/
 
-# Flutter / Dart
-# `pubspec.lock` est VOLONTAIREMENT versionné : c'est une application, pas une lib
-# (cadrage §13.11, « fichiers de verrouillage commités »).
-.dart_tool/
-.flutter-plugins
-.flutter-plugins-dependencies
-.packages
-.pub/
-.pub-cache/
+# Sorties de build Gradle des bibliothèques Android du client
+# (`client/Assets/Plugins/Android/Capture.androidlib/build/`), que l'ADR client-01 (« Décision »,
+# point 3) veut ignorées et que `client/.gitignore` ne couvre pas : ses deux motifs `build` sont
+# ancrés, sur la racine du projet Unity et sur le harnais `client/android/`.
 build/
-coverage/
-doc/api/
-
-# Android
-# `**/` est indispensable : l'app vit dans `app/`, pas à la racine. Un motif écrit
-# `android/...` serait ancré sur ce fichier et ne matcherait jamais `app/android/...`.
-**/android/.gradle/
-**/android/.kotlin/
-**/android/local.properties
-**/android/app/debug/
-**/android/app/profile/
-**/android/app/release/
-*.apk
-*.aab
-
-# iOS — phase 2, hors périmètre MVP ; motifs posés d'avance, même règle de profondeur
-**/ios/Pods/
-**/ios/.symlinks/
-**/ios/Flutter/ephemeral/
-**/ios/Flutter/App.framework
-**/ios/Flutter/Flutter.framework
-**/ios/Flutter/Flutter.podspec
-*.ipa
-
-# FVM Version Cache
-.fvm/
-
-# i18n — dérivés de `lib/l10n/app_fr.arb`, régénérés par `just l10n` (appelée par
-# `just install`). L'ARB `fr` est la SEULE source versionnée des textes : commiter la locale
-# `fr-XA` ou les classes générées ouvrirait une seconde source, qui dériverait en silence.
-app/lib/l10n/app_fr_XA.arb
-app/lib/l10n/generated/
-
-# Généré par l'outil Flutter à chaque build, dans les sources Android de l'app
-**/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java

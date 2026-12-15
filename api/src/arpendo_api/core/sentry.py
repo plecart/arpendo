@@ -62,10 +62,16 @@ entier qui est remplacé, signe compris — et laissait passer ``hote-48.858370-
 positif assumé est l'intervalle à quatre décimales (``12.345678-98.765432``), assaini pour rien,
 comme la paire de durées jointe par une virgule l'est déjà.
 
-Le motif est identique caractère pour caractère à celui de l'app, sans être strictement
-équivalent : ``\\d`` couvre ici les chiffres Unicode (catégorie ``Nd``), et seulement ``[0-9]`` en
-Dart — le serveur retire donc **plus** que l'app, jamais moins. Pas de ``re.ASCII`` pour les faire
-coïncider : ce serait réduire la protection du serveur.
+Les motifs sont recopiés caractère pour caractère dans le domaine du client
+(``client/Assets/Arpendo/Domaine/Rapports/FiltrageSentry.cs``), sans y être strictement
+équivalents : .NET lit le texte en unités UTF-16, Python en points de code, et leurs classes
+Unicode diffèrent. Les deux codes divergent donc aux marges d'Unicode, **dans les deux sens** :
+le serveur retire seul des chiffres hors du plan multilingue de base, un séparateur de onze
+émojis, un exposant (²) dans un jeton porteur ou une adresse e-mail, un séparateur d'information
+(``\\x1c``–``\\x1f``) après « Bearer » ; le client retire seul une marque combinante (catégorie
+``Mn``) dans une adresse e-mail — mesuré sous .NET 10 contre Python le 15 décembre 2026
+(remarques de ``FiltrageSentry``). Pas de ``re.ASCII`` pour les rapprocher : ce serait réduire la
+protection du serveur.
 
 Une position voyage aussi sous forme de **nombres**, et le motif ne peut rien pour elle : c'est
 ``_has_coordinate_pair`` qui la reconnaît, par la même règle de la paire. Les deux natures sont

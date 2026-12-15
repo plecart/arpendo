@@ -48,12 +48,6 @@ jobs:
     # `pull_request` n'existe pas.
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
 
-    # Fait sauter le préfixe `fvm` des recettes : le runner est jetable et n'a rien à isoler.
-    # Rationale complète en tête du `justfile`, qui définit ces deux variables.
-    env:
-      FLUTTER_CMD: flutter
-      DART_CMD: dart
-
     services:
       # PostgreSQL 17 (ADR `backend-03`) : supporté jusqu'en novembre 2029, et le projet n'utilise
       # aucune fonctionnalité postérieure — H3 est stocké en BIGINT sans extension (cadrage
@@ -130,15 +124,6 @@ jobs:
           # `api/.python-version`, source unique, et installe l'interpréteur qu'il faut.
           enable-cache: true
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          # Source unique de la version, partagée avec le poste de dev (cf. `env` du job).
-          # Pas de `channel:` ici : il serait une seconde déclaration concurrente de `.fvmrc`.
-          flutter-version-file: .fvmrc
-          cache: true
-          pub-cache: true
-
       - name: Setup just
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
 
@@ -149,20 +134,13 @@ jobs:
       # justfile : ceux-ci comprennent le client, que le job `client` vérifie. Chaque suite ne
       # tourne ainsi qu'une fois dans la CI.
       - name: Lint
-        run: just lint-api lint-app
+        run: just lint-api
 
       - name: Format check
-        run: just fmt-check-api fmt-check-app
+        run: just fmt-check-api
 
       - name: Typecheck
         run: just typecheck
-
-      - name: Build
-        run: just build
-        env:
-          # Factice : l'AAB de CI n'est jamais distribué, la recette exige
-          # seulement que la variable existe (`env_var` du justfile).
-          API_BASE_URL: https://ci.invalid
 
       - name: Tests
         # Coordonnées du conteneur `services` ci-dessus — les tests parlent à un vrai PostgreSQL,
@@ -190,7 +168,7 @@ jobs:
           CLIENT_BUILD_MIN: "1"
           SENTRY_DSN: ""
           SENTRY_SAMPLE_RATE: "1.0"
-        run: just test-api test-app test-pipeline
+        run: just test-api test-pipeline
 
   client:
     name: Client — domaine, plugin, gardes

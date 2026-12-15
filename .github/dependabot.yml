@@ -2,7 +2,7 @@
 # verrouillage commités »). Une bibliothèque de géolocalisation abandonnée est un risque réel.
 #
 # Une entrée par manifeste : les actions du dépôt à la racine, puis `/api` (dépendances Python
-# **et** images de base du Dockerfile), `/app`, `/infra` (les composes) et `/infra/postgres` (la
+# **et** images de base du Dockerfile), `/infra` (les composes) et `/infra/postgres` (la
 # base de l'image `postgres`). Il n'y a **pas** de `/worker` : le worker est un
 # second point d'entrée du paquet `arpendo_api`, pas un projet distinct — il n'a ni manifeste ni
 # verrou propres, et une entrée pour lui surveillerait un répertoire inexistant.
@@ -54,16 +54,6 @@ updates:
       # `api/.python-version`. Réexamen : quand une montée de Python est décidée.
       - dependency-name: "python"
         versions: [">=3.14"]
-
-  - package-ecosystem: "pub"
-    directory: "/app"
-    schedule:
-      interval: "weekly"
-    commit-message:
-      prefix: "chore(app)"
-    groups:
-      mineures:
-        update-types: ["minor", "patch"]
 
   - package-ecosystem: "docker-compose"
     directory: "/infra"

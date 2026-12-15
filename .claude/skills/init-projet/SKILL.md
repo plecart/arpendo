@@ -355,7 +355,7 @@ empreinte ensemble ; sous cet `ignore`, une étiquette sans correctif (`3.12`) n
 par un rafraîchissement d'empreinte, que Dependabot peut ne pas proposer.
 
 **Runtime épinglé — une version, des fournisseurs.** Si le profil déclare un gestionnaire de
-version (FVM, pyenv, nvm, asdf, mise…), séparer *quelle version* de *qui la fournit* :
+version (pyenv, nvm, asdf, mise…), séparer *quelle version* de *qui la fournit* :
 
 - La version a **une source unique** (fichier d'épinglage) lue par tous les environnements.
 - Le fichier de commandes route le runtime **à travers le gestionnaire par défaut** — un épinglage
