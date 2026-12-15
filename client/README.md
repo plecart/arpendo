@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Reseau/TransportUnity` et `Banc/BancDeConnexion` (« Le compte ») | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/ControleDeVersion`, `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
@@ -359,6 +359,15 @@ reçoit l'événement en arbre neutre — cartes à clés textuelles, listes, ch
 `null` —, en rend une copie assainie, et abandonne ce qu'elle ne sait pas filtrer, sans jamais lever.
 Le SDK Sentry n'est pas encore dans le client : son branchement sur `SetBeforeSend` y ramènera son
 événement.
+
+`Flux/` porte le lecteur du flux SSE (ADR `client-05`, prototype 1), selon l'interprétation d'un
+flux d'événements de la spécification WHATWG HTML. `LecteurSse` reçoit les octets en morceaux
+coupés n'importe où — au milieu d'une ligne, d'un caractère UTF-8 ou d'un CRLF — et rend les
+événements complets, `EvenementSse`. Il signale le battement de cœur, une ligne de commentaire, et
+tient `DernierId`, à renvoyer en `Last-Event-ID` : il ne suit un `id` qu'à la ligne vide qui termine
+son événement, et un événement coupé avant la fin est donc redemandé à la reconnexion.
+`Reinitialiser()` prépare la connexion suivante. Ses tests rejouent chaque cas sous plusieurs
+découpages du flux : en un morceau, octet par octet, et coupé en deux à chaque position.
 
 ## Le plugin Android
 
