@@ -316,6 +316,7 @@ dépassé ou non, réseau présent ou non —, une issue parmi succès, réponse
 banni, 426, 429, 5xx, autre statut, délai dépassé, pas de réseau, serveur injoignable. Elle rend
 aussi le code d'erreur du corps et, sur une 429, le délai demandé. Une 426 vaut mise à jour requise
 d'où qu'elle vienne. Elle ne réessaie rien : l'espacement de 1 s à 30 s viendra avec le transport.
+Ses noms d'issue sont aussi ceux du client HTTP de `:capture` (« Le plugin Android »).
 
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles des champs du
@@ -340,8 +341,24 @@ Le SDK Sentry n'est pas encore dans le client : son branchement sur `SetBeforeSe
 ## Le plugin Android
 
 `Assets/Plugins/Android/Capture.androidlib/` est la bibliothèque Android du processus `:capture`
-(ADR `client-06`, décision 1), en Kotlin. Elle porte pour l'heure `Tuiles` : l'index H3 de la tuile
-d'une position, en résolution 10 (cadrage §4.1), par h3-java 4.5.1, épinglé dans son `build.gradle`.
+(ADR `client-06`, décision 1), en Kotlin. Elle porte pour l'heure :
+
+- `Tuiles` : l'index H3 de la tuile d'une position, en résolution 10 (cadrage §4.1), par h3-java
+  4.5.1, épinglé dans son `build.gradle` ;
+- `ClientHttp` : le client HTTP des routes `/v1/auth/…` et `/v1/compte` (ADR `backend-11`), par
+  `HttpURLConnection` et `org.json` de la plateforme. Chaque requête porte `X-Client-Build`. Chaque
+  échange se classe en une `Issue`, aux règles et aux noms d'`IssueDEchange` du domaine (« Le
+  domaine »), à un écart près : un 204 est un succès, celui de la déconnexion et de la suppression
+  du compte ;
+- `Espacement` : l'attente entre deux reprises, 1 s doublée à chaque échec jusqu'à 30 s ;
+- `Magasin` : la session de `:capture` — racine de l'api et jeton de rafraîchissement —, chiffrée
+  par un `Chiffre`, écrite dans un temporaire puis renommée ; et, en clair, la raison de la dernière
+  session perdue. Le `Chiffre` du Keystore d'Android et le dossier, `noBackupFilesDir`, viendront
+  avec le service de `:capture`.
+
+Les noms d'issue de `Capture` et du domaine sont épinglés des deux côtés par `contrats/pont.json`
+(`contrats/LISEZMOI.md`).
+
 Unity ne pose qu'un `.meta`, celui du dossier. À la build, il la copie dans l'export Gradle, sous
 `unityLibrary/Capture.androidlib/`, où elle se construit avec ses dépendances Maven.
 
@@ -388,6 +405,13 @@ Une autre tâche Gradle se lance depuis `android/`, avec `JAVA_HOME` sur le JDK 
 Les six positions publiques de l'essai 3 et leurs tuiles selon h3-py vivent dans
 `src/testCommun/kotlin/`, que lisent le test JVM et le test instrumenté ; la commande qui produit
 les tuiles attendues est notée en tête du fichier.
+
+Les tests JVM du client HTTP parlent à un faux serveur, `HttpServer` du JDK, sur `127.0.0.1` ; ceux
+du magasin chiffrent par AES-GCM du JDK. La JVM de test n'a d'`org.json` que les bouchons
+d'`android.jar` : ils prennent celui de Maven, en dépendance de test seulement. `PontContratTest`
+lit `contrats/pont.json` en remontant du dossier du module jusqu'à la racine du dépôt ; Gradle ne
+compte pas ce fichier parmi les entrées de la tâche, et les tests JVM tournent donc à chaque
+lancement, jamais « à jour ».
 
 ## Tests
 
