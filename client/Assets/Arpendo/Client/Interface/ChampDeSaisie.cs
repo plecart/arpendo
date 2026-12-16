@@ -14,6 +14,9 @@ namespace Arpendo.Client.Interface
         /// <summary>La classe USS du champ.</summary>
         public const string ClasseUss = "champ";
 
+        /// <summary>La valeur de <see cref="TextInputBaseField{T}.maxLength"/> qui ne borne rien.</summary>
+        public const int SansLimite = -1;
+
         readonly Label _message = new Label();
         readonly string _libelle;
         readonly string _aide;
@@ -24,8 +27,11 @@ namespace Arpendo.Client.Interface
         /// d'écran en indication.
         /// </param>
         /// <param name="clavier">Le clavier logiciel du champ.</param>
-        /// <param name="longueurMaximale">Le nombre maximal de caractères.</param>
-        protected ChampDeSaisie(string libelle, string aide, TouchScreenKeyboardType clavier, int longueurMaximale)
+        /// <param name="longueurMaximale">
+        /// Le nombre maximal de caractères de la saisie brute, ou <see cref="SansLimite"/> : un champ
+        /// qui filtre ce qu'on y tape ne se borne pas avant son filtre, qui couperait un collage.
+        /// </param>
+        protected ChampDeSaisie(string libelle, string aide, TouchScreenKeyboardType clavier, int longueurMaximale = SansLimite)
         {
             _libelle = libelle;
             _aide = aide;

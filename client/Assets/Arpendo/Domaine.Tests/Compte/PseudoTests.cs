@@ -87,7 +87,8 @@ namespace Arpendo.Domaine.Tests.Compte
 
         // Sans glyphe visible, l'élément fautif ne peut pas s'afficher dans « Pas de … dans un
         // pseudo. ». Au moins un cas par catégorie Unicode : Zs (espace, espace insécable U+00A0),
-        // Zl (U+2028), Zp (U+2029), Cc (tabulation, saut de ligne, « \r\n »), Cf (U+200B).
+        // Zl (U+2028), Zp (U+2029), Cc (tabulation, saut de ligne, « \r\n »), Cf (U+200B, et
+        // U+E0001, hors du plan de base : deux unités UTF-16 à franchir d'un pas).
         [TestCase("Jean Pierre")]
         [TestCase("ab\u00A0c")]
         [TestCase("ab\u2028c")]
@@ -96,6 +97,7 @@ namespace Arpendo.Domaine.Tests.Compte
         [TestCase("abc\n")]
         [TestCase("abc\r\n")]
         [TestCase("ab\u200Bc")]
+        [TestCase("\U000E0001ab")]
         public void Un_element_fautif_sans_glyphe_est_invisible(string pseudo)
         {
             var verdict = Pseudo.Valider(pseudo);

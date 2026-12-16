@@ -10,7 +10,9 @@ namespace Arpendo.Client.Partie
     /// Le champ du code de partie (spec UX §1.7, §5.2), que le bloc « Rejoindre une partie » de
     /// l'Accueil reprendra : clavier ASCII sans autocorrection, <see cref="CodeDePartie.Longueur"/>
     /// caractères au plus, filtrés à la frappe par <see cref="CodeDePartie.Normaliser"/> —
-    /// majuscules forcées, tout caractère hors de l'alphabet ignoré sans message. Le message d'aide
+    /// majuscules forcées, tout caractère hors de l'alphabet ignoré sans message. C'est le filtre qui
+    /// coupe à la longueur, jamais la saisie brute : « K7M P2Q » collé garde son dernier caractère
+    /// (relecture de la PR #181, passe 2). Le message d'aide
     /// ne s'affiche que champ vide : un code incomplet n'en a aucun (§5.2, « États du champ »).
     /// </summary>
     /// <remarks>
@@ -23,7 +25,7 @@ namespace Arpendo.Client.Partie
     {
         /// <summary>Le champ, vide, avec son message d'aide.</summary>
         public ChampDuCode()
-            : base(Textes.Fr["rejoindreTitre"], Textes.Fr["codeAide"], TouchScreenKeyboardType.ASCIICapable, CodeDePartie.Longueur)
+            : base(Textes.Fr["rejoindreTitre"], Textes.Fr["codeAide"], TouchScreenKeyboardType.ASCIICapable)
         {
             AddToClassList(ClasseUss + "--code");
             Saisie.RegisterValueChangedCallback(SurLeChangement);

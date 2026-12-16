@@ -103,8 +103,10 @@ Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
   après 400 ms sans frappe ou à la validation — touche d'action, soumission de navigation, perte du
   focus ; un élément fautif sans glyphe s'y dit « Pas d'espace dans un pseudo. », hypothèse en
   attente du mainteneur (PR #181) ;
-- `Partie/ChampDuCode`, à côté : clavier `ASCIICapable`, 6 caractères, `CodeDePartie.Normaliser` à
-  chaque changement, curseur recalé sur les caractères gardés ; l'aide, champ vide seulement.
+- `Partie/ChampDuCode`, à côté : clavier `ASCIICapable`, `CodeDePartie.Normaliser` à chaque
+  changement, qui coupe à 6 caractères — la saisie brute n'est pas bornée, pour qu'un collage
+  « K7M P2Q » garde son dernier caractère —, curseur recalé sur les caractères gardés ; l'aide, champ
+  vide seulement.
 
 `Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors la marge du thème par
 défaut, remise à zéro. La saisie du code est en `type-mono-size` dans la police du thème : aucune
