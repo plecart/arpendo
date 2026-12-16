@@ -43,7 +43,18 @@ dependencies {
     implementation 'com.uber:h3:4.5.1'
 
     testImplementation 'junit:junit:4.13.2'
+    // Le JSON d'Android, org.json, n'est sur la JVM de test qu'en bouchons d'android.jar : les tests
+    // prennent celui de Maven, qui en a les méthodes qu'emploie le module, mais borne la profondeur
+    // d'un corps (KDoc de ClientHttp). L'application garde celui de la plateforme.
+    testImplementation 'org.json:json:20261213'
     androidTestImplementation 'androidx.test:runner:1.7.0'
+}
+
+// PontContratTest lit contrats/pont.json, à la racine du dépôt, qu'aucune entrée de la tâche ne
+// déclare : une table changée seule laisserait la tâche « à jour », verte sans avoir tourné (mesuré
+// le 16 décembre 2026, Gradle 9.3.1). Les tests JVM tournent donc à chaque lancement.
+tasks.withType(Test).configureEach {
+    outputs.upToDateWhen { false }
 }
 
 // h3-java range sa bibliothèque native dans son jar, sous android-arm64/, où H3Core.newInstance() la

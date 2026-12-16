@@ -1,0 +1,16 @@
+{
+  "issues": [
+    "Succes",
+    "ReponseInvalide",
+    "NonAuthentifie",
+    "Interdit",
+    "CompteBanni",
+    "MiseAJourRequise",
+    "TropDeRequetes",
+    "ErreurServeur",
+    "AutreStatut",
+    "DelaiDepasse",
+    "PasDeReseau",
+    "ServeurInjoignable"
+  ]
+}
