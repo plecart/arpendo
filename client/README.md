@@ -284,15 +284,25 @@ Le SDK Sentry n'est pas encore dans le client : son branchement sur `SetBeforeSe
   `HttpURLConnection` et `org.json` de la plateforme. Chaque requête porte `X-Client-Build`. Chaque
   échange se classe en une `Issue`, aux règles et aux noms d'`IssueDEchange` du domaine (« Le
   domaine »), à un écart près : un 204 est un succès, celui de la déconnexion et de la suppression
-  du compte ;
+  du compte. Seuls une configuration refusée (`UnknownServiceException`) et un fil interrompu
+  lèvent, au lieu d'une panne qu'on reprendrait ;
 - `Espacement` : l'attente entre deux reprises, 1 s doublée à chaque échec jusqu'à 30 s ;
 - `Magasin` : la session de `:capture` — racine de l'api et jeton de rafraîchissement —, chiffrée
   par un `Chiffre`, écrite dans un temporaire puis renommée ; et, en clair, la raison de la dernière
   session perdue. Le `Chiffre` du Keystore d'Android et le dossier, `noBackupFilesDir`, viendront
-  avec le service de `:capture`.
+  avec le service de `:capture` ;
+- `Session` : la session du joueur dans `:capture` (ADR `backend-11`) — le nonce, la connexion,
+  le jeton d'accès, la déconnexion et la suppression du compte. Un seul verrou sérialise ses
+  méthodes : un seul rafraîchissement à la fois, et le second demandeur trouve le jeton frais. Le
+  jeton se garde tant qu'il lui reste plus de 60 s, ou plus du quart de sa durée si ce quart est
+  plus court. Au rafraîchissement, un 401 ou un 403 `compte_banni` perd la session : le magasin
+  l'efface et garde la raison, qu'une `Session` neuve rend encore après un redémarrage. Un 429
+  attend `Retry-After`, un 426 rend `MiseAJourRequise`, toute autre panne attend l'`Espacement` ;
+  la session est gardée. La connexion écrit le magasin avant de répondre.
 
-Les noms d'issue de `Capture` et du domaine sont épinglés des deux côtés par `contrats/pont.json`
-(`contrats/LISEZMOI.md`).
+Les noms d'issue et les raisons d'une session perdue sont épinglés par `contrats/pont.json`
+(`contrats/LISEZMOI.md`) : les issues de `Capture` et du domaine, les raisons de `Capture` — celles
+du domaine viendront avec le relais.
 
 Unity ne pose qu'un `.meta`, celui du dossier. À la build, il la copie dans l'export Gradle, sous
 `unityLibrary/Capture.androidlib/`, où elle se construit avec ses dépendances Maven.
@@ -341,8 +351,9 @@ Les six positions publiques de l'essai 3 et leurs tuiles selon h3-py vivent dans
 `src/testCommun/kotlin/`, que lisent le test JVM et le test instrumenté ; la commande qui produit
 les tuiles attendues est notée en tête du fichier.
 
-Les tests JVM du client HTTP parlent à un faux serveur, `HttpServer` du JDK, sur `127.0.0.1` ; ceux
-du magasin chiffrent par AES-GCM du JDK. La JVM de test n'a d'`org.json` que les bouchons
+Les tests JVM du client HTTP et de la session parlent à un faux serveur, `HttpServer` du JDK, sur
+`127.0.0.1`, ceux de la session sous une horloge réglable ; ceux du magasin chiffrent par AES-GCM du
+JDK. La JVM de test n'a d'`org.json` que les bouchons
 d'`android.jar` : ils prennent celui de Maven, en dépendance de test seulement. `PontContratTest`
 lit `contrats/pont.json` en remontant du dossier du module jusqu'à la racine du dépôt ; Gradle ne
 compte pas ce fichier parmi les entrées de la tâche, et les tests JVM tournent donc à chaque

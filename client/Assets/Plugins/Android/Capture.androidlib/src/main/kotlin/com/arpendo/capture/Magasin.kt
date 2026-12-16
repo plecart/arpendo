@@ -47,6 +47,14 @@ sealed interface Lecture {
  * atomiquement : une session ne se lit jamais à moitié écrite, et une écriture qui échoue laisse
  * la précédente intacte. Les noms des fichiers et les clés du JSON sont un format persistant :
  * les changer ferait perdre à un téléphone mis à jour la session ou la raison qu'il garde.
+ * ponytail: le dossier n'est pas vidé sur le disque après le renommage — `FileChannel.open` d'un
+ * dossier lève `AccessDeniedException` sous Windows, où tournent les tests du poste (mesuré le
+ * 16 décembre 2026, JDK 17.0.21). La fenêtre est acceptée : sans rotation du jeton de
+ * rafraîchissement (ADR backend-09), une coupure juste après une écriture ou un effacement ne peut
+ * ramener que l'état précédent, que le serveur refuse au rafraîchissement suivant. Après une
+ * connexion, l'ancienne session revient, remplacée : `401 session_remplacee`, puis une nouvelle
+ * connexion. Après une déconnexion, une suppression du compte ou une perte, la session effacée
+ * revient, et un 401 la reperd.
  *
  * Aucun verrou : l'appelant, la session de `:capture`, sérialise ses appels. Deux magasins sur un
  * même dossier ne doivent pas écrire en même temps : leur temporaire est le même.
@@ -125,7 +133,8 @@ class Magasin(dossier: File, private val chiffre: Chiffre) {
     }
 
     // Le temporaire est vidé sur le disque avant le renommage : sans quoi un arrêt brutal pourrait
-    // laisser, sous le nom définitif, un fichier vide. ATOMIC_MOVE remplace la cible (rename(2)
+    // laisser, sous le nom définitif, un fichier vide. Lu seulement : cet ordre ne se voit qu'après
+    // une coupure de courant, qu'aucun test JVM ne simule. ATOMIC_MOVE remplace la cible (rename(2)
     // sous Android) ; REPLACE_EXISTING dit l'intention, ignoré à côté de lui (javadoc de
     // Files.move). Le temporaire, de nom fixe, est retiré quoi qu'il arrive.
     private fun ecrireAtomiquement(cible: File, octets: ByteArray) {

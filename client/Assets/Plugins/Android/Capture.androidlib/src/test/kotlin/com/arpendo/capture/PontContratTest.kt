@@ -14,11 +14,23 @@ class PontContratTest {
 
     @Test
     fun les_issues_du_pont_sont_celles_de_capture() {
-        val tableau = contratDuPont().getJSONArray("issues")
-        val issues = List(tableau.length()) { tableau.getString(it) }
+        val issues = groupe("issues")
 
         assertEquals(NOMBRE_D_ISSUES, issues.size)
         assertEquals(issues.toSet(), Issue.values().map { it.name }.toSet())
+    }
+
+    @Test
+    fun les_raisons_du_pont_sont_celles_de_la_session() {
+        val raisons = groupe("raisons")
+
+        assertEquals(NOMBRE_DE_RAISONS, raisons.size)
+        assertEquals(raisons.toSet(), Session.RAISONS_DE_PERTE)
+    }
+
+    private fun groupe(nom: String): List<String> {
+        val tableau = contratDuPont().getJSONArray(nom)
+        return List(tableau.length()) { tableau.getString(it) }
     }
 
     // La table, lue à la racine du dépôt : le premier dossier qui porte contrats/ et client/, en
@@ -32,7 +44,8 @@ class PontContratTest {
     }
 
     private companion object {
-        // Épinglé : un nom retiré des deux côtés passerait sans lui.
+        // Épinglés : un nom retiré des deux côtés passerait sans eux.
         const val NOMBRE_D_ISSUES = 12
+        const val NOMBRE_DE_RAISONS = 6
     }
 }
