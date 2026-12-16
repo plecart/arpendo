@@ -26,7 +26,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` | `Arpendo.Client.Tests`, EditMode |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo`, `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
@@ -89,8 +89,36 @@ sous Android (« L'interface »).
 `Assets/Arpendo/Client/Interface/` porte ce que les vues liront. Aucune vue n'existe encore.
 
 `Theme.tss` : le thème du panneau, écrit comme du texte. Il importe le thème par défaut d'Unity
-(`unity-theme://default`), puis `Jetons/Commun.uss` et `Jetons/Clair.uss` : le mode sombre attend la
-première vue qui suit le réglage du système.
+(`unity-theme://default`), puis `Jetons/Commun.uss`, `Jetons/Clair.uss` et `Champs.uss` : le mode
+sombre attend la première vue qui suit le réglage du système.
+
+Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
+
+- `ChampDeSaisie`, leur base : un `TextField` sans autocorrection, son clavier logiciel et sa longueur
+  maximale, puis une ligne sous lui qui porte le message. Il expose la saisie — sa valeur, ses
+  événements, `hideMobileInput` —, le message, et `AjouterA`, qui donne au champ son nœud dans la
+  hiérarchie d'accessibilité de l'écran ;
+- `Compte/ChampDuPseudo` : clavier `Default`, 16 caractères, le compteur « 7 / 16 ». Le message est
+  l'aide pendant la frappe, le verdict de format de `Pseudo` après 400 ms sans frappe ou à la
+  validation — touche d'action, soumission de navigation, perte du focus ;
+- `Partie/ChampDuCode` : clavier `ASCIICapable`, 6 caractères, `CodeDePartie.Normaliser` à chaque
+  changement, curseur recalé sur les caractères gardés ; l'aide, champ vide seulement.
+
+`Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors la marge du thème par
+défaut, remise à zéro. La saisie du code est en `type-mono-size` dans la police du thème : aucune
+police à chasse fixe n'est dans le dépôt, et l'interlettrage en em attend le premier écran.
+
+Trois outils, réutilisables par les vues :
+
+- `Accessibilite.AjouterLeChamp` : le nœud `AccessibilityRole.TextField` d'un champ, son libellé et
+  son indication, son cadre suivi à chaque mise en page, le focus donné au champ quand le lecteur
+  d'écran l'active. UI Toolkit n'a pas de pont vers TalkBack : la hiérarchie se construit à la main
+  (ADR `client-05`, « Contexte »), par le module intégré `com.unity.modules.accessibility` du
+  manifeste ;
+- `EchelleDePolice.Suivre` : la taille que l'USS donne à un texte, multipliée par l'échelle de police
+  du système, à chaud. UI Toolkit ne suit pas celle d'Android, que la spec UX §1.2 veut suivie
+  jusqu'à 200 % ;
+- `Ecran` : le passage des unités du panneau aux pixels de l'écran.
 
 `Jetons/` : les jetons de la spec UX §1 en variables USS (ADR `client-07`, « Jetons d'interface »),
 aux noms des jetons de la spec. `Commun.uss` porte les espacements, les tailles du texte (l'interlettrage,

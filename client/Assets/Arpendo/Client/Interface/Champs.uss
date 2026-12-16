@@ -1,0 +1,54 @@
+/*
+ * Les champs de saisie (ChampDeSaisie, ChampDuPseudo, ChampDuCode) : spec UX §4.1, §5.2 et §1.7.
+ * Chaque valeur est une variable de Jetons/, hors la marge que le thème par défaut donne à la saisie,
+ * remise à zéro ; ce qu'USS ne porte pas est dit en commentaire.
+ */
+.champ__saisie {
+    margin: 0;
+}
+
+.champ__saisie .unity-base-text-field__input {
+    /* 56 dp (§4.1) : la valeur de ce jeton, faute d'un jeton propre au champ ; une hauteur
+       minimale, pour que le texte à 200 % ne soit pas tronqué. */
+    min-height: var(--touch-target-fab);
+    border-radius: var(--radius-sm);
+    border-color: var(--outline);
+    background-color: var(--surface);
+    color: var(--on-surface);
+    font-size: var(--type-body-size);
+}
+
+/*
+ * type-mono (§1.2, §1.7) : la taille seule. La police à chasse fixe n'est pas encore dans le dépôt,
+ * et l'interlettrage de 0,20 em, qu'USS ne mesure pas en em, attend le premier écran.
+ */
+.champ--code .unity-base-text-field__input {
+    font-size: var(--type-mono-size);
+}
+
+.champ__pied {
+    flex-direction: row;
+    margin-top: var(--space-1);
+}
+
+/* Le message : texte lisible, donc type-body au moins (§1.2), sur plusieurs lignes s'il le faut. */
+.champ__message {
+    flex-grow: 1;
+    flex-shrink: 1;
+    white-space: normal;
+    font-size: var(--type-body-size);
+    color: var(--on-surface-muted);
+}
+
+.champ__message--erreur {
+    color: var(--danger);
+}
+
+/* « 7 / 16 », aligné à droite (§4.1). */
+.champ__compteur {
+    flex-shrink: 0;
+    margin-left: var(--space-2);
+    -unity-text-align: upper-right;
+    font-size: var(--type-caption-size);
+    color: var(--on-surface-muted);
+}

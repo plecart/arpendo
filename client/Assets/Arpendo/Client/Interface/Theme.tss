@@ -1,8 +1,9 @@
 /*
  * Le thème du panneau, que SceneDeJeu.Produire() pose sur Assets/Interface/Panneau.asset : le thème
- * par défaut d'Unity, puis les jetons de la spec UX §1 en mode clair. Le mode sombre attend la
- * première vue qui suit le réglage du système (spec UX §1.5).
+ * par défaut d'Unity, puis les jetons de la spec UX §1 en mode clair, puis les styles des champs. Le
+ * mode sombre attend la première vue qui suit le réglage du système (spec UX §1.5).
  */
 @import url("unity-theme://default");
 @import url("Jetons/Commun.uss");
 @import url("Jetons/Clair.uss");
+@import url("Champs.uss");
