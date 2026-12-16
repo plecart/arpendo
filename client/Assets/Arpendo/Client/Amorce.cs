@@ -5,7 +5,8 @@ namespace Arpendo.Client
     /// <summary>
     /// La seule racine de composition (ADR client-02, décision 4.2) : elle construit le graphe en
     /// code au démarrage de <c>Jeu.unity</c>, sans <c>UnityEvent</c> câblé dans l'inspecteur. Elle
-    /// choisit la carte, puis l'affiche sur la vue de départ.
+    /// choisit la carte, puis l'affiche sur la vue de départ ; dans une build de développement, elle
+    /// monte par-dessus le banc de saisie.
     /// </summary>
     public sealed class Amorce : MonoBehaviour
     {
@@ -22,6 +23,11 @@ namespace Arpendo.Client
         {
             Carte = Cartes.Choisir(Cartes.Fabrique);
             Carte.Afficher(VueDeDepart);
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            // Le banc de saisie de #158, dans les seules builds de développement : ni en release, ni
+            // en Play Mode, quel que soit le réglage de build de l'éditeur.
+            GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement.Add(new Banc.BancDeSaisie());
+#endif
         }
     }
 }
