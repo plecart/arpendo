@@ -108,9 +108,14 @@ async def test_un_jeton_refuse_rend_401_jeton_invalide(
 ) -> None:
     ouverte = await ouvrir()
 
+    """Avec le défi `WWW-Authenticate: Bearer` qu'un 401 porte (RFC 6750, §3)."""
     reponse = await _compte(client, forger(settings, ouverte))
 
-    assert (reponse.status_code, reponse.json()) == (401, refus("jeton_invalide"))
+    assert (reponse.status_code, reponse.json(), reponse.headers.get("WWW-Authenticate")) == (
+        401,
+        refus("jeton_invalide"),
+        "Bearer",
+    )
 
 
 async def _remplacee(app: FastAPI, ouvrir: Ouvrir) -> OpenedSession:
@@ -172,11 +177,17 @@ async def test_un_jeton_valide_d_une_session_qui_ne_sert_plus_est_refuse(
     statut: int,
     code: str,
 ) -> None:
+    """Un 401 porte le défi `Bearer` ; le 403 d'un compte banni, non."""
     ouverte = await preparer(app, ouvrir)
 
     reponse = await _compte(client, f"Bearer {jeton_d_acces(settings, ouverte)}")
 
-    assert (reponse.status_code, reponse.json()) == (statut, refus(code))
+    defi = "Bearer" if statut == 401 else None
+    assert (reponse.status_code, reponse.json(), reponse.headers.get("WWW-Authenticate")) == (
+        statut,
+        refus(code),
+        defi,
+    )
 
 
 async def test_une_session_inactive_juste_avant_son_echeance_est_servie(

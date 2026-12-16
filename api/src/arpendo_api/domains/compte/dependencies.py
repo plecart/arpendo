@@ -1,5 +1,6 @@
 """Le contrat HTTP des sessions (ADR ``backend-09``, décision 4) : la réponse d'une session
-refusée, la dépendance des routes à jeton d'accès, et son débit par compte."""
+refusée — sur une route à jeton d'accès, avec le défi ``Bearer`` d'un 401 —, la dépendance des
+routes à jeton d'accès, et son débit par compte."""
 
 from collections.abc import Awaitable, Callable
 from typing import Annotated
@@ -31,6 +32,20 @@ def session_refused(refused: SessionRefused) -> HTTPException:
     return HTTPException(status_code, {"code": code})
 
 
+_BEARER_CHALLENGE = {"WWW-Authenticate": "Bearer"}
+"""Le défi d'un 401 sur une route à jeton d'accès (RFC 6750, §3) : un en-tête de plus, le statut et
+le corps inchangés. Le rafraîchissement, dont le jeton voyage dans le corps, n'en porte pas."""
+
+
+def access_refused(refused: SessionRefused) -> HTTPException:
+    """Le refus d'une session sur une route à jeton d'accès : celui du rafraîchissement, et le défi
+    ``Bearer`` s'il est un 401."""
+    refusal = session_refused(refused)
+    if refusal.status_code == status.HTTP_401_UNAUTHORIZED:
+        refusal.headers = _BEARER_CHALLENGE
+    return refusal
+
+
 _bearer = HTTPBearer(auto_error=False)
 """L'en-tête ``Authorization: Bearer`` : ``None`` s'il manque, s'il est vide ou d'un autre schéma
 (``fastapi/security/http.py``, ``HTTPBearer.__call__``) — un jeton invalide pour la dépendance."""
@@ -46,7 +61,7 @@ async def current_account(
     Le jeton d'abord — en-tête, signature, algorithme, revendications, expiration : ``401
     jeton_invalide`` —, puis sa session et son compte, lus ensemble en une requête : ``401
     session_*``, puis ``403 compte_banni``. Révocation et bannissement prennent donc effet dès la
-    requête suivante.
+    requête suivante. Chaque 401 porte le défi ``WWW-Authenticate: Bearer``.
     """
     settings: Settings = request.app.state.settings
     try:
@@ -59,9 +74,11 @@ async def current_account(
             session, claims, request.app.state.clock(), settings.auth_refresh_idle_seconds
         )
     except InvalidAccessToken:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, {"code": "jeton_invalide"}) from None
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED, {"code": "jeton_invalide"}, headers=_BEARER_CHALLENGE
+        ) from None
     except SessionRefused as refused:
-        raise session_refused(refused) from None
+        raise access_refused(refused) from None
 
 
 CurrentAccount = Annotated[Account, Depends(current_account)]

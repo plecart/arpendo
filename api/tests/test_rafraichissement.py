@@ -142,11 +142,17 @@ REFUS: dict[str, tuple[Refus, int, str]] = {
 async def test_un_rafraichissement_refuse_rend_le_code_de_sa_raison(
     app: FastAPI, client: AsyncClient, ouvrir: Ouvrir, preparer: Refus, statut: int, code: str
 ) -> None:
+    """Sans le défi `WWW-Authenticate` d'une route à jeton d'accès : le jeton voyage dans le corps,
+    pas dans `Authorization`."""
     jeton, _ = await preparer(app, client, ouvrir)
 
     reponse = await _rafraichir(client, jeton)
 
-    assert (reponse.status_code, reponse.json()) == (statut, refus(code))
+    assert (reponse.status_code, reponse.json(), reponse.headers.get("WWW-Authenticate")) == (
+        statut,
+        refus(code),
+        None,
+    )
 
 
 @pytest.mark.parametrize(("raison", "preparer"), [(r, p) for r, (p, _, _) in REFUS.items()])

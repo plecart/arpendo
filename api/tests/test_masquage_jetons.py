@@ -1,16 +1,18 @@
 """Aucun jeton au journal (décision 1 de #154 ; ADR `backend-06`, décision 3 ; ADR `backend-12`).
 
 Trois jetons — le jeton d'identité Google, le jeton de rafraîchissement, l'en-tête
-`Authorization` — logés de cinq façons — quatre endroits d'une ligne, et la trace d'une exception —,
-émis par les deux origines d'une ligne : la ligne écrite sur la sortie ne porte jamais le jeton.
+`Authorization` — logés en quatre endroits d'une ligne, dans un tuple nommé lié à la ligne et dans
+la trace d'une exception, émis par les deux origines d'une ligne : la ligne écrite sur la sortie ne
+porte jamais le jeton.
 Puis la table de `redact`, une règle par cas.
 """
 
 import json
 import logging
+import sys
 from collections.abc import Callable
 from types import MappingProxyType
-from typing import Any
+from typing import Any, NamedTuple
 
 import pytest
 import structlog
@@ -33,10 +35,14 @@ def _structlog_valeur_liee(jeton: Jeton) -> None:
     _structlog().info("jeton reçu", contexte=jeton.valeur)
 
 
-def _stdlib_valeur_liee(jeton: Jeton) -> None:
+def _stdlib_liee(valeur: object) -> None:
     """La stdlib ne lie une valeur que par le contexte, que `merge_contextvars` verse à la ligne."""
-    structlog.contextvars.bind_contextvars(contexte=jeton.valeur)
+    structlog.contextvars.bind_contextvars(contexte=valeur)
     _stdlib().info("jeton reçu")
+
+
+def _stdlib_valeur_liee(jeton: Jeton) -> None:
+    _stdlib_liee(jeton.valeur)
 
 
 def _stdlib_valeur_sous_sa_cle(jeton: Jeton) -> None:
@@ -57,14 +63,17 @@ EMISSIONS: dict[str, Callable[[Jeton], None]] = {
     "structlog-valeur-sous-sa-cle": lambda j: _structlog().info("jeton reçu", **{j.cle: j.valeur}),
     "structlog-argument": lambda jeton: _structlog().info("jeton reçu : %s", jeton.valeur),
     "structlog-trace": lambda jeton: _trace(_structlog().exception, jeton),
+    "structlog-tuple-nomme-lie": lambda jeton: _structlog().info("jeton reçu", contexte=jeton),
     "stdlib-message": lambda jeton: _stdlib().info(f"jeton reçu : {jeton.valeur}"),
     "stdlib-valeur-liee": _stdlib_valeur_liee,
     "stdlib-valeur-sous-sa-cle": _stdlib_valeur_sous_sa_cle,
     "stdlib-argument": lambda jeton: _stdlib().info("jeton reçu : %s", jeton.valeur),
     "stdlib-trace": lambda jeton: _trace(_stdlib().exception, jeton),
+    "stdlib-tuple-nomme-lie": _stdlib_liee,
 }
 """Les quatre endroits où loge un jeton, pour chacune des deux origines d'une ligne — et la trace
-d'une exception, que ``format_exc_info`` écrit avant le masquage."""
+d'une exception, que ``format_exc_info`` écrit avant le masquage. Une valeur liée peut aussi être
+un tuple nommé — `Jeton` en est un —, que ``redact`` reconstruit pour y descendre."""
 
 
 @pytest.mark.parametrize("emettre", EMISSIONS.values(), ids=EMISSIONS)
@@ -98,6 +107,27 @@ def test_un_texte_ordinaire_et_un_identifiant_de_42_ou_44_caracteres_traversent_
 
 
 TEMOIN_SANS_JETON = Porteur("court")
+
+
+class Paire(NamedTuple):
+    """Un tuple nommé : son constructeur prend un argument par champ, pas un itérable."""
+
+    nom: str
+    jeton: str
+
+
+class Seul(NamedTuple):
+    """Un tuple nommé d'un seul champ : un itérable passé à son constructeur y entrerait entier."""
+
+    jeton: str
+
+
+class Ligne(list[str]):
+    """Une liste dont le constructeur prend ses éléments un à un, pas un itérable."""
+
+    def __init__(self, *elements: str) -> None:
+        super().__init__(elements)
+
 
 CAS: dict[str, tuple[object, object]] = {
     "jwt-dans-un-texte": (
@@ -136,6 +166,10 @@ CAS: dict[str, tuple[object, object]] = {
         {"a": [{"refresh_token": "court"}, ("court", R43)]},
         {"a": [{"refresh_token": REDACTED}, ("court", REDACTED)]},
     ),
+    "tuple-nomme": (Paire("court", R43), ("court", REDACTED)),
+    "tuple-nomme-a-un-champ": (Seul(R43), (REDACTED,)),
+    "sys-version-info-qui-ne-s-instancie-pas": (sys.version_info, tuple(sys.version_info)),
+    "liste-au-constructeur-propre": (Ligne("court", R43), ["court", REDACTED]),
     "nombres-et-nul": (
         {"n": 10**42, "f": 1.5, "b": True, "rien": None},
         {"n": 10**42, "f": 1.5, "b": True, "rien": None},
@@ -147,7 +181,8 @@ CAS: dict[str, tuple[object, object]] = {
     "objet-sans-jeton-intact": (TEMOIN_SANS_JETON, TEMOIN_SANS_JETON),
 }
 """Chaque règle de `redact`, et le bord de chacune : les trois motifs, les quatre clés sans la
-casse, la descente, et l'objet qu'un rendu écrit par son `repr`."""
+casse, la descente — y compris dans un tuple ou une liste dont le constructeur ne prend pas un
+itérable —, et l'objet qu'un rendu écrit par son `repr`."""
 
 
 @pytest.mark.parametrize(("entree", "sortie"), CAS.values(), ids=CAS)

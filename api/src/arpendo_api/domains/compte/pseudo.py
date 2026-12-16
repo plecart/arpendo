@@ -12,6 +12,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.domains.compte.models import PSEUDO_PATTERN, Account, PseudoClaim
+from arpendo_api.domains.compte.sessions import SessionRefused
 
 _FORMAT = re.compile(PSEUDO_PATTERN)
 
@@ -113,10 +114,15 @@ async def choose_pseudo(
     Raises:
         PseudoRefused: ``pseudo_format``, ``pseudo_refuse``, ``pseudo_deja_choisi`` ou
             ``pseudo_indisponible`` — rien n'est alors réservé.
+        SessionRefused: ``inconnue``, si le compte a été supprimé depuis que la requête l'a lu — sa
+            session est partie avec lui, en cascade.
     """
     _check_text(pseudo, profanities)
     locked = select(Account.pseudo).where(Account.id == account_id).with_for_update()
-    if (await session.execute(locked)).scalar_one() is not None:
+    account = (await session.execute(locked)).one_or_none()
+    if account is None:
+        raise SessionRefused("inconnue")
+    if account.pseudo is not None:
         raise PseudoRefused("pseudo_deja_choisi")
     digest = pseudo_digest(pseudo)
     claimed = await session.scalar(

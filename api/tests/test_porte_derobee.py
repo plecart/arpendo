@@ -96,6 +96,37 @@ def test_il_n_existe_aucune_autre_route_d_authentification(settings: Settings) -
     }
 
 
+HORS_V1 = {"/health", "/version", "/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}
+"""Les chemins servis hors de `/v1/`, relevés le 2026-12-16 sur FastAPI 0.166.0 : les sondes, la
+version, et les quatre pages de documentation que FastAPI pose par défaut."""
+
+
+def _chemins_hors_v1(app: FastAPI) -> set[str]:
+    return {
+        route.path
+        for route in iter_route_contexts(app.routes)
+        if route.path and not route.path.startswith("/v1/")
+    }
+
+
+def test_hors_de_v1_l_application_ne_sert_que_les_sondes_la_version_et_la_documentation(
+    settings: Settings,
+) -> None:
+    """Une route de connexion hors de `/v1` — `/dev/login` — échapperait aux autres tests de ce
+    module, qui ne parcourent que `/v1/`."""
+    assert _chemins_hors_v1(create_app(settings)) == HORS_V1
+
+
+def test_une_route_ajoutee_hors_de_v1_est_reperee_sans_toucher_au_test(settings: Settings) -> None:
+    """Le témoin de la marche hors de `/v1`."""
+    app = create_app(settings)
+
+    @app.post("/dev/login")
+    async def connexion_de_developpement() -> None: ...
+
+    assert _chemins_hors_v1(app) - HORS_V1 == {"/dev/login"}
+
+
 def test_une_route_ajoutee_sans_le_jeton_est_reperee_sans_toucher_au_test(
     settings: Settings,
 ) -> None:
