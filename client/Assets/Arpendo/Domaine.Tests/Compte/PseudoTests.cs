@@ -121,7 +121,7 @@ namespace Arpendo.Domaine.Tests.Compte
 
         [TestCase("Alex_42")]
         [TestCase("ab")]
-        public void Hors_de_hors_du_jeu_aucun_element_fautif_n_est_visible(string pseudo)
+        public void Un_verdict_sans_element_fautif_n_a_rien_de_visible(string pseudo)
         {
             Assert.That(Pseudo.Valider(pseudo).ElementFautifVisible, Is.False);
         }
