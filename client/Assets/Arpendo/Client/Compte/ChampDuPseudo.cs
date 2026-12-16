@@ -40,18 +40,18 @@ namespace Arpendo.Client.Compte
             AfficherLaSaisie();
         }
 
-        /// <summary>Le verdict de format sur la valeur de la saisie.</summary>
-        public VerdictDuPseudo Verdict => Pseudo.Valider(Saisie.value);
-
         /// <summary>
         /// Affiche le verdict de format maintenant : ce que font l'inactivité de frappe et la
-        /// validation.
+        /// validation. Un champ vide garde l'aide.
         /// </summary>
         public void RendreLeVerdict()
         {
             _verdictApresLaFrappe?.Pause();
-            var (texte, erreur) = MessageDuVerdict(Saisie.value, Verdict);
-            AfficherLeMessage(texte, erreur);
+            var message = Saisie.value.Length == 0 ? null : MessageDErreur(Pseudo.Valider(Saisie.value));
+            if (message == null)
+                AfficherLAide();
+            else
+                AfficherLeMessage(message, erreur: true);
         }
 
         void SurLaFrappe()
@@ -74,25 +74,19 @@ namespace Arpendo.Client.Compte
         // Pendant la frappe : l'aide, et le compteur, « 7 / 16 ».
         void AfficherLaSaisie()
         {
-            AfficherLeMessage(Textes.Fr["pseudoAide"], erreur: false);
+            AfficherLAide();
             _compteur.text = string.Format(Textes.Fr["pseudoCompteur"], Saisie.value.Length, Pseudo.LongueurMaximale);
         }
 
-        // Le message d'un verdict, et s'il dit une erreur. Un élément fautif sans glyphe ne peut pas
-        // s'afficher dans « Pas de … dans un pseudo. ».
-        static (string texte, bool erreur) MessageDuVerdict(string valeur, VerdictDuPseudo verdict)
+        // L'erreur de format que dit un verdict, ou null s'il n'en dit aucune : la spec UX §4.1
+        // n'a pas de message « trop long ». Un élément fautif sans glyphe ne peut pas s'afficher dans
+        // « Pas de … dans un pseudo. ».
+        static string MessageDErreur(VerdictDuPseudo verdict) => verdict.Nature switch
         {
-            if (valeur.Length == 0)
-                return (Textes.Fr["pseudoAide"], false);
-            switch (verdict.Nature)
-            {
-                case NatureDuVerdict.HorsDuJeu:
-                    return (verdict.ElementFautifVisible ? string.Format(Textes.Fr["pseudoHorsDuJeu"], verdict.ElementFautif) : Textes.Fr["pseudoEspace"], true);
-                case NatureDuVerdict.TropCourt:
-                    return (Textes.Fr["pseudoTropCourt"], true);
-                default:
-                    return (Textes.Fr["pseudoAide"], false);
-            }
-        }
+            NatureDuVerdict.HorsDuJeu when verdict.ElementFautifVisible => string.Format(Textes.Fr["pseudoHorsDuJeu"], verdict.ElementFautif),
+            NatureDuVerdict.HorsDuJeu => Textes.Fr["pseudoEspace"],
+            NatureDuVerdict.TropCourt => Textes.Fr["pseudoTropCourt"],
+            _ => null,
+        };
     }
 }

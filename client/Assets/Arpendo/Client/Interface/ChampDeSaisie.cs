@@ -16,16 +16,19 @@ namespace Arpendo.Client.Interface
 
         readonly Label _message = new Label();
         readonly string _libelle;
-        readonly string _indication;
+        readonly string _aide;
 
         /// <param name="libelle">Le titre du champ, que le lecteur d'écran annonce.</param>
-        /// <param name="indication">Le message d'aide, que le lecteur d'écran ajoute.</param>
+        /// <param name="aide">
+        /// Le message d'aide : affiché sous la saisie à la construction, et ajouté par le lecteur
+        /// d'écran en indication.
+        /// </param>
         /// <param name="clavier">Le clavier logiciel du champ.</param>
         /// <param name="longueurMaximale">Le nombre maximal de caractères.</param>
-        protected ChampDeSaisie(string libelle, string indication, TouchScreenKeyboardType clavier, int longueurMaximale)
+        protected ChampDeSaisie(string libelle, string aide, TouchScreenKeyboardType clavier, int longueurMaximale)
         {
             _libelle = libelle;
-            _indication = indication;
+            _aide = aide;
             AddToClassList(ClasseUss);
 
             Saisie = new TextField { keyboardType = clavier, autoCorrection = false, maxLength = longueurMaximale };
@@ -39,6 +42,7 @@ namespace Arpendo.Client.Interface
 
             EchelleDePolice.Suivre(Saisie.Q(className: TextField.inputUssClassName));
             EchelleDePolice.Suivre(_message);
+            AfficherLAide();
         }
 
         /// <summary>
@@ -58,7 +62,10 @@ namespace Arpendo.Client.Interface
         /// (<see cref="Accessibilite.AjouterLeChamp"/>).
         /// </summary>
         public AccessibilityNode AjouterA(AccessibilityHierarchy hierarchie) =>
-            Accessibilite.AjouterLeChamp(hierarchie, Saisie, _libelle, _indication);
+            Accessibilite.AjouterLeChamp(hierarchie, Saisie, _libelle, _aide);
+
+        /// <summary>Affiche le message d'aide sous la saisie.</summary>
+        protected void AfficherLAide() => AfficherLeMessage(_aide, erreur: false);
 
         /// <summary>Affiche <paramref name="texte"/> sous la saisie, en couleur d'erreur si <paramref name="erreur"/>.</summary>
         protected void AfficherLeMessage(string texte, bool erreur)

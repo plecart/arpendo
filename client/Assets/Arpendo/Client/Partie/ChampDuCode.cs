@@ -27,7 +27,6 @@ namespace Arpendo.Client.Partie
         {
             AddToClassList(ClasseUss + "--code");
             Saisie.RegisterValueChangedCallback(SurLeChangement);
-            AfficherLeMessage(Textes.Fr["codeAide"], erreur: false);
         }
 
         /// <summary>
@@ -53,7 +52,10 @@ namespace Arpendo.Client.Partie
                 Saisie.SelectRange(curseur, curseur);
             }
 
-            AfficherLeMessage(code.Length == 0 ? Textes.Fr["codeAide"] : string.Empty, erreur: false);
+            if (code.Length == 0)
+                AfficherLAide();
+            else
+                AfficherLeMessage(string.Empty, erreur: false);
         }
     }
 }
