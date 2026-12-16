@@ -9,7 +9,8 @@ namespace Arpendo.Editeur.Tests
 {
     /// <summary>
     /// Les deux refus de la build (ADR client-02, décision 4.11), le cas où elle part, et la garde
-    /// qui les joue pour toute build du joueur, lue sur les vraies entrées du projet.
+    /// qui les joue pour toute build du joueur, lue sur les vraies entrées du projet ; les options
+    /// des builds de release et de développement.
     /// </summary>
     public class ConstruireTests
     {
@@ -32,6 +33,20 @@ namespace Arpendo.Editeur.Tests
         public void Avec_le_symbole_et_sans_jeton_la_build_part()
         {
             Assert.That(Construire.MotifDeRefus(symboleMapboxDefini: true, jeton: null), Is.Null);
+        }
+
+        // La build de développement monte le banc de saisie (DEVELOPMENT_BUILD) ; celle de release
+        // ne porte aucune option.
+        [Test]
+        public void La_build_de_developpement_porte_l_option_Development()
+        {
+            Assert.That(Construire.Options(developpement: true), Is.EqualTo(BuildOptions.Development));
+        }
+
+        [Test]
+        public void La_build_de_release_ne_porte_aucune_option()
+        {
+            Assert.That(Construire.Options(developpement: false), Is.EqualTo(BuildOptions.None));
         }
 
         // Les formes sous lesquelles un jeton atteindrait l'AAB, par les deux voies de la garde.

@@ -26,7 +26,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») | `Arpendo.Client.Tests`, EditMode |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo`, `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
@@ -195,6 +195,16 @@ débogage du poste (`~/.android/debug.keystore`), et `install-apks` les pousse p
 téléphone deux fois sous Windows, par son adresse `IP:port` et par ce nom (commentaire de la
 recette dans le `justfile`) ; `just test-android-appareil` prend la même option.
 
+`Arpendo.Editeur.Construire.AabDeDeveloppement()` est la même build, mêmes refus et même chemin, en
+build de développement (`BuildOptions.Development`) ; `--developpement` la choisit, à
+`just build-client` comme à `just run-client`. Elle seule monte le banc de saisie,
+`Assets/Arpendo/Client/Banc/BancDeSaisie.cs`, prototype 2 de l'ADR `client-05` (issue #158) : les
+deux champs par-dessus la carte, une liste fixe de 20 saisies à taper, la courante en gras, un bouton
+qui compte les saisies identiques, une bascule de `hideMobileInput`, et un journal à l'écran des
+événements reçus par les champs, doublé dans le journal du joueur sous le préfixe `[Banc]`. Il est
+compilé sous `DEVELOPMENT_BUILD` ou dans l'éditeur, et `Amorce` ne le monte que sous
+`DEVELOPMENT_BUILD` hors de l'éditeur : ni en release, ni en Play Mode.
+
 Toute build du joueur refuse de partir dans deux cas ; `Aab()` sort alors avec le code 1 :
 
 - le symbole `ARPENDO_MAPBOX` n'est pas défini : le `versionDefines` de l'asmdef `Arpendo.Editeur`
@@ -212,8 +222,8 @@ Toute build du joueur refuse de partir dans deux cas ; `Aab()` sort alors avec l
   Le motif du refus nomme le fichier trouvé.
 
 Ces refus sont joués par un rappel de pré-build (`IPreprocessBuildWithReport`), donc quelle que soit
-la voie qui lance la build : `Aab()`, File > Build Profiles, un script qui appelle
-`BuildPipeline.BuildPlayer`, l'export du projet Gradle.
+la voie qui lance la build : `Aab()`, `AabDeDeveloppement()`, File > Build Profiles, un script qui
+appelle `BuildPipeline.BuildPlayer`, l'export du projet Gradle.
 
 La build réécrit quelques assets d'Unity, qui se committent : les drapeaux de préfiltrage des
 variantes de shader de `Assets/Settings/URP.asset`, les réglages d'exécution de

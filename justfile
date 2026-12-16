@@ -237,8 +237,11 @@ _batch JOURNAL *ARGUMENTS:
 install-client: (_batch "install-client.log")
 
 # L'AAB, par `Construire.Aab()`, seule porte de la build (ADR client-02, décision 4.11), vers
-# `client/Build/Arpendo.aab` ; poste seul.
-build-client: (_batch "build-client.log" "-executeMethod" "Arpendo.Editeur.Construire.Aab")
+# `client/Build/Arpendo.aab` ; poste seul. `--developpement` passe par
+# `Construire.AabDeDeveloppement()` : mêmes refus, même chemin, une build de développement, qui
+# monte le banc de saisie (`client/README.md`, « Build »).
+[arg('METHODE', long='developpement', value='AabDeDeveloppement')]
+build-client METHODE='Aab': (_batch "build-client.log" "-executeMethod" ("Arpendo.Editeur.Construire." + METHODE))
 
 # L'AAB construit, installé sur l'appareil branché par le bundletool que livre l'éditeur : un AAB
 # s'installe par les APK que `build-apks` en tire pour l'appareil, et `install-apks` les pousse par
@@ -247,11 +250,13 @@ build-client: (_batch "build-client.log" "-executeMethod" "Arpendo.Editeur.Const
 # `build-apks --connected-device` et d'`install-apks` vise un appareil parmi plusieurs
 # (https://developer.android.com/tools/bundletool, « Generate a device-specific set of APKs » et
 # « Deploy APKs to a connected device »).
-# `--device-id <série>` la passe : voir `test-android-appareil`.
+# `--device-id <série>` la passe : voir `test-android-appareil`. `--developpement` construit puis
+# installe la build de développement : voir `build-client`.
 [arg('SERIE', long='device-id')]
+[arg('METHODE', long='developpement', value='AabDeDeveloppement')]
 [script('bash')]
 [working-directory('client')]
-run-client SERIE='': build-client
+run-client SERIE='' METHODE='Aab': (build-client METHODE)
     set -euo pipefail
     bundletool() { "{{jdk}}/bin/java" -jar "{{android-unity}}"/Tools/bundletool-all-*.jar "$@"; }
     appareil=({{ if SERIE == '' { '' } else { quote('--device-id=' + SERIE) } }})
