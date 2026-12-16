@@ -1,8 +1,9 @@
 """Aucun jeton au journal (décision 1 de #154 ; ADR `backend-06`, décision 3 ; ADR `backend-12`).
 
 Trois jetons — le jeton d'identité Google, le jeton de rafraîchissement, l'en-tête
-`Authorization` — logés de quatre façons, émis par les deux origines d'une ligne : la ligne écrite
-sur la sortie ne porte jamais le jeton. Puis la table de `redact`, une règle par cas.
+`Authorization` — logés de cinq façons — quatre endroits d'une ligne, et la trace d'une exception —,
+émis par les deux origines d'une ligne : la ligne écrite sur la sortie ne porte jamais le jeton.
+Puis la table de `redact`, une règle par cas.
 """
 
 import json

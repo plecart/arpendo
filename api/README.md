@@ -493,12 +493,15 @@ Chaque refus a la forme `{"detail": {"code": "…"}}` (ADR `backend-09`, décisi
 | `422 requete_invalide` | un corps ou un paramètre malformé — JSON illisible, champ absent ou d'un autre type —, refusé par FastAPI avant la route ; la réponse ne recopie rien de l'entrée, qui peut porter un jeton |
 | `429 trop_de_requetes` | 20 requêtes par minute, par adresse, sur chaque route de connexion et sur la suppression web ; le magasin de nonces plein ; ou le débit d'un compte dépassé — rafraîchissement, choix du pseudo, disponibilité |
 
-**Les modules** (`domains/compte/`) : `nonces.py` le magasin de nonces, `google.py` le vérificateur,
-`sessions.py` les sessions — les ouvrir, les rafraîchir, les reconnaître, les révoquer —,
-`tokens.py` les jetons, `dependencies.py` le contrat HTTP des sessions, la dépendance du jeton
-d'accès et son débit par compte, `pseudo.py` le pseudo — format, filtre, empreinte, choix —,
-`grossieretes.txt` la liste du filtre, `suppression.py` la suppression du compte, `routes.py` les
-routes, `purge.py` la purge horaire, `revocation.py` le script d'administration.
+**Les modules** (`domains/compte/`) : `models.py` les tables `pseudo_claim`, `account`,
+`auth_identity` et `auth_session` de l'ADR `backend-10`, dont les règles sont des contraintes de la
+base — l'immuabilité du pseudo, un déclencheur de la migration —, `nonces.py` le magasin de
+nonces, `google.py` le vérificateur, `sessions.py` les sessions — les ouvrir, les rafraîchir, les
+reconnaître, les révoquer —, `tokens.py` les jetons, `dependencies.py` le contrat HTTP des
+sessions, la dépendance du jeton d'accès et son débit par compte, `pseudo.py` le pseudo — format,
+filtre, empreinte, choix —, `grossieretes.txt` la liste du filtre, `suppression.py` la suppression
+du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge horaire,
+`revocation.py` le script d'administration.
 
 - **Le nonce** : 32 octets aléatoires, valable 10 minutes, consommé une fois. Le magasin vit en
   mémoire, une instance par application (`app.state.nonces`), 10 000 nonces vivants au plus :
@@ -566,8 +569,9 @@ docker compose -f infra/docker-compose.yml --env-file .env run --rm api python -
 
 En production, sur la VM, la même commande avec `-f infra/compose.prod.yml`. Les sessions
 vivantes du compte passent à `logout` — la seule raison de révocation qui ne soit pas un
-remplacement — et une ligne `auth.sessions_revoquees` dit combien. Le téléphone l'apprend à son rafraîchissement suivant, le
-jeton d'accès à sa requête suivante. Bannir passe par `account.status`, pas par ce script.
+remplacement — et une ligne `auth.sessions_revoquees` dit combien. Le téléphone l'apprend à son
+rafraîchissement suivant, le jeton d'accès à sa requête suivante. Bannir passe par
+`account.status`, pas par ce script.
 
 | Réglage | Rôle |
 |---|---|
@@ -596,9 +600,9 @@ l'application.
 Chaque requête est comptée en mémoire, par **dimension** et par clé, en fenêtre fixe. Au-delà du
 quota, l'api répond **429** `{"detail": {"code": "trop_de_requetes"}}`, avec un `Retry-After`
 valant ce qu'il reste de la fenêtre, arrondi à la seconde supérieure — jamais `0`. C'est la forme
-d'erreur de l'ADR `backend-09` (décision 4), et la seule forme d'un 429 dans l'api :
-`too_many_requests` la construit pour le limiteur comme pour une route dont la ressource est
-pleine — le magasin de nonces. Aucune route n'est exemptée : `/health` compte comme les autres,
+d'erreur de l'ADR `backend-09` (décision 4), et la seule forme d'un 429 dans l'api : derrière le
+limiteur, un débit par compte ou une ressource pleine — le magasin de nonces — lève `RateLimited`,
+que `create_app` rend par la même réponse. Aucune route n'est exemptée : `/health` compte comme les autres,
 ses quelques sondes par minute étant négligeables devant le quota — et c'est ce qui en fait
 l'endpoint réel des tests.
 
@@ -623,8 +627,7 @@ se comptent les débits ») : le compte n'est connu qu'après l'authentification
 `account:<action>:<compte>` — dans une dépendance de route, `rate_limited_account(action,
 quota, window)` (`dependencies.py`), qui remplace `CurrentAccount`, ou dans la route qui ne
 connaît son compte qu'après avoir lu la session, comme le rafraîchissement. Au-delà du quota, elle
-lève `RateLimited`, que `create_app` rend par `too_many_requests` : le même 429, avec son
-`Retry-After`. Derrière `rate_limited_account`, chaque requête authentifiée compte, que la route
+lève `RateLimited` : le même 429, avec son `Retry-After`. Derrière `rate_limited_account`, chaque requête authentifiée compte, que la route
 la serve ou la refuse : un compte n'essaie pas plus de pseudos que son débit. Le rafraîchissement,
 lui, ne compte que ce qui émet un jeton.
 
@@ -642,8 +645,8 @@ lui, ne compte que ce qui émet un jeton.
 
 **Le compteur** est un `FixedWindowCounter` (`core/fixed_window.py`), que partagent les axes du
 middleware et les débits par compte, et que réutilisera le débit des lots de positions. La fenêtre
-d'une clé s'ouvre à son premier passage et ne glisse pas ; à sa clôture, la clé est purgée au passage suivant, quelle que soit la
-clé qui passe — un tas des échéances évite de balayer toutes les clés à chaque requête. Il est
+d'une clé s'ouvre à son premier passage et ne glisse pas ; à sa clôture, la clé est purgée au
+passage suivant, quelle que soit la clé qui passe — un tas des échéances évite de balayer toutes les clés à chaque requête. Il est
 synchrone, donc juste sans verrou sur la boucle d'événements, et son horloge est injectable : les
 tests avancent le temps à la main au lieu de l'attendre.
 
@@ -877,14 +880,8 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
 - `src/arpendo_api/worker/` — le **second point d'entrée** : la boucle de tâches périodiques et
   son point d'entrée `python -m arpendo_api.worker` ; `backups.py`, la surveillance des
   sauvegardes.
-- `src/arpendo_api/domains/` — un paquet par domaine métier. `compte/` (Compte & identité) :
-  `models.py`, les tables `pseudo_claim`, `account`, `auth_identity` et `auth_session` de l'ADR
-  `backend-10`, dont les règles sont des contraintes de la base — l'immuabilité du pseudo, un
-  déclencheur de la migration ; la connexion Google et les sessions — `nonces.py`, `google.py`,
-  `sessions.py`, `tokens.py`, `dependencies.py`, `routes.py`, montés sous `/v1` ; le pseudo,
-  `pseudo.py` et sa liste `grossieretes.txt` ; la suppression du compte, `suppression.py` ; la
-  purge horaire, `purge.py`, et le script d'administration, `revocation.py` (voir
-  « Authentification »).
+- `src/arpendo_api/domains/` — un paquet par domaine métier. `compte/` (Compte & identité), ses
+  routes montées sous `/v1` : module par module sous « Authentification ».
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, et la clé des jetons d'accès. Les afficher, les journaliser ou les sérialiser

@@ -24,7 +24,9 @@ PSEUDO_PATTERN = "^[A-Za-z0-9_-]{3,16}$"
 ACCOUNT_STATUSES = ("active", "banned")
 """Les statuts d'un compte ; `banned` est vérifié à l'authentification (cadrage §12.6)."""
 
-AUTH_PROVIDERS = ("google",)
+GOOGLE = "google"
+
+AUTH_PROVIDERS = (GOOGLE,)
 """Les fournisseurs d'identité (cadrage §12.1) : Google seul, Apple viendra s'y ajouter."""
 
 REVOKED_REASONS = ("logout", "replaced")

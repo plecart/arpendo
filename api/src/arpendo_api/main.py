@@ -70,7 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     une fois. Les tests remplacent l'une ou l'autre dans ``app.state``.
 
     Deux gestionnaires d'exception rendent la forme d'erreur de l'api (``core/errors.py``) :
-    ``RateLimited``, le 429 d'un débit par compte, et ``RequestValidationError``, le 422 natif
+    ``RateLimited``, le 429 derrière le limiteur, et ``RequestValidationError``, le 422 natif
     de FastAPI — ``requete_invalide``.
 
     La clé des jetons d'accès est contrôlée ici, par un jeton de contrôle signé avant tout le

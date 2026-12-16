@@ -10,9 +10,8 @@ from typing import Annotated
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
-from starlette.responses import JSONResponse
 
-from arpendo_api.core.rate_limit import limit_per_account, too_many_requests
+from arpendo_api.core.rate_limit import RateLimited, limit_per_account
 from arpendo_api.core.settings import Settings
 from arpendo_api.db.session import Session
 from arpendo_api.domains.compte.dependencies import (
@@ -129,14 +128,14 @@ def _refresh_quota(settings: Settings) -> int:
     return math.ceil(allowed / settings.auth_access_token_ttl_seconds)
 
 
-@router.post("/auth/nonce", response_model=Nonce)
-async def issue_nonce(request: Request) -> Nonce | JSONResponse:
-    """Émet le nonce que le jeton Google devra porter. Magasin plein : 429, comme le limiteur."""
+@router.post("/auth/nonce")
+async def issue_nonce(request: Request) -> Nonce:
+    """Émet le nonce que le jeton Google devra porter. Magasin plein : le 429 du limiteur."""
     nonces: NonceStore = request.app.state.nonces
     try:
         return Nonce(nonce=nonces.issue(), expires_in=NONCE_TTL_SECONDS)
     except NonceStoreFull as full:
-        return too_many_requests(full.retry_after)
+        raise RateLimited(full.retry_after) from None
 
 
 async def _google_sub(id_token: str, request: Request) -> str:

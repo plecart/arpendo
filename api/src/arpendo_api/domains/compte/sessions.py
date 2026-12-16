@@ -14,15 +14,13 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.db.ids import uuid7
-from arpendo_api.domains.compte.models import Account, AuthIdentity, AuthSession
+from arpendo_api.domains.compte.models import GOOGLE, Account, AuthIdentity, AuthSession
 from arpendo_api.domains.compte.tokens import (
     AccessClaims,
     InvalidAccessToken,
     new_refresh_token,
     refresh_digest,
 )
-
-GOOGLE = "google"
 
 
 class AccountBanned(Exception):

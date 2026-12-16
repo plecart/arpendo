@@ -7,7 +7,15 @@ import subprocess
 import threading
 import time
 import uuid
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Iterator, Mapping
+from collections.abc import (
+    AsyncIterator,
+    Awaitable,
+    Callable,
+    Coroutine,
+    Iterable,
+    Iterator,
+    Mapping,
+)
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -36,7 +44,7 @@ from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.google import GoogleKeys
 from arpendo_api.domains.compte.models import Account, AuthIdentity, AuthSession
 from arpendo_api.domains.compte.sessions import OpenedSession, open_session
-from arpendo_api.domains.compte.tokens import issue_access_token
+from arpendo_api.domains.compte.tokens import issue_access_token, new_refresh_token
 from arpendo_api.main import create_app
 
 Lignes = Callable[[], list[dict[str, object]]]
@@ -475,6 +483,11 @@ def horloge_utc(app: FastAPI) -> HorlogeUtc:
     return horloge
 
 
+def sub_neuf() -> str:
+    """Un `sub` Google qu'aucun autre test ne porte : 70 bits d'aléa, écrits en chiffres."""
+    return str(secrets.randbits(70))
+
+
 Ouvrir = Callable[..., Awaitable[OpenedSession]]
 """Ouvre une session — pour un compte neuf, ou pour le `sub` donné."""
 
@@ -487,9 +500,7 @@ async def ouvrir(app: FastAPI) -> AsyncIterator[Ouvrir]:
 
     async def ouvrir_une(sub: str | None = None) -> OpenedSession:
         async with fabrique_de(app)() as session:
-            ouverte = await open_session(
-                session, sub or str(secrets.randbits(70)), app.state.clock()
-            )
+            ouverte = await open_session(session, sub or sub_neuf(), app.state.clock())
             await session.commit()
         comptes.add(ouverte.account_id)
         return ouverte
@@ -502,7 +513,7 @@ async def ouvrir(app: FastAPI) -> AsyncIterator[Ouvrir]:
 
 async def ouvrir_remplacee(ouvrir: Ouvrir) -> OpenedSession:
     """Une session remplacée : le même joueur se reconnecte (ADR `backend-09`, décision 2)."""
-    sub = str(secrets.randbits(70))
+    sub = sub_neuf()
     premiere = await ouvrir(sub)
     await ouvrir(sub)
     return premiere
@@ -512,6 +523,13 @@ async def lire_session(app: FastAPI, ouverte: OpenedSession) -> AuthSession | No
     """La session telle qu'elle est en base — ``None`` si elle n'y est plus."""
     async with fabrique_de(app)() as session:
         return await session.get(AuthSession, ouverte.session_id)
+
+
+async def relire_session(app: FastAPI, ouverte: OpenedSession) -> AuthSession:
+    """La session telle qu'elle est en base, où elle doit encore être."""
+    lue = await lire_session(app, ouverte)
+    assert lue is not None, "la session n'est plus en base"
+    return lue
 
 
 async def modifier_session(app: FastAPI, ouverte: OpenedSession, **valeurs: object) -> None:
@@ -584,6 +602,36 @@ async def attendre_un_verrou(app: FastAPI, tache: asyncio.Task[Any]) -> None:
     pytest.fail("la transaction concurrente n'a attendu aucun verrou : la course n'a pas eu lieu")
 
 
+async def en_concurrence[T, U](
+    app: FastAPI,
+    premiere: Callable[[AsyncSession], Awaitable[T]],
+    seconde: Callable[[AsyncSession], Coroutine[Any, Any, U]],
+) -> tuple[T, U]:
+    """Deux transactions qui se disputent une ligne : la première écrit sans commettre, la seconde
+    part et attend son verrou, puis la première commet, et la seconde finit et commet à son tour.
+
+    Rend ce que chacune a rendu. Une exception de l'une ou de l'autre remonte, sans commit de
+    celle qui l'a levée.
+    """
+    fabrique = fabrique_de(app)
+    async with fabrique() as une, fabrique() as autre:
+        resultat = await premiere(une)
+        concurrente = asyncio.create_task(seconde(autre))
+        await attendre_un_verrou(app, concurrente)
+        await une.commit()
+        rattrape = await concurrente
+        await autre.commit()
+    return resultat, rattrape
+
+
+KID = "cle-locale-de-test"
+"""Le `kid` sous lequel le faux JWKS publie la clé de la suite — Google sans Google (ADR
+`backend-12`) : `JwksLocal`, `Forge` et leurs fixtures servent la connexion et la suppression
+web."""
+
+ISSUER = "https://accounts.google.com"
+
+
 class Jeton(NamedTuple):
     """Un jeton tel qu'il se loge : sous sa clé, avec la valeur qu'on écrit, et ce qui ne doit pas
     sortir — le jeton nu, que l'en-tête `Authorization` porte derrière `Bearer`."""
@@ -596,16 +644,16 @@ class Jeton(NamedTuple):
 def _id_token(cle_rsa: rsa.RSAPrivateKey) -> Jeton:
     maintenant = int(time.time())
     jeton = jwt.encode(
-        {"iss": "https://accounts.google.com", "sub": "1", "iat": maintenant, "exp": maintenant},
+        {"iss": ISSUER, "sub": "1", "iat": maintenant, "exp": maintenant},
         cle_rsa,
         algorithm="RS256",
-        headers={"kid": "cle-locale-de-test"},
+        headers={"kid": KID},
     )
     return Jeton("id_token", jeton, jeton)
 
 
 def _refresh_token(_: rsa.RSAPrivateKey) -> Jeton:
-    jeton = secrets.token_urlsafe(32)
+    jeton = new_refresh_token()
     return Jeton("refresh_token", jeton, jeton)
 
 
@@ -621,7 +669,9 @@ JETONS: dict[str, Callable[[rsa.RSAPrivateKey], Jeton]] = {
     "authorization": _authorization,
 }
 """Les trois jetons qu'aucun journal ni Sentry ne doit porter (décision 1 de #154), chacun sous sa
-forme réelle : un JWT RS256, `secrets.token_urlsafe(32)`, et un jeton d'accès derrière `Bearer`."""
+forme réelle : un JWT RS256, un jeton de rafraîchissement tiré par `new_refresh_token` — si sa
+forme change, le masquage rougit au lieu de laisser passer la nouvelle —, et un jeton d'accès
+derrière `Bearer`."""
 
 R42, R43, R44 = (secrets.token_urlsafe(48)[:taille] for taille in (42, 43, 44))
 """Des suites base64url de 42, 43 et 44 caractères : seule la longueur de `token_urlsafe(32)`,
@@ -648,13 +698,6 @@ def cle_rsa() -> rsa.RSAPrivateKey:
     """La clé RSA de la suite, tirée une fois : chaque tirage cherche deux grands premiers."""
     return nouvelle_cle_rsa()
 
-
-KID = "cle-locale-de-test"
-"""Le `kid` sous lequel le faux JWKS publie la clé de la suite — Google sans Google (ADR
-`backend-12`) : `JwksLocal`, `Forge` et leurs fixtures servent la connexion et la suppression
-web."""
-
-ISSUER = "https://accounts.google.com"
 
 ABSENT = object()
 """Une revendication retirée du jeton, plutôt que posée à une valeur."""
@@ -699,7 +742,7 @@ def autre_cle_rsa() -> rsa.RSAPrivateKey:
 @pytest.fixture
 async def sub(app: FastAPI) -> AsyncIterator[str]:
     """Un `sub` Google neuf ; le compte qui le porte est supprimé après le test, en cascade."""
-    valeur = str(secrets.randbits(70))
+    valeur = sub_neuf()
     yield valeur
     async with fabrique_de(app)() as session:
         lies = select(AuthIdentity.account_id).where(AuthIdentity.provider_user_id == valeur)
