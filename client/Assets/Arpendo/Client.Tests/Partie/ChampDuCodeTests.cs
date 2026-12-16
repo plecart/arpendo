@@ -10,9 +10,6 @@ namespace Arpendo.Client.Tests.Partie
     /// </summary>
     public class ChampDuCodeTests
     {
-        // Une valeur de sept caractères posée par le code : maxLength ne la coupe pas (mesuré le
-        // 16 décembre 2026, Unity 6000.3.30f1, EditMode). Un collage au clavier passe par l'édition
-        // du champ, que cette mesure ne couvre pas.
         [Test]
         public void Le_champ_du_code_normalise_la_saisie()
         {
@@ -23,6 +20,14 @@ namespace Arpendo.Client.Tests.Partie
 
                 Assert.That(champ.Saisie.value, Is.EqualTo("K7MP2Q"));
             }
+        }
+
+        // Le filtre coupe à six, pas la saisie brute : bornée à six, « K7M P2Q » collé perdrait son
+        // « Q » avant le filtre (relecture de la PR #181, passe 2).
+        [Test]
+        public void La_saisie_brute_du_code_n_est_pas_bornee_avant_le_filtre()
+        {
+            Assert.That(new ChampDuCode().Saisie.maxLength, Is.EqualTo(ChampDuCode.SansLimite));
         }
 
         [Test]
