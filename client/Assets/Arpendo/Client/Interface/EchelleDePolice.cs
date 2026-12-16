@@ -41,11 +41,19 @@ namespace Arpendo.Client.Interface
                 Appliquer(AccessibilitySettings.fontScale);
             }
 
+            // Rattaché, le texte reprend l'échelle du moment : elle a pu changer pendant qu'il était
+            // hors du panneau, sans lui.
+            void Rattacher()
+            {
+                AccessibilitySettings.fontScaleChanged += Appliquer;
+                Appliquer(AccessibilitySettings.fontScale);
+            }
+
             texte.RegisterCallback<GeometryChangedEvent>(Mesurer);
-            texte.RegisterCallback<AttachToPanelEvent>(_ => AccessibilitySettings.fontScaleChanged += Appliquer);
+            texte.RegisterCallback<AttachToPanelEvent>(_ => Rattacher());
             texte.RegisterCallback<DetachFromPanelEvent>(_ => AccessibilitySettings.fontScaleChanged -= Appliquer);
             if (texte.panel != null)
-                AccessibilitySettings.fontScaleChanged += Appliquer;
+                Rattacher();
         }
     }
 }
