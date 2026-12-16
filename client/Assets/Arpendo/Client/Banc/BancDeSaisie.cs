@@ -159,10 +159,13 @@ namespace Arpendo.Client.Banc
             return noeud;
         }
 
+        // La saisie courante se tape dans le champ du pseudo : les pseudos viennent en premier.
+        bool AuPseudo => _courante < Pseudos.Length;
+
         void Comparer()
         {
             var attendue = Saisies[_courante];
-            var saisie = _courante < Pseudos.Length ? _pseudo.Saisie : _code.Saisie;
+            var saisie = AuPseudo ? _pseudo.Saisie : _code.Saisie;
             var identique = saisie.value == attendue;
             if (identique)
                 _identiques++;
@@ -178,7 +181,7 @@ namespace Arpendo.Client.Banc
             _comparer.SetEnabled(!fini);
             _attendue.text = fini
                 ? $"Les {Saisies.Length} saisies sont faites."
-                : $"Saisie {_courante + 1} / {Saisies.Length}, champ du {(_courante < Pseudos.Length ? "pseudo" : "code")} : <b>{Saisies[_courante]}</b>";
+                : $"Saisie {_courante + 1} / {Saisies.Length}, champ du {(AuPseudo ? "pseudo" : "code")} : <b>{Saisies[_courante]}</b>";
             _compte.text = $"{_identiques} / {Saisies.Length} identiques";
             _liste.text = string.Join("  ", Saisies.Select((attendue, indice) => indice == _courante ? $"<b><u>{attendue}</u></b>" : attendue));
         }
