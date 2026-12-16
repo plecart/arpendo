@@ -12,5 +12,13 @@
     "DelaiDepasse",
     "PasDeReseau",
     "ServeurInjoignable"
+  ],
+  "raisons": [
+    "session_remplacee",
+    "session_inconnue",
+    "session_expiree",
+    "session_fermee",
+    "compte_banni",
+    "stockage"
   ]
 }

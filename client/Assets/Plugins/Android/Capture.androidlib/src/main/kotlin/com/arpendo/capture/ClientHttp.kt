@@ -3,9 +3,12 @@ package com.arpendo.capture
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.URLConnection
+import java.net.UnknownServiceException
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 
@@ -62,15 +65,16 @@ enum class Issue {
  *
  * @param methode la méthode HTTP : `GET`, `POST`, `PUT` ou `DELETE`.
  * @param chemin le chemin sous la racine de l'api, `/v1/auth/refresh` par exemple.
- * @param corps le corps JSON, envoyé en UTF-8 ; `null` pour une requête sans corps. Une méthode qui
- *   n'en porte pas (`GET`) n'en reçoit pas : `HttpURLConnection` la changerait en `POST`.
+ * @param corps le corps JSON, envoyé en UTF-8 ; `null` pour une requête sans corps.
  * @param jetonAcces le jeton d'accès, envoyé en `Authorization: Bearer` ; `null` pour une route
  *   anonyme, qui ne reçoit alors aucun en-tête `Authorization`.
- * @throws IllegalArgumentException si [chemin] ne commence pas par `/`.
+ * @throws IllegalArgumentException si [chemin] ne commence pas par `/`, ou si un `GET` porte un
+ *   corps : `HttpURLConnection` le changerait en `POST`.
  */
 class Requete(val methode: String, val chemin: String, val corps: JSONObject? = null, val jetonAcces: String? = null) {
     init {
         require(chemin.startsWith("/")) { "Le chemin d'une requête commence par /" }
+        require(corps == null || methode != "GET") { "Une requête GET ne porte pas de corps" }
     }
 }
 
@@ -103,9 +107,10 @@ class Echange(val issue: Issue, val corps: JSONObject? = null, val raison: Strin
  * Le corps se décode en UTF-8 strict, puis se lit par `org.json`. Celui d'Android tolère un texte
  * après l'objet, des clés sans guillemets, des chaînes entre apostrophes (`JSONTokener`, sources
  * d'`android-36`) ; il est récursif, et un corps imbriqué au-delà de la pile y lève
- * `StackOverflowError`. Les tests tournent sur celui de Maven, 20261213 : mêmes tolérances, mais la
- * profondeur y est bornée, et un corps trop imbriqué y lève `JSONException` (mesuré le 16 décembre
- * 2026). Ils s'en tiennent aux corps que les deux lisent de même.
+ * `StackOverflowError`, que la lecture rattrape : le corps est alors illisible. Les tests tournent
+ * sur celui de Maven, 20261213 : mêmes tolérances, mais la profondeur y est bornée, et un corps trop
+ * imbriqué y lève `JSONException` (mesuré le 16 décembre 2026). Ils s'en tiennent aux corps que les
+ * deux lisent de même ; la `StackOverflowError` n'y est que lue.
  * ponytail: ces tolérances classent en succès un corps presque JSON, que l'api n'émet pas ; une
  * lecture stricte s'écrira ici le jour où un tel corps passe.
  *
@@ -118,6 +123,8 @@ class Echange(val issue: Issue, val corps: JSONObject? = null, val raison: Strin
  *   réponse, au moment de l'échec.
  * @param delaiConnexionMs le délai d'établissement de la connexion, par adresse.
  * @param delaiLectureMs le délai de chaque lecture de la réponse.
+ * @param ouvrirConnexion ouvre la connexion d'une adresse : `URL.openConnection()`, que les tests
+ *   remplacent pour lire les délais posés ou lever une panne donnée.
  * @throws IllegalArgumentException si [racine] n'est ni en `http://` ni en `https://`.
  */
 class ClientHttp(
@@ -126,6 +133,7 @@ class ClientHttp(
     private val reseauPresent: () -> Boolean,
     private val delaiConnexionMs: Int = DELAI_PAR_DEFAUT_MS,
     private val delaiLectureMs: Int = DELAI_PAR_DEFAUT_MS,
+    private val ouvrirConnexion: (URL) -> URLConnection = URL::openConnection,
 ) {
     private val racine = racine.trimEnd('/')
 
@@ -137,8 +145,14 @@ class ClientHttp(
      * Envoie la requête et classe l'échange. Bloquant : jamais sur le fil principal.
      *
      * @param requete la requête, envoyée telle quelle, sans nouvelle tentative.
-     * @return l'échange classé. Une panne de transport — toute `IOException` : connexion
-     *   impossible, délai dépassé, lecture interrompue — est une issue, jamais une exception.
+     * @return l'échange classé. Une panne de transport — une `IOException` : connexion
+     *   impossible, délai dépassé, lecture interrompue — est une issue, jamais une exception. Le
+     *   refus du HTTP en clair par la politique réseau d'Android en est une : une `IOException`
+     *   ordinaire, sans type propre (`HttpHandler`, sources d'`android-36`).
+     * @throws java.net.UnknownServiceException une configuration refusée — aucun protocole commun
+     *   avec le serveur : la reprendre ne la changerait pas.
+     * @throws java.io.InterruptedIOException hors `SocketTimeoutException` : le fil appelant a été
+     *   interrompu, l'échange est abandonné.
      */
     fun envoyer(requete: Requete): Echange {
         val connexion = ouvrir(requete)
@@ -154,7 +168,7 @@ class ClientHttp(
 
     // La connexion prête à partir, sans réseau encore : une erreur ici, de programmation, lève.
     private fun ouvrir(requete: Requete): HttpURLConnection =
-        (URL(racine + requete.chemin).openConnection() as HttpURLConnection).apply {
+        (ouvrirConnexion(URL(racine + requete.chemin)) as HttpURLConnection).apply {
             requestMethod = requete.methode
             instanceFollowRedirects = false
             connectTimeout = delaiConnexionMs
@@ -176,14 +190,19 @@ class ClientHttp(
         return classer(statut, connexion.getHeaderField("Retry-After"), flux?.use { it.readBytes() }?.let(::objetJson))
     }
 
-    // Sans réseau, toute panne laisse hors ligne ; avec, le délai dépassé se distingue du reste.
-    private fun panne(e: IOException): Echange = Echange(
-        when {
-            !reseauPresent() -> Issue.PasDeReseau
-            e is SocketTimeoutException -> Issue.DelaiDepasse
-            else -> Issue.ServeurInjoignable
-        },
-    )
+    // Une configuration refusée et un fil interrompu lèvent : les reprendre n'y changerait rien.
+    // Sinon, sans réseau, toute panne laisse hors ligne ; avec, le délai dépassé se distingue du
+    // reste.
+    private fun panne(e: IOException): Echange {
+        if (e is UnknownServiceException || (e is InterruptedIOException && e !is SocketTimeoutException)) throw e
+        return Echange(
+            when {
+                !reseauPresent() -> Issue.PasDeReseau
+                e is SocketTimeoutException -> Issue.DelaiDepasse
+                else -> Issue.ServeurInjoignable
+            },
+        )
+    }
 
     private companion object {
         // Le délai d'une tentative est de 10 s (spec UX §2.1) : 5 pour la connexion, 5 pour la
@@ -224,6 +243,10 @@ class ClientHttp(
         } catch (e: CharacterCodingException) {
             null
         } catch (e: JSONException) {
+            null
+        } catch (e: StackOverflowError) {
+            // L'org.json d'Android, récursif, sur un corps trop imbriqué. Lu seulement : celui de
+            // Maven, sous les tests JVM, borne la profondeur et lève JSONException.
             null
         }
     }
