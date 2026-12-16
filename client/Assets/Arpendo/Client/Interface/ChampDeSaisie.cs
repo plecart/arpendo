@@ -1,0 +1,70 @@
+using UnityEngine;
+using UnityEngine.Accessibility;
+using UnityEngine.UIElements;
+
+namespace Arpendo.Client.Interface
+{
+    /// <summary>
+    /// Un champ de saisie des écrans : la saisie, réglée pour le clavier logiciel, et sous elle une
+    /// ligne qui porte le message. Ses styles sont les classes de <c>Champs.uss</c> ; ses textes
+    /// suivent l'échelle de police du système (<see cref="EchelleDePolice"/>).
+    /// </summary>
+    public abstract class ChampDeSaisie : VisualElement
+    {
+        /// <summary>La classe USS du champ.</summary>
+        public const string ClasseUss = "champ";
+
+        readonly Label _message = new Label();
+        readonly string _libelle;
+        readonly string _indication;
+
+        /// <param name="libelle">Le titre du champ, que le lecteur d'écran annonce.</param>
+        /// <param name="indication">Le message d'aide, que le lecteur d'écran ajoute.</param>
+        /// <param name="clavier">Le clavier logiciel du champ.</param>
+        /// <param name="longueurMaximale">Le nombre maximal de caractères.</param>
+        protected ChampDeSaisie(string libelle, string indication, TouchScreenKeyboardType clavier, int longueurMaximale)
+        {
+            _libelle = libelle;
+            _indication = indication;
+            AddToClassList(ClasseUss);
+
+            Saisie = new TextField { keyboardType = clavier, autoCorrection = false, maxLength = longueurMaximale };
+            Saisie.AddToClassList(ClasseUss + "__saisie");
+            Pied = new VisualElement();
+            Pied.AddToClassList(ClasseUss + "__pied");
+            _message.AddToClassList(ClasseUss + "__message");
+            Pied.Add(_message);
+            Add(Saisie);
+            Add(Pied);
+
+            EchelleDePolice.Suivre(Saisie.Q(className: TextField.inputUssClassName));
+            EchelleDePolice.Suivre(_message);
+        }
+
+        /// <summary>
+        /// La saisie : sa valeur, ses événements, et <see cref="TextInputBaseField{T}.hideMobileInput"/>,
+        /// la barre de saisie native au-dessus du clavier, réglable de l'extérieur.
+        /// </summary>
+        public TextField Saisie { get; }
+
+        /// <summary>Le message affiché sous la saisie.</summary>
+        public string Message => _message.text;
+
+        /// <summary>La ligne sous la saisie, où un champ ajoute ce qui suit le message.</summary>
+        protected VisualElement Pied { get; }
+
+        /// <summary>
+        /// Ajoute le nœud du champ à la hiérarchie d'accessibilité de l'écran qui le porte
+        /// (<see cref="Accessibilite.AjouterLeChamp"/>).
+        /// </summary>
+        public AccessibilityNode AjouterA(AccessibilityHierarchy hierarchie) =>
+            Accessibilite.AjouterLeChamp(hierarchie, Saisie, _libelle, _indication);
+
+        /// <summary>Affiche <paramref name="texte"/> sous la saisie, en couleur d'erreur si <paramref name="erreur"/>.</summary>
+        protected void AfficherLeMessage(string texte, bool erreur)
+        {
+            _message.text = texte;
+            _message.EnableInClassList(ClasseUss + "__message--erreur", erreur);
+        }
+    }
+}
