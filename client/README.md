@@ -98,11 +98,13 @@ Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
   maximale, puis une ligne sous lui qui porte le message. Il expose la saisie — sa valeur, ses
   événements, `hideMobileInput` —, le message, et `AjouterA`, qui donne au champ son nœud dans la
   hiérarchie d'accessibilité de l'écran ;
-- `Compte/ChampDuPseudo` : clavier `Default`, 16 caractères, le compteur « 7 / 16 ». Le message est
-  l'aide pendant la frappe, le verdict de format de `Pseudo` après 400 ms sans frappe ou à la
-  validation — touche d'action, soumission de navigation, perte du focus ;
-- `Partie/ChampDuCode` : clavier `ASCIICapable`, 6 caractères, `CodeDePartie.Normaliser` à chaque
-  changement, curseur recalé sur les caractères gardés ; l'aide, champ vide seulement.
+- `Compte/ChampDuPseudo`, sous `Assets/Arpendo/Client/` : clavier `Default`, 16 caractères, le
+  compteur « 7 / 16 ». Le message est l'aide pendant la frappe, le verdict de format de `Pseudo`
+  après 400 ms sans frappe ou à la validation — touche d'action, soumission de navigation, perte du
+  focus ; un élément fautif sans glyphe s'y dit « Pas d'espace dans un pseudo. », hypothèse en
+  attente du mainteneur (PR #181) ;
+- `Partie/ChampDuCode`, à côté : clavier `ASCIICapable`, 6 caractères, `CodeDePartie.Normaliser` à
+  chaque changement, curseur recalé sur les caractères gardés ; l'aide, champ vide seulement.
 
 `Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors la marge du thème par
 défaut, remise à zéro. La saisie du code est en `type-mono-size` dans la police du thème : aucune
@@ -125,9 +127,8 @@ aux noms des jetons de la spec. `Commun.uss` porte les espacements, les tailles 
 en em, attend la première vue), les rayons, les cibles tactiles et le mouvement d'interface ; `Clair.uss` et `Sombre.uss`, les
 couleurs de chrome de chaque mode, sous les mêmes variables. Une valeur se relit dans la spec, jamais
 ailleurs. 1 px y vaut 1 dp : `Assets/Interface/Panneau.asset` est en taille physique constante à
-160 dpi de référence (« La scène »). Ce
-qu'USS ne sait pas porter — l'interligne, une graisse autre que `bold`, l'ombre d'une élévation, les
-chiffres tabulaires — est dit en commentaire, au jeton.
+160 dpi de référence (« La scène »). Ce qu'USS ne sait pas porter — l'interligne, une graisse autre
+que `bold`, l'ombre d'une élévation, les chiffres tabulaires — est dit en commentaire, au jeton.
 
 `Images/signe-arpendo.svg` : le signe, copie de `documents/assets/signe-arpendo.svg` (ADR
 `client-07`, « Signe »). L'importeur SVG intégré à l'éditeur en fait une image vectorielle d'UI
@@ -315,10 +316,9 @@ d'où qu'elle vienne. Elle ne réessaie rien : l'espacement de 1 s à 30 s viend
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles des champs du
 pseudo et du code de partie (spec UX §4.1 et §5.2), dont deux à paramètres ; `Mouvement`, les
 durées en millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ; `Bandeau`, les
-13 entrées de
-la table de la spec UX §2.4 — sévérité, actions, disparition seule — et leur résolution : la plus
-prioritaire des conditions vraies l'emporte, sauf la 1 quand la 2, qui la précise, est vraie aussi,
-l'exception écrite de la spec ; sans condition vraie, pas de bandeau. Les conditions lui sont
+13 entrées de la table de la spec UX §2.4 — sévérité, actions, disparition seule — et leur
+résolution : la plus prioritaire des conditions vraies l'emporte, sauf la 1 quand la 2, qui la
+précise, est vraie aussi, l'exception écrite de la spec ; sans condition vraie, pas de bandeau. Les conditions lui sont
 données, les textes restent à la vue. Et, pour les tests,
 `LocaleAllongee`, la locale `fr-XA`, qui dérive d'une table la même table allongée de 30 % (spec UX
 §0), sans fichier.

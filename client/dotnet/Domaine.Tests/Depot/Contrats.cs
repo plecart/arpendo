@@ -18,6 +18,7 @@ namespace Arpendo.Domaine.Tests.Depot
         /// <param name="fichier">Le nom du fichier, sous <c>contrats/</c>.</param>
         /// <returns>L'objet de premier niveau de la table.</returns>
         /// <exception cref="FileNotFoundException">La table n'existe pas.</exception>
+        /// <exception cref="DirectoryNotFoundException">La racine du dépôt est introuvable (<see cref="Racine"/>).</exception>
         /// <example><c>Contrats.Lire("pseudo.json")</c></example>
         public static JsonElement Lire(string fichier)
         {
