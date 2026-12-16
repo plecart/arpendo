@@ -35,7 +35,6 @@ from arpendo_api.domains.compte.pseudo import (
     load_profanities,
 )
 from arpendo_api.domains.compte.sessions import OpenedSession
-from arpendo_api.domains.compte.suppression import delete_account
 
 PSEUDO = table_de_contrat("pseudo.json")
 """La table de cas du format (décision 7 de #154), lue aussi par `dotnet test` dans #158.
@@ -279,29 +278,6 @@ async def test_deux_choix_concurrents_d_un_meme_compte_se_suivent(
     codes = await en_concurrence(app, _choix(compte, pseudo_neuf()), _choix(compte, pseudo_neuf()))
 
     assert codes == (None, "pseudo_deja_choisi")
-
-
-async def test_un_compte_supprime_entre_la_dependance_et_le_verrou_rend_401_session_inconnue(
-    app: FastAPI, client: AsyncClient, ouvrir: Ouvrir, settings: Settings
-) -> None:
-    """La dépendance a lu le compte ; sa suppression, en cours, tient le verrou que le choix attend,
-    puis commet. Le compte n'est plus, sa session non plus, en cascade : `401 session_inconnue`, le
-    refus que la dépendance aurait rendu une requête plus tard (décision [T] de la PR #179)."""
-    ouverte = await ouvrir()
-
-    async def supprimer(session: AsyncSession) -> None:
-        await delete_account(session, ouverte.account_id)
-
-    async def choisir_un_pseudo(_: AsyncSession) -> Response:
-        return await choisir(client, settings, ouverte, pseudo_neuf())
-
-    _, reponse = await en_concurrence(app, supprimer, choisir_un_pseudo)
-
-    assert (reponse.status_code, reponse.json(), reponse.headers.get("WWW-Authenticate")) == (
-        401,
-        refus("session_inconnue"),
-        "Bearer",
-    )
 
 
 # ─── GET /v1/compte/pseudo/disponibilite ──────────────────────────────────────

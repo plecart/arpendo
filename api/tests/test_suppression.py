@@ -1,26 +1,37 @@
 """La suppression du compte (ADR `backend-10`, décisions 5 à 7) : un service, deux entrées — l'app,
-`DELETE /v1/compte`, et la page web, `POST /v1/compte/suppression-web`."""
+`DELETE /v1/compte`, et la page web, `POST /v1/compte/suppression-web`. Puis, route par route, ce
+que rend une requête qui perd la course contre elle."""
 
 import hashlib
 import uuid
+from collections.abc import Awaitable, Callable
 
+import pytest
 from conftest import (
     Forge,
     JwksEnPanne,
+    Lignes,
     Ouvrir,
     autorisation,
     choisir,
+    en_concurrence,
     fabrique_de,
     poser_statut,
     pseudo_neuf,
     refus,
+    routes_v1,
 )
 from fastapi import FastAPI
 from httpx import AsyncClient, Response
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from arpendo_api.core.logs import configure_logging
 from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.models import Account, AuthIdentity, AuthSession, PseudoClaim
+from arpendo_api.domains.compte.sessions import OpenedSession
+from arpendo_api.domains.compte.suppression import delete_account
+from arpendo_api.main import create_app
 
 
 async def _restes(app: FastAPI, account_id: uuid.UUID) -> list[int | None]:
@@ -160,3 +171,140 @@ async def test_la_suppression_web_pendant_une_panne_de_google_rend_503_et_garde_
 
     assert (reponse.status_code, reponse.json()) == (503, refus("google_injoignable"))
     assert await _restes(app, ouverte.account_id) == [1, 1, 1]
+
+
+# ─── Une suppression concurrente ──────────────────────────────────────────────
+
+Requete = Callable[[AsyncClient, Settings, OpenedSession, Forge], Awaitable[Response]]
+"""Une requête au nom du compte de cette session — par son jeton Google, de rafraîchissement ou
+d'accès."""
+
+
+def _rafraichir(client: AsyncClient, ouverte: OpenedSession) -> Awaitable[Response]:
+    return client.post("/v1/auth/refresh", json={"refresh_token": ouverte.refresh_token})
+
+
+PENDANT_UNE_SUPPRESSION: dict[tuple[str, str], tuple[Requete, int, str | None, str | None]] = {
+    ("POST", "/v1/auth/google"): (
+        lambda c, s, o, f: c.post("/v1/auth/google", json={"id_token": f.jeton()}),
+        200,
+        None,
+        None,
+    ),
+    ("POST", "/v1/auth/refresh"): (
+        lambda c, s, o, f: _rafraichir(c, o),
+        401,
+        "session_inconnue",
+        None,
+    ),
+    ("POST", "/v1/auth/logout"): (
+        lambda c, s, o, f: c.post("/v1/auth/logout", json={"refresh_token": o.refresh_token}),
+        204,
+        None,
+        None,
+    ),
+    ("PUT", "/v1/compte/pseudo"): (
+        lambda c, s, o, f: choisir(c, s, o, pseudo_neuf()),
+        401,
+        "session_inconnue",
+        "Bearer",
+    ),
+    ("DELETE", "/v1/compte"): (
+        lambda c, s, o, f: c.delete("/v1/compte", headers=autorisation(s, o)),
+        204,
+        None,
+        None,
+    ),
+    ("POST", "/v1/compte/suppression-web"): (
+        lambda c, s, o, f: _supprimer_depuis_le_web(c, f.jeton()),
+        204,
+        None,
+        None,
+    ),
+}
+"""Les routes qui relisent ou écrivent le compte ou sa session après le contrôle de leur jeton, et
+ce que chacune rend quand la suppression du compte gagne la course : son statut, son code de refus,
+son défi `WWW-Authenticate`.
+
+Le rafraîchissement et le choix du pseudo rendent le refus de la requête suivante, `401
+session_inconnue` (décisions [T] de la PR #179). La connexion crée un compte neuf, comme après une
+suppression achevée. La déconnexion rend 204, toujours (ADR `backend-09`, décision 4). Les deux
+suppressions rendent 204 : le compte qu'elles devaient supprimer n'est plus."""
+
+SANS_RELECTURE = {
+    ("POST", "/v1/auth/nonce"),
+    ("GET", "/v1/compte"),
+    ("GET", "/v1/compte/pseudo/disponibilite"),
+}
+"""Les routes qui ne relisent ni n'écrivent le compte ou sa session après le contrôle du jeton : le
+nonce n'en contrôle aucun, `GET /v1/compte` rend ce que la dépendance a lu, et la disponibilité ne
+lit que `pseudo_claim`. Aucune course à perdre."""
+
+
+async def _pendant_une_suppression(
+    app: FastAPI, ouverte: OpenedSession, requete: Callable[[], Awaitable[Response]]
+) -> Response:
+    """La requête, pendant que la suppression du compte de cette session tient son verrou : elle
+    l'attend, puis la suppression commet."""
+
+    async def supprimer(session: AsyncSession) -> None:
+        await delete_account(session, ouverte.account_id)
+
+    async def envoyer(_: AsyncSession) -> Response:
+        return await requete()
+
+    _, reponse = await en_concurrence(app, supprimer, envoyer)
+    return reponse
+
+
+def test_chaque_route_v1_est_eprouvee_ou_declaree_sans_relecture(settings: Settings) -> None:
+    """Une route ajoutée rougit ici tant qu'elle n'entre dans aucune des deux tables."""
+    assert set(routes_v1(create_app(settings))) == set(PENDANT_UNE_SUPPRESSION) | SANS_RELECTURE
+
+
+@pytest.mark.parametrize(
+    ("requete", "statut", "code", "defi"),
+    PENDANT_UNE_SUPPRESSION.values(),
+    ids=[f"{methode} {chemin}" for methode, chemin in PENDANT_UNE_SUPPRESSION],
+)
+async def test_une_route_qui_perd_la_course_contre_la_suppression_rend_son_resultat_sans_500(
+    app: FastAPI,
+    client: AsyncClient,
+    forge: Forge,
+    ouvrir: Ouvrir,
+    settings: Settings,
+    requete: Requete,
+    statut: int,
+    code: str | None,
+    defi: str | None,
+) -> None:
+    ouverte = await ouvrir(forge.sub)
+
+    reponse = await _pendant_une_suppression(
+        app, ouverte, lambda: requete(client, settings, ouverte, forge)
+    )
+
+    code_rendu = reponse.json()["detail"]["code"] if reponse.is_error else None
+    assert (reponse.status_code, code_rendu, reponse.headers.get("WWW-Authenticate")) == (
+        statut,
+        code,
+        defi,
+    )
+
+
+async def test_le_rafraichissement_qui_perd_la_course_ecrit_sa_ligne_avec_la_session(
+    app: FastAPI, client: AsyncClient, ouvrir: Ouvrir, lignes: Lignes
+) -> None:
+    """La session a été lue avant de disparaître : la ligne `auth.refresh_refuse` la nomme, elle
+    et son compte."""
+    ouverte = await ouvrir()
+    configure_logging()
+
+    await _pendant_une_suppression(app, ouverte, lambda: _rafraichir(client, ouverte))
+
+    (ligne,) = [ligne for ligne in lignes() if ligne["event"] == "auth.refresh_refuse"]
+    assert (ligne["raison"], ligne["session_id"], ligne["account_id"]) == (
+        "inconnue",
+        str(ouverte.session_id),
+        str(ouverte.account_id),
+    )

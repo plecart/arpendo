@@ -117,7 +117,7 @@ class SessionRefused(Exception):
     Attributs :
         reason: ``inconnue``, ``revoquee:logout``, ``revoquee:replaced``, ``expiree`` ou
             ``banni``.
-        session_id: la session, telle que le journal l'écrit — ``None`` si elle est inconnue.
+        session_id: la session, telle que le journal l'écrit — ``None`` si aucune n'a été lue.
         account_id: son compte, de même.
     """
 
@@ -167,13 +167,23 @@ async def refresh_session(
 ) -> AuthSession:
     """La session de ce jeton de rafraîchissement, rafraîchie à ``now`` : l'échéance glisse.
 
+    L'échéance s'écrit par un ``UPDATE`` qui dit si la session est encore là : supprimée depuis sa
+    lecture — son compte supprimé, en cascade —, elle est ``inconnue``, et non une 500 au commit.
+
     Raises:
         SessionRefused: pour toute raison de la ligne ``auth.refresh_refuse``.
     """
     which = AuthSession.refresh_digest == refresh_digest(refresh_token)
     auth_session, account = await _live_session(session, which, now, idle_seconds)
     _refuse_banned(auth_session, account)
-    auth_session.last_refreshed_at = now
+    refreshed = await session.scalar(
+        update(AuthSession)
+        .where(AuthSession.id == auth_session.id)
+        .values(last_refreshed_at=now)
+        .returning(AuthSession.id)
+    )
+    if refreshed is None:
+        raise SessionRefused("inconnue", auth_session)
     return auth_session
 
 
