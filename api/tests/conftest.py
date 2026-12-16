@@ -29,6 +29,8 @@ from alembic import command
 from alembic.config import Config
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI
+from fastapi.dependencies.models import Dependant
+from fastapi.routing import iter_route_contexts
 from httpx import ASGITransport, AsyncClient, Response
 from magasins import magasins_de_la_suite
 from sqlalchemy import Table, delete, select, text, update
@@ -351,6 +353,21 @@ async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
     """Client HTTP branché directement sur l'application, sans réseau ni serveur."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client
+
+
+def routes_v1(app: FastAPI) -> dict[tuple[str, str], Dependant]:
+    """Chaque route `/v1` servie, par méthode et chemin, avec l'arbre de ses dépendances.
+
+    `iter_route_contexts` est la marche que FastAPI fait lui-même pour son schéma OpenAPI
+    (`fastapi/openapi/utils.py`, `get_fields_from_routes`) : depuis 0.166, `app.routes` porte le
+    routeur inclus, pas ses routes.
+    """
+    return {
+        (methode, route.path): route.dependant
+        for route in iter_route_contexts(app.routes)
+        if route.path and route.path.startswith("/v1/")
+        for methode in route.methods or ()
+    }
 
 
 @pytest.fixture

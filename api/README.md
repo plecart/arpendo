@@ -525,7 +525,8 @@ du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge hora
   sur l'horloge murale, celle de PyJWT.
 - **Le rafraîchissement** retrouve la session par l'empreinte du jeton, la refuse si elle est
   inconnue, révoquée, inactive depuis plus de `AUTH_REFRESH_IDLE_SECONDS` — l'échéance elle-même
-  passe — ou si le compte est banni, puis pose `last_refreshed_at` : l'échéance glisse. Chaque
+  passe — ou si le compte est banni, puis pose `last_refreshed_at` : l'échéance glisse. La session
+  supprimée entre sa lecture et cette écriture, avec son compte, est `inconnue`. Chaque
   refus écrit la ligne `auth.refresh_refuse` : `raison` (`inconnue`, `expiree`,
   `revoquee:logout`, `revoquee:replaced`, `banni`), `session_id` et `account_id` quand ils sont
   connus (`null` sinon), jamais le jeton. Son débit est par compte : 5 × 3 600 /
@@ -559,9 +560,11 @@ du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge hora
   account` ; identités et sessions partent en cascade, `pseudo_claim` reste. Ses deux entrées :
   `DELETE /v1/compte`, et la suppression web, qui passe par le même vérificateur que la connexion,
   ignore `banned` (décision 7) et rend `404 aucun_compte` sans compte lié au `sub`. Un téléphone
-  qui tournerait encore reçoit `401 session_inconnue` à sa requête suivante. Les étapes sur une
-  participation, ses lots de positions et ses instantanés s'ajouteront au service avec leurs
-  tables.
+  qui tournerait encore reçoit `401 session_inconnue` à sa requête suivante — et dès la requête
+  en cours si elle attendait un verrou de la suppression, au rafraîchissement et au choix du
+  pseudo ; la connexion crée alors un compte neuf, la déconnexion et les deux suppressions rendent
+  204 (`tests/test_suppression.py`, route par route). Les étapes sur une participation, ses lots
+  de positions et ses instantanés s'ajouteront au service avec leurs tables.
 
 **Révoquer les sessions d'un compte** — pas de back-office (cadrage §12.6), une commande, dans un
 conteneur éphémère de l'`api`, depuis la racine :
