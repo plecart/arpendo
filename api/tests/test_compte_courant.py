@@ -16,6 +16,7 @@ from conftest import (
     modifier_session,
     ouvrir_remplacee,
     poser_statut,
+    refus,
 )
 from fastapi import FastAPI
 from httpx import AsyncClient, Response
@@ -25,8 +26,6 @@ from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.models import AuthSession
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.compte.tokens import issue_access_token
-
-JETON_INVALIDE = {"detail": {"code": "jeton_invalide"}}
 
 
 def _cle(settings: Settings) -> str:
@@ -111,7 +110,7 @@ async def test_un_jeton_refuse_rend_401_jeton_invalide(
 
     reponse = await _compte(client, forger(settings, ouverte))
 
-    assert (reponse.status_code, reponse.json()) == (401, JETON_INVALIDE)
+    assert (reponse.status_code, reponse.json()) == (401, refus("jeton_invalide"))
 
 
 async def _remplacee(app: FastAPI, ouvrir: Ouvrir) -> OpenedSession:
@@ -152,18 +151,18 @@ async def _expiree(app: FastAPI, ouvrir: Ouvrir) -> OpenedSession:
 
 Preparer = Callable[[FastAPI, Ouvrir], Awaitable[OpenedSession]]
 
-SESSIONS: dict[str, tuple[Preparer, int, dict[str, object]]] = {
-    "supprimee": (_supprimee, 401, {"detail": {"code": "session_inconnue"}}),
-    "remplacee": (_remplacee, 401, {"detail": {"code": "session_remplacee"}}),
-    "fermee": (_fermee, 401, {"detail": {"code": "session_fermee"}}),
-    "inactive-depuis-plus-que-l-echeance": (_expiree, 401, {"detail": {"code": "session_expiree"}}),
-    "bannie": (_bannie, 403, {"detail": {"code": "compte_banni"}}),
+SESSIONS: dict[str, tuple[Preparer, int, str]] = {
+    "supprimee": (_supprimee, 401, "session_inconnue"),
+    "remplacee": (_remplacee, 401, "session_remplacee"),
+    "fermee": (_fermee, 401, "session_fermee"),
+    "inactive-depuis-plus-que-l-echeance": (_expiree, 401, "session_expiree"),
+    "bannie": (_bannie, 403, "compte_banni"),
 }
 """Un jeton d'accès valide dont la session ou le compte ne sert plus : le refus suit la requête
 suivante, sans attendre l'expiration du jeton (ADR `backend-09`, décision 1)."""
 
 
-@pytest.mark.parametrize(("preparer", "statut", "corps"), SESSIONS.values(), ids=SESSIONS)
+@pytest.mark.parametrize(("preparer", "statut", "code"), SESSIONS.values(), ids=SESSIONS)
 async def test_un_jeton_valide_d_une_session_qui_ne_sert_plus_est_refuse(
     app: FastAPI,
     client: AsyncClient,
@@ -171,13 +170,13 @@ async def test_un_jeton_valide_d_une_session_qui_ne_sert_plus_est_refuse(
     settings: Settings,
     preparer: Preparer,
     statut: int,
-    corps: dict[str, object],
+    code: str,
 ) -> None:
     ouverte = await preparer(app, ouvrir)
 
     reponse = await _compte(client, f"Bearer {jeton_d_acces(settings, ouverte)}")
 
-    assert (reponse.status_code, reponse.json()) == (statut, corps)
+    assert (reponse.status_code, reponse.json()) == (statut, refus(code))
 
 
 async def test_une_session_inactive_juste_avant_son_echeance_est_servie(

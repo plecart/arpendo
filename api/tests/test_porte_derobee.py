@@ -4,7 +4,7 @@ Le test parcourt les routes **effectives** de l'application — celles que FastA
 routeurs inclus compris — : une route ajoutée plus tard y tombe sans qu'on le modifie.
 """
 
-from conftest import Ouvrir, autorisation, poser_statut
+from conftest import Ouvrir, autorisation, poser_statut, refus
 from fastapi import FastAPI
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import iter_route_contexts
@@ -59,6 +59,21 @@ def _protegees(app: FastAPI) -> list[tuple[str, str]]:
     return sorted(set(_routes_v1(app)) - ANONYMES)
 
 
+async def _ecarts(
+    app: FastAPI, client: AsyncClient, en_tete: dict[str, str], attendu: tuple[int, object]
+) -> dict[tuple[str, str], tuple[int, object]]:
+    """Chaque route protégée appelée avec cet en-tête : celles qui ne rendent pas `attendu`, et ce
+    qu'elles rendent."""
+    protegees = _protegees(app)
+    assert protegees, "témoin : aucune route protégée à éprouver"
+    ecarts: dict[tuple[str, str], tuple[int, object]] = {}
+    for route in protegees:
+        reponse = await client.request(*route, headers=en_tete)
+        if (obtenu := (reponse.status_code, reponse.json())) != attendu:
+            ecarts[route] = obtenu
+    return ecarts
+
+
 def test_chaque_route_v1_non_anonyme_depend_du_jeton_d_acces(settings: Settings) -> None:
     app = create_app(settings)
 
@@ -69,16 +84,7 @@ def test_chaque_route_v1_non_anonyme_depend_du_jeton_d_acces(settings: Settings)
 async def test_chaque_route_v1_non_anonyme_rend_401_sans_jeton(
     app: FastAPI, client: AsyncClient
 ) -> None:
-    attendu = (401, {"detail": {"code": "jeton_invalide"}})
-    protegees = _protegees(app)
-    reponses = {route: await client.request(*route) for route in protegees}
-
-    assert protegees, "témoin : aucune route protégée à éprouver"
-    assert {
-        route: (reponse.status_code, reponse.json())
-        for route, reponse in reponses.items()
-        if (reponse.status_code, reponse.json()) != attendu
-    } == {}
+    assert await _ecarts(app, client, {}, (401, refus("jeton_invalide"))) == {}
 
 
 def test_il_n_existe_aucune_autre_route_d_authentification(settings: Settings) -> None:
@@ -116,14 +122,6 @@ async def test_chaque_route_a_jeton_d_acces_refuse_un_compte_banni(
     seule, l'ignore (`test_suppression.py`)."""
     ouverte = await ouvrir()
     await poser_statut(app, ouverte, "banned")
-    attendu = (403, {"detail": {"code": "compte_banni"}})
-    protegees = _protegees(app)
     en_tete = autorisation(settings, ouverte)
-    reponses = {route: await client.request(*route, headers=en_tete) for route in protegees}
 
-    assert protegees, "témoin : aucune route protégée à éprouver"
-    assert {
-        route: (reponse.status_code, reponse.json())
-        for route, reponse in reponses.items()
-        if (reponse.status_code, reponse.json()) != attendu
-    } == {}
+    assert await _ecarts(app, client, en_tete, (403, refus("compte_banni"))) == {}

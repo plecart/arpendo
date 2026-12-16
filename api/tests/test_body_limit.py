@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator, Iterator
 
 import httpx
 import pytest
-from fastapi import FastAPI
+from conftest import refus
 from httpx import ASGITransport, AsyncClient
 from starlette.requests import Request
 from starlette.responses import Response
@@ -16,7 +16,7 @@ BORNES = ["/v1/auth/google", "/v1/compte", "/v1/compte/pseudo"]
 """Un chemin sous chacune des deux racines bornées, `/v1/auth` et `/v1/compte`, et `/v1/compte`
 elle-même — la route du compte."""
 
-TROP_GROS = {"detail": {"code": "corps_trop_volumineux"}}
+TROP_GROS = refus("corps_trop_volumineux")
 
 
 async def _echo(scope: Scope, receive: Receive, send: Send) -> None:
@@ -189,10 +189,9 @@ async def test_le_limiteur_compte_et_refuse_avant_la_borne(client: AsyncClient) 
     assert (premiere.status_code, seconde.status_code) == (413, 429)
 
 
-async def test_l_application_borne_le_corps_de_la_connexion(app: FastAPI) -> None:
+async def test_l_application_borne_le_corps_de_la_connexion(client: AsyncClient) -> None:
     """Le middleware est bien posé par `create_app`, sur le corps de `POST /v1/auth/google`."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as client:
-        reponse = await client.post("/v1/auth/google", content=_par_morceaux(b"x" * 4097))
+    reponse = await client.post("/v1/auth/google", content=_par_morceaux(b"x" * 4097))
 
     assert reponse.status_code == 413
     assert reponse.json() == TROP_GROS

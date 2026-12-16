@@ -1,7 +1,6 @@
 """La connexion Google, de la requête à la session ouverte (ADR `backend-08`, `backend-09`,
 `backend-10`), éprouvée sans Google : une clé RSA locale, publiée en JWKS (ADR `backend-12`)."""
 
-import asyncio
 import base64
 import hashlib
 import hmac
@@ -11,7 +10,7 @@ import ssl
 import threading
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from datetime import UTC, datetime
 from typing import Any
 
@@ -26,25 +25,27 @@ from conftest import (
     JwksEnPanne,
     JwksLocal,
     Lignes,
-    attendre_un_verrou,
+    en_concurrence,
     fabrique_de,
     jwks_de,
+    refus,
 )
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from fastapi import FastAPI
 from httpx import AsyncClient, Response
 from sqlalchemy import func, insert, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.core.logs import configure_logging
 from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.models import Account, AuthIdentity, AuthSession
 from arpendo_api.domains.compte.nonces import NonceStore
-from arpendo_api.domains.compte.sessions import open_session
+from arpendo_api.domains.compte.sessions import OpenedSession, open_session
 from arpendo_api.domains.compte.tokens import verify_access_token
 from arpendo_api.main import create_app
 
-ID_TOKEN_INVALIDE = {"detail": {"code": "id_token_invalide"}}
+ID_TOKEN_INVALIDE = refus("id_token_invalide")
 
 
 def _b64(octets: bytes) -> str:
@@ -264,12 +265,17 @@ async def test_un_compte_banni_recoit_403_sans_session(
 
     reponse = await _connecter(client, forge.jeton())
 
-    assert (reponse.status_code, reponse.json()) == (403, {"detail": {"code": "compte_banni"}})
+    assert (reponse.status_code, reponse.json()) == (403, refus("compte_banni"))
     async with fabrique_de(app)() as session:
         ouvertes = await session.scalar(
             select(func.count()).select_from(AuthSession).where(AuthSession.account_id == compte)
         )
     assert ouvertes == 0
+
+
+def _connexion(sub: str) -> Callable[[AsyncSession], Coroutine[Any, Any, OpenedSession]]:
+    """L'ouverture d'une session pour ce `sub`, dans la transaction qu'on lui donne."""
+    return lambda session: open_session(session, sub, datetime.now(UTC))
 
 
 async def test_deux_premieres_connexions_concurrentes_ne_creent_qu_un_compte(
@@ -278,15 +284,8 @@ async def test_deux_premieres_connexions_concurrentes_ne_creent_qu_un_compte(
     """La seconde ne voit pas le compte que la première n'a pas encore commis : elle attend sur
     l'identité, puis se range derrière lui (ADR `backend-10`, décision 1)."""
     avant = await _nombre_de_comptes(app)
-    fabrique = fabrique_de(app)
 
-    async with fabrique() as premiere, fabrique() as seconde:
-        ouverte = await open_session(premiere, sub, datetime.now(UTC))
-        concurrente = asyncio.create_task(open_session(seconde, sub, datetime.now(UTC)))
-        await attendre_un_verrou(app, concurrente)
-        await premiere.commit()
-        rattrapee = await concurrente
-        await seconde.commit()
+    ouverte, rattrapee = await en_concurrence(app, _connexion(sub), _connexion(sub))
 
     assert rattrapee.account_id == ouverte.account_id
     assert await _nombre_de_comptes(app) == avant + 1
@@ -302,13 +301,7 @@ async def test_deux_connexions_concurrentes_d_un_compte_existant_se_suivent(
         await open_session(session, sub, datetime.now(UTC))
         await session.commit()
 
-    async with fabrique() as premiere, fabrique() as seconde:
-        ouverte = await open_session(premiere, sub, datetime.now(UTC))
-        concurrente = asyncio.create_task(open_session(seconde, sub, datetime.now(UTC)))
-        await attendre_un_verrou(app, concurrente)
-        await premiere.commit()
-        rattrapee = await concurrente
-        await seconde.commit()
+    ouverte, rattrapee = await en_concurrence(app, _connexion(sub), _connexion(sub))
 
     async with fabrique() as session:
         vivantes = await session.scalars(
@@ -351,7 +344,7 @@ def _leve(erreur: Exception) -> Callable[[rsa.RSAPrivateKey], Any]:
     return lever
 
 
-GOOGLE_INJOIGNABLE = {"detail": {"code": "google_injoignable"}}
+GOOGLE_INJOIGNABLE = refus("google_injoignable")
 
 PANNES: dict[str, Callable[[rsa.RSAPrivateKey], Any]] = {
     "reseau": _leve(jwt.PyJWKClientConnectionError("Fail to fetch data from the url")),

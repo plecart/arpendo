@@ -2,7 +2,13 @@ import uuid
 from typing import TYPE_CHECKING, Any, cast
 
 import pytest
-from conftest import COMPOSES, Horloge, instructions_du_dockerfile, services_du_paquet
+from conftest import (
+    COMPOSES,
+    Horloge,
+    instructions_du_dockerfile,
+    refus,
+    services_du_paquet,
+)
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from starlette.types import ASGIApp, Message
@@ -85,11 +91,11 @@ async def test_au_dela_du_quota_l_api_refuse_avec_429_et_retry_after(
         assert (await client.get("/health")).status_code == 200
     horloge.instant = 20.0
 
-    refus = await client.get("/health")
+    refuse = await client.get("/health")
 
-    assert refus.status_code == 429
-    assert refus.headers["Retry-After"] == "40"
-    assert refus.json() == {"detail": {"code": "trop_de_requetes"}}
+    assert refuse.status_code == 429
+    assert refuse.headers["Retry-After"] == "40"
+    assert refuse.json() == refus("trop_de_requetes")
 
 
 @pytest.mark.parametrize("settings", [DEUX_REQUETES_PAR_MINUTE], indirect=True)
@@ -105,9 +111,9 @@ async def test_le_delai_annonce_s_arrondit_au_dessus_et_ne_vaut_jamais_zero(
         await client.get("/health")
     horloge.instant = 59.5
 
-    refus = await client.get("/health")
+    refuse = await client.get("/health")
 
-    assert refus.headers["Retry-After"] == "1"
+    assert refuse.headers["Retry-After"] == "1"
 
 
 @pytest.mark.parametrize("settings", [UNE_REQUETE_PAR_SECONDE], indirect=True)
@@ -120,10 +126,10 @@ async def test_une_requete_refusee_porte_quand_meme_son_identifiant(client: Asyn
     """
     assert (await client.get("/health")).status_code == 200
 
-    refus = await client.get("/health")
+    refuse = await client.get("/health")
 
-    assert refus.status_code == 429
-    assert uuid.UUID(refus.headers[HEADER]).version == 4
+    assert refuse.status_code == 429
+    assert uuid.UUID(refuse.headers[HEADER]).version == 4
 
 
 @pytest.mark.parametrize("settings", [UNE_REQUETE_PAR_SECONDE], indirect=True)
@@ -290,9 +296,9 @@ async def test_une_dimension_ajoutee_a_la_table_limite_sans_modifier_le_middlewa
     entete = {EN_TETE_FACTICE: "abonne-42"}
 
     assert (await client.get("/health", headers=entete)).status_code == 200
-    refus = await client.get("/health", headers=entete)
+    refuse = await client.get("/health", headers=entete)
 
-    assert refus.status_code == 429
+    assert refuse.status_code == 429
 
 
 async def test_une_cle_absente_ne_compte_sur_aucun_axe(
@@ -351,15 +357,15 @@ async def test_la_21e_requete_d_une_adresse_sur_une_route_de_connexion_rend_429(
     async with _client_depuis(app, "198.51.100.7") as client:
         for _ in range(20):
             assert (await client.post(route)).status_code == ROUTES_DE_CONNEXION[route]
-        refus = await client.post(route)
+        refuse = await client.post(route)
         assert (await client.post(autre)).status_code == ROUTES_DE_CONNEXION[autre]
 
     async with _client_depuis(app, "198.51.100.8") as voisin:
         assert (await voisin.post(route)).status_code == ROUTES_DE_CONNEXION[route]
 
-    assert refus.status_code == 429
-    assert refus.headers["Retry-After"] == "60"
-    assert refus.json() == {"detail": {"code": "trop_de_requetes"}}
+    assert refuse.status_code == 429
+    assert refuse.headers["Retry-After"] == "60"
+    assert refuse.json() == refus("trop_de_requetes")
 
 
 async def test_le_cycle_de_vie_traverse_le_limiteur_sans_etre_compte(settings: Settings) -> None:

@@ -6,8 +6,7 @@ import uuid
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from arpendo_api.domains.compte.models import Account, AuthIdentity
-from arpendo_api.domains.compte.sessions import GOOGLE
+from arpendo_api.domains.compte.models import GOOGLE, Account, AuthIdentity
 
 
 async def delete_account(session: AsyncSession, account_id: uuid.UUID) -> None:

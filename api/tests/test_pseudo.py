@@ -1,19 +1,20 @@
 """Le pseudo (cadrage §5.1 ; ADR `backend-10`, décisions 2 et 3) : son format, contre la table
 partagée avec le client, le filtre de grossièretés, et son choix par `PUT /v1/compte/pseudo`."""
 
-import asyncio
 import hashlib
 import re
 import secrets
-from collections.abc import Awaitable, Callable
+import uuid
+from collections.abc import Awaitable, Callable, Coroutine
+from typing import Any
 
 import pytest
 from conftest import (
     Horloge,
     Ouvrir,
-    attendre_un_verrou,
     autorisation,
     choisir,
+    en_concurrence,
     fabrique_de,
     pseudo_neuf,
     refus,
@@ -21,6 +22,7 @@ from conftest import (
 )
 from fastapi import FastAPI
 from httpx import AsyncClient, Response
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.core.fixed_window import FixedWindowCounter
 from arpendo_api.core.settings import Settings
@@ -222,6 +224,22 @@ async def test_les_refus_se_jugent_dans_l_ordre_format_filtre_deja_choisi_dispon
     ]
 
 
+def _choix(
+    account_id: uuid.UUID, pseudo: str
+) -> Callable[[AsyncSession], Coroutine[Any, Any, str | None]]:
+    """Le choix de ce pseudo pour ce compte, dans la transaction qu'on lui donne : le code de son
+    refus, ou ``None`` s'il a réservé."""
+
+    async def choisir_dans(session: AsyncSession) -> str | None:
+        try:
+            await choose_pseudo(session, account_id, pseudo, ())
+        except PseudoRefused as refuse:
+            return refuse.code
+        return None
+
+    return choisir_dans
+
+
 async def test_deux_choix_concurrents_du_meme_pseudo_n_en_servent_qu_un(
     app: FastAPI, ouvrir: Ouvrir
 ) -> None:
@@ -230,19 +248,12 @@ async def test_deux_choix_concurrents_du_meme_pseudo_n_en_servent_qu_un(
     `pseudo_indisponible` — le 409 de la route."""
     premier, second = await ouvrir(), await ouvrir()
     pseudo = pseudo_neuf()
-    fabrique = fabrique_de(app)
 
-    async with fabrique() as gagnante, fabrique() as perdante:
-        await choose_pseudo(gagnante, premier.account_id, pseudo, ())
-        concurrente = asyncio.create_task(
-            choose_pseudo(perdante, second.account_id, pseudo.upper(), ())
-        )
-        await attendre_un_verrou(app, concurrente)
-        await gagnante.commit()
-        with pytest.raises(PseudoRefused) as refuse:
-            await concurrente
+    codes = await en_concurrence(
+        app, _choix(premier.account_id, pseudo), _choix(second.account_id, pseudo.upper())
+    )
 
-    assert refuse.value.code == "pseudo_indisponible"
+    assert codes == (None, "pseudo_indisponible")
 
 
 async def test_deux_choix_concurrents_d_un_meme_compte_se_suivent(
@@ -250,20 +261,11 @@ async def test_deux_choix_concurrents_d_un_meme_compte_se_suivent(
 ) -> None:
     """Le compte est lu sous verrou : le second choix attend le premier, puis le trouve fait —
     `409 pseudo_deja_choisi`, sans avoir rien réservé."""
-    ouverte = await ouvrir()
-    fabrique = fabrique_de(app)
+    compte = (await ouvrir()).account_id
 
-    async with fabrique() as premiere, fabrique() as seconde:
-        await choose_pseudo(premiere, ouverte.account_id, pseudo_neuf(), ())
-        concurrente = asyncio.create_task(
-            choose_pseudo(seconde, ouverte.account_id, pseudo_neuf(), ())
-        )
-        await attendre_un_verrou(app, concurrente)
-        await premiere.commit()
-        with pytest.raises(PseudoRefused) as refuse:
-            await concurrente
+    codes = await en_concurrence(app, _choix(compte, pseudo_neuf()), _choix(compte, pseudo_neuf()))
 
-    assert refuse.value.code == "pseudo_deja_choisi"
+    assert codes == (None, "pseudo_deja_choisi")
 
 
 # ─── GET /v1/compte/pseudo/disponibilite ──────────────────────────────────────

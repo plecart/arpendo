@@ -2,7 +2,7 @@
 usage, 10 000 vivants au plus — plein, il refuse et n'évince jamais."""
 
 import pytest
-from conftest import Horloge
+from conftest import Horloge, refus
 from fastapi import FastAPI
 from httpx import AsyncClient
 
@@ -116,9 +116,8 @@ async def test_avec_10_000_nonces_vivants_la_route_rend_429_puis_chacun_se_conso
     """Le critère de la décision 5 : le refus porte `Retry-After`, et aucun nonce n'est perdu."""
     vivants = remplir(app.state.nonces)
 
-    refus = await client.post("/v1/auth/nonce")
+    refuse = await client.post("/v1/auth/nonce")
 
-    assert refus.status_code == 429
-    assert refus.json() == {"detail": {"code": "trop_de_requetes"}}
-    assert 1 <= int(refus.headers["Retry-After"]) <= 600
+    assert (refuse.status_code, refuse.json()) == (429, refus("trop_de_requetes"))
+    assert 1 <= int(refuse.headers["Retry-After"]) <= 600
     assert [nonce for nonce in vivants if not app.state.nonces.consume(nonce)] == []

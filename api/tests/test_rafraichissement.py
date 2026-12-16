@@ -11,11 +11,11 @@ from conftest import (
     HorlogeUtc,
     Lignes,
     Ouvrir,
-    lire_session,
     modifier_session,
     ouvrir_remplacee,
     poser_statut,
     refus,
+    relire_session,
 )
 from fastapi import FastAPI
 from httpx import AsyncClient, Response
@@ -34,12 +34,6 @@ async def _rafraichir(client: AsyncClient, jeton: str) -> Response:
 
 async def _fermer(client: AsyncClient, jeton: str) -> Response:
     return await client.post("/v1/auth/logout", json={"refresh_token": jeton})
-
-
-async def _session(app: FastAPI, ouverte: OpenedSession) -> AuthSession:
-    lue = await lire_session(app, ouverte)
-    assert lue is not None
-    return lue
 
 
 async def test_un_rafraichissement_rend_un_jeton_d_acces_de_sa_session(
@@ -93,7 +87,7 @@ async def test_un_rafraichissement_repousse_l_echeance(
     ouverte = await ouvrir()
     horloge_utc.instant += inactivite - timedelta(seconds=1)
     assert (await _rafraichir(client, ouverte.refresh_token)).status_code == 200
-    assert (await _session(app, ouverte)).last_refreshed_at == horloge_utc.instant
+    assert (await relire_session(app, ouverte)).last_refreshed_at == horloge_utc.instant
 
     horloge_utc.instant += inactivite
 
@@ -202,7 +196,7 @@ async def test_au_dela_de_cinq_rafraichissements_par_duree_de_vie_le_compte_reco
 
     assert (refuse.status_code, refuse.json()) == (429, refus("trop_de_requetes"))
     assert refuse.headers["Retry-After"] == "3600"
-    assert (await _session(app, ouverte)).last_refreshed_at == dernier
+    assert (await relire_session(app, ouverte)).last_refreshed_at == dernier
     assert (await _rafraichir(client, autre.refresh_token)).status_code == 200
 
 
@@ -234,7 +228,7 @@ async def test_la_deconnexion_ferme_la_session_vivante(
 
     reponse = await _fermer(client, ouverte.refresh_token)
 
-    fermee = await _session(app, ouverte)
+    fermee = await relire_session(app, ouverte)
     assert reponse.status_code == 204
     assert (fermee.revoked_at, fermee.revoked_reason) == (horloge_utc.instant, "logout")
 

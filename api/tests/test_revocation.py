@@ -3,13 +3,12 @@ cadrage §12.6 : pas de back-office)."""
 
 import json
 import os
-import secrets
 import subprocess
 import sys
 from datetime import UTC, datetime
 
 import pytest
-from conftest import Ouvrir, fabrique_de, lire_session
+from conftest import Ouvrir, fabrique_de, relire_session, sub_neuf
 from fastapi import FastAPI
 
 from arpendo_api.domains.compte import revocation
@@ -20,9 +19,7 @@ MODULE = "arpendo_api.domains.compte.revocation"
 
 
 async def _raison(app: FastAPI, ouverte: OpenedSession) -> str | None:
-    lue = await lire_session(app, ouverte)
-    assert lue is not None
-    return lue.revoked_reason
+    return (await relire_session(app, ouverte)).revoked_reason
 
 
 async def test_le_service_ferme_les_sessions_vivantes_du_compte_et_d_aucun_autre(
@@ -30,7 +27,7 @@ async def test_le_service_ferme_les_sessions_vivantes_du_compte_et_d_aucun_autre
 ) -> None:
     """Raison `logout` : la contrainte de `revoked_reason` n'admet que `logout` et `replaced`. Une
     session déjà remplacée garde sa raison."""
-    sub = str(secrets.randbits(70))
+    sub = sub_neuf()
     remplacee, vivante, voisine = await ouvrir(sub), await ouvrir(sub), await ouvrir()
     instant = datetime.now(UTC)
 
@@ -40,8 +37,7 @@ async def test_le_service_ferme_les_sessions_vivantes_du_compte_et_d_aucun_autre
 
     assert revoquees == 1
     assert [await _raison(app, ouverte) for ouverte in (remplacee, voisine)] == ["replaced", None]
-    fermee = await lire_session(app, vivante)
-    assert fermee is not None
+    fermee = await relire_session(app, vivante)
     assert (fermee.revoked_at, fermee.revoked_reason) == (instant, "logout")
 
 

@@ -1,7 +1,7 @@
 """Le contrôle de version du client : un seul seuil, publié par `/version`, appliqué partout."""
 
 import pytest
-from conftest import reglages_surcharges
+from conftest import refus, reglages_surcharges
 from fastapi import FastAPI
 from httpx import AsyncClient
 
@@ -59,7 +59,7 @@ async def test_un_build_sous_le_seuil_recoit_426_sur_toute_route(
     reponses = [await client.get(route, headers={"X-Client-Build": "4"}) for route in routes]
 
     assert [(reponse.status_code, reponse.json()) for reponse in reponses] == [
-        (426, {"detail": {"code": "mise_a_jour_requise"}})
+        (426, refus("mise_a_jour_requise"))
     ] * 2
 
 
@@ -123,7 +123,7 @@ async def test_un_en_tete_qui_n_est_pas_un_entier_d_au_moins_1_recoit_400(
     reponses = [await client.get(route, headers={b"X-Client-Build": valeur}) for route in routes]
 
     assert [(reponse.status_code, reponse.json()) for reponse in reponses] == [
-        (400, {"detail": {"code": "build_invalide"}})
+        (400, refus("build_invalide"))
     ] * 2
 
 

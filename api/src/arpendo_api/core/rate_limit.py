@@ -114,13 +114,12 @@ def _first_exceeded(request: Request) -> int | None:
     return None
 
 
-def too_many_requests(delay: int) -> JSONResponse:
+def _too_many_requests(delay: int) -> JSONResponse:
     """La réponse **429** de toute l'api, le délai dans ``Retry-After``.
 
     Le corps a la forme d'erreur de l'ADR ``backend-09`` (décision 4), ``{"detail": {"code":
     "trop_de_requetes"}}``, pour qu'un client n'ait pas deux formats d'erreur à connaître selon
-    qui le refuse : le limiteur, un débit par compte (``RateLimited``), ou une route dont la
-    ressource est pleine — le magasin de nonces.
+    qui le refuse : le limiteur, ou ``RateLimited`` derrière lui.
     """
     return error_response(
         status.HTTP_429_TOO_MANY_REQUESTS, "trop_de_requetes", {"Retry-After": str(delay)}
@@ -128,10 +127,11 @@ def too_many_requests(delay: int) -> JSONResponse:
 
 
 class RateLimited(Exception):
-    """Un débit dépassé derrière le middleware — dans une route ou une dépendance de route.
+    """Un 429 derrière le middleware : un débit par compte dépassé, dans une route ou une
+    dépendance de route, ou une ressource pleine — le magasin de nonces.
 
     ``create_app`` le rend par ``rate_limited`` : une dépendance ne peut que lever, et la réponse
-    reste celle de ``too_many_requests``.
+    reste celle de ``_too_many_requests``.
     """
 
     def __init__(self, retry_after: int) -> None:
@@ -141,7 +141,7 @@ class RateLimited(Exception):
 
 async def rate_limited(_: Request, refused: RateLimited) -> JSONResponse:
     """Le gestionnaire de ``RateLimited`` : le 429 de toute l'api."""
-    return too_many_requests(refused.retry_after)
+    return _too_many_requests(refused.retry_after)
 
 
 def limit_per_account(
@@ -181,7 +181,7 @@ class RateLimitMiddleware:
     traversée, donc deux applications de test ne partagent jamais un compteur.
 
     La classe ne porte que la plomberie ASGI — filtrer, demander, transmettre ou refuser. La
-    politique est dans ``_first_exceeded``, la réponse dans ``too_many_requests`` : trois raisons
+    politique est dans ``_first_exceeded``, la réponse dans ``_too_many_requests`` : trois raisons
     de changer, trois endroits.
     """
 
@@ -199,6 +199,6 @@ class RateLimitMiddleware:
 
         delay = _first_exceeded(Request(scope))
         if delay is not None:
-            return await too_many_requests(delay)(scope, receive, send)
+            return await _too_many_requests(delay)(scope, receive, send)
 
         return await self.app(scope, receive, send)
