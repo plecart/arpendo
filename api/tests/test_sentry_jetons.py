@@ -64,6 +64,9 @@ EMPLACEMENTS: dict[str, Callable[[Jeton], dict[str, Any]]] = {
     "logentry-params-objet": lambda j: {
         "logentry": {"message": "corps : %s", "params": [Porteur(j.valeur)]}
     },
+    "logentry-params-tuple-nomme": lambda j: {
+        "logentry": {"message": "jeton reçu : %s", "params": [j]}
+    },
     "extra": lambda jeton: {"message": "échec", "extra": {"contexte": jeton.valeur}},
     "fil-d-ariane": lambda jeton: {
         "message": "échec",
@@ -77,8 +80,8 @@ EMPLACEMENTS: dict[str, Callable[[Jeton], dict[str, Any]]] = {
     },
 }
 """Les endroits d'un événement où un jeton loge : le message et les paramètres d'une ligne de
-journal — un paramètre peut être un objet, que le sérialiseur écrit par son `repr` —, `extra`,
-un fil d'Ariane, le corps et l'en-tête d'une requête."""
+journal — un paramètre peut être un objet, que le sérialiseur écrit par son `repr`, ou un tuple
+nommé, comme `Jeton` —, `extra`, un fil d'Ariane, le corps et l'en-tête d'une requête."""
 
 
 @pytest.mark.parametrize("construire", EMPLACEMENTS.values(), ids=EMPLACEMENTS)

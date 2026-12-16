@@ -33,9 +33,16 @@ def _declared_too_large(scope: Scope) -> bool:
     ``isdecimal`` avant ``int`` : derrière uvicorn, h11 n'a laissé passer qu'un entier, mais un
     appel ASGI direct peut porter n'importe quoi, et un en-tête illisible ne doit pas faire une
     500. Il est alors ignoré, et c'est le décompte des octets qui tranche.
+
+    Ses zéros de tête retirés — h11 les laisse passer —, un nombre plus long que la borne la
+    dépasse : il n'est jamais converti, comme dans ``_below`` (``core/version.py``). ``int()``
+    refuse au-delà de 4 300 chiffres, et ferait d'un refus une 500.
     """
     declared = Headers(scope=scope).get("content-length", "")
-    return declared.isdecimal() and int(declared) > MAX_BODY_BYTES
+    digits = declared.lstrip("0") or "0"
+    return declared.isdecimal() and (
+        len(digits) > len(str(MAX_BODY_BYTES)) or int(digits) > MAX_BODY_BYTES
+    )
 
 
 class BodyLimitMiddleware:

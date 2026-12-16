@@ -16,6 +16,7 @@ from arpendo_api.core.settings import Settings
 from arpendo_api.db.session import Session
 from arpendo_api.domains.compte.dependencies import (
     CurrentAccount,
+    access_refused,
     rate_limited_account,
     session_refused,
 )
@@ -233,11 +234,14 @@ async def choose_account_pseudo(
     body: PseudoChoice, request: Request, session: Session, account: PseudoChooser
 ) -> PseudoChoice:
     """Pose le pseudo du compte, une fois : le refus ne dit jamais l'entrée du filtre en cause,
-    seulement son code (spec UX §4.1)."""
+    seulement son code (spec UX §4.1). Le compte supprimé entre-temps rend le refus que la
+    dépendance aurait rendu une requête plus tard."""
     try:
         await choose_pseudo(session, account.id, body.pseudo, request.app.state.profanities)
     except PseudoRefused as refused:
         raise HTTPException(PSEUDO_REFUSALS[refused.code], {"code": refused.code}) from None
+    except SessionRefused as refused:
+        raise access_refused(refused) from None
     await session.commit()
     return body
 

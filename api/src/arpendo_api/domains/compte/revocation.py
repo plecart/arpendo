@@ -22,7 +22,11 @@ from arpendo_api.core.settings import load_settings
 from arpendo_api.domains.compte.models import AuthSession
 from arpendo_api.domains.compte.sessions import revoke
 
-log = structlog.get_logger(__name__)
+_MODULE = "arpendo_api.domains.compte.revocation"
+"""Le nom du module, en littéral : lancé par ``python -m``, ``__name__`` vaut ``__main__``, et
+l'aide comme le logger le porteraient."""
+
+log = structlog.get_logger(_MODULE)
 
 
 async def revoke_account_sessions(
@@ -35,7 +39,7 @@ async def revoke_account_sessions(
 def account_id_from(argv: list[str]) -> uuid.UUID:
     """Le compte nommé en argument ; un identifiant illisible arrête la commande, code 2."""
     parser = argparse.ArgumentParser(
-        prog=f"python -m {__name__}",
+        prog=f"python -m {_MODULE}",
         description="Révoque les sessions vivantes d'un compte (raison : logout).",
     )
     parser.add_argument("account_id", type=uuid.UUID, help="l'identifiant du compte, un UUID")

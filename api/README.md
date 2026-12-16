@@ -491,7 +491,10 @@ Chaque refus a la forme `{"detail": {"code": "…"}}` (ADR `backend-09`, décisi
 | `422 pseudo_format` | le pseudo n'a pas de 3 à 16 caractères `A-Z`, `a-z`, `0-9`, `-` et `_` |
 | `422 pseudo_refuse` | le pseudo porte une entrée du filtre de grossièretés — jamais laquelle (spec UX §4.1) |
 | `422 requete_invalide` | un corps ou un paramètre malformé — JSON illisible, champ absent ou d'un autre type —, refusé par FastAPI avant la route ; la réponse ne recopie rien de l'entrée, qui peut porter un jeton |
-| `429 trop_de_requetes` | 20 requêtes par minute, par adresse, sur chaque route de connexion et sur la suppression web ; le magasin de nonces plein ; ou le débit d'un compte dépassé — rafraîchissement, choix du pseudo, disponibilité |
+| `429 trop_de_requetes` | 20 requêtes par minute, par adresse et par route, sur `POST /v1/auth/nonce`, `POST /v1/auth/google` et la suppression web ; le débit par adresse de toute l'api (`RATE_LIMIT_IP_REQUESTS`), le seul qui borne la déconnexion ; le magasin de nonces plein ; ou le débit d'un compte dépassé — rafraîchissement, choix du pseudo, disponibilité |
+
+Sur une route à jeton d'accès, chaque 401 porte en outre l'en-tête `WWW-Authenticate: Bearer`
+(RFC 6750, §3) ; le rafraîchissement, dont le jeton voyage dans le corps, n'en porte pas.
 
 **Les modules** (`domains/compte/`) : `models.py` les tables `pseudo_claim`, `account`,
 `auth_identity` et `auth_session` de l'ADR `backend-10`, dont les règles sont des contraintes de la

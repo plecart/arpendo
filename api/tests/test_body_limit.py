@@ -81,7 +81,7 @@ async def test_un_chemin_non_borne_n_est_pas_touche(chemin: str, cadrage: str) -
     assert (reponse.status_code, reponse.content) == (200, corps)
 
 
-def _scope(longueur_annoncee: int) -> Scope:
+def _scope(longueur_annoncee: str) -> Scope:
     return {
         "type": "http",
         "asgi": {"version": "3.0"},
@@ -92,14 +92,16 @@ def _scope(longueur_annoncee: int) -> Scope:
         "raw_path": b"/v1/auth/google",
         "query_string": b"",
         "root_path": "",
-        "headers": [(b"content-length", str(longueur_annoncee).encode())],
+        "headers": [(b"content-length", longueur_annoncee.encode())],
         "client": ("192.0.2.1", 0),
         "server": ("t", 80),
     }
 
 
-async def test_un_content_length_trop_grand_est_refuse_sans_lire_le_corps() -> None:
-    """Annoncé trop gros, le corps n'est pas lu : un client ne fait pas attendre l'api 1 Mo."""
+@pytest.mark.parametrize("annonce", ["1000000", "9" * 5000], ids=["1-mo", "5000-chiffres"])
+async def test_un_content_length_trop_grand_est_refuse_sans_lire_le_corps(annonce: str) -> None:
+    """Annoncé trop gros, le corps n'est pas lu : un client ne fait pas attendre l'api 1 Mo. Au-delà
+    de 4 300 chiffres, `int()` refuse de convertir : la longueur seule tranche."""
     corps: Message = {"type": "http.request", "body": b"x" * 4097, "more_body": False}
     lectures: list[Message] = []
     envoyes: list[Message] = []
@@ -111,10 +113,21 @@ async def test_un_content_length_trop_grand_est_refuse_sans_lire_le_corps() -> N
     async def send(message: Message) -> None:
         envoyes.append(message)
 
-    await BodyLimitMiddleware(_echo)(_scope(1_000_000), receive, send)
+    await BodyLimitMiddleware(_echo)(_scope(annonce), receive, send)
 
     assert lectures == []
     assert envoyes[0]["status"] == 413
+
+
+async def test_un_content_length_a_zeros_de_tete_vaut_sa_valeur() -> None:
+    """h11 laisse passer jusqu'à 20 chiffres, zéros de tête compris (`h11/_headers.py`,
+    `CONTENT_LENGTH_MAX_DIGITS`, h11 0.16.0) : vingt chiffres qui valent 5 annoncent 5 octets."""
+    async with _client() as client:
+        reponse = await client.post(
+            "/v1/auth/google", content=b"corps", headers={"Content-Length": "0" * 19 + "5"}
+        )
+
+    assert (reponse.status_code, reponse.content) == (200, b"corps")
 
 
 async def test_un_client_parti_en_cours_d_envoi_n_atteint_pas_l_application() -> None:
@@ -137,7 +150,7 @@ async def test_un_client_parti_en_cours_d_envoi_n_atteint_pas_l_application() ->
     async def send(message: Message) -> None:
         envoyes.append(message)
 
-    await BodyLimitMiddleware(application)(_scope(20), receive, send)
+    await BodyLimitMiddleware(application)(_scope("20"), receive, send)
 
     assert (atteinte, envoyes) == ([], [])
 
@@ -162,7 +175,7 @@ async def test_apres_le_corps_rejoue_l_application_ecoute_le_serveur() -> None:
     async def send(_: Message) -> None:
         pass
 
-    await BodyLimitMiddleware(application)(_scope(5), receive, send)
+    await BodyLimitMiddleware(application)(_scope("5"), receive, send)
 
     assert lus == [
         {"type": "http.request", "body": b"corps", "more_body": False},

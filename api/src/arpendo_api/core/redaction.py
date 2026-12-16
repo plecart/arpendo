@@ -53,9 +53,12 @@ def redact_text(text: str) -> str:
 def redact(value: object) -> object:
     """Rend ``value`` sans jeton, sans jamais toucher l'original.
 
-    Descend dans toute correspondance — rendue en ``dict`` —, les listes et les tuples — le type
-    du tuple est gardé ; la valeur d'une clé de ``TOKEN_KEYS`` est retirée entière. Tout autre
-    objet est écrit en aval par son ``repr`` — le ``JSONRenderer`` de structlog
+    Descend dans toute correspondance, liste ou tuple, rendus en ``dict``, ``list`` et ``tuple``
+    quel que soit leur type : le constructeur d'une sous-classe — un tuple nommé,
+    ``sys.version_info`` — ne prend pas forcément un itérable, et les deux rendus en aval écrivent
+    une séquence en tableau, sous-classe ou non (``json.dumps`` ; ``sequence_types`` du
+    ``serializer.py`` de Sentry). La valeur d'une clé de ``TOKEN_KEYS`` est retirée entière. Tout
+    autre objet est écrit en aval par son ``repr`` — le ``JSONRenderer`` de structlog
     (``_json_fallback_handler``) comme le sérialiseur de Sentry (``safe_repr``) : il est remplacé
     par son ``repr`` assaini si ce ``repr`` portait un jeton, et rendu tel quel sinon.
     """
@@ -66,8 +69,10 @@ def redact(value: object) -> object:
             key: REDACTED if isinstance(key, str) and key.lower() in TOKEN_KEYS else redact(inner)
             for key, inner in value.items()
         }
-    if isinstance(value, (list, tuple)):
-        return type(value)(redact(inner) for inner in value)
+    if isinstance(value, list):
+        return [redact(inner) for inner in value]
+    if isinstance(value, tuple):
+        return tuple(redact(inner) for inner in value)
     if isinstance(value, _UNRENDERED):
         return value
     rendered = repr(value)
