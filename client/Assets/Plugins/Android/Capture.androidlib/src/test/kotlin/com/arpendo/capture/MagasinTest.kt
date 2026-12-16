@@ -136,10 +136,13 @@ class MagasinTest {
         assertEquals(avant, dossier.root.list()!!.toSet())
     }
 
+    // Un dossier non vide à la place du fichier [nom] : ni s'y renommer ni l'effacer ne réussit.
+    private fun occuper(nom: String) = File(dossier.newFolder(nom), "occupe").writeText("")
+
     // Un renommage refusé : la cible est un dossier non vide.
     @Test
     fun une_ecriture_qui_echoue_au_renommage_leve_et_ne_laisse_pas_de_temporaire() {
-        File(dossier.root, "session/occupe").apply { parentFile.mkdirs() }.writeText("")
+        occuper("session")
 
         assertThrows(IOException::class.java) { magasin().ecrire(SessionStockee("https://api.example", "jeton")) }
         assertEquals(setOf("session"), dossier.root.list()!!.toSet())
@@ -154,6 +157,34 @@ class MagasinTest {
 
         assertSame(Lecture.Aucune, magasin().lire())
         assertEquals("session_remplacee", magasin().perte())
+    }
+
+    /**
+     * L'ordre de [Magasin.perdre] : la raison d'abord. Un effacement de la session qui lève — un
+     * dossier non vide à sa place — laisse la raison écrite.
+     *
+     * Population : les ordres d'écriture que `Magasin` affirme (bloc 1, `5dff8db`), 3 : `ecrire`
+     * (la session, puis la perte effacée), `perdre` (la raison, puis la session effacée),
+     * `ecrireAtomiquement` (le temporaire vidé sur le disque, puis renommé). Aucun n'était gardé
+     * par un test. Les deux premiers le sont ici et au test suivant ; le troisième ne se voit
+     * qu'après une coupure de courant, et sa KDoc le dit « lu seulement ».
+     */
+    @Test
+    fun perdre_ecrit_la_raison_avant_d_effacer_la_session() {
+        occuper("session")
+
+        assertThrows(IOException::class.java) { magasin().perdre("session_remplacee") }
+        assertEquals("session_remplacee", magasin().perte())
+    }
+
+    // L'ordre d'[Magasin.ecrire] : la session d'abord. Un effacement de la perte qui lève laisse la
+    // session écrite (population : test précédent).
+    @Test
+    fun ecrire_ecrit_la_session_avant_d_effacer_la_perte() {
+        occuper("perte")
+
+        assertThrows(IOException::class.java) { magasin().ecrire(SessionStockee("https://api.example", "jeton")) }
+        assertEquals("jeton", jetonLu())
     }
 
     // La raison `stockage` se note quand la clé ne sert plus : la perte s'écrit sans elle.

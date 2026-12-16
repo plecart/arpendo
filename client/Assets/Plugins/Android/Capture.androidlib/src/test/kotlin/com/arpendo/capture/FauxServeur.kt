@@ -5,6 +5,8 @@ import com.sun.net.httpserver.HttpServer
 import java.io.Closeable
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -19,12 +21,14 @@ class RequeteRecue(val methode: String, val chemin: String, val enTetes: Headers
  * @param corps les octets du corps ; vide, la réponse n'en a pas.
  * @param enTetes les en-têtes de la réponse.
  * @param retenue vrai pour ne jamais répondre, jusqu'à la fermeture du serveur : un délai expiré.
+ * @param attenteMs le temps que le serveur prend avant de répondre.
  */
 class ReponseScriptee(
     val statut: Int,
     val corps: ByteArray = ByteArray(0),
     val enTetes: Map<String, String> = emptyMap(),
     val retenue: Boolean = false,
+    val attenteMs: Long = 0,
 ) {
     constructor(statut: Int, corps: String, enTetes: Map<String, String> = emptyMap()) :
         this(statut, corps.toByteArray(Charsets.UTF_8), enTetes)
@@ -44,7 +48,10 @@ class FauxServeur : Closeable {
     /** Les requêtes reçues, dans leur ordre d'arrivée. */
     val requetes: List<RequeteRecue> get() = recues
 
-    /** La réponse à toute requête, quel que soit son chemin. */
+    /** Les réponses à rendre d'abord, une par requête, dans l'ordre ; puis [reponse]. */
+    val suivantes = ConcurrentLinkedQueue<ReponseScriptee>()
+
+    /** La réponse à toute requête, quel que soit son chemin, une fois [suivantes] épuisées. */
     @Volatile
     var reponse = ReponseScriptee(200, "{}")
 
@@ -55,11 +62,12 @@ class FauxServeur : Closeable {
         serveur.createContext("/") { echange ->
             echange.use {
                 recues += RequeteRecue(it.requestMethod, it.requestURI.path, it.requestHeaders, it.requestBody.readBytes())
-                val scriptee = reponse
+                val scriptee = suivantes.poll() ?: reponse
                 if (scriptee.retenue) {
                     fermeture.await(ATTENTE_MAXIMALE_S, TimeUnit.SECONDS)
                     return@createContext
                 }
+                Thread.sleep(scriptee.attenteMs)
                 scriptee.enTetes.forEach { (nom, valeur) -> it.responseHeaders.add(nom, valeur) }
                 // -1 : pas de corps, sous Content-length: 0 (sans en-tête pour un 204).
                 it.sendResponseHeaders(scriptee.statut, if (scriptee.corps.isEmpty()) -1 else scriptee.corps.size.toLong())
@@ -75,10 +83,13 @@ class FauxServeur : Closeable {
         serveur.stop(0)
     }
 
-    private companion object {
-        const val HOTE = "127.0.0.1"
+    companion object {
+        private const val HOTE = "127.0.0.1"
 
         // Une réponse retenue n'attend pas plus : un test oublié ne bloque pas la suite.
-        const val ATTENTE_MAXIMALE_S = 10L
+        private const val ATTENTE_MAXIMALE_S = 10L
+
+        /** Une racine où rien n'écoute, sur un port libre à l'instant : la connexion est refusée. */
+        fun racineFermee() = "http://$HOTE:" + ServerSocket(0, 0, InetAddress.getByName(HOTE)).use { it.localPort }
     }
 }

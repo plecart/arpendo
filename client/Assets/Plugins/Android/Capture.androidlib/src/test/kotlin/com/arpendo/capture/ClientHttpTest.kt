@@ -9,8 +9,25 @@ import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ErrorCollector
-import java.net.InetAddress
-import java.net.ServerSocket
+import java.io.EOFException
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.io.InterruptedIOException
+import java.net.ConnectException
+import java.net.HttpRetryException
+import java.net.HttpURLConnection
+import java.net.MalformedURLException
+import java.net.NoRouteToHostException
+import java.net.ProtocolException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.URL
+import java.net.URLConnection
+import java.net.UnknownHostException
+import java.net.UnknownServiceException
+import java.nio.file.FileSystemException
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLPeerUnverifiedException
 
 /**
  * Le client HTTP de `:capture`, contre un faux serveur. Ses règles de classement sont celles de
@@ -33,10 +50,12 @@ class ClientHttpTest {
     @After
     fun fermer() = serveur.close()
 
-    private fun client(racine: String = serveur.racine, reseauPresent: () -> Boolean = { true }) =
-        ClientHttp(racine, NUMERO_DE_BUILD, reseauPresent, delaiLectureMs = DELAI_DE_LECTURE_MS)
+    private fun client(
+        racine: String = serveur.racine,
+        reseauPresent: () -> Boolean = { true },
+        ouvrirConnexion: (URL) -> URLConnection = URL::openConnection,
+    ) = ClientHttp(racine, NUMERO_DE_BUILD, reseauPresent, delaiLectureMs = DELAI_DE_LECTURE_MS, ouvrirConnexion = ouvrirConnexion)
 
-    private fun portFerme(): Int = ServerSocket(0, 0, InetAddress.getByName("127.0.0.1")).use { it.localPort }
 
     // ─── Le classement d'une réponse ──────────────────────────────────────────────────────────
 
@@ -63,7 +82,7 @@ class ClientHttpTest {
     // 16 ms, sous des délais de connexion de 500 ms à 10 s, deux fois.
     @Test
     fun un_port_ferme_rend_le_serveur_injoignable() {
-        assertEquals(Issue.ServeurInjoignable, client("http://127.0.0.1:${portFerme()}").envoyer(GET_COMPTE).issue)
+        assertEquals(Issue.ServeurInjoignable, client(FauxServeur.racineFermee()).envoyer(GET_COMPTE).issue)
     }
 
     @Test
@@ -71,12 +90,80 @@ class ClientHttpTest {
         serveur.reponse = ReponseScriptee(200, retenue = true)
         val pannes = mapOf(
             "délai dépassé" to client(reseauPresent = { false }),
-            "port fermé" to client("http://127.0.0.1:${portFerme()}", reseauPresent = { false }),
+            "port fermé" to client(FauxServeur.racineFermee(), reseauPresent = { false }),
         )
 
         for ((nom, client) in pannes) {
             ecarts.checkThat(nom, client.envoyer(GET_COMPTE).issue, equalTo(Issue.PasDeReseau))
         }
+    }
+
+    /**
+     * Chaque exception de transport, levée par une connexion en panne, et ce qu'elle devient.
+     *
+     * Population : les `IOException` qu'`HttpURLConnection` lève, relevées le 16 décembre 2026 dans
+     * les sources de celle d'Android (`com.android.okhttp`, android-36) et de celle du JDK 17.0.21
+     * (`sun.net.www.protocol.http`, `sun.net.www.http`, `NioSocketImpl`), plus les refus du système
+     * (`ConnectException`, `NoRouteToHostException`) et du TLS (`SSLHandshakeException`) : 16
+     * types. Avant ce test, 2 fuyaient en `ServeurInjoignable`, une panne qu'on espace et qu'on
+     * reprend : `UnknownServiceException`, une configuration refusée, et `InterruptedIOException`
+     * hors délai, un fil interrompu. Elles lèvent ; la `SocketTimeoutException`, qui hérite
+     * d'`InterruptedIOException`, reste un délai dépassé.
+     */
+    @Test
+    fun chaque_exception_de_transport_a_son_issue() {
+        val cas = listOf(
+            SocketTimeoutException("timeout") to "DelaiDepasse",
+            InterruptedIOException("thread interrupted") to LEVE,
+            UnknownServiceException("CLEARTEXT communication not supported") to LEVE,
+            IOException("Cleartext HTTP traffic to 10.0.2.2 not permitted") to "ServeurInjoignable",
+            SocketException("Connection reset") to "ServeurInjoignable",
+            ConnectException("Connection refused") to "ServeurInjoignable",
+            NoRouteToHostException("No route to host") to "ServeurInjoignable",
+            UnknownHostException("api.example") to "ServeurInjoignable",
+            ProtocolException("Unexpected status line") to "ServeurInjoignable",
+            EOFException("unexpected end of stream") to "ServeurInjoignable",
+            MalformedURLException("no protocol") to "ServeurInjoignable",
+            HttpRetryException("cannot retry", 401) to "ServeurInjoignable",
+            FileNotFoundException("/v1/compte") to "ServeurInjoignable",
+            FileSystemException("socket") to "ServeurInjoignable",
+            SSLHandshakeException("handshake failed") to "ServeurInjoignable",
+            SSLPeerUnverifiedException("Hostname not verified") to "ServeurInjoignable",
+        )
+        assertEquals("les 16 types de la population", 16, cas.map { it.first.javaClass }.toSet().size)
+
+        for ((panne, attendu) in cas) {
+            // Sans réseau, toute panne devient une absence de réseau ; ce qui lève lève encore.
+            for ((reseau, attenduIci) in listOf(true to attendu, false to if (attendu == LEVE) LEVE else "PasDeReseau")) {
+                val client = client(reseauPresent = { reseau }, ouvrirConnexion = { ConnexionEnPanne(it, panne) })
+                val vu = try {
+                    client.envoyer(GET_COMPTE).issue.name
+                } catch (e: IOException) {
+                    if (e === panne) LEVE else "autre exception : $e"
+                }
+                ecarts.checkThat("${panne.javaClass.simpleName}, réseau $reseau", vu, equalTo(attenduIci))
+            }
+        }
+    }
+
+    /**
+     * Les délais de chaque connexion, lus sur elle. Population : les délais de `ClientHttp`,
+     * connexion et lecture (2). Avant ce test, 1 fuyait : la connexion, qu'aucun test n'attendait —
+     * un port fermé est refusé sans attente. Une adresse qui ne répond pas, `192.0.2.1` (RFC 5737),
+     * expire bien sur le poste — `SocketTimeoutException` en 505 à 534 ms sous un délai de 500 ms,
+     * trois fois, le 16 décembre 2026, JDK 17.0.21 —, mais rien ne dit qu'un runner de la CI ne la
+     * rejetterait pas aussitôt : le test lit donc les délais sur la connexion qu'ouvre le client.
+     */
+    @Test
+    fun chaque_connexion_porte_ses_deux_delais() {
+        val ouvertes = mutableListOf<URLConnection>()
+        val espionne = { url: URL -> url.openConnection().also { ouvertes += it } }
+
+        ClientHttp(serveur.racine, NUMERO_DE_BUILD, { true }, delaiConnexionMs = 700, delaiLectureMs = 900, ouvrirConnexion = espionne).envoyer(GET_COMPTE)
+        ClientHttp(serveur.racine, NUMERO_DE_BUILD, { true }, ouvrirConnexion = espionne).envoyer(GET_COMPTE)
+
+        // Par défaut, 5 s chacun : les 10 s d'une tentative (spec UX §2.1).
+        assertEquals(listOf(listOf(700, 900), listOf(5_000, 5_000)), ouvertes.map { listOf(it.connectTimeout, it.readTimeout) })
     }
 
     // L'état du réseau ne se lit qu'au moment d'un échec.
@@ -156,8 +243,24 @@ class ClientHttpTest {
         assertThrows(IllegalArgumentException::class.java) { Requete("GET", "v1/compte") }
     }
 
+    // HttpURLConnection changerait le GET en POST pour l'envoyer.
+    @Test
+    fun un_get_qui_porterait_un_corps_est_refuse() {
+        assertThrows(IllegalArgumentException::class.java) { Requete("GET", "/v1/compte", JSONObject()) }
+    }
+
+    /** Une connexion qui lève [panne] dès qu'on lui demande sa réponse. */
+    private class ConnexionEnPanne(url: URL, private val panne: IOException) : HttpURLConnection(url) {
+        override fun connect() = throw panne
+        override fun getResponseCode(): Int = throw panne
+        override fun disconnect() = Unit
+        override fun usingProxy() = false
+    }
+
     private companion object {
         const val NUMERO_DE_BUILD = 42L
+
+        const val LEVE = "lève"
 
         // Court, pour qu'une réponse retenue expire vite ; large devant celles du faux serveur, qui
         // partent aussitôt.
