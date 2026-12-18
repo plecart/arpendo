@@ -96,7 +96,8 @@ Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
 
 - `ChampDeSaisie`, leur base : un `TextField` sans autocorrection, son clavier logiciel et sa longueur
   maximale, puis une ligne sous lui qui porte le message. Il expose la saisie — sa valeur, ses
-  événements, `hideMobileInput` —, le message, et `AjouterA`, qui donne au champ son nœud dans la
+  événements, `hideMobileInput`, vrai par défaut, la valeur retenue au banc (#158, décision 7) —,
+  le message, et `AjouterA`, qui donne au champ son nœud dans la
   hiérarchie d'accessibilité de l'écran ;
 - `Compte/ChampDuPseudo`, sous `Assets/Arpendo/Client/` : clavier `Default`, 16 caractères, le
   compteur « 7 / 16 ». Le message est l'aide pendant la frappe, le verdict de format de `Pseudo`
