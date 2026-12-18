@@ -10,8 +10,8 @@ namespace Arpendo.Domaine.Tests.Interface
     /// l'ARB du socle Flutter, recopiées en littéraux (ADR client-07, « Les 9 textes ») : l'ARB est
     /// parti avec le socle, lisible dans l'historique git, et ce fichier reste la trace de chaque
     /// valeur. Les suivantes sont celles de la spec UX, §4.1 et §5.2, mot pour mot, leurs
-    /// paramètres à la place des exemples de la spec — sauf <c>pseudoEspace</c>, hypothèse en
-    /// attente du mainteneur. Il tourne par <c>dotnet test</c> et en EditMode : il s'en tient au
+    /// paramètres à la place des exemples de la spec — sauf <c>pseudoEspace</c>, retenu par le
+    /// mainteneur. Il tourne par <c>dotnet test</c> et en EditMode : il s'en tient au
     /// sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
     public class TextesTests

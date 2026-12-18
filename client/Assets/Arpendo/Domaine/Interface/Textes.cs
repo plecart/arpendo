@@ -79,8 +79,8 @@ namespace Arpendo.Domaine.Interface
             // frappe, ou à la validation du champ : touche d'action, perte du focus.
             { "pseudoHorsDuJeu", "Pas de {0} dans un pseudo." },
 
-            // Hypothèse de la relecture de la PR #181, en attente du mainteneur : la spec UX §4.1 n'a
-            // pas de texte pour un élément fautif sans glyphe (`VerdictDuPseudo.ElementFautifVisible`
+            // Retenu par le mainteneur le 16 décembre 2026 (PR #181) : la spec UX §4.1 n'a pas de
+            // texte pour un élément fautif sans glyphe (`VerdictDuPseudo.ElementFautifVisible`
             // faux), qui laisserait un blanc dans `pseudoHorsDuJeu`. S'affiche comme lui.
             { "pseudoEspace", "Pas d'espace dans un pseudo." },
 

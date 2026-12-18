@@ -40,18 +40,36 @@ namespace Arpendo.Client.Partie
         public static int CurseurApresNormalisation(string saisie, int curseur) =>
             CodeDePartie.Normaliser(saisie.Substring(0, Mathf.Clamp(curseur, 0, saisie.Length))).Length;
 
-        // Collage et insertion au milieu compris, le curseur est lu avant la réécriture, dans le
-        // rappel de changement : que l'édition l'y ait déjà avancé n'est pas vérifié, le banc de
-        // saisie le mesure sur le téléphone.
+        /// <summary>
+        /// La place du curseur quand un code complet refuse la frappe qui l'allongeait
+        /// (<see cref="CodeDePartie.Saisir"/>) : celle qu'il avait avant elle, les caractères insérés
+        /// retirés. Fonction pure.
+        /// </summary>
+        /// <param name="saisie">La valeur saisie, refusée.</param>
+        /// <param name="curseur">La place du curseur dans <paramref name="saisie"/>.</param>
+        /// <param name="precedent">Le code complet qui reste affiché.</param>
+        public static int CurseurApresRefus(string saisie, int curseur, string precedent)
+        {
+            var retenusAvant = CodeDePartie.Filtrer(saisie.Substring(0, Mathf.Clamp(curseur, 0, saisie.Length))).Length;
+            var inseres = CodeDePartie.Filtrer(saisie).Length - precedent.Length;
+            return Mathf.Clamp(retenusAvant - inseres, 0, precedent.Length);
+        }
+
+        // Le curseur est lu dans le rappel de changement, avant la réécriture. Sur le téléphone, le
+        // clavier logiciel replaçait le curseur en fin de texte après la réécriture (banc, 18
+        // décembre 2026) : la sélection se repose aussi à la mise à jour suivante du panneau.
         void SurLeChangement(ChangeEvent<string> changement)
         {
             var saisie = changement.newValue;
-            var code = CodeDePartie.Normaliser(saisie);
+            var code = CodeDePartie.Saisir(changement.previousValue ?? string.Empty, saisie);
             if (code != saisie)
             {
-                var curseur = CurseurApresNormalisation(saisie, Saisie.cursorIndex);
+                var curseur = code == CodeDePartie.Normaliser(saisie)
+                    ? CurseurApresNormalisation(saisie, Saisie.cursorIndex)
+                    : CurseurApresRefus(saisie, Saisie.cursorIndex, code);
                 Saisie.SetValueWithoutNotify(code);
                 Saisie.SelectRange(curseur, curseur);
+                Saisie.schedule.Execute(() => Saisie.SelectRange(curseur, curseur));
             }
 
             if (code.Length == 0)

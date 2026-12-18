@@ -101,12 +101,13 @@ Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
 - `Compte/ChampDuPseudo`, sous `Assets/Arpendo/Client/` : clavier `Default`, 16 caractères, le
   compteur « 7 / 16 ». Le message est l'aide pendant la frappe, le verdict de format de `Pseudo`
   après 400 ms sans frappe ou à la validation — touche d'action, soumission de navigation, perte du
-  focus ; un élément fautif sans glyphe s'y dit « Pas d'espace dans un pseudo. », hypothèse en
-  attente du mainteneur (PR #181) ;
-- `Partie/ChampDuCode`, à côté : clavier `ASCIICapable`, `CodeDePartie.Normaliser` à chaque
-  changement, qui coupe à 6 caractères — la saisie brute n'est pas bornée, pour qu'un collage
-  « K7M P2Q » garde son dernier caractère —, curseur recalé sur les caractères gardés ; l'aide, champ
-  vide seulement.
+  focus ; un élément fautif sans glyphe s'y dit « Pas d'espace dans un pseudo. », texte retenu par
+  le mainteneur (PR #181) ;
+- `Partie/ChampDuCode`, à côté : clavier `ASCIICapable`, `CodeDePartie.Saisir` à chaque
+  changement — `Normaliser`, qui coupe à 6 caractères, sauf qu'un code complet refuse la frappe qui
+  l'allongerait au lieu de perdre son dernier caractère ; la saisie brute n'est pas bornée, pour
+  qu'un collage « K7M P2Q » garde son dernier caractère —, curseur recalé sur les caractères gardés,
+  reposé aussi à la mise à jour suivante du panneau ; l'aide, champ vide seulement.
 
 `Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors la marge du thème par
 défaut, remise à zéro. La saisie du code est en `type-mono-size` dans la police du thème : aucune
@@ -303,9 +304,10 @@ table `contrats/pseudo.json` en épingle les cas, que lira aussi le serveur (#15
 
 `Partie/` porte `CodeDePartie`, l'alphabet du code de partie — 28 caractères, sans paire de
 glyphes confondables (spec UX §1.7) —, sa longueur, 6, et la normalisation d'une saisie, que le
-champ applique à la frappe : majuscules, tout caractère hors de l'alphabet ignoré sans message,
-coupe à 6. La table `contrats/code-partie.json` épingle l'alphabet, la longueur et les cas, et la
-génération du code par le serveur en lira l'alphabet.
+champ applique à la frappe : majuscules, tout caractère hors de l'alphabet ignoré sans message
+(`Filtrer`), coupe à 6 (`Normaliser`) ; `Saisir` y ajoute qu'un code complet refuse la frappe qui
+l'allongerait. La table `contrats/code-partie.json` épingle l'alphabet, la longueur et les cas,
+et la génération du code par le serveur en lira l'alphabet.
 
 `Reseau/` porte `ClassificationDesEchanges`, la règle que suivra le transport HTTP (ADR
 `backend-11`) : d'une réponse — statut, `Retry-After`, octets du corps — ou d'une panne — délai

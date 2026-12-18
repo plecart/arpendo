@@ -76,5 +76,40 @@ namespace Arpendo.Domaine.Tests.Partie
         {
             Assert.Throws<ArgumentNullException>(() => CodeDePartie.Normaliser(null));
         }
+
+        // Un code complet refuse la frappe qui l'allongerait : le caractère inséré part, le code
+        // reste entier (décision du mainteneur, 18 décembre 2026, mesure du banc). Tout autre
+        // changement passe par Normaliser : une saisie incomplète, un collage qui remplace le code,
+        // un effacement.
+        [TestCase("K7MP2Q", "K7XMP2Q", "K7MP2Q")]
+        [TestCase("K7MP2Q", "XK7MP2Q", "K7MP2Q")]
+        [TestCase("K7MP2Q", "K7MP2QX", "K7MP2Q")]
+        [TestCase("K7MP2Q", "K7MxP2Q", "K7MP2Q")]
+        [TestCase("K7MP2Q", "K7M-P2Q", "K7MP2Q")]
+        [TestCase("K7MP2", "K7XMP2", "K7XMP2")]
+        [TestCase("K7MP2", "K7MP2ACD", "K7MP2A")]
+        [TestCase("K7MP2Q", "ACDEFHJ", "ACDEFH")]
+        [TestCase("K7MP2Q", "K7MP2", "K7MP2")]
+        [TestCase("", "k7m p2q", "K7MP2Q")]
+        public void Saisir_rend_le_code_apres_une_frappe(string precedent, string saisie, string attendu)
+        {
+            Assert.That(CodeDePartie.Saisir(precedent, saisie), Is.EqualTo(attendu));
+        }
+
+        // Le filtre sans coupe, que le champ lit pour replacer son curseur après un refus.
+        [TestCase("k7m-p2qx", "K7MP2QX")]
+        [TestCase("B01", "")]
+        public void Filtrer_garde_les_caracteres_de_l_alphabet_sans_couper(string saisie, string attendu)
+        {
+            Assert.That(CodeDePartie.Filtrer(saisie), Is.EqualTo(attendu));
+        }
+
+        [Test]
+        public void Saisir_refuse_null()
+        {
+            Assert.Throws<ArgumentNullException>(() => CodeDePartie.Saisir(null, "A"));
+            Assert.Throws<ArgumentNullException>(() => CodeDePartie.Saisir("A", null));
+            Assert.Throws<ArgumentNullException>(() => CodeDePartie.Filtrer(null));
+        }
     }
 }
