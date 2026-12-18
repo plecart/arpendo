@@ -108,7 +108,9 @@ namespace Arpendo.Editeur
 
         /// <summary>
         /// <see cref="Aab"/> en build de développement (<see cref="Options"/>) : mêmes refus, même
-        /// chemin, et <c>Amorce</c> y monte le banc de saisie. Point d'entrée du mode batch :
+        /// chemin ; <c>Amorce</c> y monte le banc de saisie et le banc de connexion, et
+        /// <see cref="ConfigurationDeBuild"/> y permet une <c>API_BASE_URL</c> en <c>http://</c>.
+        /// Point d'entrée du mode batch :
         /// <c>-executeMethod Arpendo.Editeur.Construire.AabDeDeveloppement</c>.
         /// </summary>
         /// <remarks>Effets de bord, exceptions : ceux de <see cref="Aab"/>.</remarks>
@@ -137,10 +139,16 @@ namespace Arpendo.Editeur
     // AabDeDeveloppement(), File > Build Profiles, tout appel de BuildPipeline.BuildPlayer, l'export
     // du projet Gradle. Une BuildFailedException levée ici fait échouer la build (manuel d'Unity,
     // « Use build callbacks »).
+    // Puis la configuration de la build, dans le même rappel : une exception n'arrête pas les rappels
+    // suivants, et seule cette suite garantit qu'aucune ressource n'est écrite pour une build refusée.
     sealed class GardeDeBuild : IPreprocessBuildWithReport
     {
         public int callbackOrder => 0;
 
-        public void OnPreprocessBuild(BuildReport report) => Construire.RefuserSIlLeFaut();
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            Construire.RefuserSIlLeFaut();
+            ConfigurationDeBuild.Preparer(report);
+        }
     }
 }

@@ -6,7 +6,7 @@ namespace Arpendo.Client
     /// La seule racine de composition (ADR client-02, décision 4.2) : elle construit le graphe en
     /// code au démarrage de <c>Jeu.unity</c>, sans <c>UnityEvent</c> câblé dans l'inspecteur. Elle
     /// choisit la carte, puis l'affiche sur la vue de départ ; dans une build de développement, elle
-    /// monte par-dessus le banc de saisie.
+    /// monte par-dessus le banc de saisie, et, sur Android, le banc de connexion.
     /// </summary>
     public sealed class Amorce : MonoBehaviour
     {
@@ -28,6 +28,10 @@ namespace Arpendo.Client
             // en Play Mode, quel que soit le réglage de build de l'éditeur.
             GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement.Add(new Banc.BancDeSaisie());
 #endif
+            // PROVISOIRE, comme le banc de connexion : ni en release, ni dans l'éditeur, où Pont
+            // n'existe pas.
+            if (Debug.isDebugBuild && Application.platform == RuntimePlatform.Android)
+                gameObject.AddComponent<Banc.BancDeConnexion>();
         }
     }
 }

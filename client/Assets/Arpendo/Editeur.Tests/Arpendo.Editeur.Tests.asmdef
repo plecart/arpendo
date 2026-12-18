@@ -3,6 +3,7 @@
     "rootNamespace": "Arpendo.Editeur.Tests",
     "references": [
         "Arpendo.Editeur",
+        "Arpendo.Client",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Unity.RenderPipelines.Core.Runtime",

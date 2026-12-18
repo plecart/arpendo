@@ -77,6 +77,14 @@ namespace Arpendo.Editeur.Tests
             Assert.That(PlayerSettings.defaultInterfaceOrientation, Is.EqualTo(UIOrientation.Portrait));
         }
 
+        // Le clair vers l'api du poste, en build de développement seulement (PR #184, auto-challenge,
+        // point 3).
+        [Test]
+        public void UnityWebRequest_n_accepte_le_HTTP_en_clair_qu_en_build_de_developpement()
+        {
+            Assert.That(PlayerSettings.insecureHttpOption, Is.EqualTo(InsecureHttpOption.DevelopmentOnly));
+        }
+
         // 1 : « Input System Package (New) » ; 0 serait l'Input Manager seul, 2 les deux
         // (EditorPlayerSettingHelpers de l'Input System 1.20.1). Aucune propriété publique ne le lit.
         [Test]
