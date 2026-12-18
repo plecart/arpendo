@@ -89,6 +89,7 @@ namespace Arpendo.Domaine.Tests.Partie
         [TestCase("K7MP2", "K7XMP2", "K7XMP2")]
         [TestCase("K7MP2", "K7MP2ACD", "K7MP2A")]
         [TestCase("K7MP2Q", "ACDEFHJ", "ACDEFH")]
+        [TestCase("K7MP2Q", "K7MACDE", "K7MACD")]
         [TestCase("K7MP2Q", "K7MP2", "K7MP2")]
         [TestCase("", "k7m p2q", "K7MP2Q")]
         public void Saisir_rend_le_code_apres_une_frappe(string precedent, string saisie, string attendu)

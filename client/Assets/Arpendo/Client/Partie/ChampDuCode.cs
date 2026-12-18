@@ -23,6 +23,10 @@ namespace Arpendo.Client.Partie
     /// </remarks>
     public sealed class ChampDuCode : ChampDeSaisie
     {
+        // La sélection reposée à la mise à jour suivante du panneau : un changement plus récent
+        // l'annule, pour ne pas ramener le curseur à une place périmée.
+        IVisualElementScheduledItem _selectionReportee;
+
         /// <summary>Le champ, vide, avec son message d'aide.</summary>
         public ChampDuCode()
             : base(Textes.Fr["rejoindreTitre"], Textes.Fr["codeAide"], TouchScreenKeyboardType.ASCIICapable)
@@ -69,7 +73,8 @@ namespace Arpendo.Client.Partie
                     : CurseurApresRefus(saisie, Saisie.cursorIndex, code);
                 Saisie.SetValueWithoutNotify(code);
                 Saisie.SelectRange(curseur, curseur);
-                Saisie.schedule.Execute(() => Saisie.SelectRange(curseur, curseur));
+                _selectionReportee?.Pause();
+                _selectionReportee = Saisie.schedule.Execute(() => Saisie.SelectRange(curseur, curseur));
             }
 
             if (code.Length == 0)
