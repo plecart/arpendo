@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La bibliothèque du processus Unity (ADR client-06, décision 1). Aucune autorisation : elle se
+     lie au service de « :capture », de la même application, et Credential Manager apporte ce qu'il
+     lui faut par ses propres manifestes. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

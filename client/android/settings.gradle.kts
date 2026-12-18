@@ -19,3 +19,6 @@ rootProject.name = "arpendo-android"
 
 include(":capture")
 project(":capture").projectDir = file("../Assets/Plugins/Android/Capture.androidlib")
+
+include(":pont")
+project(":pont").projectDir = file("../Assets/Plugins/Android/Pont.androidlib")

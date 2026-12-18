@@ -12,6 +12,8 @@ import org.junit.rules.ErrorCollector
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
+import java.io.InterruptedIOException
+import java.net.UnknownServiceException
 import java.security.ProviderException
 import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
@@ -509,6 +511,24 @@ class SessionTest {
         }
         val deconnexions = serveur.requetes.map { listOf(it.methode, it.chemin, String(it.corps), it.enTetes.getFirst("Authorization")) }
         assertEquals(List(2) { listOf("POST", "/v1/auth/logout", """{"refresh_token":"$RAFRAICHISSEMENT"}""", null) }, deconnexions)
+    }
+
+    // Une configuration refusée et un fil interrompu lèvent hors de ClientHttp.envoyer : la session
+    // s'efface quand même, puis l'exception passe.
+    @Test
+    fun la_deconnexion_efface_la_session_meme_quand_la_requete_leve() {
+        val pannes = listOf(UnknownServiceException("configuration refusée"), InterruptedIOException("fil interrompu"))
+
+        for (panne in pannes) {
+            val dossierDuCas = dossier.newFolder()
+            magasin(dossierDuCas).ecrire(SessionStockee(serveur.racine, RAFRAICHISSEMENT))
+            val enPanne = { racine: String -> ClientHttp(racine, NUMERO_DE_BUILD, { true }, ouvrirConnexion = { throw panne }) }
+            val session = Session(magasin(dossierDuCas), enPanne, { maintenant })
+
+            val levee = runCatching { session.seDeconnecter() }.exceptionOrNull()
+
+            ecarts.checkThat(panne.javaClass.simpleName, "${levee === panne} | ${etat(dossierDuCas)}", equalTo("true | aucune session, perte null"))
+        }
     }
 
     // Sans session, rien ne part ; une perte notée s'efface : le joueur a choisi de partir.

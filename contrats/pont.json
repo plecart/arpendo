@@ -20,5 +20,68 @@
     "session_fermee",
     "compte_banni",
     "stockage"
+  ],
+  "messages": {
+    "demande_nonce": 1,
+    "demande_connexion": 2,
+    "demande_jeton_acces": 3,
+    "demande_deconnexion": 4,
+    "demande_suppression": 5,
+    "nonce": 101,
+    "session_ouverte": 102,
+    "jeton": 103,
+    "aucune_session": 104,
+    "session_perdue": 105,
+    "reseau": 106,
+    "mise_a_jour_requise": 107,
+    "fait": 108,
+    "echec": 109
+  },
+  "cles": [
+    "racine",
+    "id_token",
+    "forcer",
+    "valeur",
+    "jeton",
+    "exp",
+    "compte_id",
+    "pseudo",
+    "raison",
+    "issue",
+    "code"
+  ],
+  "codes": [
+    "aucune_session",
+    "mise_a_jour_requise",
+    "stockage",
+    "interne"
+  ],
+  "service": "com.arpendo.capture.ServiceCapture",
+  "codes_pont": [
+    "interne",
+    "credential_manager",
+    "aucun_compte_google"
+  ],
+  "classes": {
+    "pont": "com.arpendo.pont.Pont",
+    "rappel": "com.arpendo.pont.Rappel"
+  },
+  "methodes": [
+    "seConnecter",
+    "jetonAcces",
+    "seDeconnecter",
+    "supprimerCompte",
+    "numeroDeBuild"
+  ],
+  "rappels": [
+    "sessionOuverte",
+    "annule",
+    "echec",
+    "jeton",
+    "aucuneSession",
+    "sessionPerdue",
+    "reseau",
+    "miseAJourRequise",
+    "fait"
   ]
 }
