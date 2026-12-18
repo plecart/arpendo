@@ -36,13 +36,70 @@ namespace Arpendo.Domaine.Partie
         /// <example><c>CodeDePartie.Normaliser("k7m-p2q")</c> rend « K7MP2Q ».</example>
         public static string Normaliser(string saisie)
         {
+            var filtree = Filtrer(saisie);
+            return filtree.Length > Longueur ? filtree.Substring(0, Longueur) : filtree;
+        }
+
+        /// <summary>
+        /// Le code après un changement du champ : <paramref name="saisie"/> normalisée, sauf quand elle
+        /// allonge un code déjà complet. Un code complet refuse alors la frappe et reste
+        /// <paramref name="precedent"/> : sinon, la coupe à <see cref="Longueur"/> retirerait en
+        /// silence son dernier caractère (mesure du banc et décision du mainteneur, 18 décembre 2026).
+        /// </summary>
+        /// <remarks>
+        /// La saisie allonge le code quand, filtrée, elle dépasse <see cref="Longueur"/> et garde
+        /// <paramref name="precedent"/> dans l'ordre, caractère inséré mis à part. Un collage qui
+        /// remplace le code ne le garde pas : il est normalisé, coupé à six.
+        /// </remarks>
+        /// <param name="precedent">Le code affiché avant le changement, déjà normalisé.</param>
+        /// <param name="saisie">Le texte du champ après le changement.</param>
+        /// <returns>Le code à afficher.</returns>
+        /// <exception cref="ArgumentNullException">Un argument est <c>null</c>.</exception>
+        /// <example><c>CodeDePartie.Saisir("K7MP2Q", "K7XMP2Q")</c> rend « K7MP2Q ».</example>
+        public static string Saisir(string precedent, string saisie)
+        {
+            if (precedent == null)
+            {
+                throw new ArgumentNullException(nameof(precedent));
+            }
+
+            var filtree = Filtrer(saisie);
+            var allonge = precedent.Length == Longueur && filtree.Length > Longueur && GardeDansLOrdre(filtree, precedent);
+            return allonge ? precedent : Normaliser(saisie);
+        }
+
+        /// <summary>
+        /// Les caractères de <paramref name="saisie"/> qui, en majuscules invariantes, sont dans
+        /// <see cref="Alphabet"/>, dans leur ordre et sans coupe : <see cref="Normaliser"/> avant la
+        /// coupe à <see cref="Longueur"/>.
+        /// </summary>
+        /// <param name="saisie">Le texte saisi ou collé dans le champ.</param>
+        /// <returns>Les caractères retenus, de toute longueur.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="saisie"/> est <c>null</c>.</exception>
+        /// <example><c>CodeDePartie.Filtrer("k7m-p2qx")</c> rend « K7MP2QX ».</example>
+        public static string Filtrer(string saisie)
+        {
             if (saisie == null)
             {
                 throw new ArgumentNullException(nameof(saisie));
             }
 
-            var retenus = saisie.ToUpperInvariant().Where(caractere => Alphabet.Contains(caractere));
-            return new string(retenus.Take(Longueur).ToArray());
+            return new string(saisie.ToUpperInvariant().Where(caractere => Alphabet.Contains(caractere)).ToArray());
+        }
+
+        // Vrai si chaque caractère de `partie` se retrouve dans `texte`, dans le même ordre.
+        static bool GardeDansLOrdre(string texte, string partie)
+        {
+            var indice = 0;
+            foreach (var caractere in texte)
+            {
+                if (indice < partie.Length && caractere == partie[indice])
+                {
+                    indice++;
+                }
+            }
+
+            return indice == partie.Length;
         }
     }
 }

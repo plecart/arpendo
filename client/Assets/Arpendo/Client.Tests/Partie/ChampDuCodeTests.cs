@@ -43,6 +43,30 @@ namespace Arpendo.Client.Tests.Partie
             }
         }
 
+        // Un code complet refuse la frappe qui l'allongerait (CodeDePartie.Saisir) : le champ garde
+        // le code entier, et le curseur la place qu'il avait avant la frappe.
+        [Test]
+        public void Une_frappe_dans_un_code_complet_est_refusee()
+        {
+            var champ = new ChampDuCode();
+            using (new PanneauDeTest(champ))
+            {
+                champ.Saisie.value = "K7MP2Q";
+                champ.Saisie.value = "K7XMP2Q";
+
+                Assert.That(champ.Saisie.value, Is.EqualTo("K7MP2Q"));
+            }
+        }
+
+        [TestCase("K7XMP2Q", 3, "K7MP2Q", 2)]
+        [TestCase("K7MP2QX", 7, "K7MP2Q", 6)]
+        [TestCase("XK7MP2Q", 1, "K7MP2Q", 0)]
+        [TestCase("K7MxP2Q", 4, "K7MP2Q", 3)]
+        public void Le_curseur_reprend_sa_place_apres_un_refus(string saisie, int curseur, string precedent, int attendu)
+        {
+            Assert.That(ChampDuCode.CurseurApresRefus(saisie, curseur, precedent), Is.EqualTo(attendu));
+        }
+
         // Le curseur garde sa place parmi les caractères retenus : un tiret avant lui part, une
         // lettre écartée aussi, et un curseur au-delà du texte revient à sa fin.
         [TestCase("k7m-p2", 4, 3)]
