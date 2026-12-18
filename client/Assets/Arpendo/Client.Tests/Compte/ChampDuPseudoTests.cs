@@ -11,6 +11,13 @@ namespace Arpendo.Client.Tests.Compte
     /// </summary>
     public class ChampDuPseudoTests
     {
+        // La valeur retenue au banc (issue #158, décision 7), que les écrans reprennent avec le champ.
+        [Test]
+        public void Le_champ_masque_la_barre_de_saisie_native()
+        {
+            Assert.That(new ChampDuPseudo().Saisie.hideMobileInput, Is.True);
+        }
+
         [Test]
         public void Vide_le_champ_du_pseudo_affiche_l_aide()
         {

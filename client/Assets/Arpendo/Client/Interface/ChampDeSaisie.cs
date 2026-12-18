@@ -37,7 +37,9 @@ namespace Arpendo.Client.Interface
             _aide = aide;
             AddToClassList(ClasseUss);
 
-            Saisie = new TextField { keyboardType = clavier, autoCorrection = false, maxLength = longueurMaximale };
+            // hideMobileInput vrai : la valeur retenue au banc, les sept seuils tenus (issue #158,
+            // décision 7 ; mesure du 18 décembre 2026, PR #181).
+            Saisie = new TextField { keyboardType = clavier, autoCorrection = false, maxLength = longueurMaximale, hideMobileInput = true };
             Saisie.AddToClassList(ClasseUss + "__saisie");
             Pied = new VisualElement();
             Pied.AddToClassList(ClasseUss + "__pied");

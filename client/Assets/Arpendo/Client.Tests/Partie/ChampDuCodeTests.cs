@@ -22,6 +22,13 @@ namespace Arpendo.Client.Tests.Partie
             }
         }
 
+        // La valeur retenue au banc (issue #158, décision 7), que les écrans reprennent avec le champ.
+        [Test]
+        public void Le_champ_masque_la_barre_de_saisie_native()
+        {
+            Assert.That(new ChampDuCode().Saisie.hideMobileInput, Is.True);
+        }
+
         // Le filtre coupe à six, pas la saisie brute : bornée à six, « K7M P2Q » collé perdrait son
         // « Q » avant le filtre (relecture de la PR #181, passe 2).
         [Test]
