@@ -70,9 +70,9 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - typecheck    : `just typecheck`             # `mypy --strict` sur `api/src/` et `api/tests/` ; le client se vérifie en compilant (`lint-client`, `test-unity`)
 - audit        : n/a                          # aucun audit des dépendances ; l'image passe le scan Trivy du job `image`
 - gardes       : `just garde-meta`, `just garde-taille [base]`, `just garde-reglages` # paires `.meta` sous `client/Assets/` ; fichiers ajoutés ou modifiés de plus de 2 Mio ; `Reglages.Appliquer()` rejoué en batch ne change pas le YAML commité de `client/ProjectSettings/` et `client/Assets/Settings/`, poste seul
-- build        : `just build-client`          # AAB par `Construire.Aab()`, éditeur fermé sur `client/` ; poste seul
+- build        : `just build-client [--developpement]` # AAB par `Construire.Aab()`, ou la build de développement par `Construire.AabDeDeveloppement()`, qui monte le banc de saisie ; éditeur fermé sur `client/` ; poste seul
 - run local    : `just up`
-- run client   : `just run-client [--device-id <série>]` # `build-client`, puis l'AAB installé sur l'appareil branché, ou celui que nomme l'option, par le bundletool de l'éditeur ; poste seul
+- run client   : `just run-client [--device-id <série>] [--developpement]` # `build-client`, de développement avec l'option, puis l'AAB installé sur l'appareil branché, ou celui que nomme `--device-id`, par le bundletool de l'éditeur ; poste seul
 - reprise worker : `just restart-worker`   # sources montées, mais pas de rechargement à chaud
 - migrate      : `just migrate`               # `alembic upgrade head` sur la base du `.env`
 - migration    : `just migration MSG`         # autogenerate — fichier à relire avant commit
@@ -89,7 +89,8 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 
 > Toutes exécutées et vertes depuis le scaffold d'`api/` du 26 août 2026 ; celles du client
 > jouées sur le poste le 13 décembre 2026 (#156), `test-android-appareil` et `run-client` jusqu'au
-> refus « aucun appareil ».
+> refus « aucun appareil ». L'option `--developpement` de `build-client` et `run-client` (#158) n'a
+> été jouée qu'à blanc, sur un `justfile` d'essai de même forme (just 1.58.0, 16 décembre 2026).
 
 ## Qualité
 - seuil de couverture : 85 % côté `api/` (appliqué par `--cov-fail-under=85`)

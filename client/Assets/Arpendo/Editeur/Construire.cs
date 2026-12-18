@@ -82,6 +82,13 @@ namespace Arpendo.Editeur
         }
 
         /// <summary>
+        /// Les options de la build : <see cref="BuildOptions.Development"/> pour celle de
+        /// développement, aucune sinon. Fonction pure.
+        /// </summary>
+        public static BuildOptions Options(bool developpement) =>
+            developpement ? BuildOptions.Development : BuildOptions.None;
+
+        /// <summary>
         /// Construit l'AAB IL2CPP ARM64 des scènes actives de la liste de build, vers
         /// <c>Build/Arpendo.aab</c>, après avoir rejoué <see cref="Reglages.Appliquer"/>. Point
         /// d'entrée du mode batch : <c>-executeMethod Arpendo.Editeur.Construire.Aab</c>, qui rend 1
@@ -97,7 +104,17 @@ namespace Arpendo.Editeur
         /// <exception cref="System.InvalidOperationException">
         /// Levée par <see cref="Reglages.Appliquer"/>.
         /// </exception>
-        public static void Aab()
+        public static void Aab() => ConstruireLAab(developpement: false);
+
+        /// <summary>
+        /// <see cref="Aab"/> en build de développement (<see cref="Options"/>) : mêmes refus, même
+        /// chemin, et <c>Amorce</c> y monte le banc de saisie. Point d'entrée du mode batch :
+        /// <c>-executeMethod Arpendo.Editeur.Construire.AabDeDeveloppement</c>.
+        /// </summary>
+        /// <remarks>Effets de bord, exceptions : ceux de <see cref="Aab"/>.</remarks>
+        public static void AabDeDeveloppement() => ConstruireLAab(developpement: true);
+
+        static void ConstruireLAab(bool developpement)
         {
             RefuserSIlLeFaut();
             Reglages.Appliquer();
@@ -108,6 +125,7 @@ namespace Arpendo.Editeur
                 locationPathName = Sortie,
                 target = BuildTarget.Android,
                 targetGroup = BuildTargetGroup.Android,
+                options = Options(developpement),
             });
             if (rapport.summary.result != BuildResult.Succeeded)
                 throw new BuildFailedException(
@@ -115,9 +133,10 @@ namespace Arpendo.Editeur
         }
     }
 
-    // Joue les refus de Construire pour toute build du joueur : Construire.Aab(), File > Build
-    // Profiles, tout appel de BuildPipeline.BuildPlayer, l'export du projet Gradle. Une
-    // BuildFailedException levée ici fait échouer la build (manuel d'Unity, « Use build callbacks »).
+    // Joue les refus de Construire pour toute build du joueur : Construire.Aab(),
+    // AabDeDeveloppement(), File > Build Profiles, tout appel de BuildPipeline.BuildPlayer, l'export
+    // du projet Gradle. Une BuildFailedException levée ici fait échouer la build (manuel d'Unity,
+    // « Use build callbacks »).
     sealed class GardeDeBuild : IPreprocessBuildWithReport
     {
         public int callbackOrder => 0;

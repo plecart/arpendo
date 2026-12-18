@@ -26,10 +26,10 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` | `Arpendo.Client.Tests`, EditMode |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo`, `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
@@ -80,21 +80,59 @@ la scène, car Unity tire au hasard les identifiants locaux des objets qu'il cr�
 unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Editeur.SceneDeJeu.Produire
 ```
 
-À la création du `PanelSettings`, Unity lui a donné son thème par défaut,
-`Assets/UI Toolkit/UnityThemes/UnityDefaultRuntimeTheme.tss`.
+Chaque passage pose aussi sur le panneau son thème, `Assets/Arpendo/Client/Interface/Theme.tss`, et
+son échelle : taille physique constante à 160 dpi de référence, la densité où un dp vaut un pixel
+sous Android (« L'interface »).
 
 ## L'interface
 
 `Assets/Arpendo/Client/Interface/` porte ce que les vues liront. Aucune vue n'existe encore.
 
+`Theme.tss` : le thème du panneau, écrit comme du texte. Il importe le thème par défaut d'Unity
+(`unity-theme://default`), puis `Jetons/Commun.uss`, `Jetons/Clair.uss` et `Champs.uss` : le mode
+sombre attend la première vue qui suit le réglage du système.
+
+Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
+
+- `ChampDeSaisie`, leur base : un `TextField` sans autocorrection, son clavier logiciel et sa longueur
+  maximale, puis une ligne sous lui qui porte le message. Il expose la saisie — sa valeur, ses
+  événements, `hideMobileInput`, vrai par défaut, la valeur retenue au banc (#158, décision 7) —,
+  le message, et `AjouterA`, qui donne au champ son nœud dans la
+  hiérarchie d'accessibilité de l'écran ;
+- `Compte/ChampDuPseudo`, sous `Assets/Arpendo/Client/` : clavier `Default`, 16 caractères, le
+  compteur « 7 / 16 ». Le message est l'aide pendant la frappe, le verdict de format de `Pseudo`
+  après 400 ms sans frappe ou à la validation — touche d'action, soumission de navigation, perte du
+  focus ; un élément fautif sans glyphe s'y dit « Pas d'espace dans un pseudo. », texte retenu par
+  le mainteneur (PR #181) ;
+- `Partie/ChampDuCode`, à côté : clavier `ASCIICapable`, `CodeDePartie.Saisir` à chaque
+  changement — `Normaliser`, qui coupe à 6 caractères, sauf qu'un code complet refuse la frappe qui
+  l'allongerait au lieu de perdre son dernier caractère ; la saisie brute n'est pas bornée, pour
+  qu'un collage « K7M P2Q » garde son dernier caractère —, curseur recalé sur les caractères gardés,
+  reposé aussi à la mise à jour suivante du panneau ; l'aide, champ vide seulement.
+
+`Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors la marge du thème par
+défaut, remise à zéro. La saisie du code est en `type-mono-size` dans la police du thème : aucune
+police à chasse fixe n'est dans le dépôt, et l'interlettrage en em attend le premier écran.
+
+Trois outils, réutilisables par les vues :
+
+- `Accessibilite.AjouterLeChamp` : le nœud `AccessibilityRole.TextField` d'un champ, son libellé et
+  son indication, son cadre suivi à chaque mise en page, le focus donné au champ quand le lecteur
+  d'écran l'active. UI Toolkit n'a pas de pont vers TalkBack : la hiérarchie se construit à la main
+  (ADR `client-05`, « Contexte »), par le module intégré `com.unity.modules.accessibility` du
+  manifeste ;
+- `EchelleDePolice.Suivre` : la taille que l'USS donne à un texte, multipliée par l'échelle de police
+  du système, à chaud. UI Toolkit ne suit pas celle d'Android, que la spec UX §1.2 veut suivie
+  jusqu'à 200 % ;
+- `Ecran` : le passage des unités du panneau aux pixels de l'écran.
+
 `Jetons/` : les jetons de la spec UX §1 en variables USS (ADR `client-07`, « Jetons d'interface »),
 aux noms des jetons de la spec. `Commun.uss` porte les espacements, les tailles du texte (l'interlettrage,
 en em, attend la première vue), les rayons, les cibles tactiles et le mouvement d'interface ; `Clair.uss` et `Sombre.uss`, les
 couleurs de chrome de chaque mode, sous les mêmes variables. Une valeur se relit dans la spec, jamais
-ailleurs. 1 px y vaut 1 dp sous un `PanelSettings` en taille physique constante à 160 dpi de
-référence, à régler au premier écran : `Assets/Interface/Panneau.asset` est aujourd'hui à 96. Ce
-qu'USS ne sait pas porter — l'interligne, une graisse autre que `bold`, l'ombre d'une élévation, les
-chiffres tabulaires — est dit en commentaire, au jeton.
+ailleurs. 1 px y vaut 1 dp : `Assets/Interface/Panneau.asset` est en taille physique constante à
+160 dpi de référence (« La scène »). Ce qu'USS ne sait pas porter — l'interligne, une graisse autre
+que `bold`, l'ombre d'une élévation, les chiffres tabulaires — est dit en commentaire, au jeton.
 
 `Images/signe-arpendo.svg` : le signe, copie de `documents/assets/signe-arpendo.svg` (ADR
 `client-07`, « Signe »). L'importeur SVG intégré à l'éditeur en fait une image vectorielle d'UI
@@ -162,6 +200,16 @@ débogage du poste (`~/.android/debug.keystore`), et `install-apks` les pousse p
 téléphone deux fois sous Windows, par son adresse `IP:port` et par ce nom (commentaire de la
 recette dans le `justfile`) ; `just test-android-appareil` prend la même option.
 
+`Arpendo.Editeur.Construire.AabDeDeveloppement()` est la même build, mêmes refus et même chemin, en
+build de développement (`BuildOptions.Development`) ; `--developpement` la choisit, à
+`just build-client` comme à `just run-client`. Elle seule monte le banc de saisie,
+`Assets/Arpendo/Client/Banc/BancDeSaisie.cs`, prototype 2 de l'ADR `client-05` (issue #158) : les
+deux champs par-dessus la carte, une liste fixe de 20 saisies à taper, la courante en gras, un bouton
+qui compte les saisies identiques, une bascule de `hideMobileInput`, et un journal à l'écran des
+événements reçus par les champs, doublé dans le journal du joueur sous le préfixe `[Banc]`. Il est
+compilé sous `DEVELOPMENT_BUILD` ou dans l'éditeur, et `Amorce` ne le monte que sous
+`DEVELOPMENT_BUILD` hors de l'éditeur : ni en release, ni en Play Mode.
+
 Toute build du joueur refuse de partir dans deux cas ; `Aab()` sort alors avec le code 1 :
 
 - le symbole `ARPENDO_MAPBOX` n'est pas défini : le `versionDefines` de l'asmdef `Arpendo.Editeur`
@@ -179,8 +227,8 @@ Toute build du joueur refuse de partir dans deux cas ; `Aab()` sort alors avec l
   Le motif du refus nomme le fichier trouvé.
 
 Ces refus sont joués par un rappel de pré-build (`IPreprocessBuildWithReport`), donc quelle que soit
-la voie qui lance la build : `Aab()`, File > Build Profiles, un script qui appelle
-`BuildPipeline.BuildPlayer`, l'export du projet Gradle.
+la voie qui lance la build : `Aab()`, `AabDeDeveloppement()`, File > Build Profiles, un script qui
+appelle `BuildPipeline.BuildPlayer`, l'export du projet Gradle.
 
 La build réécrit quelques assets d'Unity, qui se committent : les drapeaux de préfiltrage des
 variantes de shader de `Assets/Settings/URP.asset`, les réglages d'exécution de
@@ -225,7 +273,7 @@ Les tests qui lisent le dépôt — une table de `contrats/` à la racine (`cont
 exemple — vivent à part, dans `dotnet/Domaine.Tests/Depot/`, et ne tournent que par `dotnet test` :
 Unity ne compile pas ce dossier, et n'a pas `System.Text.Json`. `Racine.Chemin(…)` y donne le
 chemin d'un fichier sous la racine du dépôt, trouvée en remontant depuis l'assembly de test, sans
-chemin écrit ni répertoire courant.
+chemin écrit ni répertoire courant ; `Contrats.Lire(…)`, l'objet JSON d'une table de `contrats/`.
 
 Les recettes se lancent dans `client/dotnet/`, où `dotnet` trouve `global.json` :
 
@@ -246,6 +294,22 @@ version, première étape de la séquence de démarrage (spec UX §2.1) : la ré
 jour, un 2xx accepte la version, quel que soit son corps, toute autre issue rend le serveur
 injoignable, et « Réessayer » repasse par l'attente. Il reçoit l'issue que classe `Reseau/`.
 
+`Compte/` porte `Pseudo`, le format du pseudo, seule règle que le client en vérifie : de 3 à 16
+caractères, `A-Z`, `a-z`, `0-9`, tiret et souligné, ASCII seul — la contrainte `CHECK` de l'ADR
+`backend-10`. Son verdict : valide, trop court, trop long, ou hors du jeu avec le premier élément
+textuel fautif, entier, que le message « Pas de é dans un pseudo. » affiche s'il a un glyphe — un
+espace, un contrôle ou un caractère de format n'en ont pas ; un caractère hors du jeu l'emporte sur
+la longueur. Le champ rend ce verdict après 400 ms sans frappe (`InactiviteDeFrappeMs`, spec UX
+§4.1), ou à sa validation. Le filtre de grossièretés et la disponibilité restent au serveur. La
+table `contrats/pseudo.json` en épingle les cas, que lira aussi le serveur (#154).
+
+`Partie/` porte `CodeDePartie`, l'alphabet du code de partie — 28 caractères, sans paire de
+glyphes confondables (spec UX §1.7) —, sa longueur, 6, et la normalisation d'une saisie, que le
+champ applique à la frappe : majuscules, tout caractère hors de l'alphabet ignoré sans message
+(`Filtrer`), coupe à 6 (`Normaliser`) ; `Saisir` y ajoute qu'un code complet refuse la frappe qui
+l'allongerait. La table `contrats/code-partie.json` épingle l'alphabet, la longueur et les cas,
+et la génération du code par le serveur en lira l'alphabet.
+
 `Reseau/` porte `ClassificationDesEchanges`, la règle que suivra le transport HTTP (ADR
 `backend-11`) : d'une réponse — statut, `Retry-After`, octets du corps — ou d'une panne — délai
 dépassé ou non, réseau présent ou non —, une issue parmi succès, réponse invalide, 401, 403, compte
@@ -254,11 +318,12 @@ aussi le code d'erreur du corps et, sur une 429, le délai demandé. Une 426 vau
 d'où qu'elle vienne. Elle ne réessaie rien : l'espacement de 1 s à 30 s viendra avec le transport.
 
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
-textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter ; `Mouvement`, les durées en
-millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ; `Bandeau`, les 13 entrées de
-la table de la spec UX §2.4 — sévérité, actions, disparition seule — et leur résolution : la plus
-prioritaire des conditions vraies l'emporte, sauf la 1 quand la 2, qui la précise, est vraie aussi,
-l'exception écrite de la spec ; sans condition vraie, pas de bandeau. Les conditions lui sont
+textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles des champs du
+pseudo et du code de partie (spec UX §4.1 et §5.2), dont deux à paramètres ; `Mouvement`, les
+durées en millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ; `Bandeau`, les
+13 entrées de la table de la spec UX §2.4 — sévérité, actions, disparition seule — et leur
+résolution : la plus prioritaire des conditions vraies l'emporte, sauf la 1 quand la 2, qui la
+précise, est vraie aussi, l'exception écrite de la spec ; sans condition vraie, pas de bandeau. Les conditions lui sont
 données, les textes restent à la vue. Et, pour les tests,
 `LocaleAllongee`, la locale `fr-XA`, qui dérive d'une table la même table allongée de 30 % (spec UX
 §0), sans fichier.

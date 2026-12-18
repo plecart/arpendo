@@ -97,22 +97,22 @@
     },
     {
       "nom": "e accent aigu",
-      "entree": "abé",
+      "entree": "ab\u00e9",
       "sortie": "hors_du_jeu"
     },
     {
       "nom": "e accent aigu dans un pseudo trop court, le jeu l'emporte",
-      "entree": "aé",
+      "entree": "a\u00e9",
       "sortie": "hors_du_jeu"
     },
     {
       "nom": "e accent aigu dans un pseudo trop long, le jeu l'emporte",
-      "entree": "abcdefghijklmnopé",
+      "entree": "abcdefghijklmnop\u00e9",
       "sortie": "hors_du_jeu"
     },
     {
       "nom": "emoji",
-      "entree": "abc😀",
+      "entree": "abc\ud83d\ude00",
       "sortie": "hors_du_jeu"
     },
     {
@@ -122,17 +122,47 @@
     },
     {
       "nom": "chiffre arabe-indien",
-      "entree": "ab٣",
+      "entree": "ab\u0663",
       "sortie": "hors_du_jeu"
     },
     {
       "nom": "lettre pleine chasse",
-      "entree": "Ａbc",
+      "entree": "\uff21bc",
       "sortie": "hors_du_jeu"
     },
     {
       "nom": "signe kelvin, un k pour la casse Unicode",
-      "entree": "Kab",
+      "entree": "\u212aab",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "lettres chiffres et souligné",
+      "entree": "Alex_42",
+      "sortie": "valide"
+    },
+    {
+      "nom": "tiret et souligné",
+      "entree": "a-b_c",
+      "sortie": "valide"
+    },
+    {
+      "nom": "bornes de chaque plage du jeu",
+      "entree": "AZaz09-_",
+      "sortie": "valide"
+    },
+    {
+      "nom": "lettre accentuée",
+      "entree": "\u00c9lodie",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "lettre accentuée décomposée",
+      "entree": "Rene\u0301",
+      "sortie": "hors_du_jeu"
+    },
+    {
+      "nom": "chiffre non ASCII",
+      "entree": "abc\u0663",
       "sortie": "hors_du_jeu"
     }
   ]

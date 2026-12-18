@@ -58,6 +58,18 @@ namespace Arpendo.Editeur.Tests
             Assert.That(document.visualTreeAsset, Is.Null);
         }
 
+        // Le thème et l'échelle du panneau (client/README.md, « L'interface ») : à 160 dpi de
+        // référence en taille physique constante, 1 px d'USS vaut 1 dp.
+        [Test]
+        public void Le_panneau_porte_le_theme_du_client_en_taille_physique_a_160_dpi()
+        {
+            var panneau = AssetDatabase.LoadAssetAtPath<PanelSettings>("Assets/Interface/Panneau.asset");
+            Assert.That(AssetDatabase.GetAssetPath(panneau.themeStyleSheet), Is.EqualTo("Assets/Arpendo/Client/Interface/Theme.tss"));
+            Assert.That(panneau.scaleMode, Is.EqualTo(PanelScaleMode.ConstantPhysicalSize));
+            Assert.That(panneau.referenceDpi, Is.EqualTo(160f));
+            Assert.That(panneau.fallbackDpi, Is.EqualTo(160f));
+        }
+
         GameObject Racine(string nom) => _jeu.GetRootGameObjects().Single(racine => racine.name == nom);
 
         // Chaque objet de la scène, racines et descendants : « chemin : composants triés ».

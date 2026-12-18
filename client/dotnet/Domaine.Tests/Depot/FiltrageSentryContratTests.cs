@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Arpendo.Domaine.Rapports;
@@ -20,11 +19,7 @@ namespace Arpendo.Domaine.Tests.Depot
         // Épinglé : sans lui, un cas retiré de la table passerait sans un mot.
         const int NombreDeCas = 51;
 
-        static JsonElement Table()
-        {
-            using var document = JsonDocument.Parse(File.ReadAllText(Racine.Chemin("contrats", "filtrage-sentry.json")));
-            return document.RootElement.Clone();
-        }
+        static JsonElement Table() => Contrats.Lire("filtrage-sentry.json");
 
         // L'arbre neutre du filtrage, lu comme `json` le lit en Python : un nombre sans point ni
         // exposant est un entier, tout autre un flottant.
@@ -41,16 +36,13 @@ namespace Arpendo.Domaine.Tests.Depot
             _ => throw new JsonException($"valeur JSON inattendue : {element.ValueKind}"),
         };
 
-        static IEnumerable<TestCaseData> Cas() =>
-            Table().GetProperty("cas").EnumerateArray().Select(cas =>
-                new TestCaseData(Arbre(cas.GetProperty("entree")), Arbre(cas.GetProperty("sortie")))
-                    .SetName(cas.GetProperty("nom").GetString()));
+        static IEnumerable<TestCaseData> Cas() => Contrats.Cas("filtrage-sentry.json", Arbre);
 
         [Test]
         public void La_table_porte_ses_cas_aux_noms_uniques_et_le_marqueur_du_domaine()
         {
             var table = Table();
-            var noms = table.GetProperty("cas").EnumerateArray().Select(cas => cas.GetProperty("nom").GetString()).ToList();
+            var noms = Contrats.Noms(table);
 
             Assert.That(noms.Count, Is.EqualTo(NombreDeCas));
             Assert.That(noms, Is.Unique);

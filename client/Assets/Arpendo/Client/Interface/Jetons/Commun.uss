@@ -1,8 +1,8 @@
 /*
  * Les jetons d'interface communs aux deux thèmes, relus dans la spec UX §1, seule source (ADR
  * client-07, « Jetons d'interface ») ; chacun porte le nom du jeton de la spec.
- * 1 px vaut 1 dp sous un PanelSettings en taille physique constante à 160 dpi de référence, réglé
- * au premier écran.
+ * 1 px vaut 1 dp sous un PanelSettings en taille physique constante à 160 dpi de référence, celui
+ * que SceneDeJeu.Produire() règle.
  */
 :root {
     /* §1.1 Espacements : base 4 dp, sans valeur intermédiaire. */

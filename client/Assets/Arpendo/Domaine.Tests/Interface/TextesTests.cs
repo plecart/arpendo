@@ -6,11 +6,13 @@ using NUnit.Framework;
 namespace Arpendo.Domaine.Tests.Interface
 {
     /// <summary>
-    /// La table des textes <c>fr</c>. Ses valeurs sont celles d'<c>app_fr.arb</c>, l'ARB du socle
-    /// Flutter, recopiées en littéraux (ADR client-07, « Les 9 textes ») : l'ARB est parti avec le
-    /// socle, lisible dans l'historique git, et ce fichier reste la trace de chaque valeur. Il tourne
-    /// par <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de NUnit 3.5 (ADR
-    /// client-03, décision 2).
+    /// La table des textes <c>fr</c>. Ses 9 premières valeurs sont celles d'<c>app_fr.arb</c>,
+    /// l'ARB du socle Flutter, recopiées en littéraux (ADR client-07, « Les 9 textes ») : l'ARB est
+    /// parti avec le socle, lisible dans l'historique git, et ce fichier reste la trace de chaque
+    /// valeur. Les suivantes sont celles de la spec UX, §4.1 et §5.2, mot pour mot, leurs
+    /// paramètres à la place des exemples de la spec — sauf <c>pseudoEspace</c>, retenu par le
+    /// mainteneur. Il tourne par <c>dotnet test</c> et en EditMode : il s'en tient au
+    /// sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
     public class TextesTests
     {
@@ -23,6 +25,14 @@ namespace Arpendo.Domaine.Tests.Interface
         [TestCase("miseAJourTitre", "Mise à jour nécessaire")]
         [TestCase("miseAJourCorps", "Cette version d'Arpendo n'est plus compatible avec le serveur. Installe la dernière version pour continuer à jouer.")]
         [TestCase("miseAJourAction", "Mettre à jour")]
+        [TestCase("pseudoTitre", "Choisis ton pseudo")]
+        [TestCase("pseudoAide", "3 à 16 caractères, lettres, chiffres, tiret et souligné.")]
+        [TestCase("pseudoHorsDuJeu", "Pas de {0} dans un pseudo.")]
+        [TestCase("pseudoEspace", "Pas d'espace dans un pseudo.")]
+        [TestCase("pseudoTropCourt", "Il faut au moins 3 caractères.")]
+        [TestCase("pseudoCompteur", "{0} / {1}")]
+        [TestCase("rejoindreTitre", "Rejoindre une partie")]
+        [TestCase("codeAide", "Saisis le code à 6 caractères.")]
         public void Chaque_cle_porte_son_texte(string cle, string texte)
         {
             Assert.That(Textes.Fr[cle], Is.EqualTo(texte));
@@ -31,9 +41,9 @@ namespace Arpendo.Domaine.Tests.Interface
         // Une clé retirée de la table fait rougir son cas ci-dessus et ce compte ; une clé ajoutée
         // sans son cas ne se voit qu'ici.
         [Test]
-        public void La_table_fr_compte_9_textes()
+        public void La_table_fr_compte_17_textes()
         {
-            Assert.That(Textes.Fr.Count, Is.EqualTo(9));
+            Assert.That(Textes.Fr.Count, Is.EqualTo(17));
         }
 
         // La table est partagée par tout le client : un transtypage ne doit pas suffire à l'écrire.

@@ -1,0 +1,126 @@
+{
+  "alphabet": "ACDEFHJKLMNPQRTUVWXY23456789",
+  "longueur": 6,
+  "cas": [
+    {
+      "nom": "code déjà normalisé",
+      "entree": "K7MP2Q",
+      "sortie": "K7MP2Q"
+    },
+    {
+      "nom": "minuscules et tiret",
+      "entree": "k7m-p2q",
+      "sortie": "K7MP2Q"
+    },
+    {
+      "nom": "lettres de l'alphabet en minuscules",
+      "entree": "xyhjkt",
+      "sortie": "XYHJKT"
+    },
+    {
+      "nom": "lettres et chiffres écartés",
+      "entree": "abc010",
+      "sortie": "AC"
+    },
+    {
+      "nom": "saisie vide",
+      "entree": "",
+      "sortie": ""
+    },
+    {
+      "nom": "coupé à six caractères",
+      "entree": "ACDEFHJ",
+      "sortie": "ACDEFH"
+    },
+    {
+      "nom": "coupé à six caractères après le filtre",
+      "entree": "A-C-D-E-F-H-J",
+      "sortie": "ACDEFH"
+    },
+    {
+      "nom": "douze caractères de l'alphabet",
+      "entree": "K7MP2QACDEFH",
+      "sortie": "K7MP2Q"
+    },
+    {
+      "nom": "O écarté",
+      "entree": "AOC",
+      "sortie": "AC"
+    },
+    {
+      "nom": "I écarté",
+      "entree": "AIC",
+      "sortie": "AC"
+    },
+    {
+      "nom": "0 écarté",
+      "entree": "A0C",
+      "sortie": "AC"
+    },
+    {
+      "nom": "1 écarté",
+      "entree": "A1C",
+      "sortie": "AC"
+    },
+    {
+      "nom": "S écarté",
+      "entree": "ASC",
+      "sortie": "AC"
+    },
+    {
+      "nom": "B écarté",
+      "entree": "ABC",
+      "sortie": "AC"
+    },
+    {
+      "nom": "Z écarté",
+      "entree": "AZC",
+      "sortie": "AC"
+    },
+    {
+      "nom": "G écarté",
+      "entree": "AGC",
+      "sortie": "AC"
+    },
+    {
+      "nom": "lettres écartées en minuscules",
+      "entree": "aoisbzgc",
+      "sortie": "AC"
+    },
+    {
+      "nom": "espaces de collage",
+      "entree": " K7M P2Q ",
+      "sortie": "K7MP2Q"
+    },
+    {
+      "nom": "tabulation et saut de ligne de collage",
+      "entree": "K7M\tP2Q\n",
+      "sortie": "K7MP2Q"
+    },
+    {
+      "nom": "lettre accentuée",
+      "entree": "c\u00e97",
+      "sortie": "C7"
+    },
+    {
+      "nom": "lettre accentuée décomposée",
+      "entree": "ce\u03017",
+      "sortie": "CE7"
+    },
+    {
+      "nom": "lettre pleine chasse",
+      "entree": "K\uff2d7",
+      "sortie": "K7"
+    },
+    {
+      "nom": "chiffre non ASCII",
+      "entree": "K\u06637",
+      "sortie": "K7"
+    },
+    {
+      "nom": "ligature sans majuscule simple",
+      "entree": "K\ufb017",
+      "sortie": "K7"
+    }
+  ]
+}
