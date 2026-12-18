@@ -1,0 +1,52 @@
+// La bibliothèque Android du processus Unity (ADR client-06, décision 1) : Credential Manager, le
+// relais Messenger vers « :capture » et la façade que le C# appelle. Elle ne dépend pas de Capture :
+// le jeton de rafraîchissement reste hors d'atteinte du processus Unity par la structure même. Unity
+// la construit dans l'export Gradle du joueur, le harnais client/android/ la construit et la teste
+// sans Unity : aucune version d'outil ici, elles viennent de l'un ou de l'autre (décision 2).
+
+apply plugin: 'com.android.library'
+
+// Sans le Kotlin intégré, AGP construit le module sans ses sources Kotlin, en silence : un
+// classes.jar vide (mesuré le 13 décembre 2026, AGP 9.1.1, sur Capture). L'export d'Unity écrit
+// false ; Assets/Plugins/Android/gradleTemplate.properties le remet à true.
+if (!providers.gradleProperty('android.builtInKotlin').getOrElse('true').toBoolean()) {
+    throw new GradleException("android.builtInKotlin=false : les sources Kotlin de ${project.path} ne seraient pas compilées")
+}
+
+android {
+    namespace = 'com.arpendo.pont'
+    compileSdk = 36
+
+    defaultConfig {
+        minSdk = 26
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // La connexion Google par Credential Manager (ADR backend-11, décision 1) : la dernière stable
+    // d'androidx.credentials, 1.6.0 (PR #184, décision T15). googleid 1.2.0, pas la 1.2.1, la
+    // dernière : ses classes portent les métadonnées de Kotlin 2.4, que le Kotlin 2.2 d'AGP 9.1.1,
+    // celui d'Unity et du harnais, refuse de lire (« Module was compiled with an incompatible version
+    // of Kotlin », mesuré le 16 décembre 2026). La 1.2.0, en métadonnées 2.1, a la même API, dont
+    // setNonce et getEmail. À relire quand l'éditeur change d'AGP.
+    implementation 'androidx.credentials:credentials:1.6.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.2.0'
+
+    testImplementation 'junit:junit:4.13.2'
+    // PontContratTest lit contrats/pont.json par org.json, qui n'est sur la JVM de test qu'en
+    // bouchons d'android.jar : celui de Maven, en dépendance de test seulement.
+    testImplementation 'org.json:json:20261213'
+}
+
+// PontContratTest lit contrats/pont.json, à la racine du dépôt, qu'aucune entrée de la tâche ne
+// déclare : une table changée seule laisserait la tâche « à jour », verte sans avoir tourné (mesuré
+// le 16 décembre 2026, Gradle 9.3.1, sur Capture). Les tests JVM tournent donc à chaque lancement.
+tasks.withType(Test).configureEach {
+    outputs.upToDateWhen { false }
+}

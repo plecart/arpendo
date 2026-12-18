@@ -97,7 +97,10 @@ sealed interface ReponseSuppression {
  *
  * @param magasin le magasin de la session, lu à la création.
  * @param client le client HTTP d'une racine d'api, demandé à chaque requête.
- * @param horloge l'heure, en millisecondes depuis l'epoch : `System::currentTimeMillis`.
+ * @param horloge l'heure, en millisecondes depuis l'epoch : `System::currentTimeMillis`. Elle date
+ *   l'échéance d'un jeton, et mesure aussi le seuil et l'attente d'un échec.
+ *   ponytail: durées sur l'horloge murale, qu'un recul de l'heure du téléphone prolonge ;
+ *   `elapsedRealtime` le jour où un recul d'heure se mesure.
  * @param espacement l'espacement des reprises du rafraîchissement.
  * @throws java.io.IOException si le magasin ne se lit pas, ou si la perte d'une session illisible
  *   ne s'écrit pas : une panne du disque n'est pas une session perdue.
@@ -145,7 +148,8 @@ class Session(
      * Un succès complet porte `access_token`, `expires_in` entier positif, `refresh_token`,
      * `account.id`, et `account.pseudo`, chaîne ou `null`. Le magasin écrit alors la session
      * **avant** la réponse : `:capture` tué juste après la retrouve. Elle remplace la précédente,
-     * en mémoire avec son jeton d'accès ; la perte notée s'efface, l'espacement repart de zéro.
+     * en mémoire avec son jeton d'accès ; la perte notée s'efface, l'espacement repart de zéro. Un
+     * magasin qui ne s'écrit pas laisse en mémoire la session précédente, s'il y en avait une.
      *
      * @param racine la racine de l'api, gardée avec la session.
      * @param idToken le jeton d'identité de Google ; il ne sort pas de cet appel.
@@ -214,13 +218,19 @@ class Session(
     /**
      * Se déconnecte (point 3) : `POST /v1/auth/logout` au mieux, s'il y a une session — son issue
      * ne change rien —, puis le magasin effacé, perte notée comprise : une déconnexion voulue n'a
-     * rien à apprendre au joueur. Ne lève pour aucune panne réseau.
+     * rien à apprendre au joueur. Ne lève pour aucune panne réseau. Le magasin s'efface même quand
+     * la requête lève.
      *
      * @throws java.io.IOException si le magasin ne s'efface pas.
+     * @throws java.net.UnknownServiceException ou [java.io.InterruptedIOException], que
+     *   [ClientHttp.envoyer] laisse passer : après l'effacement.
      */
     fun seDeconnecter(): Unit = synchronized(verrou) {
-        session?.let { client(it.racine).envoyer(Requete("POST", "/v1/auth/logout", corpsDeRafraichissement(it))) }
-        oublier { effacer() }
+        try {
+            session?.let { client(it.racine).envoyer(Requete("POST", "/v1/auth/logout", corpsDeRafraichissement(it))) }
+        } finally {
+            oublier { effacer() }
+        }
     }
 
     /**
@@ -316,10 +326,12 @@ class Session(
     private class Attente(val finMs: Long, val issue: Issue)
 
     companion object {
-        private const val STOCKAGE = "stockage"
+        // Les codes que la session rend elle-même ; contrats/pont.json les épingle, groupe codes.
+        internal const val STOCKAGE = "stockage"
+        internal const val AUCUNE_SESSION = "aucune_session"
+        internal const val MISE_A_JOUR_REQUISE = "mise_a_jour_requise"
+
         private const val SESSION_INCONNUE = "session_inconnue"
-        private const val AUCUNE_SESSION = "aucune_session"
-        private const val MISE_A_JOUR_REQUISE = "mise_a_jour_requise"
         private const val SEUIL_MAXIMAL_MS = 60_000L
 
         /**

@@ -1,5 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- La bibliothèque du processus « :capture » (ADR client-06, décision 1). Ni service ni
-     autorisation tant qu'elle ne porte que le calcul des tuiles : ils viennent avec le service de
-     capture (#154). -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
+<!-- La bibliothèque du processus « :capture » (ADR client-06, décision 1). Le service du relais et le
+     récepteur du démarrage y tournent, non exportés (ADR backend-11, décisions 3 et 6) : le système
+     joint le récepteur quand même. Le service de premier plan, la localisation et la file des lots,
+     avec leurs autorisations, viendront avec l'issue de la capture, qui étendra ce service. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <application>
+        <service
+            android:name="com.arpendo.capture.ServiceCapture"
+            android:exported="false"
+            android:process=":capture" />
+
+        <receiver
+            android:name="com.arpendo.capture.DemarrageRecu"
+            android:exported="false"
+            android:process=":capture">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

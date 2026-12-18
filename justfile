@@ -138,15 +138,31 @@ fmt-check-client:
 test-android:
     JAVA_HOME="{{jdk}}" ./gradlew test
 
-# FILTRE : une classe ou une méthode de test, jokers permis (`*Tuiles*`).
-# ponytail: un seul module ; avec `Pont`, un module sans test qui réponde au filtre ferait échouer
-# `--tests` (« No tests found ») — viser alors la tâche du module, `:capture:testDebugUnitTest`.
+# FILTRE : une classe ou une méthode de test, jokers permis (`*Tuiles*`), cherchée dans chaque module.
+# Gradle fait échouer la tâche d'un module où rien ne répond au filtre (« No tests found for given
+# includes ») : lancée sur les deux à la fois, `*TuilesTest*` échouait dans `:pont` avant que
+# `:capture` ne tourne (mesuré le 16 décembre 2026, Gradle 9.3.1). La recette lance donc la tâche
+# de chaque module à part, tolère ce refus-là, et échoue si aucun module n'a de test qui réponde, ou
+# sur tout autre échec. Un module ajouté au harnais s'ajoute à la liste.
 [positional-arguments]
+[script('bash')]
 [working-directory('client/android')]
 test-one-android FILTRE:
-    JAVA_HOME="{{jdk}}" ./gradlew testDebugUnitTest --tests "$1"
+    set -uo pipefail
+    journal=$(mktemp)
+    trap 'rm -f "$journal"' EXIT
+    trouve=0
+    for module in capture pont; do
+        if JAVA_HOME="{{jdk}}" ./gradlew ":$module:testDebugUnitTest" --tests "$1" 2>&1 | tee "$journal"; then
+            trouve=1
+        elif ! grep -q 'No tests found for given includes' "$journal"; then
+            exit 1
+        fi
+    done
+    [ "$trouve" -eq 1 ] || { echo "Aucun test de :capture ni de :pont ne répond au filtre $1" >&2; exit 1; }
 
-# Le test instrumenté de `Capture` (h3-java par `newSystemInstance()`), sur l'appareil branché.
+# Les tests instrumentés de `Capture` — h3-java par `newSystemInstance()`, le chiffre du Keystore,
+# `:capture` tué puis relancé —, sur l'appareil branché.
 #
 # `--device-id <série>`, ici comme pour `run-client` : l'appareil d'`adb devices` à viser. Quand adb
 # liste un même téléphone deux fois sous Windows, par son adresse `IP:port` et par son nom mDNS,
