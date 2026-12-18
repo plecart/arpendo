@@ -26,10 +26,10 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») | `Arpendo.Client.Tests`, EditMode |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Reseau/TransportUnity` et `Banc/BancDeConnexion` (« Le compte ») | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
-| `Arpendo.Editeur` | `Reglages`, `Construire`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo`, `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
@@ -202,15 +202,16 @@ recette dans le `justfile`) ; `just test-android-appareil` prend la même option
 
 `Arpendo.Editeur.Construire.AabDeDeveloppement()` est la même build, mêmes refus et même chemin, en
 build de développement (`BuildOptions.Development`) ; `--developpement` la choisit, à
-`just build-client` comme à `just run-client`. Elle seule monte le banc de saisie,
-`Assets/Arpendo/Client/Banc/BancDeSaisie.cs`, prototype 2 de l'ADR `client-05` (issue #158) : les
-deux champs par-dessus la carte, une liste fixe de 20 saisies à taper, la courante en gras, un bouton
-qui compte les saisies identiques, une bascule de `hideMobileInput`, et un journal à l'écran des
-événements reçus par les champs, doublé dans le journal du joueur sous le préfixe `[Banc]`. Il est
-compilé sous `DEVELOPMENT_BUILD` ou dans l'éditeur, et `Amorce` ne le monte que sous
-`DEVELOPMENT_BUILD` hors de l'éditeur : ni en release, ni en Play Mode.
+`just build-client` comme à `just run-client`. Elle seule monte les deux bancs : celui de connexion
+(« Le compte »), et celui de saisie, `Assets/Arpendo/Client/Banc/BancDeSaisie.cs`, prototype 2 de
+l'ADR `client-05` (issue #158) : les deux champs par-dessus la carte, une liste fixe de 20 saisies à
+taper, la courante en gras, un bouton qui compte les saisies identiques, une bascule de
+`hideMobileInput`, et un journal à l'écran des événements reçus par les champs, doublé dans le
+journal du joueur sous le préfixe `[Banc]`. Le banc de saisie est compilé sous `DEVELOPMENT_BUILD`
+ou dans l'éditeur, et `Amorce` ne le monte que sous `DEVELOPMENT_BUILD` hors de l'éditeur : ni en
+release, ni en Play Mode.
 
-Toute build du joueur refuse de partir dans deux cas ; `Aab()` sort alors avec le code 1 :
+Toute build du joueur refuse de partir dans trois cas ; `Aab()` sort alors avec le code 1 :
 
 - le symbole `ARPENDO_MAPBOX` n'est pas défini : le `versionDefines` de l'asmdef `Arpendo.Editeur`
   ne le pose que si le SDK résolu est à la version attendue ;
@@ -224,11 +225,29 @@ Toute build du joueur refuse de partir dans deux cas ; `Aab()` sort alors avec l
     « Mapbox > Token Configuration » écrit le jeton de l'éditeur, ignoré par git. Le
     `TelemetryConfigurationButton` du SDK y écrit aussi, en Play Mode ; rien du projet ne l'emploie.
 
-  Le motif du refus nomme le fichier trouvé.
+  Le motif du refus nomme le fichier trouvé ;
+- `API_BASE_URL` ou `GOOGLE_WEB_CLIENT_ID` manque à l'environnement ou y est vide, ou
+  `API_BASE_URL` n'est pas une adresse absolue en `https://` — en `http://`, une build de
+  développement seulement (cadrage §14.1). Le motif nomme la variable, jamais sa valeur.
 
 Ces refus sont joués par un rappel de pré-build (`IPreprocessBuildWithReport`), donc quelle que soit
 la voie qui lance la build : `Aab()`, `AabDeDeveloppement()`, File > Build Profiles, un script qui
 appelle `BuildPipeline.BuildPlayer`, l'export du projet Gradle.
+
+Les deux variables sont la configuration de la build (`ConfigurationDeBuild`), sans valeur dans le
+dépôt. Le `justfile` les charge du `.env` de la racine (`set dotenv-load`) ; une build lancée depuis
+l'éditeur ne les a que si l'éditeur les a reçues de son propre environnement. Après les refus, la
+build les écrit dans `Assets/Arpendo/Client/Demarrage/Resources/Configuration.json`, que
+`Configuration.Lire()` lit sur le téléphone, puis supprime ce dossier, `.meta` compris, une fois la
+build finie. Le dossier est ignoré par git : une build qui échoue entre-temps le laisse, et la
+suivante le réécrit.
+
+Le HTTP en clair n'est permis qu'en build de développement, des deux côtés : `UnityWebRequest` par
+`insecureHttpOption`, que `Reglages` pose à `DevelopmentOnly` (« Réglages du projet ») ; le `HttpURLConnection` de
+`:capture` et de `Pont`, qui suit la politique réseau d'Android, par
+`android:usesCleartextTraffic="true"`, que la build pose sur le manifeste de `unityLibrary` du projet
+Gradle généré. Le manifeste d'une build de release ne le porte pas : la build le retire s'il reste
+d'une build de développement précédente.
 
 La build réécrit quelques assets d'Unity, qui se committent : les drapeaux de préfiltrage des
 variantes de shader de `Assets/Settings/URP.asset`, les réglages d'exécution de
@@ -294,7 +313,8 @@ version, première étape de la séquence de démarrage (spec UX §2.1) : la ré
 jour, un 2xx accepte la version, quel que soit son corps, toute autre issue rend le serveur
 injoignable, et « Réessayer » repasse par l'attente. Il reçoit l'issue que classe `Reseau/`.
 
-`Compte/` porte `Pseudo`, le format du pseudo, seule règle que le client en vérifie : de 3 à 16
+`Compte/` porte la session vue du C# (« Le compte »), et `Pseudo`, le format du pseudo, seule règle
+que le client en vérifie : de 3 à 16
 caractères, `A-Z`, `a-z`, `0-9`, tiret et souligné, ASCII seul — la contrainte `CHECK` de l'ADR
 `backend-10`. Son verdict : valide, trop court, trop long, ou hors du jeu avec le premier élément
 textuel fautif, entier, que le message « Pas de é dans un pseudo. » affiche s'il a un glyphe — un
@@ -484,6 +504,53 @@ joue à la main, sur un appareil où une build de développement s'est connecté
    `POST /v1/auth/refresh` dans le journal de l'api. Sans réseau,
    `démarrage : demande_jeton_acces → reseau(PasDeReseau)` ; une session perdue,
    `… → session_perdue(<raison>)`. Une ligne `… → aucune_session` dirait le magasin non lu.
+
+## Le compte
+
+La session du joueur vue du C# (ADR `backend-11`, décisions 2, 3 et 7). Le C# ne détient que le
+jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
+
+`Domaine/Compte/` :
+
+- `IRelaisDeSession`, le relais par `Task` — `SeConnecter`, `JetonAcces(forcer)`, `SeDeconnecter`,
+  `SupprimerCompte` — et ses réponses, une classe par rappel de `Pont` : `SessionOuverte`, `Annule`,
+  `Echec`, `Jeton`, `AucuneSession`, `SessionPerdue`, `JetonIndisponible` pour `reseau`,
+  `MiseAJourRequise`, `Fait`. Leur texte, celui du journal, porte le nom du rappel et ce qu'il
+  porte hors du jeton et de l'adresse : `reseau(PasDeReseau)`, `jeton(exp=…)` ;
+- `ReponseDuRelais.DuRappel`, qui lit un rappel tel que `AndroidJavaProxy` le livre — son nom et
+  ses arguments ; des arguments illisibles rendent `echec(interne)`, un nom qui n'est pas un rappel
+  ne se lit pas ;
+- `SessionPerdue.Cause`, le message que la raison donne au joueur : autre téléphone pour
+  `session_remplacee`, banni pour `compte_banni`, générique pour toute autre, connue ou non ;
+- `EchangeAuthentifie`, une requête à jeton : le jeton du relais, puis la requête ; sur un 401, un
+  jeton forcé et la requête rejouée une seule fois ; sur un second 401, la session perdue, de la
+  raison de ce 401 si c'en est une, `session_inconnue` sinon, comme `:capture` ; sans jeton, la
+  réponse du relais, sans requête ;
+- `NomsDuPont`, les chaînes que le C# échange avec Android — classes, méthodes, rappels, codes,
+  raisons —, épinglées par `contrats/pont.json` (`Depot/PontContratTests.cs`).
+
+`Arpendo.Client` :
+
+- `Compte/RelaisAndroid`, le relais sur le téléphone : la façade `Pont` par `AndroidJavaObject`, sur
+  l'activité d'Unity, et un `AndroidJavaProxy` de `Rappel` par appel, dont la réponse revient sur le
+  fil d'Unity ; `NumeroDeBuild()`, le `versionCode` que rend `Pont` ;
+- `Compte/RelaisAvecAdresse`, qui garde l'adresse du compte Google dans les `PlayerPrefs` à la
+  session ouverte, et l'efface au `Fait` de la déconnexion et de la suppression (story 31) ;
+- `Compte/ClientDuCompte`, `GET /v1/compte` par `EchangeAuthentifie`, avec
+  `Authorization: Bearer` et `X-Client-Build` : l'identifiant et le pseudo, ou l'issue ;
+- `Reseau/TransportUnity`, le transport par `UnityWebRequest` derrière `ITransportHttp` : une
+  tentative de 5 s, sans suivre de redirection, classée par `ClassificationDesEchanges`, une panne
+  avec `Application.internetReachability` ;
+- `Demarrage/Configuration`, la racine de l'api et le client Web écrits par la build (« Build »),
+  `null` dans l'éditeur. L'application refusera de démarrer sans elle (cadrage §14.1), avec la
+  séquence de démarrage.
+
+Le banc de connexion, `Banc/BancDeConnexion`, est provisoire : l'écran Connexion le retirera.
+`Amorce` le monte dans une build de développement sur Android, jamais en release ni dans l'éditeur.
+Il est en IMGUI, sans asset : cinq boutons — se connecter, mon compte, jeton forcé, se déconnecter,
+supprimer le compte. Chaque geste affiche son issue et l'écrit au journal d'Unity, préfixée de
+`banc de connexion : ` : l'identifiant et le pseudo du compte, l'adresse, les codes et les raisons,
+jamais un jeton. Sans configuration, il dit « configuration absente » et ne se connecte pas.
 
 ## Tests
 

@@ -153,6 +153,13 @@ crashlytics-build.properties
 /Assets/Resources/Mapbox/
 /Assets/Resources/Mapbox.meta
 
+# La configuration de la build — API_BASE_URL et GOOGLE_WEB_CLIENT_ID —, que
+# Arpendo.Editeur.ConfigurationDeBuild écrit dans ce dossier le temps de la build, puis supprime avec
+# son .meta : hors de git si la build échoue ou si l'éditeur meurt entre-temps. Le dossier ne porte
+# rien d'autre.
+/Assets/Arpendo/Client/Demarrage/Resources/
+/Assets/Arpendo/Client/Demarrage/Resources.meta
+
 # Le domaine compilé hors d'Unity (ADR client-03, décision 1). Sa solution et ses deux projets se
 # committent : « *.slnx » et « *.csproj » du gabarit visent ceux qu'Unity génère à la racine. Leurs
 # sorties de build, non.
