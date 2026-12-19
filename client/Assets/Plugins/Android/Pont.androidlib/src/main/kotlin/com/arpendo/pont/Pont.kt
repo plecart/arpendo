@@ -10,11 +10,14 @@ import java.util.concurrent.Executor
  * La façade que le C# appelle par `AndroidJavaObject` (ADR backend-11, « Décision », points 1 à 3) :
  * la connexion Google, le jeton d'accès, la déconnexion et la suppression du compte, par le relais
  * vers `:capture`. Chaque réponse revient par un [Rappel], que le C# implémente par
- * `AndroidJavaProxy`. `contrats/pont.json` épingle les noms de la classe, de ses méthodes publiques
- * et des rappels (groupes `classes`, `methodes`, `rappels`) : le C# les appelle en chaînes.
+ * `AndroidJavaProxy`. `contrats/pont.json` épingle le nom de la classe, et les signatures de son
+ * constructeur, de ses méthodes publiques et des rappels (groupes `classes`, `methodes`, `rappels`) :
+ * le C# les appelle par leur nom et leurs arguments.
  *
- * Les méthodes rendent la main aussitôt, depuis le fil d'Unity ou un autre : le travail passe sur le
- * fil principal d'Android, où les rappels arrivent ; le C# les ramène sur le sien.
+ * Mince : elle construit le relais, sa liaison et la connexion Google, puis passe chaque appel, sur le
+ * fil principal d'Android, aux [Demarches], qui portent les enchaînements et se testent sur la JVM.
+ * Les méthodes rendent la main aussitôt, depuis le fil d'Unity ou un autre ; les rappels arrivent sur
+ * le fil principal, et le C# les ramène sur le sien.
  *
  * Le jeton de Google ne quitte jamais Kotlin : il va de Credential Manager à `:capture` par un seul
  * message, et le C# ne le voit jamais (point 1). Le jeton de rafraîchissement n'atteint jamais ce
@@ -28,15 +31,14 @@ class Pont(private val activite: Activity) {
 
     private val principal = Handler(Looper.getMainLooper())
     private val relais = Relais()
-    private val google = ConnexionGoogle(activite, Executor { principal.post(it) })
+    private val demarches = Demarches(relais, ConnexionCredentialManager(activite, Executor { principal.post(it) }))
 
     init {
         LiaisonCapture(activite, relais)
     }
 
     /**
-     * La connexion (point 1) : un nonce de `:capture`, Credential Manager sous ce nonce, puis la
-     * connexion de `:capture` par le jeton de Google.
+     * La connexion (point 1) : [Demarches.seConnecter].
      *
      * @param clientWeb l'identifiant du client OAuth Web de l'api, que Credential Manager demande.
      * @param racine la racine de l'api, en `http://` ou `https://`.
@@ -44,18 +46,7 @@ class Pont(private val activite: Activity) {
      *   [Rappel.annule] si le joueur ferme la feuille ; [Rappel.echec] sinon, du code de `:capture` ou
      *   de [ConnexionGoogle].
      */
-    fun seConnecter(clientWeb: String, racine: String, rappel: Rappel) {
-        auFilPrincipal {
-            relais.demander(Courrier(Nature.DEMANDE_NONCE, mapOf(Cle.RACINE to racine))) { reponse ->
-                val nonce = reponse.valeurs[Cle.VALEUR] as? String
-                if (reponse.what != Nature.NONCE.what || nonce == null) return@demander rappel.recevoir(reponse)
-                google.obtenir(clientWeb, nonce, rappel) { idToken, adresse ->
-                    val connexion = Courrier(Nature.DEMANDE_CONNEXION, mapOf(Cle.RACINE to racine, Cle.ID_TOKEN to idToken))
-                    relais.demander(connexion) { rappel.recevoir(it, adresse) }
-                }
-            }
-        }
-    }
+    fun seConnecter(clientWeb: String, racine: String, rappel: Rappel) = auFilPrincipal { demarches.seConnecter(clientWeb, racine, rappel) }
 
     /**
      * Le jeton d'accès (point 3).
@@ -64,11 +55,7 @@ class Pont(private val activite: Activity) {
      * @param rappel prévenu une fois : [Rappel.jeton], [Rappel.aucuneSession], [Rappel.sessionPerdue],
      *   [Rappel.reseau], [Rappel.miseAJourRequise] ou [Rappel.echec].
      */
-    fun jetonAcces(forcer: Boolean, rappel: Rappel) {
-        auFilPrincipal {
-            relais.demander(Courrier(Nature.DEMANDE_JETON_ACCES, mapOf(Cle.FORCER to forcer))) { rappel.recevoir(it) }
-        }
-    }
+    fun jetonAcces(forcer: Boolean, rappel: Rappel) = auFilPrincipal { demarches.jetonAcces(forcer, rappel) }
 
     /**
      * La déconnexion (point 3) : `:capture` ferme la session, puis l'état de Credential Manager est
@@ -77,7 +64,7 @@ class Pont(private val activite: Activity) {
      * @param rappel prévenu une fois : [Rappel.fait], ou [Rappel.echec] si `:capture` n'a pas su
      *   l'écrire.
      */
-    fun seDeconnecter(rappel: Rappel) = puisOublierGoogle(Nature.DEMANDE_DECONNEXION, rappel)
+    fun seDeconnecter(rappel: Rappel) = auFilPrincipal { demarches.seDeconnecter(rappel) }
 
     /**
      * La suppression du compte (point 3 ; ADR backend-10) : `:capture` la demande à l'api, puis, sur
@@ -85,7 +72,7 @@ class Pont(private val activite: Activity) {
      *
      * @param rappel prévenu une fois : [Rappel.fait], ou [Rappel.echec] du code de `:capture`.
      */
-    fun supprimerCompte(rappel: Rappel) = puisOublierGoogle(Nature.DEMANDE_SUPPRESSION, rappel)
+    fun supprimerCompte(rappel: Rappel) = auFilPrincipal { demarches.supprimerCompte(rappel) }
 
     /**
      * Le `versionCode` de l'application, que le C# porte en `X-Client-Build` sur ses propres
@@ -96,15 +83,6 @@ class Pont(private val activite: Activity) {
     fun numeroDeBuild(): Long {
         val info = activite.packageManager.getPackageInfo(activite.packageName, 0)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
-    }
-
-    // Une demande sans valeur dont le succès efface l'état de Credential Manager avant fait().
-    private fun puisOublierGoogle(demande: Nature, rappel: Rappel) {
-        auFilPrincipal {
-            relais.demander(Courrier(demande)) { reponse ->
-                if (reponse.what == Nature.FAIT.what) google.effacer(rappel::fait) else rappel.recevoir(reponse)
-            }
-        }
     }
 
     private fun auFilPrincipal(travail: () -> Unit) {

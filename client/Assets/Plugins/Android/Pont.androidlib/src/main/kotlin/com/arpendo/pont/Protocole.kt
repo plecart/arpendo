@@ -133,32 +133,48 @@ internal const val INTERNE = "interne"
 
 /**
  * Appelle sur ce rappel la réponse [reponse] de `:capture` : chaque [Nature] de réponse a son
- * rappel, de même nom, avec ses valeurs. Une réponse [Nature.NONCE], qui ne s'adresse pas au C#, ou
- * d'un `what` inconnu, rend [Rappel.echec] de code [INTERNE].
+ * rappel, de même nom, avec ses valeurs. Une réponse [Nature.NONCE], qui ne s'adresse pas au C#,
+ * d'un `what` inconnu, ou mal formée — une valeur absente ou d'un autre type que celui de sa [Cle] —,
+ * rend [Rappel.echec] de code [INTERNE], comme `:capture` pour une demande mal formée.
  *
- * Une valeur absente ou d'un autre type lève (`NullPointerException`, `ClassCastException`) : une
- * faute de programmation entre deux modules du même APK, que la table de codage de chacun et
- * `contrats/pont.json` gardent.
+ * Ne lève pour aucune réponse : il tourne sur le fil principal d'Android, où une exception tuerait le
+ * processus Unity, et le C# ne recevrait jamais de réponse. Les valeurs sont toutes lues avant
+ * l'appel du rappel, dont les exceptions ne sont pas rattrapées.
  *
  * @param adresse l'adresse du compte Google, passée à [Rappel.sessionOuverte] seulement.
  */
 internal fun Rappel.recevoir(reponse: Courrier, adresse: String? = null) {
     val valeurs = reponse.valeurs
-    when (Nature.de(reponse.what)) {
-        Nature.SESSION_OUVERTE -> sessionOuverte(
-            valeurs[Cle.JETON] as String,
-            valeurs[Cle.EXP] as Long,
-            valeurs[Cle.COMPTE_ID] as String,
-            valeurs[Cle.PSEUDO] as String?,
-            adresse,
-        )
-        Nature.JETON -> jeton(valeurs[Cle.VALEUR] as String, valeurs[Cle.EXP] as Long)
-        Nature.AUCUNE_SESSION -> aucuneSession()
-        Nature.SESSION_PERDUE -> sessionPerdue(valeurs[Cle.RAISON] as String)
-        Nature.RESEAU -> reseau(valeurs[Cle.ISSUE] as String)
-        Nature.MISE_A_JOUR_REQUISE -> miseAJourRequise()
-        Nature.FAIT -> fait()
-        Nature.ECHEC -> echec(valeurs[Cle.CODE] as String)
-        else -> echec(INTERNE)
+    try {
+        when (Nature.de(reponse.what)) {
+            Nature.SESSION_OUVERTE -> sessionOuverte(
+                valeurs.requise(Cle.JETON),
+                valeurs.requise(Cle.EXP),
+                valeurs.requise(Cle.COMPTE_ID),
+                valeurs.facultative(Cle.PSEUDO),
+                adresse,
+            )
+            Nature.JETON -> jeton(valeurs.requise(Cle.VALEUR), valeurs.requise(Cle.EXP))
+            Nature.AUCUNE_SESSION -> aucuneSession()
+            Nature.SESSION_PERDUE -> sessionPerdue(valeurs.requise(Cle.RAISON))
+            Nature.RESEAU -> reseau(valeurs.requise(Cle.ISSUE))
+            Nature.MISE_A_JOUR_REQUISE -> miseAJourRequise()
+            Nature.FAIT -> fait()
+            Nature.ECHEC -> echec(valeurs.requise(Cle.CODE))
+            else -> echec(INTERNE)
+        }
+    } catch (e: ReponseMalFormee) {
+        echec(INTERNE)
     }
 }
+
+// Une valeur de réponse absente ou d'un autre type : levée par requise() et facultative() avant tout
+// appel du rappel, rattrapée par recevoir() seulement.
+private class ReponseMalFormee : RuntimeException()
+
+// La valeur de cette clé, du type qu'attend le rappel ; absente ou d'un autre type, lève ReponseMalFormee.
+private inline fun <reified T : Any> Map<String, Any>.requise(cle: String): T = get(cle) as? T ?: throw ReponseMalFormee()
+
+// La valeur de cette clé, du type qu'attend le rappel, ou null si elle est absente ; d'un autre type,
+// lève ReponseMalFormee.
+private inline fun <reified T : Any> Map<String, Any>.facultative(cle: String): T? = get(cle)?.let { it as? T ?: throw ReponseMalFormee() }

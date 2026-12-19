@@ -77,11 +77,13 @@ namespace Arpendo.Domaine.Tests.Compte
             Assert.That(ReponseDuRelais.DuRappel(nom, new object[0]), Is.Null);
         }
 
-        // Un argument manquant, d'un autre type, un Long devenu Integer, une issue inconnue ou
+        // Un argument manquant, de trop, d'un autre type, un Long devenu Integer, une issue inconnue ou
         // donnée par son numéro, aucun tableau.
         static readonly object[] RappelsIllisibles =
         {
             new object[] { "jeton", new object[] { "jeton-a" } },
+            new object[] { "echec", new object[] { "stockage", "de trop" } },
+            new object[] { "fait", new object[] { "de trop" } },
             new object[] { "jeton", new object[] { "jeton-a", 1700000900 } },
             new object[] { "jeton", new object[] { "jeton-a", null } },
             new object[] { "sessionOuverte", new object[0] },

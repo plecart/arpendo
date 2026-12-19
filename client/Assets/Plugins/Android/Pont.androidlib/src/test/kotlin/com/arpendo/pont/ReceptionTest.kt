@@ -9,38 +9,6 @@ import org.junit.rules.ErrorCollector
 /** Chaque réponse de `:capture`, reçue en appel d'un [Rappel]. */
 class ReceptionTest {
 
-    /** Un rappel qui note chacun de ses appels, en texte. */
-    private class RappelNote : Rappel {
-        val appels = mutableListOf<String>()
-        override fun sessionOuverte(jeton: String, exp: Long, compteId: String, pseudo: String?, adresse: String?) {
-            appels += "sessionOuverte($jeton, $exp, $compteId, $pseudo, $adresse)"
-        }
-        override fun annule() {
-            appels += "annule()"
-        }
-        override fun echec(code: String) {
-            appels += "echec($code)"
-        }
-        override fun jeton(valeur: String, exp: Long) {
-            appels += "jeton($valeur, $exp)"
-        }
-        override fun aucuneSession() {
-            appels += "aucuneSession()"
-        }
-        override fun sessionPerdue(raison: String) {
-            appels += "sessionPerdue($raison)"
-        }
-        override fun reseau(issue: String) {
-            appels += "reseau($issue)"
-        }
-        override fun miseAJourRequise() {
-            appels += "miseAJourRequise()"
-        }
-        override fun fait() {
-            appels += "fait()"
-        }
-    }
-
     @get:Rule
     val ecarts = ErrorCollector()
 
@@ -65,6 +33,37 @@ class ReceptionTest {
             val rappel = RappelNote()
             rappel.recevoir(reponse, adresse)
             ecarts.checkThat(attendu, rappel.appels, equalTo(listOf(attendu)))
+        }
+    }
+
+    /**
+     * Une réponse mal formée rend un seul `echec(interne)`, sans lever : [recevoir] tourne sur le fil
+     * principal d'Android, où une exception tuerait le processus Unity sans que le C# reçoive rien.
+     *
+     * Le cliquet : les valeurs que [recevoir] lit d'une réponse, recensées depuis les natures de
+     * réponse et leurs clés ([Nature]) — 4 pour `session_ouverte` (`jeton`, `exp`, `compte_id`,
+     * `pseudo`), 2 pour `jeton` (`valeur`, `exp`), 1 pour `session_perdue`, `reseau` et `echec` :
+     * 9 lectures, 9 levaient. Un cas par lecture, la valeur absente ou d'un autre type ; `pseudo`,
+     * facultatif, d'un autre type seulement.
+     */
+    @Test
+    fun une_reponse_mal_formee_rend_un_seul_echec_interne() {
+        val malFormees = mapOf(
+            "jeton absent" to Courrier(102, mapOf("exp" to 1L, "compte_id" to "c-1")),
+            "exp en Int" to Courrier(102, mapOf("jeton" to "acces", "exp" to 1, "compte_id" to "c-1")),
+            "compte_id absent" to Courrier(102, mapOf("jeton" to "acces", "exp" to 1L)),
+            "pseudo en Long" to Courrier(102, mapOf("jeton" to "acces", "exp" to 1L, "compte_id" to "c-1", "pseudo" to 7L)),
+            "valeur du jeton en booléen" to Courrier(103, mapOf("valeur" to true, "exp" to 1L)),
+            "exp du jeton absent" to Courrier(103, mapOf("valeur" to "acces")),
+            "raison absente" to Courrier(105),
+            "issue en Long" to Courrier(106, mapOf("issue" to 3L)),
+            "code absent" to Courrier(109),
+        )
+
+        malFormees.forEach { (cas, reponse) ->
+            val rappel = RappelNote()
+            rappel.recevoir(reponse, "lou@example.org")
+            ecarts.checkThat(cas, rappel.appels, equalTo(listOf("echec(interne)")))
         }
     }
 
