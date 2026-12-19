@@ -1,5 +1,8 @@
 {
     "name": "Arpendo.Client",
     "rootNamespace": "Arpendo.Client",
+    "references": [
+        "Arpendo.Domaine"
+    ],
     "autoReferenced": false
 }

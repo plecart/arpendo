@@ -1,13 +1,16 @@
 # Contrats
 
-Les tables de cas que deux codes du dépôt appliquent chacun de leur côté (ADR `client-03`,
-« Décision », point 4). Chaque code garde ses propres valeurs et ne lit jamais la table : l'image
-d'`api` ne contient pas ce dossier, et le client ne lit aucun fichier du dépôt sur le téléphone. Ce
-sont leurs suites de tests qui la lisent, et une table qui contredit un code rougit chez lui.
+Les tables que plusieurs codes du dépôt appliquent chacun de leur côté (ADR `client-03`,
+« Décision », point 4 ; ADR `client-06`, « Décision », point 4). Chaque code garde ses propres
+valeurs et ne lit jamais la table : l'image d'`api` ne contient pas ce dossier, et le client ne lit
+aucun fichier du dépôt sur le téléphone. Ce sont leurs suites de tests qui la lisent, et une table
+qui contredit un code rougit chez lui.
 
 ## Forme d'une table
 
-Un fichier JSON par contrat, en UTF-8 :
+Un fichier JSON par contrat, en UTF-8, sous l'une de deux formes.
+
+**Une table de cas** :
 
 - `cas` : la liste des cas, chacun avec un `nom` stable et unique, qui nomme le test de chaque côté,
   une `entree` et la `sortie` attendue ;
@@ -16,11 +19,26 @@ Un fichier JSON par contrat, en UTF-8 :
 Chaque suite épingle le **nombre** de cas, et rougit sur une table absente ou vide : un cas retiré
 doit se voir des deux côtés, pas seulement un cas altéré.
 
+**Une table de constantes** : des clés de premier niveau, chacune un groupe de constantes, sans
+`cas`. Un groupe est une liste de noms, un objet de paires nom → valeur, ou une seule chaîne. Chaque
+lecteur compare, pour chaque groupe qu'il lit, l'**ensemble** de la table à celui de son code —
+celui des noms pour une liste, celui des paires pour un objet —, égalité dans les deux sens, et
+épingle le **nombre** du groupe : un nom renommé ou retiré d'un seul côté rougit, une valeur
+changée d'un seul côté aussi, et un nom retiré de tous les côtés aussi. Une chaîne se compare par
+égalité.
+
+Un objet de **signatures** a pour valeurs des listes : nom d'une méthode → types Java de ses
+paramètres, dans l'ordre, sous leur nom simple (`String`, `long`, `boolean`, `Activity`, `Rappel`).
+Deux signatures sont égales si leurs listes le sont, ordre compris : un paramètre ajouté, retiré,
+retypé ou déplacé d'un seul côté rougit, si les deux paramètres déplacés n'ont pas le même type. Un
+constructeur s'y nomme `<init>`, comme dans JNI.
+
 ## Les tables
 
 | Table | Ce qu'elle épingle | Qui la lit |
 |---|---|---|
 | `filtrage-sentry.json` | Les bornes du filtrage des événements Sentry : chaque atome des trois motifs — position, jeton porteur, adresse e-mail — de chaque côté de son seuil (dénombrement dans `test_sentry.py`), degré et règle de la paire ; et `marqueur` | pytest, sur `scrub` (`api/tests/test_sentry.py`) ; `dotnet test`, sur `FiltrageSentry.Assainir` (`client/dotnet/Domaine.Tests/Depot/FiltrageSentryContratTests.cs`) |
+| `pont.json` | Les constantes que `Capture`, `Pont` et le C# se passent en chaînes (ADR `client-06`, « Décision », point 4 ; ADR `backend-11`, « Décision », points 3, 6 et 7). Le relais : `messages`, objet des quatorze natures d'un message, nom → `Message.what` — cinq demandes de `Pont`, préfixées `demande_`, de 1 à 5, et neuf réponses de `:capture`, de 101 à 109 ; `cles`, les onze clés de `Bundle` ; `service`, le nom complet de la classe du service, auquel `Pont` se lie par son nom. Ce que les réponses portent : `issues`, les douze noms d'issue d'un échange avec l'api, que porte `reseau` ; `raisons`, les six raisons d'une session perdue — les cinq codes du serveur et `stockage` —, que porte `session_perdue` ; `codes`, les quatre codes d'un `echec` que `:capture` rend lui-même ; `codes_pont`, les trois que `Pont` rend lui-même — les codes du serveur passent, eux, tels quels. Ce que le C# appelle : `classes`, objet des noms complets de la façade et du rappel ; `methodes`, objet des signatures du constructeur de la façade et de ses cinq méthodes publiques ; `rappels`, objet des signatures des neuf méthodes du rappel | le test JVM de `Capture` (`client/Assets/Plugins/Android/Capture.androidlib/src/test/kotlin/com/arpendo/capture/PontContratTest.kt`), sur `Issue`, `Session.RAISONS_DE_PERTE`, `Nature`, `Cle`, `ServiceCapture` et ses codes : groupes `issues`, `raisons`, `messages`, `cles`, `service`, `codes` ; le test JVM de `Pont` (`client/Assets/Plugins/Android/Pont.androidlib/src/test/kotlin/com/arpendo/pont/PontContratTest.kt`), sur `Nature`, `Cle`, `SERVICE_CAPTURE`, ses codes, et par réflexion sur `Pont` et `Rappel` : groupes `messages`, `cles`, `service`, `codes_pont`, `classes`, `methodes`, `rappels` ; `dotnet test` (`client/dotnet/Domaine.Tests/Depot/PontContratTests.cs`), sur `IssueDEchange` et, par réflexion, sur les constantes des classes imbriquées de `NomsDuPont` (`client/Assets/Arpendo/Domaine/Compte/NomsDuPont.cs`) et les signatures de leurs `Parametres` : groupes `issues`, `raisons`, `codes`, `codes_pont`, `classes`, `methodes`, `rappels` |
 | `pseudo.json` | Le format du pseudo (décision 7 de #154) : 3 à 16 caractères `A-Z`, `a-z`, `0-9`, `-` et `_`, chaque borne de longueur et de plage de chaque côté, et les pièges d'un motif — saut de ligne final, chiffre et lettre non ASCII, signe kelvin sous la casse ignorée. Une `entree` est un pseudo, une `sortie` l'un de `valide`, `trop_court`, `trop_long`, `hors_du_jeu` ; un caractère hors du jeu l'emporte sur la longueur, qui ne se compte donc que sur de l'ASCII | pytest, sur `has_valid_format` (`api/tests/test_pseudo.py`, tout verdict autre que `valide` en `422 pseudo_format`) et sur la contrainte `CHECK` de `account.pseudo` (`api/tests/test_compte_schema.py`) ; `dotnet test` dans #158 |
 
 Dans `filtrage-sentry.json`, une entrée et une sortie sont des événements entiers. Un nombre sans

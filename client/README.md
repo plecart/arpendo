@@ -26,10 +26,10 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` | `Arpendo.Client.Tests`, EditMode |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `Demarrage/Configuration`, `Compte/`, `Reseau/TransportUnity` et `Banc/BancDeConnexion` (« Le compte ») | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
-| `Arpendo.Editeur` | `Reglages`, `Construire`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/` (« Le compte »), `Demarrage/ControleDeVersion`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
@@ -152,7 +152,9 @@ par `UnityEngine.Input` y lève une `InvalidOperationException` (CHANGELOG du SD
 `Arpendo.Editeur.Construire.Aab()` est la build du projet : elle rejoue `Reglages.Appliquer()`,
 puis construit l'AAB IL2CPP ARM64 des scènes de la liste de build vers `Build/Arpendo.aab`, ignoré
 par git. `just build-client` la lance en batch, éditeur fermé sur ce dossier, journal sous
-`Logs/build-client.log`.
+`Logs/build-client.log`. C'est une build de release : `just build-client` et `just run-client`
+exigent une `API_BASE_URL` en `https://`. La build de développement, la seule où vivent le banc et
+le clair, vient avec `Construire.AabDeDeveloppement()` de la PR #181, après son merge.
 
 `just run-client` construit l'AAB, puis l'installe sur l'appareil branché par le bundletool que livre
 l'éditeur : `build-apks --connected-device` en tire les APK de cet appareil, signés par la clé de
@@ -162,7 +164,7 @@ débogage du poste (`~/.android/debug.keystore`), et `install-apks` les pousse p
 téléphone deux fois sous Windows, par son adresse `IP:port` et par ce nom (commentaire de la
 recette dans le `justfile`) ; `just test-android-appareil` prend la même option.
 
-Toute build du joueur refuse de partir dans deux cas ; `Aab()` sort alors avec le code 1 :
+Toute build du joueur refuse de partir dans trois cas ; `Aab()` sort alors avec le code 1 :
 
 - le symbole `ARPENDO_MAPBOX` n'est pas défini : le `versionDefines` de l'asmdef `Arpendo.Editeur`
   ne le pose que si le SDK résolu est à la version attendue ;
@@ -176,11 +178,29 @@ Toute build du joueur refuse de partir dans deux cas ; `Aab()` sort alors avec l
     « Mapbox > Token Configuration » écrit le jeton de l'éditeur, ignoré par git. Le
     `TelemetryConfigurationButton` du SDK y écrit aussi, en Play Mode ; rien du projet ne l'emploie.
 
-  Le motif du refus nomme le fichier trouvé.
+  Le motif du refus nomme le fichier trouvé ;
+- `API_BASE_URL` ou `GOOGLE_WEB_CLIENT_ID` manque à l'environnement ou y est vide, ou
+  `API_BASE_URL` n'est pas une adresse absolue en `https://` — en `http://`, une build de
+  développement seulement (cadrage §14.1). Le motif nomme la variable, jamais sa valeur.
 
 Ces refus sont joués par un rappel de pré-build (`IPreprocessBuildWithReport`), donc quelle que soit
 la voie qui lance la build : `Aab()`, File > Build Profiles, un script qui appelle
 `BuildPipeline.BuildPlayer`, l'export du projet Gradle.
+
+Les deux variables sont la configuration de la build (`ConfigurationDeBuild`), sans valeur dans le
+dépôt. Le `justfile` les charge du `.env` de la racine (`set dotenv-load`) ; une build lancée depuis
+l'éditeur ne les a que si l'éditeur les a reçues de son propre environnement. Après les refus, la
+build les écrit dans `Assets/Arpendo/Client/Demarrage/Resources/Configuration.json`, que
+`Configuration.Lire()` lit sur le téléphone, puis supprime ce dossier, `.meta` compris, une fois la
+build finie. Le dossier est ignoré par git : une build qui échoue entre-temps le laisse, et la
+suivante le réécrit.
+
+Le HTTP en clair n'est permis qu'en build de développement, des deux côtés : `UnityWebRequest` par
+`insecureHttpOption`, que `Reglages` pose à `DevelopmentOnly` (« Réglages du projet ») ; le `HttpURLConnection` de
+`:capture`, qui suit la politique réseau d'Android, par
+`android:usesCleartextTraffic="true"`, que la build pose sur le manifeste de `unityLibrary` du projet
+Gradle généré. Le manifeste d'une build de release ne le porte pas : la build le retire s'il reste
+d'une build de développement précédente.
 
 La build réécrit quelques assets d'Unity, qui se committent : les drapeaux de préfiltrage des
 variantes de shader de `Assets/Settings/URP.asset`, les réglages d'exécution de
@@ -241,7 +261,8 @@ just fmt-client                 # dotnet format
 avertissements, et un CS1591 compilé par `dotnet test` passerait. `dotnet format`, lancé sur un
 seul projet, saute les projets qu'il référence : d'où la solution.
 
-Les dossiers suivent les fonctions (ADR `client-08`, décision 4). `Demarrage/` porte le contrôle de
+Les dossiers suivent les fonctions (ADR `client-08`, décision 4). `Compte/` porte la session vue du
+C# (« Le compte »). `Demarrage/` porte le contrôle de
 version, première étape de la séquence de démarrage (spec UX §2.1) : la réponse 426 exige la mise à
 jour, un 2xx accepte la version, quel que soit son corps, toute autre issue rend le serveur
 injoignable, et « Réessayer » repasse par l'attente. Il reçoit l'issue que classe `Reseau/`.
@@ -252,6 +273,7 @@ dépassé ou non, réseau présent ou non —, une issue parmi succès, réponse
 banni, 426, 429, 5xx, autre statut, délai dépassé, pas de réseau, serveur injoignable. Elle rend
 aussi le code d'erreur du corps et, sur une 429, le délai demandé. Une 426 vaut mise à jour requise
 d'où qu'elle vienne. Elle ne réessaie rien : l'espacement de 1 s à 30 s viendra avec le transport.
+Ses noms d'issue sont aussi ceux du client HTTP de `:capture` (« Le plugin Android »).
 
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter ; `Mouvement`, les durées en
@@ -274,14 +296,83 @@ Le SDK Sentry n'est pas encore dans le client : son branchement sur `SetBeforeSe
 
 ## Le plugin Android
 
-`Assets/Plugins/Android/Capture.androidlib/` est la bibliothèque Android du processus `:capture`
-(ADR `client-06`, décision 1), en Kotlin. Elle porte pour l'heure `Tuiles` : l'index H3 de la tuile
-d'une position, en résolution 10 (cadrage §4.1), par h3-java 4.5.1, épinglé dans son `build.gradle`.
-Unity ne pose qu'un `.meta`, celui du dossier. À la build, il la copie dans l'export Gradle, sous
-`unityLibrary/Capture.androidlib/`, où elle se construit avec ses dépendances Maven.
+Deux bibliothèques Android en Kotlin, une par processus (ADR `client-06`, décision 1) :
+`Assets/Plugins/Android/Capture.androidlib/`, pour le processus `:capture`, et
+`Assets/Plugins/Android/Pont.androidlib/`, pour le processus Unity. `Pont` ne dépend pas de
+`Capture` : le jeton de rafraîchissement reste hors d'atteinte du processus Unity par la structure
+même.
+
+`Capture` porte :
+
+- `Tuiles` : l'index H3 de la tuile d'une position, en résolution 10 (cadrage §4.1), par h3-java
+  4.5.1, épinglé dans son `build.gradle` ;
+- `ClientHttp` : le client HTTP des routes `/v1/auth/…` et `/v1/compte` (ADR `backend-11`), par
+  `HttpURLConnection` et `org.json` de la plateforme. Chaque requête porte `X-Client-Build`. Chaque
+  échange se classe en une `Issue`, aux règles et aux noms d'`IssueDEchange` du domaine (« Le
+  domaine »), à un écart près : un 204 est un succès, celui de la déconnexion et de la suppression
+  du compte. Seuls une configuration refusée (`UnknownServiceException`) et un fil interrompu
+  lèvent, au lieu d'une panne qu'on reprendrait ;
+- `Espacement` : l'attente entre deux reprises, 1 s doublée à chaque échec jusqu'à 30 s ;
+- `Magasin` : la session de `:capture` — racine de l'api et jeton de rafraîchissement —, chiffrée
+  par un `Chiffre`, écrite dans un temporaire puis renommée, dans `noBackupFilesDir` ; et, en clair,
+  la raison de la dernière session perdue. `ChiffreKeystore` chiffre en AES-256-GCM, par une clé
+  d'`AndroidKeyStore` d'alias fixe, sans authentification de l'utilisateur ni StrongBox ;
+- `Session` : la session du joueur dans `:capture` (ADR `backend-11`) — le nonce, la connexion,
+  le jeton d'accès, la déconnexion et la suppression du compte. Un seul verrou sérialise ses
+  méthodes : un seul rafraîchissement à la fois, et le second demandeur trouve le jeton frais. Le
+  jeton se garde tant qu'il lui reste plus de 60 s, ou plus du quart de sa durée si ce quart est
+  plus court. Au rafraîchissement, un 401 ou un 403 `compte_banni` perd la session : le magasin
+  l'efface et garde la raison, qu'une `Session` neuve rend encore après un redémarrage. Un 429
+  attend `Retry-After`, un 426 rend `MiseAJourRequise`, toute autre panne attend l'`Espacement` ;
+  la session est gardée. La connexion écrit le magasin avant de répondre ;
+- `Capture` : le point unique qui crée la `Session` du processus, une fois, avec son magasin, ses
+  clients HTTP — le `versionCode` lu au `PackageManager`, le réseau au `ConnectivityManager` — et
+  l'horloge du système ; et le fil où elle travaille, que partagent le service et le récepteur ;
+- `ServiceCapture` : le service du relais, dans `:capture`, non exporté. `Pont` s'y lie par son nom
+  et lui parle par `Messenger` : `what` porte la nature de la demande ou de la réponse (`Nature`),
+  `arg1` l'identifiant de la demande, renvoyé dans sa réponse, et le `Bundle` les valeurs (`Cle`).
+  Le `Guichet`, hors d'Android, traite chaque demande sur le fil de la session, code sa réponse et
+  écrit sa ligne de journal, sous l'étiquette `ArpendoCapture` : les noms de la demande et de la
+  réponse, et seulement l'issue, la raison ou le code, jamais un jeton
+  (`demande_jeton_acces → reseau(PasDeReseau)`). Une exception, une demande mal formée ou inconnue
+  rendent `echec(interne)`, et le journal ne nomme que la classe de l'exception ;
+- `DemarrageRecu` : au démarrage du téléphone (`BOOT_COMPLETED`), `:capture` lit son magasin et,
+  s'il porte une session, la rafraîchit une fois, sans Unity ; sa ligne de journal commence par
+  `démarrage : `. Le service de premier plan, la localisation et la file des lots viendront avec
+  l'issue de la capture.
+
+`Pont` porte :
+
+- `Pont` : la façade que le C# appelle par `AndroidJavaObject` — `seConnecter`, `jetonAcces`,
+  `seDeconnecter`, `supprimerCompte`, `numeroDeBuild` —, et `Rappel`, l'interface que le C#
+  implémente par `AndroidJavaProxy`. Les méthodes rendent la main aussitôt ; le travail et les
+  rappels passent sur le fil principal d'Android. Le jeton de Google va de Credential Manager à
+  `:capture` sans que le C# le voie ; l'adresse du compte lui revient avec la session ouverte. Une
+  réponse mal formée de `:capture` rend `echec(interne)` au rappel, sans lever ;
+- `Demarches`, hors d'Android : les enchaînements de la façade — le nonce, la feuille de Google puis
+  la connexion ; la déconnexion ou la suppression, puis l'oubli de Google sur `fait` seulement.
+  `Pont` ne fait que les construire et les appeler sur le fil principal ;
+- `Relais`, hors d'Android : l'identifiant de chaque demande, son attente, sa réponse à son rappel,
+  et le renvoi des demandes sans réponse quand `:capture`, tué, est relancé. `LiaisonCapture` le lie
+  au service par `BIND_AUTO_CREATE`, depuis le contexte de l'application ;
+- `ConnexionGoogle`, l'interface de la connexion Google que `Demarches` emploie, et
+  `ConnexionCredentialManager`, qui la porte sur le téléphone : `GetSignInWithGoogleOption` sous le
+  nonce de `:capture`, et l'effacement de son état à la déconnexion et à la suppression du compte.
+  Ses dépendances, `androidx.credentials` 1.6.0 et `googleid` 1.2.0, sont épinglées dans son
+  `build.gradle` : la 1.2.1 de `googleid` porte les métadonnées de Kotlin 2.4, que le Kotlin 2.2
+  d'AGP 9.1.1 refuse.
+
+Les noms que les deux bibliothèques et le C# se passent en chaînes sont épinglés par
+`contrats/pont.json` (`contrats/LISEZMOI.md`) : issues, raisons, codes `what`, clés de `Bundle`,
+nom du service, codes d'échec propres à chacun, et les signatures de la façade et de ses rappels —
+nom et types des paramètres, dans l'ordre.
+
+Unity ne pose qu'un `.meta` par bibliothèque, celui du dossier. À la build, il les copie dans
+l'export Gradle, sous `unityLibrary/Capture.androidlib/` et `unityLibrary/Pont.androidlib/`, où
+elles se construisent avec leurs dépendances Maven.
 
 h3-java range sa bibliothèque native dans son jar, et l'empaquetage d'Android écarte les `.so` des
-ressources Java. Une tâche du `build.gradle` extrait donc `android-arm64/libh3-java.so` du jar que
+ressources Java. Une tâche du `build.gradle` de `Capture` extrait donc `android-arm64/libh3-java.so` du jar que
 résout chaque variante, vers ses jniLibs `arm64-v8a`, dans toute build du module, celle d'Unity
 comprise. `Tuiles.surAndroid()` charge la bibliothèque par `H3Core.newSystemInstance()` ; les tests
 JVM, par `H3Core.newInstance()`, qui la tire du jar.
@@ -290,8 +381,8 @@ Le test JVM resterait donc vert si la bibliothèque extraite n'atteignait plus l
 `build.gradle`, dont `test` dépend, exige l'entrée `jni/arm64-v8a/libh3-java.so` dans l'AAR release.
 Sa présence dans l'AAB construit par Unity se vérifie au poste.
 
-Le module exige `android.builtInKotlin=true`, le Kotlin intégré d'AGP. Sans lui, AGP construirait le
-module sans ses sources Kotlin, en silence : son `build.gradle` refuse alors de construire.
+Chaque module exige `android.builtInKotlin=true`, le Kotlin intégré d'AGP. Sans lui, AGP construirait
+le module sans ses sources Kotlin, en silence : son `build.gradle` refuse alors de construire.
 
 Le `minSdk` et le `compileSdk` de chaque dossier `.androidlib` sont ceux du joueur, 26 et le niveau
 d'API cible, 36 : `AndroidlibTests` (`Arpendo.Editeur.Tests`) les lit dans chaque `build.gradle`,
@@ -300,11 +391,12 @@ bibliothèque ajoutée y entre sans retouche du test.
 
 ### Le harnais
 
-`android/`, hors d'`Assets/`, construit et teste la bibliothèque sans Unity (ADR `client-06`,
-décision 2). Il l'inclut là où elle vit, déclare AGP 9.1.1 sans l'appliquer et porte le wrapper de
-Gradle 9.3.1 : les versions d'Unity 6000.3.30f1 (page « Gradle version compatibility »). Le
-`build.gradle` du module ne déclare aucune version d'outil. Les sorties vont sous `android/build/`,
-jamais dans le dossier `.androidlib`, qu'Unity verrait.
+`android/`, hors d'`Assets/`, construit et teste les deux bibliothèques sans Unity (ADR `client-06`,
+décision 2). Il les inclut là où elles vivent, comme modules `:capture` et `:pont`, déclare AGP 9.1.1
+sans l'appliquer et porte le wrapper de Gradle 9.3.1 : les versions d'Unity 6000.3.30f1 (page
+« Gradle version compatibility »). Le `build.gradle` d'un module ne déclare aucune version d'outil.
+Les sorties vont sous `android/build/<module>/`, jamais dans le dossier `.androidlib`, qu'Unity
+verrait.
 
 Le harnais tourne sur le JDK 17 livré par l'éditeur du projet, que les recettes trouvent par le
 Unity CLI, et sans lui sur `JAVA_HOME`, comme en CI ; le SDK Android est celui de `ANDROID_HOME`,
@@ -312,17 +404,101 @@ plateforme 36 :
 
 ```
 just test-android               # ./gradlew test : tests JVM, et la .so dans l'AAR release
-just test-one-android <filtre>  # ./gradlew testDebugUnitTest --tests <filtre>
+just test-one-android <filtre>  # ./gradlew :<module>:testDebugUnitTest --tests <filtre>, module par module
 just lint-android               # ./gradlew lint
 just test-android-appareil      # ./gradlew :capture:connectedDebugAndroidTest, sur l'appareil branché ou --device-id <série>
 ```
 
 Une autre tâche Gradle se lance depuis `android/`, avec `JAVA_HOME` sur le JDK que rend
-`just --evaluate jdk`.
+`just --evaluate jdk`. Gradle fait échouer la tâche d'un module où rien ne répond à `--tests` : la
+recette `test-one-android` lance donc chaque module à part, tolère ce refus dans l'un, et échoue si
+aucun des deux n'a de test qui réponde au filtre.
 
 Les six positions publiques de l'essai 3 et leurs tuiles selon h3-py vivent dans
 `src/testCommun/kotlin/`, que lisent le test JVM et le test instrumenté ; la commande qui produit
 les tuiles attendues est notée en tête du fichier.
+
+Les tests JVM du client HTTP, de la session et du guichet parlent à un faux serveur, `HttpServer` du
+JDK, sur `127.0.0.1`, ceux de la session sous une horloge réglable ; ceux du magasin chiffrent par
+AES-GCM du JDK. Ceux de `Pont` éprouvent le relais, la réception des réponses et les enchaînements
+de la façade hors d'Android, sans `Messenger`, Credential Manager joué par une `ConnexionGoogle`
+factice. La JVM de test n'a d'`org.json` que les bouchons d'`android.jar` : les deux modules
+prennent celui de Maven, en dépendance de test seulement. Le `PontContratTest` de chaque module lit
+`contrats/pont.json` en remontant du dossier du module jusqu'à la racine du dépôt — celui de `Pont`
+compare aussi, par réflexion, les signatures de la façade et de ses rappels ; Gradle ne compte pas
+ce fichier parmi les entrées de la tâche, et les tests JVM tournent donc à chaque lancement, jamais
+« à jour ».
+
+Les classes du système restent minces et se vérifient sur l'appareil. Les tests instrumentés de
+`Capture`, dans `src/androidTest/`, éprouvent le chiffre du Keystore — ce qu'une instance chiffre,
+une autre le déchiffre ; un octet altéré lève — et `:capture` tué puis relancé : une session écrite
+vers une racine injoignable, `demande_jeton_acces` rend `reseau` par le service, le processus
+`:capture` est tué, la liaison `BIND_AUTO_CREATE` le relance, et `demande_jeton_acces` rend encore
+`reseau` — la session relue du magasin, pas `aucune_session`. `ConnexionCredentialManager` se
+vérifie sur le téléphone.
+
+**Le redémarrage, sans Unity** (ADR `backend-11`, décision 6) n'est pas un test instrumenté : il se
+joue à la main, sur un appareil où une build de développement s'est connectée.
+
+1. Ouvrir l'app et se connecter, puis la fermer.
+2. Suivre le journal de `:capture` : `adb logcat -s ArpendoCapture:I`.
+3. Redémarrer le téléphone, `adb reboot`, sans rouvrir l'app, et le déverrouiller une fois :
+   `BOOT_COMPLETED` n'arrive qu'à l'utilisateur déverrouillé (javadoc d'`Intent`, sources
+   d'`android-36`).
+4. Attendu, dans le journal relancé : `démarrage : demande_jeton_acces → jeton`, et une requête
+   `POST /v1/auth/refresh` dans le journal de l'api. Sans réseau,
+   `démarrage : demande_jeton_acces → reseau(PasDeReseau)` ; une session perdue,
+   `… → session_perdue(<raison>)`. Une ligne `… → aucune_session` dirait le magasin non lu.
+
+## Le compte
+
+La session du joueur vue du C# (ADR `backend-11`, décisions 2, 3 et 7). Le C# ne détient que le
+jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
+
+`Domaine/Compte/` :
+
+- `IRelaisDeSession`, le relais par `Task` — `SeConnecter`, `JetonAcces(forcer)`, `SeDeconnecter`,
+  `SupprimerCompte` — et ses réponses, une classe par rappel de `Pont` : `SessionOuverte`, `Annule`,
+  `Echec`, `Jeton`, `AucuneSession`, `SessionPerdue`, `JetonIndisponible` pour `reseau`,
+  `MiseAJourRequise`, `Fait`. Leur texte, celui du journal, porte le nom du rappel et ce qu'il
+  porte hors du jeton et de l'adresse : `reseau(PasDeReseau)`, `jeton(exp=…)` ;
+- `ReponseDuRelais.DuRappel`, qui lit un rappel tel que `AndroidJavaProxy` le livre — son nom et
+  ses arguments ; des arguments d'une autre signature que la sienne, ou illisibles, rendent
+  `echec(interne)`, un nom qui n'est pas un rappel ne se lit pas ;
+- `SessionPerdue.Cause`, le message que la raison donne au joueur : autre téléphone pour
+  `session_remplacee`, banni pour `compte_banni`, générique pour toute autre, connue ou non ;
+- `EchangeAuthentifie`, une requête à jeton : le jeton du relais, puis la requête ; sur un 401, un
+  jeton forcé et la requête rejouée une seule fois ; sur un second 401, la session perdue, de la
+  raison de ce 401 si c'en est une, `session_inconnue` sinon, comme `:capture` ; sans jeton, la
+  réponse du relais, sans requête ;
+- `NomsDuPont`, les chaînes que le C# échange avec Android — classes, méthodes, rappels, codes,
+  raisons — et les signatures des méthodes et des rappels, épinglées par `contrats/pont.json`
+  (`Depot/PontContratTests.cs`) ; `Methodes.Arguments` vérifie les arguments de chaque appel de la
+  façade contre sa signature.
+
+`Arpendo.Client` :
+
+- `Compte/RelaisAndroid`, le relais sur le téléphone : la façade `Pont` par `AndroidJavaObject`, sur
+  l'activité d'Unity, et un `AndroidJavaProxy` de `Rappel` par appel, dont la réponse revient sur le
+  fil d'Unity ; `NumeroDeBuild()`, le `versionCode` que rend `Pont`. Chaque appel, constructeur
+  compris, passe ses arguments par `NomsDuPont.Methodes.Arguments` ;
+- `Compte/RelaisAvecAdresse`, qui garde l'adresse du compte Google dans les `PlayerPrefs` à la
+  session ouverte, et l'efface au `Fait` de la déconnexion et de la suppression (story 31) ;
+- `Compte/ClientDuCompte`, `GET /v1/compte` par `EchangeAuthentifie`, avec
+  `Authorization: Bearer` et `X-Client-Build` : l'identifiant et le pseudo, ou l'issue ;
+- `Reseau/TransportUnity`, le transport par `UnityWebRequest` derrière `ITransportHttp` : une
+  tentative de 5 s, sans suivre de redirection, classée par `ClassificationDesEchanges`, une panne
+  avec `Application.internetReachability` ;
+- `Demarrage/Configuration`, la racine de l'api et le client Web écrits par la build (« Build »),
+  `null` dans l'éditeur. L'application refusera de démarrer sans elle (cadrage §14.1), avec la
+  séquence de démarrage.
+
+Le banc de connexion, `Banc/BancDeConnexion`, est provisoire : l'écran Connexion le retirera.
+`Amorce` le monte dans une build de développement sur Android, jamais en release ni dans l'éditeur.
+Il est en IMGUI, sans asset : cinq boutons — se connecter, mon compte, jeton forcé, se déconnecter,
+supprimer le compte. Chaque geste affiche son issue et l'écrit au journal d'Unity, préfixée de
+`banc de connexion : ` : l'identifiant et le pseudo du compte, l'adresse, les codes et les raisons,
+jamais un jeton. Sans configuration, il dit « configuration absente » et ne se connecte pas.
 
 ## Tests
 

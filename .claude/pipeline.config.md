@@ -55,8 +55,8 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - test client  : `just test-client`           # le domaine du client, `dotnet test` dans `client/dotnet/`
 - test ciblé client : `just test-one-client <filtre>` # `dotnet test --filter`, pour la boucle TDD du domaine ; options de `dotnet test` après lui
 - test android : `just test-android`          # tests JVM des `.androidlib`, `./gradlew test` du harnais `client/android/`
-- test ciblé android : `just test-one-android <filtre>` # Gradle `--tests`, jokers permis
-- test appareil : `just test-android-appareil [--device-id <série>]` # test instrumenté de `Capture` sur l'appareil branché, ou celui d'`adb devices` que nomme l'option ; poste seul
+- test ciblé android : `just test-one-android <filtre>` # Gradle `--tests`, jokers permis, module par module (`:capture`, `:pont`) : un module sans test qui réponde est toléré, aucun dans les deux échoue
+- test appareil : `just test-android-appareil [--device-id <série>]` # tests instrumentés de `Capture` sur l'appareil branché, ou celui d'`adb devices` que nomme l'option ; poste seul
 - test unity   : `just test-unity [filtre]`   # EditMode puis PlayMode, tests `Arpendo.` seuls ; palier 2 si un éditeur Pipeline est ouvert sur `client/`, palier 1 sinon ; poste seul
 - test pipeline : `just test-pipeline`                # `.claude/tests/`, dans `just test` ; ni service ni `.env`, mais le SDK .NET 10, un JDK et `ANDROID_HOME` (`dotnet test` et Gradle, `.claude/tests/test_mutation.py`)
 - test brut    : `rtk proxy just test`        # sortie du lanceur sans le résumé du hook RTK du poste (cycle-pr 3.2)
@@ -70,7 +70,7 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - typecheck    : `just typecheck`             # `mypy --strict` sur `api/src/` et `api/tests/` ; le client se vérifie en compilant (`lint-client`, `test-unity`)
 - audit        : n/a                          # aucun audit des dépendances ; l'image passe le scan Trivy du job `image`
 - gardes       : `just garde-meta`, `just garde-taille [base]`, `just garde-reglages` # paires `.meta` sous `client/Assets/` ; fichiers ajoutés ou modifiés de plus de 2 Mio ; `Reglages.Appliquer()` rejoué en batch ne change pas le YAML commité de `client/ProjectSettings/` et `client/Assets/Settings/`, poste seul
-- build        : `just build-client`          # AAB par `Construire.Aab()`, éditeur fermé sur `client/` ; poste seul
+- build        : `just build-client`          # AAB par `Construire.Aab()`, éditeur fermé sur `client/` ; refusée si `API_BASE_URL` ou `GOOGLE_WEB_CLIENT_ID` manque au `.env`, ou `API_BASE_URL` en `http://` hors build de développement (`client/README.md`, « Build ») ; poste seul
 - run local    : `just up`
 - run client   : `just run-client [--device-id <série>]` # `build-client`, puis l'AAB installé sur l'appareil branché, ou celui que nomme l'option, par le bundletool de l'éditeur ; poste seul
 - reprise worker : `just restart-worker`   # sources montées, mais pas de rechargement à chaud

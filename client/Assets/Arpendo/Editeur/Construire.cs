@@ -118,10 +118,16 @@ namespace Arpendo.Editeur
     // Joue les refus de Construire pour toute build du joueur : Construire.Aab(), File > Build
     // Profiles, tout appel de BuildPipeline.BuildPlayer, l'export du projet Gradle. Une
     // BuildFailedException levée ici fait échouer la build (manuel d'Unity, « Use build callbacks »).
+    // Puis la configuration de la build, dans le même rappel : une exception n'arrête pas les rappels
+    // suivants, et seule cette suite garantit qu'aucune ressource n'est écrite pour une build refusée.
     sealed class GardeDeBuild : IPreprocessBuildWithReport
     {
         public int callbackOrder => 0;
 
-        public void OnPreprocessBuild(BuildReport report) => Construire.RefuserSIlLeFaut();
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            Construire.RefuserSIlLeFaut();
+            ConfigurationDeBuild.Preparer(report);
+        }
     }
 }
