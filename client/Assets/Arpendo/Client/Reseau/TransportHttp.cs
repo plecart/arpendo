@@ -48,7 +48,8 @@ namespace Arpendo.Client.Reseau
     /// </remarks>
     public sealed class TransportUnity : ITransportHttp
     {
-        // Le délai d'une tentative, celui des requêtes de :capture (ClientHttp.DELAI_PAR_DEFAUT_MS).
+        // Le délai de la requête, en secondes : la valeur de ClientHttp.DELAI_PAR_DEFAUT_MS, que
+        // :capture pose, lui, sur la connexion puis sur la lecture.
         const int DelaiSecondes = 5;
 
         // Le texte d'UnityWebRequest.error quand le délai expire (doc Unity 6000.3, « timeout »).

@@ -95,7 +95,7 @@ class ServiceCaptureTest {
             checkNotNull(deconnexions.poll(ATTENTE_S, TimeUnit.SECONDS)) { "aucune déconnexion en $ATTENTE_S s" }
         }
 
-        // La réponse à jeton_acces, non forcé, sous l'identifiant [id], qu'elle doit porter.
+        // La réponse à demande_jeton_acces, non forcé, sous l'identifiant [id], qu'elle doit porter.
         fun jetonAcces(id: Int): Message {
             val demande = message(Courrier(Nature.DEMANDE_JETON_ACCES, mapOf(Cle.FORCER to false)), id).apply { replyTo = messager }
             checkNotNull(service) { "pas lié" }.send(demande)

@@ -79,7 +79,8 @@ class Requete(val methode: String, val chemin: String, val corps: JSONObject? = 
 }
 
 /**
- * Un échange classé. Une classe simple, comme [Requete] : [corps] peut porter des jetons.
+ * Un échange classé : l'`EchangeClasse` du domaine C#, avec son corps. Une classe simple, comme
+ * [Requete] : [corps] peut porter des jetons.
  *
  * @property issue l'issue de l'échange.
  * @property corps l'objet JSON du corps d'un [Issue.Succes] ; `null` pour un 204 et toute autre issue.

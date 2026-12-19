@@ -213,6 +213,11 @@ namespace Arpendo.Domaine.Compte
     /// Pas de jeton pour l'instant, la session gardée : le rafraîchissement a échoué sans perdre la
     /// session, ou attend son espacement (ADR backend-11, point 4). Rappel <c>reseau</c>.
     /// </summary>
+    /// <remarks>
+    /// L'ADR, <c>contrats/pont.json</c> et <c>:capture</c> la nomment <c>Reseau</c> ; le domaine la
+    /// nomme par ce qu'elle laisse au joueur, car son <see cref="Issue"/> n'est pas toujours une panne
+    /// réseau : un 5xx, un 429, un 403, une réponse illisible la rendent aussi.
+    /// </remarks>
     public sealed class JetonIndisponible : ReponseDuRelais
     {
         /// <summary>Un jeton indisponible.</summary>
