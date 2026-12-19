@@ -66,7 +66,7 @@ namespace Arpendo.Editeur
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             // Le clair vers l'api du poste, pour UnityWebRequest et en build de développement
-            // seulement ; celui de :capture et de Pont passe par le manifeste (ConfigurationDeBuild).
+            // seulement ; celui de :capture passe par le manifeste (ConfigurationDeBuild).
             PlayerSettings.insecureHttpOption = InsecureHttpOption.DevelopmentOnly;
         }
 

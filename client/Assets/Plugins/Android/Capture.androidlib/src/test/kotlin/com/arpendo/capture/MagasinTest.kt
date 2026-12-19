@@ -163,7 +163,7 @@ class MagasinTest {
      * L'ordre de [Magasin.perdre] : la raison d'abord. Un effacement de la session qui lève — un
      * dossier non vide à sa place — laisse la raison écrite.
      *
-     * Population : les ordres d'écriture que `Magasin` affirme (bloc 1, `5dff8db`), 3 : `ecrire`
+     * Population : les ordres d'écriture que `Magasin` affirme, 3 : `ecrire`
      * (la session, puis la perte effacée), `perdre` (la raison, puis la session effacée),
      * `ecrireAtomiquement` (le temporaire vidé sur le disque, puis renommé). Aucun n'était gardé
      * par un test. Les deux premiers le sont ici et au test suivant ; le troisième ne se voit

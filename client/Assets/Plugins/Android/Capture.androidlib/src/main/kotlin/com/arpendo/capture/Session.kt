@@ -25,7 +25,8 @@ sealed interface ReponseJeton {
 
     /**
      * Pas de jeton pour l'instant, la session gardée : [issue] est celle du dernier
-     * rafraîchissement, rendue sans requête jusqu'à son échéance.
+     * rafraîchissement, rendue sans requête jusqu'à son échéance. Le nom de l'ADR et du relais ; le
+     * domaine C# la lit en `JetonIndisponible`, car [issue] n'est pas toujours une panne réseau.
      */
     class Reseau(val issue: Issue) : ReponseJeton
 
@@ -74,9 +75,9 @@ sealed interface ReponseSuppression {
  * **Une par processus.** À sa création, elle lit le magasin : une session écrite passe en mémoire,
  * sans jeton d'accès ; une session illisible est perdue, de raison `stockage` (point 6).
  *
- * **Un seul verrou** sérialise toutes ses méthodes : un seul rafraîchissement à la fois, partagé
- * entre le relais du C# et l'envoi des lots, et le second demandeur trouve le jeton frais. Les
- * méthodes sont bloquantes : jamais sur le fil principal.
+ * **Un seul verrou** sérialise toutes ses méthodes : un seul rafraîchissement à la fois, quel que
+ * soit l'appelant — le relais du C#, le démarrage du téléphone —, et le second demandeur trouve le
+ * jeton frais. Les méthodes sont bloquantes : jamais sur le fil principal.
  * ponytail: un verrou pour tout — un nonce attend la fin d'un rafraîchissement ; un verrou par
  * route le jour où cette attente se mesure.
  *

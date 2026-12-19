@@ -6,9 +6,10 @@ import org.junit.Test
 import java.io.File
 
 /**
- * La table `contrats/pont.json`, appliquée aux constantes de `Capture`. Le domaine C# l'applique
- * aux siennes (`client/dotnet/Domaine.Tests/Depot/PontContratTests.cs`) : un nom renommé ou
- * retiré d'un seul côté rougit (ADR client-06, « Décision », point 4).
+ * La table `contrats/pont.json`, appliquée aux constantes de `Capture`. `Pont` et le domaine C#
+ * l'appliquent aux leurs (`PontContratTest.kt` de `Pont.androidlib`,
+ * `client/dotnet/Domaine.Tests/Depot/PontContratTests.cs`) : un nom renommé ou retiré d'un seul côté
+ * rougit (ADR client-06, « Décision », point 4).
  */
 class PontContratTest {
 

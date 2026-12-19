@@ -25,7 +25,7 @@ namespace Arpendo.Editeur
     /// la build suivante la réécrit.</para>
     /// <para>Le HTTP en clair n'est permis qu'en build de développement, des deux côtés :
     /// <c>UnityWebRequest</c> par <c>PlayerSettings.insecureHttpOption</c> (<see cref="Reglages"/>),
-    /// le <c>HttpURLConnection</c> de <c>:capture</c> et de <c>Pont</c> par le manifeste
+    /// le <c>HttpURLConnection</c> de <c>:capture</c> par le manifeste
     /// (<see cref="Manifeste"/>), dont la doc de ce réglage ne dit rien. En release, une racine en
     /// <c>http://</c> fait refuser la build : Android refuserait le clair, et la panne passerait pour
     /// un serveur injoignable, réessayée sans fin.</para>

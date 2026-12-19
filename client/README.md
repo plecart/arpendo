@@ -246,7 +246,7 @@ suivante le réécrit.
 
 Le HTTP en clair n'est permis qu'en build de développement, des deux côtés : `UnityWebRequest` par
 `insecureHttpOption`, que `Reglages` pose à `DevelopmentOnly` (« Réglages du projet ») ; le `HttpURLConnection` de
-`:capture` et de `Pont`, qui suit la politique réseau d'Android, par
+`:capture`, qui suit la politique réseau d'Android, par
 `android:usesCleartextTraffic="true"`, que la build pose sur le manifeste de `unityLibrary` du projet
 Gradle généré. Le manifeste d'une build de release ne le porte pas : la build le retire s'il reste
 d'une build de développement précédente.
@@ -368,7 +368,7 @@ Deux bibliothèques Android en Kotlin, une par processus (ADR `client-06`, déci
 `Capture` : le jeton de rafraîchissement reste hors d'atteinte du processus Unity par la structure
 même.
 
-`Capture` porte pour l'heure :
+`Capture` porte :
 
 - `Tuiles` : l'index H3 de la tuile d'une position, en résolution 10 (cadrage §4.1), par h3-java
   4.5.1, épinglé dans son `build.gradle` ;
@@ -498,10 +498,10 @@ ce fichier parmi les entrées de la tâche, et les tests JVM tournent donc à ch
 Les classes du système restent minces et se vérifient sur l'appareil. Les tests instrumentés de
 `Capture`, dans `src/androidTest/`, éprouvent le chiffre du Keystore — ce qu'une instance chiffre,
 une autre le déchiffre ; un octet altéré lève — et `:capture` tué puis relancé : une session écrite
-vers une racine injoignable, `jeton_acces` rend `reseau` par le service, le processus `:capture`
-est tué, la liaison `BIND_AUTO_CREATE` le relance, et `jeton_acces` rend encore `reseau` — la
-session relue du magasin, pas `aucune_session`. `ConnexionCredentialManager` se vérifie sur le
-téléphone.
+vers une racine injoignable, `demande_jeton_acces` rend `reseau` par le service, le processus
+`:capture` est tué, la liaison `BIND_AUTO_CREATE` le relance, et `demande_jeton_acces` rend encore
+`reseau` — la session relue du magasin, pas `aucune_session`. `ConnexionCredentialManager` se
+vérifie sur le téléphone.
 
 **Le redémarrage, sans Unity** (ADR `backend-11`, décision 6) n'est pas un test instrumenté : il se
 joue à la main, sur un appareil où une build de développement s'est connectée.
