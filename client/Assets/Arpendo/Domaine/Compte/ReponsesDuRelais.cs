@@ -37,41 +37,41 @@ namespace Arpendo.Domaine.Compte
         /// <param name="arguments">Ses arguments, dans l'ordre de <c>Rappel.kt</c>.</param>
         /// <returns>
         /// La réponse du rappel ; <see cref="Echec"/> de code <see cref="NomsDuPont.CodesDuPont.Interne"/>
-        /// si ses arguments ne se lisent pas — un argument manquant ou d'un autre type, une issue
-        /// qu'<see cref="IssueDEchange"/> ne nomme pas ; <c>null</c> si <paramref name="rappel"/> n'est
-        /// pas un rappel : <c>toString</c>, que Java appelle sur tout objet, par exemple. Ne lève sur
-        /// aucun argument illisible.
+        /// si ses arguments ne se lisent pas — d'une autre signature que la sienne
+        /// (<see cref="NomsDuPont.Rappels.Parametres"/>) : un argument manquant, de trop ou d'un autre
+        /// type ; ou une issue qu'<see cref="IssueDEchange"/> ne nomme pas ; <c>null</c> si
+        /// <paramref name="rappel"/> n'est pas un rappel : <c>toString</c>, que Java appelle sur tout
+        /// objet, par exemple. Ne lève sur aucun argument illisible.
         /// </returns>
         public static ReponseDuRelais DuRappel(string rappel, object[] arguments)
         {
-            try
-            {
-                return rappel switch
-                {
-                    NomsDuPont.Rappels.SessionOuverte => new SessionOuverte(
-                        (string)arguments[0], (long)arguments[1], (string)arguments[2], (string)arguments[3], (string)arguments[4]),
-                    NomsDuPont.Rappels.Annule => new Annule(),
-                    NomsDuPont.Rappels.Echec => new Echec((string)arguments[0]),
-                    NomsDuPont.Rappels.Jeton => new Jeton((string)arguments[0], (long)arguments[1]),
-                    NomsDuPont.Rappels.AucuneSession => new AucuneSession(),
-                    NomsDuPont.Rappels.SessionPerdue => new SessionPerdue((string)arguments[0]),
-                    NomsDuPont.Rappels.Reseau => new JetonIndisponible(IssueNommee((string)arguments[0])),
-                    NomsDuPont.Rappels.MiseAJourRequise => new MiseAJourRequise(),
-                    NomsDuPont.Rappels.Fait => new Fait(),
-                    _ => null,
-                };
-            }
-            catch (Exception e) when (e is IndexOutOfRangeException || e is InvalidCastException || e is NullReferenceException || e is ArgumentException)
-            {
+            if (rappel == null || !NomsDuPont.Rappels.Parametres.TryGetValue(rappel, out var signature))
+                return null;
+            if (!NomsDuPont.Convient(signature, arguments))
                 return new Echec(NomsDuPont.CodesDuPont.Interne);
-            }
+            return rappel switch
+            {
+                NomsDuPont.Rappels.SessionOuverte => new SessionOuverte(
+                    (string)arguments[0], (long)arguments[1], (string)arguments[2], (string)arguments[3], (string)arguments[4]),
+                NomsDuPont.Rappels.Annule => new Annule(),
+                NomsDuPont.Rappels.Echec => new Echec((string)arguments[0]),
+                NomsDuPont.Rappels.Jeton => new Jeton((string)arguments[0], (long)arguments[1]),
+                NomsDuPont.Rappels.AucuneSession => new AucuneSession(),
+                NomsDuPont.Rappels.SessionPerdue => new SessionPerdue((string)arguments[0]),
+                NomsDuPont.Rappels.Reseau => IssueNommee((string)arguments[0]) is IssueDEchange issue
+                    ? new JetonIndisponible(issue)
+                    : new Echec(NomsDuPont.CodesDuPont.Interne),
+                NomsDuPont.Rappels.MiseAJourRequise => new MiseAJourRequise(),
+                NomsDuPont.Rappels.Fait => new Fait(),
+                _ => null,
+            };
         }
 
-        // L'issue de ce nom exact : Enum.Parse accepterait aussi un numéro.
-        static IssueDEchange IssueNommee(string nom) =>
-            Enum.IsDefined(typeof(IssueDEchange), nom)
+        // L'issue de ce nom exact, ou null : Enum.Parse accepterait aussi un numéro.
+        static IssueDEchange? IssueNommee(string nom) =>
+            nom != null && Enum.IsDefined(typeof(IssueDEchange), nom)
                 ? (IssueDEchange)Enum.Parse(typeof(IssueDEchange), nom)
-                : throw new ArgumentException("Aucune issue d'échange ne porte ce nom.", nameof(nom));
+                : (IssueDEchange?)null;
     }
 
     /// <summary>La session ouverte par la connexion : rappel <c>sessionOuverte</c>.</summary>

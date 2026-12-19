@@ -11,8 +11,9 @@ namespace Arpendo.Client.Compte
     /// <summary>
     /// Le relais de la session sur le téléphone (ADR backend-11, « Décision », point 3) : la façade
     /// <c>Pont</c> de <c>Pont.androidlib</c>, appelée par <c>AndroidJavaObject</c>, et ses réponses
-    /// reçues par un <c>AndroidJavaProxy</c> de l'interface <c>Rappel</c>, un par appel. Les noms
-    /// viennent de <see cref="NomsDuPont"/>, que <c>contrats/pont.json</c> épingle.
+    /// reçues par un <c>AndroidJavaProxy</c> de l'interface <c>Rappel</c>, un par appel. Les noms et
+    /// les signatures viennent de <see cref="NomsDuPont"/>, que <c>contrats/pont.json</c> épingle :
+    /// chaque appel passe ses arguments par <see cref="NomsDuPont.Methodes.Arguments"/>.
     /// </summary>
     /// <remarks>
     /// <para>Mince, et sur Android seulement : la lecture des rappels est au domaine
@@ -42,7 +43,8 @@ namespace Arpendo.Client.Compte
                 ?? throw new InvalidOperationException("RelaisAndroid se crée sur le fil d'Unity, où ses réponses reviennent.");
             using var joueur = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
             using var activite = joueur.GetStatic<AndroidJavaObject>("currentActivity");
-            pont = new AndroidJavaObject(NomsDuPont.Classes.Pont, activite);
+            pont = new AndroidJavaObject(
+                NomsDuPont.Classes.Pont, NomsDuPont.Methodes.Arguments(NomsDuPont.Methodes.Constructeur, activite));
         }
 
         /// <inheritdoc/>
@@ -62,14 +64,15 @@ namespace Arpendo.Client.Compte
         /// Le <c>versionCode</c> de l'application, que le C# porte en <c>X-Client-Build</c> sur ses
         /// requêtes, comme <c>:capture</c> sur les siennes.
         /// </summary>
-        public long NumeroDeBuild() => pont.Call<long>(NomsDuPont.Methodes.NumeroDeBuild);
+        public long NumeroDeBuild() =>
+            pont.Call<long>(NomsDuPont.Methodes.NumeroDeBuild, NomsDuPont.Methodes.Arguments(NomsDuPont.Methodes.NumeroDeBuild));
 
         // Appelle la méthode de Pont avec ses arguments, puis un rappel qui termine la tâche.
         Task<ReponseDuRelais> Appeler(string methode, params object[] arguments)
         {
             var reponse = new TaskCompletionSource<ReponseDuRelais>();
             var rappel = new Rappel(recue => filDUnity.Post(_ => reponse.TrySetResult(recue), null));
-            pont.Call(methode, arguments.Append(rappel).ToArray());
+            pont.Call(methode, NomsDuPont.Methodes.Arguments(methode, arguments.Append(rappel).ToArray()));
             return reponse.Task;
         }
 

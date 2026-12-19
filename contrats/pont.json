@@ -66,22 +66,23 @@
     "pont": "com.arpendo.pont.Pont",
     "rappel": "com.arpendo.pont.Rappel"
   },
-  "methodes": [
-    "seConnecter",
-    "jetonAcces",
-    "seDeconnecter",
-    "supprimerCompte",
-    "numeroDeBuild"
-  ],
-  "rappels": [
-    "sessionOuverte",
-    "annule",
-    "echec",
-    "jeton",
-    "aucuneSession",
-    "sessionPerdue",
-    "reseau",
-    "miseAJourRequise",
-    "fait"
-  ]
+  "methodes": {
+    "<init>": ["Activity"],
+    "seConnecter": ["String", "String", "Rappel"],
+    "jetonAcces": ["boolean", "Rappel"],
+    "seDeconnecter": ["Rappel"],
+    "supprimerCompte": ["Rappel"],
+    "numeroDeBuild": []
+  },
+  "rappels": {
+    "sessionOuverte": ["String", "long", "String", "String", "String"],
+    "annule": [],
+    "echec": ["String"],
+    "jeton": ["String", "long"],
+    "aucuneSession": [],
+    "sessionPerdue": ["String"],
+    "reseau": ["String"],
+    "miseAJourRequise": [],
+    "fait": []
+  }
 }

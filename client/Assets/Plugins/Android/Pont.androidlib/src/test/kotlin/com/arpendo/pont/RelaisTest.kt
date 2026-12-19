@@ -56,6 +56,18 @@ class RelaisTest {
     }
 
     @Test
+    fun aucune_demande_ne_part_entre_la_deliaison_et_la_liaison_suivante() {
+        relier()
+        relais.delier()
+
+        demander("jeton", 3)
+        assertEquals(emptyList<String>(), envois)
+
+        relier()
+        assertEquals(listOf("1:3"), envois)
+    }
+
+    @Test
     fun les_demandes_sans_reponse_sont_renvoyees_a_la_reconnexion_sous_leur_identifiant() {
         relier()
         demander("nonce", 1)

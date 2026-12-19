@@ -152,7 +152,9 @@ par `UnityEngine.Input` y lève une `InvalidOperationException` (CHANGELOG du SD
 `Arpendo.Editeur.Construire.Aab()` est la build du projet : elle rejoue `Reglages.Appliquer()`,
 puis construit l'AAB IL2CPP ARM64 des scènes de la liste de build vers `Build/Arpendo.aab`, ignoré
 par git. `just build-client` la lance en batch, éditeur fermé sur ce dossier, journal sous
-`Logs/build-client.log`.
+`Logs/build-client.log`. C'est une build de release : `just build-client` et `just run-client`
+exigent une `API_BASE_URL` en `https://`. La build de développement, la seule où vivent le banc et
+le clair, vient avec `Construire.AabDeDeveloppement()` de la PR #181, après son merge.
 
 `just run-client` construit l'AAB, puis l'installe sur l'appareil branché par le bundletool que livre
 l'éditeur : `build-apks --connected-device` en tire les APK de cet appareil, signés par la clé de
@@ -345,18 +347,25 @@ même.
   `seDeconnecter`, `supprimerCompte`, `numeroDeBuild` —, et `Rappel`, l'interface que le C#
   implémente par `AndroidJavaProxy`. Les méthodes rendent la main aussitôt ; le travail et les
   rappels passent sur le fil principal d'Android. Le jeton de Google va de Credential Manager à
-  `:capture` sans que le C# le voie ; l'adresse du compte lui revient avec la session ouverte ;
+  `:capture` sans que le C# le voie ; l'adresse du compte lui revient avec la session ouverte. Une
+  réponse mal formée de `:capture` rend `echec(interne)` au rappel, sans lever ;
+- `Demarches`, hors d'Android : les enchaînements de la façade — le nonce, la feuille de Google puis
+  la connexion ; la déconnexion ou la suppression, puis l'oubli de Google sur `fait` seulement.
+  `Pont` ne fait que les construire et les appeler sur le fil principal ;
 - `Relais`, hors d'Android : l'identifiant de chaque demande, son attente, sa réponse à son rappel,
   et le renvoi des demandes sans réponse quand `:capture`, tué, est relancé. `LiaisonCapture` le lie
   au service par `BIND_AUTO_CREATE`, depuis le contexte de l'application ;
-- `ConnexionGoogle` : Credential Manager, `GetSignInWithGoogleOption` sous le nonce de `:capture`,
-  et l'effacement de son état à la déconnexion et à la suppression du compte. Ses dépendances,
-  `androidx.credentials` 1.6.0 et `googleid` 1.2.0, sont épinglées dans son `build.gradle` : la
-  1.2.1 de `googleid` porte les métadonnées de Kotlin 2.4, que le Kotlin 2.2 d'AGP 9.1.1 refuse.
+- `ConnexionGoogle`, l'interface de la connexion Google que `Demarches` emploie, et
+  `ConnexionCredentialManager`, qui la porte sur le téléphone : `GetSignInWithGoogleOption` sous le
+  nonce de `:capture`, et l'effacement de son état à la déconnexion et à la suppression du compte.
+  Ses dépendances, `androidx.credentials` 1.6.0 et `googleid` 1.2.0, sont épinglées dans son
+  `build.gradle` : la 1.2.1 de `googleid` porte les métadonnées de Kotlin 2.4, que le Kotlin 2.2
+  d'AGP 9.1.1 refuse.
 
 Les noms que les deux bibliothèques et le C# se passent en chaînes sont épinglés par
 `contrats/pont.json` (`contrats/LISEZMOI.md`) : issues, raisons, codes `what`, clés de `Bundle`,
-nom du service, codes d'échec propres à chacun, et les noms de la façade et de ses rappels.
+nom du service, codes d'échec propres à chacun, et les signatures de la façade et de ses rappels —
+nom et types des paramètres, dans l'ordre.
 
 Unity ne pose qu'un `.meta` par bibliothèque, celui du dossier. À la build, il les copie dans
 l'export Gradle, sous `unityLibrary/Capture.androidlib/` et `unityLibrary/Pont.androidlib/`, où
@@ -411,12 +420,13 @@ les tuiles attendues est notée en tête du fichier.
 
 Les tests JVM du client HTTP, de la session et du guichet parlent à un faux serveur, `HttpServer` du
 JDK, sur `127.0.0.1`, ceux de la session sous une horloge réglable ; ceux du magasin chiffrent par
-AES-GCM du JDK. Ceux de `Pont` éprouvent le relais et la réception des réponses hors d'Android, sans
-`Messenger`. La JVM de test n'a d'`org.json` que les bouchons d'`android.jar` : les deux modules
+AES-GCM du JDK. Ceux de `Pont` éprouvent le relais, la réception des réponses et les enchaînements
+de la façade hors d'Android, sans `Messenger`, Credential Manager joué par une `ConnexionGoogle`
+factice. La JVM de test n'a d'`org.json` que les bouchons d'`android.jar` : les deux modules
 prennent celui de Maven, en dépendance de test seulement. Le `PontContratTest` de chaque module lit
 `contrats/pont.json` en remontant du dossier du module jusqu'à la racine du dépôt — celui de `Pont`
-compare aussi, par réflexion, les noms de la façade et de ses rappels ; Gradle ne compte pas ce
-fichier parmi les entrées de la tâche, et les tests JVM tournent donc à chaque lancement, jamais
+compare aussi, par réflexion, les signatures de la façade et de ses rappels ; Gradle ne compte pas
+ce fichier parmi les entrées de la tâche, et les tests JVM tournent donc à chaque lancement, jamais
 « à jour ».
 
 Les classes du système restent minces et se vérifient sur l'appareil. Les tests instrumentés de
@@ -424,7 +434,8 @@ Les classes du système restent minces et se vérifient sur l'appareil. Les test
 une autre le déchiffre ; un octet altéré lève — et `:capture` tué puis relancé : une session écrite
 vers une racine injoignable, `jeton_acces` rend `reseau` par le service, le processus `:capture`
 est tué, la liaison `BIND_AUTO_CREATE` le relance, et `jeton_acces` rend encore `reseau` — la
-session relue du magasin, pas `aucune_session`. `ConnexionGoogle` se vérifie sur le téléphone.
+session relue du magasin, pas `aucune_session`. `ConnexionCredentialManager` se vérifie sur le
+téléphone.
 
 **Le redémarrage, sans Unity** (ADR `backend-11`, décision 6) n'est pas un test instrumenté : il se
 joue à la main, sur un appareil où une build de développement s'est connectée.
@@ -452,8 +463,8 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   `MiseAJourRequise`, `Fait`. Leur texte, celui du journal, porte le nom du rappel et ce qu'il
   porte hors du jeton et de l'adresse : `reseau(PasDeReseau)`, `jeton(exp=…)` ;
 - `ReponseDuRelais.DuRappel`, qui lit un rappel tel que `AndroidJavaProxy` le livre — son nom et
-  ses arguments ; des arguments illisibles rendent `echec(interne)`, un nom qui n'est pas un rappel
-  ne se lit pas ;
+  ses arguments ; des arguments d'une autre signature que la sienne, ou illisibles, rendent
+  `echec(interne)`, un nom qui n'est pas un rappel ne se lit pas ;
 - `SessionPerdue.Cause`, le message que la raison donne au joueur : autre téléphone pour
   `session_remplacee`, banni pour `compte_banni`, générique pour toute autre, connue ou non ;
 - `EchangeAuthentifie`, une requête à jeton : le jeton du relais, puis la requête ; sur un 401, un
@@ -461,13 +472,16 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   raison de ce 401 si c'en est une, `session_inconnue` sinon, comme `:capture` ; sans jeton, la
   réponse du relais, sans requête ;
 - `NomsDuPont`, les chaînes que le C# échange avec Android — classes, méthodes, rappels, codes,
-  raisons —, épinglées par `contrats/pont.json` (`Depot/PontContratTests.cs`).
+  raisons — et les signatures des méthodes et des rappels, épinglées par `contrats/pont.json`
+  (`Depot/PontContratTests.cs`) ; `Methodes.Arguments` vérifie les arguments de chaque appel de la
+  façade contre sa signature.
 
 `Arpendo.Client` :
 
 - `Compte/RelaisAndroid`, le relais sur le téléphone : la façade `Pont` par `AndroidJavaObject`, sur
   l'activité d'Unity, et un `AndroidJavaProxy` de `Rappel` par appel, dont la réponse revient sur le
-  fil d'Unity ; `NumeroDeBuild()`, le `versionCode` que rend `Pont` ;
+  fil d'Unity ; `NumeroDeBuild()`, le `versionCode` que rend `Pont`. Chaque appel, constructeur
+  compris, passe ses arguments par `NomsDuPont.Methodes.Arguments` ;
 - `Compte/RelaisAvecAdresse`, qui garde l'adresse du compte Google dans les `PlayerPrefs` à la
   session ouverte, et l'efface au `Fait` de la déconnexion et de la suppression (story 31) ;
 - `Compte/ClientDuCompte`, `GET /v1/compte` par `EchangeAuthentifie`, avec
