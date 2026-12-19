@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -38,14 +39,45 @@ namespace Arpendo.Domaine.Tests.Depot
         [TestCase("raisons", typeof(NomsDuPont.Raisons), 6)]
         [TestCase("codes", typeof(NomsDuPont.Codes), 4)]
         [TestCase("codes_pont", typeof(NomsDuPont.CodesDuPont), 3)]
-        [TestCase("methodes", typeof(NomsDuPont.Methodes), 5)]
-        [TestCase("rappels", typeof(NomsDuPont.Rappels), 9)]
         public void Un_groupe_de_noms_du_pont_est_celui_des_constantes_du_domaine(string groupe, Type constantes, int nombre)
         {
             var noms = Liste(groupe);
 
             Assert.That(noms.Length, Is.EqualTo(nombre));
             Assert.That(noms, Is.EquivalentTo(Constantes(constantes).Select(constante => constante.Valeur)));
+        }
+
+        // Le groupe de signatures de la table, la classe des constantes du domaine, ses signatures, et
+        // leur nombre : le constructeur et les cinq méthodes de la façade, les neuf rappels.
+        static readonly object[] GroupesDeSignatures =
+        {
+            new object[] { "methodes", typeof(NomsDuPont.Methodes), NomsDuPont.Methodes.Parametres, 6 },
+            new object[] { "rappels", typeof(NomsDuPont.Rappels), NomsDuPont.Rappels.Parametres, 9 },
+        };
+
+        /// <summary>
+        /// Chaque signature de la table est celle du domaine : son nom, une constante de la classe, et
+        /// les types Java de ses paramètres, dans l'ordre. Un paramètre ajouté, retiré, retypé ou
+        /// déplacé d'un seul côté rougit, si les deux paramètres déplacés n'ont pas le même type.
+        /// </summary>
+        /// <remarks>
+        /// Le cliquet : les signatures que le C# appelle ou reçoit par JNI, recensées depuis
+        /// <c>Pont.kt</c> — le constructeur, les cinq méthodes publiques de la façade et les neuf
+        /// méthodes de <c>Rappel</c> : 15 signatures, 15 que la table n'épinglait pas, 14 par leur nom
+        /// seulement, le constructeur en rien.
+        /// </remarks>
+        [TestCaseSource(nameof(GroupesDeSignatures))]
+        public void Un_groupe_de_signatures_du_pont_est_celui_du_domaine(
+            string groupe, Type constantes, IReadOnlyDictionary<string, IReadOnlyList<string>> parametres, int nombre)
+        {
+            using var document = Contrat();
+            var signatures = document.RootElement.GetProperty(groupe).EnumerateObject()
+                .Select(paire => Signature(paire.Name, paire.Value.EnumerateArray().Select(type => type.GetString())))
+                .ToArray();
+
+            Assert.That(signatures.Length, Is.EqualTo(nombre));
+            Assert.That(signatures, Is.EquivalentTo(parametres.Select(paire => Signature(paire.Key, paire.Value))));
+            Assert.That(parametres.Keys, Is.EquivalentTo(Constantes(constantes).Select(constante => constante.Valeur)));
         }
 
         // Les paires d'un objet : la clé de la table est le nom de la constante, en minuscules.
@@ -68,6 +100,9 @@ namespace Arpendo.Domaine.Tests.Depot
             using var document = Contrat();
             return document.RootElement.GetProperty(groupe).EnumerateArray().Select(nom => nom.GetString()).ToArray();
         }
+
+        // Une signature en texte, comme le test JVM de Pont l'écrit : seConnecter(String, String, Rappel).
+        static string Signature(string nom, IEnumerable<string> types) => nom + "(" + string.Join(", ", types) + ")";
 
         // Les constantes publiques de type chaîne qu'une classe déclare : leur nom et leur valeur.
         static (string Nom, string Valeur)[] Constantes(Type classe) =>
