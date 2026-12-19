@@ -59,7 +59,8 @@ class ServiceCapture : Service() {
 internal fun message(courrier: Courrier, id: Int): Message = Message.obtain(null, courrier.what, id, 0).apply { data = bundle(courrier.valeurs) }
 
 /**
- * Le `Bundle` de valeurs du relais.
+ * Le `Bundle` de valeurs du relais. `Pont`, qui ne dépend pas de ce module, a le même, et la même
+ * lecture, [valeurs] (`LiaisonCapture`).
  *
  * @throws IllegalArgumentException si une valeur n'est ni une chaîne, ni un `Long`, ni un booléen.
  */

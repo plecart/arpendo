@@ -75,11 +75,14 @@ class DemarchesTest {
 
     // ─── La connexion ────────────────────────────────────────────────────────────────────────
 
+    // Un échec, un nonce sans valeur, et une autre réponse qui porte une valeur : le jeton d'accès ne
+    // part pas en nonce vers Credential Manager.
     @Test
     fun un_nonce_refuse_rend_sa_reponse_sans_credential_manager() {
         val refus = mapOf(
             Courrier(Nature.ECHEC, mapOf(Cle.CODE to "PasDeReseau")) to "echec(PasDeReseau)",
             Courrier(Nature.NONCE) to "echec(interne)",
+            Courrier(Nature.JETON, mapOf(Cle.VALEUR to "acces", Cle.EXP to 1_000_900L)) to "jeton(acces, 1000900)",
         )
 
         refus.forEach { (reponse, attendu) ->

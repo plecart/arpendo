@@ -68,7 +68,8 @@ internal class LiaisonCapture(contexte: Context, private val relais: Relais) : S
 }
 
 // Le Bundle de valeurs du relais : chaînes, Long et booléens ; toute autre valeur lève
-// IllegalArgumentException.
+// IllegalArgumentException. ServiceCapture, dans Capture, dont Pont ne dépend pas, a le même, et la
+// même lecture, valeurs().
 private fun bundle(valeurs: Map<String, Any>): Bundle = Bundle().apply {
     valeurs.forEach { (cle, valeur) ->
         when (valeur) {
