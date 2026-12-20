@@ -922,7 +922,8 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `body_limit.py` (la borne des corps des routes du compte), `errors.py` (la forme d'erreur
   `{"detail": {"code": …}}` et le 422 de FastAPI à cette forme), `mapbox.py` (le client de la
   Tokens API et le cache du jeton Mapbox temporaire), `map_token.py` (sa route, `GET
-  /v1/map-token` — la seule de `core/` qui importe un domaine : elle est authentifiée).
+  /v1/map-token` — le seul module de `core/` qui importe un domaine : elle est authentifiée ;
+  `tests/test_frontiere_core.py` le vérifie).
 - `src/arpendo_api/db/` — la persistance : `engine.py` (le moteur), `base.py` (la base
   déclarative et les conventions de schéma — sa docstring en est la référence), `ids.py` (les
   identifiants UUIDv7, tirés côté Python), `session.py` (la session par requête), `migrations/`
