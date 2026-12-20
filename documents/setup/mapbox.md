@@ -70,7 +70,8 @@ Pour que la procédure et le code disent la même chose :
   Mapbox lui a rendue, pour que l'app reçoive toujours un jeton qui a encore ce temps devant lui,
   puis réémis à la demande suivante — si Mapbox accorde l'expiration demandée, une émission
   toutes les 54 minutes au plus souvent. Une émission à la fois : deux demandes concurrentes
-  devant un cache vide ne font qu'un appel.
+  devant un cache vide ne font qu'un appel s'il réussit ; s'il échoue, celle qui attendait
+  réessaie à son tour.
 - La route, `GET /v1/map-token`, est **authentifiée** et sous le rate limiting par compte
   (cadrage §12.4) : **10 par heure et par compte**, au-delà `429 trop_de_requetes`. Elle rend
   `{"token": "tk.…", "expires_at": <l'expiration rendue par Mapbox>}`. Un jeton temporaire ne
