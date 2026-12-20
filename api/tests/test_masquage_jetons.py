@@ -129,7 +129,24 @@ class Ligne(list[str]):
         super().__init__(elements)
 
 
+MAPBOX = {
+    prefixe: f"{prefixe}.eyJ1IjoiYXJwZW5kbyIsImEiOiJjbHgwMSJ9.c2lnbmF0dXJl-_x"
+    for prefixe in ("pk", "sk", "tk")
+}
+"""Un jeton Mapbox de chaque préfixe : `pk.`, `sk.` ou `tk.`, puis deux segments base64url — un
+objet JSON encodé, et la signature."""
+
+EMISSION = 'POST https://api.mapbox.com/tokens/v2/arpendo?access_token={} "HTTP/1.1 201 Created"'
+"""La ligne que `httpx` journalise au niveau INFO pour une émission : le secret y est en clair."""
+
 CAS: dict[str, tuple[object, object]] = {
+    **{f"mapbox-{prefixe}-seul": (jeton, REDACTED) for prefixe, jeton in MAPBOX.items()},
+    **{
+        f"mapbox-{prefixe}-dans-une-url": (EMISSION.format(jeton), EMISSION.format(REDACTED))
+        for prefixe, jeton in MAPBOX.items()
+    },
+    "mapbox-a-objet-de-43": (f"sk.eyJ{R43[:40]}.c2lnbmF0dXJl", REDACTED),
+    "mapbox-prefixe-dans-la-prose": ("un `tk.` se demande à l'api", "un `tk.` se demande à l'api"),
     "jwt-dans-un-texte": (
         "jeton eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl-_ fin",
         f"jeton {REDACTED} fin",
@@ -180,7 +197,8 @@ CAS: dict[str, tuple[object, object]] = {
     ),
     "objet-sans-jeton-intact": (TEMOIN_SANS_JETON, TEMOIN_SANS_JETON),
 }
-"""Chaque règle de `redact`, et le bord de chacune : les trois motifs, les quatre clés sans la
+"""Chaque règle de `redact`, et le bord de chacune : les quatre motifs — celui d'un jeton Mapbox
+appliqué avant celui des 43 caractères, qui en laisserait la signature —, les quatre clés sans la
 casse, la descente — y compris dans un tuple ou une liste dont le constructeur ne prend pas un
 itérable —, et l'objet qu'un rendu écrit par son `repr`."""
 
