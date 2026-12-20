@@ -617,7 +617,7 @@ GET /v1/map-token   Authorization: Bearer …  →  200  {"token": "tk.…", "ex
 ```
 
 - **L'émission** (`core/mapbox.py`) : `POST https://api.mapbox.com/tokens/v2/{MAPBOX_USERNAME}`,
-  le secret en paramètre `access_token`, avec `{"expires": <l'appel + 59 min>, "scopes":
+  le nom encodé en un seul segment du chemin, le secret en paramètre `access_token`, avec `{"expires": <l'appel + 59 min>, "scopes":
   ["styles:tiles", "styles:read", "fonts:read", "datasets:read"]}` — `expires` au format de la
   doc (`2016-09-15T19:27:53.000Z`), une minute sous la borne d'une heure. Tout 2xx qui porte un
   `token` en `tk.` et un `expires` ISO 8601 est servi ; `expires_at` est l'`expires` **rendu par
@@ -632,9 +632,11 @@ GET /v1/map-token   Authorization: Bearer …  →  200  {"token": "tk.…", "ex
   au-delà de **10 par heure et par compte** (`MAP_TOKENS_PER_HOUR`, `core/map_token.py`) ;
   `503 mapbox_injoignable` sur **toute** erreur de la Tokens API — un statut hors 2xx (401 d'un
   secret invalide ou supprimé, 422 d'un `expires` ou de portées refusés, 404, 5xx), une erreur de
-  transport, un délai dépassé, une réponse sans `tk.` ou sans expiration lisibles. Rien n'est
-  alors mis en cache, et la ligne `mapbox.injoignable` (niveau `warning`) en donne la cause dans
-  `raison` : `HTTP <statut>`, le nom de l'exception, ou `jeton`.
+  transport, un délai dépassé, une URL que les réglages rendent invalide (`InvalidURL`), une
+  réponse sans `tk.` ou sans expiration lisibles, ou dont l'expiration est déjà passée ou à cinq
+  minutes au plus. Rien n'est alors mis en cache, et la ligne `mapbox.injoignable` (niveau
+  `warning`) en donne la cause dans `raison` : `HTTP <statut>`, le nom de l'exception, `jeton`,
+  ou `expiration`.
 - **Le secret ne s'écrit nulle part** : il voyage dans l'URL que `httpx` journalise au niveau
   INFO, d'où la forme d'un jeton Mapbox dans le masquage des journaux et de Sentry (voir
   « Journaux »). `tests/test_jeton_mapbox.py` relit toutes les lignes, `httpx` compris, sur le
@@ -643,8 +645,8 @@ GET /v1/map-token   Authorization: Bearer …  →  200  {"token": "tk.…", "ex
 **Les tests se passent de Mapbox** : la Tokens API est doublée par un `httpx.MockTransport`, posé
 sur un cache neuf dans `app.state.map_tokens`. `tests/test_depot_sans_jeton_mapbox.py` cherche la
 forme d'un jeton Mapbox — `pk.`, `sk.` ou `tk.` suivi de `eyJ` — dans chaque fichier de `client/`
-suivi par git, manifestes Android compris, et n'en trouve aucun ; un dépôt jetable piégé le fait
-rougir.
+suivi par git et présent sur le disque, manifestes Android compris, et n'en trouve aucun ; un
+dépôt jetable piégé le fait rougir.
 
 ## Limitation de débit
 

@@ -1,9 +1,10 @@
 """Aucun jeton Mapbox dans le client (#80) : l'app demande un jeton temporaire à l'api, et n'en
 embarque aucun (`documents/setup/mapbox.md`, « Le piège à connaître »).
 
-Le test lit chaque fichier de `client/` suivi par git — le manifeste Android compris — et y cherche
-la forme d'un jeton Mapbox. Le jeton de l'éditeur, `MapboxConfiguration.txt`, est ignoré par git :
-il n'est pas suivi, et n'entre pas dans la recherche.
+Le test lit chaque fichier de `client/` suivi par git et présent sur le disque — le manifeste
+Android compris — et y cherche la forme d'un jeton Mapbox. Le jeton de l'éditeur,
+`MapboxConfiguration.txt`, est ignoré par git : il n'est pas suivi, et n'entre pas dans la
+recherche.
 """
 
 import re
@@ -26,15 +27,16 @@ def suivis_du_client(racine: Path) -> list[str]:
 
 
 def jetons_mapbox(racine: Path) -> list[str]:
-    """Ceux de `suivis_du_client` qui portent la forme d'un jeton Mapbox.
+    """Ceux de `suivis_du_client`, présents sur le disque, qui portent la forme d'un jeton Mapbox.
 
     Lus en octets, décodés en UTF-8 sans erreur : un fichier binaire est lu pour ce qu'il a de
-    texte, et un jeton s'y écrit en ASCII.
+    texte, et un jeton s'y écrit en ASCII. Un fichier suivi mais supprimé du disque est sauté.
     """
     return [
         nom
         for nom in suivis_du_client(racine)
-        if JETON_MAPBOX.search((racine / nom).read_bytes().decode("utf-8", errors="ignore"))
+        if (chemin := racine / nom).is_file()
+        and JETON_MAPBOX.search(chemin.read_bytes().decode("utf-8", errors="ignore"))
     ]
 
 
@@ -93,3 +95,11 @@ def test_la_recherche_trouve_les_jetons_d_un_depot_piege(
     depot = _depot_piege(tmp_path / "depot", contenu)
 
     assert jetons_mapbox(depot) == fautifs
+
+
+def test_un_fichier_suivi_supprime_du_disque_n_est_pas_lu(git_isole: None, tmp_path: Path) -> None:
+    """Supprimé mais pas encore retiré de l'index : la recherche le saute, sans lever."""
+    depot = _depot_piege(tmp_path / "depot", PIEGES["pk-dans-le-manifeste"][0])
+    (depot / "client" / "AndroidManifest.xml").unlink()
+
+    assert jetons_mapbox(depot) == []

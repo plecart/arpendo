@@ -12,6 +12,7 @@ donne.
 import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote
 
 import httpx
 import structlog
@@ -53,12 +54,13 @@ class MapToken:
 
 class MapboxUnavailable(Exception):
     """La Tokens API n'a pas rendu de jeton servable : un statut qui n'est pas 2xx, une erreur de
-    transport ou un délai dépassé, une réponse sans ``tk.`` ou sans expiration lisibles.
+    transport, un délai dépassé ou une URL invalide, une réponse sans ``tk.`` ou sans expiration
+    lisibles, ou dont l'expiration tombe déjà dans la marge du cache.
 
     Attributs :
-        reason: la cause, pour le journal du serveur — ``HTTP <statut>``, le nom de l'exception, ou
-            ``jeton`` pour un jeton qui n'est pas un ``tk.``. Jamais le secret, ni l'URL qui le
-            porte.
+        reason: la cause, pour le journal du serveur — ``HTTP <statut>``, le nom de l'exception,
+            ``jeton`` pour un jeton qui n'est pas un ``tk.``, ou ``expiration`` pour une expiration
+            dans la marge. Jamais le secret, ni l'URL qui le porte.
     """
 
     def __init__(self, reason: str) -> None:
@@ -70,6 +72,11 @@ def _mapbox_time(instant: datetime) -> str:
     """Un instant au format de la doc de la Tokens API, ``2016-09-15T19:27:53.000Z`` : en UTC, à la
     seconde — tronqué, jamais arrondi au-dessus de la borne."""
     return instant.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+def _servable(token: MapToken, now: datetime) -> bool:
+    """Si ``token`` peut être servi à ``now`` : à plus de ``CACHE_MARGIN`` de son expiration."""
+    return now < token.expires_at - CACHE_MARGIN
 
 
 def _read_token(response: httpx.Response) -> MapToken:
@@ -103,7 +110,7 @@ class MapTokenCache:
     annulée n'annule pas l'émission que d'autres attendent.
 
     Args:
-        username: le compte Mapbox, dans le chemin de la Tokens API.
+        username: le compte Mapbox, encodé en un segment du chemin de la Tokens API.
         secret: le jeton ``sk.`` d'émission, en clair — il ne sort de ce cache que vers Mapbox.
         transport: le transport de ``httpx`` ; omis, le réseau. Les tests y posent un
             ``httpx.MockTransport``.
@@ -112,7 +119,7 @@ class MapTokenCache:
     def __init__(
         self, username: str, secret: str, transport: httpx.AsyncBaseTransport | None = None
     ) -> None:
-        self._url = TOKENS_API_URL.format(username=username)
+        self._url = TOKENS_API_URL.format(username=quote(username, safe=""))
         self._secret = secret
         self._transport = transport
         self._issuing: asyncio.Task[MapToken] | None = None
@@ -120,7 +127,7 @@ class MapTokenCache:
 
     def _cached(self, now: datetime) -> MapToken | None:
         token = self._token
-        return token if token is not None and now < token.expires_at - CACHE_MARGIN else None
+        return token if token is not None and _servable(token, now) else None
 
     async def current(self, now: datetime) -> MapToken:
         """Le jeton à servir à cet instant : celui du cache, ou celui de l'émission en cours —
@@ -137,13 +144,21 @@ class MapTokenCache:
         return await asyncio.shield(self._issuing)
 
     async def _issue(self, now: datetime) -> MapToken:
-        """Émet un jeton et le met en cache, ou journalise la cause de l'échec avant de le lever."""
+        """Émet un jeton et le met en cache, ou journalise la cause de l'échec avant de le lever.
+
+        Un jeton qui ne se servirait pas du cache — son expiration déjà passée, ou à
+        ``CACHE_MARGIN`` au plus de ``now`` — est un échec, de raison ``expiration`` : servi, il
+        serait réémis à chaque demande.
+        """
         try:
-            self._token = _read_token(await self._post(now))
-            return self._token
+            token = _read_token(await self._post(now))
+            if not _servable(token, now):
+                raise MapboxUnavailable("expiration")
         except MapboxUnavailable as outage:
             log.warning("mapbox.injoignable", raison=outage.reason)
             raise
+        self._token = token
+        return token
 
     async def _post(self, now: datetime) -> httpx.Response:
         """Demande à la Tokens API un jeton valable jusqu'à ``now + TOKEN_LIFETIME``.
@@ -154,7 +169,9 @@ class MapTokenCache:
         (``core/redaction.py``) l'en retire — il y reconnaît la forme d'un ``sk.``.
 
         Raises:
-            MapboxUnavailable: sur une erreur de transport ou un délai dépassé.
+            MapboxUnavailable: sur une erreur de transport, un délai dépassé, ou une URL que les
+                réglages rendent invalide — ``httpx.InvalidURL``, qui n'est pas une
+                ``httpx.HTTPError`` (``httpx/_exceptions.py``).
         """
         body = {"expires": _mapbox_time(now + TOKEN_LIFETIME), "scopes": list(MAP_TOKEN_SCOPES)}
         try:
@@ -164,5 +181,5 @@ class MapTokenCache:
                 return await client.post(
                     self._url, params={"access_token": self._secret}, json=body
                 )
-        except httpx.HTTPError as failure:
+        except (httpx.HTTPError, httpx.InvalidURL) as failure:
             raise MapboxUnavailable(type(failure).__name__) from failure
