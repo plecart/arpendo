@@ -12,6 +12,10 @@ from arpendo_api.core.errors import error_response
 from arpendo_api.core.fixed_window import FixedWindowCounter
 from arpendo_api.core.settings import Settings
 
+MINUTE_SECONDS = 60
+HOUR_SECONDS = 3600
+"""Une minute et une heure, en secondes : les fenêtres des débits par compte."""
+
 
 class Dimension(NamedTuple):
     """Un axe de limitation : de qui on compte les requêtes, combien, et sur quelle durée.

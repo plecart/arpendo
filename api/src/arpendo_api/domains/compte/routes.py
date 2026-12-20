@@ -11,7 +11,12 @@ import structlog
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 
-from arpendo_api.core.rate_limit import RateLimited, limit_per_account
+from arpendo_api.core.rate_limit import (
+    HOUR_SECONDS,
+    MINUTE_SECONDS,
+    RateLimited,
+    limit_per_account,
+)
 from arpendo_api.core.settings import Settings
 from arpendo_api.db.session import Session
 from arpendo_api.domains.compte.dependencies import (
@@ -37,9 +42,6 @@ from arpendo_api.domains.compte.tokens import issue_access_token
 router = APIRouter()
 
 log = structlog.get_logger(__name__)
-
-MINUTE_SECONDS = 60
-HOUR_SECONDS = 3600
 
 REFRESHES_PER_TOKEN_LIFETIME = 5
 """Le débit du rafraîchissement : cinq fois le rythme d'un rafraîchissement par durée de vie d'un
