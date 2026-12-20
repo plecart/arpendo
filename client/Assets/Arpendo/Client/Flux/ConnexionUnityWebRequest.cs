@@ -13,6 +13,12 @@ namespace Arpendo.Client.Flux
     /// principal, et le constructeur à tampon préalloué réutilise ce tampon d'un appel à l'autre ;
     /// <c>timeout</c> à 0 n'en pose aucun (seuil « <c>timeout</c> » de l'ADR) ;
     /// <c>SetRequestHeader</c> n'est plus permis après <c>SendWebRequest</c>.
+    ///
+    /// <see cref="Fermer"/> n'appelle qu'<c>Abort</c> et la requête est libérée à sa complétion :
+    /// un abonné du flux peut fermer depuis un rappel de la requête elle-même, et l'y libérer n'est
+    /// pas vérifié sûr. Qu'une requête abandonnée se complète, et qu'<c>Abort</c> soit permis dans
+    /// son propre rappel : non vérifié, la doc Unity 6000.3 n'ayant pas été relue pour ce
+    /// changement.
     /// </remarks>
     public sealed class ConnexionUnityWebRequest : IConnexionSse
     {
@@ -42,7 +48,13 @@ namespace Arpendo.Client.Flux
                 timeout = 0,
                 httpForcedVersion = version,
             };
-            ouverte.downloadHandler = new Reception(ouverte, tampon, recu);
+            ouverte.downloadHandler = new Reception(tampon, (octets, longueur) =>
+            {
+                // Le corps d'une réponse 200 seulement, celui d'une erreur n'étant pas du flux, et
+                // rien après Fermer().
+                if (ouverte == requete && ouverte.responseCode == Ok)
+                    recu(octets, longueur);
+            });
             ouverte.SetRequestHeader("Authorization", "Bearer " + jeton);
             ouverte.SetRequestHeader("Accept", "text/event-stream");
             if (!string.IsNullOrEmpty(dernierId))
@@ -54,39 +66,34 @@ namespace Arpendo.Client.Flux
         /// <inheritdoc/>
         public void Fermer()
         {
-            var ouverte = requete;
+            requete?.Abort();
             requete = null;
-            ouverte?.Abort();
-            ouverte?.Dispose();
         }
 
         void Terminer(UnityWebRequest terminee, Action<long> fermee)
         {
-            if (terminee != requete)
-                return; // fermée par Fermer(), déjà libérée
-            requete = null;
             var code = terminee.result == UnityWebRequest.Result.ConnectionError ? 0 : terminee.responseCode;
             terminee.Dispose();
+            if (terminee != requete)
+                return; // fermée par Fermer()
+            requete = null;
             fermee(code);
         }
 
-        // Relaie le corps d'une réponse 200, et seulement d'elle : celui d'une erreur n'est pas du flux.
+        // Relaie chaque morceau du corps reçu.
         sealed class Reception : DownloadHandlerScript
         {
-            readonly UnityWebRequest requete;
             readonly Action<byte[], int> recu;
 
-            public Reception(UnityWebRequest requete, byte[] tampon, Action<byte[], int> recu)
+            public Reception(byte[] tampon, Action<byte[], int> recu)
                 : base(tampon)
             {
-                this.requete = requete;
                 this.recu = recu;
             }
 
             protected override bool ReceiveData(byte[] data, int dataLength)
             {
-                if (requete.responseCode == Ok)
-                    recu(data, dataLength);
+                recu(data, dataLength);
                 return true;
             }
         }
