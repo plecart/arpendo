@@ -23,8 +23,16 @@ namespace Arpendo.Client.Flux
         /// </summary>
         public const double DelaiDeConnexionMorteS = 35;
 
-        /// <summary>L'attente, en secondes, entre la fin d'une connexion et sa réouverture.</summary>
-        public const double DelaiDeReconnexionS = 1;
+        /// <summary>
+        /// L'attente, en secondes, entre une première fin de connexion et sa réouverture ; elle double
+        /// à chaque fin de suite, sans octet reçu entre deux, jusqu'à
+        /// <see cref="DelaiDeReconnexionMaxS"/> (cadrage §10.2, « Reconnexion avec espacement
+        /// progressif »).
+        /// </summary>
+        public const double DelaiDeReconnexionMinS = 1;
+
+        /// <summary>Le plafond de l'attente avant une réouverture, en secondes.</summary>
+        public const double DelaiDeReconnexionMaxS = 30;
 
         const long NonAutorise = 401;
 
@@ -58,6 +66,10 @@ namespace Arpendo.Client.Flux
         // Le dernier octet reçu (Connecte) ou la fin de la connexion (AttenteDeReconnexion), en
         // secondes ; null : à dater au prochain Tic, ni le transport ni Ouvrir() ne lisant l'heure.
         double? depuisS;
+
+        // L'attente de la réouverture programmée, en secondes ; 0 depuis Ouvrir() ou le dernier
+        // octet reçu, avant toute fin.
+        double attenteS;
 
         /// <summary>Un flux fermé, prêt à <see cref="Ouvrir"/>.</summary>
         /// <param name="url">La route du flux.</param>
@@ -106,6 +118,7 @@ namespace Arpendo.Client.Flux
         {
             if (etat != Etat.Ferme)
                 return;
+            attenteS = 0;
             Demander();
         }
 
@@ -136,7 +149,7 @@ namespace Arpendo.Client.Flux
                 if (Leve(Morte))
                     Reprendre(maintenantS);
             }
-            else if (etat == Etat.AttenteDeReconnexion && ecouleS >= DelaiDeReconnexionS)
+            else if (etat == Etat.AttenteDeReconnexion && ecouleS >= attenteS)
             {
                 Demander();
             }
@@ -177,6 +190,7 @@ namespace Arpendo.Client.Flux
         void Recevoir(byte[] octets, int longueur)
         {
             depuisS = null;
+            attenteS = 0;
             var evenements = lecteur.Lire(octets, longueur, out var battement);
             if (battement && !Leve(Battement))
                 return;
@@ -228,11 +242,13 @@ namespace Arpendo.Client.Flux
         }
 
         // Après une connexion morte, terminée sur un autre code que 401, ou un jeton manqué : la
-        // suivante s'ouvre au DernierId, DelaiDeReconnexionS après depuisS.
+        // suivante s'ouvre au DernierId, attenteS après depuisS, une attente qui double à chaque
+        // fin de suite entre ses deux bornes.
         void Reprendre(double? depuisS)
         {
             etat = Etat.AttenteDeReconnexion;
             this.depuisS = depuisS;
+            attenteS = Math.Min(Math.Max(2 * attenteS, DelaiDeReconnexionMinS), DelaiDeReconnexionMaxS);
         }
     }
 }
