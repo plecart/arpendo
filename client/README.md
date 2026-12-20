@@ -366,7 +366,7 @@ coupés n'importe où — au milieu d'une ligne, d'un caractère UTF-8 ou d'un C
 événements complets, `EvenementSse`. Il signale le battement de cœur, une ligne de commentaire, et
 tient `DernierId`, à renvoyer en `Last-Event-ID` : il ne suit un `id` qu'à la ligne vide qui termine
 son événement, et un événement coupé avant la fin est donc redemandé à la reconnexion.
-`Reinitialiser()` prépare la connexion suivante. Ses tests rejouent chaque cas sous plusieurs
+Chaque connexion prend un lecteur neuf, avec l'id dont elle reprend. Ses tests rejouent chaque cas sous plusieurs
 découpages du flux : en un morceau, octet par octet, et coupé en deux à chaque position.
 
 ## Le transport du flux

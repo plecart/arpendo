@@ -110,44 +110,6 @@ namespace Arpendo.Domaine.Tests.Flux
         }
 
         [Test]
-        public void Reinitialiser_jette_la_ligne_et_l_evenement_partiels_et_garde_le_dernier_id()
-        {
-            var lecteur = new LecteurSse();
-            Lire(lecteur, "id: 1\ndata: a\n\nid: 2\nevent: partie\ndata: b\ndata: c");
-
-            lecteur.Reinitialiser();
-
-            Assert.That(lecteur.DernierId, Is.EqualTo("1"));
-            Assert.That(Lire(lecteur, "data: d\n\n").Evenements,
-                Is.EqualTo(Attendus(("1", "message", "d"))));
-        }
-
-        [Test]
-        public void Reinitialiser_retire_de_nouveau_le_BOM_en_tete_du_flux_suivant()
-        {
-            var lecteur = new LecteurSse();
-            Lire(lecteur, "\uFEFFdata: a\n\n");
-
-            lecteur.Reinitialiser();
-
-            Assert.That(Lire(lecteur, "\uFEFFdata: b\n\n").Evenements,
-                Is.EqualTo(Attendus((null, "message", "b"))));
-        }
-
-        // Le CR qui terminait le flux précédent n'absorbe pas le LF qui ouvre le suivant : ce LF y
-        // termine une ligne vide, et le BOM qui suit n'est donc plus en tête du flux.
-        [Test]
-        public void Reinitialiser_oublie_le_CR_qui_terminait_le_flux_precedent()
-        {
-            var lecteur = new LecteurSse();
-            Lire(lecteur, "data: a\r");
-
-            lecteur.Reinitialiser();
-
-            Assert.That(Lire(lecteur, "\n\uFEFFdata: b\n\n").Evenements, Is.Empty);
-        }
-
-        [Test]
         public void Le_battement_est_signale_par_le_morceau_qui_termine_le_commentaire()
         {
             var lecteur = new LecteurSse();
