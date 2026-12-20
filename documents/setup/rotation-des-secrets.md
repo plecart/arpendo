@@ -102,7 +102,8 @@ archives qu'elle chiffre.**
 4. Aussitôt, une sauvegarde complète sous la nouvelle clé :
    `compose exec pg-backup sh -c 'wal-g backup-push "$PGDATA"'`, puis
    `compose exec pg-backup wal-g backup-list`, qui la liste.
-5. Un archivage réussi depuis la rotation, et aucun échec :
+5. `last_archived_time` postérieur à la rotation, et `last_failed_time` nul ou antérieur à elle
+   — les compteurs de `pg_stat_archiver` survivent à un arrêt propre (doc PostgreSQL 17, §27.2) :
 
    ```
    compose exec postgres psql -U arpendo -d arpendo \
@@ -159,7 +160,7 @@ jamais sans clé valide.
 4. Poser le nouveau chemin dans `SSH_PRIVATE_KEY_HOST_PATH`, puis `compose up -d` : la source du
    montage a changé, `postgres` et `pg-backup` sont recréés.
 5. `compose exec pg-backup wal-g backup-list` répond, et `pg_stat_archiver` (section
-   `WALG_LIBSODIUM_KEY`, étape 5) ne compte aucun échec.
+   `WALG_LIBSODIUM_KEY`, étape 5) n'a aucun échec postérieur à la rotation.
 6. Retirer l'ancienne de la Storage Box : rapatrier `.ssh/authorized_keys` par
    `scp -P 23 -i <nouveau chemin>`, en ôter la ligne OpenSSH et le bloc RFC4716 de l'ancienne, le
    renvoyer de même. La page Hetzner ne décrit que l'ajout : ce retrait n'est pas vérifié. Puis
