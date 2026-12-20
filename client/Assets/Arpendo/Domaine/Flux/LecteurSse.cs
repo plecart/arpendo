@@ -9,8 +9,8 @@ namespace Arpendo.Domaine.Flux
     /// morceaux coupés n'importe où — au milieu d'une ligne, d'un caractère UTF-8 ou d'un CRLF — et
     /// rend les événements complets, selon l'interprétation d'un flux d'événements de la
     /// spécification WHATWG HTML (« Server-sent events », « Interpreting an event stream »). Pur,
-    /// sans moteur ni réseau : le transport lui passe chaque morceau reçu, et un même lecteur sert
-    /// les connexions successives, <see cref="Reinitialiser"/> entre deux.
+    /// sans moteur ni réseau : le transport lui passe chaque morceau reçu, et prend un lecteur neuf
+    /// à chaque connexion, avec l'id dont elle reprend.
     /// </summary>
     /// <remarks>
     /// <see cref="DernierId"/> ne suit un champ <c>id</c> qu'à la ligne vide qui termine son
@@ -30,12 +30,12 @@ namespace Arpendo.Domaine.Flux
         // flux tiers entre.
         readonly MemoryStream ligne = new MemoryStream();
         readonly StringBuilder donnees = new StringBuilder();
-        string type;
+        string type = "";
         string id;
         bool crEnAttente;
-        bool enTeteDuFlux;
+        bool enTeteDuFlux = true;
 
-        /// <summary>Un lecteur prêt pour une première connexion.</summary>
+        /// <summary>Un lecteur prêt pour une connexion : le début d'un flux, BOM compris.</summary>
         /// <param name="dernierId">
         /// L'id que rendait <see cref="DernierId"/> à la connexion précédente, pour une reprise ;
         /// <c>null</c> si aucune.
@@ -43,7 +43,7 @@ namespace Arpendo.Domaine.Flux
         public LecteurSse(string dernierId = null)
         {
             DernierId = dernierId;
-            Reinitialiser();
+            id = dernierId;
         }
 
         /// <summary>
@@ -94,21 +94,6 @@ namespace Arpendo.Domaine.Flux
             }
 
             return evenements;
-        }
-
-        /// <summary>
-        /// Prépare une nouvelle connexion : la ligne et l'événement partiels de la précédente sont
-        /// jetés, un CR qui la terminait n'attend plus son LF, et le BOM est de nouveau retiré en
-        /// tête du flux. <see cref="DernierId"/> est gardé.
-        /// </summary>
-        public void Reinitialiser()
-        {
-            ligne.SetLength(0);
-            donnees.Clear();
-            type = "";
-            id = DernierId;
-            crEnAttente = false;
-            enTeteDuFlux = true;
         }
 
         // Interprète la ligne terminée : vide, elle envoie l'événement ; « : » en tête, c'est un
