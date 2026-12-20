@@ -100,6 +100,12 @@ def _read_token(response: httpx.Response) -> MapToken:
     return MapToken(token, expires_at)
 
 
+def _read_outcome(issuing: asyncio.Task[MapToken]) -> None:
+    """Lit l'issue d'une émission finie — son échec est déjà journalisé par ``_issue``."""
+    if not issuing.cancelled():
+        issuing.exception()
+
+
 class MapTokenCache:
     """Le jeton temporaire courant, émis à la demande et gardé jusqu'à cinq minutes de son
     expiration.
@@ -133,6 +139,11 @@ class MapTokenCache:
         """Le jeton à servir à cet instant : celui du cache, ou celui de l'émission en cours —
         lancée par cette demande si aucune ne l'est.
 
+        L'émission est une tâche qui copie le contexte de la demande qui la lance : ses lignes de
+        journal portent le ``request_id`` de celle-ci, même pour les demandes qui la partagent.
+        Son échec est lu dès qu'elle finit, pour qu'asyncio ne le signale pas en erreur quand plus
+        aucune demande ne l'attend.
+
         Raises:
             MapboxUnavailable: si l'émission échoue — après une ligne ``mapbox.injoignable`` au
                 niveau ``warning``, qui en nomme la cause.
@@ -141,6 +152,7 @@ class MapTokenCache:
             return token
         if self._issuing is None or self._issuing.done():
             self._issuing = asyncio.create_task(self._issue(now))
+            self._issuing.add_done_callback(_read_outcome)
         return await asyncio.shield(self._issuing)
 
     async def _issue(self, now: datetime) -> MapToken:
