@@ -196,7 +196,9 @@ class Gestionnaire(BaseHTTPRequestHandler):
 
     def log_message(self, modele: str, *args: Any) -> None:
         """Le journal d'accès, sur la sortie standard. Il ne lit aucun en-tête : ni jeton ni clé."""
-        print(f"{self.log_date_time_string()} {modele % args}", flush=True)
+        # Les caractères de contrôle d'une ligne de requête s'échappent, comme dans le défaut.
+        ligne = (modele % args).translate(self._control_char_table)
+        print(f"{self.log_date_time_string()} {ligne}", flush=True)
 
     def do_GET(self) -> None:
         """`/essai/flux` : 401 sans jeton valide, sinon le flux, repris après `Last-Event-ID`."""

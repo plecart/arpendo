@@ -5,7 +5,7 @@ Deux piles Docker Compose, un seul paquet applicatif (cadrage §13.0) :
 | Fichier | Rôle | Qui la lève |
 |---|---|---|
 | `docker-compose.yml` | la pile **locale** : PostgreSQL en conteneur, `api` en `--reload`, `worker` ; la base publiée sur la boucle locale, l'api sur toutes les interfaces | `just up`, depuis la racine, avec le `.env` de la racine — README d'`api/` |
-| `compose.prod.yml` + `Caddyfile` | la pile de **production**, une VM CX23 (ADR `backend-01`) : `caddy`, `api`, `worker`, et la base sur la même machine — `postgres` et `pg-backup` (ADR `backend-03`) | la pile, #47 : son déploiement, le `.env` du serveur et l'amorçage de la machine sont son périmètre. La VM de production existe depuis #157 et porte d'ici là le serveur d'essai `essais/sse/`, derrière ce même `Caddyfile` (cadrage §18.15) |
+| `compose.prod.yml` + `Caddyfile` | la pile de **production**, une VM CX23 (ADR `backend-01`) : `caddy`, `api`, `worker`, et la base sur la même machine — `postgres` et `pg-backup` (ADR `backend-03`) | la pile, #47 : son déploiement, le `.env` du serveur et l'amorçage de la machine sont son périmètre. La VM de production existe depuis #157 — une CPX02 à Helsinki, CX23 étant indisponible, que #47 passe en CX23 (« Rescale ») — et porte d'ici là le serveur d'essai `essais/sse/`, derrière ce même `Caddyfile` (cadrage §18.15) |
 | `postgres/Dockerfile` | l'image `postgres` de production : l'officielle, plus WAL-G — voir « L'image `postgres` » | le job `image` de la CI la construit ; #47 la publie |
 
 ## Topologie de production
