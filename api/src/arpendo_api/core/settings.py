@@ -163,6 +163,11 @@ class Settings(BaseSettings):
         sentry_sample_rate: la part des événements réellement envoyés, dans ``]0, 1]``. Requis,
             et sans défaut : le §13.11 en fait un garde-fou de coût, donc une valeur qu'on choisit
             par environnement plutôt qu'une qu'on subit.
+        mapbox_username: le nom d'utilisateur du compte Mapbox, que la Tokens API exige dans son
+            chemin (``documents/setup/mapbox.md`` §1). Lisible en clair (``Text``).
+        mapbox_tokens_secret: le jeton ``sk.`` ``arpendo-api-tokens`` — ``tokens:write`` et les
+            quatre portées de lecture (``documents/setup/mapbox.md`` §1) —, le seul secret Mapbox,
+            dont l'api tire les jetons temporaires servis à l'app. Sensible.
 
     Exemple :
         >>> Settings()  # doctest: +SKIP
@@ -171,7 +176,8 @@ class Settings(BaseSettings):
                  sentry_sample_rate=1.0,
                  google_web_client_id='….apps.googleusercontent.com',
                  auth_access_token_key=SecretStr('**********'),
-                 auth_access_token_ttl_seconds=900, auth_refresh_idle_seconds=7776000)
+                 auth_access_token_ttl_seconds=900, auth_refresh_idle_seconds=7776000,
+                 mapbox_username='…', mapbox_tokens_secret=SecretStr('**********'))
     """
 
     model_config = SettingsConfigDict(hide_input_in_errors=True)
@@ -209,6 +215,8 @@ class Settings(BaseSettings):
     auth_access_token_key: Secret
     auth_access_token_ttl_seconds: Threshold
     auth_refresh_idle_seconds: Threshold
+    mapbox_username: Text
+    mapbox_tokens_secret: Secret
 
 
 class ConfigurationError(RuntimeError):

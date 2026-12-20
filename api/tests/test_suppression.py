@@ -235,10 +235,12 @@ SANS_RELECTURE = {
     ("POST", "/v1/auth/nonce"),
     ("GET", "/v1/compte"),
     ("GET", "/v1/compte/pseudo/disponibilite"),
+    ("GET", "/v1/map-token"),
 }
 """Les routes qui ne relisent ni n'écrivent le compte ou sa session après le contrôle du jeton : le
-nonce n'en contrôle aucun, `GET /v1/compte` rend ce que la dépendance a lu, et la disponibilité ne
-lit que `pseudo_claim`. Aucune course à perdre."""
+nonce n'en contrôle aucun, `GET /v1/compte` rend ce que la dépendance a lu, la disponibilité ne
+lit que `pseudo_claim`, et le jeton Mapbox ne lit que la mémoire de l'api. Aucune course à
+perdre."""
 
 
 async def _pendant_une_suppression(

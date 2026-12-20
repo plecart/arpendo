@@ -47,7 +47,8 @@ Le code est un socle : il n'y a encore ni carte, ni compte, ni partie, et rien n
   Kotlin et job CI `client`. Le domaine C# a repris le 15 décembre les règles du socle Flutter,
   retiré depuis.
 - **En cours** : la vague 1 — les prototypes du client SSE (#157) et de la saisie de texte en UI
-  Toolkit (#158), sur téléphone, et l'authentification Google côté serveur (#154).
+  Toolkit (#158), sur téléphone, et l'authentification Google côté serveur (#154) ; de la vague
+  2, le jeton Mapbox temporaire côté api, `GET /v1/map-token` (lot 1 de #80).
 - **Plus tard** : le client de jeu sur ces prototypes, la connexion Google côté client, les parties
   et le premier déploiement. Le MVP est fini quand deux parties se terminent au timer, sur des
   téléphones installés depuis la piste de test interne, dont un Xiaomi et un Samsung. Viennent

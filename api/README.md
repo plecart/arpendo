@@ -492,7 +492,8 @@ Chaque refus a la forme `{"detail": {"code": "…"}}` (ADR `backend-09`, décisi
 | `422 pseudo_format` | le pseudo n'a pas de 3 à 16 caractères `A-Z`, `a-z`, `0-9`, `-` et `_` |
 | `422 pseudo_refuse` | le pseudo porte une entrée du filtre de grossièretés — jamais laquelle (spec UX §4.1) |
 | `422 requete_invalide` | un corps ou un paramètre malformé — JSON illisible, champ absent ou d'un autre type —, refusé par FastAPI avant la route ; la réponse ne recopie rien de l'entrée, qui peut porter un jeton |
-| `429 trop_de_requetes` | 20 requêtes par minute, par adresse et par route, sur `POST /v1/auth/nonce`, `POST /v1/auth/google` et la suppression web ; le débit par adresse de toute l'api (`RATE_LIMIT_IP_REQUESTS`), le seul qui borne la déconnexion ; le magasin de nonces plein ; ou le débit d'un compte dépassé — rafraîchissement, choix du pseudo, disponibilité |
+| `429 trop_de_requetes` | 20 requêtes par minute, par adresse et par route, sur `POST /v1/auth/nonce`, `POST /v1/auth/google` et la suppression web ; le débit par adresse de toute l'api (`RATE_LIMIT_IP_REQUESTS`), le seul qui borne la déconnexion ; le magasin de nonces plein ; ou le débit d'un compte dépassé — rafraîchissement, choix du pseudo, disponibilité, jeton Mapbox |
+| `503 mapbox_injoignable` | `GET /v1/map-token` : la Tokens API de Mapbox n'a pas rendu de jeton (voir « Jeton Mapbox ») |
 
 Sur une route à jeton d'accès, chaque 401 porte en outre l'en-tête `WWW-Authenticate: Bearer`
 (RFC 6750, §3) ; le rafraîchissement, dont le jeton voyage dans le corps, n'en porte pas.
@@ -586,6 +587,8 @@ rafraîchissement suivant, le jeton d'accès à sa requête suivante. Bannir pas
 | `AUTH_ACCESS_TOKEN_KEY` | la clé HS256 des jetons d'accès — un `Secret`, 32 octets au moins |
 | `AUTH_ACCESS_TOKEN_TTL_SECONDS` | la durée de vie d'un jeton d'accès, 900 |
 | `AUTH_REFRESH_IDLE_SECONDS` | l'inactivité qui fait expirer une session, 7 776 000 (90 jours) |
+| `MAPBOX_USERNAME` | le compte Mapbox, dans le chemin de la Tokens API ; lisible en clair |
+| `MAPBOX_TOKENS_SECRET` | le secret `sk.` `arpendo-api-tokens` qui émet les jetons temporaires — un `Secret` (`documents/setup/mapbox.md` §1) |
 
 **La clé se contrôle au démarrage.** `create_app` signe un jeton de contrôle : sous 32 octets,
 l'api s'arrête sur une `ConfigurationError` qui nomme `auth_access_token_key`, jamais sa valeur,
@@ -601,6 +604,41 @@ substituent leur horloge, leur magasin, leur source de clés et la liste du filt
 426 et un 429 passent avant elle. Un `Content-Length` trop grand est refusé sans rien lire ; sinon
 le corps est lu jusqu'à la borne — un corps `chunked` n'annonce pas sa taille —, puis rejoué à
 l'application.
+
+## Jeton Mapbox
+
+L'app n'embarque aucun jeton Mapbox : elle demande à l'api un jeton **temporaire** (`tk.`), que
+l'api tire du seul secret Mapbox du projet, `MAPBOX_TOKENS_SECRET` (`documents/setup/mapbox.md`,
+§1 et §3). `GET /v1/map-token` le rend à une session valide, avec son expiration :
+
+```
+GET /v1/map-token   Authorization: Bearer …  →  200  {"token": "tk.…", "expires_at": "2026-12-20T13:27:53Z"}
+```
+
+- **L'émission** (`core/mapbox.py`) : `POST https://api.mapbox.com/tokens/v2/{MAPBOX_USERNAME}`,
+  le secret en paramètre `access_token`, avec `{"expires": <l'appel + 59 min>, "scopes":
+  ["styles:tiles", "styles:read", "fonts:read", "datasets:read"]}` — `expires` au format de la
+  doc (`2016-09-15T19:27:53.000Z`), une minute sous la borne d'une heure. Tout 2xx qui porte un
+  `token` en `tk.` et un `expires` ISO 8601 est servi ; `expires_at` est l'`expires` **rendu par
+  Mapbox**, lu en UTC s'il n'a pas de fuseau. Un client `httpx` par émission, délai de 10 s.
+- **Le cache** : un seul `tk.`, partagé par tous les comptes, dans la mémoire de l'api
+  (`app.state.map_tokens`) — un processus unique (cadrage §13.8) ; redémarrer l'api le vide. Il
+  est servi jusqu'à **cinq minutes** avant son expiration, puis réémis à la demande suivante. Un
+  verrou d'émission : deux demandes concurrentes devant un cache vide ne font qu'un appel.
+- **Les refus** : `401` sans jeton d'accès, comme toute route à jeton ; `429 trop_de_requetes`
+  au-delà de **10 par heure et par compte** (`MAP_TOKENS_PER_HOUR`, `core/map_token.py`) ;
+  `503 mapbox_injoignable` sur **toute** erreur de la Tokens API — un statut hors 2xx (401 d'un
+  secret invalide ou supprimé, 422 d'un `expires` ou de portées refusés, 404, 5xx), une erreur de
+  transport, un délai dépassé, une réponse sans `tk.` ou sans expiration lisibles. Rien n'est alors mis en cache, et la
+  ligne `mapbox.injoignable` (niveau `warning`) en donne la cause dans `raison` : `HTTP <statut>`,
+  le nom de l'exception, ou `jeton`.
+- **Le secret ne s'écrit nulle part** : il voyage dans l'URL que `httpx` journalise au niveau
+  INFO, d'où la forme d'un jeton Mapbox dans le masquage des journaux et de Sentry (voir
+  « Journaux »). `tests/test_jeton_mapbox.py` relit toutes les lignes, `httpx` compris, sur le
+  succès et sur chaque panne.
+
+**Les tests se passent de Mapbox** : la Tokens API est doublée par un `httpx.MockTransport`, posé
+sur un cache neuf dans `app.state.map_tokens`.
 
 ## Limitation de débit
 
@@ -879,7 +917,9 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   l'assainissement, l'échantillonneur et les alertes), `redaction.py` (le masquage des jetons, pour
   les journaux et Sentry), `resources.py` (les ressources partagées et leur cycle de vie),
   `body_limit.py` (la borne des corps des routes du compte), `errors.py` (la forme d'erreur
-  `{"detail": {"code": …}}` et le 422 de FastAPI à cette forme).
+  `{"detail": {"code": …}}` et le 422 de FastAPI à cette forme), `mapbox.py` (le client de la
+  Tokens API et le cache du jeton Mapbox temporaire), `map_token.py` (sa route, `GET
+  /v1/map-token` — la seule de `core/` qui importe un domaine : elle est authentifiée).
 - `src/arpendo_api/db/` — la persistance : `engine.py` (le moteur), `base.py` (la base
   déclarative et les conventions de schéma — sa docstring en est la référence), `ids.py` (les
   identifiants UUIDv7, tirés côté Python), `session.py` (la session par requête), `migrations/`
@@ -891,11 +931,11 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   routes montées sous `/v1` : module par module sous « Authentification ».
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
-passe de PostgreSQL, et la clé des jetons d'accès. Les afficher, les journaliser ou les sérialiser
-rend `SecretStr('**********')` et rien d'autre ; la valeur ne sort que par un
-`.get_secret_value()` explicite, là où elle se consomme. Un futur secret — jeton FCM — se déclare
-avec le même alias. Un réglage requis qui n'est **pas** un secret — le client Web de Google — se
-déclare `Text` : non blanc, et lisible en clair.
+passe de PostgreSQL, la clé des jetons d'accès et le secret Mapbox d'émission. Les afficher, les
+journaliser ou les sérialiser rend `SecretStr('**********')` et rien d'autre ; la valeur ne sort
+que par un `.get_secret_value()` explicite, là où elle se consomme. Un futur secret — jeton FCM —
+se déclare avec le même alias. Un réglage requis qui n'est **pas** un secret — le client Web de
+Google, le compte Mapbox — se déclare `Text` : non blanc, et lisible en clair.
 
 **Le DSN Sentry est la seule exception, et elle est instructive** : il se déclare `OptionalSecret`,
 pas `Secret`. `Secret` refuse le blanc, parce que partout ailleurs une variable posée mais vide est

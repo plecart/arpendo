@@ -1,0 +1,165 @@
+"""Le jeton Mapbox temporaire (#80) : le client de la Tokens API, et le cache du jeton qu'elle émet.
+
+L'api détient le seul secret Mapbox, ``arpendo-api-tokens`` (``documents/setup/mapbox.md`` §1), et
+en tire des jetons temporaires ``tk.`` pour l'app, qui n'en embarque aucun. **Un seul** jeton est
+partagé par tous les clients, gardé dans la mémoire de l'api — un processus unique (cadrage
+§13.8) : redémarrer l'api vide le cache, et la requête suivante en émet un neuf.
+
+Sans FastAPI ni domaine : ce module ne connaît que ``httpx`` et l'instant qu'on lui donne.
+"""
+
+import asyncio
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+import httpx
+import structlog
+
+TOKENS_API_URL = "https://api.mapbox.com/tokens/v2/{username}"
+"""« Create a temporary token » (https://docs.mapbox.com/api/accounts/tokens/, lue le 20 décembre
+2026) : ``POST /tokens/v2/{username}``, le secret en paramètre ``access_token``."""
+
+MAP_TOKEN_SCOPES = ("styles:tiles", "styles:read", "fonts:read", "datasets:read")
+"""Les portées du jeton temporaire, nommées une à une — et surtout pas ``vision:read``
+(``documents/setup/mapbox.md``, « Le piège à connaître »). Le secret doit les porter toutes."""
+
+TOKEN_LIFETIME = timedelta(minutes=59)
+"""L'expiration demandée, comptée depuis l'appel. La Tokens API refuse en 422 un ``expires`` à plus
+d'une heure (« Tokens API errors », même page) : la minute de marge couvre une horloge du serveur
+en avance sur celle de Mapbox, ou une requête qui traîne."""
+
+CACHE_MARGIN = timedelta(minutes=5)
+"""Le jeton en cache n'est plus servi à moins de cinq minutes de son expiration : l'app reçoit
+toujours un jeton qui a encore ce temps devant lui."""
+
+TOKENS_API_TIMEOUT_SECONDS = 10.0
+"""Le délai d'une émission ; dépassé, c'est une erreur de transport comme une autre."""
+
+TEMPORARY_PREFIX = "tk."
+"""Le préfixe d'un jeton temporaire : tout autre jeton rendu par la Tokens API est refusé."""
+
+log = structlog.get_logger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class MapToken:
+    """Un jeton temporaire, et l'expiration que Mapbox lui a donnée — en UTC si elle n'en dit
+    rien."""
+
+    token: str
+    expires_at: datetime
+
+
+class MapboxUnavailable(Exception):
+    """La Tokens API n'a pas rendu de jeton servable : un statut qui n'est pas 2xx, une erreur de
+    transport ou un délai dépassé, une réponse sans ``tk.`` ou sans expiration lisibles.
+
+    Attributs :
+        reason: la cause, pour le journal du serveur — ``HTTP <statut>``, le nom de l'exception, ou
+            ``jeton`` pour un jeton qui n'est pas un ``tk.``. Jamais le secret, ni l'URL qui le
+            porte.
+    """
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+def _mapbox_time(instant: datetime) -> str:
+    """Un instant au format de la doc de la Tokens API, ``2016-09-15T19:27:53.000Z`` : en UTC, à la
+    seconde — tronqué, jamais arrondi au-dessus de la borne."""
+    return instant.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+def _read_token(response: httpx.Response) -> MapToken:
+    """Le jeton d'une réponse de la Tokens API : tout 2xx dont le JSON porte un ``token`` en
+    ``tk.`` et un ``expires`` ISO 8601 — la doc ne nomme pas son code de succès.
+
+    Raises:
+        MapboxUnavailable: pour toute autre réponse.
+    """
+    if not response.is_success:
+        raise MapboxUnavailable(f"HTTP {response.status_code}")
+    try:
+        body = response.json()
+        token, expires_at = body["token"], datetime.fromisoformat(body["expires"])
+    except (ValueError, KeyError, TypeError) as unreadable:
+        raise MapboxUnavailable(type(unreadable).__name__) from unreadable
+    if not (isinstance(token, str) and token.startswith(TEMPORARY_PREFIX)):
+        raise MapboxUnavailable("jeton")
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=UTC)
+    return MapToken(token, expires_at)
+
+
+class MapTokenCache:
+    """Le jeton temporaire courant, émis à la demande et gardé jusqu'à cinq minutes de son
+    expiration.
+
+    Une entrée, un verrou d'émission : deux demandes concurrentes devant un cache vide ou périmé
+    ne font qu'un appel à Mapbox. Une émission en échec ne met rien en cache ; la demande suivante
+    réessaie.
+
+    Args:
+        username: le compte Mapbox, dans le chemin de la Tokens API.
+        secret: le jeton ``sk.`` d'émission, en clair — il ne sort de ce cache que vers Mapbox.
+        transport: le transport de ``httpx`` ; omis, le réseau. Les tests y posent un
+            ``httpx.MockTransport``.
+    """
+
+    def __init__(
+        self, username: str, secret: str, transport: httpx.AsyncBaseTransport | None = None
+    ) -> None:
+        self._url = TOKENS_API_URL.format(username=username)
+        self._secret = secret
+        self._transport = transport
+        self._lock = asyncio.Lock()
+        self._token: MapToken | None = None
+
+    def _cached(self, now: datetime) -> MapToken | None:
+        token = self._token
+        return token if token is not None and now < token.expires_at - CACHE_MARGIN else None
+
+    async def current(self, now: datetime) -> MapToken:
+        """Le jeton à servir à cet instant : celui du cache, ou un neuf, émis sous le verrou.
+
+        Raises:
+            MapboxUnavailable: si l'émission échoue — après une ligne ``mapbox.injoignable`` au
+                niveau ``warning``, qui en nomme la cause.
+        """
+        if (token := self._cached(now)) is not None:
+            return token
+        async with self._lock:
+            if (token := self._cached(now)) is None:
+                token = self._token = await self._issue(now)
+            return token
+
+    async def _issue(self, now: datetime) -> MapToken:
+        """Émet un jeton, ou journalise la cause de l'échec avant de le lever."""
+        try:
+            return _read_token(await self._post(now))
+        except MapboxUnavailable as outage:
+            log.warning("mapbox.injoignable", raison=outage.reason)
+            raise
+
+    async def _post(self, now: datetime) -> httpx.Response:
+        """Demande à la Tokens API un jeton valable jusqu'à ``now + TOKEN_LIFETIME``.
+
+        Un client ``httpx`` par émission, ouvert puis fermé : une émission par heure environ n'a
+        pas de connexion à garder. Le secret part en paramètre de requête, que ``httpx`` encode ;
+        la ligne « HTTP Request » qu'il journalise le porte, et le masquage des journaux
+        (``core/redaction.py``) l'en retire — il y reconnaît la forme d'un ``sk.``.
+
+        Raises:
+            MapboxUnavailable: sur une erreur de transport ou un délai dépassé.
+        """
+        body = {"expires": _mapbox_time(now + TOKEN_LIFETIME), "scopes": list(MAP_TOKEN_SCOPES)}
+        try:
+            async with httpx.AsyncClient(
+                transport=self._transport, timeout=TOKENS_API_TIMEOUT_SECONDS
+            ) as client:
+                return await client.post(
+                    self._url, params={"access_token": self._secret}, json=body
+                )
+        except httpx.HTTPError as failure:
+            raise MapboxUnavailable(type(failure).__name__) from failure
