@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
@@ -70,8 +69,7 @@ namespace Arpendo.Domaine.Tests.Depot
         public void Un_groupe_de_signatures_du_pont_est_celui_du_domaine(
             string groupe, Type constantes, IReadOnlyDictionary<string, IReadOnlyList<string>> parametres, int nombre)
         {
-            using var document = Contrat();
-            var signatures = document.RootElement.GetProperty(groupe).EnumerateObject()
+            var signatures = Contrat().GetProperty(groupe).EnumerateObject()
                 .Select(paire => Signature(paire.Name, paire.Value.EnumerateArray().Select(type => type.GetString())))
                 .ToArray();
 
@@ -84,8 +82,7 @@ namespace Arpendo.Domaine.Tests.Depot
         [Test]
         public void Les_classes_du_pont_sont_les_constantes_du_domaine()
         {
-            using var document = Contrat();
-            var classes = document.RootElement.GetProperty("classes").EnumerateObject()
+            var classes = Contrat().GetProperty("classes").EnumerateObject()
                 .Select(paire => (paire.Name, paire.Value.GetString())).ToArray();
 
             Assert.That(classes.Length, Is.EqualTo(2));
@@ -93,13 +90,10 @@ namespace Arpendo.Domaine.Tests.Depot
                 .Select(constante => (constante.Nom.ToLowerInvariant(), constante.Valeur))));
         }
 
-        static JsonDocument Contrat() => JsonDocument.Parse(File.ReadAllText(Racine.Chemin("contrats", "pont.json")));
+        static JsonElement Contrat() => Contrats.Lire("pont.json");
 
-        static string[] Liste(string groupe)
-        {
-            using var document = Contrat();
-            return document.RootElement.GetProperty(groupe).EnumerateArray().Select(nom => nom.GetString()).ToArray();
-        }
+        static string[] Liste(string groupe) =>
+            Contrat().GetProperty(groupe).EnumerateArray().Select(nom => nom.GetString()).ToArray();
 
         // Une signature en texte, comme le test JVM de Pont l'écrit : seConnecter(String, String, Rappel).
         static string Signature(string nom, IEnumerable<string> types) => nom + "(" + string.Join(", ", types) + ")";
