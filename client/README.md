@@ -386,7 +386,8 @@ découpages du flux : en un morceau, octet par octet, et coupé en deux à chaqu
   `Fermer()` ne laisse rien se rouvrir, même appelé par l'abonné d'un de ses événements, après qui
   plus rien n'est levé. L'heure lui arrive par `Tic` ;
 - `ConnexionUnityWebRequest`, le candidat (a) : `UnityWebRequest` et un `DownloadHandlerScript` à
-  tampon préalloué, sans `timeout`, en HTTP/2 ou en HTTP/1.1 forcé ;
+  tampon préalloué, sans `timeout`, en HTTP/2 ou en HTTP/1.1 forcé. `Fermer()` ne fait
+  qu'abandonner la requête, libérée à sa complétion : il peut venir d'un rappel de cette requête ;
 - `PiloteDuFlux`, le `MonoBehaviour` qui le fait vivre : `Tic` à chaque image, fermé à la pause,
   rouvert à la reprise.
 
