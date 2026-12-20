@@ -242,8 +242,9 @@ message, valeurs liées, arguments, trace d'exception — et y remplace par `[re
 
 - la valeur des clés `authorization`, `id_token`, `refresh_token`, `access_token`, sans la casse,
   à toute profondeur — toute correspondance, liste ou tuple est descendu ;
-- dans toute chaîne, `Bearer …`, un JWT (trois segments base64url, l'en-tête en `eyJ`), et une
-  suite isolée de **exactement 43** caractères base64url — la forme de
+- dans toute chaîne, `Bearer …`, un jeton Mapbox (`pk.`, `sk.` ou `tk.`, puis deux segments
+  base64url, le premier en `eyJ` — le secret de la Tokens API voyage dans l'URL que `httpx`
+  journalise), un JWT (trois segments base64url, l'en-tête en `eyJ`), et une suite isolée de **exactement 43** caractères base64url — la forme de
   `secrets.token_urlsafe(32)`, celle du jeton de rafraîchissement et du nonce. Faux positif
   assumé : un identifiant de 43 caractères exactement ; 42 ou 44 traversent ;
 - un autre objet — ni chaîne, ni nombre, ni correspondance, liste ou tuple — est écrit par son

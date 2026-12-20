@@ -1,10 +1,11 @@
 """Le masquage des jetons : aucun jeton n'atteint un journal ni Sentry (décision 1 de #154).
 
 Les jetons de l'authentification — le jeton d'identité Google, le jeton d'accès, le jeton de
-rafraîchissement et le nonce — ont des formes qu'on reconnaît sans savoir où ils logent. ``redact``
-les retire de toute valeur : une chaîne, un conteneur qu'elle descend, ou l'objet qu'un rendu
-écrira par son ``repr``. Deux consommateurs : le processeur ``redact_tokens`` de la chaîne
-partagée des journaux (``core/logs.py``), et le filtre de Sentry (``core/sentry.py``).
+rafraîchissement et le nonce —, comme les jetons Mapbox, ont des formes qu'on reconnaît sans savoir
+où ils logent. ``redact`` les retire de toute valeur : une chaîne, un conteneur qu'elle descend,
+ou l'objet qu'un rendu écrira par son ``repr``. Deux consommateurs : le processeur
+``redact_tokens`` de la chaîne partagée des journaux (``core/logs.py``), et le filtre de Sentry
+(``core/sentry.py``).
 """
 
 import re
@@ -25,6 +26,7 @@ couvre les lettres de toute écriture, ni ``\\b``, pour qui ``-`` n'est pas un c
 
 TOKEN_PATTERNS = (
     re.compile(r"bearer\s+[A-Za-z0-9\-._~+/]+=*", re.IGNORECASE),
+    re.compile(rf"(?:pk|sk|tk)\.eyJ[{_URLSAFE}]*\.[{_URLSAFE}]*"),
     re.compile(rf"eyJ[{_URLSAFE}]*\.[{_URLSAFE}]*\.[{_URLSAFE}]*"),
     re.compile(rf"(?<![{_URLSAFE}])[{_URLSAFE}]{{43}}(?![{_URLSAFE}])"),
 )
@@ -32,6 +34,12 @@ TOKEN_PATTERNS = (
 
 - ``Bearer …`` : le schéma de l'en-tête, sans la casse, suivi des caractères que le motif
   ``Bearer`` de ``core/sentry.py`` retient, ramenés à l'ASCII.
+- Un jeton Mapbox : ``pk.``, ``sk.`` ou ``tk.``, puis **deux** segments base64url, le premier
+  commençant par ``eyJ`` — le motif d'un JWT, qui en exige trois, ne le reconnaît pas. Le secret de
+  la Tokens API voyage en paramètre ``access_token`` d'une URL, que ``httpx`` journalise au niveau
+  INFO (httpx 0.29.0, ``_client.py`` : « HTTP Request: … »). Placé **avant** le motif des 43
+  caractères : celui-ci retirerait un premier segment de 43 caractères seul, et laisserait la
+  signature en clair.
 - Un JWT : trois segments base64url, l'en-tête commençant par ``eyJ`` — un objet JSON encodé ; la
   signature peut être vide (``alg: none``).
 - Une suite isolée de **exactement 43** caractères base64url : ``secrets.token_urlsafe(32)``, la
