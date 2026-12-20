@@ -12,12 +12,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 
 from arpendo_api.core.mapbox import MapboxUnavailable, MapTokenCache
+from arpendo_api.core.rate_limit import HOUR_SECONDS
 from arpendo_api.domains.compte.dependencies import rate_limited_account
 from arpendo_api.domains.compte.models import Account
 
 router = APIRouter()
-
-HOUR_SECONDS = 3600
 
 MAP_TOKENS_PER_HOUR = 10
 """Le débit par compte de la route, déclaré par elle (ADR ``backend-09``, décision 4, « Où se
