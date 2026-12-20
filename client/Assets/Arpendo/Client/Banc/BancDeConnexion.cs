@@ -54,9 +54,8 @@ namespace Arpendo.Client.Banc
         void OnGUI()
         {
             var echelle = Screen.dpi > 0 ? Screen.dpi / DpiDeReference : 1f;
-            var zone = Screen.safeArea;
             GUI.matrix = Matrix4x4.Scale(new Vector3(echelle, echelle, 1f));
-            GUILayout.BeginArea(new Rect(zone.x / echelle, (Screen.height - zone.yMax) / echelle, zone.width / echelle, zone.height / echelle));
+            GUILayout.BeginArea(Zone(Screen.safeArea, Screen.height, echelle));
             GUI.enabled = relais != null && !occupe;
             Geste("Se connecter", async () => $"{await relais.SeConnecter()}, adresse {Adresse()}");
             Geste("Mon compte", async () => Decrire(await compte.MonCompte()));
@@ -66,6 +65,21 @@ namespace Arpendo.Client.Banc
             GUI.enabled = true;
             GUILayout.Label(journal);
             GUILayout.EndArea();
+        }
+
+        /// <summary>
+        /// La zone du banc, en unités d'IMGUI : la moitié basse de la zone sûre. La moitié haute reste
+        /// au banc de saisie (PR #181), qu'une build de développement monte aussi, en haut de l'écran.
+        /// </summary>
+        /// <param name="zoneSure">La zone sûre, en pixels, origine en bas à gauche (<c>Screen.safeArea</c>).</param>
+        /// <param name="hauteurEcran">La hauteur de l'écran, en pixels.</param>
+        /// <param name="echelle">Les pixels par unité d'IMGUI.</param>
+        /// <returns>Le rectangle, origine en haut à gauche, comme le veut IMGUI.</returns>
+        public static Rect Zone(Rect zoneSure, float hauteurEcran, float echelle)
+        {
+            var moitie = zoneSure.height / 2f;
+            var haut = hauteurEcran - zoneSure.yMax + moitie;
+            return new Rect(zoneSure.x / echelle, haut / echelle, zoneSure.width / echelle, moitie / echelle);
         }
 
         // Un bouton, et son geste lancé au toucher ; un seul geste à la fois.

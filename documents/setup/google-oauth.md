@@ -64,9 +64,13 @@ n'a pas à résoudre.
 ## 4. Reporter dans `.env`
 
 ```
-GOOGLE_ANDROID_CLIENT_ID=<client Android>.apps.googleusercontent.com
 GOOGLE_WEB_CLIENT_ID=<client Web>.apps.googleusercontent.com
 ```
+
+Seul l'identifiant du client **Web** entre dans `.env`. L'api le lit comme l'`aud` attendu, et la
+build du client l'inscrit dans l'app comme `serverClientId` de Credential Manager
+(`client/README.md`, « Build »). Le client **Android** ne se reporte nulle part : Google le
+reconnaît au nom du package et à l'empreinte de la clé qui signe l'app.
 
 ## 5. Ce que le backend vérifie
 
