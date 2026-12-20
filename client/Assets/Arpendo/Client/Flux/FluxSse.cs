@@ -154,6 +154,9 @@ namespace Arpendo.Client.Flux
                 return;
             etat = Etat.Connecte;
             depuisS = null;
+            // Chaque connexion repart d'un lecteur neuf, quel que soit le chemin qui l'ouvre : une
+            // ligne coupée de la précédente ne déborde pas sur elle.
+            lecteur.Reinitialiser();
             connexion.Ouvrir(url, jeton, lecteur.DernierId, Recevoir, Terminer);
         }
 
@@ -189,10 +192,9 @@ namespace Arpendo.Client.Flux
         }
 
         // Après une connexion morte, terminée sur un autre code que 401, ou un jeton manqué : la
-        // suivante repart d'un lecteur réinitialisé, au DernierId, DelaiDeReconnexionS après depuisS.
+        // suivante s'ouvre au DernierId, DelaiDeReconnexionS après depuisS.
         void Reprendre(double? depuisS)
         {
-            lecteur.Reinitialiser();
             etat = Etat.AttenteDeReconnexion;
             this.depuisS = depuisS;
         }
