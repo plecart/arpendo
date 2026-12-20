@@ -97,8 +97,8 @@ class MapTokenCache:
     expiration.
 
     Une entrée, un verrou d'émission : deux demandes concurrentes devant un cache vide ou périmé
-    ne font qu'un appel à Mapbox. Une émission en échec ne met rien en cache ; la demande suivante
-    réessaie.
+    ne font qu'un appel à Mapbox s'il réussit. Une émission en échec ne met rien en cache ; la
+    demande suivante réessaie — celle qui attendait le verrou comprise.
 
     Args:
         username: le compte Mapbox, dans le chemin de la Tokens API.

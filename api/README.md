@@ -244,9 +244,10 @@ message, valeurs liées, arguments, trace d'exception — et y remplace par `[re
   à toute profondeur — toute correspondance, liste ou tuple est descendu ;
 - dans toute chaîne, `Bearer …`, un jeton Mapbox (`pk.`, `sk.` ou `tk.`, puis deux segments
   base64url, le premier en `eyJ` — le secret de la Tokens API voyage dans l'URL que `httpx`
-  journalise), un JWT (trois segments base64url, l'en-tête en `eyJ`), et une suite isolée de **exactement 43** caractères base64url — la forme de
-  `secrets.token_urlsafe(32)`, celle du jeton de rafraîchissement et du nonce. Faux positif
-  assumé : un identifiant de 43 caractères exactement ; 42 ou 44 traversent ;
+  journalise), un JWT (trois segments base64url, l'en-tête en `eyJ`), et une suite isolée de
+  **exactement 43** caractères base64url — la forme de `secrets.token_urlsafe(32)`, celle du jeton
+  de rafraîchissement et du nonce. Faux positif assumé : un identifiant de 43 caractères
+  exactement ; 42 ou 44 traversent ;
 - un autre objet — ni chaîne, ni nombre, ni correspondance, liste ou tuple — est écrit par son
   `repr` : il est remplacé par son `repr` assaini si ce `repr` portait un jeton.
 
@@ -624,14 +625,15 @@ GET /v1/map-token   Authorization: Bearer …  →  200  {"token": "tk.…", "ex
 - **Le cache** : un seul `tk.`, partagé par tous les comptes, dans la mémoire de l'api
   (`app.state.map_tokens`) — un processus unique (cadrage §13.8) ; redémarrer l'api le vide. Il
   est servi jusqu'à **cinq minutes** avant son expiration, puis réémis à la demande suivante. Un
-  verrou d'émission : deux demandes concurrentes devant un cache vide ne font qu'un appel.
+  verrou d'émission : deux demandes concurrentes devant un cache vide ne font qu'un appel s'il
+  réussit ; s'il échoue, celle qui attendait réessaie à son tour.
 - **Les refus** : `401` sans jeton d'accès, comme toute route à jeton ; `429 trop_de_requetes`
   au-delà de **10 par heure et par compte** (`MAP_TOKENS_PER_HOUR`, `core/map_token.py`) ;
   `503 mapbox_injoignable` sur **toute** erreur de la Tokens API — un statut hors 2xx (401 d'un
   secret invalide ou supprimé, 422 d'un `expires` ou de portées refusés, 404, 5xx), une erreur de
-  transport, un délai dépassé, une réponse sans `tk.` ou sans expiration lisibles. Rien n'est alors mis en cache, et la
-  ligne `mapbox.injoignable` (niveau `warning`) en donne la cause dans `raison` : `HTTP <statut>`,
-  le nom de l'exception, ou `jeton`.
+  transport, un délai dépassé, une réponse sans `tk.` ou sans expiration lisibles. Rien n'est
+  alors mis en cache, et la ligne `mapbox.injoignable` (niveau `warning`) en donne la cause dans
+  `raison` : `HTTP <statut>`, le nom de l'exception, ou `jeton`.
 - **Le secret ne s'écrit nulle part** : il voyage dans l'URL que `httpx` journalise au niveau
   INFO, d'où la forme d'un jeton Mapbox dans le masquage des journaux et de Sentry (voir
   « Journaux »). `tests/test_jeton_mapbox.py` relit toutes les lignes, `httpx` compris, sur le
@@ -684,6 +686,7 @@ lui, ne compte que ce qui émet un jeton.
 | `refresh` | 5 × 3 600 / `AUTH_ACCESS_TOKEN_TTL_SECONDS` par heure, arrondi au-dessus — 20 à 15 min, 300 pendant l'essai à jetons d'une minute |
 | `pseudo` | 20 par heure — `PUT /v1/compte/pseudo` |
 | `disponibilite` | 30 par minute — `GET /v1/compte/pseudo/disponibilite` |
+| `map_token` | 10 par heure — `GET /v1/map-token` |
 
 | Réglage | Rôle |
 |---|---|
