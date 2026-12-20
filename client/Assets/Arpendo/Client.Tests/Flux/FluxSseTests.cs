@@ -121,6 +121,68 @@ namespace Arpendo.Client.Tests.Flux
             Assert.That(connexion.Ouvertures, Is.EqualTo(2));
         }
 
+        // Les chemins d'un premier 401, dont le jeton forcé reste en attente, jusqu'à la requête
+        // suivante : le jeton forcé obtenu, en échec puis la reconnexion, Fermer() pendant son
+        // attente puis Ouvrir(), la requête rejouée terminée sur une erreur réseau, ou morte. Les
+        // demandes de jeton et les refus sont comptés après un 401 de cette requête.
+        static IEnumerable<TestCaseData> CheminsApresUnPremier401()
+        {
+            yield return Apres401("Le_jeton_force_obtenu", t => t.jetons.EnAttente.SetResult("force"),
+                2, new[] { false, true }, 1);
+            yield return Apres401("Le_jeton_force_en_echec_puis_la_reconnexion", t =>
+            {
+                t.jetons.Retenir = false;
+                t.jetons.EnAttente.SetException(new InvalidOperationException());
+                t.flux.Tic(0);
+                t.flux.Tic(60);
+            }, 2, new[] { false, true, true }, 1);
+            yield return Apres401("Fermer_pendant_l_attente_du_jeton_force_puis_Ouvrir", t =>
+            {
+                t.flux.Fermer();
+                t.jetons.Retenir = false;
+                t.flux.Ouvrir();
+            }, 2, new[] { false, true, true }, 1);
+            yield return Apres401("La_requete_rejouee_terminee_sur_une_erreur_reseau", t =>
+            {
+                t.jetons.Retenir = false;
+                t.jetons.EnAttente.SetResult("force");
+                t.connexion.Terminer(0);
+                t.flux.Tic(0);
+                t.flux.Tic(60);
+            }, 3, new[] { false, true, false, true }, 0);
+            yield return Apres401("La_requete_rejouee_morte", t =>
+            {
+                t.jetons.Retenir = false;
+                t.jetons.EnAttente.SetResult("force");
+                t.flux.Tic(0);
+                t.flux.Tic(FluxSse.DelaiDeConnexionMorteS);
+                t.flux.Tic(FluxSse.DelaiDeConnexionMorteS + 60);
+            }, 3, new[] { false, true, false, true }, 0);
+        }
+
+        static TestCaseData Apres401(string nom, Action<FluxSseTests> versLaRequeteSuivante, int ouvertures,
+            bool[] demandes, int refus) =>
+            new TestCaseData(versLaRequeteSuivante, ouvertures, demandes, refus)
+                .SetName("Seul_un_401_sur_un_jeton_force_refuse_le_flux_apres_" + nom);
+
+        [TestCaseSource(nameof(CheminsApresUnPremier401))]
+        public void Seul_un_401_sur_un_jeton_force_refuse_le_flux(
+            Action<FluxSseTests> versLaRequeteSuivante, int ouvertures, bool[] demandes, int refus)
+        {
+            var refuses = 0;
+            flux.Refuse += () => refuses++;
+            flux.Ouvrir();
+            jetons.Retenir = true;
+            connexion.Terminer(401);
+
+            versLaRequeteSuivante(this);
+            Assert.That(connexion.Ouvertures, Is.EqualTo(ouvertures));
+            connexion.Terminer(401);
+
+            Assert.That(jetons.Demandes, Is.EqualTo(demandes));
+            Assert.That(refuses, Is.EqualTo(refus));
+        }
+
         [Test]
         public void Une_fin_du_flux_rouvre_une_seconde_plus_tard_au_dernier_id()
         {

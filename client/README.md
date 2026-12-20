@@ -380,9 +380,10 @@ découpages du flux : en un morceau, octet par octet, et coupé en deux à chaqu
   un autre code que 401, est rouverte une seconde plus tard au dernier id, en `Last-Event-ID` :
   celui du dernier événement levé, si bien qu'un événement lu mais pas levé, l'abonné d'un
   événement précédent ayant fermé le flux, est redemandé.
-  Sur un 401, il redemande aussitôt le jeton en forçant et rejoue une fois ; un second 401 de suite
-  le refuse. `Fermer()` ne laisse rien se rouvrir, même appelé par l'abonné d'un de ses
-  événements, après qui plus rien n'est levé. L'heure lui arrive par `Tic` ;
+  Sur un 401, il redemande aussitôt le jeton en forçant et rejoue une fois ; seul un 401 sur ce
+  jeton forcé le refuse, et tant que le relais ne l'a pas rendu, chaque demande de jeton force.
+  `Fermer()` ne laisse rien se rouvrir, même appelé par l'abonné d'un de ses événements, après qui
+  plus rien n'est levé. L'heure lui arrive par `Tic` ;
 - `ConnexionUnityWebRequest`, le candidat (a) : `UnityWebRequest` et un `DownloadHandlerScript` à
   tampon préalloué, sans `timeout`, en HTTP/2 ou en HTTP/1.1 forcé ;
 - `PiloteDuFlux`, le `MonoBehaviour` qui le fait vivre : `Tic` à chaque image, fermé à la pause,

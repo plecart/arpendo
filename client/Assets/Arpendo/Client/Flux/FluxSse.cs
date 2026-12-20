@@ -7,8 +7,8 @@ namespace Arpendo.Client.Flux
     /// Le flux SSE du jeu, quel que soit le transport (ADR client-05, prototype 1) : il ouvre la
     /// connexion avec le jeton du relais, passe les octets reçus au <see cref="LecteurSse"/> du
     /// domaine, et rouvre au <see cref="DernierId"/> la connexion qui se termine ou meurt. Sur un
-    /// 401, il redemande le jeton en forçant et rejoue une fois ; un second 401 de suite le refuse
-    /// (ADR backend-11, « Décision », point 3). L'heure lui arrive par <see cref="Tic"/>.
+    /// 401, il redemande le jeton en forçant et rejoue une fois ; un 401 sur ce jeton forcé le
+    /// refuse (ADR backend-11, « Décision », point 3). L'heure lui arrive par <see cref="Tic"/>.
     /// </summary>
     /// <remarks>
     /// Tout se passe sur le thread principal : les rappels de la connexion y arrivent, et la suite
@@ -48,8 +48,12 @@ namespace Arpendo.Client.Flux
         // abonné n'a ni fermé ni rouvert le flux entre-temps (Leve).
         int demande;
 
-        // Les 401 de suite, depuis le dernier octet d'une réponse 200.
-        int refus401;
+        // Un 401 sur un jeton non forcé : la prochaine demande de jeton force, jusqu'à ce qu'un
+        // jeton forcé soit obtenu.
+        bool forcerLeJeton;
+
+        // La connexion ouverte l'a été avec un jeton forcé : un 401 refuse le flux.
+        bool jetonForce;
 
         // Le dernier octet reçu (Connecte) ou la fin de la connexion (AttenteDeReconnexion), en
         // secondes ; null : à dater au prochain Tic, ni le transport ni Ouvrir() ne lisant l'heure.
@@ -87,7 +91,7 @@ namespace Arpendo.Client.Flux
         /// </summary>
         public event Action Morte;
 
-        /// <summary>Un second 401 de suite : le flux reste fermé.</summary>
+        /// <summary>Un 401 sur un jeton obtenu en forçant : le flux reste fermé.</summary>
         public event Action Refuse;
 
         /// <summary>
@@ -102,8 +106,7 @@ namespace Arpendo.Client.Flux
         {
             if (etat != Etat.Ferme)
                 return;
-            refus401 = 0;
-            Demander(forcer: false);
+            Demander();
         }
 
         /// <summary>
@@ -135,15 +138,16 @@ namespace Arpendo.Client.Flux
             }
             else if (etat == Etat.AttenteDeReconnexion && ecouleS >= DelaiDeReconnexionS)
             {
-                Demander(forcer: false);
+                Demander();
             }
         }
 
         // async void : personne n'attend l'ouverture, et l'échec du relais est pris ici.
-        async void Demander(bool forcer)
+        async void Demander()
         {
             etat = Etat.AttenteDuJeton;
             var numero = ++demande;
+            var forcer = forcerLeJeton;
             string jeton;
             try
             {
@@ -160,6 +164,8 @@ namespace Arpendo.Client.Flux
 
             if (numero != demande)
                 return;
+            jetonForce = forcer;
+            forcerLeJeton = false;
             etat = Etat.Connecte;
             depuisS = null;
             // Chaque connexion repart d'un lecteur neuf, quel que soit le chemin qui l'ouvre : une
@@ -170,7 +176,6 @@ namespace Arpendo.Client.Flux
 
         void Recevoir(byte[] octets, int longueur)
         {
-            refus401 = 0;
             depuisS = null;
             var evenements = lecteur.Lire(octets, longueur, out var battement);
             if (battement && !Leve(Battement))
@@ -195,10 +200,10 @@ namespace Arpendo.Client.Flux
                 return;
             }
 
-            refus401++;
-            if (refus401 == 1)
+            if (!jetonForce)
             {
-                Demander(forcer: true);
+                forcerLeJeton = true;
+                Demander();
                 return;
             }
 
