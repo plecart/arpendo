@@ -624,9 +624,10 @@ GET /v1/map-token   Authorization: Bearer …  →  200  {"token": "tk.…", "ex
   Mapbox**, lu en UTC s'il n'a pas de fuseau. Un client `httpx` par émission, délai de 10 s.
 - **Le cache** : un seul `tk.`, partagé par tous les comptes, dans la mémoire de l'api
   (`app.state.map_tokens`) — un processus unique (cadrage §13.8) ; redémarrer l'api le vide. Il
-  est servi jusqu'à **cinq minutes** avant son expiration, puis réémis à la demande suivante. Un
-  verrou d'émission : deux demandes concurrentes devant un cache vide ne font qu'un appel s'il
-  réussit ; s'il échoue, celle qui attendait réessaie à son tour.
+  est servi jusqu'à **cinq minutes** avant son expiration, puis réémis à la demande suivante. Une
+  émission à la fois : les demandes qui arrivent pendant une émission en partagent l'issue — un
+  seul appel, qu'il réussisse ou qu'il échoue, toutes en `503` dans ce cas ; celle qui arrive
+  après une émission en échec réémet. Une demande annulée n'annule pas l'émission des autres.
 - **Les refus** : `401` sans jeton d'accès, comme toute route à jeton ; `429 trop_de_requetes`
   au-delà de **10 par heure et par compte** (`MAP_TOKENS_PER_HOUR`, `core/map_token.py`) ;
   `503 mapbox_injoignable` sur **toute** erreur de la Tokens API — un statut hors 2xx (401 d'un

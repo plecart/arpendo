@@ -97,9 +97,10 @@ class MapTokenCache:
     """Le jeton temporaire courant, émis à la demande et gardé jusqu'à cinq minutes de son
     expiration.
 
-    Une entrée, un verrou d'émission : deux demandes concurrentes devant un cache vide ou périmé
-    ne font qu'un appel à Mapbox s'il réussit. Une émission en échec ne met rien en cache ; la
-    demande suivante réessaie — celle qui attendait le verrou comprise.
+    Une entrée, une émission à la fois : les demandes qui arrivent devant un cache vide ou périmé
+    pendant une émission en partagent l'issue — un seul appel à Mapbox, réussi ou en échec. Une
+    émission en échec ne met rien en cache ; la demande qui arrive après elle réémet. Une demande
+    annulée n'annule pas l'émission que d'autres attendent.
 
     Args:
         username: le compte Mapbox, dans le chemin de la Tokens API.
@@ -114,7 +115,7 @@ class MapTokenCache:
         self._url = TOKENS_API_URL.format(username=username)
         self._secret = secret
         self._transport = transport
-        self._lock = asyncio.Lock()
+        self._issuing: asyncio.Task[MapToken] | None = None
         self._token: MapToken | None = None
 
     def _cached(self, now: datetime) -> MapToken | None:
@@ -122,7 +123,8 @@ class MapTokenCache:
         return token if token is not None and now < token.expires_at - CACHE_MARGIN else None
 
     async def current(self, now: datetime) -> MapToken:
-        """Le jeton à servir à cet instant : celui du cache, ou un neuf, émis sous le verrou.
+        """Le jeton à servir à cet instant : celui du cache, ou celui de l'émission en cours —
+        lancée par cette demande si aucune ne l'est.
 
         Raises:
             MapboxUnavailable: si l'émission échoue — après une ligne ``mapbox.injoignable`` au
@@ -130,15 +132,15 @@ class MapTokenCache:
         """
         if (token := self._cached(now)) is not None:
             return token
-        async with self._lock:
-            if (token := self._cached(now)) is None:
-                token = self._token = await self._issue(now)
-            return token
+        if self._issuing is None or self._issuing.done():
+            self._issuing = asyncio.create_task(self._issue(now))
+        return await asyncio.shield(self._issuing)
 
     async def _issue(self, now: datetime) -> MapToken:
-        """Émet un jeton, ou journalise la cause de l'échec avant de le lever."""
+        """Émet un jeton et le met en cache, ou journalise la cause de l'échec avant de le lever."""
         try:
-            return _read_token(await self._post(now))
+            self._token = _read_token(await self._post(now))
+            return self._token
         except MapboxUnavailable as outage:
             log.warning("mapbox.injoignable", raison=outage.reason)
             raise
