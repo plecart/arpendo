@@ -563,7 +563,7 @@ traiter qu'un problème à la fois — celui d'en haut est toujours la cause des
 | 1 | Localisation de base refusée | bloquant | « Sans ta position, Arpendo ne sait pas où tu marches. » | « Réglages » |
 | 2 | Localisation de base refusée, **après 2 refus** | bloquant | « Android ne redemandera plus. Ouvre les réglages pour autoriser la localisation. » | « Réglages » |
 | 3 | Permission retirée **en cours de partie** | bloquant | « Tu es toujours dans la partie. Autorise la localisation pour reprendre la capture. » | « Réglages » |
-| 4 | Session perdue **en cours de partie**, localisation accordée | avertissement | « Capture interrompue : reconnecte-toi. » — si la session a été remplacée : « Ton compte est connecté sur un autre téléphone. » | « Se connecter » |
+| 4 | Session perdue, localisation accordée — **en cours de partie**, ou **constatée au démarrage**, sur l'écran Connexion (§2.1) | avertissement | « Capture interrompue : reconnecte-toi. » — si la session a été remplacée : « Ton compte est connecté sur un autre téléphone. » | « Se connecter » — aucune sur l'écran Connexion |
 | 5 | Serveur injoignable, réseau présent, **coupure < 5 min** | avertissement | « Le serveur ne répond pas. Garde l'application ouverte, la reprise est automatique. » | — |
 | 6 | Réseau absent, **coupure < 5 min** | avertissement | « Pas de réseau. La reprise est automatique. » | — |
 | 7 | Coupure **≥ 5 min**, quelle qu'en soit la cause | avertissement | « Coupure de plus de 5 min. Tes pas ne comptent pas pour l'instant. » | « Réessayer » *(après ~30 s de plus)* |
@@ -592,6 +592,9 @@ Notes de comportement :
   reste affichée, figée comme hors ligne, et « Se connecter » mène à l'écran Connexion (§4). Un
   compte banni ne passe pas par ce bandeau : il reçoit la modale du §4. Le même état vit dans la
   notification (§10.2).
+  Constatée au démarrage, la session perdue mène à l'écran Connexion (§2.1) : le bandeau s'y
+  affiche avec les mêmes textes et sans action, le joueur y est déjà. C'est le seul canal d'un
+  joueur sans `POST_NOTIFICATIONS` (ADR backend-11).
 - **Priorités 8 et 9** : voir §7.3, elles sont transitoires et pilotées par l'événement.
 - **Priorité 11 et 12** : « Masquer pour cette partie » est **par partie, jamais définitif**
   (§9.3). À la partie suivante, l'avertissement revient une fois.
@@ -925,6 +928,7 @@ logotype sont livrées avec `03-identite-visuelle.md` §1.5.
 | Erreur — réseau | Bandeau priorité 6, bouton réactivé |
 | Erreur — refus serveur (compte `banned`, §12.6) | Modale : « Ce compte ne peut plus accéder au jeu. » + « Fermer ». Aucun détail, aucun recours dans l'app |
 | Hors ligne | Bouton désactivé + bandeau priorité 6. Tenter une authentification hors ligne échoue toujours |
+| Session perdue constatée au démarrage | Bandeau priorité 4, sans action ; bouton normal |
 | Vide, désactivé | Sans objet |
 
 ### 4.1 Choix du pseudo — première connexion uniquement
