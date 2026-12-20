@@ -174,6 +174,11 @@ jobs:
           AUTH_ACCESS_TOKEN_KEY: ci-seulement-cle-de-signature-des-jetons-d-acces
           AUTH_ACCESS_TOKEN_TTL_SECONDS: "900"
           AUTH_REFRESH_IDLE_SECONDS: "7776000"
+          # Factices : la suite ne parle jamais à Mapbox, elle double la Tokens API par un
+          # transport `httpx.MockTransport`. Le vrai secret n'est jamais un secret de CI
+          # (`documents/setup/mapbox.md` §1).
+          MAPBOX_USERNAME: ci
+          MAPBOX_TOKENS_SECRET: ci-seulement-secret-mapbox-factice
         run: just test-api test-pipeline
 
   client:

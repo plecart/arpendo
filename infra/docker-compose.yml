@@ -51,6 +51,10 @@ x-env: &env
   AUTH_ACCESS_TOKEN_KEY: ${AUTH_ACCESS_TOKEN_KEY}
   AUTH_ACCESS_TOKEN_TTL_SECONDS: ${AUTH_ACCESS_TOKEN_TTL_SECONDS}
   AUTH_REFRESH_IDLE_SECONDS: ${AUTH_REFRESH_IDLE_SECONDS}
+  # Mapbox (`documents/setup/mapbox.md` §1 et §3) : le compte et le secret dont l'api tire les
+  # jetons temporaires de l'app. Sans garde, comme l'authentification : `Settings` les exige.
+  MAPBOX_USERNAME: ${MAPBOX_USERNAME}
+  MAPBOX_TOKENS_SECRET: ${MAPBOX_TOKENS_SECRET}
 
 services:
   postgres:

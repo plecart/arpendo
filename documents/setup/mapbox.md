@@ -61,21 +61,36 @@ le **détecte** — la réponse est en §4.
 Pour que la procédure et le code disent la même chose :
 
 - `POST https://api.mapbox.com/tokens/v2/{MAPBOX_USERNAME}?access_token={MAPBOX_TOKENS_SECRET}`
-  avec `{"expires": <ISO 8601, ≤ 1 h>, "scopes": ["styles:tiles", "styles:read", "fonts:read",
-  "datasets:read"]}` rend un `tk.`. Ces quatre-là et pas `vision:read`.
-- Un **seul** `tk.` est partagé par tous les clients, mis en cache dans Valkey avec une durée de
-  vie inférieure à son expiration, pour que l'app reçoive toujours un jeton qui a encore quelques
-  minutes devant lui. Une émission par heure, quel que soit le nombre d'instances d'api.
-- La route est **authentifiée** et sous le rate limiting par compte (cadrage §12.4). Un jeton
-  temporaire ne s'obtient qu'avec une session Arpendo valide.
+  avec `{"expires": <l'appel + 59 min>, "scopes": ["styles:tiles", "styles:read", "fonts:read",
+  "datasets:read"]}` rend un `tk.`. Ces quatre-là et pas `vision:read`. `expires` s'écrit au
+  format de la doc de la Tokens API, `2016-09-15T19:27:53.000Z` ; la minute de marge sous l'heure
+  évite le 422 d'une horloge du serveur en avance sur celle de Mapbox.
+- Un **seul** `tk.` est partagé par tous les clients, gardé **dans la mémoire de l'api** — un
+  processus unique (cadrage §13.8). Il est servi jusqu'à cinq minutes avant l'expiration que
+  Mapbox lui a rendue, pour que l'app reçoive toujours un jeton qui a encore ce temps devant lui,
+  puis réémis à la demande suivante — si Mapbox accorde l'expiration demandée, une émission
+  toutes les 54 minutes au plus souvent. Une émission à la fois : deux demandes concurrentes
+  devant un cache vide ne font qu'un appel.
+- La route, `GET /v1/map-token`, est **authentifiée** et sous le rate limiting par compte
+  (cadrage §12.4) : **10 par heure et par compte**, au-delà `429 trop_de_requetes`. Elle rend
+  `{"token": "tk.…", "expires_at": <l'expiration rendue par Mapbox>}`. Un jeton temporaire ne
+  s'obtient qu'avec une session Arpendo valide.
+- **Toute** erreur de la Tokens API — un statut hors 2xx (401 d'un secret invalide ou supprimé,
+  422, 404, 5xx), le réseau, un délai de 10 s dépassé, une réponse sans `tk.` ou sans expiration
+  lisibles — rend `503 mapbox_injoignable`. Rien n'est mis en cache : la demande suivante
+  réessaie. La ligne de journal `mapbox.injoignable` en nomme la cause, jamais le secret.
 - Un `tk.` ne se révoque pas : il expire. C'est le secret d'émission qu'on coupe (§4).
+
+Le code : `api/src/arpendo_api/core/mapbox.py` (l'émission et le cache) et `core/map_token.py`
+(la route) ; `api/README.md`, « Jeton Mapbox ».
 
 ## 4. Coupure et rotation
 
 **Coupure — en cas d'alerte ou de divergence du ratio MAU / joueurs actifs réels :**
 
 1. Console Mapbox → supprimer `arpendo-api-tokens`. Tous les `tk.` en circulation meurent en une
-   heure au plus. L'api répond alors en erreur sur la route d'émission ; la carte passe dans son
+   heure au plus. L'api sert encore le `tk.` de son cache jusqu'à cinq minutes de son expiration,
+   puis répond `503 mapbox_injoignable` sur la route d'émission ; la carte passe dans son
    état « Erreur » (spec UX §3.2), sans release ni action des joueurs.
 2. Identifier le compte qui demandait les jetons (journal des requêtes, compteurs de rate limit)
    et le passer `banned` (cadrage §12.6).
@@ -84,8 +99,9 @@ Pour que la procédure et le code disent la même chose :
 
 **Rotation — au moins tous les 90 jours, ou après tout soupçon de fuite du `.env` :** créer le
 nouveau `sk.` **avant** de supprimer l'ancien, poser le nouveau dans le `.env`, redémarrer l'api,
-vérifier qu'un jeton est émis, puis supprimer l'ancien. Le cache Valkey n'a rien à savoir : le
-`tk.` en cache reste valide jusqu'à son expiration, quel que soit le secret qui l'a émis.
+vérifier qu'un jeton est émis, puis supprimer l'ancien. Redémarrer l'api vide son cache : la
+demande suivante émet un `tk.` avec le nouveau secret. Ceux déjà servis restent valides jusqu'à
+leur expiration, quel que soit le secret qui les a émis.
 
 Le jeton DevKit n'a rien à protéger : le recréer si besoin.
 

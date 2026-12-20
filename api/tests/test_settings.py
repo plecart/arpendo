@@ -13,7 +13,8 @@ from arpendo_api.core.settings import ConfigurationError, Settings, load_setting
 
 MOT_DE_PASSE_POSTGRESQL = "mot-de-passe-postgresql"
 CLE_D_ACCES = "cle-de-signature-des-jetons-d-acces-de-test"
-SECRETS = (MOT_DE_PASSE_POSTGRESQL, CLE_D_ACCES)
+SECRET_MAPBOX = "sk.eyJ1IjoiZGUtdGVzdCJ9.secret-mapbox-de-test"
+SECRETS = (MOT_DE_PASSE_POSTGRESQL, CLE_D_ACCES, SECRET_MAPBOX)
 CLIENT_WEB = "client-web-de-test.apps.googleusercontent.com"
 
 DSN_COURT = "p://s3cr3t"
@@ -43,6 +44,8 @@ REQUISES = {
     "AUTH_ACCESS_TOKEN_KEY": CLE_D_ACCES,
     "AUTH_ACCESS_TOKEN_TTL_SECONDS": "900",
     "AUTH_REFRESH_IDLE_SECONDS": "7776000",
+    "MAPBOX_USERNAME": "arpendo-de-test",
+    "MAPBOX_TOKENS_SECRET": SECRET_MAPBOX,
 }
 
 FACULTATIVES = ("SENTRY_DSN",)
