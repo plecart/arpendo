@@ -8,8 +8,9 @@ using NUnit.Framework;
 namespace Arpendo.Domaine.Tests.Depot
 {
     /// <summary>
-    /// Les tables de cas de <c>contrats/</c>, à la racine du dépôt, dans la forme que fixe
-    /// <c>contrats/LISEZMOI.md</c> : une liste <c>cas</c>, chacun avec son <c>nom</c>, son
+    /// Les tables de <c>contrats/</c>, à la racine du dépôt, dans les formes que fixe
+    /// <c>contrats/LISEZMOI.md</c> : <see cref="Lire"/> lit toute table ; <see cref="Noms"/> et
+    /// <see cref="Cas"/>, une table de cas — une liste <c>cas</c>, chacun avec son <c>nom</c>, son
     /// <c>entree</c> et sa <c>sortie</c>. Les tests de ce dossier les appliquent au domaine.
     /// </summary>
     static class Contrats
