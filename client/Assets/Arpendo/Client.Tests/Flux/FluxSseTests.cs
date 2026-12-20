@@ -230,6 +230,62 @@ namespace Arpendo.Client.Tests.Flux
             Assert.That(recus.Select(evenement => evenement.Donnees), Is.EqualTo(new[] { "b" }));
         }
 
+        // Les levées d'un morceau, interrompues ou non : l'abonné d'EvenementRecu — au milieu du
+        // morceau, sur son dernier événement, ou avant un id sans données — ou de Battement, levé
+        // avant les événements, ferme le flux, puis le rouvre après la levée ou dans l'abonné. Un
+        // événement « 5 » a été livré avant le morceau.
+        static IEnumerable<TestCaseData> LeveesDUnMorceau()
+        {
+            const string SeptPuisHuit = Evenement7 + "id: 8\ndata: y\n\n";
+            const string SixPuisSept = "id: 6\ndata: w\n\n" + Evenement7;
+            const string SeptPuisIdSansDonnees = Evenement7 + "id: 9\n\n";
+            const string BattementPuisSept = ": battement\n" + Evenement7;
+            const string Battement = nameof(FluxSse.Battement);
+            yield return Levee("Fermer_au_milieu_du_morceau", "x", false, SeptPuisHuit, "7");
+            yield return Levee("Fermer_et_Ouvrir_au_milieu_du_morceau", "x", true, SeptPuisHuit, "7");
+            yield return Levee("Fermer_sur_le_dernier_evenement", "x", false, SixPuisSept, "7");
+            yield return Levee("Fermer_et_Ouvrir_sur_le_dernier_evenement", "x", true, SixPuisSept, "7");
+            yield return Levee("Fermer_avant_un_id_sans_donnees", "x", false, SeptPuisIdSansDonnees, "7");
+            yield return Levee("Fermer_sur_un_battement", Battement, false, BattementPuisSept, "5");
+            yield return Levee("Fermer_et_Ouvrir_sur_un_battement", Battement, true, BattementPuisSept, "5");
+            yield return Levee("Le_morceau_livre_en_entier", null, false, SeptPuisIdSansDonnees, "9");
+        }
+
+        static TestCaseData Levee(string nom, string fermePar, bool rouvreDansLAbonne, string morceau, string attendu) =>
+            new TestCaseData(fermePar, rouvreDansLAbonne, morceau, attendu)
+                .SetName("La_reouverture_reprend_au_dernier_evenement_leve_" + nom);
+
+        [TestCaseSource(nameof(LeveesDUnMorceau))]
+        public void La_reouverture_reprend_au_dernier_evenement_leve(
+            string fermePar, bool rouvreDansLAbonne, string morceau, string attendu)
+        {
+            void Lever(string nom)
+            {
+                if (nom != fermePar)
+                    return;
+                fermePar = null;
+                flux.Fermer();
+                if (rouvreDansLAbonne)
+                    flux.Ouvrir();
+            }
+
+            flux.EvenementRecu += evenement => Lever(evenement.Donnees);
+            flux.Battement += () => Lever(nameof(FluxSse.Battement));
+            flux.Ouvrir();
+            connexion.Recevoir("id: 5\ndata: a\n\n");
+
+            connexion.Recevoir(morceau);
+            if (!rouvreDansLAbonne)
+            {
+                flux.Fermer();
+                flux.Ouvrir();
+            }
+
+            Assert.That(connexion.Ouvertures, Is.EqualTo(2));
+            Assert.That(connexion.DernierId, Is.EqualTo(attendu));
+            Assert.That(flux.DernierId, Is.EqualTo(attendu));
+        }
+
         // Chaque événement du flux — Ferme sous ses deux suites, reconnexion et rejeu du 401 —,
         // provoqué de sorte que le flux ait encore à lever ou à rouvrir après lui. Le test qui suit
         // la table vérifie qu'aucun événement public n'y manque.
