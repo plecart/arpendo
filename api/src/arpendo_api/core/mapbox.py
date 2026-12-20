@@ -5,7 +5,8 @@ en tire des jetons temporaires ``tk.`` pour l'app, qui n'en embarque aucun. **Un
 partagé par tous les clients, gardé dans la mémoire de l'api — un processus unique (cadrage
 §13.8) : redémarrer l'api vide le cache, et la requête suivante en émet un neuf.
 
-Sans FastAPI ni domaine : ce module ne connaît que ``httpx`` et l'instant qu'on lui donne.
+Sans FastAPI ni domaine : ce module ne connaît que ``httpx``, le journal et l'instant qu'on lui
+donne.
 """
 
 import asyncio
@@ -29,8 +30,8 @@ d'une heure (« Tokens API errors », même page) : la minute de marge couvre un
 en avance sur celle de Mapbox, ou une requête qui traîne."""
 
 CACHE_MARGIN = timedelta(minutes=5)
-"""Le jeton en cache n'est plus servi à moins de cinq minutes de son expiration : l'app reçoit
-toujours un jeton qui a encore ce temps devant lui."""
+"""Le jeton en cache n'est plus servi à moins de cinq minutes de son expiration : celui que l'app
+reçoit du cache a toujours encore ce temps devant lui."""
 
 TOKENS_API_TIMEOUT_SECONDS = 10.0
 """Le délai d'une émission ; dépassé, c'est une erreur de transport comme une autre."""
