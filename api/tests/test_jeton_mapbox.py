@@ -5,6 +5,7 @@ neuf dans `app.state.map_tokens` ; l'horloge de l'application, remplacée, fait 
 """
 
 import asyncio
+import gc
 import json
 import logging
 import re
@@ -289,6 +290,30 @@ async def test_une_demande_annulee_n_annule_pas_l_emission_qu_une_autre_attend()
 
     assert ((await attendue).token, len(api.requetes)) == (JETON, 1)
     assert annulee.cancelled()
+
+
+async def test_une_emission_en_echec_que_plus_personne_n_attend_ne_signale_aucune_erreur() -> None:
+    """Sa seule demande annulée, l'échec de l'émission n'est lu par personne : asyncio le
+    signalerait en ERROR (« Task exception was never retrieved ») à la collecte de la tâche."""
+    boucle = asyncio.get_running_loop()
+    signalees: list[dict[str, object]] = []
+    boucle.set_exception_handler(lambda _, contexte: signalees.append(contexte))
+    cache, api = _hors_route()
+    api.reponse = _emis(503)
+    api.ouverte.clear()
+    seule = asyncio.create_task(cache.current(api.horloge.instant))
+
+    await _attendre(lambda: len(api.requetes) == 1)
+    emission = cache._issuing
+    assert emission is not None
+    seule.cancel()
+    api.ouverte.set()
+    await _attendre(emission.done)
+    del cache, seule, emission
+    gc.collect()
+    boucle.set_exception_handler(None)
+
+    assert signalees == []
 
 
 async def test_sans_session_la_route_rend_401_sans_appeler_mapbox(
