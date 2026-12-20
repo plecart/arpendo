@@ -638,7 +638,10 @@ GET /v1/map-token   Authorization: Bearer …  →  200  {"token": "tk.…", "ex
   succès et sur chaque panne.
 
 **Les tests se passent de Mapbox** : la Tokens API est doublée par un `httpx.MockTransport`, posé
-sur un cache neuf dans `app.state.map_tokens`.
+sur un cache neuf dans `app.state.map_tokens`. `tests/test_depot_sans_jeton_mapbox.py` cherche la
+forme d'un jeton Mapbox — `pk.`, `sk.` ou `tk.` suivi de `eyJ` — dans chaque fichier de `client/`
+suivi par git, manifestes Android compris, et n'en trouve aucun ; un dépôt jetable piégé le fait
+rougir.
 
 ## Limitation de débit
 
