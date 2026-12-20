@@ -1,8 +1,9 @@
 """La route du jeton Mapbox temporaire (#80) : ``GET /v1/map-token``, montée sous ``/v1``.
 
-Le premier module de ``core`` à importer un domaine : la route est authentifiée, et le compte, sa
-session et son débit vivent dans ``domains/compte`` ; l'issue la range pourtant au Socle technique,
-dans ``core``, à côté du cache qu'elle sert (``core/mapbox.py``).
+Le seul module de ``core`` à importer un domaine (``tests/test_frontiere_core.py``) : la route est
+authentifiée, et le compte, sa session et son débit vivent dans ``domains/compte`` ; l'issue la
+range pourtant au Socle technique, dans ``core``, à côté du cache qu'elle sert
+(``core/mapbox.py``).
 """
 
 from datetime import datetime
