@@ -379,7 +379,8 @@ découpages du flux : en un morceau, octet par octet, et coupé en deux à chaqu
   événements. Une connexion sans octet depuis 35 s est morte ; une connexion morte, ou terminée sur
   un autre code que 401, est rouverte une seconde plus tard au dernier id, en `Last-Event-ID`.
   Sur un 401, il redemande aussitôt le jeton en forçant et rejoue une fois ; un second 401 de suite
-  le refuse. `Fermer()` ne laisse rien se rouvrir. L'heure lui arrive par `Tic` ;
+  le refuse. `Fermer()` ne laisse rien se rouvrir, même appelé par l'abonné d'un de ses
+  événements, après qui plus rien n'est levé. L'heure lui arrive par `Tic` ;
 - `ConnexionUnityWebRequest`, le candidat (a) : `UnityWebRequest` et un `DownloadHandlerScript` à
   tampon préalloué, sans `timeout`, en HTTP/2 ou en HTTP/1.1 forcé ;
 - `PiloteDuFlux`, le `MonoBehaviour` qui le fait vivre : `Tic` à chaque image, fermé à la pause,

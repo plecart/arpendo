@@ -42,7 +42,9 @@ namespace Arpendo.Client.Flux
         readonly LecteurSse lecteur;
         Etat etat = Etat.Ferme;
 
-        // Le numéro de la dernière demande de jeton : la réponse d'une demande antérieure est périmée.
+        // Le numéro de la dernière demande de jeton, avancé aussi par Fermer() : la réponse d'une
+        // demande antérieure est périmée, et un événement levé ne laisse la suite se faire que si un
+        // abonné n'a ni fermé ni rouvert le flux entre-temps (Leve).
         int demande;
 
         // Les 401 de suite, depuis le dernier octet d'une réponse 200.
@@ -101,7 +103,8 @@ namespace Arpendo.Client.Flux
 
         /// <summary>
         /// Ferme le flux, sans reconnexion : la connexion ouverte, la réouverture attendue, ou le
-        /// jeton attendu, qui n'ouvrira rien.
+        /// jeton attendu, qui n'ouvrira rien. Appelé par l'abonné d'un événement du flux, il arrête
+        /// aussi la suite : aucun autre événement n'est levé, rien ne se rouvre.
         /// </summary>
         public void Fermer()
         {
@@ -122,8 +125,8 @@ namespace Arpendo.Client.Flux
             if (etat == Etat.Connecte && ecouleS >= DelaiDeConnexionMorteS)
             {
                 connexion.Fermer();
-                Morte?.Invoke();
-                Reprendre(maintenantS);
+                if (Leve(Morte))
+                    Reprendre(maintenantS);
             }
             else if (etat == Etat.AttenteDeReconnexion && ecouleS >= DelaiDeReconnexionS)
             {
@@ -165,15 +168,19 @@ namespace Arpendo.Client.Flux
             refus401 = 0;
             depuisS = null;
             var evenements = lecteur.Lire(octets, longueur, out var battement);
-            if (battement)
-                Battement?.Invoke();
+            if (battement && !Leve(Battement))
+                return;
             for (var i = 0; i < evenements.Count; i++)
-                EvenementRecu?.Invoke(evenements[i]);
+            {
+                if (!Leve(EvenementRecu, evenements[i]))
+                    return;
+            }
         }
 
         void Terminer(long code)
         {
-            Ferme?.Invoke(code);
+            if (!Leve(Ferme, code))
+                return;
             if (code != NonAutorise)
             {
                 Reprendre(null);
@@ -189,6 +196,22 @@ namespace Arpendo.Client.Flux
 
             etat = Etat.Ferme;
             Refuse?.Invoke();
+        }
+
+        // Lèvent un événement ; faux si un abonné a fermé ou rouvert le flux pendant ce temps, et la
+        // suite n'a alors plus lieu.
+        bool Leve(Action evenement)
+        {
+            var numero = demande;
+            evenement?.Invoke();
+            return numero == demande;
+        }
+
+        bool Leve<T>(Action<T> evenement, T argument)
+        {
+            var numero = demande;
+            evenement?.Invoke(argument);
+            return numero == demande;
         }
 
         // Après une connexion morte, terminée sur un autre code que 401, ou un jeton manqué : la
