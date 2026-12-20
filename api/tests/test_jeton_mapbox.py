@@ -19,7 +19,7 @@ from fastapi import FastAPI
 from httpx import AsyncClient
 
 from arpendo_api.core.logs import configure_logging
-from arpendo_api.core.mapbox import MapToken, MapTokenCache
+from arpendo_api.core.mapbox import MapboxUnavailable, MapToken, MapTokenCache
 from arpendo_api.core.redaction import REDACTED
 from arpendo_api.core.settings import Settings
 
@@ -272,12 +272,16 @@ async def test_toute_demande_de_jeton_partage_l_emission_en_cours(
     assert (len(mapbox.requetes), obtenus) == (emissions, statuts)
 
 
+def _hors_route(nom: str = UTILISATEUR, secret: str = SECRET) -> tuple[MapTokenCache, TokensApi]:
+    """Un cache sans application, sur une Tokens API doublée — dont l'horloge est la sienne."""
+    api = TokensApi(HorlogeUtc())
+    return MapTokenCache(nom, secret, httpx.MockTransport(api)), api
+
+
 async def test_une_demande_annulee_n_annule_pas_l_emission_qu_une_autre_attend() -> None:
-    horloge = HorlogeUtc()
-    api = TokensApi(horloge)
+    cache, api = _hors_route()
     api.ouverte.clear()
-    cache = MapTokenCache(UTILISATEUR, SECRET, httpx.MockTransport(api))
-    annulee, attendue = (asyncio.create_task(cache.current(horloge.instant)) for _ in range(2))
+    annulee, attendue = (asyncio.create_task(cache.current(api.horloge.instant)) for _ in range(2))
 
     await _attendre(lambda: len(api.requetes) == 1)
     annulee.cancel()
@@ -318,6 +322,16 @@ def _rend(statut: int, corps: object) -> Reponse:
     return lambda *_: httpx.Response(statut, json=corps)
 
 
+def _expire_apres(duree: timedelta) -> Reponse:
+    """Un `tk.` qui expire `duree` après l'appel — et non `VALIDITE` après."""
+
+    def rendre(requete: httpx.Request, expires: str) -> httpx.Response:
+        appel = datetime.fromisoformat(expires) - VALIDITE
+        return _emis()(requete, (appel + duree).isoformat())
+
+    return rendre
+
+
 TRANSPORT: dict[str, tuple[Reponse, str]] = {
     "connexion": (_leve(httpx.ConnectError), "ConnectError"),
     "delai": (_leve(httpx.ReadTimeout), "ReadTimeout"),
@@ -341,12 +355,15 @@ PANNES: dict[str, tuple[Reponse, str]] = {
         _rend(200, {"token": "pk" + JETON.removeprefix("tk"), "expires": EXPIRES_LISIBLE}),
         "jeton",
     ),
+    "2xx-expires-passee": (_expire_apres(-timedelta(seconds=1)), "expiration"),
+    "2xx-expires-dans-la-marge": (_expire_apres(timedelta(minutes=5)), "expiration"),
 }
 """Toute réponse de la Tokens API qu'on ne sait pas servir, et la raison que le journal en donne :
 un statut qui n'est pas 2xx — secret invalide, compte inconnu, `expires` ou portées refusés,
-panne —, une erreur de transport ou un délai dépassé, et un 2xx sans un `tk.` et une expiration
-lisibles. La raison est le statut, le nom de l'exception, ou `jeton` pour un jeton qui n'est pas un
-`tk.`."""
+panne —, une erreur de transport ou un délai dépassé, un 2xx sans un `tk.` et une expiration
+lisibles, et un 2xx dont l'expiration est déjà passée ou à cinq minutes au plus de l'appel. La
+raison est le statut, le nom de l'exception, `jeton` pour un jeton qui n'est pas un `tk.`, ou
+`expiration` pour un jeton qui ne se servirait pas du cache."""
 
 
 @pytest.mark.parametrize(("panne", "raison"), PANNES.values(), ids=PANNES)
@@ -403,3 +420,54 @@ async def test_aucune_ligne_de_journal_ne_porte_le_secret_ni_le_jeton_emis(
     assert [ligne for ligne in lues if SECRET in ligne or JETON in ligne] == []
     temoin = f"api.mapbox.com/tokens/v2/{UTILISATEUR}?access_token={REDACTED}"
     assert any(temoin in ligne for ligne in lues) == repondue
+
+
+REGLAGES: dict[str, tuple[str, str, str]] = {
+    "nom-barre": ("arpendo/test", SECRET, "arpendo%2Ftest"),
+    "nom-espace": ("arpendo test", SECRET, "arpendo%20test"),
+    "nom-diese": ("arpendo#test", SECRET, "arpendo%23test"),
+    "nom-point-d-interrogation": ("arpendo?test", SECRET, "arpendo%3Ftest"),
+    "nom-pourcent": ("arpendo%test", SECRET, "arpendo%25test"),
+    "nom-retour-a-la-ligne": ("arpendo\ntest", SECRET, "arpendo%0Atest"),
+    "secret-reserves": (UTILISATEUR, SECRET + "&#?=/\n", UTILISATEUR),
+}
+"""Les réglages que la requête à la Tokens API porte, saisis à la main — `MAPBOX_USERNAME`
+dans le chemin, `MAPBOX_TOKENS_SECRET` en paramètre — et le segment du chemin attendu : le nom
+reste un seul segment, ni un second, ni un fragment, ni une requête, et un caractère non imprimable
+n'y lève pas `httpx.InvalidURL` ; le secret arrive entier."""
+
+
+@pytest.mark.parametrize(("nom", "secret", "segment"), REGLAGES.values(), ids=REGLAGES)
+async def test_les_reglages_arrivent_entiers_a_la_tokens_api(
+    nom: str, secret: str, segment: str
+) -> None:
+    cache, api = _hors_route(nom, secret)
+
+    await cache.current(api.horloge.instant)
+
+    (requete,) = api.requetes
+    assert (requete.url.raw_path.partition(b"?")[0], dict(requete.url.params)) == (
+        f"/tokens/v2/{segment}".encode(),
+        {"access_token": secret},
+    )
+
+
+DEMESURES = {
+    "nom": ("a" * 70_000, SECRET),
+    "secret": (UTILISATEUR, SECRET + "a" * 70_000),
+}
+"""Un réglage qui passe la longueur d'URL que `httpx` accepte (`MAX_URL_LENGTH`, 65 536 —
+`httpx/_urlparse.py`, httpx 0.29.0) : il lève `httpx.InvalidURL`, qui n'est pas une
+`httpx.HTTPError`."""
+
+
+@pytest.mark.parametrize(("nom", "secret"), DEMESURES.values(), ids=DEMESURES)
+async def test_un_reglage_qui_rend_l_url_invalide_est_une_tokens_api_en_echec(
+    nom: str, secret: str
+) -> None:
+    cache, api = _hors_route(nom, secret)
+
+    with pytest.raises(MapboxUnavailable) as panne:
+        await cache.current(api.horloge.instant)
+
+    assert (panne.value.reason, api.requetes) == ("InvalidURL", [])

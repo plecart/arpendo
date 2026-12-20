@@ -78,8 +78,9 @@ Pour que la procédure et le code disent la même chose :
   s'obtient qu'avec une session Arpendo valide.
 - **Toute** erreur de la Tokens API — un statut hors 2xx (401 d'un secret invalide ou supprimé,
   422, 404, 5xx), le réseau, un délai de 10 s dépassé, une réponse sans `tk.` ou sans expiration
-  lisibles — rend `503 mapbox_injoignable`. Rien n'est mis en cache : la demande qui arrive après
-  l'échec réessaie. La ligne de journal `mapbox.injoignable` en nomme la cause, jamais le secret.
+  lisibles, ou dont l'expiration est déjà passée ou à cinq minutes au plus — rend
+  `503 mapbox_injoignable`. Rien n'est mis en cache : la demande qui arrive après l'échec
+  réessaie. La ligne de journal `mapbox.injoignable` en nomme la cause, jamais le secret.
 - Un `tk.` ne se révoque pas : il expire. C'est le secret d'émission qu'on coupe (§4).
 
 Le code : `api/src/arpendo_api/core/mapbox.py` (l'émission et le cache) et `core/map_token.py`
