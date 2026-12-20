@@ -39,7 +39,8 @@ namespace Arpendo.Client.Flux
         readonly string url;
         readonly IConnexionSse connexion;
         readonly ISourceDeJeton jetons;
-        readonly LecteurSse lecteur;
+        LecteurSse lecteur;
+        string dernierId;
         Etat etat = Etat.Ferme;
 
         // Le numéro de la dernière demande de jeton, avancé aussi par Fermer() : la réponse d'une
@@ -65,7 +66,7 @@ namespace Arpendo.Client.Flux
             this.url = url;
             this.connexion = connexion;
             this.jetons = jetons;
-            lecteur = new LecteurSse(dernierId);
+            this.dernierId = dernierId;
         }
 
         /// <summary>Un événement complet du flux.</summary>
@@ -89,8 +90,12 @@ namespace Arpendo.Client.Flux
         /// <summary>Un second 401 de suite : le flux reste fermé.</summary>
         public event Action Refuse;
 
-        /// <summary>L'id à renvoyer en <c>Last-Event-ID</c> : voir <see cref="LecteurSse.DernierId"/>.</summary>
-        public string DernierId => lecteur.DernierId;
+        /// <summary>
+        /// L'id à renvoyer en <c>Last-Event-ID</c> : celui du dernier événement levé, ou le
+        /// <see cref="LecteurSse.DernierId"/> d'un morceau dont tous les événements ont été levés.
+        /// Un événement lu mais pas encore levé quand un abonné ferme le flux est ainsi redemandé.
+        /// </summary>
+        public string DernierId => dernierId;
 
         /// <summary>Demande le jeton, puis ouvre la connexion ; sans effet si le flux n'est pas fermé.</summary>
         public void Ouvrir()
@@ -159,8 +164,8 @@ namespace Arpendo.Client.Flux
             depuisS = null;
             // Chaque connexion repart d'un lecteur neuf, quel que soit le chemin qui l'ouvre : une
             // ligne coupée de la précédente ne déborde pas sur elle.
-            lecteur.Reinitialiser();
-            connexion.Ouvrir(url, jeton, lecteur.DernierId, Recevoir, Terminer);
+            lecteur = new LecteurSse(dernierId);
+            connexion.Ouvrir(url, jeton, dernierId, Recevoir, Terminer);
         }
 
         void Recevoir(byte[] octets, int longueur)
@@ -172,9 +177,12 @@ namespace Arpendo.Client.Flux
                 return;
             for (var i = 0; i < evenements.Count; i++)
             {
+                dernierId = evenements[i].Id;
                 if (!Leve(EvenementRecu, evenements[i]))
                     return;
             }
+
+            dernierId = lecteur.DernierId;
         }
 
         void Terminer(long code)
