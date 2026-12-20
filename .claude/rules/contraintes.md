@@ -141,9 +141,10 @@ Quelle que soit la voie :
   correspondante est mise à jour *dans ce commit* — jamais « plus tard ». Une doc fausse est pire
   qu'une doc absente.
 - **Un secret lu, une procédure de rotation.** Tout commit qui fait lire un nouveau secret au
-  dépôt — réglage `Secret` de `Settings`, variable exigée par `infra/compose.prod.yml`, `secrets.`
-  d'un workflow — ajoute sa section dans `documents/setup/rotation-des-secrets.md` **dans le même
-  commit** : où il vit, comment le tourner, quel impact.
+  dépôt — réglage `Secret` ou `OptionalSecret` de `Settings`, variable exigée par
+  `infra/compose.prod.yml`, `secrets.` d'un workflow — ajoute sa section dans
+  `documents/setup/rotation-des-secrets.md` **dans le même commit** : où il vit, comment le
+  tourner, quel impact.
 - **Porteur** : l'auteur du commit — le `developpeur` pour la doc descriptive de son bloc
   (`.claude/agents/developpeur.md`, « La doc »), la session pour ce qu'elle spécifie à
   l'`executant` ; l'amendement d'une source de vérité reste à la session de dialogue
