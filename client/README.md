@@ -377,9 +377,10 @@ découpages du flux : en un morceau, octet par octet, et coupé en deux à chaqu
 - `FluxSse`, la logique, sans moteur : il demande le jeton à une `ISourceDeJeton` — le relais de
   l'ADR `backend-11` —, ouvre une `IConnexionSse`, passe les octets reçus au lecteur et lève ses
   événements. Une connexion sans octet depuis 35 s est morte ; une connexion morte, ou terminée sur
-  un autre code que 401, est rouverte une seconde plus tard au dernier id, en `Last-Event-ID` :
-  celui du dernier événement levé, si bien qu'un événement lu mais pas levé, l'abonné d'un
-  événement précédent ayant fermé le flux, est redemandé.
+  un autre code que 401, est rouverte au dernier id, en `Last-Event-ID` : celui du dernier
+  événement levé, si bien qu'un événement lu mais pas levé, l'abonné d'un événement précédent ayant
+  fermé le flux, est redemandé. La réouverture attend 1 s, puis le double à chaque fin de suite,
+  jusqu'à 30 s (cadrage §10.2) ; le premier octet reçu ou `Ouvrir()` la ramènent à 1 s.
   Sur un 401, il redemande aussitôt le jeton en forçant et rejoue une fois ; seul un 401 sur ce
   jeton forcé le refuse, et tant que le relais ne l'a pas rendu, chaque demande de jeton force.
   `Fermer()` ne laisse rien se rouvrir, même appelé par l'abonné d'un de ses événements, après qui

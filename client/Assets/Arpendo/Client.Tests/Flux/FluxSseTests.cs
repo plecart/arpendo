@@ -51,16 +51,20 @@ namespace Arpendo.Client.Tests.Flux
             public void Terminer(long code) => fermee(code);
         }
 
-        // Rend un jeton tout de suite, ou garde la demande en attente si Retenir est vrai.
+        // Rend un jeton tout de suite, échoue si Echouer est vrai, ou garde la demande en attente si
+        // Retenir est vrai.
         sealed class FausseSource : ISourceDeJeton
         {
             public List<bool> Demandes { get; } = new List<bool>();
+            public bool Echouer { get; set; }
             public bool Retenir { get; set; }
             public TaskCompletionSource<string> EnAttente { get; private set; }
 
             public Task<string> JetonAcces(bool forcer)
             {
                 Demandes.Add(forcer);
+                if (Echouer)
+                    return Task.FromException<string>(new InvalidOperationException());
                 if (!Retenir)
                     return Task.FromResult("jeton" + Demandes.Count);
                 EnAttente = new TaskCompletionSource<string>();
@@ -73,6 +77,9 @@ namespace Arpendo.Client.Tests.Flux
         FluxSse flux;
         SynchronizationContext contexte;
 
+        // L'heure passée à flux.Tic par Avancer, en secondes.
+        double horloge;
+
         // Sans contexte de synchronisation, la suite d'un jeton rendu plus tard s'exécute dans
         // SetResult, et non à une prochaine image de l'éditeur.
         [SetUp]
@@ -83,6 +90,7 @@ namespace Arpendo.Client.Tests.Flux
             connexion = new FausseConnexion();
             jetons = new FausseSource();
             flux = new FluxSse(Url, connexion, jetons);
+            horloge = 0;
         }
 
         [TearDown]
@@ -202,6 +210,95 @@ namespace Arpendo.Client.Tests.Flux
             Assert.That(connexion.DernierId, Is.EqualTo("7"));
         }
 
+        void Avancer(double secondes)
+        {
+            horloge += secondes;
+            flux.Tic(horloge);
+        }
+
+        // L'attente, en secondes, entre la fin qui vient d'avoir lieu et la demande de jeton qui
+        // rouvre, mesurée à la demi-seconde.
+        double Attente()
+        {
+            var demandes = jetons.Demandes.Count;
+            var debut = horloge;
+            Avancer(0);
+            while (jetons.Demandes.Count == demandes && horloge - debut < 2 * FluxSse.DelaiDeReconnexionMaxS)
+                Avancer(0.5);
+            return horloge - debut;
+        }
+
+        // Chaque fin qui programme une réouverture sans octet reçu : la fin d'une réponse 200
+        // vide, une erreur réseau, un autre code que 401, une connexion morte, un jeton manqué —
+        // non forcé, ou forcé : la même suite de Demander.
+        static IEnumerable<TestCaseData> FinsSansOctet()
+        {
+            yield return Fin("Une_reponse_200_vide", t => t.connexion.Terminer(200));
+            yield return Fin("Une_erreur_reseau", t => t.connexion.Terminer(0));
+            yield return Fin("Un_503", t => t.connexion.Terminer(503));
+            yield return Fin("Une_connexion_morte", t =>
+            {
+                t.Avancer(0);
+                t.Avancer(FluxSse.DelaiDeConnexionMorteS);
+            });
+            yield return Fin("Un_jeton_manque", _ => { }, t => t.jetons.Echouer = true);
+        }
+
+        static TestCaseData Fin(string nom, Action<FluxSseTests> finir, Action<FluxSseTests> preparer = null) =>
+            new TestCaseData(preparer ?? (_ => { }), finir)
+                .SetName("L_attente_double_a_chaque_fin_de_suite_jusqu_a_30_s_" + nom);
+
+        [TestCaseSource(nameof(FinsSansOctet))]
+        public void L_attente_double_a_chaque_fin_de_suite_jusqu_a_30_s(
+            Action<FluxSseTests> preparer, Action<FluxSseTests> finir)
+        {
+            preparer(this);
+            flux.Ouvrir();
+
+            var attentes = new List<double>();
+            for (var i = 0; i < 7; i++)
+            {
+                finir(this);
+                attentes.Add(Attente());
+            }
+
+            Assert.That(attentes, Is.EqualTo(new double[] { 1, 2, 4, 8, 16, 30, 30 }));
+        }
+
+        // Ce qui remet l'attente à une seconde après deux fins de suite : le premier octet d'une
+        // réponse 200, ou Fermer() puis Ouvrir(), qui rouvre sans attendre.
+        static IEnumerable<TestCaseData> RemisesAUneSeconde()
+        {
+            yield return Remise("Le_premier_octet_d_une_reponse_200", t =>
+            {
+                t.connexion.Recevoir(": battement\n");
+                t.connexion.Terminer(200);
+            });
+            yield return Remise("Fermer_puis_Ouvrir", t =>
+            {
+                t.flux.Fermer();
+                t.flux.Ouvrir();
+                t.connexion.Terminer(0);
+            });
+        }
+
+        static TestCaseData Remise(string nom, Action<FluxSseTests> remettre) =>
+            new TestCaseData(remettre).SetName("L_attente_repart_d_une_seconde_apres_" + nom);
+
+        [TestCaseSource(nameof(RemisesAUneSeconde))]
+        public void L_attente_repart_d_une_seconde(Action<FluxSseTests> remettre)
+        {
+            flux.Ouvrir();
+            connexion.Terminer(0);
+            Attente();
+            connexion.Terminer(0);
+            Assert.That(Attente(), Is.EqualTo(2));
+
+            remettre(this);
+
+            Assert.That(Attente(), Is.EqualTo(1));
+        }
+
         [Test]
         public void Une_connexion_muette_35_s_est_fermee_puis_rouverte_au_dernier_id()
         {
@@ -261,13 +358,13 @@ namespace Arpendo.Client.Tests.Flux
             {
                 t.connexion.Terminer(200);
                 t.flux.Tic(0);
-                t.flux.Tic(FluxSse.DelaiDeReconnexionS);
+                t.flux.Tic(FluxSse.DelaiDeReconnexionMinS);
             });
             yield return Chemin("Une_connexion_morte", t =>
             {
                 t.flux.Tic(0);
                 t.flux.Tic(FluxSse.DelaiDeConnexionMorteS);
-                t.flux.Tic(FluxSse.DelaiDeConnexionMorteS + FluxSse.DelaiDeReconnexionS);
+                t.flux.Tic(FluxSse.DelaiDeConnexionMorteS + FluxSse.DelaiDeReconnexionMinS);
             });
             yield return Chemin("Un_401_rejoue", t => t.connexion.Terminer(401));
         }
