@@ -979,3 +979,27 @@ glossaire et des guides : `documents/archive/decision-ecarts-du-11-decembre.md`.
 | Le §1.2 nomme une exception à « sans troncature » : la ligne de la pile d'activité | Elle est tronquée à l'ellipse pour ne jamais doubler de hauteur (§7.2.1) ; son texte entier reste annoncé par le lecteur d'écran et affiché dans la modale « Activité » |
 
 **§§ répercutés :** `02-specification-ux.md` §1.2, §2.2, §5.1.
+
+## 18.17 Amendement du §2.4 du 20 décembre 2026 — la session perdue se dit aussi au démarrage, sur Connexion
+
+**Le constat.** Le tri de #188, le 20 décembre 2026, a relevé que la priorité 4 du §2.4 réservait
+le bandeau de session perdue au joueur « en cours de partie ». Or, au démarrage, une session
+perdue mène à l'écran Connexion (§2.1, étape 2) avant que l'app sache s'il y a une partie : la
+condition n'y est jamais vraie. L'ADR `backend-11` (« Décision », point 7) fait pourtant du
+bandeau, « à l'ouverture suivante », le seul canal d'un joueur sans `POST_NOTIFICATIONS`. Tranché
+par le mainteneur le 20 décembre 2026 : la spec est amendée.
+
+| Décision | Motif |
+|---|---|
+| La priorité 4 couvre aussi la session perdue constatée au démarrage, affichée sur l'écran Connexion, avec les mêmes textes | Sans elle, le joueur sans notifications arrive sur Connexion sans savoir pourquoi ; l'ADR `backend-11` l'exige déjà |
+| Sur l'écran Connexion, le bandeau n'a pas d'action | « Se connecter » mène à l'écran Connexion : le joueur y est déjà |
+| La ligne 4 est amendée, aucune entrée n'est ajoutée | La table garde treize entrées (PRD #4, story 93), et ses conditions restent mutuellement exclusives |
+| « Localisation accordée » qualifie les deux cas | Les conditions 1 et 2 sont recalculées à chaque reprise du premier plan (§2.4, « Réévaluation ») : sans elle, la 4 pourrait être vraie sur l'écran Connexion en même temps qu'une condition plus prioritaire, ce que la « Vérification opposable » du §2.4 interdit |
+| Le compte banni reste hors bandeau | Il reçoit la modale du §4, inchangée |
+
+**Options écartées.** Abandonner l'effet — au démarrage, Connexion sans message : la spec serait
+restée en contradiction avec l'ADR `backend-11`. Déplacer le message hors du bandeau, en simple
+texte sur l'écran Connexion : le §2.4 fait du bandeau le porteur de tout message d'état
+persistant, session perdue comprise.
+
+**§§ répercutés :** `02-specification-ux.md` §2.4, §4.
