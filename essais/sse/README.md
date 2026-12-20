@@ -39,10 +39,12 @@ redémarrage commandé y est écrit avant la sortie. Jamais le jeton ni la clé.
 
 Le contrat entre le banc de mesure de l'appli et `analyser.py` — **source unique** de ce format.
 Le banc a été retiré avant le merge de #157 (instrumentation de mesure, décision « Ce qui reste
-après la PR ») : pour rejouer les mesures, on le reprend de l'historique de la PR #178, dossiers
-`client/Assets/Arpendo/Client/Flux/Banc/` et `client/Assets/Arpendo/Editeur/Banc/` du commit
-`8328ef4`, le dernier qui les porte — joignable après le merge par
-`git fetch origin pull/178/head`.
+après la PR ») : pour rejouer les mesures, on le reprend de l'historique de `main`, dossiers
+`client/Assets/Arpendo/Client/Flux/Banc/` et `client/Assets/Arpendo/Editeur/Banc/` du parent du
+commit qui les retire — `git log -1 --format=%H --diff-filter=D -- client/Assets/Arpendo/Editeur/Banc`
+le nomme, `git checkout <ce commit>^ -- <dossiers>` les rend. Sa build passe, comme toute build,
+par `ConfigurationDeBuild` : `API_BASE_URL` (en `https://` pour une release) et
+`GOOGLE_WEB_CLIENT_ID` dans l'environnement, en plus d'`ESSAI_SSE_CLE`.
 
 Texte UTF-8, une ligne par enregistrement, champs séparés par `;`, nombres en culture invariante
 (point décimal). Première colonne `t_ms` : l'horloge monotone de l'appli en millisecondes
