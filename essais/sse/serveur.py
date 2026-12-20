@@ -7,7 +7,7 @@ et format des mesures : `README.md`, à côté. #47 reprend la VM qui le porte, 
 
 - `GET /essai/flux`, sous `Authorization: Bearer <jeton>` — le flux `text/event-stream` ;
 - `POST /essai/jeton`, `/essai/revoquer`, `/essai/emettre`, `/essai/silence`,
-  `/essai/redemarrer`, sous `X-Essai-Cle` — les commandes du banc de mesure.
+  `/essai/redemarrer`, sous `X-Essai-Cle` — les commandes des mesures.
 
 Les événements sont journalisés dans `JOURNAL` et relus au démarrage : la reprise par
 `Last-Event-ID` traverse un redémarrage. Les jetons vivent en mémoire : un redémarrage les
