@@ -204,7 +204,7 @@ async def _attendre(condition: Callable[[], bool]) -> None:
         if condition():
             return
         await asyncio.sleep(0.01)
-    pytest.fail("la seconde requête n'a pas rejoint le cache pendant l'émission")
+    pytest.fail("les deux requêtes n'ont pas atteint le cache pendant une même émission")
 
 
 async def test_deux_requetes_concurrentes_a_cache_vide_ne_font_qu_une_emission(
@@ -255,13 +255,18 @@ def _rend(statut: int, corps: object) -> Reponse:
     return lambda *_: httpx.Response(statut, json=corps)
 
 
+TRANSPORT: dict[str, tuple[Reponse, str]] = {
+    "connexion": (_leve(httpx.ConnectError), "ConnectError"),
+    "delai": (_leve(httpx.ReadTimeout), "ReadTimeout"),
+}
+"""Les pannes sans réponse : `httpx` n'écrit alors pas sa ligne « HTTP Request »."""
+
 PANNES: dict[str, tuple[Reponse, str]] = {
     "401": (_rend(401, {"message": "Not Authorized - Invalid Token"}), "HTTP 401"),
     "404": (_rend(404, {"message": "Not Found"}), "HTTP 404"),
     "422": (_rend(422, {"message": "expires is more than one hour in the future"}), "HTTP 422"),
     "500": (_rend(500, {"message": "Internal Server Error"}), "HTTP 500"),
-    "connexion": (_leve(httpx.ConnectError), "ConnectError"),
-    "delai": (_leve(httpx.ReadTimeout), "ReadTimeout"),
+    **TRANSPORT,
     "2xx-json-illisible": (lambda *_: httpx.Response(200, content=b"<html>"), "JSONDecodeError"),
     "2xx-json-non-objet": (_rend(200, [JETON, EXPIRES_LISIBLE]), "TypeError"),
     "2xx-sans-token": (_rend(200, {"expires": EXPIRES_LISIBLE}), "KeyError"),
@@ -308,7 +313,7 @@ async def test_une_tokens_api_en_echec_rend_503_sans_rien_mettre_en_cache(
 
 SCENARIOS: dict[str, tuple[Reponse, bool]] = {
     "succes": (_emis(), True),
-    **{nom: (panne, nom not in ("connexion", "delai")) for nom, (panne, _) in PANNES.items()},
+    **{nom: (panne, nom not in TRANSPORT) for nom, (panne, _) in PANNES.items()},
 }
 """Le succès et chaque panne — et si la Tokens API doublée a répondu : `httpx` n'écrit sa ligne
 « HTTP Request » qu'à une réponse reçue."""
