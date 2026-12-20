@@ -14,10 +14,11 @@ relais qui n'existent pas encore.
 Phone, la connexion longue a tenu 47 min en Wi-Fi et 40 min en 4G sans coupure imprévue, et une
 seule bascule Wi-Fi → 4G réelle a été provoquée — 23 coupures sur l'émulateur, aucun événement
 perdu ni appliqué deux fois. Les 60 min et les bascules réelles se confirment pendant l'essai de
-72 h (« Conséquences »), choix du mainteneur le 20 décembre 2026. Le premier événement d'une
-connexion à froid coûte 1,7 à 3,1 ms de thread principal (parseur et distribution, quel que
-soit le transport), les suivants moins de 0,5 ms. Relevés : plan de
-test de la PR #178.
+72 h (« Conséquences »). Le seuil « Coût » se lit hors du premier événement d'une connexion à
+froid : celui-ci coûte 1,7 à 3,1 ms de thread principal (parseur et distribution, quel que soit
+le transport, donc sans repli qui le change), les suivants moins de 0,5 ms. Ces trois écarts sont
+le choix du mainteneur, le 20 décembre 2026, en retenant (a). Relevés : plan de test de la PR
+#178.
 
 ## Contexte
 
