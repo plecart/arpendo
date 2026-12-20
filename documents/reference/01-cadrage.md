@@ -1264,9 +1264,11 @@ Les noms de domaine `arpendo.com` et `arpendo.fr` sont réservés chez Scaleway 
 
 **La VM de production naît avant le déploiement, avec le prototype du client SSE (#157)** : son
 serveur d'essai y tourne derrière le Caddyfile de production, pare-feu ouvert au seul 443, sous
-`api.arpendo.fr`. Le déploiement (#47) la reprend et la reconstruit par son script d'amorçage.
-Aucune autre ressource n'est créée avant que le déploiement l'exige : la facturation démarre à la
-création. Engagé d'ici là : 5,99 € HT, environ 7,2 € TTC par mois (ADR `backend-05`).
+`api.arpendo.fr`. Le déploiement (#47) la reprend, la passe en CX23 (ADR `backend-01`) et la
+reconstruit par son script d'amorçage ; d'ici là, c'est une CPX02 à Helsinki, CX23 étant
+indisponible à sa création. Aucune autre ressource n'est créée avant que le déploiement l'exige :
+la facturation démarre à la création. Engagé d'ici là : 5,49 € HT, IPv4 comprise, environ 6,6 €
+TTC par mois (tarif Hetzner relevé à la source le 20 décembre 2026).
 
 Le compte est au nom d'un **particulier** : ajouter 20 % de TVA, non récupérable. **Le TTC est le
 budget de référence.**
@@ -2041,6 +2043,19 @@ pas la graisse 600 qu'exige la spec UX §1.2. Le mainteneur a tranché le 15 dé
 | §1 : « typographie Roboto (embarquée, Apache 2.0) » | **Roboto embarquée, sous SIL OFL 1.1** ; la famille, ses graisses et l'embarquement ne changent pas |
 
 Répercuté dans la spec UX §1.2, l'identité visuelle §1.3 et l'ADR `client-07` (« Conséquences »).
+
+### 18.17 Révision du 20 décembre 2026, la VM d'essai en CPX02
+
+CX23 était indisponible à Nuremberg et à Helsinki quand #157 a créé la VM de production. Le
+mainteneur a tranché les 15 et 20 décembre 2026 (arrêts `decisions-vs-doc`) : une CPX02 à
+Helsinki porte le serveur d'essai, et #47 la passe en CX23 avant le déploiement, sans dépense de
+plus d'ici là.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §13.7 et §18.15 : 5,99 € HT, « environ 7,2 € TTC par mois engagés jusqu'au déploiement » | **Une CPX02 à Helsinki jusqu'au déploiement**, que #47 passe en CX23 : 5,49 € HT, IPv4 comprise, environ 6,6 € TTC par mois. La machine de production reste une CX23 (ADR `backend-01`, `backend-05`) |
+
+Raisonnement : `documents/archive/decision-vm-essai-cpx02.md`. Répercuté dans le §13.7.
 
 ---
 
