@@ -66,8 +66,11 @@ namespace Arpendo.Client.Flux
         /// <inheritdoc/>
         public void Fermer()
         {
-            requete?.Abort();
+            // Oubliée avant l'abandon : si Unity complète la requête dans Abort(), Terminer ne la
+            // reconnaît plus comme la courante, et fermee ne part pas après Fermer().
+            var abandonnee = requete;
             requete = null;
+            abandonnee?.Abort();
         }
 
         void Terminer(UnityWebRequest terminee, Action<long> fermee)
