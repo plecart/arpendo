@@ -9,6 +9,16 @@ mainteneur (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`, `documents/adr
 deux prototypes restent dus (#157, #158) : ils demandent un serveur, une authentification ou un
 relais qui n'existent pas encore.
 
+**Corrigé le** 20 décembre 2026 : le prototype 1 est fait (#157, PR #178). Le candidat (a),
+`UnityWebRequest` en HTTP/2, est retenu : aucune mesure ne fait passer au suivant. Sur le Nothing
+Phone, la connexion longue a tenu 47 min en Wi-Fi et 40 min en 4G sans coupure imprévue, et une
+seule bascule Wi-Fi → 4G réelle a été provoquée — 23 coupures sur l'émulateur, aucun événement
+perdu ni appliqué deux fois. Les 60 min et les bascules réelles se confirment pendant l'essai de
+72 h (« Conséquences »), choix du mainteneur le 20 décembre 2026. Le premier événement d'une
+connexion à froid coûte 1,7 à 3,1 ms de thread principal (parseur et distribution, quel que
+soit le transport), les suivants moins de 0,5 ms. Relevés : plan de
+test de la PR #178.
+
 ## Contexte
 
 - **Étude 04, décision 1** : flux poussé en SSE, curseur `game_event`, reprise par
