@@ -69,17 +69,17 @@ Pour que la procédure et le code disent la même chose :
   processus unique (cadrage §13.8). Il est servi jusqu'à cinq minutes avant l'expiration que
   Mapbox lui a rendue, pour que l'app reçoive toujours un jeton qui a encore ce temps devant lui,
   puis réémis à la demande suivante — si Mapbox accorde l'expiration demandée, une émission
-  toutes les 54 minutes au plus souvent. Une émission à la fois : deux demandes concurrentes
-  devant un cache vide ne font qu'un appel s'il réussit ; s'il échoue, celle qui attendait
-  réessaie à son tour.
+  toutes les 54 minutes au plus souvent. Une émission à la fois : les demandes qui arrivent
+  pendant une émission en partagent l'issue — un seul appel, qu'il réussisse ou qu'il échoue,
+  toutes en `503` dans ce cas ; celle qui arrive après une émission en échec réémet.
 - La route, `GET /v1/map-token`, est **authentifiée** et sous le rate limiting par compte
   (cadrage §12.4) : **10 par heure et par compte**, au-delà `429 trop_de_requetes`. Elle rend
   `{"token": "tk.…", "expires_at": <l'expiration rendue par Mapbox>}`. Un jeton temporaire ne
   s'obtient qu'avec une session Arpendo valide.
 - **Toute** erreur de la Tokens API — un statut hors 2xx (401 d'un secret invalide ou supprimé,
   422, 404, 5xx), le réseau, un délai de 10 s dépassé, une réponse sans `tk.` ou sans expiration
-  lisibles — rend `503 mapbox_injoignable`. Rien n'est mis en cache : la demande suivante
-  réessaie. La ligne de journal `mapbox.injoignable` en nomme la cause, jamais le secret.
+  lisibles — rend `503 mapbox_injoignable`. Rien n'est mis en cache : la demande qui arrive après
+  l'échec réessaie. La ligne de journal `mapbox.injoignable` en nomme la cause, jamais le secret.
 - Un `tk.` ne se révoque pas : il expire. C'est le secret d'émission qu'on coupe (§4).
 
 Le code : `api/src/arpendo_api/core/mapbox.py` (l'émission et le cache) et `core/map_token.py`

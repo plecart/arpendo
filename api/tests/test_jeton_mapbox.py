@@ -204,24 +204,87 @@ async def _attendre(condition: Callable[[], bool]) -> None:
         if condition():
             return
         await asyncio.sleep(0.01)
-    pytest.fail("les deux requêtes n'ont pas atteint le cache pendant une même émission")
+    pytest.fail("les requêtes n'ont pas atteint le cache pendant une même émission")
 
 
-async def test_deux_requetes_concurrentes_a_cache_vide_ne_font_qu_une_emission(
-    app: FastAPI, client: AsyncClient, mapbox: TokensApi, en_tete: dict[str, str]
-) -> None:
-    """La seconde requête demande le jeton pendant que la première attend la Tokens API : la
-    course a lieu, et le test le constate avant de laisser répondre."""
-    cache: CacheEspion = app.state.map_tokens
+@dataclass(frozen=True)
+class Vague:
+    """Des requêtes lancées ensemble, `ecoule` après la vague précédente, devant une Tokens API
+    qui rend `reponse` — et qui ne répond qu'une fois toutes arrivées au cache, l'émission en
+    cours."""
+
+    requetes: int
+    reponse: Reponse = _emis()
+    ecoule: timedelta = timedelta()
+
+
+VOIES: dict[str, tuple[list[Vague], int, list[int]]] = {
+    "cache-vide": ([Vague(1)], 1, [200]),
+    "cache-a-cinq-minutes-de-l-expiration": (
+        [Vague(1), Vague(1, ecoule=VALIDITE - timedelta(minutes=5))],
+        2,
+        [200, 200],
+    ),
+    "pendant-une-emission-reussie": ([Vague(3)], 1, [200] * 3),
+    "pendant-une-emission-en-echec": ([Vague(3, _emis(503))], 1, [503] * 3),
+    "apres-une-emission-en-echec": ([Vague(1, _emis(503)), Vague(1)], 2, [503, 200]),
+}
+"""Les voies d'une demande de jeton vers la Tokens API, les vagues qui les prennent, les
+émissions et les statuts attendus : toute demande qui arrive pendant une émission en partage
+l'issue, échec compris ; celle qui arrive après une émission en échec réémet."""
+
+
+async def _vague(
+    vague: Vague,
+    client: AsyncClient,
+    en_tete: dict[str, str],
+    mapbox: TokensApi,
+    cache: CacheEspion,
+) -> list[int]:
+    """Lance la vague, attend que toutes ses requêtes aient atteint le cache pendant l'émission
+    qu'elle déclenche, puis laisse la Tokens API répondre : les statuts rendus."""
+    demandes, appels = cache.demandes + vague.requetes, len(mapbox.requetes)
+    mapbox.reponse = vague.reponse
     mapbox.ouverte.clear()
-    requetes = [asyncio.create_task(_jeton(client, en_tete)) for _ in range(2)]
+    taches = [asyncio.create_task(_jeton(client, en_tete)) for _ in range(vague.requetes)]
 
-    await _attendre(lambda: cache.demandes == 2 and len(mapbox.requetes) >= 1)
+    await _attendre(lambda: cache.demandes == demandes and len(mapbox.requetes) > appels)
     mapbox.ouverte.set()
-    reponses = await asyncio.gather(*requetes)
+    return [reponse.status_code for reponse in await asyncio.gather(*taches)]
 
-    assert [reponse.status_code for reponse in reponses] == [200, 200]
-    assert len(mapbox.requetes) == 1
+
+@pytest.mark.parametrize(("vagues", "emissions", "statuts"), VOIES.values(), ids=VOIES)
+async def test_toute_demande_de_jeton_partage_l_emission_en_cours(
+    app: FastAPI,
+    client: AsyncClient,
+    mapbox: TokensApi,
+    horloge_utc: HorlogeUtc,
+    en_tete: dict[str, str],
+    vagues: list[Vague],
+    emissions: int,
+    statuts: list[int],
+) -> None:
+    obtenus: list[int] = []
+    for vague in vagues:
+        horloge_utc.instant += vague.ecoule
+        obtenus += await _vague(vague, client, en_tete, mapbox, app.state.map_tokens)
+
+    assert (len(mapbox.requetes), obtenus) == (emissions, statuts)
+
+
+async def test_une_demande_annulee_n_annule_pas_l_emission_qu_une_autre_attend() -> None:
+    horloge = HorlogeUtc()
+    api = TokensApi(horloge)
+    api.ouverte.clear()
+    cache = MapTokenCache(UTILISATEUR, SECRET, httpx.MockTransport(api))
+    annulee, attendue = (asyncio.create_task(cache.current(horloge.instant)) for _ in range(2))
+
+    await _attendre(lambda: len(api.requetes) == 1)
+    annulee.cancel()
+    api.ouverte.set()
+
+    assert ((await attendue).token, len(api.requetes)) == (JETON, 1)
+    assert annulee.cancelled()
 
 
 async def test_sans_session_la_route_rend_401_sans_appeler_mapbox(
