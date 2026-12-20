@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -182,6 +183,51 @@ namespace Arpendo.Client.Tests.Flux
             jetons.EnAttente.SetResult("jeton");
 
             Assert.That(connexion.Ouvertures, Is.EqualTo(0));
+        }
+
+        // Les sorties d'une connexion suivies d'une nouvelle : Fermer() — ou un second 401, qui ferme
+        // de même — puis Ouvrir(), la fin du flux, la connexion morte, le 401 rejoué. Chaque nouvelle
+        // connexion repart d'un lecteur réinitialisé.
+        static IEnumerable<TestCaseData> CheminsVersUneNouvelleConnexion()
+        {
+            yield return Chemin("Fermer_puis_Ouvrir", t =>
+            {
+                t.flux.Fermer();
+                t.flux.Ouvrir();
+            });
+            yield return Chemin("Une_fin_du_flux", t =>
+            {
+                t.connexion.Terminer(200);
+                t.flux.Tic(0);
+                t.flux.Tic(FluxSse.DelaiDeReconnexionS);
+            });
+            yield return Chemin("Une_connexion_morte", t =>
+            {
+                t.flux.Tic(0);
+                t.flux.Tic(FluxSse.DelaiDeConnexionMorteS);
+                t.flux.Tic(FluxSse.DelaiDeConnexionMorteS + FluxSse.DelaiDeReconnexionS);
+            });
+            yield return Chemin("Un_401_rejoue", t => t.connexion.Terminer(401));
+        }
+
+        static TestCaseData Chemin(string nom, Action<FluxSseTests> versUneNouvelleConnexion) =>
+            new TestCaseData(versUneNouvelleConnexion)
+                .SetName("La_connexion_qui_suit_ignore_l_evenement_coupe_apres_" + nom);
+
+        [TestCaseSource(nameof(CheminsVersUneNouvelleConnexion))]
+        public void La_connexion_qui_suit_ignore_l_evenement_coupe_de_la_precedente(
+            Action<FluxSseTests> versUneNouvelleConnexion)
+        {
+            var recus = new List<EvenementSse>();
+            flux.EvenementRecu += recus.Add;
+            flux.Ouvrir();
+            connexion.Recevoir("data: a");
+
+            versUneNouvelleConnexion(this);
+            connexion.Recevoir("data: b\n\n");
+
+            Assert.That(connexion.Ouvertures, Is.EqualTo(2));
+            Assert.That(recus.Select(evenement => evenement.Donnees), Is.EqualTo(new[] { "b" }));
         }
     }
 }
