@@ -229,5 +229,71 @@ namespace Arpendo.Client.Tests.Flux
             Assert.That(connexion.Ouvertures, Is.EqualTo(2));
             Assert.That(recus.Select(evenement => evenement.Donnees), Is.EqualTo(new[] { "b" }));
         }
+
+        // Chaque événement du flux — Ferme sous ses deux suites, reconnexion et rejeu du 401 —,
+        // provoqué de sorte que le flux ait encore à lever ou à rouvrir après lui. Le test qui suit
+        // la table vérifie qu'aucun événement public n'y manque.
+        static IEnumerable<TestCaseData> EvenementsDuFlux()
+        {
+            yield return Provocation("EvenementRecu", nameof(FluxSse.EvenementRecu),
+                t => t.connexion.Recevoir(Evenement7 + "data: y\n\n"));
+            yield return Provocation("Battement", nameof(FluxSse.Battement),
+                t => t.connexion.Recevoir(": battement\n" + Evenement7));
+            yield return Provocation("Ferme_sur_une_fin_du_flux", nameof(FluxSse.Ferme),
+                t => t.connexion.Terminer(200));
+            yield return Provocation("Ferme_sur_un_401", nameof(FluxSse.Ferme),
+                t => t.connexion.Terminer(401));
+            yield return Provocation("Morte", nameof(FluxSse.Morte), t =>
+            {
+                t.flux.Tic(0);
+                t.flux.Tic(FluxSse.DelaiDeConnexionMorteS);
+            });
+            yield return Provocation("Refuse", nameof(FluxSse.Refuse), t =>
+            {
+                t.connexion.Terminer(401);
+                t.connexion.Terminer(401);
+            });
+        }
+
+        static TestCaseData Provocation(string nom, string evenement, Action<FluxSseTests> provoquer) =>
+            new TestCaseData(evenement, provoquer)
+                .SetName("Fermer_depuis_un_abonne_de_" + nom + "_arrete_le_flux");
+
+        [Test]
+        public void Chaque_evenement_du_flux_a_sa_provocation()
+        {
+            var provoques = EvenementsDuFlux().Select(cas => (string)cas.Arguments[0]).Distinct();
+
+            Assert.That(provoques, Is.EquivalentTo(typeof(FluxSse).GetEvents().Select(e => e.Name)));
+        }
+
+        [TestCaseSource(nameof(EvenementsDuFlux))]
+        public void Fermer_depuis_un_abonne_arrete_le_flux(string evenement, Action<FluxSseTests> provoquer)
+        {
+            var leves = new List<string>();
+            var ouverturesAuFermer = -1;
+            void Noter(string nom)
+            {
+                leves.Add(nom);
+                if (nom != evenement || ouverturesAuFermer >= 0)
+                    return;
+                flux.Fermer();
+                ouverturesAuFermer = connexion.Ouvertures;
+            }
+
+            flux.EvenementRecu += _ => Noter(nameof(FluxSse.EvenementRecu));
+            flux.Battement += () => Noter(nameof(FluxSse.Battement));
+            flux.Ferme += _ => Noter(nameof(FluxSse.Ferme));
+            flux.Morte += () => Noter(nameof(FluxSse.Morte));
+            flux.Refuse += () => Noter(nameof(FluxSse.Refuse));
+            flux.Ouvrir();
+
+            provoquer(this);
+            flux.Tic(100);
+            flux.Tic(200);
+
+            Assert.That(leves.Skip(leves.IndexOf(evenement) + 1), Is.Empty);
+            Assert.That(connexion.Ouvertures, Is.EqualTo(ouverturesAuFermer));
+        }
     }
 }
