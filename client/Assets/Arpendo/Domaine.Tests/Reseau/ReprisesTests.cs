@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using Arpendo.Domaine.Reseau;
 using NUnit.Framework;
@@ -11,26 +10,12 @@ namespace Arpendo.Domaine.Tests.Reseau
     /// <summary>
     /// Les reprises sur réseau absent (cadrage §10.2 ; ADR backend-11, « Décision », point 4), sur
     /// une fausse horloge : l'attente ne fait que noter son délai, et rend une tâche déjà terminée.
-    /// Chaque échange se lit d'un mot : <c>sans-reseau</c>, <c>injoignable</c>, <c>delai</c>,
-    /// <c>429</c> sans <c>Retry-After</c>, <c>429:5</c> avec, ou un statut, <c>200</c>, <c>500</c>.
+    /// Chaque échange se lit d'un mot (<see cref="Echanges.De"/>).
     /// Ce fichier tourne par <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de
     /// NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
     public class ReprisesTests
     {
-        static EchangeClasse Echange(string mot)
-        {
-            switch (mot)
-            {
-                case "sans-reseau": return ClassificationDesEchanges.ClasserLaPanne(delaiDepasse: false, reseauPresent: false);
-                case "injoignable": return ClassificationDesEchanges.ClasserLaPanne(delaiDepasse: false, reseauPresent: true);
-                case "delai": return ClassificationDesEchanges.ClasserLaPanne(delaiDepasse: true, reseauPresent: true);
-            }
-            var statut = mot.Split(':');
-            var retryAfter = statut.Length > 1 ? statut[1] : null;
-            return ClassificationDesEchanges.ClasserLaReponse(int.Parse(statut[0]), retryAfter, Encoding.UTF8.GetBytes("{}"));
-        }
-
         // L'horloge et le serveur : les délais attendus, l'état du réseau à chaque attente, et les
         // échanges qui restent à rendre.
         sealed class Banc
@@ -39,7 +24,7 @@ namespace Arpendo.Domaine.Tests.Reseau
 
             public Banc(params string[] mots)
             {
-                echanges = new Queue<EchangeClasse>(mots.Select(Echange));
+                echanges = new Queue<EchangeClasse>(mots.Select(Echanges.De));
                 Reprises = new Reprises(Attendre);
                 Reprises.ReseauAbsentChange += () => Changements.Add(Reprises.ReseauAbsent);
             }
@@ -116,7 +101,7 @@ namespace Arpendo.Domaine.Tests.Reseau
 
             var echange = banc.Mener();
 
-            Assert.That(echange.Issue, Is.EqualTo(Echange(mot).Issue));
+            Assert.That(echange.Issue, Is.EqualTo(Echanges.De(mot).Issue));
             Assert.That(banc.Tentatives, Is.EqualTo(1));
             Assert.That(banc.Attentes, Is.Empty);
         }
@@ -138,7 +123,7 @@ namespace Arpendo.Domaine.Tests.Reseau
 
             var echange = banc.Mener();
 
-            Assert.That(echange.Issue, Is.EqualTo(Echange(mots.Last()).Issue));
+            Assert.That(echange.Issue, Is.EqualTo(Echanges.De(mots.Last()).Issue));
             Assert.That(banc.Attentes, Is.EqualTo(attentes));
             Assert.That(banc.Tentatives, Is.EqualTo(mots.Length));
         }
@@ -190,7 +175,7 @@ namespace Arpendo.Domaine.Tests.Reseau
 
             var mene = banc.Reprises.Mener(
                 () => Task.FromResult(reponses.Dequeue()),
-                reponse => reponse == "absent" ? Echange("sans-reseau") : null);
+                reponse => reponse == "absent" ? Echanges.De("sans-reseau") : null);
 
             Assert.That(mene.Result, Is.EqualTo("jeton"));
             Assert.That(banc.Attentes, Is.EqualTo(new double[] { 1 }));
