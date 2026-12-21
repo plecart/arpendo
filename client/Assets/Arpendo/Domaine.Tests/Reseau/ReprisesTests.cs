@@ -108,11 +108,15 @@ namespace Arpendo.Domaine.Tests.Reseau
 
         // Les délais attendus, dans l'ordre, avant que la dernière tentative passe. Le 429 attend
         // son Retry-After sans compter de coupure : l'espacement suivant est celui qu'il aurait été
-        // sans lui. Sans Retry-After, il est une coupure.
+        // sans lui. Sans Retry-After, il est une coupure ; au-delà de 30 s, il est plafonné à 30 s.
         [TestCase(new[] { "sans-reseau", "200" }, new double[] { 1 })]
         [TestCase(new[] { "sans-reseau", "sans-reseau", "sans-reseau", "sans-reseau", "sans-reseau", "sans-reseau", "sans-reseau", "200" }, new double[] { 1, 2, 4, 8, 16, 30, 30 })]
         [TestCase(new[] { "429:5", "200" }, new double[] { 5 })]
         [TestCase(new[] { "429:0", "200" }, new double[] { 0 })]
+        [TestCase(new[] { "429:30", "200" }, new double[] { 30 })]
+        [TestCase(new[] { "429:31", "200" }, new double[] { 30 })]
+        [TestCase(new[] { "429:3600", "200" }, new double[] { 30 })]
+        [TestCase(new[] { "429:2147483647", "200" }, new double[] { 30 })]
         [TestCase(new[] { "sans-reseau", "429:5", "sans-reseau", "200" }, new double[] { 1, 5, 2 })]
         [TestCase(new[] { "sans-reseau", "429:5", "429:7", "sans-reseau", "sans-reseau", "200" }, new double[] { 1, 5, 7, 2, 4 })]
         [TestCase(new[] { "429", "429", "200" }, new double[] { 1, 2 })]
@@ -180,6 +184,35 @@ namespace Arpendo.Domaine.Tests.Reseau
             Assert.That(mene.Result, Is.EqualTo("jeton"));
             Assert.That(banc.Attentes, Is.EqualTo(new double[] { 1 }));
             Assert.That(banc.Changements, Is.EqualTo(new[] { true, false }));
+        }
+
+        // Une reprise finit par une tentative qui passe (plus haut) ou par une exception de l'un des
+        // trois appels qu'on lui confie : la tentative, la lecture de son échange, l'attente. Après une
+        // tentative sans réseau, chacune laisse le réseau présent — plus rien ne le reprend — et
+        // remonte telle quelle.
+        [TestCase("tentative")]
+        [TestCase("lecture")]
+        [TestCase("attente")]
+        public void Une_exception_apres_une_coupure_remonte_et_le_reseau_n_est_plus_absent(string appel)
+        {
+            var panne = new InvalidOperationException(appel);
+            var changements = new List<bool>();
+            var tentatives = 0;
+            var reprises = new Reprises(_ => appel == "attente" ? throw panne : Task.CompletedTask);
+            reprises.ReseauAbsentChange += () => changements.Add(reprises.ReseauAbsent);
+
+            var mene = reprises.Mener(
+                () => ++tentatives == 1 ? Task.FromResult("absent")
+                    : appel == "tentative" ? throw panne
+                    : Task.FromResult("jeton"),
+                reponse => reponse == "absent" ? Echanges.De("sans-reseau")
+                    : appel == "lecture" ? throw panne
+                    : null);
+
+            Assert.That(mene.IsFaulted, Is.True);
+            Assert.That(mene.Exception.InnerException, Is.SameAs(panne));
+            Assert.That(reprises.ReseauAbsent, Is.False);
+            Assert.That(changements, Is.EqualTo(new[] { true, false }));
         }
     }
 }
