@@ -18,31 +18,6 @@ namespace Arpendo.Domaine.Tests.Compte
     /// </summary>
     public class EchangeAuthentifieTests
     {
-        // Le relais : ses réponses à JetonAcces, dans l'ordre, et la valeur de forcer à chaque appel.
-        sealed class FauxRelais : IRelaisDeSession
-        {
-            readonly Queue<ReponseDuRelais> jetons;
-
-            public FauxRelais(params ReponseDuRelais[] jetons)
-            {
-                this.jetons = new Queue<ReponseDuRelais>(jetons);
-            }
-
-            public List<bool> Forces { get; } = new List<bool>();
-
-            public Task<ReponseDuRelais> JetonAcces(bool forcer)
-            {
-                Forces.Add(forcer);
-                return Task.FromResult(jetons.Dequeue());
-            }
-
-            public Task<ReponseDuRelais> SeConnecter() => throw new NotSupportedException();
-
-            public Task<ReponseDuRelais> SeDeconnecter() => throw new NotSupportedException();
-
-            public Task<ReponseDuRelais> SupprimerCompte() => throw new NotSupportedException();
-        }
-
         // La requête : ses échanges, dans l'ordre, et le jeton reçu à chaque appel.
         sealed class FausseRequete
         {
