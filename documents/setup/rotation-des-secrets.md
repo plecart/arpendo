@@ -212,17 +212,19 @@ par #157. SSH par clé seule (cadrage §13.10, « Durcissement de l'hôte »).
 
 **Impact.** Aucun pour les joueurs. Le seul risque est de s'enfermer dehors : l'étape 3 le ferme.
 
-## Mapbox
+## Mapbox — `MAPBOX_TOKENS_SECRET`
 
-Le secret d'émission des jetons temporaires : `documents/setup/mapbox.md`, section « Coupure et
-rotation ».
+Le secret d'émission des jetons temporaires, réglage `Secret` de `Settings` exigé par
+`infra/compose.prod.yml` : où il vit, comment le tourner et quel impact sont dans
+`documents/setup/mapbox.md`, section « Coupure et rotation ».
 
 ## N'entrent pas
 
 - **Valkey** : sorti de la pile (ADR `backend-07`).
 - **`GOOGLE_WEB_CLIENT_ID`** : pas un secret, l'APK le porte (`.env.example`).
 - **`ESSAI_SSE_CLE`** : essai hors produit, régénéré par `essais/sse/README.md`.
-- **Le secret GitHub `MAPBOX_DOWNLOADS_TOKEN`** : aucun workflow ne le lit, le SDK pour Unity se
-  résout par son URL git (ADR `client-01`, « Décision », point 6).
+- **Le secret GitHub `MAPBOX_DOWNLOADS_TOKEN`** : aucun workflow ne le lisait, le SDK pour Unity
+  se résout par son URL git (ADR `client-01`, « Décision », point 6) ; supprimé par le mainteneur,
+  et son jeton révoqué dans la console Mapbox.
 - **La clé SSH de déploiement et le jeton d'API Hetzner de la CI** entrent avec #47, au commit qui
   les fait lire, par la règle ci-dessus.
