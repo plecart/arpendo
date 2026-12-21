@@ -4,11 +4,12 @@ using UnityEngine;
 namespace Arpendo.Client.Demarrage
 {
     /// <summary>
-    /// La configuration du client, fournie à la build (cadrage §14.1) : la racine de l'api et le
-    /// client OAuth Web de Google, aucune écrite en dur. <c>Arpendo.Editeur.ConfigurationDeBuild</c>
-    /// les lit dans <c>API_BASE_URL</c> et <c>GOOGLE_WEB_CLIENT_ID</c> et les écrit, le temps de la
-    /// build, dans la ressource <see cref="Ressource"/>, sous la forme que <c>JsonUtility</c> donne à
-    /// cette classe.
+    /// La configuration du client, fournie à la build (cadrage §14.1) : la racine de l'api, le
+    /// client OAuth Web de Google et les adresses des deux liens juridiques de l'écran Connexion
+    /// (spec UX §4 ; cadrage §13.12), aucune écrite en dur. <c>Arpendo.Editeur.ConfigurationDeBuild</c>
+    /// les lit dans <c>API_BASE_URL</c>, <c>GOOGLE_WEB_CLIENT_ID</c>, <c>URL_CONFIDENTIALITE</c> et
+    /// <c>URL_CGU</c> et les écrit, le temps de la build, dans la ressource <see cref="Ressource"/>,
+    /// sous la forme que <c>JsonUtility</c> donne à cette classe.
     /// </summary>
     [Serializable]
     public sealed class Configuration
@@ -21,6 +22,12 @@ namespace Arpendo.Client.Demarrage
 
         /// <summary>L'identifiant du client OAuth Web, que Credential Manager demande (<c>serverClientId</c>).</summary>
         public string ClientWeb;
+
+        /// <summary>L'adresse de la page « Politique de confidentialité », en <c>https://</c> (spec UX §4).</summary>
+        public string AdresseDeConfidentialite;
+
+        /// <summary>L'adresse de la page « CGU », en <c>https://</c> (spec UX §4).</summary>
+        public string AdresseDesCgu;
 
         /// <summary>
         /// La configuration écrite par la build, ou <c>null</c> : dans l'éditeur, ou dans une build qui
