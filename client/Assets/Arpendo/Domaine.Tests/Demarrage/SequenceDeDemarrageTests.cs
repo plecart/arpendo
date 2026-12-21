@@ -85,7 +85,7 @@ namespace Arpendo.Domaine.Tests.Demarrage
             Assert.That(journal, Is.EqualTo(new[] { "a", "b", "a", "b" }));
         }
 
-        // La mise à jour requise ne se quitte pas : la règle de ControleDeVersion.Reessayer.
+        // La mise à jour requise ne se quitte pas.
         [Test]
         public void Apres_la_mise_a_jour_requise_derouler_ne_relance_rien()
         {
@@ -98,8 +98,7 @@ namespace Arpendo.Domaine.Tests.Demarrage
             Assert.That(journal, Is.EqualTo(new[] { "a" }));
         }
 
-        // Un second « Réessayer » pendant le déroulé n'en lance pas un second : la règle de
-        // ControleDeVersion.Reessayer pour l'attente.
+        // Un second « Réessayer » pendant le déroulé n'en lance pas un second.
         [Test]
         public void Derouler_pendant_un_deroule_rend_le_meme_sans_le_relancer()
         {

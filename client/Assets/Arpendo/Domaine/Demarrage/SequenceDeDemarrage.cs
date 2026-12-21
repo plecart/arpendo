@@ -123,9 +123,9 @@ namespace Arpendo.Domaine.Demarrage
 
         /// <summary>
         /// Déroule la séquence depuis sa première étape : au lancement, puis à chaque « Réessayer ».
-        /// Suit la règle de <see cref="ControleDeVersion.Reessayer"/>, étendue à la séquence :
-        /// pendant un déroulé, un second appel rend le même, sans en lancer un second ; après
-        /// l'arrêt sur la mise à jour requise, il rend cet arrêt, sans rien relancer.
+        /// Le déroulé en cours est l'attente, sous l'écran d'attente : un second appel rend le
+        /// même, sans en lancer un second ; après l'arrêt sur la mise à jour requise, il rend cet
+        /// arrêt, sans rien relancer — elle ne se quitte pas (spec UX §11.2).
         /// </summary>
         /// <returns><c>null</c> si toutes les étapes sont passées — la séquence est terminée —,
         /// l'arrêt de la première qui s'arrête sinon. Les continuations reprennent sur le contexte
