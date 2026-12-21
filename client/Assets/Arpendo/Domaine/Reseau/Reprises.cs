@@ -18,6 +18,7 @@ namespace Arpendo.Domaine.Reseau
     public sealed class Reprises
     {
         // Cadrage §10.2 : « 1 s, 2 s, 4 s… plafonné à ~30 s » ; ADR backend-11, point 4 : « de 1 s à 30 s ».
+        // Le plafond borne aussi l'attente d'un 429.
         const int PremierEspacementSecondes = 1;
         const int PlafondSecondes = 30;
 
@@ -34,7 +35,8 @@ namespace Arpendo.Domaine.Reseau
 
         /// <summary>
         /// Vrai pendant les attentes qui suivent une tentative sans réseau, faux dès qu'une tentative
-        /// passe — et pendant l'attente d'un 429, qui a trouvé le réseau.
+        /// passe ou que la reprise finit sur une exception — et pendant l'attente d'un 429, qui a
+        /// trouvé le réseau.
         /// </summary>
         public bool ReseauAbsent { get; private set; }
 
@@ -62,13 +64,17 @@ namespace Arpendo.Domaine.Reseau
         /// <see cref="ReseauAbsent"/> ; l'espacement de cette coupure, puis une nouvelle
         /// tentative ;</description></item>
         /// <item><description><see cref="IssueDEchange.TropDeRequetes"/> : l'attente de son
-        /// <c>Retry-After</c>, qui ne compte pas comme une coupure — l'espacement suivant est celui
-        /// qu'il aurait été sans lui —, puis une nouvelle tentative. Sans <c>Retry-After</c>
-        /// lisible, le 429 compte comme une coupure : rien ne dit combien attendre ;</description></item>
+        /// <c>Retry-After</c>, plafonnée à 30 s comme l'espacement — au démarrage, un grand
+        /// <c>Retry-After</c> figerait l'écran d'attente —, qui ne compte pas comme une coupure :
+        /// l'espacement suivant est celui qu'il aurait été sans lui ; puis une nouvelle tentative.
+        /// Sans <c>Retry-After</c> lisible, le 429 compte comme une coupure : rien ne dit combien
+        /// attendre ;</description></item>
         /// <item><description>toute autre issue, ou aucun échange : la tentative passe, et elle est
         /// rendue.</description></item>
         /// </list>
-        /// Le compte des coupures est propre à cet appel : le suivant repart de 1 s.
+        /// Le compte des coupures est propre à cet appel : le suivant repart de 1 s. Une exception de
+        /// la tentative, de <paramref name="echangeDe"/> ou de l'attente remonte telle quelle, et
+        /// <see cref="ReseauAbsent"/> redevient faux : plus rien ne reprend.
         /// </summary>
         /// <typeparam name="T">Ce que rend la tentative.</typeparam>
         /// <param name="tentative">Une tentative.</param>
@@ -79,18 +85,26 @@ namespace Arpendo.Domaine.Reseau
         public async Task<T> Mener<T>(Func<Task<T>> tentative, Func<T, EchangeClasse> echangeDe)
         {
             var coupures = 0;
-            while (true)
+            try
             {
-                var resultat = await tentative();
-                var echange = echangeDe(resultat);
-                var issue = echange?.Issue;
-                Signaler(issue == IssueDEchange.PasDeReseau);
-                if (issue == IssueDEchange.TropDeRequetes && echange.DelaiSecondes is int delai)
-                    await attendre(TimeSpan.FromSeconds(delai));
-                else if (issue == IssueDEchange.PasDeReseau || issue == IssueDEchange.TropDeRequetes)
-                    await attendre(Espacement(++coupures));
-                else
-                    return resultat;
+                while (true)
+                {
+                    var resultat = await tentative();
+                    var echange = echangeDe(resultat);
+                    var issue = echange?.Issue;
+                    Signaler(issue == IssueDEchange.PasDeReseau);
+                    if (issue == IssueDEchange.TropDeRequetes && echange.DelaiSecondes is int delai)
+                        await attendre(TimeSpan.FromSeconds(Math.Min(delai, PlafondSecondes)));
+                    else if (issue == IssueDEchange.PasDeReseau || issue == IssueDEchange.TropDeRequetes)
+                        await attendre(Espacement(++coupures));
+                    else
+                        return resultat;
+                }
+            }
+            finally
+            {
+                // Plus rien ne reprend : ni le retour, ni une exception ne laissent le réseau absent.
+                Signaler(false);
             }
         }
 
