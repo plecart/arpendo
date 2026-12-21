@@ -312,13 +312,17 @@ seul projet, saute les projets qu'il référence : d'où la solution.
 
 Les dossiers suivent les fonctions (ADR `client-08`, décision 4). `Demarrage/` porte la séquence de
 démarrage (spec UX §2.1) : `SequenceDeDemarrage`, une table d'étapes menées dans l'ordre jusqu'à la
-première qui s'arrête sur un écran — mise à jour ou serveur injoignable —, toutes passées, la
-séquence est terminée ; ajouter une étape, c'est ajouter une ligne. « Réessayer » la redéroule
-depuis la première étape ; un second appel pendant un déroulé rend le même, et l'arrêt sur la mise
-à jour ne se quitte pas. `EtapeDeVersion`, la première étape, lit `GET /version` à la racine de
-l'api par le client HTTP, puis le contrôle de version, `ControleDeVersion` : la réponse 426 exige la
-mise à jour, un 2xx accepte la version, quel que soit son corps, toute autre issue rend le serveur
-injoignable.
+première qui s'arrête sur un écran — mise à jour, serveur injoignable ou Connexion —, toutes
+passées, la séquence est terminée ; ajouter une étape, c'est ajouter une ligne à `DuJeu`, la table
+du jeu : version, puis session. « Réessayer » la redéroule depuis la première étape ; un second
+appel pendant un déroulé rend le même, et l'arrêt sur la mise à jour ne se quitte pas.
+`EtapeDeVersion` lit `GET /version` à la racine de l'api par le client HTTP, puis le contrôle de
+version, `ControleDeVersion` : la réponse 426 exige la mise à jour, un 2xx accepte la version, quel
+que soit son corps, toute autre issue rend le serveur injoignable. `EtapeDeSession` demande le
+jeton d'accès au relais : un jeton passe ; aucune session mène à Connexion ; une session perdue
+aussi, avec la modale pour un compte banni, le bandeau de priorité 4 de sa cause sinon ; la mise à
+jour requise, à son écran ; le jeton indisponible faute de réseau est repris par `Reprises`, toute
+autre réponse rend le serveur injoignable.
 
 `Compte/` porte la session vue du C# (« Le compte »), et `Pseudo`, le format du pseudo, seule règle
 que le client en vérifie : de 3 à 16

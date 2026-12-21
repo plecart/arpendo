@@ -1,13 +1,17 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Demarrage;
+using Arpendo.Domaine.Reseau;
+using Arpendo.Domaine.Tests.Compte;
+using Arpendo.Domaine.Tests.Reseau;
 using NUnit.Framework;
 
 namespace Arpendo.Domaine.Tests.Demarrage
 {
     /// <summary>
     /// La séquence de démarrage, une table d'étapes (spec UX §2.1 ; cadrage §8.3), sur des étapes
-    /// factices. Ce fichier tourne par <c>dotnet test</c> et en EditMode : il s'en tient au
+    /// factices, puis celle du jeu sur un faux serveur et un faux relais. Ce fichier tourne par <c>dotnet test</c> et en EditMode : il s'en tient au
     /// sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
     public class SequenceDeDemarrageTests
@@ -110,6 +114,90 @@ namespace Arpendo.Domaine.Tests.Demarrage
             Assert.That(second, Is.SameAs(premier));
             Assert.That(premier.Result, Is.SameAs(ArretDuDemarrage.ServeurInjoignable));
             Assert.That(journal, Is.EqualTo(new[] { "a" }));
+        }
+
+        // ─── La séquence du jeu ─────────────────────────────────────────────────────────────────
+
+        // La version, puis la session, sur un faux serveur et un faux relais ; TentativesAvantSession
+        // compte les tentatives du serveur au premier appel du relais, -1 s'il n'est pas appelé.
+        sealed class Jeu
+        {
+            public Jeu(string version, ReponseDuRelais session)
+            {
+                Serveur = new FauxServeur(version);
+                Relais = new FauxRelais(session) { AuJeton = () => TentativesAvantSession = Serveur.Tentatives.Count };
+                Reprises = new Reprises(_ => Task.CompletedTask);
+                Client = new ClientHttp(Serveur, Reprises, 42);
+            }
+
+            public FauxServeur Serveur { get; }
+
+            public FauxRelais Relais { get; }
+
+            public Reprises Reprises { get; }
+
+            public ClientHttp Client { get; }
+
+            public int TentativesAvantSession { get; private set; } = -1;
+
+            public IEtapeDeDemarrage Version => new EtapeDeVersion(Client, "https://api");
+
+            public IEtapeDeDemarrage Session => new EtapeDeSession(Relais, Reprises);
+        }
+
+        // Critère de #188 : l'ordre version → session.
+        [Test]
+        public void La_sequence_du_jeu_controle_la_version_puis_la_session()
+        {
+            var jeu = new Jeu("200", new Jeton("jeton", 1));
+
+            Assert.That(Derouler(SequenceDeDemarrage.DuJeu(jeu.Client, "https://api", jeu.Relais, jeu.Reprises)), Is.Null);
+            Assert.That(jeu.TentativesAvantSession, Is.EqualTo(1));
+            Assert.That(jeu.Relais.Forces, Is.EqualTo(new[] { false }));
+        }
+
+        // La version refusée ou injoignable, la session n'est jamais appelée : aucun appel
+        // authentifié avant le contrôle de version (spec UX §2.1, étape 1).
+        [TestCase("426", EcranDeDemarrage.MiseAJour)]
+        [TestCase("injoignable", EcranDeDemarrage.ServeurInjoignable)]
+        public void Sans_version_acceptee_la_session_n_est_jamais_appelee(string version, EcranDeDemarrage ecran)
+        {
+            var jeu = new Jeu(version, new Jeton("jeton", 1));
+
+            var arret = Derouler(SequenceDeDemarrage.DuJeu(jeu.Client, "https://api", jeu.Relais, jeu.Reprises));
+
+            Assert.That(arret.Ecran, Is.EqualTo(ecran));
+            Assert.That(jeu.Relais.Forces, Is.Empty);
+        }
+
+        // Critère de #188 : une étape factice s'ajoute d'une ligne, sans toucher aux deux autres —
+        // ce que feront « partie active » (#190) et « permissions ».
+        [Test]
+        public void Une_etape_ajoutee_d_une_ligne_suit_la_version_et_la_session()
+        {
+            var jeu = new Jeu("200", new Jeton("jeton", 1));
+            var journal = new List<string>();
+            var factice = new EtapeFactice("partie", journal, ArretDuDemarrage.ServeurInjoignable);
+
+            var arret = Derouler(new SequenceDeDemarrage(jeu.Version, jeu.Session, factice));
+
+            Assert.That(arret, Is.SameAs(ArretDuDemarrage.ServeurInjoignable));
+            Assert.That(jeu.Serveur.Tentatives.Count, Is.EqualTo(1));
+            Assert.That(jeu.Relais.Forces, Is.EqualTo(new[] { false }));
+            Assert.That(journal, Is.EqualTo(new[] { "partie" }));
+        }
+
+        // Une étape qui s'arrête avant elle, l'étape ajoutée n'est pas menée.
+        [Test]
+        public void Une_etape_ajoutee_n_est_pas_menee_si_la_session_s_arrete()
+        {
+            var jeu = new Jeu("200", new AucuneSession());
+            var journal = new List<string>();
+
+            var arret = Derouler(new SequenceDeDemarrage(jeu.Version, jeu.Session, new EtapeFactice("partie", journal)));
+
+            Assert.That(arret, Is.SameAs(ArretDuDemarrage.Connexion));
+            Assert.That(journal, Is.Empty);
         }
     }
 }

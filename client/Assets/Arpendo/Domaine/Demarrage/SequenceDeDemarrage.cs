@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Arpendo.Domaine.Compte;
+using Arpendo.Domaine.Interface;
+using Arpendo.Domaine.Reseau;
 
 namespace Arpendo.Domaine.Demarrage
 {
@@ -18,14 +21,25 @@ namespace Arpendo.Domaine.Demarrage
         /// (spec UX §2.1).
         /// </summary>
         ServeurInjoignable,
+
+        /// <summary>
+        /// L'écran Connexion, sans session valide (spec UX §2.1, §4) : avec, selon l'arrêt, le
+        /// bandeau de priorité 4 ou la modale du compte banni.
+        /// </summary>
+        Connexion,
     }
 
-    /// <summary>L'arrêt d'une étape de la séquence de démarrage : l'écran où elle mène.</summary>
+    /// <summary>
+    /// L'arrêt d'une étape de la séquence de démarrage : l'écran où elle mène et, sur l'écran
+    /// Connexion, ce que le joueur y apprend de sa session.
+    /// </summary>
     public sealed class ArretDuDemarrage
     {
-        ArretDuDemarrage(EcranDeDemarrage ecran)
+        ArretDuDemarrage(EcranDeDemarrage ecran, string bandeauDeSessionPerdue = null, bool modaleDuCompteBanni = false)
         {
             Ecran = ecran;
+            BandeauDeSessionPerdue = bandeauDeSessionPerdue;
+            ModaleDuCompteBanni = modaleDuCompteBanni;
         }
 
         /// <summary>L'arrêt sur l'écran de mise à jour : il ne se quitte pas.</summary>
@@ -34,8 +48,38 @@ namespace Arpendo.Domaine.Demarrage
         /// <summary>L'arrêt sur le serveur injoignable : « Réessayer » relance la séquence.</summary>
         public static readonly ArretDuDemarrage ServeurInjoignable = new ArretDuDemarrage(EcranDeDemarrage.ServeurInjoignable);
 
+        /// <summary>
+        /// L'arrêt sur l'écran Connexion, sans bandeau ni modale : aucune session, ou la
+        /// déconnexion volontaire (ADR backend-11, « Décision », point 7).
+        /// </summary>
+        public static readonly ArretDuDemarrage Connexion = new ArretDuDemarrage(EcranDeDemarrage.Connexion);
+
         /// <summary>L'écran où mène l'arrêt.</summary>
         public EcranDeDemarrage Ecran { get; }
+
+        /// <summary>
+        /// La clé, dans <see cref="Textes"/>, du texte du bandeau de priorité 4 qui s'affiche sur
+        /// l'écran Connexion (<see cref="ConditionDuBandeau.SessionPerdueAuDemarrage"/>) ;
+        /// <c>null</c> : pas de ce bandeau.
+        /// </summary>
+        public string BandeauDeSessionPerdue { get; }
+
+        /// <summary>
+        /// Vrai si la modale du compte banni s'ouvre sur l'écran Connexion (spec UX §4), jamais avec
+        /// le bandeau.
+        /// </summary>
+        public bool ModaleDuCompteBanni { get; }
+
+        /// <summary>
+        /// L'arrêt sur l'écran Connexion après une session perdue (spec UX §2.4, priorité 4) : la
+        /// modale pour un compte banni, le bandeau de la cause sinon.
+        /// </summary>
+        /// <param name="cause">Ce que le joueur apprend de la perte.</param>
+        /// <returns>L'arrêt sur l'écran Connexion.</returns>
+        public static ArretDuDemarrage ApresUnePerte(CauseDePerte cause) =>
+            cause == CauseDePerte.Banni
+                ? new ArretDuDemarrage(EcranDeDemarrage.Connexion, modaleDuCompteBanni: true)
+                : new ArretDuDemarrage(EcranDeDemarrage.Connexion, Bandeau.TexteDeSessionPerdue(cause));
     }
 
     /// <summary>Une étape de la séquence de démarrage (spec UX §2.1).</summary>
@@ -62,6 +106,20 @@ namespace Arpendo.Domaine.Demarrage
         {
             this.etapes = Array.AsReadOnly(etapes);
         }
+
+        /// <summary>
+        /// La séquence du jeu, dans l'ordre de la spec UX §2.1 : la version, puis la session. Une
+        /// étape de plus — « partie active » (#190), « permissions » — s'ajoute ici d'une ligne.
+        /// </summary>
+        /// <param name="client">Le client HTTP du processus.</param>
+        /// <param name="racineApi">La racine de l'api.</param>
+        /// <param name="relais">Le relais de la session.</param>
+        /// <param name="reprises">Les reprises du processus, celles du client.</param>
+        /// <returns>La séquence, pas encore déroulée.</returns>
+        public static SequenceDeDemarrage DuJeu(ClientHttp client, string racineApi, IRelaisDeSession relais, Reprises reprises) =>
+            new SequenceDeDemarrage(
+                new EtapeDeVersion(client, racineApi),
+                new EtapeDeSession(relais, reprises));
 
         /// <summary>
         /// Déroule la séquence depuis sa première étape : au lancement, puis à chaque « Réessayer ».
