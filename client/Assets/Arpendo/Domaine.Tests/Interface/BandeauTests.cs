@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
 
@@ -11,7 +12,8 @@ namespace Arpendo.Domaine.Tests.Interface
     /// <c>lignes_test.dart</c>, dans le socle Flutter (ADR client-07, « Bandeau »), repris contre la
     /// table actuelle de la spec UX §2.4. Le contenu des entrées — sévérité, actions, délai — n'est
     /// pas comparé à la spec : sa fidélité se relit (PRD #4, « Décisions de test ») ; seules les
-    /// règles qui le bornent sont testées. Ce fichier tourne par <c>dotnet test</c> et en EditMode :
+    /// règles qui le bornent sont testées, et ce qui distingue les deux entrées de la priorité 4.
+    /// Ce fichier tourne par <c>dotnet test</c> et en EditMode :
     /// il s'en tient au sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
     public class BandeauTests
@@ -34,12 +36,15 @@ namespace Arpendo.Domaine.Tests.Interface
             Assert.That(Bandeau.Resoudre(new ConditionDuBandeau[0]), Is.Null);
         }
 
-        // L'ordre des 13 entrées, par paires voisines : chacune bat la suivante, donnée avant ou
-        // après elle. Le couple 1/2 fait exception : la 1 bat donc la 3, et la 2 la 3.
+        // L'ordre des 14 entrées, par paires voisines : chacune bat la suivante, donnée avant ou
+        // après elle. Le couple 1/2 fait exception : la 1 bat donc la 3, et la 2 la 3. Les deux
+        // entrées de la priorité 4 ne sont jamais vraies ensemble ; leur ordre ne fait que garder la
+        // table totale.
         [TestCase(ConditionDuBandeau.LocalisationRefusee, ConditionDuBandeau.PermissionRetireeEnPartie)]
         [TestCase(ConditionDuBandeau.LocalisationRefuseeApresDeuxRefus, ConditionDuBandeau.PermissionRetireeEnPartie)]
         [TestCase(ConditionDuBandeau.PermissionRetireeEnPartie, ConditionDuBandeau.SessionPerdueEnPartie)]
-        [TestCase(ConditionDuBandeau.SessionPerdueEnPartie, ConditionDuBandeau.ServeurInjoignable)]
+        [TestCase(ConditionDuBandeau.SessionPerdueEnPartie, ConditionDuBandeau.SessionPerdueAuDemarrage)]
+        [TestCase(ConditionDuBandeau.SessionPerdueAuDemarrage, ConditionDuBandeau.ServeurInjoignable)]
         [TestCase(ConditionDuBandeau.ServeurInjoignable, ConditionDuBandeau.PasDeReseau)]
         [TestCase(ConditionDuBandeau.PasDeReseau, ConditionDuBandeau.CoupureDeCinqMinutesOuPlus)]
         [TestCase(ConditionDuBandeau.CoupureDeCinqMinutesOuPlus, ConditionDuBandeau.VitesseAuDessusDuPlafond)]
@@ -69,9 +74,43 @@ namespace Arpendo.Domaine.Tests.Interface
         // Une entrée retirée fait rougir ce compte avec d'autres cas ; une entrée ajoutée sans sa
         // paire, avec sa condition, ne fait rougir que lui.
         [Test]
-        public void La_table_compte_13_entrees()
+        public void La_table_compte_14_entrees()
         {
-            Assert.That(Bandeau.Entrees.Count, Is.EqualTo(13));
+            Assert.That(Bandeau.Entrees.Count, Is.EqualTo(14));
+        }
+
+        // La priorité 4 a deux contextes, une entrée chacun (spec UX §2.4, ligne 4) : « Se
+        // connecter » en partie, aucune action sur l'écran Connexion, où le joueur est déjà.
+        [TestCase(ConditionDuBandeau.SessionPerdueEnPartie, new[] { ActionDuBandeau.SeConnecter })]
+        [TestCase(ConditionDuBandeau.SessionPerdueAuDemarrage, new ActionDuBandeau[0])]
+        public void Les_deux_entrees_de_la_priorite_4_sont_des_avertissements_qui_different_par_leurs_actions(ConditionDuBandeau condition, ActionDuBandeau[] actions)
+        {
+            var entree = Bandeau.Entrees.Single(e => e.Condition == condition);
+
+            Assert.That(entree.Severite, Is.EqualTo(Severite.Avertissement));
+            Assert.That(entree.Actions, Is.EqualTo(actions));
+            Assert.That(entree.DisparitionSeuleMs, Is.Null);
+        }
+
+        // Le texte de la priorité 4 selon la cause (ADR backend-11, « Décision », point 7) ; un
+        // compte banni n'a pas de bandeau, mais la modale de la spec UX §4.
+        [TestCase(CauseDePerte.AutreTelephone, "bandeauSessionRemplacee")]
+        [TestCase(CauseDePerte.Generique, "bandeauSessionPerdue")]
+        [TestCase(CauseDePerte.Banni, null)]
+        public void Le_texte_de_la_session_perdue_suit_sa_cause(CauseDePerte cause, string cle)
+        {
+            Assert.That(Bandeau.TexteDeSessionPerdue(cause), Is.EqualTo(cle));
+        }
+
+        // Une cause ajoutée sans texte rougit ici : chaque cause a sa clé dans la table, sauf le
+        // compte banni.
+        [Test]
+        public void Chaque_cause_hors_compte_banni_a_un_texte_dans_la_table()
+        {
+            var causes = Enum.GetValues(typeof(CauseDePerte)).Cast<CauseDePerte>().Where(cause => cause != CauseDePerte.Banni).ToList();
+
+            Assert.That(causes, Is.Not.Empty);
+            Assert.That(causes.Where(cause => !Textes.Fr.ContainsKey(Bandeau.TexteDeSessionPerdue(cause) ?? "")), Is.Empty);
         }
 
         // Une condition n'a qu'une entrée, à un seul rang, celui de la condition : la table n'en

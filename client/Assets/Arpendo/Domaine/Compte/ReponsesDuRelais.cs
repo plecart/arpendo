@@ -169,7 +169,8 @@ namespace Arpendo.Domaine.Compte
 
     /// <summary>
     /// Ce que le joueur apprend d'une session perdue (ADR backend-11, « Décision », point 7) : le
-    /// message de son bandeau ou de sa modale. Les textes restent aux écrans.
+    /// message de son bandeau ou de sa modale. La clé du texte du bandeau se lit par
+    /// <see cref="Interface.Bandeau.TexteDeSessionPerdue"/>.
     /// </summary>
     public enum CauseDePerte
     {

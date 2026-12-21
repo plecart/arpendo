@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Arpendo.Domaine.Compte;
 
 namespace Arpendo.Domaine.Interface
 {
@@ -40,7 +41,8 @@ namespace Arpendo.Domaine.Interface
 
     /// <summary>
     /// Les conditions de la table de la spec UX §2.4, une par entrée, dans l'ordre de ses
-    /// priorités. Le client les évalue ; le bandeau ne fait que les départager.
+    /// priorités : une par ligne, sauf la ligne 4, qui en a deux. Le client les évalue ; le bandeau
+    /// ne fait que les départager.
     /// </summary>
     public enum ConditionDuBandeau
     {
@@ -63,9 +65,17 @@ namespace Arpendo.Domaine.Interface
 
         /// <summary>
         /// Priorité 4 : session perdue en cours de partie, localisation accordée (ADR backend-11,
-        /// point 7). Un compte banni n'y passe pas : il reçoit la modale de la spec UX §4.
+        /// point 7), avec « Se connecter ». Un compte banni n'y passe pas : il reçoit la modale de
+        /// la spec UX §4.
         /// </summary>
         SessionPerdueEnPartie,
+
+        /// <summary>
+        /// Priorité 4 : session perdue constatée au démarrage, sur l'écran Connexion (spec UX §2.4,
+        /// ligne 4 ; §4, « États du bouton de connexion »). Mêmes textes qu'en partie, sans action :
+        /// le joueur est déjà sur l'écran Connexion. Un compte banni n'y passe pas non plus.
+        /// </summary>
+        SessionPerdueAuDemarrage,
 
         /// <summary>Priorité 5 : serveur injoignable, réseau présent, coupure de moins de 5 min.</summary>
         ServeurInjoignable,
@@ -138,8 +148,8 @@ namespace Arpendo.Domaine.Interface
     /// coupure appartiennent au client, qui les garde mutuellement exclusives, sauf le couple 1/2
     /// (spec UX §2.4, « Notes de comportement »). La 2 précise la 1 et ne va pas sans elle : sans
     /// l'exception, elle ne s'afficherait jamais, et c'est pourquoi la spec l'écrit. Les textes
-    /// appartiennent à la vue ; celui de la priorité 6, <c>bandeauPasDeReseau</c>, est déjà dans
-    /// <see cref="Textes"/>.
+    /// appartiennent à la vue, qui les lit dans <see cref="Textes"/> ; celui de la priorité 4 se
+    /// choisit par <see cref="TexteDeSessionPerdue"/>.
     /// </remarks>
     public static class Bandeau
     {
@@ -147,16 +157,24 @@ namespace Arpendo.Domaine.Interface
         const int DisparitionDesCapturesPerduesMs = 6000;
 
         /// <summary>
-        /// Les 13 entrées de la table de la spec UX §2.4, dans l'ordre de leurs priorités : chacune
-        /// l'emporte sur toutes celles qui la suivent, sauf la première sur la deuxième
-        /// (<see cref="Resoudre"/>). La table est en lecture seule jusque sous un transtypage.
+        /// Les 14 entrées des 13 lignes de la table de la spec UX §2.4, dans l'ordre de leurs
+        /// priorités : chacune l'emporte sur toutes celles qui la suivent, sauf la première sur la
+        /// deuxième (<see cref="Resoudre"/>). La table est en lecture seule jusque sous un
+        /// transtypage.
         /// </summary>
+        /// <remarks>
+        /// La ligne 4 a deux entrées : la session perdue en partie et au démarrage sont deux
+        /// contextes qui ne sont jamais vrais ensemble — le démarrage mène à l'écran Connexion avant
+        /// toute partie (spec UX §2.1) —, et seule leur action diffère. Leur ordre mutuel ne fait que
+        /// garder la table totale.
+        /// </remarks>
         public static readonly IReadOnlyList<EntreeDuBandeau> Entrees = Array.AsReadOnly(new[]
         {
             Entree(ConditionDuBandeau.LocalisationRefusee, Severite.Bloquant, ActionDuBandeau.Reglages),
             Entree(ConditionDuBandeau.LocalisationRefuseeApresDeuxRefus, Severite.Bloquant, ActionDuBandeau.Reglages),
             Entree(ConditionDuBandeau.PermissionRetireeEnPartie, Severite.Bloquant, ActionDuBandeau.Reglages),
             Entree(ConditionDuBandeau.SessionPerdueEnPartie, Severite.Avertissement, ActionDuBandeau.SeConnecter),
+            Entree(ConditionDuBandeau.SessionPerdueAuDemarrage, Severite.Avertissement),
             Entree(ConditionDuBandeau.ServeurInjoignable, Severite.Avertissement),
             Entree(ConditionDuBandeau.PasDeReseau, Severite.Avertissement),
             // « Réessayer » paraît une trentaine de secondes après le seuil : un délai que tient le
@@ -187,6 +205,21 @@ namespace Arpendo.Domaine.Interface
             }
             return Entrees.FirstOrDefault(entree => vraies.Contains(entree.Condition));
         }
+
+        /// <summary>
+        /// La clé, dans <see cref="Textes"/>, du texte de la priorité 4, en partie comme au démarrage
+        /// (spec UX §2.4 ; ADR backend-11, « Décision », point 7).
+        /// </summary>
+        /// <param name="cause">Ce que le joueur apprend de la perte (<see cref="SessionPerdue.Cause"/>).</param>
+        /// <returns><c>bandeauSessionRemplacee</c> pour <see cref="CauseDePerte.AutreTelephone"/> ;
+        /// <c>null</c> pour <see cref="CauseDePerte.Banni"/>, qui n'a pas de bandeau mais la modale de
+        /// la spec UX §4 ; <c>bandeauSessionPerdue</c>, le texte générique, sinon.</returns>
+        public static string TexteDeSessionPerdue(CauseDePerte cause) => cause switch
+        {
+            CauseDePerte.AutreTelephone => "bandeauSessionRemplacee",
+            CauseDePerte.Banni => null,
+            _ => "bandeauSessionPerdue",
+        };
 
         static EntreeDuBandeau Entree(ConditionDuBandeau condition, Severite severite, params ActionDuBandeau[] actions) =>
             new EntreeDuBandeau(condition, severite, actions, null);
