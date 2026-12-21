@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Reseau/TransportUnity` et `Banc/BancDeConnexion` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/ControleDeVersion`, `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
@@ -310,10 +310,15 @@ just fmt-client                 # dotnet format
 avertissements, et un CS1591 compilé par `dotnet test` passerait. `dotnet format`, lancé sur un
 seul projet, saute les projets qu'il référence : d'où la solution.
 
-Les dossiers suivent les fonctions (ADR `client-08`, décision 4). `Demarrage/` porte le contrôle de
-version, première étape de la séquence de démarrage (spec UX §2.1) : la réponse 426 exige la mise à
-jour, un 2xx accepte la version, quel que soit son corps, toute autre issue rend le serveur
-injoignable, et « Réessayer » repasse par l'attente. Il reçoit l'issue que classe `Reseau/`.
+Les dossiers suivent les fonctions (ADR `client-08`, décision 4). `Demarrage/` porte la séquence de
+démarrage (spec UX §2.1) : `SequenceDeDemarrage`, une table d'étapes menées dans l'ordre jusqu'à la
+première qui s'arrête sur un écran — mise à jour ou serveur injoignable —, toutes passées, la
+séquence est terminée ; ajouter une étape, c'est ajouter une ligne. « Réessayer » la redéroule
+depuis la première étape ; un second appel pendant un déroulé rend le même, et l'arrêt sur la mise
+à jour ne se quitte pas. `EtapeDeVersion`, la première étape, lit `GET /version` à la racine de
+l'api par le client HTTP, puis le contrôle de version, `ControleDeVersion` : la réponse 426 exige la
+mise à jour, un 2xx accepte la version, quel que soit son corps, toute autre issue rend le serveur
+injoignable.
 
 `Compte/` porte la session vue du C# (« Le compte »), et `Pseudo`, le format du pseudo, seule règle
 que le client en vérifie : de 3 à 16

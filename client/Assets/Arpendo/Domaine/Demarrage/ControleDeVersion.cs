@@ -37,7 +37,7 @@ namespace Arpendo.Domaine.Demarrage
     /// La machine du contrôle de version (ADR client-07, « Démarrage et version »). Un seul seuil :
     /// la réponse 426, que le serveur rend à une version trop ancienne (cadrage §14.1), et que la
     /// classification des échanges rend en <see cref="IssueDEchange.MiseAJourRequise"/>. Ses
-    /// entrées sont des valeurs, que le transport HTTP lui donnera.
+    /// entrées sont des valeurs, que lui donne <see cref="EtapeDeVersion"/>.
     /// </summary>
     public static class ControleDeVersion
     {

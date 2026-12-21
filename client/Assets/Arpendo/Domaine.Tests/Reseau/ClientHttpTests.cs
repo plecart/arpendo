@@ -18,32 +18,6 @@ namespace Arpendo.Domaine.Tests.Reseau
     {
         const long Build = 42;
 
-        // Une tentative reçue par le faux serveur.
-        sealed class Tentative
-        {
-            public string Url;
-            public Dictionary<string, string> Entetes;
-            public int DelaiSecondes;
-        }
-
-        sealed class FauxServeur : ITentativeHttp
-        {
-            readonly Queue<EchangeHttp> echanges;
-
-            public FauxServeur(params string[] mots)
-            {
-                echanges = new Queue<EchangeHttp>(mots.Select(mot => new EchangeHttp(Echanges.De(mot), new byte[] { 1 })));
-            }
-
-            public List<Tentative> Tentatives { get; } = new List<Tentative>();
-
-            public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes)
-            {
-                Tentatives.Add(new Tentative { Url = url, Entetes = entetes.ToDictionary(e => e.Key, e => e.Value), DelaiSecondes = delaiSecondes });
-                return Task.FromResult(echanges.Dequeue());
-            }
-        }
-
         // Le client, et les délais attendus par sa fausse horloge.
         sealed class Banc
         {
