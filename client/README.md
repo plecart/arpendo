@@ -350,12 +350,16 @@ aucun jeton : une route à jeton passe par `Compte/EchangeAuthentifie`.
 
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles des champs du
-pseudo et du code de partie (spec UX §4.1 et §5.2), dont deux à paramètres ; `Mouvement`, les
-durées en millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ; `Bandeau`, les
-13 entrées de la table de la spec UX §2.4 — sévérité, actions, disparition seule — et leur
-résolution : la plus prioritaire des conditions vraies l'emporte, sauf la 1 quand la 2, qui la
-précise, est vraie aussi, l'exception écrite de la spec ; sans condition vraie, pas de bandeau. Les conditions lui sont
-données, les textes restent à la vue. Et, pour les tests,
+pseudo et du code de partie (spec UX §4.1 et §5.2), dont deux à paramètres, du bandeau de
+priorité 4, de l'écran Connexion et de la modale du compte banni (spec UX §2.4 et §4) ;
+`Mouvement`, les durées en millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ;
+`Bandeau`, les 14 entrées des 13 lignes de la table de la spec UX §2.4 — sévérité, actions,
+disparition seule — et leur résolution : la plus prioritaire des conditions vraies l'emporte, sauf
+la 1 quand la 2, qui la précise, est vraie aussi, l'exception écrite de la spec ; sans condition
+vraie, pas de bandeau. La ligne 4 a deux entrées, la session perdue en partie, avec « Se
+connecter », et constatée au démarrage, sur l'écran Connexion, sans action ; `TexteDeSessionPerdue`
+choisit leur texte selon la cause, le compte banni n'en ayant pas — il reçoit la modale. Les
+conditions lui sont données, les textes sont lus par la vue. Et, pour les tests,
 `LocaleAllongee`, la locale `fr-XA`, qui dérive d'une table la même table allongée de 30 % (spec UX
 §0), sans fichier.
 

@@ -9,7 +9,7 @@ namespace Arpendo.Domaine.Tests.Interface
     /// La table des textes <c>fr</c>. Ses 9 premières valeurs sont celles d'<c>app_fr.arb</c>,
     /// l'ARB du socle Flutter, recopiées en littéraux (ADR client-07, « Les 9 textes ») : l'ARB est
     /// parti avec le socle, lisible dans l'historique git, et ce fichier reste la trace de chaque
-    /// valeur. Les suivantes sont celles de la spec UX, §4.1 et §5.2, mot pour mot, leurs
+    /// valeur. Les suivantes sont celles de la spec UX, §2.4, §4, §4.1 et §5.2, mot pour mot, leurs
     /// paramètres à la place des exemples de la spec — sauf <c>pseudoEspace</c>, retenu par le
     /// mainteneur. Il tourne par <c>dotnet test</c> et en EditMode : il s'en tient au
     /// sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
@@ -33,6 +33,13 @@ namespace Arpendo.Domaine.Tests.Interface
         [TestCase("pseudoCompteur", "{0} / {1}")]
         [TestCase("rejoindreTitre", "Rejoindre une partie")]
         [TestCase("codeAide", "Saisis le code à 6 caractères.")]
+        [TestCase("bandeauSessionPerdue", "Capture interrompue : reconnecte-toi.")]
+        [TestCase("bandeauSessionRemplacee", "Ton compte est connecté sur un autre téléphone.")]
+        [TestCase("connexionAction", "Se connecter avec Google")]
+        [TestCase("connexionLienConfidentialite", "Politique de confidentialité")]
+        [TestCase("connexionLienCgu", "CGU")]
+        [TestCase("compteBanniMessage", "Ce compte ne peut plus accéder au jeu.")]
+        [TestCase("compteBanniActionFermer", "Fermer")]
         public void Chaque_cle_porte_son_texte(string cle, string texte)
         {
             Assert.That(Textes.Fr[cle], Is.EqualTo(texte));
@@ -41,9 +48,9 @@ namespace Arpendo.Domaine.Tests.Interface
         // Une clé retirée de la table fait rougir son cas ci-dessus et ce compte ; une clé ajoutée
         // sans son cas ne se voit qu'ici.
         [Test]
-        public void La_table_fr_compte_17_textes()
+        public void La_table_fr_compte_24_textes()
         {
-            Assert.That(Textes.Fr.Count, Is.EqualTo(17));
+            Assert.That(Textes.Fr.Count, Is.EqualTo(24));
         }
 
         // La table est partagée par tout le client : un transtypage ne doit pas suffire à l'écrire.

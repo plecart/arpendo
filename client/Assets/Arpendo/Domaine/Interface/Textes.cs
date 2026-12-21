@@ -12,7 +12,7 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 17 textes, sans pluriel. Deux ont
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 24 textes, sans pluriel. Deux ont
         /// des paramètres, que <see cref="string.Format(string, object[])"/> compose :
         /// <c>pseudoHorsDuJeu</c> et <c>pseudoCompteur</c>. Une langue de plus serait une table de
         /// plus, aux mêmes clés.
@@ -47,6 +47,16 @@ namespace Arpendo.Domaine.Interface
             // active, coupure de moins de 5 min. Sans action.
             { "bandeauPasDeReseau", "Pas de réseau. La reprise est automatique." },
 
+            // Cité — spec UX §2.4, ne pas modifier. Bandeau, priorité 4 : la session est perdue —
+            // texte générique, que choisit `Bandeau.TexteDeSessionPerdue`. En partie, avec l'action
+            // « Se connecter » ; au démarrage, sur l'écran Connexion, sans action.
+            { "bandeauSessionPerdue", "Capture interrompue : reconnecte-toi." },
+
+            // Cité — spec UX §2.4, ne pas modifier. Bandeau, priorité 4 : la session a été remplacée
+            // par une connexion sur un autre téléphone (raison `session_remplacee`). S'affiche comme
+            // `bandeauSessionPerdue`.
+            { "bandeauSessionRemplacee", "Ton compte est connecté sur un autre téléphone." },
+
             // Bandeau de la version recommandée non atteinte. Sans emploi : la spec UX §11.2 n'a
             // plus qu'un niveau, « pas de version recommandée, donc pas de bandeau de mise à
             // jour ». Repris avec les 9 valeurs de l'ADR client-07.
@@ -64,6 +74,24 @@ namespace Arpendo.Domaine.Interface
             // Cité — spec UX §11.2, ne pas modifier. Action unique de l'écran bloquant : ouvre la
             // fiche du magasin. Seule clé de ce libellé.
             { "miseAJourAction", "Mettre à jour" },
+
+            // Cité — spec UX §4, ne pas modifier. Libellé du bouton de connexion, en bande basse de
+            // l'écran Connexion : la seule action de l'écran.
+            { "connexionAction", "Se connecter avec Google" },
+
+            // Cité — spec UX §4, ne pas modifier. Lien juridique sous le bouton de connexion.
+            { "connexionLienConfidentialite", "Politique de confidentialité" },
+
+            // Cité — spec UX §4, ne pas modifier. Lien juridique sous le bouton de connexion, après
+            // `connexionLienConfidentialite`.
+            { "connexionLienCgu", "CGU" },
+
+            // Cité — spec UX §4, ne pas modifier. Modale du compte banni (« Erreur — refus
+            // serveur ») : aucun détail, aucun recours dans l'app. Jamais un bandeau.
+            { "compteBanniMessage", "Ce compte ne peut plus accéder au jeu." },
+
+            // Cité — spec UX §4, ne pas modifier. Action unique de la modale du compte banni.
+            { "compteBanniActionFermer", "Fermer" },
 
             // Cité — spec UX §4.1, ne pas modifier. Titre de l'écran du choix du pseudo, et libellé
             // TalkBack de son champ.
