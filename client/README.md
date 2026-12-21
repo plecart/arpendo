@@ -228,16 +228,19 @@ Toute build du joueur refuse de partir dans trois cas ; `Aab()` sort alors avec 
     `TelemetryConfigurationButton` du SDK y écrit aussi, en Play Mode ; rien du projet ne l'emploie.
 
   Le motif du refus nomme le fichier trouvé ;
-- `API_BASE_URL` ou `GOOGLE_WEB_CLIENT_ID` manque à l'environnement ou y est vide, ou
-  `API_BASE_URL` n'est pas une adresse absolue en `https://` — en `http://`, une build de
-  développement seulement (cadrage §14.1). Le motif nomme la variable, jamais sa valeur.
+- `API_BASE_URL`, `GOOGLE_WEB_CLIENT_ID`, `URL_CONFIDENTIALITE` ou `URL_CGU` manque à
+  l'environnement ou y est vide ; `API_BASE_URL` n'est pas une adresse absolue en `https://` — en
+  `http://`, une build de développement seulement (cadrage §14.1) ; `URL_CONFIDENTIALITE` ou
+  `URL_CGU`, les liens juridiques de l'écran Connexion (spec UX §4), n'est pas une adresse absolue
+  en `https://`, même pour une build de développement. Le motif nomme la variable, jamais sa
+  valeur.
 
 Ces refus sont joués par un rappel de pré-build (`IPreprocessBuildWithReport`), donc quelle que soit
 la voie qui lance la build : `Aab()`, `AabDeDeveloppement()`, File > Build Profiles, un script qui
 appelle `BuildPipeline.BuildPlayer`, l'export du projet Gradle.
 
-Les deux variables sont la configuration de la build (`ConfigurationDeBuild`), sans valeur dans le
-dépôt. Le `justfile` les charge du `.env` de la racine (`set dotenv-load`) ; une build lancée depuis
+Ces quatre variables sont la configuration de la build (`ConfigurationDeBuild`), sans valeur dans le
+dépôt, hors les adresses publiques des liens juridiques que porte `.env.example`. Le `justfile` les charge du `.env` de la racine (`set dotenv-load`) ; une build lancée depuis
 l'éditeur ne les a que si l'éditeur les a reçues de son propre environnement. Après les refus, la
 build les écrit dans `Assets/Arpendo/Client/Demarrage/Resources/Configuration.json`, que
 `Configuration.Lire()` lit sur le téléphone, puis supprime ce dossier, `.meta` compris, une fois la

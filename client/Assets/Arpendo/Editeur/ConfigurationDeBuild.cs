@@ -12,7 +12,8 @@ namespace Arpendo.Editeur
 {
     /// <summary>
     /// La configuration fournie à la build (cadrage §14.1, ligne « Url du serveur dans le bundle ») :
-    /// <c>API_BASE_URL</c> et <c>GOOGLE_WEB_CLIENT_ID</c>, lues dans l'environnement — le
+    /// <c>API_BASE_URL</c>, <c>GOOGLE_WEB_CLIENT_ID</c>, et les liens juridiques de l'écran Connexion
+    /// <c>URL_CONFIDENTIALITE</c> et <c>URL_CGU</c> (spec UX §4), lues dans l'environnement — le
     /// <c>justfile</c> y charge le <c>.env</c> de la racine —, écrites dans la ressource que lit
     /// <see cref="Configuration"/> le temps de la build seulement, puis supprimées, <c>.meta</c>
     /// compris. Aucune valeur n'est écrite en dur ni dans le dépôt.
@@ -34,6 +35,10 @@ namespace Arpendo.Editeur
     {
         const string VariableRacineApi = "API_BASE_URL";
         const string VariableClientWeb = "GOOGLE_WEB_CLIENT_ID";
+        const string VariableConfidentialite = "URL_CONFIDENTIALITE";
+        const string VariableCgu = "URL_CGU";
+        const string Https = "https://";
+        const string Http = "http://";
 
         // L'attribut du manifeste qui permet le clair à l'application (android:usesCleartextTraffic).
         static readonly XName Clair = XNamespace.Get("http://schemas.android.com/apk/res/android") + "usesCleartextTraffic";
@@ -56,29 +61,42 @@ namespace Arpendo.Editeur
         /// Dit pourquoi la configuration fait refuser la build. Fonction pure. Le motif nomme la
         /// variable, jamais sa valeur.
         /// </summary>
-        /// <param name="racineApi">La valeur d'<c>API_BASE_URL</c>, ou <c>null</c>.</param>
-        /// <param name="clientWeb">La valeur de <c>GOOGLE_WEB_CLIENT_ID</c>, ou <c>null</c>.</param>
+        /// <param name="configuration">Les valeurs lues dans l'environnement, chacune <c>null</c> si
+        /// sa variable manque.</param>
         /// <param name="developpement">La build est de développement
         /// (<see cref="BuildOptions.Development"/>).</param>
         /// <returns>
-        /// Le motif du refus — une variable absente ou faite de blancs, une racine qui n'est pas une
-        /// adresse absolue en <c>https://</c>, ou en <c>http://</c> hors d'une build de développement,
-        /// le schéma en minuscules comme l'exige <c>:capture</c> —, ou <c>null</c>.
+        /// Le motif du premier refus, dans l'ordre des variables — une variable absente ou faite de
+        /// blancs ; une racine qui n'est pas une adresse absolue en <c>https://</c>, ou en
+        /// <c>http://</c> hors d'une build de développement ; un lien juridique qui n'est pas une
+        /// adresse absolue en <c>https://</c>, même en développement : une page publique s'ouvre en
+        /// HTTPS. Le schéma s'écrit en minuscules, comme l'exige <c>:capture</c> pour la racine. Ou
+        /// <c>null</c>.
         /// </returns>
-        public static string MotifDeRefus(string racineApi, string clientWeb, bool developpement)
+        public static string MotifDeRefus(Configuration configuration, bool developpement)
         {
+            var racineApi = configuration.RacineApi;
             if (string.IsNullOrWhiteSpace(racineApi))
                 return Absente(VariableRacineApi);
-            if (string.IsNullOrWhiteSpace(clientWeb))
+            if (string.IsNullOrWhiteSpace(configuration.ClientWeb))
                 return Absente(VariableClientWeb);
-            var clair = racineApi.StartsWith("http://", StringComparison.Ordinal);
-            if (!(clair || racineApi.StartsWith("https://", StringComparison.Ordinal)) || !Uri.TryCreate(racineApi, UriKind.Absolute, out _))
+            if (!EstAbsolue(racineApi, Https) && !EstAbsolue(racineApi, Http))
                 return VariableRacineApi + " n'est pas une adresse absolue en HTTPS, ou en HTTP pour une build de développement : " +
                        "la racine de l'api. Build refusée.";
-            if (clair && !developpement)
+            if (racineApi.StartsWith(Http, StringComparison.Ordinal) && !developpement)
                 return VariableRacineApi + " est en HTTP, en clair, permis en build de développement seulement. Build refusée.";
-            return null;
+            return MotifDuLien(VariableConfidentialite, configuration.AdresseDeConfidentialite)
+                ?? MotifDuLien(VariableCgu, configuration.AdresseDesCgu);
         }
+
+        // Un lien juridique de l'écran Connexion (spec UX §4 ; cadrage §13.12) : obligatoire, en HTTPS.
+        static string MotifDuLien(string variable, string adresse) =>
+            string.IsNullOrWhiteSpace(adresse) ? Absente(variable)
+            : EstAbsolue(adresse, Https) ? null
+            : variable + " n'est pas une adresse absolue en HTTPS : un lien juridique de l'écran Connexion. Build refusée.";
+
+        static bool EstAbsolue(string adresse, string schema) =>
+            adresse.StartsWith(schema, StringComparison.Ordinal) && Uri.TryCreate(adresse, UriKind.Absolute, out _);
 
         static string Absente(string variable) =>
             variable + " est absente ou vide : la build la lit dans l'environnement, où le justfile charge le .env. Build refusée.";
@@ -123,20 +141,28 @@ namespace Arpendo.Editeur
         public static void Supprimer() => AssetDatabase.DeleteAsset(Dossier);
 
         /// <summary>
-        /// Lit les deux variables, refuse la build si elles ne conviennent pas, puis écrit la
-        /// ressource. Appelée par <c>GardeDeBuild</c>, après les refus de <see cref="Construire"/>.
+        /// Lit les variables, refuse la build si elles ne conviennent pas, puis écrit la ressource.
+        /// Appelée par <c>GardeDeBuild</c>, après les refus de <see cref="Construire"/>.
         /// </summary>
         /// <exception cref="BuildFailedException">Voir <see cref="MotifDeRefus"/>.</exception>
         internal static void Preparer(BuildReport report)
         {
             developpement = (report.summary.options & BuildOptions.Development) != 0;
-            var racineApi = Environment.GetEnvironmentVariable(VariableRacineApi)?.Trim();
-            var clientWeb = Environment.GetEnvironmentVariable(VariableClientWeb)?.Trim();
-            var motif = MotifDeRefus(racineApi, clientWeb, developpement);
+            var configuration = new Configuration
+            {
+                RacineApi = Valeur(VariableRacineApi),
+                ClientWeb = Valeur(VariableClientWeb),
+                AdresseDeConfidentialite = Valeur(VariableConfidentialite),
+                AdresseDesCgu = Valeur(VariableCgu),
+            };
+            var motif = MotifDeRefus(configuration, developpement);
             if (motif != null)
                 throw new BuildFailedException(motif);
-            Ecrire(new Configuration { RacineApi = racineApi, ClientWeb = clientWeb });
+            Ecrire(configuration);
         }
+
+        // La valeur d'une variable, sans blancs autour, ou null si elle manque.
+        static string Valeur(string variable) => Environment.GetEnvironmentVariable(variable)?.Trim();
 
         /// <summary>
         /// Ajuste le manifeste du projet Gradle que la build vient de générer

@@ -6,15 +6,18 @@ using NUnit.Framework;
 namespace Arpendo.Editeur.Tests
 {
     /// <summary>
-    /// La configuration fournie à la build (cadrage §14.1) : les refus d'<c>API_BASE_URL</c> et de
-    /// <c>GOOGLE_WEB_CLIENT_ID</c>, le clair permis au manifeste d'une build de développement
-    /// seulement, et la ressource écrite, lue par le client, puis supprimée.
+    /// La configuration fournie à la build (cadrage §14.1) : les refus d'<c>API_BASE_URL</c>, de
+    /// <c>GOOGLE_WEB_CLIENT_ID</c>, d'<c>URL_CONFIDENTIALITE</c> et d'<c>URL_CGU</c>, le clair permis
+    /// au manifeste d'une build de développement seulement, et la ressource écrite, lue par le
+    /// client, puis supprimée.
     /// </summary>
     public class ConfigurationDeBuildTests
     {
         const string RacineHttps = "https://api.example";
         const string RacineHttp = "http://192.168.1.20:8000";
         const string ClientWeb = "1234-abcd.apps.googleusercontent.com";
+        const string LienConfidentialite = "https://arpendo.example/confidentialite";
+        const string LienCgu = "https://arpendo.example/cgu";
 
         // Un extrait du manifeste de unityLibrary qu'Unity 6000.3.30f1 a généré pour les builds du banc
         // de #157 et de #158 (Library/Bee/Android/Prj/IL2CPP/Gradle/, 15 et 16 décembre 2026) : aucun
@@ -35,15 +38,30 @@ namespace Arpendo.Editeur.Tests
         static string AvecClair(string valeur) =>
             ManifesteDUnity.Replace("<application ", @"<application android:usesCleartextTraffic=""" + valeur + @""" ");
 
+        static Configuration Config(string racine = RacineHttps, string clientWeb = ClientWeb,
+            string confidentialite = LienConfidentialite, string cgu = LienCgu) =>
+            new Configuration { RacineApi = racine, ClientWeb = clientWeb, AdresseDeConfidentialite = confidentialite, AdresseDesCgu = cgu };
+
+        // Le motif nomme la variable refusée, jamais une valeur de la configuration.
+        static void VerifierLeRefus(Configuration configuration, bool developpement, string variable)
+        {
+            var motif = ConfigurationDeBuild.MotifDeRefus(configuration, developpement);
+
+            Assert.That(motif, Does.Contain(variable));
+            foreach (var valeur in new[] { configuration.RacineApi, configuration.ClientWeb, configuration.AdresseDeConfidentialite, configuration.AdresseDesCgu })
+                if (!string.IsNullOrWhiteSpace(valeur))
+                    Assert.That(motif, Does.Not.Contain(valeur));
+        }
+
         [TestCase(RacineHttps, false)]
         [TestCase(RacineHttps, true)]
         [TestCase(RacineHttp, true)]
-        public void Les_deux_variables_valides_laissent_partir_la_build(string racine, bool developpement)
+        public void Les_variables_valides_laissent_partir_la_build(string racine, bool developpement)
         {
-            Assert.That(ConfigurationDeBuild.MotifDeRefus(racine, ClientWeb, developpement), Is.Null);
+            Assert.That(ConfigurationDeBuild.MotifDeRefus(Config(racine), developpement), Is.Null);
         }
 
-        // La variable refusée et la valeur qui la fait refuser ; le motif nomme l'une, jamais l'autre.
+        // La variable refusée et la valeur qui la fait refuser.
         [TestCase(null, ClientWeb, false, "API_BASE_URL")]
         [TestCase("  ", ClientWeb, true, "API_BASE_URL")]
         [TestCase(RacineHttps, null, false, "GOOGLE_WEB_CLIENT_ID")]
@@ -55,13 +73,20 @@ namespace Arpendo.Editeur.Tests
         [TestCase("https://", ClientWeb, true, "API_BASE_URL")]
         public void Une_variable_absente_ou_invalide_fait_refuser_la_build(string racine, string clientWeb, bool developpement, string variable)
         {
-            var motif = ConfigurationDeBuild.MotifDeRefus(racine, clientWeb, developpement);
+            VerifierLeRefus(Config(racine, clientWeb), developpement, variable);
+        }
 
-            Assert.That(motif, Does.Contain(variable));
-            if (!string.IsNullOrWhiteSpace(racine))
-                Assert.That(motif, Does.Not.Contain(racine));
-            if (!string.IsNullOrWhiteSpace(clientWeb))
-                Assert.That(motif, Does.Not.Contain(clientWeb));
+        // Les liens juridiques de l'écran Connexion (spec UX §4 ; cadrage §13.12) : obligatoires, et en
+        // HTTPS même dans une build de développement.
+        [TestCase(null, LienCgu, "URL_CONFIDENTIALITE")]
+        [TestCase(LienConfidentialite, " ", "URL_CGU")]
+        [TestCase("http://arpendo.fr/confidentialite", LienCgu, "URL_CONFIDENTIALITE")]
+        [TestCase(LienConfidentialite, "arpendo.fr/cgu", "URL_CGU")]
+        [TestCase(LienConfidentialite, "https://", "URL_CGU")]
+        [TestCase("HTTPS://arpendo.fr/confidentialite", LienCgu, "URL_CONFIDENTIALITE")]
+        public void Un_lien_juridique_absent_ou_hors_https_fait_refuser_la_build(string confidentialite, string cgu, string variable)
+        {
+            VerifierLeRefus(Config(confidentialite: confidentialite, cgu: cgu), developpement: true, variable);
         }
 
         [Test]
@@ -94,11 +119,13 @@ namespace Arpendo.Editeur.Tests
         {
             try
             {
-                ConfigurationDeBuild.Ecrire(new Configuration { RacineApi = RacineHttps, ClientWeb = ClientWeb });
+                ConfigurationDeBuild.Ecrire(Config());
 
                 var lue = Configuration.Lire();
                 Assert.That(lue.RacineApi, Is.EqualTo(RacineHttps));
                 Assert.That(lue.ClientWeb, Is.EqualTo(ClientWeb));
+                Assert.That(lue.AdresseDeConfidentialite, Is.EqualTo(LienConfidentialite));
+                Assert.That(lue.AdresseDesCgu, Is.EqualTo(LienCgu));
             }
             finally
             {
