@@ -3,18 +3,12 @@ using Arpendo.Domaine.Reseau;
 namespace Arpendo.Domaine.Demarrage
 {
     /// <summary>
-    /// L'état du démarrage pendant le contrôle de version, première étape de la séquence de
-    /// démarrage (spec UX §2.1). Le démarrage commence en <see cref="Attente"/>, la valeur par
-    /// défaut.
+    /// L'état où mène le contrôle de version, première étape de la séquence de démarrage (spec UX
+    /// §2.1). L'attente, pendant le contrôle, est le déroulé en cours de
+    /// <see cref="SequenceDeDemarrage"/>.
     /// </summary>
     public enum EtatDuDemarrage
     {
-        /// <summary>
-        /// Le contrôle de version est en cours, sous l'écran d'attente. Chaque entrée dans cet état
-        /// lance un contrôle.
-        /// </summary>
-        Attente,
-
         /// <summary>
         /// Le contrôle a échoué : « Le serveur ne répond pas. » et « Réessayer » (spec UX §2.1).
         /// </summary>
@@ -41,9 +35,7 @@ namespace Arpendo.Domaine.Demarrage
     /// </summary>
     public static class ControleDeVersion
     {
-        /// <summary>
-        /// L'état où mène l'issue du contrôle lancé depuis <see cref="EtatDuDemarrage.Attente"/>.
-        /// </summary>
+        /// <summary>L'état où mène l'issue du contrôle.</summary>
         /// <param name="issue">L'issue de l'échange, classée par
         /// <see cref="ClassificationDesEchanges"/>.</param>
         /// <returns>
@@ -58,16 +50,5 @@ namespace Arpendo.Domaine.Demarrage
             IssueDEchange.Succes or IssueDEchange.ReponseInvalide => EtatDuDemarrage.VersionAcceptee,
             _ => EtatDuDemarrage.Injoignable,
         };
-
-        /// <summary>
-        /// L'état où mène « Réessayer » : <see cref="EtatDuDemarrage.Attente"/> depuis
-        /// <see cref="EtatDuDemarrage.Injoignable"/>, qui relance le contrôle. Tout autre état reste
-        /// tel quel : un second appel pendant l'attente n'en lance pas un second, et la mise à jour
-        /// requise ne se quitte pas.
-        /// </summary>
-        /// <param name="etat">L'état courant.</param>
-        /// <returns>L'état suivant.</returns>
-        public static EtatDuDemarrage Reessayer(EtatDuDemarrage etat) =>
-            etat == EtatDuDemarrage.Injoignable ? EtatDuDemarrage.Attente : etat;
     }
 }
