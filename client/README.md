@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Reseau/TransportUnity` et `Banc/BancDeConnexion` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/ControleDeVersion`, `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/ControleDeVersion`, `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
@@ -332,13 +332,21 @@ champ applique à la frappe : majuscules, tout caractère hors de l'alphabet ign
 l'allongerait. La table `contrats/code-partie.json` épingle l'alphabet, la longueur et les cas,
 et la génération du code par le serveur en lira l'alphabet.
 
-`Reseau/` porte `ClassificationDesEchanges`, la règle que suivra le transport HTTP (ADR
-`backend-11`) : d'une réponse — statut, `Retry-After`, octets du corps — ou d'une panne — délai
-dépassé ou non, réseau présent ou non —, une issue parmi succès, réponse invalide, 401, 403, compte
-banni, 426, 429, 5xx, autre statut, délai dépassé, pas de réseau, serveur injoignable. Elle rend
-aussi le code d'erreur du corps et, sur une 429, le délai demandé. Une 426 vaut mise à jour requise
-d'où qu'elle vienne. Elle ne réessaie rien : l'espacement de 1 s à 30 s viendra avec le transport.
-Ses noms d'issue sont aussi ceux du client HTTP de `:capture` (« Le plugin Android »).
+`Reseau/` porte `ClassificationDesEchanges`, la règle des échanges HTTP (ADR `backend-11`) :
+d'une réponse — statut, `Retry-After`, octets du corps — ou d'une panne — délai dépassé ou non,
+réseau présent ou non —, une issue parmi succès, réponse invalide, 401, 403, compte banni, 426,
+429, 5xx, autre statut, délai dépassé, pas de réseau, serveur injoignable. Elle rend aussi le code
+d'erreur du corps et, sur une 429, le délai demandé. Une 426 vaut mise à jour requise d'où qu'elle
+vienne. Ses noms d'issue sont aussi ceux du client HTTP de `:capture` (« Le plugin Android »).
+Elle ne réessaie rien : c'est `Reprises`, une instance par processus, qui rejoue une tentative sans
+réseau après 1 s, doublée à chaque coupure consécutive jusqu'à 30 s (cadrage §10.2), et un 429
+après son `Retry-After`, sans le compter comme une coupure — sans `Retry-After`, il en est une ;
+la vue y lit le réseau absent, pour le bandeau de priorité 6. `ClientHttp` est le client HTTP unique
+du processus : derrière `ITentativeHttp`, l'interface d'une tentative de `GET` bornée à 10 s et
+classée par le moteur, il pose `X-Client-Build` sur chaque requête, rend le serveur injoignable dès
+la première tentative — au démarrage, « Réessayer » (spec UX §2.1) —, et, à la première 426, passe
+en mise à jour requise pour la vie du processus : plus aucune route n'est appelée. Il ne détient
+aucun jeton : une route à jeton passe par `Compte/EchangeAuthentifie`.
 
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles des champs du

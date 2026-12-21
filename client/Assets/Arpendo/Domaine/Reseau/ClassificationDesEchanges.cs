@@ -99,7 +99,7 @@ namespace Arpendo.Domaine.Reseau
     /// <summary>
     /// La classification des échanges avec le serveur (ADR client-07, « Erreurs d'API ») : d'une
     /// réponse ou d'une panne de transport, une <see cref="IssueDEchange"/>. Règle pure et totale,
-    /// elle ne lève jamais. Le transport HTTP lui donnera ses entrées.
+    /// elle ne lève jamais. Chaque <see cref="ITentativeHttp"/> lui donne les siennes.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -120,8 +120,8 @@ namespace Arpendo.Domaine.Reseau
     /// </para>
     /// <para>
     /// ponytail: ces tolérances classent en succès un corps presque JSON, que le serveur n'émet
-    /// pas ; un corps coupé en route, lui, est au transport à venir une panne, jamais une réponse.
-    /// Une validation stricte s'écrira ici le jour où un tel corps passe.
+    /// pas ; un corps coupé en route, lui, est à une <see cref="ITentativeHttp"/> une panne, jamais
+    /// une réponse. Une validation stricte s'écrira ici le jour où un tel corps passe.
     /// </para>
     /// </remarks>
     public static class ClassificationDesEchanges
