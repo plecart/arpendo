@@ -76,7 +76,7 @@ namespace Arpendo.Domaine.Interface
             { "miseAJourAction", "Mettre à jour" },
 
             // Cité — spec UX §4, ne pas modifier. Libellé du bouton de connexion, en bande basse de
-            // l'écran Connexion : la seule action de l'écran.
+            // l'écran Connexion : son action principale.
             { "connexionAction", "Se connecter avec Google" },
 
             // Cité — spec UX §4, ne pas modifier. Message en ligne au-dessus du bouton de connexion :
