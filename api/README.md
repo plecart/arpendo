@@ -272,7 +272,9 @@ définie une seule fois :
 - deux degrés que la règle ne voit pas voisins : dans deux lignes ; dans deux chaînes, dont deux
   `Decimal`, chacun écrit par son `repr` ; dans deux conteneurs ; l'un en texte et l'autre en
   nombre ; ou, dans une même chaîne, séparés par plus de 20 caractères ou par un chiffre — la
-  précision écrite entre les deux dans le `repr` d'un objet, la virgule encodée `%2C` d'une URL.
+  précision écrite entre les deux dans le `repr` d'un objet, la virgule encodée `%2C` d'une URL ;
+- le dernier nombre d'un même texte où trois décimales fines se suivent : la règle les retire deux
+  par deux. `12.3456, 48.858370, 2.294481` garde ainsi sa longitude, seule.
 
 `tests/test_masquage_jetons.py` et `tests/test_masquage_positions.py` l'éprouvent sur la ligne
 écrite, pour chaque place et chacune des deux origines.
