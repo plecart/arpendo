@@ -45,7 +45,8 @@
 	@api path /v1/auth/nonce /v1/compte/suppression-web
 	reverse_proxy @api api:8000
 	# Tout le reste : `infra/site/`, monté en lecture seule. `reverse_proxy` passe avant
-	# `file_server` dans l'ordre des directives de Caddy, quel que soit l'ordre d'écriture.
+	# `file_server` dans l'ordre des directives de Caddy, quel que soit l'ordre d'écriture
+	# (doc Caddy « Directive order », lue le 22 décembre 2026).
 	root * /srv
 	file_server
 }

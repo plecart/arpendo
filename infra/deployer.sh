@@ -22,9 +22,11 @@
 #   arrière est le déploiement du tag précédent, sans migration descendante (ADR `backend-04`,
 #   « Décision », 3).
 # - Après un `up` réussi, et jamais après un échec, le script se réinstalle depuis le clone du tag,
-#   pour le déploiement suivant — le processus en cours garde le texte qu'il a lu. Même confiance
-#   que le compose et le `Caddyfile` du tag, déjà exécutés en root. Un tag dont la pile ne démarre
-#   pas ne remplace donc pas le déployeur.
+#   pour le déploiement suivant — le processus en cours garde le texte qu'il a lu : `install`
+#   pose un nouveau fichier, et le descripteur ouvert lit toujours l'ancien (mesuré le 22 décembre
+#   2026, GNU coreutils 9.4, WSL Ubuntu : l'inode change). Même confiance que le compose et le
+#   `Caddyfile` du tag, déjà exécutés en root. Un tag dont la pile ne démarre pas ne remplace donc
+#   pas le déployeur.
 #
 # `api/tests/test_deployer.py` le joue avec de faux `git`, `docker`, `stat` et `install`.
 set -eu
@@ -37,8 +39,8 @@ REGISTRE=ghcr.io/plecart
 # attente, laissent de la marge sans faire attendre indéfiniment un déploiement cassé.
 DELAI_DE_SANTE=300
 
-# Surchargée par les tests seulement : `sudo` remet l'environnement à zéro (`env_reset`), la
-# surcharge est sans effet en production.
+# Surchargée par les tests seulement : `sudo` remet l'environnement à zéro (`env_reset`, actif par
+# défaut — `man sudoers`, sudo 1.9.15p5 d'Ubuntu 24.04), la surcharge est sans effet en production.
 RACINE=${ARPENDO_RACINE:-/opt/arpendo}
 DEPOT=$RACINE/depot
 SECRETS=$RACINE/.env
