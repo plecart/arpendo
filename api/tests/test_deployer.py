@@ -7,10 +7,10 @@ déploiement contre de faux `git`, `docker`, `stat` et `install`, qui notent leu
 un journal et échouent sur la ligne qu'on leur désigne : l'ordre est le contrat (ADR `backend-04`,
 « Décision », 2.3 — la migration avant le redémarrage), tout échec avant `up` remet le clone et
 `deploiement.env` en l'état, et seul un `up` réussi réinstalle le déployeur. Deux autres tables
-tiennent le retour arrière : un tag plus ancien que celui de `deploiement.env` se déploie sans
-migration, et un `deploiement.env` illisible arrête tout avant `git` ; leurs docstrings énumèrent
-leurs formes, recomptées contre la table. Aucune fixture de `conftest.py` : ni base ni application
-ici.
+tiennent le retour arrière : un tag plus ancien que le plus haut tag migré, celui de
+`migration.env`, se déploie sans migration, et un `migration.env` illisible arrête tout avant
+`git` ; leurs docstrings énumèrent leurs formes, recomptées contre la table. Aucune fixture de
+`conftest.py` : ni base ni application ici.
 
 Les invariants de protocole de `.github/workflows/deploy.yml` sont gardés ici aussi : le retrait de
 la règle du 22 après tout échec, les mêmes arguments à l'ajout et au retrait, la garde de la
@@ -53,9 +53,24 @@ DEPOT = f"{RACINE}/depot"
 SECRETS = f"{RACINE}/.env"
 DEPLOIEMENT = f"{RACINE}/deploiement.env"
 CANDIDAT = f"{DEPLOIEMENT}.candidat"
+MIGRE = f"{RACINE}/migration.env"
 
-ANCIEN = "ARPENDO_VERSION=v1.2.2\n"
+
+def _version(tag: str) -> str:
+    """Un `deploiement.env` qui ne porte que la version déployée."""
+    return f"ARPENDO_VERSION={tag}\n"
+
+
+def _migre(tag: str) -> str:
+    """Le `migration.env` dont `tag` est le plus haut tag migré."""
+    return f"ARPENDO_MIGRE={tag}\n"
+
+
+ANCIEN = _version("v1.2.2")
 """Le `deploiement.env` du déploiement précédent, qu'un échec avant `up` doit laisser intact."""
+
+ANCIEN_MIGRE = _migre("v1.2.2")
+"""Le `migration.env` du déploiement précédent, qu'un échec de la migration doit laisser intact."""
 
 
 def _designe(tag: str) -> str:
@@ -122,11 +137,12 @@ def _deployer(
     environnement: dict[str, str] | None = None,
     secrets: bool = True,
     precedent: str | None = ANCIEN,
+    migration: str | None = ANCIEN_MIGRE,
 ) -> tuple[subprocess.CompletedProcess[str], list[str] | None]:
     """Joue le script sur une racine temporaire ; rend son issue et le journal des faux s'il existe.
 
-    La racine porte un clone vide, sauf `secrets=False` un `.env`, et sauf `precedent=None` le
-    `deploiement.env` du déploiement précédent, écrit tel quel.
+    La racine porte un clone vide, sauf `secrets=False` un `.env`, et — écrits tels quels, sauf
+    `None` — le `deploiement.env` du déploiement précédent et le `migration.env` de la base.
     """
     poser_faux(tmp_path, FAUX)
     (tmp_path / DEPOT).mkdir(parents=True)
@@ -134,6 +150,8 @@ def _deployer(
         (tmp_path / SECRETS).write_text("POSTGRES_PASSWORD=factice\n", encoding="utf-8")
     if precedent is not None:
         (tmp_path / DEPLOIEMENT).write_text(precedent, encoding="utf-8", newline="\n")
+    if migration is not None:
+        (tmp_path / MIGRE).write_text(migration, encoding="utf-8", newline="\n")
     return jouer(
         "deployer.sh",
         tmp_path,
@@ -181,25 +199,53 @@ def test_un_argument_qui_n_est_pas_un_tag_est_refuse_avant_tout_effet(
     assert not (tmp_path / "pwned").exists(), "l'argument a été évalué par un shell"
 
 
+APRES = _migre(TAG)
+"""Le `migration.env` d'une migration de `TAG` réussie."""
+
+
 @pytest.mark.parametrize(
-    ("echec", "appels", "deploiement"),
+    ("echec", "appels", "deploiement", "migration"),
     [
-        pytest.param({}, NOMINAL, NOUVEAU, id="nominal"),
-        pytest.param({"ECHEC": FETCH}, [*NOMINAL[:3], REMIS], ANCIEN, id="fetch-en-echec"),
-        pytest.param({"ECHEC": EXISTE}, [*NOMINAL[:4], REMIS], ANCIEN, id="tag-absent"),
-        pytest.param({"ECHEC": EXTRAIT}, [*NOMINAL[:5], REMIS], ANCIEN, id="extraction-en-echec"),
-        pytest.param({"ECHEC": PULL}, [*NOMINAL[:6], REMIS], ANCIEN, id="pull-en-echec"),
-        pytest.param({"ECHEC": BASE}, [*NOMINAL[:7], REMIS], ANCIEN, id="base-en-echec"),
-        pytest.param({"ECHEC": MIGRATION}, [*NOMINAL[:8], REMIS], ANCIEN, id="migration-en-echec"),
+        pytest.param({}, NOMINAL, NOUVEAU, APRES, id="nominal"),
         pytest.param(
-            {"INTERROMPRE": MIGRATION}, [*NOMINAL[:8], REMIS], ANCIEN, id="interrompu-en-migration"
+            {"ECHEC": FETCH}, [*NOMINAL[:3], REMIS], ANCIEN, ANCIEN_MIGRE, id="fetch-en-echec"
         ),
-        pytest.param({"ECHEC": UP}, NOMINAL[:-1], NOUVEAU, id="up-en-echec"),
-        pytest.param({"ECHEC": REINSTALLE}, NOMINAL, NOUVEAU, id="reinstallation-en-echec"),
+        pytest.param(
+            {"ECHEC": EXISTE}, [*NOMINAL[:4], REMIS], ANCIEN, ANCIEN_MIGRE, id="tag-absent"
+        ),
+        pytest.param(
+            {"ECHEC": EXTRAIT},
+            [*NOMINAL[:5], REMIS],
+            ANCIEN,
+            ANCIEN_MIGRE,
+            id="extraction-en-echec",
+        ),
+        pytest.param(
+            {"ECHEC": PULL}, [*NOMINAL[:6], REMIS], ANCIEN, ANCIEN_MIGRE, id="pull-en-echec"
+        ),
+        pytest.param(
+            {"ECHEC": BASE}, [*NOMINAL[:7], REMIS], ANCIEN, ANCIEN_MIGRE, id="base-en-echec"
+        ),
+        pytest.param(
+            {"ECHEC": MIGRATION},
+            [*NOMINAL[:8], REMIS],
+            ANCIEN,
+            ANCIEN_MIGRE,
+            id="migration-en-echec",
+        ),
+        pytest.param(
+            {"INTERROMPRE": MIGRATION},
+            [*NOMINAL[:8], REMIS],
+            ANCIEN,
+            ANCIEN_MIGRE,
+            id="interrompu-en-migration",
+        ),
+        pytest.param({"ECHEC": UP}, NOMINAL[:-1], NOUVEAU, APRES, id="up-en-echec"),
+        pytest.param({"ECHEC": REINSTALLE}, NOMINAL, NOUVEAU, APRES, id="reinstallation-en-echec"),
     ],
 )
 def test_un_deploiement_migre_avant_de_redemarrer_et_ne_laisse_rien_d_un_echec_anterieur(
-    tmp_path: Path, echec: dict[str, str], appels: list[str], deploiement: str
+    tmp_path: Path, echec: dict[str, str], appels: list[str], deploiement: str, migration: str
 ) -> None:
     """Pull, base démarrée, migration éphémère, puis `up` — et un échec avant `up` ne le lance pas.
 
@@ -212,95 +258,121 @@ def test_un_deploiement_migre_avant_de_redemarrer_et_ne_laisse_rien_d_un_echec_a
     sans migration descendante (ADR `backend-04`, « Décision », 3). Seul un `up` réussi réinstalle
     le déployeur du tag, pour le déploiement suivant : un tag dont la pile ne démarre pas ne le
     remplace pas.
+
+    `migration.env` ne change qu'après une migration réussie — `up` en échec compris : la base est
+    alors au schéma du tag, et le rattrapage doit le savoir.
     """
     fini, journal = _deployer(tmp_path, TAG, environnement=echec)
 
     assert (fini.returncode == 0) is (not echec), f"sortie {fini.returncode} : {fini.stderr}"
     assert journal == appels
     assert (tmp_path / DEPLOIEMENT).read_text(encoding="utf-8") == deploiement
-    assert not (tmp_path / CANDIDAT).exists(), "le candidat survit au déploiement"
-
-
-def _version(tag: str) -> str:
-    """Un `deploiement.env` qui ne porte que la version déployée."""
-    return f"ARPENDO_VERSION={tag}\n"
+    assert (tmp_path / MIGRE).read_text(encoding="utf-8") == migration
+    survivants = [c for c in (CANDIDAT, f"{MIGRE}.candidat") if (tmp_path / c).exists()]
+    assert not survivants, f"candidats qui survivent au déploiement : {survivants}"
 
 
 COMPARAISONS = [
-    pytest.param(None, TAG, True, id="premier-deploiement"),
-    pytest.param(_version(TAG), TAG, True, id="egal"),
-    pytest.param(_version("v1.2.2"), TAG, True, id="plus-recent"),
-    pytest.param(_version("v1.9.9"), "v2.0.0", True, id="plus-recent-par-le-majeur"),
-    pytest.param(_version("v1.9.0"), "v1.10.0", True, id="plus-recent-en-nombres"),
-    pytest.param(_version("v1.2.4"), TAG, False, id="plus-ancien-par-le-correctif"),
-    pytest.param(_version("v1.3.0"), TAG, False, id="plus-ancien-par-le-mineur"),
-    pytest.param(_version("v2.0.0"), "v1.9.9", False, id="plus-ancien-par-le-majeur"),
-    pytest.param(_version("v10.0.0"), "v2.0.0", False, id="plus-ancien-en-nombres"),
+    pytest.param(None, None, TAG, True, TAG, id="premier-deploiement"),
+    pytest.param(TAG, TAG, TAG, True, TAG, id="egal"),
+    pytest.param("v1.2.2", "v1.2.2", TAG, True, TAG, id="plus-recent-par-le-correctif"),
+    pytest.param("v1.1.9", "v1.1.9", TAG, True, TAG, id="plus-recent-par-le-mineur"),
+    pytest.param("v1.9.9", "v1.9.9", "v2.0.0", True, "v2.0.0", id="plus-recent-par-le-majeur"),
+    pytest.param("v1.9.0", "v1.9.0", "v1.10.0", True, "v1.10.0", id="plus-recent-en-nombres"),
+    pytest.param("v1.2.4", "v1.2.4", TAG, False, "v1.2.4", id="plus-ancien-par-le-correctif"),
+    pytest.param("v1.3.0", "v1.3.0", TAG, False, "v1.3.0", id="plus-ancien-par-le-mineur"),
+    pytest.param("v2.0.0", "v2.0.0", "v1.9.9", False, "v2.0.0", id="plus-ancien-par-le-majeur"),
+    pytest.param("v10.0.0", "v10.0.0", "v2.0.0", False, "v10.0.0", id="plus-ancien-en-nombres"),
+    pytest.param(TAG, "v1.2.4", TAG, False, "v1.2.4", id="meme-tag-apres-un-retour-arriere"),
+    pytest.param(
+        "v1.1.0", "v1.3.0", "v1.2.0", False, "v1.3.0", id="tag-intermediaire-apres-deux-retours"
+    ),
+    pytest.param(TAG, "v1.2.4", "v1.2.4", True, "v1.2.4", id="retour-en-avant"),
 ]
 
 
-@pytest.mark.parametrize(("precedent", "tag", "migre"), COMPARAISONS)
-def test_un_tag_plus_ancien_que_le_tag_deploye_se_deploie_sans_migration(
-    tmp_path: Path, precedent: str | None, tag: str, migre: bool
+@pytest.mark.parametrize(("deploye", "migre", "tag", "migre_ici", "migre_apres"), COMPARAISONS)
+def test_un_tag_plus_ancien_que_le_plus_haut_tag_migre_se_deploie_sans_migration(
+    tmp_path: Path,
+    deploye: str | None,
+    migre: str | None,
+    tag: str,
+    migre_ici: bool,
+    migre_apres: str,
 ) -> None:
-    """Le retour arrière redéploie un tag plus ancien que celui de `deploiement.env` : sa migration
-    sortirait en erreur sur une révision qu'il ne connaît pas, et le tag ne se redéploierait jamais.
-    Il saute la base et la migration — sans migration descendante, « étendre, puis contracter »
-    garantissant que N − 1 tourne sur le schéma N (ADR `backend-04`, « Décision », 3) —, et le dit.
-    Tout autre tag migre. La comparaison se fait nombre par nombre, jamais caractère par caractère.
+    """Le retour arrière redéploie un tag plus ancien que le plus haut tag migré, celui de
+    `migration.env` : sa migration sortirait en erreur sur une révision qu'il ne connaît pas, et le
+    tag ne se redéploierait jamais. Il saute la base et la migration — sans migration descendante,
+    « étendre, puis contracter » garantissant que N − 1 tourne sur le schéma N (ADR `backend-04`,
+    « Décision », 3) —, et le dit. Tout autre tag migre, puis devient le plus haut tag migré. La
+    comparaison se fait nombre par nombre, jamais caractère par caractère, et jamais contre le
+    dernier tag déployé : après un retour arrière, celui-ci est en retard sur la base.
 
-    - `premier-deploiement` — pas de `deploiement.env` : migre.
-    - `egal` — v1.2.3 sur v1.2.3, un redéploiement : migre, sans effet.
-    - `plus-recent` — v1.2.3 sur v1.2.2 : migre.
-    - `plus-recent-par-le-majeur` — v2.0.0 sur v1.9.9 : migre ; la suite ne compte plus.
-    - `plus-recent-en-nombres` — v1.10.0 sur v1.9.0 : migre ; en caractères, il serait plus ancien.
-    - `plus-ancien-par-le-correctif` — v1.2.3 sur v1.2.4 : saute.
-    - `plus-ancien-par-le-mineur` — v1.2.3 sur v1.3.0 : saute.
-    - `plus-ancien-par-le-majeur` — v1.9.9 sur v2.0.0 : saute.
-    - `plus-ancien-en-nombres` — v2.0.0 sur v10.0.0 : saute ; en caractères, il serait plus récent.
+    Chaque forme : dernier tag déployé, plus haut tag migré, tag demandé → issue.
+
+    - `premier-deploiement` — aucun, aucun, v1.2.3 : migre.
+    - `egal` — v1.2.3, v1.2.3, v1.2.3, un redéploiement : migre, sans effet.
+    - `plus-recent-par-le-correctif` — v1.2.2, v1.2.2, v1.2.3 : migre.
+    - `plus-recent-par-le-mineur` — v1.1.9, v1.1.9, v1.2.3 : migre ; la suite ne compte plus.
+    - `plus-recent-par-le-majeur` — v1.9.9, v1.9.9, v2.0.0 : migre.
+    - `plus-recent-en-nombres` — v1.9.0, v1.9.0, v1.10.0 : migre ; en caractères, plus ancien.
+    - `plus-ancien-par-le-correctif` — v1.2.4, v1.2.4, v1.2.3, le retour arrière : saute.
+    - `plus-ancien-par-le-mineur` — v1.3.0, v1.3.0, v1.2.3 : saute.
+    - `plus-ancien-par-le-majeur` — v2.0.0, v2.0.0, v1.9.9 : saute.
+    - `plus-ancien-en-nombres` — v10.0.0, v10.0.0, v2.0.0 : saute ; en caractères, plus récent.
+    - `meme-tag-apres-un-retour-arriere` — v1.2.3, v1.2.4, v1.2.3 : saute.
+    - `tag-intermediaire-apres-deux-retours` — v1.1.0, v1.3.0, v1.2.0 : saute.
+    - `retour-en-avant` — v1.2.3, v1.2.4, v1.2.4 : migre, sans effet.
     """
-    fini, journal = _deployer(tmp_path, tag, precedent=precedent)
+    fini, journal = _deployer(
+        tmp_path,
+        tag,
+        precedent=_version(deploye) if deploye else None,
+        migration=_migre(migre) if migre else None,
+    )
 
     assert fini.returncode == 0, f"sortie {fini.returncode} : {fini.stderr}"
-    assert journal == _deploiement_de(tag, migre=migre)
-    assert ("sans migration" in fini.stdout) is not migre, f"journal du script : {fini.stdout}"
+    assert journal == _deploiement_de(tag, migre=migre_ici)
+    assert ("sans migration" in fini.stdout) is not migre_ici, f"journal du script : {fini.stdout}"
     assert (tmp_path / DEPLOIEMENT).read_text(encoding="utf-8") == _designe(tag)
+    assert (tmp_path / MIGRE).read_text(encoding="utf-8") == _migre(migre_apres)
 
 
 ILLISIBLES = [
     pytest.param("", id="fichier-vide"),
-    pytest.param(f"ARPENDO_IMAGE={REGISTRE}/{IMAGES[0]}:v1.2.2\n", id="ligne-absente"),
-    pytest.param(ANCIEN * 2, id="ligne-en-double"),
-    pytest.param(f"{ANCIEN}ARPENDO_VERSION=\n", id="ligne-en-double-vide-en-second"),
-    pytest.param("ARPENDO_VERSION=\n", id="valeur-vide"),
-    pytest.param("ARPENDO_VERSION=1.2.2\n", id="valeur-qui-n-est-pas-un-tag"),
-    pytest.param("ARPENDO_VERSION=v1.2.$(touch pwned)\n", id="substitution"),
+    pytest.param(ANCIEN, id="ligne-absente"),
+    pytest.param(ANCIEN_MIGRE * 2, id="ligne-en-double"),
+    pytest.param(f"{ANCIEN_MIGRE}ARPENDO_MIGRE=\n", id="ligne-en-double-vide-en-second"),
+    pytest.param("ARPENDO_MIGRE=\n", id="valeur-vide"),
+    pytest.param("ARPENDO_MIGRE=1.2.2\n", id="valeur-qui-n-est-pas-un-tag"),
+    pytest.param("ARPENDO_MIGRE=v1.2.$(touch pwned)\n", id="substitution"),
 ]
 
 
-@pytest.mark.parametrize("precedent", ILLISIBLES)
-def test_un_deploiement_env_illisible_arrete_le_deploiement_avant_git(
-    tmp_path: Path, precedent: str
+@pytest.mark.parametrize("migration", ILLISIBLES)
+def test_un_migration_env_illisible_arrete_le_deploiement_avant_git(
+    tmp_path: Path, migration: str
 ) -> None:
-    """`deploiement.env` est écrit par le déployeur lui-même : une ligne `ARPENDO_VERSION=` qui ne
-    se lit plus est une anomalie, pas un retour arrière. Sortie 1 avant tout effet, le fichier
-    intact — lu ligne à ligne, jamais sourcé.
+    """`migration.env` est écrit par le déployeur lui-même : une ligne `ARPENDO_MIGRE=` qui ne se
+    lit plus est une anomalie, pas un retour arrière. Sortie 1 avant tout effet, les fichiers
+    intacts — lu ligne à ligne, jamais sourcé.
 
     - `fichier-vide` — aucune ligne.
-    - `ligne-absente` — d'autres clés, pas `ARPENDO_VERSION`.
-    - `ligne-en-double` — deux lignes, la même version.
-    - `ligne-en-double-vide-en-second` — une version, puis une ligne vide de valeur.
-    - `valeur-vide` — `ARPENDO_VERSION=` sans tag.
+    - `ligne-absente` — une autre clé, pas `ARPENDO_MIGRE`.
+    - `ligne-en-double` — deux lignes, le même tag.
+    - `ligne-en-double-vide-en-second` — un tag, puis une ligne vide de valeur.
+    - `valeur-vide` — `ARPENDO_MIGRE=` sans tag.
     - `valeur-qui-n-est-pas-un-tag` — un tag sans `v`.
     - `substitution` — une charge qu'un fichier sourcé exécuterait.
     """
-    fini, journal = _deployer(tmp_path, TAG, precedent=precedent)
+    fini, journal = _deployer(tmp_path, TAG, migration=migration)
 
     assert fini.returncode == 1, f"sortie {fini.returncode} : {fini.stderr}"
-    assert DEPLOIEMENT in fini.stderr, f"le refus ne nomme pas `deploiement.env` : {fini.stderr}"
+    assert MIGRE in fini.stderr, f"le refus ne nomme pas `migration.env` : {fini.stderr}"
     assert journal == [STAT]
-    assert (tmp_path / DEPLOIEMENT).read_text(encoding="utf-8") == precedent
-    assert not (tmp_path / "pwned").exists(), "`deploiement.env` a été évalué par un shell"
+    assert (tmp_path / MIGRE).read_text(encoding="utf-8") == migration
+    assert (tmp_path / DEPLOIEMENT).read_text(encoding="utf-8") == ANCIEN
+    assert not (tmp_path / "pwned").exists(), "`migration.env` a été évalué par un shell"
 
 
 @pytest.mark.parametrize(
@@ -508,12 +580,12 @@ def test_chaque_forme_fautive_de_deploy_yml_rompt_son_invariant(
     ("test", "table"),
     [
         pytest.param(
-            test_un_tag_plus_ancien_que_le_tag_deploye_se_deploie_sans_migration,
+            test_un_tag_plus_ancien_que_le_plus_haut_tag_migre_se_deploie_sans_migration,
             COMPARAISONS,
             id="comparaisons",
         ),
         pytest.param(
-            test_un_deploiement_env_illisible_arrete_le_deploiement_avant_git,
+            test_un_migration_env_illisible_arrete_le_deploiement_avant_git,
             ILLISIBLES,
             id="illisibles",
         ),

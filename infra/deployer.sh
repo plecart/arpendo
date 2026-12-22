@@ -13,17 +13,21 @@
 #   protégé, sortie 1 avant `git`.
 # - `$RACINE/depot`, un clone du dépôt public, est extrait sur le tag en tête détachée.
 # - `$RACINE/deploiement.env`, non secret, écrit ici, désigne les deux images du tag et
-#   `ARPENDO_VERSION`. Compose le lit après le `.env` : à clé égale, il l'emporte. Absent, c'est le
-#   premier déploiement ; présent, sa ligne `ARPENDO_VERSION=` est le tag déployé — lue ligne à
-#   ligne, jamais sourcée : absente, en double ou autre chose qu'un tag, sortie 1 avant `git`.
+#   `ARPENDO_VERSION`. Compose le lit après le `.env` : à clé égale, il l'emporte.
+# - `$RACINE/migration.env`, non secret, écrit ici après chaque migration réussie, porte le plus
+#   haut tag migré, `ARPENDO_MIGRE` — le schéma de la base, que le dernier tag déployé ne dit plus
+#   après un retour arrière. Absent, c'est le premier déploiement ; présent, il est lu ligne à
+#   ligne, jamais sourcé : une ligne `ARPENDO_MIGRE=` absente, en double ou autre chose qu'un tag,
+#   sortie 1 avant `git`.
 # - Avec un candidat de `deploiement.env` : pull, la base démarrée si elle manque, puis la
-#   migration éphémère — sans recréer aucun conteneur existant. Un tag plus ancien que le tag
-#   déployé, nombre par nombre, est un retour arrière : ni base ni migration, sans migration
-#   descendante (ADR `backend-04`, « Décision », 3). Jusque-là, un échec ou une interruption remet
-#   le clone sur son commit, supprime le candidat et laisse `deploiement.env` intact, sans `up` de
-#   la pile. Sinon le candidat remplace `deploiement.env`, puis `up` recrée ce qui a changé et
-#   attend la santé des services. Un `up` en échec sort en 1 ; le rattraper, c'est redéployer le
-#   tag précédent — un retour arrière.
+#   migration éphémère — sans recréer aucun conteneur existant —, et le tag devient le plus haut
+#   tag migré. Un tag plus ancien que le plus haut tag migré, nombre par nombre, est un retour
+#   arrière : ni base ni migration, sans migration descendante (ADR `backend-04`, « Décision »,
+#   3). Jusque-là, un échec ou une interruption remet le clone sur son commit, supprime les
+#   candidats et laisse `deploiement.env` et `migration.env` intacts, sans `up` de la pile. Sinon
+#   le candidat remplace `deploiement.env`, puis `up` recrée ce qui a changé et attend la santé des
+#   services. Un `up` en échec sort en 1 ; le rattraper, c'est redéployer le tag précédent — un
+#   retour arrière.
 # - Après un `up` réussi, et jamais après un échec, le script se réinstalle depuis le clone du tag,
 #   pour le déploiement suivant — le processus en cours garde le texte qu'il a lu : `install`
 #   pose un nouveau fichier, et le descripteur ouvert lit toujours l'ancien (mesuré le 22 décembre
@@ -49,6 +53,8 @@ DEPOT=$RACINE/depot
 SECRETS=$RACINE/.env
 DEPLOIEMENT=$RACINE/deploiement.env
 CANDIDAT=$DEPLOIEMENT.candidat
+MIGRE=$RACINE/migration.env
+MIGRE_CANDIDAT=$MIGRE.candidat
 # Là où l'amorçage pose le déployeur, et où la ligne `authorized_keys` le lance.
 DEPLOYEUR=/usr/local/sbin/arpendo-deployer
 
@@ -98,14 +104,14 @@ TAG=$1
     echouer "$SECRETS manque : les secrets du serveur, à poser avant tout déploiement"
 [ "$(stat -c %U:%a "$SECRETS")" = root:600 ] || echouer "$SECRETS doit appartenir à root, en 600"
 
-# Le tag du déploiement précédent, que ce script a écrit : aucun au premier déploiement. Lu ligne
-# à ligne, jamais sourcé — `sed` rend la valeur, `grep -c` compte les lignes, qu'une ligne vide en
-# double laisserait sinon passer.
-PRECEDENT=
-if [ -e "$DEPLOIEMENT" ]; then
-    PRECEDENT=$(sed -n 's/^ARPENDO_VERSION=//p' "$DEPLOIEMENT")
-    [ "$(grep -c '^ARPENDO_VERSION=' "$DEPLOIEMENT")" = 1 ] && tag_valide "$PRECEDENT" ||
-        echouer "$DEPLOIEMENT ne porte pas une ligne ARPENDO_VERSION=vX.Y.Z et une seule : à vérifier"
+# Le plus haut tag migré, que ce script a écrit : aucun au premier déploiement. Lu ligne à ligne,
+# jamais sourcé — `sed` rend la valeur, `grep -c` compte les lignes, qu'une ligne vide en double
+# laisserait sinon passer.
+PLUS_HAUT_MIGRE=
+if [ -e "$MIGRE" ]; then
+    PLUS_HAUT_MIGRE=$(sed -n 's/^ARPENDO_MIGRE=//p' "$MIGRE")
+    [ "$(grep -c '^ARPENDO_MIGRE=' "$MIGRE")" = 1 ] && tag_valide "$PLUS_HAUT_MIGRE" ||
+        echouer "$MIGRE ne porte pas une ligne ARPENDO_MIGRE=vX.Y.Z et une seule : à vérifier"
 fi
 
 RETENU=$(git -C "$DEPOT" rev-parse HEAD)
@@ -115,7 +121,7 @@ RETENU=$(git -C "$DEPOT" rev-parse HEAD)
 # d'Ubuntu, n'exécute pas le piège `EXIT` à la mort par un signal, `bash` si (mesuré le
 # 22 décembre 2026, WSL Ubuntu).
 annuler() {
-    rm -f "$CANDIDAT"
+    rm -f "$CANDIDAT" "$MIGRE_CANDIDAT"
     git -C "$DEPOT" checkout --quiet --detach "$RETENU" || true
     dire "$TAG non déployé : clone remis sur $RETENU, up non lancé" >&2
 }
@@ -145,16 +151,19 @@ compose "$CANDIDAT" pull
 # n'existe pas (premier déploiement) et laisse tel quel celui qui tourne, même si `POSTGRES_IMAGE`
 # a changé ; `--no-deps` empêche `run` de démarrer — donc de recréer — les dépendances de l'`api`.
 # `--wait` implique `--detach` (`docker compose up --help` et `run --help`, Compose v5.0.2).
-# Un tag plus ancien que celui déployé est un retour arrière : ses scripts ne connaissent pas la
-# révision de la base, et `upgrade head` sortirait en erreur (mesuré le 22 décembre 2026,
+# Un tag plus ancien que le plus haut tag migré est un retour arrière : ses scripts ne connaissent
+# pas la révision de la base, et `upgrade head` sortirait en erreur (mesuré le 22 décembre 2026,
 # Alembic 1.20.1 : « Can't locate revision »). Il tourne sur le schéma en place, sans migration
-# descendante (ADR `backend-04`, « Décision », 3).
-if [ -n "$PRECEDENT" ] && plus_ancien "$TAG" "$PRECEDENT"; then
-    dire "$TAG : plus ancien que $PRECEDENT, retour arrière — sans migration"
+# descendante (ADR `backend-04`, « Décision », 3). Sinon le tag est au moins le plus haut migré :
+# migré, il le devient — écrit aussitôt, pour qu'un `up` en échec ne le perde pas.
+if [ -n "$PLUS_HAUT_MIGRE" ] && plus_ancien "$TAG" "$PLUS_HAUT_MIGRE"; then
+    dire "$TAG : plus ancien que $PLUS_HAUT_MIGRE, déjà migré — retour arrière, sans migration"
 else
     dire "$TAG : migration"
     compose "$CANDIDAT" up --wait --wait-timeout "$DELAI_DE_SANTE" --no-recreate postgres
     compose "$CANDIDAT" run --rm --no-deps api alembic upgrade head
+    printf 'ARPENDO_MIGRE=%s\n' "$TAG" >"$MIGRE_CANDIDAT"
+    mv "$MIGRE_CANDIDAT" "$MIGRE"
 fi
 
 trap - EXIT HUP INT TERM
