@@ -328,8 +328,11 @@ touche pas aux dépendances ; le candidat remplace `deploiement.env` ; enfin `up
 ce qui a changé ; après ce `up` réussi seulement, le script se réinstalle depuis le clone du tag
 (`install -m 755 depot/infra/deployer.sh /usr/local/sbin/arpendo-deployer`), pour le déploiement
 suivant — même confiance que le compose et le `Caddyfile` du tag, déjà exécutés en root. Chaque
-attente est bornée à 300 s. La migration ne redémarre aucun service — sémantique de `--no-recreate` et `--no-deps` lue dans l'aide de Compose v5.0.2, pas encore
-mesurée sur un démon.
+attente est bornée à 300 s. La migration ne redémarre aucun service — mesuré le 22 décembre 2026
+(Compose v5.0.2, Docker 29.2.1) sur un projet jetable dont la base change d'étiquette d'image,
+comme `POSTGRES_IMAGE` d'un tag à l'autre : `up --no-recreate` puis `run --no-deps` gardent le
+même conteneur ; sans `--no-deps`, `run` le recrée ; sans conteneur, `up --no-recreate` crée la
+base et attend qu'elle soit saine.
 
 Ce qu'un échec laisse :
 
