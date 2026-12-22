@@ -119,6 +119,12 @@ porte leur entrée et leur sortie, en `motion-base`. Ouverte, la modale remplace
 d'accessibilité de l'écran par la sienne, et la rend en se fermant. Deux choses restent à l'écran : la
 disparition seule du bandeau (`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son « Réessayer ».
 
+`BlocDeMarque` : le signe, le logotype et l'accroche de la spec UX §4, à l'identique sur l'attente, la
+mise à jour, Connexion et l'Accueil. `EcranDeMarque` le centre dans la zone utile, au-dessus d'une bande
+basse réservée en permanence : c'est la base de `Demarrage/EcranDAttente` (§2.1), attente puis échec, et
+de `Demarrage/EcranDeMiseAJour` (§11.2), dont le bouton ouvre la fiche Google Play de l'application. Le
+bloc y est au même pixel dans tous les états ; des textes trop hauts défilent sous lui (`Marque.uss`).
+
 Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
 
 - `ChampDeSaisie`, leur base : un `TextField` sans autocorrection, son clavier logiciel et sa longueur
@@ -139,7 +145,7 @@ Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
 
 `Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors la marge du thème par
 défaut, remise à zéro. La saisie du code est en `type-mono-size` dans la police du thème : aucune
-police à chasse fixe n'est dans le dépôt, et l'interlettrage en em attend le premier écran.
+police à chasse fixe n'est dans le dépôt, et l'interlettrage attend le premier écran.
 
 Trois outils, réutilisables par les vues :
 
@@ -160,12 +166,15 @@ rayons, les cibles tactiles et le mouvement d'interface ; `Clair.uss` et `Sombre
 de chrome de chaque mode, sous les mêmes variables ; `SansAnimation.uss`, les durées à 0. Une valeur
 se relit dans la spec, jamais ailleurs. 1 px y vaut 1 dp : `Assets/Interface/Panneau.asset` est en
 taille physique constante à 160 dpi de référence (« La scène »). Ce qu'USS ne sait pas porter — l'interligne, une graisse autre
-que `bold`, l'interlettrage en em, l'ombre d'une élévation, les chiffres tabulaires — est dit en
-commentaire, au jeton.
+que `bold`, l'ombre d'une élévation, les chiffres tabulaires — est dit en commentaire, au jeton.
+`letter-spacing` s'y écrit en px mais se compte en centièmes de cadratin : `2px` vaut 0,02 em (mesuré
+par `EcransDeMarqueTests`, 6000.3.30f1).
 
 `Images/signe-arpendo.svg` : le signe, copie de `documents/assets/signe-arpendo.svg` (ADR
 `client-07`, « Signe »). L'importeur SVG intégré à l'éditeur en fait une image vectorielle d'UI
 Toolkit sans paquet ajouté : son `.meta` porte `svgType: 3`, la valeur de `SVGType.VectorImage`.
+`signe-arpendo-blanc.svg` est le même dessin en blanc : le mode sombre le teinte de son accent, une
+teinte d'UI Toolkit multipliant la couleur du dessin.
 
 `Polices/` : Roboto en quatre graisses — `Regular`, `Medium`, `SemiBold`, `Bold`, soit 400, 500, 600
 et 700 — et Phosphor, graisse Regular (v2.1.2), avec leurs licences : `Roboto-OFL.txt`, la SIL Open
@@ -201,7 +210,8 @@ par `just test-client`, donc en CI :
   l'interface et restent en C# ;
 - aucun `.uxml` sous `Assets/` ne porte un attribut `text`, `label` ou `tooltip` non vide : les textes
   viennent de `Textes` (ADR `client-07`, « Les 9 textes ») ;
-- la copie du signe est identique, octet pour octet, à l'original de `documents/assets/`.
+- la copie du signe est identique, octet pour octet, à l'original de `documents/assets/`, et le signe
+  blanc, à la couleur près.
 
 ## Réglages du projet
 

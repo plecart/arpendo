@@ -30,9 +30,9 @@
 
     /*
      * L'interlettrage s'exprime en em, jamais en dp (§1.2, §1.7) : 0,01 em sur type-caption, 0,20 em
-     * sur type-mono et type-mono-display. USS ne mesure qu'en px et en % : aucune variable ne l'écrit
-     * ici en valeur absolue, qui ne suivrait pas la taille de police du système. La vue le calcule
-     * depuis sa taille effective, au premier écran assemblé (PRD #4, story 19).
+     * sur type-mono et type-mono-display. Il est à la classe du jeton, avec son premier texte :
+     * letter-spacing s'y écrit en px, mais se compte en centièmes de cadratin (1px pour 0,01 em) et
+     * suit donc la taille de police du système (mesuré par EcransDeMarqueTests, 6000.3.30f1).
      */
 
     /* §1.3 Rayons. Les élévations (elev-0 à elev-6) n'ont pas de propriété USS : aucune ombre. */
