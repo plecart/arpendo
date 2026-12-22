@@ -133,7 +133,11 @@ avec le mainteneur.
 Écrire **au fil de la session, pas à sa fin** : les points tranchés partent en un lot à chaque
 groupe de questions refermé, et toujours **avant d'attendre la réponse d'un tiers** — lead,
 arbitrage, question bloquante. Une session fermée pendant cette attente perd tout ce qui n'est pas
-écrit. Chaque écriture passe par sa sous-commande (« Délégation ») :
+écrit. Seule exception : la décision qui attend le merge de son amendement (« Délégation »).
+Tant qu'il reste une question à poser, la section « Décisions » s'ouvre par la ligne
+`⚠️ Interrogatoire en cours` ; le dernier lot la retire. Sans elle, `triage` prendrait un
+interrogatoire interrompu pour un interrogatoire terminé. Une session qui la trouve reprend aux
+questions qui restent. Chaque écriture passe par sa sous-commande (« Délégation ») :
 
 - **Les points tranchés** → si la session part d'une issue, dans la section « Décisions » du corps
   de l'issue, chaque ligne datée, par `issue edit <N> --body-file` : le corps courant relu en
@@ -142,7 +146,7 @@ arbitrage, question bloquante. Une session fermée pendant cette attente perd to
   pas une conversion —, le corps entier réécrit, que le script relit en entier ; dans
   le briefing pré-PR sinon. Le brief d'agent les reprendra : la session de tri le rédige
   (`triage/brief-agent.md`).
-- **Les questions restées ouvertes** → en notes de triage sur l'issue, par `comment`, pour que la
+- **Les questions restées ouvertes**, à la fin de la session ou avant une attente → en notes de triage sur l'issue, par `comment`, pour que la
   prochaine session sache ce qui manque encore.
 
 **Chaque décision nomme son propriétaire avant d'être écrite** — le bon endroit est celui que lira

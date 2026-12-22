@@ -120,8 +120,8 @@ interfaces, appelants) à l'`executant`, le jugement à la session PR :
   est-il introduit par un commit ultérieur ? Si « ultérieur » → remonter ce commit. L'ordre de
   livraison suit les **dépendances d'exécution**, pas la logique de présentation du plan — un
   découpage peut être juste sur le contenu et infaisable sur l'ordre.
-- **Chercher le numéro de l'issue dans tout le dépôt** — `grep -rn "#<N>"` sur les sources, la
-  doc et la config, hors `.git/` et dépendances. Chaque occurrence est une **dette adressée à ce
+- **Chercher le numéro de l'issue dans tout le dépôt** — `git grep -n "#<N>"` depuis
+  la racine, sortie non tronquée. Chaque occurrence est une **dette adressée à ce
   lot par un lot précédent** (« le lot 3 de #N y branchera X », « viendra avec #N ») : à honorer
   ou à amender dans ce lot. Le corps et le brief ne les connaissent pas, elles vivent dans le code.
 - **Les consignes reçues d'un lead de vague font partie de la population confrontée**, au même
