@@ -477,9 +477,9 @@ alors pour la forme du rapport, pas pour l'arrêt du cycle, et elle enchaîne da
 
 La session PR **pousse**, puis réveille la session de relecture par le message de
 `session-relecture.md` (« Réveil »), qui porte la plage et le SHA. À la première passe, celle-ci
-ne lit **que** le corps de l'issue et son brief d'agent (ou le briefing de l'Étape 1), la plage
-`<base>..HEAD` et le SHA complet de tête. Aux suivantes, elle a déjà tout cela : elle ne reçoit
-que la plage `<sha de fin de la passe précédente>..HEAD` et les constats de la précédente,
+ne lit **que** le corps de l'issue et son brief d'agent (ou le briefing de l'Étape 1), les écarts
+au brief approuvés au go, la plage `<base>..HEAD` et le SHA complet de tête. Aux suivantes, elle a
+déjà tout cela : elle ne reçoit que la plage `<sha de fin de la passe précédente>..HEAD` et les constats de la précédente,
 corrigés ou écartés. Elle rend chaque critère d'acceptation ✅ / ❌ / ⚠️ avec preuve, la réponse à
 chaque ligne de la passe « restrictions du delta », puis ses constats classés bloquant / important
 / mineur, chacun avec fichier, raison et marqueur de provenance.

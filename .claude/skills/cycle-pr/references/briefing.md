@@ -132,6 +132,9 @@ interfaces, appelants) à l'`executant`, le jugement à la session PR :
 - **Un ordre de gestes chez un tiers** (console, registrar, fournisseur de paiement) est une
   hypothèse à re-vérifier en source officielle, comme une interface qui a pu bouger : aucune gate
   ne rougit quand il devient faux.
+- **Un écart au brief s'écrit sous une forme réfutable** : ce qui change, l'argument qui le rend sûr,
+  et « ceci est faux si … ». Le go approuve l'intention, il ne vérifie pas l'argument : la session PR
+  transmet chaque écart au relecteur à la passe 1 (`session-relecture.md`, « Réveil »).
 - **Énoncer à voix haute** sous un titre `## 🔍 Auto-challenge du plan` : ce qui reste valable, ce
   qui a changé, et les ajustements proposés (fichiers en plus/en moins, décision à rouvrir, scope à
   resserrer ou re-découper).

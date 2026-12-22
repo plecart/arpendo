@@ -713,6 +713,11 @@ compte moins de 3 PR de plus de 1 500 lignes.
   première cause de conflits.
 - Chaque session suit `cycle-pr` à la lettre (le parallélisme ne dispense d'aucune étape, ni du
   cleanup pass verbatim).
+- **Une mesure se reproduit avant d'arbitrer.** Quand une session soumet au lead un écart au brief
+  fondé sur une mesure, il la fait rejouer par un `releveur` sur ce que le programme fait réellement,
+  avant de choisir entre les options : elles partagent toutes cette prémisse. Mesuré : une écriture
+  refusée à la racine d'un volume, quand le programme écrit dans un sous-dossier qui l'accepte, a
+  coûté un arbitrage à défaire.
 - **Jamais d'auto-merge dans le trunk**, même en parallèle : chaque PR vers le trunk attend son
   « go » humain ; une PR de lot vers sa branche d'intégration suit `cycle-pr` Étape 7, « Le merge
   d'un lot ».

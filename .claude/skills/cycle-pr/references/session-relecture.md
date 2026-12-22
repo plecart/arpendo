@@ -46,7 +46,9 @@ relis <SHA>, passe <k> — plage <début>..<fin>
 La plage :
 `<base>..<SHA>` à la passe 1, `<base>` étant `git merge-base origin/<base de la PR> HEAD` ;
 `<SHA de fin de la passe précédente>..<SHA>` aux suivantes ;
-`<sha avant>..<sha après>` des commits de correction à la relance. À partir de la passe 2, le
+`<sha avant>..<sha après>` des commits de correction à la relance. À la passe 1, le message porte
+aussi les écarts au brief approuvés au go, chacun avec son argument et son « ceci est faux si … »
+([briefing.md](briefing.md), « Auto-challenge du plan »), ou « aucun écart ». À partir de la passe 2, le
 message porte aussi les constats précédents, corrigés (commit, test qui tient la fermeture) ou
 écartés (raison) — et pour la relance, ce que chaque commit prétend régler. Plage et SHA arrivent à
 chaque réveil, jamais au lancement : la tête bouge entre deux passes.
