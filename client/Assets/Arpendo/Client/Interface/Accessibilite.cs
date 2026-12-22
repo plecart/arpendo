@@ -47,9 +47,9 @@ namespace Arpendo.Client.Interface
             AjouterLeContenu(hierarchie, texte, AccessibilityRole.StaticText, texte);
 
         /// <summary>
-        /// Le nœud de <paramref name="bouton"/>, dont il suit <paramref name="libelle"/> : l'activer au lecteur d'écran
-        /// appuie le bouton. Pour une vue, c'est <see cref="Bouton.AjouterA"/>, qui suit aussi son
-        /// activité.
+        /// Le nœud de <paramref name="bouton"/>, dont il suit <paramref name="libelle"/> : l'activer au
+        /// lecteur d'écran appuie le bouton. Pour une vue, c'est <see cref="Bouton.AjouterA"/>, qui suit
+        /// aussi son activité.
         /// </summary>
         internal static AccessibilityNode AjouterLeBouton(AccessibilityHierarchy hierarchie, Bouton bouton, TextElement libelle)
         {

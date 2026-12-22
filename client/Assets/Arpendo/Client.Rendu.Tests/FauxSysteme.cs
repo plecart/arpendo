@@ -6,8 +6,8 @@ namespace Arpendo.Client.Rendu.Tests
 {
     /// <summary>
     /// Un système réglé par un test, à la place de celui du téléphone jusqu'à <see cref="Dispose"/>.
-    /// Par défaut : mode clair, animations, police à
-    /// 100 %, et l'écran de <see cref="PanneauDeRendu"/>, sûr jusqu'aux bords.
+    /// Par défaut : mode clair, animations, police à 100 %, et l'écran de <see cref="PanneauDeRendu"/>,
+    /// sûr jusqu'aux bords.
     /// </summary>
     public sealed class FauxSysteme : ISysteme, IDisposable
     {

@@ -35,12 +35,12 @@ namespace Arpendo.Domaine.Interface
             // sous le logotype : écran d'attente (UX §2.1), Connexion (UX §4), Accueil (UX §5).
             { "marqueAccroche", "prends du terrain" },
 
-            // Cité — spec UX §2.1, ne pas modifier. Écran d'attente du démarrage, serveur
-            // injoignable — à l'étape 3 de la séquence (UX §2.1) comme à l'échec de la lecture de
-            // /version (`ControleDeVersion`) —, avec le bouton « Réessayer » ; jamais le Menu.
+            // Cité — spec UX §2.1 et §4, ne pas modifier. Écran d'attente du démarrage, serveur
+            // injoignable à n'importe quelle étape de la séquence, avec le bouton « Réessayer » ;
+            // jamais le Menu. Et message en ligne de l'écran Connexion, au-dessus de son bouton.
             { "attenteServeurInjoignable", "Le serveur ne répond pas." },
 
-            // Écran d'attente (UX §2.1) : relance le contrôle de version.
+            // Écran d'attente (UX §2.1) : relance la séquence de démarrage.
             { "attenteActionReessayer", "Réessayer" },
 
             // Bandeau, priorité 6 de la table UX §2.4 : le téléphone n'a aucune interface réseau
@@ -79,9 +79,9 @@ namespace Arpendo.Domaine.Interface
             // l'écran Connexion : la seule action de l'écran.
             { "connexionAction", "Se connecter avec Google" },
 
-            // Message en ligne au-dessus du bouton de connexion (spec UX §13.3), sur un échec que la
-            // table des états de §4 ne nomme pas : ni l'annulation, ni le réseau, ni le compte banni,
-            // ni le serveur injoignable. La spec n'a pas ce texte.
+            // Cité — spec UX §4, ne pas modifier. Message en ligne au-dessus du bouton de connexion :
+            // tout échec autre que l'annulation, le réseau, le compte banni et le serveur ou Google
+            // injoignable.
             { "connexionEchec", "La connexion a échoué. Réessaie." },
 
             // Cité — spec UX §4, ne pas modifier. Lien juridique sous le bouton de connexion.

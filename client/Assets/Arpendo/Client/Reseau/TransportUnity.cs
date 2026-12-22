@@ -7,10 +7,11 @@ using UnityEngine.Networking;
 namespace Arpendo.Client.Reseau
 {
     /// <summary>
-    /// La tentative HTTP par <c>UnityWebRequest</c>, seul transport HTTP du processus, derrière le
-    /// <see cref="ClientHttp"/> du domaine qui la reprend : un <c>GET</c>, sans reprise, classé par
-    /// <see cref="ClassificationDesEchanges"/> — la réponse, ou la panne et l'état du réseau au moment
-    /// de l'échec (<c>Application.internetReachability</c>). À appeler depuis le fil d'Unity.
+    /// La tentative HTTP par <c>UnityWebRequest</c>, seul transport des requêtes REST du processus — le
+    /// flux SSE a le sien, sous <c>Flux/</c> —, derrière le <see cref="ClientHttp"/> du domaine qui la
+    /// reprend : un <c>GET</c>, sans reprise, classé par <see cref="ClassificationDesEchanges"/> — la
+    /// réponse, ou la panne et l'état du réseau au moment de l'échec
+    /// (<c>Application.internetReachability</c>). À appeler depuis le fil d'Unity.
     /// </summary>
     /// <remarks>
     /// <para>
