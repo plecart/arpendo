@@ -1,0 +1,110 @@
+/*
+ * L'écran Connexion (EcranDeConnexion) : spec UX §4. Le bloc de marque est à une hauteur fixe : sous un
+ * bandeau de deux lignes sans action (space-4 et 80 dp, §2.4), plus space-2. Un écran trop court la réduit.
+ */
+.connexion {
+    background-color: var(--surface-dim);
+}
+
+.connexion__haut {
+    height: 104px;
+    flex-shrink: 1;
+}
+
+/* Le message, juste au-dessus du bouton ; trop haut pour sa place, il défile. */
+.connexion__milieu {
+    flex-grow: 1;
+    flex-basis: 0;
+    justify-content: flex-end;
+    margin: var(--space-4);
+}
+
+.connexion__message {
+    flex-grow: 0;
+    flex-shrink: 1;
+}
+
+.connexion__message .texte {
+    -unity-text-align: upper-center;
+}
+
+.connexion > .zone-sure > .bouton {
+    margin: 0 var(--space-4);
+}
+
+/* Les deux liens passent l'un sous l'autre s'ils ne tiennent pas côte à côte. */
+.connexion__liens {
+    flex-shrink: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 0 var(--space-3) var(--space-4) var(--space-3);
+}
+
+.connexion__liens > .bouton {
+    flex-shrink: 1;
+    margin: var(--space-2) var(--space-1) 0 var(--space-1);
+}
+
+/*
+ * Le bouton officiel de Google (§4). Les couleurs, le contour, le logo de 20 dp et les écarts de 12 et
+ * 10 dp viennent des règles de marque de Google, pas des jetons de la spec
+ * (https://developers.google.com/identity/branding-guidelines, « Create a custom Sign in with Google
+ * Button », lu le 22 décembre 2026). La hauteur, le rayon et la police restent ceux de la spec : ces règles
+ * demandent Google Sans Medium 14/20, et type-label est Roboto Medium 14/20.
+ *
+ * Images/logo-google.png est le « G » de cette page (g-logo.png), tel quel : son dégradé conique ne se rend
+ * pas dans une image vectorielle d'UI Toolkit.
+ */
+.bouton--google {
+    flex-direction: row;
+    min-height: var(--touch-target-fab);
+    padding: var(--space-2) 12px;
+    border-width: 1px;
+    border-color: #747775;
+    background-color: #FFFFFF;
+}
+
+.bouton--google > .bouton__libelle,
+.bouton--google > .indicateur {
+    color: #1F1F1F;
+}
+
+.bouton--google > .bouton__libelle {
+    flex-shrink: 1;
+}
+
+.bouton--google > .bouton__couche {
+    background-color: #1F1F1F;
+}
+
+.sombre .bouton--google {
+    border-color: #8E918F;
+    background-color: #131314;
+}
+
+.sombre .bouton--google > .bouton__libelle,
+.sombre .bouton--google > .indicateur {
+    color: #E3E3E3;
+}
+
+.sombre .bouton--google > .bouton__couche {
+    background-color: #E3E3E3;
+}
+
+.bouton--google:active > .bouton__couche {
+    opacity: 0.1;
+    transition-duration: var(--motion-press-entree);
+    transition-timing-function: var(--ease-entree);
+}
+
+.bouton__logo {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-right: 10px;
+    background-image: url("Images/logo-google.png");
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+}

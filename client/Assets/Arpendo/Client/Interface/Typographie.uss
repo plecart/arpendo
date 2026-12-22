@@ -28,3 +28,9 @@
     font-size: var(--type-label-size);
     -unity-font-definition: url("Polices/Roboto-Medium.asset");
 }
+
+/* +0,01 em d'interlettrage (§1.2), qu'USS compte en centièmes de cadratin : 1px. */
+.type-caption {
+    font-size: var(--type-caption-size);
+    letter-spacing: 1px;
+}

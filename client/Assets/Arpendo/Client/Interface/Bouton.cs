@@ -11,8 +11,10 @@ namespace Arpendo.Client.Interface
     {
         readonly Texte _libelle;
         AccessibilityNode _noeud;
+        Indicateur _indicateur;
+        bool _actif = true;
 
-        Bouton(string libelle, string aspect)
+        Bouton(string libelle, string aspect, string style = Interface.Texte.Libelle)
         {
             // Les styles du bouton par défaut d'Unity ne s'appliquent plus.
             ClearClassList();
@@ -22,7 +24,7 @@ namespace Arpendo.Client.Interface
             couche.AddToClassList("bouton__couche");
             Add(couche);
             // Un élément qui a un enfant ne mesure plus son propre texte : le libellé en est un aussi.
-            _libelle = new Texte(Interface.Texte.Libelle, libelle);
+            _libelle = new Texte(style, libelle);
             _libelle.AddToClassList("bouton__libelle");
             Add(_libelle);
         }
@@ -40,8 +42,32 @@ namespace Arpendo.Client.Interface
             get => enabledSelf;
             set
             {
-                SetEnabled(value);
-                AnnoncerLActivite();
+                _actif = value;
+                Appliquer();
+            }
+        }
+
+        /// <summary>
+        /// Vrai le temps de l'action que l'appui a lancée : un <see cref="Indicateur"/> remplace le libellé
+        /// (spec UX §13.2) et le bouton ne se touche plus, quel que soit <see cref="Actif"/>, sans
+        /// s'estomper. Ses dimensions ne changent pas, et le lecteur d'écran lit toujours son libellé.
+        /// </summary>
+        public bool EnCours
+        {
+            get => _indicateur != null;
+            set
+            {
+                if (value == EnCours)
+                    return;
+                EnableInClassList("bouton--en-cours", value);
+                if (value)
+                    Add(_indicateur = new Indicateur());
+                else
+                {
+                    _indicateur.RemoveFromHierarchy();
+                    _indicateur = null;
+                }
+                Appliquer();
             }
         }
 
@@ -50,6 +76,24 @@ namespace Arpendo.Client.Interface
 
         /// <summary>Un bouton texte, sans fond : 48 dp au moins de côté.</summary>
         public static Bouton Texte(string libelle) => new Bouton(libelle, "bouton--texte");
+
+        /// <summary>Un lien discret : un bouton texte en <c>type-caption</c>.</summary>
+        public static Bouton Lien(string libelle)
+        {
+            var lien = new Bouton(libelle, "bouton--texte", Interface.Texte.Legende);
+            lien.AddToClassList("bouton--lien");
+            return lien;
+        }
+
+        /// <summary>Le bouton de connexion aux règles de marque de Google (<c>Connexion.uss</c>) : 56 dp de haut.</summary>
+        public static Bouton Google(string libelle)
+        {
+            var bouton = new Bouton(libelle, "bouton--google");
+            var logo = new VisualElement { pickingMode = PickingMode.Ignore };
+            logo.AddToClassList("bouton__logo");
+            bouton.Insert(bouton.IndexOf(bouton._libelle), logo);
+            return bouton;
+        }
 
         /// <summary>
         /// Appuie le bouton sans le toucher, ce que fait le lecteur d'écran.
@@ -72,6 +116,12 @@ namespace Arpendo.Client.Interface
             _noeud = Accessibilite.AjouterLeBouton(hierarchie, this, _libelle);
             AnnoncerLActivite();
             return _noeud;
+        }
+
+        void Appliquer()
+        {
+            SetEnabled(_actif && !EnCours);
+            AnnoncerLActivite();
         }
 
         void AnnoncerLActivite()

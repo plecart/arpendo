@@ -11,7 +11,7 @@ namespace Arpendo.Domaine.Tests.Interface
     /// parti avec le socle, lisible dans l'historique git, et ce fichier reste la trace de chaque
     /// valeur. Les suivantes sont celles de la spec UX, §2.4, §4, §4.1 et §5.2, mot pour mot, leurs
     /// paramètres à la place des exemples de la spec — sauf <c>pseudoEspace</c>, retenu par le
-    /// mainteneur. Il tourne par <c>dotnet test</c> et en EditMode : il s'en tient au
+    /// mainteneur, et <c>connexionEchec</c>, que la spec n'a pas. Il tourne par <c>dotnet test</c> et en EditMode : il s'en tient au
     /// sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
     public class TextesTests
@@ -40,6 +40,7 @@ namespace Arpendo.Domaine.Tests.Interface
         [TestCase("connexionLienCgu", "CGU")]
         [TestCase("compteBanniMessage", "Ce compte ne peut plus accéder au jeu.")]
         [TestCase("compteBanniActionFermer", "Fermer")]
+        [TestCase("connexionEchec", "La connexion a échoué. Réessaie.")]
         public void Chaque_cle_porte_son_texte(string cle, string texte)
         {
             Assert.That(Textes.Fr[cle], Is.EqualTo(texte));
@@ -48,9 +49,9 @@ namespace Arpendo.Domaine.Tests.Interface
         // Une clé retirée de la table fait rougir son cas ci-dessus et ce compte ; une clé ajoutée
         // sans son cas ne se voit qu'ici.
         [Test]
-        public void La_table_fr_compte_24_textes()
+        public void La_table_fr_compte_25_textes()
         {
-            Assert.That(Textes.Fr.Count, Is.EqualTo(24));
+            Assert.That(Textes.Fr.Count, Is.EqualTo(25));
         }
 
         // La table est partagée par tout le client : un transtypage ne doit pas suffire à l'écrire.

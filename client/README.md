@@ -109,8 +109,9 @@ de l'énumération `Calque`. `ZoneSure` : le cadre de tout ce qui se lit ou se t
 chaque vue ; les fonds et le voile restent dehors, bord à bord.
 
 `Texte` et `Bouton` (`Typographie.uss`, `Boutons.uss`) : tout texte affiché, à son style et à l'échelle
-de police du système, et les deux boutons, celui d'action (56 dp, accent) et le bouton texte (48 dp).
-Un texte se replie, un bouton grandit avec lui.
+de police du système, et les boutons : celui d'action (56 dp, accent), le bouton texte (48 dp), le lien,
+son pendant en `type-caption`, et celui de Google. Un texte se replie, un bouton grandit avec lui.
+`Bouton.EnCours` y remplace le libellé par un `Indicateur` (§13.2), qui tourne même animations coupées.
 
 `VueDuBandeau` et `Modale` (`Bandeau.uss`, `Modale.uss`), dans leur calque : le bandeau unique, à qui
 l'écran donne toutes les conditions vraies et leurs textes, et qui montre celle que `Bandeau.Resoudre`
@@ -125,9 +126,16 @@ basse réservée en permanence : c'est la base de `Demarrage/EcranDAttente` (§2
 de `Demarrage/EcranDeMiseAJour` (§11.2), dont le bouton ouvre la fiche Google Play de l'application. Le
 bloc y est au même pixel dans tous les états ; des textes trop hauts défilent sous lui (`Marque.uss`).
 
+`Compte/EcranDeConnexion` (`Connexion.uss`) : l'écran Connexion de la spec UX §4, une vue sans logique —
+`Afficher` lui donne son état, elle lève `ConnexionDemandee`. Le bloc de marque y est dans le tiers
+haut, juste sous la place d'un bandeau de deux lignes. Le bouton de Google prend ses couleurs, son
+contour et ses écarts aux règles de marque de Google, et son logo, `Images/logo-google.png`, à la page
+qui les porte, tel quel ; sa police reste Roboto, quand ces règles demandent Google Sans.
+
 `Arpendo.Client.Rendu.Tests` vérifie chaque écran en `fr-XA`, la police du système à 200 %, dans les deux
-modes, à 360 × 800 : tout texte entier, rien hors de son parent, aucun recouvrement. Un écran de plus
-est une ligne de la table `Ecrans` de `LocaleAllongeeTests`.
+modes, à 360 × 800 : tout texte entier, rien hors de son parent, aucun recouvrement — sauf le bloc de
+marque sous le bandeau —, et chaque bouton atteignable. Un écran de plus est une ligne de la table
+`Ecrans` de `LocaleAllongeeTests`.
 
 Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
 
@@ -426,7 +434,8 @@ aucun jeton : une route à jeton passe par `Compte/EchangeAuthentifie`.
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles des champs du
 pseudo et du code de partie (spec UX §4.1 et §5.2), dont deux à paramètres, du bandeau de
-priorité 4, de l'écran Connexion et de la modale du compte banni (spec UX §2.4 et §4) ;
+priorité 4, de l'écran Connexion et de la modale du compte banni (spec UX §2.4 et §4), et le
+`connexionEchec` que la spec n'a pas ;
 `Mouvement`, les durées en millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ;
 `Bandeau`, les 14 entrées des 13 lignes de la table de la spec UX §2.4 — sévérité, actions,
 disparition seule — et leur résolution : la plus prioritaire des conditions vraies l'emporte, sauf
