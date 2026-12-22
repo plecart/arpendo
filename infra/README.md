@@ -12,9 +12,11 @@ Deux piles Docker Compose, un seul paquet applicatif (cadrage §13.0) :
 ## Topologie de production
 
 ```
-Internet ──443/tcp──▶ caddy ──▶ api:8000                             réseau 10.89.45.0/24, interne
-                      (TLS,     worker                               (sous-réseau fixé, hors du
+Internet ──443/tcp──▶ caddy ─┬─ API_DOMAIN ──▶ api:8000              réseau 10.89.45.0/24, interne
+                      (TLS,  │                 worker                (sous-réseau fixé, hors du
                       X-Forwarded-For)                                pool par défaut de Docker)
+                             └─ SITE_DOMAIN ─▶ /srv (infra/site/, lecture seule)
+                                   /v1/auth/nonce, /v1/compte/suppression-web ──▶ api:8000
                                 api, worker ──▶ postgres:5432
                                                   │ wal-g wal-push       ┐
                                 pg-backup ──▶ postgres (backup-push)     ├─ SSH 23 ─▶ Storage Box
@@ -38,11 +40,38 @@ réessaie à chaque requête, et conditionner son démarrage à la santé de l'a
 l'émission du certificat tant que la base n'est pas jointe — au premier déploiement, un site noir
 au lieu d'un 502.
 
-Caddy sert `{$API_DOMAIN}` en TLS automatique. Le port 80 étant fermé par le pare-feu du
-fournisseur (§13.10), le défi ACME se fait en **TLS-ALPN-01 sur 443** ; HTTP/3 est désactivé
-(`protocols h1 h2`) puisque seul TCP 443 est publié. Le `reverse_proxy` porte `flush_interval -1`
-sur toutes les réponses : la SSE n'est jamais tamponnée (§13.7), sans dépendre d'un chemin de route
-qui n'existe pas encore ni de l'heuristique de type MIME de Caddy.
+Caddy sert **deux sites** en TLS automatique, sur le même port 443 : `{$API_DOMAIN}` (l'api) et
+`{$SITE_DOMAIN}` (`arpendo.fr`). Le port 80 étant fermé par le pare-feu du fournisseur (§13.10), le
+défi ACME se fait en **TLS-ALPN-01 sur 443** ; HTTP/3 est désactivé (`protocols h1 h2`) puisque seul
+TCP 443 est publié. Le `reverse_proxy` de l'api porte `flush_interval -1` sur toutes les réponses :
+la SSE n'est jamais tamponnée (§13.7), sans dépendre d'un chemin de route qui n'existe pas encore
+ni de l'heuristique de type MIME de Caddy.
+
+**`arpendo.fr`, servi par le même `caddy`** (ADR `backend-07`, `backend-10`, `backend-12`) : ses
+pages statiques, que `file_server` sert depuis `infra/site/` monté en lecture seule sur `/srv`, et
+**deux routes de l'api relayées au chemin exact** — `/v1/auth/nonce` et `/v1/compte/suppression-web`
+—, pour que la page de suppression de #155 appelle l'api depuis sa propre origine, sans CORS. Le
+path matcher de Caddy est exact sans joker (doc Caddy « Request matchers », lue le 22 décembre
+2026) : le reste de l'api ne s'atteint que par `API_DOMAIN`. Le contenu de `infra/site/` relève de
+#155 ; le répertoire n'existe pas encore dans le dépôt — voir « Ce que #47 vérifie ».
+`api/tests/test_compose_prod.py` garde les deux relais et eux seuls, le montage en lecture seule,
+`SITE_DOMAIN` sous `:?` avec une valeur de poste distincte d'`API_DOMAIN`.
+
+**Let's Encrypt seul.** Par défaut, Caddy essaie Let's Encrypt puis ZeroSSL (doc Caddy « Automatic
+HTTPS », « Issuer fallback », lue le 22 décembre 2026). Le Caddyfile épingle l'émetteur dans ses
+options globales — `acme_ca https://acme-v02.api.letsencrypt.org/directory`, le répertoire de
+production (doc Let's Encrypt « ACME Protocol Updates », « API Endpoints ») —, si bien que
+l'enregistrement CAA des deux domaines suffit à le nommer, sans repli qui le contredise :
+
+```
+arpendo.fr.   CAA 0 issue "letsencrypt.org"
+arpendo.com.  CAA 0 issue "letsencrypt.org"
+```
+
+`letsencrypt.org` est l'identifiant CAA de Let's Encrypt (doc Let's Encrypt « CAA », lue le
+22 décembre 2026 : « Let's Encrypt's identifying domain name for CAA is letsencrypt.org »).
+Les deux domaines portent le même CAA : la décision 2 de #47 n'autorise que les émetteurs que Caddy
+utilise réellement.
 
 ## Durcissement — la table du cadrage §13.10, ligne à ligne
 
@@ -272,20 +301,22 @@ Ce qu'un échec laisse :
 ## Comment vérifier, sans rien lever
 
 Depuis la racine du dépôt. Les valeurs de poste (`ARPENDO_IMAGE=arpendo-api:dev`,
-`API_DOMAIN=localhost`, `POSTGRES_IMAGE=arpendo-postgres:dev`, et des valeurs factices pour les
-secrets de la base et de WAL-G) sont dans `.env.example` ; un `.env` qui ne porte pas la section
-« Production » est refusé sous `:?` — la recopier.
+`API_DOMAIN=localhost`, `SITE_DOMAIN=site.localhost`, `POSTGRES_IMAGE=arpendo-postgres:dev`, et
+des valeurs factices pour les secrets de la base et de WAL-G) sont dans `.env.example` ; un `.env`
+qui ne porte pas la section « Production » est refusé sous `:?` — la recopier.
 
 ```
 # Le compose interpolé, tel que Compose le lit — chaque `:?` doit être satisfait :
 docker compose -f infra/compose.prod.yml --env-file .env config
 
 # Le Caddyfile, validé par l'image épinglée du compose, sous l'utilisateur et les contraintes du
-# service (des tmpfs remplacent le volume : `validate` provisionne une CA interne pour localhost) :
+# service (des tmpfs remplacent le volume : `validate` provisionne une CA interne pour localhost
+# et site.localhost) :
 IMAGE_CADDY=$(docker compose -f infra/compose.prod.yml --env-file .env config --images | grep '^caddy')
 docker run --rm --user 65534:65534 --cap-drop ALL --cap-add NET_BIND_SERVICE --read-only \
   --tmpfs /data:mode=1777 --tmpfs /config:mode=1777 \
-  -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" -e API_DOMAIN=localhost \
+  -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" \
+  -e API_DOMAIN=localhost -e SITE_DOMAIN=site.localhost \
   "$IMAGE_CADDY" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 ```
 
@@ -302,8 +333,13 @@ docker inspect <conteneur> --format \
 
 ## Ce que #47 vérifie sur la machine — et que rien ici ne prouve
 
-- **TLS** : un certificat public émis pour `API_DOMAIN`, renouvelé sans intervention — donc le
-  volume `caddy-data` conservé entre deux déploiements, `certificates/` sous 65534.
+- **TLS** : un certificat public émis par Let's Encrypt pour `API_DOMAIN` et pour `SITE_DOMAIN`,
+  renouvelé sans intervention — donc le volume `caddy-data` conservé entre deux déploiements,
+  `certificates/` sous 65534 —, et l'enregistrement CAA `0 issue "letsencrypt.org"` en place.
+- **`arpendo.fr`** : `/v1/auth/nonce` et `/v1/compte/suppression-web` répondent par l'api, tout
+  autre chemin par `file_server`. Tant que #155 n'a pas livré `infra/site/`, la source du montage
+  est absente : `config` l'accepte (mesuré le 22 décembre 2026, Compose la rend `bind: {}`, sans
+  `create_host_path`) ; ce qu'en fait `up` sur la machine est à constater.
 - **SSE sans tampon** : un flux ouvert à travers `caddy` reçoit chaque événement à l'instant où
   `api` l'émet, pas par paquets.
 - **IP réelle** : le limiteur de #41 compte l'adresse du client, pas celle de `caddy`. Ses

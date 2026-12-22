@@ -276,6 +276,110 @@ def test_caddy_ferme_ses_connexions_avant_que_docker_n_abrege() -> None:
     )
 
 
+OPTIONS_GLOBALES = "{"
+"""L'ouverture du bloc d'options globales, en tête du Caddyfile."""
+
+SITE = "{$SITE_DOMAIN} {"
+"""L'ouverture du bloc de `arpendo.fr`, dont le domaine vient de l'environnement de `caddy`."""
+
+RELAIS = ["/v1/auth/nonce", "/v1/compte/suppression-web"]
+"""Les deux routes de l'api que `arpendo.fr` relaie (ADR `backend-07`, `backend-10`, `backend-12`).
+
+Au chemin exact, sans joker : le path matcher de Caddy est exact par défaut (doc Caddy « Request
+matchers », lue le 22 décembre 2026), et le reste de l'api ne s'atteint que par son domaine.
+"""
+
+LETS_ENCRYPT = "https://acme-v02.api.letsencrypt.org/directory"
+"""Le répertoire ACME de production de Let's Encrypt (doc Let's Encrypt « ACME Protocol Updates »,
+« API Endpoints », lue le 22 décembre 2026)."""
+
+
+def _directives(ouverture: str) -> list[list[str]]:
+    """Les lignes d'un bloc de premier niveau du Caddyfile, découpées en mots, sans commentaires.
+
+    Le bloc va de la ligne `ouverture` à la première accolade fermante en début de ligne : les
+    blocs imbriqués sont indentés, et leurs lignes sont rendues avec les autres.
+    """
+    bloc = re.search(
+        rf"^{re.escape(ouverture)}\n(.*?)^\}}", CADDYFILE.read_text(encoding="utf-8"), re.M | re.S
+    )
+    assert bloc, f"le Caddyfile n'ouvre pas de bloc `{ouverture}`"
+    lignes = (ligne.strip() for ligne in bloc[1].splitlines())
+    return [ligne.split() for ligne in lignes if ligne and not ligne.startswith("#")]
+
+
+def _valeurs_de_poste() -> dict[str, str]:
+    """Les valeurs que `.env.example` pose, par variable — vides comprises."""
+    lignes = ENV_EXAMPLE.read_text(encoding="utf-8").splitlines()
+    return {cle: valeur for cle, egal, valeur in (ligne.partition("=") for ligne in lignes) if egal}
+
+
+def test_le_site_ne_relaie_a_l_api_que_ses_deux_routes() -> None:
+    """Un seul `reverse_proxy` sur `arpendo.fr`, vers `api:8000`, borné aux deux chemins exacts.
+
+    La page de suppression de #155 appelle l'api depuis sa propre origine, sans CORS. Un relais
+    plus large — un joker, un `reverse_proxy` sans matcher — ouvrirait toute l'api sous un second
+    domaine.
+    """
+    directives = _directives(SITE)
+    relais = [directive[1:] for directive in directives if directive[0] == "reverse_proxy"]
+    assert len(relais) == 1, f"`arpendo.fr` porte {len(relais)} `reverse_proxy`, un seul attendu"
+    matcher, *amonts = relais[0]
+    assert amonts == ["api:8000"], f"`arpendo.fr` relaie vers {amonts}, attendu `api:8000`"
+    assert matcher.startswith("@"), f"le relais de `arpendo.fr` n'est pas borné : {matcher!r}"
+    definitions = [directive[1:] for directive in directives if directive[0] == matcher]
+    assert definitions == [["path", *RELAIS]], (
+        f"`{matcher}` est défini par {definitions} ; attendu le seul `path {' '.join(RELAIS)}`"
+    )
+
+
+def test_le_site_sert_le_reste_depuis_un_repertoire_du_depot_monte_en_lecture_seule() -> None:
+    """Hors des deux relais, `file_server` sert `infra/site/`, que `caddy` ne peut pas écrire.
+
+    Le contenu relève de #155 : le répertoire n'existe pas encore dans le dépôt.
+    """
+    directives = _directives(SITE)
+    racines = [directive[1:] for directive in directives if directive[0] == "root"]
+    assert len(racines) == 1 and racines[0][:1] == ["*"], f"racine de `arpendo.fr` : {racines}"
+    racine = racines[0][1]
+    assert ["file_server"] in directives, "`arpendo.fr` ne sert pas ses fichiers"
+    montes = [m for m in _montages(_services()["caddy"]) if m.cible == racine]
+    assert montes == [Montage("./site", racine, True)], (
+        f"`caddy` monte {racine} ainsi : {montes} ; attendu `infra/site/` en lecture seule"
+    )
+
+
+def test_le_domaine_du_site_est_exige_sous_garde_et_distinct_de_celui_de_l_api() -> None:
+    """`SITE_DOMAIN` sous `:?` dans l'environnement de `caddy`, avec une valeur de poste à lui.
+
+    Deux sites Caddy ne se partagent pas une adresse : la valeur de poste de `SITE_DOMAIN` diffère
+    de celle d'`API_DOMAIN`.
+    """
+    relais = str(_services()["caddy"].get("environment", {}).get("SITE_DOMAIN", ""))
+    assert relais.startswith("${SITE_DOMAIN:?"), f"`caddy` reçoit SITE_DOMAIN par {relais!r}"
+    poste = _valeurs_de_poste()
+    assert poste.get("SITE_DOMAIN") not in {None, "", poste.get("API_DOMAIN")}, (
+        f"valeurs de poste : SITE_DOMAIN={poste.get('SITE_DOMAIN')!r}, "
+        f"API_DOMAIN={poste.get('API_DOMAIN')!r} — attendues non vides et distinctes"
+    )
+
+
+def test_caddy_n_emet_ses_certificats_que_par_let_s_encrypt() -> None:
+    """L'émetteur est épinglé : l'enregistrement CAA `0 issue "letsencrypt.org"` suffit alors.
+
+    Par défaut, Caddy essaie Let's Encrypt puis ZeroSSL (doc Caddy « Automatic HTTPS », « Issuer
+    fallback », lue le 22 décembre 2026) : un CAA qui n'autorise que Let's Encrypt ferait échouer
+    ce repli en silence. Un seul `acme_ca`, dans les options globales, et aucun autre émetteur.
+    """
+    assert ["acme_ca", LETS_ENCRYPT] in _directives(OPTIONS_GLOBALES), (
+        f"les options globales n'épinglent pas `acme_ca {LETS_ENCRYPT}`"
+    )
+    emetteurs = re.findall(
+        r"^\s*(acme_ca|cert_issuer|issuer)\b", CADDYFILE.read_text(encoding="utf-8"), re.M
+    )
+    assert emetteurs == ["acme_ca"], f"émetteurs déclarés dans le Caddyfile : {emetteurs}"
+
+
 ARCHIVAGE = {"archive_mode": "on", "archive_command": "wal-g wal-push %p", "archive_timeout": "60"}
 """L'archivage continu de l'ADR `backend-03`, décision 2 : chaque WAL part chez WAL-G, et un WAL
 incomplet part au bout d'une minute — on perd au plus une minute environ."""
@@ -405,8 +509,7 @@ def test_toute_variable_exigee_a_une_valeur_de_poste() -> None:
     `.env.example` porte une valeur **factice** pour chacune (décision 8 de #153) — jamais réelle.
     """
     exigees = {nom for nom, garde in _interpolations() if garde == ":?"}
-    lignes = ENV_EXAMPLE.read_text(encoding="utf-8").splitlines()
-    pourvues = {cle for cle, _, valeur in (ligne.partition("=") for ligne in lignes) if valeur}
+    pourvues = {cle for cle, valeur in _valeurs_de_poste().items() if valeur}
     assert exigees <= pourvues, f"sans valeur de poste dans .env.example : {exigees - pourvues}"
 
 
