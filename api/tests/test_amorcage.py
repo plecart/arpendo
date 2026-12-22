@@ -5,22 +5,20 @@ l'hôte — paquets, Docker, comptes, SSH — et la pile naît au premier déplo
 sur un serveur joignable : toute précondition se vérifie avant le moindre changement (première
 table). La suite le déroule contre de faux binaires — `apt-get`, `useradd`, `visudo`, `sshd`… —
 qui notent leurs arguments dans un journal : l'ordre est le contrat, et les droits posés s'y
-lisent. Les chemins système vivent sous une racine relative au répertoire du test
-(`AMORCAGE_RACINE`), pour que le journal attendu s'écrive en constantes et que le contenu des
+lisent. Les chemins système vivent sous un préfixe relatif au répertoire du test
+(`AMORCAGE_PREFIXE`), pour que le journal attendu s'écrive en constantes et que le contenu des
 fichiers écrits se relise. Aucune fixture de `conftest.py` : ni base ni application ici.
 
 `sh` est celui que `just` exige déjà sur chaque poste ; en CI, le `dash` du runner Ubuntu.
 """
 
-import os
 import subprocess
 from pathlib import Path
 
 import pytest
+from scripts_infra import DEPLOYEUR, RACINE_DU_SERVEUR, faux, jouer, poser_faux
 
-AMORCAGE = Path(__file__).resolve().parents[2] / "infra" / "amorcage.sh"
-
-RACINE = "racine"
+PREFIXE = "prefixe"
 ADMIN = "porteur"
 PUBLIQUE = "deploiement.pub"
 """Le fichier de la clé publique de déploiement, relatif au répertoire du test."""
@@ -30,7 +28,7 @@ CLE = "AAAAC3NzaC1lZDI1NTE5AAAAIJMSVxUowlXqTMX5BJ1SVys+VoluexJEEUrd9by4gb/9"
 
 LIGNE_PUBLIQUE = f"ssh-ed25519 {CLE} deploiement@arpendo\n"
 CLES_ROOT = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIRootRootRoot porteur@poste\n"
-CLE_WALG = "/opt/arpendo/walg-ssh-key"
+CLE_WALG = f"{RACINE_DU_SERVEUR}/walg-ssh-key"
 
 OS_RELEASE = (
     'PRETTY_NAME="Ubuntu 24.04.3 LTS"\n'
@@ -44,6 +42,9 @@ OS_RELEASE = (
 )
 """Le `/etc/os-release` d'Ubuntu 24.04, relu sur WSL Ubuntu le 22 décembre 2026, URL ôtées."""
 
+ENV_DU_SERVEUR = f"{RACINE_DU_SERVEUR.removeprefix('/')}/.env"
+"""Le `.env` du serveur, relatif au préfixe."""
+
 SECRETS = (
     f"POSTGRES_PASSWORD=factice\nSSH_PRIVATE_KEY_HOST_PATH={CLE_WALG}\nPIEGE=$(touch source)\n"
 )
@@ -52,7 +53,7 @@ SECRETS = (
 SQUELETTE: dict[str, str] = {
     "etc/os-release": OS_RELEASE,
     "root/.ssh/authorized_keys": CLES_ROOT,
-    "opt/arpendo/.env": SECRETS,
+    ENV_DU_SERVEUR: SECRETS,
     CLE_WALG.removeprefix("/"): "clé privée factice\n",
 }
 """Ce que porte la VM quand le porteur lance l'amorçage : une Ubuntu 24.04, sa clé
@@ -67,18 +68,8 @@ REPERTOIRES = [
 """Les répertoires qu'une Ubuntu 24.04 porte déjà, et où le script écrit."""
 
 
-def _faux(nom: str, suite: str = "") -> str:
-    """Un `nom` qui note ses arguments et échoue sur la ligne `ECHEC`, avant tout effet."""
-    ligne = f'"{nom} $*"'
-    return (
-        f'#!/bin/sh\necho {ligne} >> "$JOURNAL"\n'
-        f'if [ {ligne} = "${{ECHEC-}}" ]; then exit 1; fi\n'
-        f"{suite}"
-    )
-
-
 FAUX = {
-    nom: _faux(nom)
+    nom: faux(nom)
     for nom in [
         "apt-get",
         "curl",
@@ -92,34 +83,34 @@ FAUX = {
     ]
 } | {
     # Les utilisateurs créés survivent d'un amorçage à l'autre : le rejeu les retrouve.
-    "useradd": _faux("useradd", 'for nom; do :; done\necho "$nom" >> "$UTILISATEURS"\n'),
-    "id": _faux(
+    "useradd": faux("useradd", 'for nom; do :; done\necho "$nom" >> "$UTILISATEURS"\n'),
+    "id": faux(
         "id",
         'if [ "$1" = -u ]; then echo "$UID_FAUX"; exit 0; fi\ngrep -qx "$1" "$UTILISATEURS"\n',
     ),
     # `git clone <url> <répertoire>` crée le répertoire, que le rejeu retrouve, et note le
     # `umask` sous lequel le clone s'écrit.
-    "git": _faux(
+    "git": faux(
         "git",
         'if [ "$1" = clone ]; then mkdir -p "$3"; echo "umask $(umask)" >> "$JOURNAL"; fi\n',
     ),
-    "readlink": _faux("readlink", 'echo "$SH_CIBLE"\n'),
-    "stat": _faux("stat", 'echo "$DROITS"\n'),
-    "dpkg": _faux("dpkg", "echo amd64\n"),
+    "readlink": faux("readlink", 'echo "$SH_CIBLE"\n'),
+    "stat": faux("stat", 'echo "$DROITS"\n'),
+    "dpkg": faux("dpkg", "echo amd64\n"),
 }
 
 ID_ROOT = "id -u"
-SH = f"readlink -f {RACINE}/bin/sh"
-STAT = f"stat -c %U:%a {RACINE}/opt/arpendo/.env"
+SH = f"readlink -f {PREFIXE}/bin/sh"
+STAT = f"stat -c %U:%a {PREFIXE}/{ENV_DU_SERVEUR}"
 LECTURES = {ID_ROOT, SH, STAT}
 """Ce que le script lance avant de changer quoi que ce soit : il ne fait que lire."""
 
-KEYRINGS = f"{RACINE}/etc/apt/keyrings"
-SUDOERS = f"{RACINE}/etc/sudoers.d"
-SSH_ADMIN = f"{RACINE}/home/{ADMIN}/.ssh"
-SSH_DEPLOIEMENT = f"{RACINE}/home/deploiement/.ssh"
-DEPOT = f"{RACINE}/opt/arpendo/depot"
-CLE_WALG_HOTE = f"{RACINE}{CLE_WALG}"
+KEYRINGS = f"{PREFIXE}/etc/apt/keyrings"
+SUDOERS = f"{PREFIXE}/etc/sudoers.d"
+SSH_ADMIN = f"{PREFIXE}/home/{ADMIN}/.ssh"
+SSH_DEPLOIEMENT = f"{PREFIXE}/home/deploiement/.ssh"
+DEPOT = f"{PREFIXE}{RACINE_DU_SERVEUR}/depot"
+CLE_WALG_HOTE = f"{PREFIXE}{CLE_WALG}"
 
 CREE_ADMIN = f"useradd --create-home --shell /bin/bash {ADMIN}"
 CREE_DEPLOIEMENT = "useradd --create-home --shell /bin/sh deploiement"
@@ -164,7 +155,7 @@ NOMINAL = [
     VISUDO_DEPLOYER,
     CLONE,
     UMASK_DU_CLONE,
-    f"install -m 755 {DEPOT}/infra/deployer.sh {RACINE}/usr/local/sbin/arpendo-deployer",
+    f"install -m 755 {DEPOT}/infra/deployer.sh {PREFIXE}{DEPLOYEUR}",
     f"chown 999:999 {CLE_WALG_HOTE}",
     f"chmod 0400 {CLE_WALG_HOTE}",
     SSHD_T,
@@ -180,8 +171,7 @@ REJEU = [
 """Un second amorçage ne recrée ni les comptes ni le clone, et repasse tout le reste."""
 
 CLES_DEPLOIEMENT = (
-    'restrict,command="sudo -n /usr/local/sbin/arpendo-deployer \\"$SSH_ORIGINAL_COMMAND\\"" '
-    f"ssh-ed25519 {CLE}\n"
+    f'restrict,command="sudo -n {DEPLOYEUR} \\"$SSH_ORIGINAL_COMMAND\\"" ssh-ed25519 {CLE}\n'
 )
 
 ECRITS = {
@@ -202,27 +192,21 @@ ECRITS = {
     f"home/{ADMIN}/.ssh/authorized_keys": CLES_ROOT,
     "home/deploiement/.ssh/authorized_keys": CLES_DEPLOIEMENT,
     "etc/sudoers.d/arpendo-admin": f"{ADMIN} ALL=(ALL) NOPASSWD:ALL\n",
-    "etc/sudoers.d/arpendo-deployer": (
-        "deploiement ALL=(root) NOPASSWD: /usr/local/sbin/arpendo-deployer\n"
-    ),
+    "etc/sudoers.d/arpendo-deployer": f"deploiement ALL=(root) NOPASSWD: {DEPLOYEUR}\n",
 }
-"""Le contenu exact de chaque fichier que l'amorçage écrit, sous la racine."""
+"""Le contenu exact de chaque fichier que l'amorçage écrit, sous le préfixe."""
 
 
 def _preparer(tmp_path: Path, fichiers: dict[str, str | None] | None = None) -> None:
     """Pose les faux binaires et la VM du porteur ; `fichiers` remplace (ou retire, à `None`) un
     fichier du squelette ou la clé publique."""
-    binaires = tmp_path / "bin"
-    binaires.mkdir()
-    for nom, corps in FAUX.items():
-        (binaires / nom).write_text(corps, encoding="utf-8", newline="\n")
-        (binaires / nom).chmod(0o755)
+    poser_faux(tmp_path, FAUX)
     (tmp_path / "utilisateurs").write_text("", encoding="utf-8")
     for repertoire in REPERTOIRES:
-        (tmp_path / RACINE / repertoire).mkdir(parents=True)
+        (tmp_path / PREFIXE / repertoire).mkdir(parents=True)
     contenus: dict[str, str | None] = {PUBLIQUE: LIGNE_PUBLIQUE}
     for chemin, contenu in {**SQUELETTE, **(fichiers or {})}.items():
-        contenus[chemin if chemin == PUBLIQUE else f"{RACINE}/{chemin}"] = contenu
+        contenus[chemin if chemin == PUBLIQUE else f"{PREFIXE}/{chemin}"] = contenu
     for chemin, contenu in contenus.items():
         if contenu is not None:
             (tmp_path / chemin).parent.mkdir(parents=True, exist_ok=True)
@@ -233,45 +217,28 @@ def _amorcer(
     tmp_path: Path, *arguments: str, environnement: dict[str, str] | None = None
 ) -> tuple[subprocess.CompletedProcess[str], list[str] | None]:
     """Joue le script sur la VM préparée ; rend son issue et le journal des faux s'il existe."""
-    journal = tmp_path / "journal"
-    journal.unlink(missing_ok=True)
-    # Les arguments passent par l'environnement : sous Windows, `sh` couperait en deux, à son saut
-    # de ligne, un argument reçu par la ligne de commande.
-    passes = {f"ARGUMENT_{i}": argument for i, argument in enumerate(arguments)}
-    fini = subprocess.run(
-        [
-            "sh",
-            "-c",
-            " ".join(['umask 077; exec sh "$AMORCAGE"', *(f'"${nom}"' for nom in passes)]),
-        ],
-        cwd=tmp_path,
-        env={
-            **os.environ,
-            **passes,
-            "AMORCAGE": AMORCAGE.as_posix(),
-            "PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}",
-            "AMORCAGE_RACINE": RACINE,
-            "JOURNAL": journal.as_posix(),
+    return jouer(
+        "amorcage.sh",
+        tmp_path,
+        arguments,
+        {
+            "AMORCAGE_PREFIXE": PREFIXE,
             "UTILISATEURS": (tmp_path / "utilisateurs").as_posix(),
             "UID_FAUX": "0",
             "SH_CIBLE": "/usr/bin/dash",
             "DROITS": "root:600",
             **(environnement or {}),
         },
-        capture_output=True,
-        text=True,
-        timeout=10,
+        prelude="umask 077; ",
     )
-    appels = journal.read_text(encoding="utf-8").splitlines() if journal.exists() else None
-    return fini, appels
 
 
 def _arbre(tmp_path: Path) -> dict[str, bytes | None]:
-    """Chaque chemin sous la racine, et le contenu de chaque fichier — `None` pour un répertoire."""
-    racine = tmp_path / RACINE
+    """Chaque chemin sous le préfixe, et son contenu — `None` pour un répertoire."""
+    prefixe = tmp_path / PREFIXE
     return {
-        chemin.relative_to(racine).as_posix(): None if chemin.is_dir() else chemin.read_bytes()
-        for chemin in sorted(racine.rglob("*"))
+        chemin.relative_to(prefixe).as_posix(): None if chemin.is_dir() else chemin.read_bytes()
+        for chemin in sorted(prefixe.rglob("*"))
     }
 
 
@@ -412,16 +379,14 @@ REFUS = [
         "/root/.ssh/authorized_keys",
         id="cles-de-root-vides",
     ),
-    pytest.param(
-        [ADMIN, PUBLIQUE], {"opt/arpendo/.env": None}, {}, 1, ".env manque", id="env-absent"
-    ),
+    pytest.param([ADMIN, PUBLIQUE], {ENV_DU_SERVEUR: None}, {}, 1, ".env manque", id="env-absent"),
     pytest.param(
         [ADMIN, PUBLIQUE], {}, {"DROITS": "root:644"}, 1, "600", id="env-lisible-par-tous"
     ),
     pytest.param([ADMIN, PUBLIQUE], {}, {"DROITS": "porteur:600"}, 1, "600", id="env-pas-a-root"),
     pytest.param(
         [ADMIN, PUBLIQUE],
-        {"opt/arpendo/.env": "POSTGRES_PASSWORD=factice\n"},
+        {ENV_DU_SERVEUR: "POSTGRES_PASSWORD=factice\n"},
         {},
         1,
         "SSH_PRIVATE_KEY_HOST_PATH",
@@ -429,7 +394,7 @@ REFUS = [
     ),
     pytest.param(
         [ADMIN, PUBLIQUE],
-        {"opt/arpendo/.env": f"{SECRETS}SSH_PRIVATE_KEY_HOST_PATH={CLE_WALG}\n"},
+        {ENV_DU_SERVEUR: f"{SECRETS}SSH_PRIVATE_KEY_HOST_PATH={CLE_WALG}\n"},
         {},
         1,
         "SSH_PRIVATE_KEY_HOST_PATH",
@@ -437,7 +402,7 @@ REFUS = [
     ),
     pytest.param(
         [ADMIN, PUBLIQUE],
-        {"opt/arpendo/.env": "SSH_PRIVATE_KEY_HOST_PATH=opt/arpendo/walg-ssh-key\n"},
+        {ENV_DU_SERVEUR: "SSH_PRIVATE_KEY_HOST_PATH=opt/arpendo/walg-ssh-key\n"},
         {},
         1,
         "absolu",
@@ -499,7 +464,7 @@ def test_les_bornes_des_preconditions_sont_acceptees(
     fini, _ = _amorcer(tmp_path, *arguments)
 
     assert fini.returncode == 0, f"sortie {fini.returncode} : {fini.stderr}"
-    cles = tmp_path / RACINE / "home/deploiement/.ssh/authorized_keys"
+    cles = tmp_path / PREFIXE / "home/deploiement/.ssh/authorized_keys"
     assert cles.read_text(encoding="utf-8") == CLES_DEPLOIEMENT
 
 
@@ -537,7 +502,7 @@ def test_un_amorcage_ecrit_chaque_fichier_au_caractere_pres(
     fini, _ = _amorcer(tmp_path, ADMIN, PUBLIQUE)
 
     assert fini.returncode == 0, f"sortie {fini.returncode} : {fini.stderr}"
-    assert (tmp_path / RACINE / chemin).read_bytes().decode("utf-8") == contenu
+    assert (tmp_path / PREFIXE / chemin).read_bytes().decode("utf-8") == contenu
 
 
 @pytest.mark.parametrize(
@@ -561,7 +526,7 @@ def test_une_configuration_refusee_par_son_validateur_n_est_pas_mise_en_place(
 
     assert fini.returncode == 1, f"sortie {fini.returncode} : {fini.stderr}"
     assert journal == NOMINAL[: NOMINAL.index(echec) + 1]
-    restants = [p.name for p in (tmp_path / RACINE / absent).parent.iterdir()]
+    restants = [p.name for p in (tmp_path / PREFIXE / absent).parent.iterdir()]
     assert not [nom for nom in restants if Path(absent).name in nom], f"laissé : {restants}"
 
 
@@ -581,16 +546,16 @@ def test_un_amorcage_rejoue_ne_recree_rien_et_laisse_l_hote_identique(tmp_path: 
 
 
 def test_sans_surcharge_les_chemins_sont_ceux_du_systeme(tmp_path: Path) -> None:
-    """`AMORCAGE_RACINE` vide ramène aux chemins du système : le premier qu'il lit manque ou
+    """`AMORCAGE_PREFIXE` vide ramène aux chemins du système : le premier qu'il lit manque ou
     n'est pas celui d'une VM préparée — `/etc/os-release` hors d'Ubuntu 24.04, sinon le
     `/root/.ssh/authorized_keys` qu'un utilisateur ne lit pas —, et le refus le nomme."""
     _preparer(tmp_path)
     avant = _arbre(tmp_path)
 
-    fini, journal = _amorcer(tmp_path, ADMIN, PUBLIQUE, environnement={"AMORCAGE_RACINE": ""})
+    fini, journal = _amorcer(tmp_path, ADMIN, PUBLIQUE, environnement={"AMORCAGE_PREFIXE": ""})
 
     assert fini.returncode == 1, f"sortie {fini.returncode} : {fini.stderr}"
     assert " /etc/os-release" in fini.stderr or " /root/.ssh/" in fini.stderr, fini.stderr
-    assert RACINE not in fini.stderr, f"la racine des tests a servi : {fini.stderr}"
+    assert PREFIXE not in fini.stderr, f"le préfixe des tests a servi : {fini.stderr}"
     assert set(journal or []) <= {ID_ROOT, "readlink -f /bin/sh"}, journal
     assert _arbre(tmp_path) == avant

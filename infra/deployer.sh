@@ -1,9 +1,9 @@
 #!/bin/sh
 # Le déploiement côté serveur (#47 ; ADR `backend-04`, « Décision », 2) : l'amorçage l'installe à
 # `/usr/local/sbin/arpendo-deployer`, le workflow `deploy` le lance par SSH. La clé de déploiement
-# ne peut rien faire d'autre : sa ligne `authorized_keys` porte
-# `restrict,command="sudo -n /usr/local/sbin/arpendo-deployer \"$SSH_ORIGINAL_COMMAND\""`. Le
-# script tourne donc en root, avec UN argument que le client choisit : une frontière de confiance.
+# ne peut rien faire d'autre : la commande forcée de sa ligne `authorized_keys` (`COMMANDE_FORCEE`
+# d'`amorcage.sh`) le lance par `sudo`, la commande du client pour seul argument. Le script tourne
+# donc en root, avec UN argument que le client choisit : une frontière de confiance.
 #
 #   arpendo-deployer vX.Y.Z
 #

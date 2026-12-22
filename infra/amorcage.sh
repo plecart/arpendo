@@ -24,20 +24,20 @@
 # `api/tests/test_amorcage.py` le joue avec de faux binaires sur le `PATH`.
 set -eu
 
-DEPLOIEMENT=deploiement
-DEPLOYER=/usr/local/sbin/arpendo-deployer
+COMPTE_DEPLOIEMENT=deploiement
+DEPLOYEUR=/usr/local/sbin/arpendo-deployer
 DEPOT_DISTANT=https://github.com/plecart/arpendo.git
 DOCKER_APT=https://download.docker.com/linux/ubuntu
 DOCKER_ASC=/etc/apt/keyrings/docker.asc
 
 # Préfixe de tous les chemins système, pour les tests seulement : vide en production.
-RACINE=${AMORCAGE_RACINE:-}
-ARPENDO=$RACINE/opt/arpendo
-SECRETS=$ARPENDO/.env
-CLES_ROOT=$RACINE/root/.ssh/authorized_keys
-OS_RELEASE=$RACINE/etc/os-release
-SUDOERS=$RACINE/etc/sudoers.d
-DURCISSEMENT_SSH=$RACINE/etc/ssh/sshd_config.d/00-arpendo.conf
+PREFIXE=${AMORCAGE_PREFIXE:-}
+RACINE=$PREFIXE/opt/arpendo
+SECRETS=$RACINE/.env
+CLES_ROOT=$PREFIXE/root/.ssh/authorized_keys
+OS_RELEASE=$PREFIXE/etc/os-release
+SUDOERS=$PREFIXE/etc/sudoers.d
+DURCISSEMENT_SSH=$PREFIXE/etc/ssh/sshd_config.d/00-arpendo.conf
 
 dire() {
     echo "amorcage : $*"
@@ -57,7 +57,7 @@ usage() {
 # compte de déploiement. Sans `grep`, qui lirait le nom ligne par ligne.
 nom_valide() {
     case $1 in
-        root | "$DEPLOIEMENT" | *[!a-z0-9-]* | [!a-z]*) return 1 ;;
+        root | "$COMPTE_DEPLOIEMENT" | *[!a-z0-9-]* | [!a-z]*) return 1 ;;
     esac
     [ -n "$1" ] && [ ${#1} -le 32 ]
 }
@@ -82,7 +82,7 @@ PUBLIQUE=$2
 # Docker.
 [ "$(. "$OS_RELEASE" && echo "${ID-} ${VERSION_ID-}")" = "ubuntu 24.04" ] ||
     echouer "Ubuntu 24.04 attendu, lu dans $OS_RELEASE"
-case $(readlink -f "$RACINE/bin/sh") in
+case $(readlink -f "$PREFIXE/bin/sh") in
     */dash) ;;
     *) echouer "/bin/sh doit être dash : le déployeur n'est éprouvé que sous dash" ;;
 esac
@@ -105,7 +105,7 @@ case $CLE_WALG in
     /*) ;;
     *) echouer "SSH_PRIVATE_KEY_HOST_PATH doit nommer un chemin absolu, sans guillemets" ;;
 esac
-[ -f "$RACINE$CLE_WALG" ] || echouer "la clé de la Storage Box manque : $RACINE$CLE_WALG"
+[ -f "$PREFIXE$CLE_WALG" ] || echouer "la clé de la Storage Box manque : $PREFIXE$CLE_WALG"
 
 # Un `umask` restrictif du porteur rendrait le clone illisible à `caddy`, qui en monte le Caddyfile.
 umask 022
@@ -113,7 +113,7 @@ export DEBIAN_FRONTEND=noninteractive
 
 # Écrit l'entrée standard dans le `~/.ssh/authorized_keys` du compte `$1`, en 700 et 600 à son nom.
 poser_cles() {
-    ssh=$RACINE/home/$1/.ssh
+    ssh=$PREFIXE/home/$1/.ssh
     mkdir -p "$ssh"
     cat >"$ssh/authorized_keys"
     chown "$1:$1" "$ssh" "$ssh/authorized_keys"
@@ -149,9 +149,9 @@ apt-get -y install ca-certificates curl git unattended-upgrades
 # https://docs.docker.com/engine/install/ubuntu/, « Install using the apt repository », à la lettre
 # (relu le 22 décembre 2026) ; `Suites` est le nom de code de la 24.04 vérifiée plus haut.
 dire "Docker"
-install -m 0755 -d "$RACINE/etc/apt/keyrings"
-curl -fsSL "$DOCKER_APT/gpg" -o "$RACINE$DOCKER_ASC"
-chmod a+r "$RACINE$DOCKER_ASC"
+install -m 0755 -d "$PREFIXE/etc/apt/keyrings"
+curl -fsSL "$DOCKER_APT/gpg" -o "$PREFIXE$DOCKER_ASC"
+chmod a+r "$PREFIXE$DOCKER_ASC"
 ARCHITECTURE=$(dpkg --print-architecture)
 printf '%s\n' \
     "Types: deb" \
@@ -159,7 +159,7 @@ printf '%s\n' \
     "Suites: noble" \
     "Components: stable" \
     "Architectures: $ARCHITECTURE" \
-    "Signed-By: $DOCKER_ASC" >"$RACINE/etc/apt/sources.list.d/docker.sources"
+    "Signed-By: $DOCKER_ASC" >"$PREFIXE/etc/apt/sources.list.d/docker.sources"
 apt-get update
 apt-get -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 systemctl enable --now docker
@@ -167,7 +167,7 @@ systemctl enable --now docker
 # Doc d'Ubuntu Server, « Automatic updates » (lue le 22 décembre 2026).
 printf '%s\n' \
     'APT::Periodic::Update-Package-Lists "1";' \
-    'APT::Periodic::Unattended-Upgrade "1";' >"$RACINE/etc/apt/apt.conf.d/20auto-upgrades"
+    'APT::Periodic::Unattended-Upgrade "1";' >"$PREFIXE/etc/apt/apt.conf.d/20auto-upgrades"
 
 # Un choix : `sudo` sans mot de passe, comme l'utilisateur par défaut des images cloud d'Ubuntu.
 # Le compte naît verrouillé, sans mot de passe (`man useradd`, `-p`) : sa clé est sa seule porte.
@@ -181,20 +181,20 @@ poser_sudoers arpendo-admin "$ADMIN ALL=(ALL) NOPASSWD:ALL"
 # seul argument (`man sshd`, « AUTHORIZED_KEYS FILE FORMAT » : `restrict` coupe redirections,
 # agent, X11 et PTY ; `SSH_ORIGINAL_COMMAND` porte la commande du client). Le compte n'entre dans
 # aucun groupe, `docker` compris : il ne touche au démon qu'à travers le déployeur.
-dire "compte $DEPLOIEMENT"
-creer_compte "$DEPLOIEMENT" /bin/sh
+dire "compte $COMPTE_DEPLOIEMENT"
+creer_compte "$COMPTE_DEPLOIEMENT" /bin/sh
 # `$SSH_ORIGINAL_COMMAND` s'écrit tel quel : le shell du compte le développe à chaque connexion.
-COMMANDE_FORCEE="sudo -n $DEPLOYER "'\"$SSH_ORIGINAL_COMMAND\"'
+COMMANDE_FORCEE="sudo -n $DEPLOYEUR "'\"$SSH_ORIGINAL_COMMAND\"'
 printf 'restrict,command="%s" %s %s\n' "$COMMANDE_FORCEE" "$TYPE_CLE" "$CLE" |
-    poser_cles "$DEPLOIEMENT"
-poser_sudoers arpendo-deployer "$DEPLOIEMENT ALL=(root) NOPASSWD: $DEPLOYER"
+    poser_cles "$COMPTE_DEPLOIEMENT"
+poser_sudoers arpendo-deployer "$COMPTE_DEPLOIEMENT ALL=(root) NOPASSWD: $DEPLOYEUR"
 
 dire "dépôt et déployeur"
-[ -d "$ARPENDO/depot" ] || git clone "$DEPOT_DISTANT" "$ARPENDO/depot"
-install -m 755 "$ARPENDO/depot/infra/deployer.sh" "$RACINE$DEPLOYER"
+[ -d "$RACINE/depot" ] || git clone "$DEPOT_DISTANT" "$RACINE/depot"
+install -m 755 "$RACINE/depot/infra/deployer.sh" "$PREFIXE$DEPLOYEUR"
 # `postgres` et `pg-backup` tournent sous l'uid 999 et montent la clé en lecture seule.
-chown 999:999 "$RACINE$CLE_WALG"
-chmod 0400 "$RACINE$CLE_WALG"
+chown 999:999 "$PREFIXE$CLE_WALG"
+chmod 0400 "$PREFIXE$CLE_WALG"
 
 # sshd garde la première valeur lue (`man sshd_config`), et lit les fichiers inclus en ordre
 # lexical : le préfixe `00` passe devant ceux qu'une image y dépose.
