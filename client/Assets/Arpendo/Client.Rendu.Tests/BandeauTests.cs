@@ -59,6 +59,7 @@ namespace Arpendo.Client.Rendu.Tests
             yield return FinDeTransition();
             Assert.That(_vue.Q<Texte>().text, Is.EqualTo("session"));
             Assert.That(Boite.worldBound.y, Is.EqualTo(16f), "le bandeau est entré");
+            Assert.That(Calques.panel.Pick(Boite.worldBound.center), Is.SameAs(Cadre), "le toucher ne le traverse pas");
 
             Montrer((ConditionDuBandeau.PasDeReseau, "réseau"));
             Assert.That(_vue.Q<Texte>().text, Is.EqualTo("réseau"));

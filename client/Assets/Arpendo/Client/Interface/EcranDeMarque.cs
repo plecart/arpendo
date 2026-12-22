@@ -35,16 +35,10 @@ namespace Arpendo.Client.Interface
             foreach (var texte in dessous)
                 _defilement.Add(texte);
             _defilement.AddToClassList("ecran-de-marque__textes");
-            var haut = new VisualElement { pickingMode = PickingMode.Ignore };
-            haut.AddToClassList("ecran-de-marque__haut");
-            var bas = new VisualElement { pickingMode = PickingMode.Ignore };
-            bas.AddToClassList("ecran-de-marque__bas");
-            bas.Add(_defilement);
-            bas.Add(action);
             var zone = new ZoneSure();
-            zone.Add(haut);
+            zone.Add(new Bloc("ecran-de-marque__haut"));
             zone.Add(_bloc);
-            zone.Add(bas);
+            zone.Add(new Bloc("ecran-de-marque__bas", _defilement, action));
             Add(zone);
         }
 

@@ -92,12 +92,6 @@
     background-color: #E3E3E3;
 }
 
-.bouton--google:active > .bouton__couche {
-    opacity: 0.1;
-    transition-duration: var(--motion-press-entree);
-    transition-timing-function: var(--ease-entree);
-}
-
 .bouton__logo {
     flex-shrink: 0;
     width: 20px;

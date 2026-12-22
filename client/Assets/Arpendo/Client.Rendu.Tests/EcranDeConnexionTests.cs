@@ -102,8 +102,5 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(hierarchie.rootNodes.Where(noeud => noeud.state == AccessibilityState.Disabled).Select(noeud => noeud.label),
                 Is.EqualTo(new[] { "Se connecter avec Google" }));
         }
-
-        static IEnumerable<string> Lus(AccessibilityHierarchy hierarchie) =>
-            hierarchie.rootNodes.Where(noeud => noeud.isActive).Select(noeud => noeud.label);
     }
 }

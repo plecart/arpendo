@@ -18,14 +18,12 @@ namespace Arpendo.Client.Interface
         {
             pickingMode = PickingMode.Ignore;
             AddToClassList("bloc-de-marque");
-            var signe = new VisualElement { pickingMode = PickingMode.Ignore };
-            signe.AddToClassList("bloc-de-marque__signe");
             // Hors de l'échelle de police : sa taille se fixe en hauteur de capitale (spec UX §1.2).
             _logotype = new Label(textes["marqueNom"]) { pickingMode = PickingMode.Ignore };
             _logotype.AddToClassList("bloc-de-marque__logotype");
             _accroche = new Texte(Texte.Corps, textes["marqueAccroche"]);
             _accroche.AddToClassList("bloc-de-marque__accroche");
-            Add(signe);
+            Add(new Bloc("bloc-de-marque__signe"));
             Add(_logotype);
             Add(_accroche);
         }

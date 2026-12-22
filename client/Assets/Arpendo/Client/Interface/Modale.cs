@@ -25,8 +25,7 @@ namespace Arpendo.Client.Interface
             _actions = actions;
             AddToClassList("calque");
             AddToClassList("modale");
-            var boite = new VisualElement();
-            boite.AddToClassList("modale__boite");
+            var boite = new Bloc("modale__boite");
             if (titre != null)
                 AjouterLeTexte(boite, new Texte(Texte.Titre, titre));
             AjouterLeTexte(boite, new Texte(Texte.Corps, corps));
@@ -35,11 +34,8 @@ namespace Arpendo.Client.Interface
                 boite.Add(action);
                 action.AjouterA(_hierarchie);
             }
-            var centre = new VisualElement { pickingMode = PickingMode.Ignore };
-            centre.AddToClassList("modale__centre");
-            centre.Add(boite);
             var zone = new ZoneSure();
-            zone.Add(centre);
+            zone.Add(new Bloc("modale__centre", boite));
             Add(zone);
             _ouverture = new OuvertureAnimee(this);
             _ouverture.Finie += SurLaFin;
