@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Arpendo.Client.Compte;
 using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Interface;
@@ -25,6 +26,13 @@ namespace Arpendo.Client.Rendu.Tests
                 ["attente"] = (calques, textes) => calques[Calque.Ecran].Add(new EcranDAttente(textes)),
                 ["attente, échec"] = (calques, textes) => calques[Calque.Ecran].Add(EnEchec(new EcranDAttente(textes))),
                 ["mise à jour"] = (calques, textes) => calques[Calque.Bloquant].Add(new EcranDeMiseAJour(textes)),
+                ["connexion"] = (calques, textes) => Connexion(calques, textes),
+                ["connexion, message"] = (calques, textes) => Connexion(calques, textes).Afficher(message: textes["connexionEchec"]),
+                ["connexion, bandeau"] = (calques, textes) =>
+                {
+                    Connexion(calques, textes);
+                    Bandeau(calques, ConditionDuBandeau.SessionPerdueAuDemarrage, textes["bandeauSessionRemplacee"]);
+                },
                 ["bandeau, pas de réseau"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.PasDeReseau, textes["bandeauPasDeReseau"]),
                 ["bandeau, session remplacée"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.SessionPerdueAuDemarrage, textes["bandeauSessionRemplacee"]),
                 ["bandeau, une action"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.CoupureDeCinqMinutesOuPlus, textes["bandeauPasDeReseau"], textes["attenteActionReessayer"]),
@@ -48,7 +56,7 @@ namespace Arpendo.Client.Rendu.Tests
             yield return FinDeTransition();
 
             var textes = Calques.Query<Label>().Where(texte => texte.worldBound.height > 0f && !texte.ClassListContains("bandeau__icone")).ToList();
-            var boutons = Calques.Query<Button>().Where(bouton => bouton.worldBound.height > 0f).ToList();
+            var boutons = Calques.Query<Bouton>().Where(bouton => bouton.worldBound.height > 0f).ToList();
             Assert.That(textes, Is.Not.Empty);
             foreach (var texte in textes)
             {
@@ -59,8 +67,23 @@ namespace Arpendo.Client.Rendu.Tests
                 VerifierContenu(element);
 
             var blocs = textes.Where(texte => texte.GetFirstAncestorOfType<Button>() == null).Concat<VisualElement>(boutons).ToArray();
-            foreach (var (un, autre) in blocs.SelectMany((un, rang) => blocs.Skip(rang + 1).Select(autre => (un, autre))))
+            foreach (var (un, autre) in blocs.SelectMany((un, rang) => blocs.Skip(rang + 1).Select(autre => (un, autre))).Where(paire => !SousLeBandeau(paire.un, paire.autre)))
                 Assert.That(Visible(un).Overlaps(Visible(autre)), Is.False, $"{Decrire(un)} et {Decrire(autre)} se recouvrent");
+            foreach (var bouton in boutons)
+                VerifierAtteignable(bouton);
+        }
+
+        // Le bandeau passe au-dessus de l'écran (spec UX §2.2) : à 200 %, il peut couvrir le bloc de marque,
+        // qui n'informe de rien, et lui seul.
+        static bool SousLeBandeau(VisualElement marque, VisualElement message) =>
+            marque.GetFirstAncestorOfType<BlocDeMarque>() != null && message.GetFirstAncestorOfType<VueDuBandeau>() != null;
+
+        // Du bord haut au bord bas, le toucher arrive au bouton : aucun calque ne le couvre.
+        void VerifierAtteignable(Bouton bouton)
+        {
+            var cadre = bouton.worldBound;
+            foreach (var hauteur in new[] { cadre.yMin + 1f, cadre.center.y, cadre.yMax - 1f })
+                Assert.That(Calques.panel.Pick(new Vector2(cadre.center.x, hauteur)), Is.SameAs(bouton), $"{Decrire(bouton)} ne se touche pas");
         }
 
         static void VerifierEntier(Label texte)
@@ -101,6 +124,13 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         static string Decrire(VisualElement element) => element is Label texte ? $"« {texte.text} »" : $"{element.GetType().Name} {string.Join(".", element.GetClasses())}";
+
+        static EcranDeConnexion Connexion(Calques calques, IReadOnlyDictionary<string, string> textes)
+        {
+            var ecran = new EcranDeConnexion(textes, "", "");
+            calques[Calque.Ecran].Add(ecran);
+            return ecran;
+        }
 
         static EcranDAttente EnEchec(EcranDAttente attente)
         {

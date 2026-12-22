@@ -17,6 +17,9 @@ namespace Arpendo.Client.Interface
         /// <summary>Le style <c>type-label</c>.</summary>
         public const string Libelle = "type-label";
 
+        /// <summary>Le style <c>type-caption</c>.</summary>
+        public const string Legende = "type-caption";
+
         /// <param name="style">La classe du jeton : <see cref="Titre"/>, <see cref="Corps"/>, etc.</param>
         /// <param name="contenu">Le texte.</param>
         public Texte(string style, string contenu = "") : base(contenu)

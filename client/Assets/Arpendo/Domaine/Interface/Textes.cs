@@ -12,7 +12,7 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 24 textes, sans pluriel. Deux ont
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 25 textes, sans pluriel. Deux ont
         /// des paramètres, que <see cref="string.Format(string, object[])"/> compose :
         /// <c>pseudoHorsDuJeu</c> et <c>pseudoCompteur</c>. Une langue de plus serait une table de
         /// plus, aux mêmes clés.
@@ -78,6 +78,11 @@ namespace Arpendo.Domaine.Interface
             // Cité — spec UX §4, ne pas modifier. Libellé du bouton de connexion, en bande basse de
             // l'écran Connexion : la seule action de l'écran.
             { "connexionAction", "Se connecter avec Google" },
+
+            // Message en ligne au-dessus du bouton de connexion (spec UX §13.3), sur un échec que la
+            // table des états de §4 ne nomme pas : ni l'annulation, ni le réseau, ni le compte banni,
+            // ni le serveur injoignable. La spec n'a pas ce texte.
+            { "connexionEchec", "La connexion a échoué. Réessaie." },
 
             // Cité — spec UX §4, ne pas modifier. Lien juridique sous le bouton de connexion.
             { "connexionLienConfidentialite", "Politique de confidentialité" },

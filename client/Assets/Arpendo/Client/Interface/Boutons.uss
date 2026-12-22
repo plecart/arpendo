@@ -26,6 +26,24 @@
     opacity: 0.38;
 }
 
+/* L'action est lancée (§13.2) : l'indicateur, au centre, à la place du libellé, dont l'espace reste. */
+.bouton--en-cours:disabled {
+    opacity: 1;
+}
+
+.bouton--en-cours > .bouton__libelle {
+    visibility: hidden;
+}
+
+.bouton > .indicateur {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--space-6);
+    height: var(--space-6);
+    translate: -50% -50%;
+}
+
 .bouton--action {
     min-height: var(--touch-target-fab);
     padding: var(--space-2) var(--space-4);
@@ -48,6 +66,11 @@
 
 .bouton--texte > .bouton__libelle {
     color: var(--accent);
+}
+
+/* Un lien discret (§4). */
+.bouton--lien > .bouton__libelle {
+    color: var(--on-surface-muted);
 }
 
 .bouton__libelle {
