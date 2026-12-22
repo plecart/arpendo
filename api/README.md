@@ -261,13 +261,18 @@ définie une seule fois :
 - en nombres, les flottants de forme géographique — au plus 180 en valeur absolue, quatre décimales
   au moins — dès qu'ils sont deux dans le même conteneur, la ligne elle-même comprise. Faux positif
   assumé : deux durées fines sur une même ligne sont retirées. Un horodatage, un index H3, un
-  numéro de build et un flottant isolé restent.
+  numéro de build et un flottant isolé restent — sauf, dans un même texte, un horodatage suivi à
+  moins de 21 caractères d'une décimale fine : il perd ses secondes.
 
-**Ce que cette garantie ne couvre pas** : une coordonnée isolée sans clé parlante, une coordonnée
-sous quatre décimales, une position dont les deux moitiés sont dans des chaînes ou des lignes
-séparées — deux `Decimal` en sont, chacun écrit par son `repr` —, et une position qui sert de
-**clé** à une correspondance : seules les valeurs sont relues. `lat=48.8` écrit dans un texte y
-reste donc, quand la valeur liée `lat=48.8` est retirée.
+**Ce que cette garantie ne couvre pas** :
+
+- une coordonnée isolée sans clé parlante — `lat=48.8` écrit dans un texte reste donc, quand la
+  valeur liée `lat=48.8` est retirée — et une coordonnée sous quatre décimales ;
+- une position qui sert de **clé** à une correspondance : seules les valeurs sont relues ;
+- deux degrés que la règle ne voit pas voisins : dans deux lignes ; dans deux chaînes, dont deux
+  `Decimal`, chacun écrit par son `repr` ; dans deux conteneurs ; l'un en texte et l'autre en
+  nombre ; ou, dans une même chaîne, séparés par plus de 20 caractères ou par un chiffre — la
+  précision écrite entre les deux dans le `repr` d'un objet, la virgule encodée `%2C` d'une URL.
 
 `tests/test_masquage_jetons.py` et `tests/test_masquage_positions.py` l'éprouvent sur la ligne
 écrite, pour chaque place et chacune des deux origines.
@@ -950,7 +955,8 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   fenêtre fixe), `version.py` (le seuil de version du client : `/version` et l'en-tête `X-Client-Build`),
   `journal.py` (la table `game_event` et la séquence `journal_seq`), `sentry.py` (Sentry,
   l'assainissement, l'échantillonneur et les alertes), `redaction.py` (ce qu'est un jeton, ce
-  qu'est une position, et leur masquage, pour les journaux et Sentry), `resources.py` (les ressources partagées et leur cycle de vie),
+  qu'est une position, et leur masquage, pour les journaux et Sentry),
+  `resources.py` (les ressources partagées et leur cycle de vie),
   `body_limit.py` (la borne des corps des routes du compte), `errors.py` (la forme d'erreur
   `{"detail": {"code": …}}` et le 422 de FastAPI à cette forme), `mapbox.py` (le client de la
   Tokens API et le cache du jeton Mapbox temporaire), `map_token.py` (sa route, `GET
