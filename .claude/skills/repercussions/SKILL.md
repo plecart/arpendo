@@ -270,7 +270,9 @@ au mainteneur si une session est en train de partir dans le mur. Chaque bloc de 
 son support — « dans le corps », « dans le brief », ou les deux blocs l'un sous l'autre.
 
 Montrer les **lignes** avant/après, pas une prose qui décrit le changement : un diff se juge en
-deux secondes, un paragraphe demande de raisonner.
+deux secondes, un paragraphe demande de raisonner. Une issue dont l'interrogatoire est à refaire
+montre aussi, en lignes `+`, le signal qui ouvre sa section « Décisions » (étape 5, « Transitions et
+fermetures »).
 
 Si aucune issue n'est impactée, le dire en une ligne — « Aucune répercussion : la clôture de #47 ne
 rend fausse la planification d'aucune issue examinée. » — et passer à l'étape 6, l'étape 7 restant
@@ -288,8 +290,8 @@ courant, lu par la session elle-même juste avant d'écrire, dans ce même `<fic
 passe par le rapport d'aucun équipier, qui pourrait en convertir les fins de ligne ou les
 espaces —, exactement le diff présenté appliqué **par remplacements ancrés en mémoire** sur ce
 texte, puis le tout écrit tel quel dans le fichier — ses fins de ligne gardées : le script relit
-contre ce fichier et ne voit pas une conversion. La ligne de journal (« Transitions
-et fermetures ») part dans le même fichier, et l'appel attend les deux contrôles ci-dessous. Ne
+contre ce fichier et ne voit pas une conversion. La ligne de journal et, s'il
+est dû, le signal d'interrogatoire (« Transitions et fermetures ») partent dans le même fichier, et l'appel attend les deux contrôles ci-dessous. Ne
 jamais profiter de l'édition pour reformuler autre chose.
 
 **Amender le brief d'agent dans le même geste** quand la ligne fausse y figure aussi, par
@@ -363,7 +365,18 @@ l'édition touche le **périmètre** ou une **décision verrouillée**, par
 `label <n> --add needs-interrogation --remove <ready-for-agent | ready-for-human>` (labels réels :
 mapping de `.claude/pipeline.config.md`) : son interrogatoire portait sur une spec qui n'existe
 plus, il doit être refait. Une simple mise à jour de référence ne déclenche pas ce retour en
-arrière.
+arrière. **Avant ce `label`**, dans l'édition du corps présentée à l'étape 4, ouvrir la section
+« Décisions » — créée si l'issue n'en a pas — par deux lignes :
+
+```markdown
+⚠️ Interrogatoire en cours
+À rouvrir après #47 : <le périmètre ou la décision touchés>
+```
+
+Sans la première, `triage` lit la section comme un interrogatoire terminé (étape 4, « Déjà
+interrogée ») et rédige un brief sur des décisions périmées. Une issue déjà en
+`needs-interrogation` qui porte une section « Décisions » touchée de même les reçoit aussi, sans
+changer de label.
 
 **Fermer en doublon** — seul cas où ce skill ferme quelque chose. Exige un recouvrement **total et
 non ambigu**, et un **« go » nommément sur cette issue** (un « go » global ne suffit pas à fermer).
