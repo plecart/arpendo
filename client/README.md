@@ -26,7 +26,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Reseau/TransportUnity` et `Banc/BancDeConnexion` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Reseau/TransportUnity` et `Banc/BancDeConnexion` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
@@ -86,11 +86,22 @@ sous Android (« L'interface »).
 
 ## L'interface
 
-`Assets/Arpendo/Client/Interface/` porte ce que les vues liront. Aucune vue n'existe encore.
+`Assets/Arpendo/Client/Interface/` porte les composants que les écrans assemblent, et ce qu'ils
+lisent.
 
 `Theme.tss` : le thème du panneau, écrit comme du texte. Il importe le thème par défaut d'Unity
-(`unity-theme://default`), puis `Jetons/Commun.uss`, `Jetons/Clair.uss`, `Typographie.uss` et
-`Champs.uss` : le mode sombre attend la première vue qui suit le réglage du système.
+(`unity-theme://default`), puis les jetons, `Typographie.uss` et une feuille par famille de
+composants.
+
+`Systeme` : ce que l'interface lit du système — le mode clair ou sombre, l'échelle des animations,
+celle de la police —, au rattachement d'une vue puis à chaque retour au premier plan. Le mode et les
+animations se lisent par JNI (`Configuration.uiMode`, `animator_duration_scale`). Un test y met le
+sien (`FauxSysteme`), à chaud.
+
+`Apparence` en tire deux classes, sur la racine de l'interface : `sombre`, que `Jetons/Sombre.uss`
+attend pour redéclarer les couleurs, et `sans-animation`, que `Jetons/SansAnimation.uss` attend pour
+mettre toutes les durées à 0. Les vues ne lisent que des variables : elles changent de mode sans être
+recréées. L'éditeur est en mode clair, animé.
 
 Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
 
@@ -122,14 +133,15 @@ Trois outils, réutilisables par les vues :
   (ADR `client-05`, « Contexte »), par le module intégré `com.unity.modules.accessibility` du
   manifeste ;
 - `EchelleDePolice.Suivre` : la taille que l'USS donne à un texte, multipliée par l'échelle de police
-  du système, à chaud. UI Toolkit ne suit pas celle d'Android, que la spec UX §1.2 veut suivie
+  de `Systeme`, à chaud. UI Toolkit ne suit pas celle d'Android, que la spec UX §1.2 veut suivie
   jusqu'à 200 % ;
 - `Ecran` : le passage des unités du panneau aux pixels de l'écran.
 
 `Jetons/` : les jetons de la spec UX §1 en variables USS (ADR `client-07`, « Jetons d'interface »),
 aux noms des jetons de la spec. `Commun.uss` porte les espacements, les tailles du texte, les
-rayons, les cibles tactiles et le mouvement d'interface ; `Clair.uss` et `Sombre.uss`, les couleurs de chrome de chaque mode, sous les mêmes variables. Une valeur se relit dans la spec, jamais
-ailleurs. 1 px y vaut 1 dp : `Assets/Interface/Panneau.asset` est en taille physique constante à
+rayons, les cibles tactiles et le mouvement d'interface ; `Clair.uss` et `Sombre.uss`, les couleurs
+de chrome de chaque mode, sous les mêmes variables ; `SansAnimation.uss`, les durées à 0. Une valeur
+se relit dans la spec, jamais ailleurs. 1 px y vaut 1 dp : `Assets/Interface/Panneau.asset` est en taille physique constante à
 160 dpi de référence (« La scène »). Ce qu'USS ne sait pas porter — l'interligne, une graisse autre
 que `bold`, l'interlettrage en em, l'ombre d'une élévation, les chiffres tabulaires — est dit en
 commentaire, au jeton.
@@ -166,6 +178,7 @@ Les gardes de ces fichiers vivent dans `dotnet/Domaine.Tests/Depot/InterfaceTest
 par `just test-client`, donc en CI :
 
 - `Clair.uss` et `Sombre.uss` déclarent le même ensemble de variables, commentaires retirés ;
+- `SansAnimation.uss` met à 0 chaque durée de `Commun.uss`, et rien d'autre ;
 - les variables `--motion-*` de `Commun.uss` ont les valeurs des constantes de `Mouvement`, sorties
   comprises, et chacune a la sienne — `MapMs`, `CameraMs` et la profondeur d'appui n'animent pas
   l'interface et restent en C# ;

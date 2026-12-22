@@ -1,4 +1,3 @@
-using UnityEngine.Accessibility;
 using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Interface
@@ -6,8 +5,7 @@ namespace Arpendo.Client.Interface
     /// <summary>
     /// La taille de police du système appliquée à un texte : UI Toolkit ne suit pas l'échelle de
     /// police d'Android, que la spec UX §1.2 veut suivie jusqu'à 200 % sans troncature. La taille
-    /// que l'USS donne au texte est multipliée par <see cref="AccessibilitySettings.fontScale"/>, à
-    /// chaud sur <see cref="AccessibilitySettings.fontScaleChanged"/>.
+    /// que l'USS donne au texte est multipliée par <see cref="ISysteme.EchelleDePolice"/>, à chaud.
     /// </summary>
     /// <remarks>
     /// Le texte ne doit pas avoir de hauteur fixe, qui le tronquerait : une hauteur minimale.
@@ -27,10 +25,10 @@ namespace Arpendo.Client.Interface
         {
             var tailleDeBase = 0f;
 
-            void Appliquer(float echelle)
+            void Appliquer()
             {
                 if (tailleDeBase > 0f)
-                    texte.style.fontSize = tailleDeBase * echelle;
+                    texte.style.fontSize = tailleDeBase * Systeme.Courant.EchelleDePolice;
             }
 
             void Mesurer(GeometryChangedEvent _)
@@ -38,22 +36,11 @@ namespace Arpendo.Client.Interface
                 if (tailleDeBase > 0f)
                     return;
                 tailleDeBase = texte.resolvedStyle.fontSize;
-                Appliquer(AccessibilitySettings.fontScale);
-            }
-
-            // Rattaché, le texte reprend l'échelle du moment : elle a pu changer pendant qu'il était
-            // hors du panneau, sans lui.
-            void Rattacher()
-            {
-                AccessibilitySettings.fontScaleChanged += Appliquer;
-                Appliquer(AccessibilitySettings.fontScale);
+                Appliquer();
             }
 
             texte.RegisterCallback<GeometryChangedEvent>(Mesurer);
-            texte.RegisterCallback<AttachToPanelEvent>(_ => Rattacher());
-            texte.RegisterCallback<DetachFromPanelEvent>(_ => AccessibilitySettings.fontScaleChanged -= Appliquer);
-            if (texte.panel != null)
-                Rattacher();
+            Systeme.Suivre(texte, Appliquer);
         }
     }
 }

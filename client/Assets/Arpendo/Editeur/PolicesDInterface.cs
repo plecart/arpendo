@@ -84,11 +84,15 @@ namespace Arpendo.Editeur
             return asset;
         }
 
+        // UI Toolkit arrondit la hauteur d'un texte au pixel supérieur, après y avoir ajouté un centième
+        // (TextGenerator, TextUtilities, 6000.3) : un millième de moins, et 24 dp n'en deviennent pas 25.
+        const float SousLArrondi = 0.999f;
+
         // L'écart à l'interligne se partage au-dessus et au-dessous de la ligne : une ligne seule a
         // déjà toute sa hauteur, et le texte y reste centré.
         static FaceInfo AvecLInterligne(FaceInfo metriques, float interligne)
         {
-            var hauteur = interligne * metriques.pointSize;
+            var hauteur = interligne * metriques.pointSize * SousLArrondi;
             var ecart = hauteur - (metriques.ascentLine - metriques.descentLine);
             metriques.ascentLine += ecart / 2f;
             metriques.descentLine -= ecart / 2f;

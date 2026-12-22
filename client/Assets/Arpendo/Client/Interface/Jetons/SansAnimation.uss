@@ -1,0 +1,12 @@
+/*
+ * Les durées quand le réglage du système coupe les animations : toutes à 0 (spec UX §1.6). La racine de
+ * l'interface en porte la classe (Apparence). Une garde vérifie qu'aucune durée de Commun.uss n'y manque
+ * (client/dotnet/Domaine.Tests/Depot/InterfaceTests.cs).
+ */
+.sans-animation {
+    --motion-press-entree: 0ms;
+    --motion-press-sortie: 0ms;
+    --motion-fast: 0ms;
+    --motion-base-entree: 0ms;
+    --motion-base-sortie: 0ms;
+}

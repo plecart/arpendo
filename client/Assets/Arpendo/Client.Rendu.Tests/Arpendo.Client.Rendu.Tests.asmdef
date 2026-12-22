@@ -1,0 +1,17 @@
+{
+    "name": "Arpendo.Client.Rendu.Tests",
+    "rootNamespace": "Arpendo.Client.Rendu.Tests",
+    "references": [
+        "Arpendo.Client",
+        "Arpendo.Domaine",
+        "UnityEngine.TestRunner"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}
