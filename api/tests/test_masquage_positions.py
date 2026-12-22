@@ -12,6 +12,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -208,6 +209,43 @@ def test_ce_qui_ressemble_a_une_position_ressort_intact(
     ligne, _ = _ecrite(lignes)
     assert {cle: ligne[cle] for cle in valeurs} == valeurs
     assert datetime.fromisoformat(str(ligne["timestamp"])).tzinfo is not None
+
+
+@dataclass(frozen=True)
+class Capture:
+    """Un objet dont le `repr` écrit un chiffre entre les deux degrés."""
+
+    y: float
+    precision: float
+    x: float
+
+
+LIMITES: dict[str, dict[str, Any]] = {
+    "deux chaînes": {"y": str(LATITUDE), "x": str(LONGITUDE)},
+    "deux Decimal": {"y": Decimal(str(LATITUDE)), "x": Decimal(str(LONGITUDE))},
+    "deux conteneurs": {"ys": [LATITUDE], "xs": [LONGITUDE]},
+    "un texte et un nombre": {"y": str(LATITUDE), "x": LONGITUDE},
+    "un chiffre dans le séparateur": {"position": Capture(LATITUDE, 12.5, LONGITUDE)},
+    "virgule encodée d'une URL": {"url": f"/tuile?p={LATITUDE}%2C{LONGITUDE}"},
+    "séparateur de 21 caractères": {"texte": f"{LATITUDE}{' ' * 21}{LONGITUDE}"},
+    "clé d'une correspondance": {"tuiles": {COORDONNEES: 1}},
+}
+"""Les limites que `api/README.md` énonce (« Ce que cette garantie ne couvre pas »). Un cas qui
+rougit ici est une bonne nouvelle : la règle couvre une forme de plus, et le README la retire."""
+
+
+@par_origine
+@pytest.mark.parametrize("valeurs", LIMITES.values(), ids=LIMITES)
+def test_les_limites_enoncees_au_readme_sont_celles_de_la_regle(
+    lignes: Lignes, valeurs: dict[str, Any], lier: Lier
+) -> None:
+    configure_logging()
+
+    lier(valeurs)
+
+    _, rendu = _ecrite(lignes)
+    assert str(LATITUDE) in rendu
+    assert str(LONGITUDE) in rendu
 
 
 @par_origine
