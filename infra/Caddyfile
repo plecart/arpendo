@@ -1,6 +1,7 @@
-# Caddy en production (cadrage §13.7, §13.10) — un site, TLS automatique, un reverse proxy vers
-# l'api. Le service `caddy` de `compose.prod.yml` le monte en lecture seule ; le domaine vient du
-# `.env` du serveur (#47), `localhost` sur le poste. Validation sans rien lever : `infra/README.md`.
+# Caddy en production (cadrage §13.7, §13.10) — deux sites, TLS automatique : l'api derrière un
+# reverse proxy, et `arpendo.fr`. Le service `caddy` de `compose.prod.yml` le monte en lecture
+# seule ; les domaines viennent du `.env` du serveur (#47), `localhost` et `site.localhost` sur le
+# poste. Validation sans rien lever : `infra/README.md`.
 #
 # Seul TCP 443 est publié : pas de HTTP/3, sinon Caddy annoncerait par `Alt-Svc` un h3 sur UDP 443
 # que personne ne peut joindre. Le port 80 étant fermé par le pare-feu du fournisseur (§13.10), le
@@ -16,6 +17,11 @@
 	# système de fichiers en lecture seule (mesuré : `open /tmp/truststore.*.pem: read-only file
 	# system`). Sans objet avec un domaine public ; retiré pour ne pas laisser un faux positif.
 	skip_install_trust
+	# Let's Encrypt seul. Par défaut, Caddy essaie Let's Encrypt puis ZeroSSL (doc Caddy « Automatic
+	# HTTPS », « Issuer fallback ») : épinglé, l'émetteur est celui que nomme l'enregistrement CAA
+	# des domaines, `0 issue "letsencrypt.org"` (doc Let's Encrypt « CAA »), et aucun repli ne
+	# vient le contredire. Sans effet sur `localhost`, que Caddy sert par sa CA interne.
+	acme_ca https://acme-v02.api.letsencrypt.org/directory
 	servers {
 		protocols h1 h2
 	}
@@ -29,4 +35,17 @@
 		# Caddy pose lui-même `X-Forwarded-For` ; `api` ne le croit que venant de ce réseau.
 		flush_interval -1
 	}
+}
+
+# `arpendo.fr` : les pages statiques de #155, et deux routes de l'api relayées pour qu'elles
+# s'appellent depuis la même origine, sans CORS (ADR `backend-07`, `backend-10`, `backend-12`).
+{$SITE_DOMAIN} {
+	# Ces deux chemins exacts, et eux seuls — le path matcher de Caddy est exact sans joker : le
+	# reste de l'api ne s'atteint que par son propre domaine.
+	@api path /v1/auth/nonce /v1/compte/suppression-web
+	reverse_proxy @api api:8000
+	# Tout le reste : `infra/site/`, monté en lecture seule. `reverse_proxy` passe avant
+	# `file_server` dans l'ordre des directives de Caddy, quel que soit l'ordre d'écriture.
+	root * /srv
+	file_server
 }

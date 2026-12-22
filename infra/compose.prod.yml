@@ -9,8 +9,9 @@
 #
 # Personne ne lève cette pile sur le poste. Pour la relire interpolée avec les valeurs de poste :
 #   docker compose -f infra/compose.prod.yml --env-file .env config
-# Le déploiement, le `.env` du serveur (registre, balises, domaine, secrets, clé de la Storage
-# Box) et l'amorçage de la machine sont le périmètre de #47 — voir `infra/README.md`.
+# Le déploiement, le `.env` du serveur (domaines, secrets, clé de la Storage Box), le
+# `deploiement.env` que le déploiement écrit à chaque tag (images, version) et l'amorçage de la
+# machine sont le périmètre de #47 — voir `infra/README.md`.
 #
 # Dimensionnement — CX23, 2 vCPU / 4 Go (ADR `backend-01`). Mémoire : postgres 1024 + pg-backup
 # 512 + api 512 + worker 256 + caddy 128 = 2 432 Mo, le reste à l'hôte, au démon Docker, au cache
@@ -117,7 +118,7 @@ services:
   caddy:
     <<: *durci
     # caddy:2 → 2.11.4 (lu le 7 septembre 2026). Le seul conteneur exposé (§13.10) : TLS
-    # automatique, reverse proxy vers `api` — voir `Caddyfile`.
+    # automatique, reverse proxy vers `api`, et les pages d'`arpendo.fr` — voir `Caddyfile`.
     image: caddy:2@sha256:13ba145cba2f3e28fa801994876e4c086d1b95d5aa2a520a734765ffb6b12017
     # `nobody` de l'image (uid 65534) : l'image officielle tourne root par défaut. Elle livre
     # `/data/caddy` et `/config/caddy` en `1777` (sticky), et c'est ce qui rend le non-root
@@ -139,8 +140,14 @@ services:
       - "443:443"
     environment:
       API_DOMAIN: ${API_DOMAIN:?API_DOMAIN est requis — le site que Caddy sert ; localhost sur le poste}
+      SITE_DOMAIN: ${SITE_DOMAIN:?SITE_DOMAIN est requis — arpendo.fr, que Caddy sert ; site.localhost sur le poste}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Les pages d'`arpendo.fr`, que `file_server` sert (voir `Caddyfile`) — en lecture seule. Leur
+      # contenu relève de #155, et le répertoire n'existe pas encore dans le dépôt. `config`
+      # accepte la source absente (mesuré le 22 décembre 2026, Compose la rend `bind: {}`, sans
+      # `create_host_path`) ; ce qu'en fait `up` n'est pas encore mesuré.
+      - ./site:/srv:ro
       # Certificats et clés : PERSISTANT (la doc officielle : « must not be treated as a cache »).
       # Le perdre à chaque redéploiement épuiserait la limite d'émission de Let's Encrypt.
       - caddy-data:/data
@@ -174,8 +181,9 @@ services:
 
   api:
     <<: *durci
-    # L'image du paquet, publiée par #47 et désignée par le `.env` du serveur — la même pour `api`
-    # et `worker` (cadrage §13.0). Pas d'empreinte ici : la référence est une décision de
+    # L'image du paquet, publiée par #47 et désignée par le `deploiement.env` qu'écrit
+    # `infra/deployer.sh` à chaque tag (#47, décision 13) — la même pour `api` et `worker`
+    # (cadrage §13.0). Pas d'empreinte ici : la référence est une décision de
     # déploiement, la balise de version celle de #39. `api/tests/test_compose.py` reconnaît les
     # deux points d'entrée à cette référence partagée.
     image: ${ARPENDO_IMAGE:?ARPENDO_IMAGE est requis — la référence de l'image publiée ; arpendo-api:dev sur le poste}
@@ -237,7 +245,7 @@ services:
   postgres:
     <<: *durci
     # L'image du dépôt, `infra/postgres/Dockerfile` : l'officielle `postgres:17`, plus WAL-G.
-    # Construite par la CI, publiée par #47 et désignée par le `.env` du serveur, comme celle du
+    # Construite par la CI, publiée par #47 et désignée par `deploiement.env`, comme celle du
     # paquet — l'empreinte est sur le `FROM` du Dockerfile.
     image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE est requis — la référence de l'image publiée ; arpendo-postgres:dev sur le poste}
     # L'utilisateur `postgres` de l'image, jamais root : l'entrypoint n'a alors rien à redescendre,
