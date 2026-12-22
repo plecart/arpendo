@@ -47,7 +47,8 @@ namespace Arpendo.Client.Banc
             var android = new RelaisAndroid(configuration);
             var numeroDeBuild = android.NumeroDeBuild();
             relais = new RelaisAvecAdresse(android);
-            compte = new ClientDuCompte(relais, new TransportUnity(), configuration.RacineApi, numeroDeBuild);
+            var client = new ClientHttp(new TransportUnity(), new Reprises(delai => Task.Delay(delai)), numeroDeBuild);
+            compte = new ClientDuCompte(relais, client, configuration.RacineApi);
             Noter($"build {numeroDeBuild}, api {configuration.RacineApi}, adresse {Adresse()}");
         }
 

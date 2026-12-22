@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Text;
 using System.Threading.Tasks;
-using Arpendo.Client.Reseau;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Reseau;
 using UnityEngine;
@@ -32,31 +30,28 @@ namespace Arpendo.Client.Compte
 
     /// <summary>
     /// Le compte du joueur vu du serveur : <c>GET /v1/compte</c>, la première requête REST du C#
-    /// (<c>api/README.md</c>, « Authentification »), par <see cref="EchangeAuthentifie"/>. Chaque
-    /// requête porte <c>Authorization: Bearer</c> et <c>X-Client-Build</c>, comme celles de
-    /// <c>:capture</c> (« Contrôle de version du client »).
+    /// (<c>api/README.md</c>, « Authentification »), par <see cref="EchangeAuthentifie"/> et le client
+    /// HTTP du processus. Chaque requête porte <c>Authorization: Bearer</c>, et <c>X-Client-Build</c>
+    /// que pose <see cref="ClientHttp"/>, comme celles de <c>:capture</c> (« Contrôle de version du
+    /// client »).
     /// </summary>
     public sealed class ClientDuCompte
     {
         const string Chemin = "/v1/compte";
 
         readonly IRelaisDeSession relais;
-        readonly ITransportHttp transport;
+        readonly ClientHttp client;
         readonly string url;
-        readonly string numeroDeBuild;
 
         /// <summary>Un client du compte.</summary>
         /// <param name="relais">Le relais de la session, qui donne le jeton d'accès.</param>
-        /// <param name="transport">Le transport HTTP.</param>
+        /// <param name="client">Le client HTTP du processus.</param>
         /// <param name="racineApi">La racine de l'api ; un <c>/</c> final est retiré.</param>
-        /// <param name="numeroDeBuild">Le <c>versionCode</c> de l'application
-        /// (<see cref="RelaisAndroid.NumeroDeBuild"/>).</param>
-        public ClientDuCompte(IRelaisDeSession relais, ITransportHttp transport, string racineApi, long numeroDeBuild)
+        public ClientDuCompte(IRelaisDeSession relais, ClientHttp client, string racineApi)
         {
             this.relais = relais;
-            this.transport = transport;
+            this.client = client;
             url = racineApi.TrimEnd('/') + Chemin;
-            this.numeroDeBuild = numeroDeBuild.ToString(CultureInfo.InvariantCulture);
         }
 
         /// <summary>Le compte du joueur.</summary>
@@ -66,13 +61,12 @@ namespace Arpendo.Client.Compte
             byte[] corps = null;
             var issue = await EchangeAuthentifie.Echanger(relais, async jeton =>
             {
-                var reponse = await transport.Obtenir(url, new Dictionary<string, string>
+                var echange = await client.Obtenir(url, new Dictionary<string, string>
                 {
                     ["Authorization"] = "Bearer " + jeton,
-                    ["X-Client-Build"] = numeroDeBuild,
                 });
-                corps = reponse.Corps;
-                return reponse.Echange;
+                corps = echange.Corps;
+                return echange.Echange;
             });
             if (issue.Echange?.Issue != IssueDEchange.Succes)
                 return new ReponseDuCompte(issue);
