@@ -13,14 +13,17 @@
 #   protégé, sortie 1 avant `git`.
 # - `$RACINE/depot`, un clone du dépôt public, est extrait sur le tag en tête détachée.
 # - `$RACINE/deploiement.env`, non secret, écrit ici, désigne les deux images du tag et
-#   `ARPENDO_VERSION`. Compose le lit après le `.env` : à clé égale, il l'emporte.
+#   `ARPENDO_VERSION`. Compose le lit après le `.env` : à clé égale, il l'emporte. Absent, c'est le
+#   premier déploiement ; présent, sa ligne `ARPENDO_VERSION=` est le tag déployé — lue ligne à
+#   ligne, jamais sourcée : absente, en double ou autre chose qu'un tag, sortie 1 avant `git`.
 # - Avec un candidat de `deploiement.env` : pull, la base démarrée si elle manque, puis la
-#   migration éphémère — sans recréer aucun conteneur existant. Jusque-là, un échec ou une
-#   interruption remet le clone sur son commit, supprime le candidat et laisse `deploiement.env`
-#   intact, sans `up` de la pile. Sinon le candidat remplace `deploiement.env`, puis `up` recrée
-#   ce qui a changé et attend la santé des services. Un `up` en échec sort en 1 ; le retour
-#   arrière est le déploiement du tag précédent, sans migration descendante (ADR `backend-04`,
-#   « Décision », 3).
+#   migration éphémère — sans recréer aucun conteneur existant. Un tag plus ancien que le tag
+#   déployé, nombre par nombre, est un retour arrière : ni base ni migration, sans migration
+#   descendante (ADR `backend-04`, « Décision », 3). Jusque-là, un échec ou une interruption remet
+#   le clone sur son commit, supprime le candidat et laisse `deploiement.env` intact, sans `up` de
+#   la pile. Sinon le candidat remplace `deploiement.env`, puis `up` recrée ce qui a changé et
+#   attend la santé des services. Un `up` en échec sort en 1 ; le rattraper, c'est redéployer le
+#   tag précédent — un retour arrière.
 # - Après un `up` réussi, et jamais après un échec, le script se réinstalle depuis le clone du tag,
 #   pour le déploiement suivant — le processus en cours garde le texte qu'il a lu : `install`
 #   pose un nouveau fichier, et le descripteur ouvert lit toujours l'ancien (mesuré le 22 décembre
@@ -70,6 +73,21 @@ tag_valide() {
     return 1
 }
 
+# Vrai si le tag `$1` est plus ancien que le tag `$2`, nombre par nombre et non caractère par
+# caractère : `v1.9.0` précède `v1.10.0`. Les deux ont passé `tag_valide` : trois nombres chacun,
+# que le point ajouté en queue permet de détacher tous de la même façon.
+plus_ancien() {
+    set -- "${1#v}." "${2#v}."
+    while [ -n "$1" ]; do
+        [ "${1%%.*}" -eq "${2%%.*}" ] || {
+            [ "${1%%.*}" -lt "${2%%.*}" ]
+            return
+        }
+        set -- "${1#*.}" "${2#*.}"
+    done
+    return 1
+}
+
 if [ $# -ne 1 ] || ! tag_valide "$1"; then
     dire "usage : arpendo-deployer vX.Y.Z" >&2
     exit 2
@@ -79,6 +97,16 @@ TAG=$1
 [ -f "$SECRETS" ] ||
     echouer "$SECRETS manque : les secrets du serveur, à poser avant tout déploiement"
 [ "$(stat -c %U:%a "$SECRETS")" = root:600 ] || echouer "$SECRETS doit appartenir à root, en 600"
+
+# Le tag du déploiement précédent, que ce script a écrit : aucun au premier déploiement. Lu ligne
+# à ligne, jamais sourcé — `sed` rend la valeur, `grep -c` compte les lignes, qu'une ligne vide en
+# double laisserait sinon passer.
+PRECEDENT=
+if [ -e "$DEPLOIEMENT" ]; then
+    PRECEDENT=$(sed -n 's/^ARPENDO_VERSION=//p' "$DEPLOIEMENT")
+    [ "$(grep -c '^ARPENDO_VERSION=' "$DEPLOIEMENT")" = 1 ] && tag_valide "$PRECEDENT" ||
+        echouer "$DEPLOIEMENT ne porte pas une ligne ARPENDO_VERSION=vX.Y.Z et une seule : à vérifier"
+fi
 
 RETENU=$(git -C "$DEPOT" rev-parse HEAD)
 
@@ -117,9 +145,17 @@ compose "$CANDIDAT" pull
 # n'existe pas (premier déploiement) et laisse tel quel celui qui tourne, même si `POSTGRES_IMAGE`
 # a changé ; `--no-deps` empêche `run` de démarrer — donc de recréer — les dépendances de l'`api`.
 # `--wait` implique `--detach` (`docker compose up --help` et `run --help`, Compose v5.0.2).
-dire "$TAG : migration"
-compose "$CANDIDAT" up --wait --wait-timeout "$DELAI_DE_SANTE" --no-recreate postgres
-compose "$CANDIDAT" run --rm --no-deps api alembic upgrade head
+# Un tag plus ancien que celui déployé est un retour arrière : ses scripts ne connaissent pas la
+# révision de la base, et `upgrade head` sortirait en erreur (mesuré le 22 décembre 2026,
+# Alembic 1.20.1 : « Can't locate revision »). Il tourne sur le schéma en place, sans migration
+# descendante (ADR `backend-04`, « Décision », 3).
+if [ -n "$PRECEDENT" ] && plus_ancien "$TAG" "$PRECEDENT"; then
+    dire "$TAG : plus ancien que $PRECEDENT, retour arrière — sans migration"
+else
+    dire "$TAG : migration"
+    compose "$CANDIDAT" up --wait --wait-timeout "$DELAI_DE_SANTE" --no-recreate postgres
+    compose "$CANDIDAT" run --rm --no-deps api alembic upgrade head
+fi
 
 trap - EXIT HUP INT TERM
 mv "$CANDIDAT" "$DEPLOIEMENT"
