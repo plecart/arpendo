@@ -18,6 +18,15 @@ namespace Arpendo.Client.Interface
 
         /// <summary>L'échelle de police, 1 pour 100 %.</summary>
         float EchelleDePolice { get; }
+
+        /// <summary>La taille de l'écran, en pixels.</summary>
+        Vector2 TailleDeLEcran { get; }
+
+        /// <summary>
+        /// La zone de l'écran hors des encoches et des barres du système, en pixels, origine en bas à
+        /// gauche.
+        /// </summary>
+        Rect ZoneSure { get; }
     }
 
     /// <summary>
@@ -110,6 +119,12 @@ namespace Arpendo.Client.Interface
 
         /// <inheritdoc/>
         public float EchelleDePolice => AccessibilitySettings.fontScale;
+
+        /// <inheritdoc/>
+        public Vector2 TailleDeLEcran => new Vector2(Screen.width, Screen.height);
+
+        /// <inheritdoc/>
+        public Rect ZoneSure => Screen.safeArea;
 
         static AndroidJavaObject Activite()
         {

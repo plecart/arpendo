@@ -103,6 +103,11 @@ attend pour redéclarer les couleurs, et `sans-animation`, que `Jetons/SansAnima
 mettre toutes les durées à 0. Les vues ne lisent que des variables : elles changent de mode sans être
 recréées. L'éditeur est en mode clair, animé.
 
+`Calques` : la pile de calques de la spec UX §2.2, racine de l'interface dans le seul `UIDocument`.
+Un calque par rang z, plein écran, qui ne capte aucun toucher par lui-même ; un de plus est une ligne
+de l'énumération `Calque`. `ZoneSure` : le cadre de tout ce qui se lit ou se touche (§2.3), dans
+chaque vue ; les fonds et le voile restent dehors, bord à bord.
+
 Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
 
 - `ChampDeSaisie`, leur base : un `TextField` sans autocorrection, son clavier logiciel et sa longueur
@@ -141,8 +146,8 @@ Trois outils, réutilisables par les vues :
 aux noms des jetons de la spec. `Commun.uss` porte les espacements, les tailles du texte, les
 rayons, les cibles tactiles et le mouvement d'interface ; `Clair.uss` et `Sombre.uss`, les couleurs
 de chrome de chaque mode, sous les mêmes variables ; `SansAnimation.uss`, les durées à 0. Une valeur
-se relit dans la spec, jamais ailleurs. 1 px y vaut 1 dp : `Assets/Interface/Panneau.asset` est en taille physique constante à
-160 dpi de référence (« La scène »). Ce qu'USS ne sait pas porter — l'interligne, une graisse autre
+se relit dans la spec, jamais ailleurs. 1 px y vaut 1 dp : `Assets/Interface/Panneau.asset` est en
+taille physique constante à 160 dpi de référence (« La scène »). Ce qu'USS ne sait pas porter — l'interligne, une graisse autre
 que `bold`, l'interlettrage en em, l'ombre d'une élévation, les chiffres tabulaires — est dit en
 commentaire, au jeton.
 
