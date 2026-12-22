@@ -305,17 +305,19 @@ sortie 2, avant tout effet. Le commentaire de tête du script porte le contrat.
 |---|---|---|
 | `depot/` | un clone du dépôt public, en tête détachée sur le tag déployé : le `compose.prod.yml` et le `Caddyfile` de ce tag | l'amorçage le clone ; chaque déploiement l'extrait |
 | `.env` | les secrets et les réglages que `compose.prod.yml` interpole, hors des trois de `deploiement.env`, `root 600` (ADR `backend-04`, « Décision », 5) : absent ou autrement protégé, le script refuse de déployer | le porteur, à la main |
-| `deploiement.env` | rien de secret : `ARPENDO_IMAGE` et `POSTGRES_IMAGE` (`ghcr.io/plecart/arpendo-api:<tag>`, `ghcr.io/plecart/arpendo-postgres:<tag>`), et `ARPENDO_VERSION`, le tag que rend `GET /version` et que le déploiement suivant compare au sien | le script, à chaque déploiement |
+| `deploiement.env` | rien de secret : `ARPENDO_IMAGE` et `POSTGRES_IMAGE` (`ghcr.io/plecart/arpendo-api:<tag>`, `ghcr.io/plecart/arpendo-postgres:<tag>`), et `ARPENDO_VERSION`, le tag que rend `GET /version` | le script, à chaque déploiement |
+| `migration.env` | rien de secret : `ARPENDO_MIGRE`, le plus haut tag migré — le schéma de la base, que le déploiement suivant compare à son tag ; absent avant le premier déploiement | le script, après chaque migration réussie |
 
 Compose lit `--env-file .env --env-file deploiement.env` : à clé égale, le second l'emporte
 (mesuré le 22 décembre 2026, Compose v5.0.2, par `config --images` sur deux fichiers).
 
-L'ordre : lire le tag déployé dans `deploiement.env` ; retenir le commit du clone ;
+L'ordre : lire le plus haut tag migré dans `migration.env` ; retenir le commit du clone ;
 `git fetch --force --tags origin` ; vérifier que le tag existe et l'extraire ; écrire
 `deploiement.env.candidat` ; avec le candidat, `pull`, puis
 `up --wait --no-recreate postgres`, qui ne démarre la base que si son conteneur manque (premier
 déploiement), puis la migration éphémère `run --rm --no-deps api alembic upgrade head`, qui ne
-touche pas aux dépendances ; le candidat remplace `deploiement.env` ; enfin `up --wait`, qui recrée
+touche pas aux dépendances, et le tag devient le plus haut tag migré (`migration.env`, écrit par
+candidat puis renommage) ; le candidat remplace `deploiement.env` ; enfin `up --wait`, qui recrée
 ce qui a changé ; après ce `up` réussi seulement, le script se réinstalle depuis le clone du tag
 (`install -m 755 depot/infra/deployer.sh /usr/local/sbin/arpendo-deployer`), pour le déploiement
 suivant — même confiance que le compose et le `Caddyfile` du tag, déjà exécutés en root. Chaque
@@ -325,27 +327,38 @@ comme `POSTGRES_IMAGE` d'un tag à l'autre : `up --no-recreate` puis `run --no-d
 même conteneur ; sans `--no-deps`, `run` le recrée ; sans conteneur, `up --no-recreate` crée la
 base et attend qu'elle soit saine.
 
-**Le retour arrière.** Un tag plus ancien que celui de `deploiement.env` — comparé nombre par
-nombre : `v1.9.0` précède `v1.10.0` — se déploie sans la base ni la migration, et le journal du
-script le dit. Ses scripts de migration ne connaissent pas la révision de la base : `upgrade head`
-sortirait en erreur (mesuré le 22 décembre 2026, Alembic 1.20.1, « Can't locate revision »), et le
-tag ne se redéploierait jamais. Il tourne sur le schéma en place, sans migration descendante :
-« étendre, puis contracter » garantit que N − 1 tourne sur le schéma N (ADR `backend-04`,
-« Décision », 3). Tout autre tag migre — le premier déploiement, sans `deploiement.env`, un tag
-plus récent, ou le même redéployé. Un `deploiement.env` dont la ligne `ARPENDO_VERSION=` est
-absente, en double ou autre chose qu'un tag est une anomalie, pas un retour arrière : le script
-sort en 1 avant `git`, sans rien toucher. Il le lit ligne à ligne, jamais en le sourçant.
+**Le retour arrière.** Un tag plus ancien que le plus haut tag migré, celui de `migration.env` —
+comparé nombre par nombre : `v1.9.0` précède `v1.10.0` — se déploie sans la base ni la migration,
+et le journal du script le dit. Ses scripts de migration ne connaissent pas la révision de la
+base : `upgrade head` sortirait en erreur (mesuré le 22 décembre 2026, Alembic 1.20.1, « Can't
+locate revision »), et le tag ne se redéploierait jamais. Il tourne sur le schéma en place, sans
+migration descendante : « étendre, puis contracter » garantit que N − 1 tourne sur le schéma N
+(ADR `backend-04`, « Décision », 3). La comparaison ne se fait pas contre le dernier tag déployé :
+après un retour arrière, il est en retard sur la base, et le même tag redéployé — la vérification
+d'une rotation de secret, la relance d'un run — ou un tag intermédiaire, après un retour de deux
+versions, échoueraient. Tout autre tag migre — le premier déploiement, sans `migration.env`, un tag
+plus récent que le plus haut migré, ou ce même tag redéployé — et devient le plus haut tag migré.
+Un `migration.env` dont la ligne `ARPENDO_MIGRE=` est absente, en double ou autre chose qu'un tag
+est une anomalie, pas un retour arrière : le script sort en 1 avant `git`, sans rien toucher. Il
+le lit ligne à ligne, jamais en le sourçant.
+
+**Limite connue : une base en avance sans `migration.env`.** Sur une VM reconstruite dont la base
+est restaurée (#48), `migration.env` manque alors que la base porte le schéma du dernier tag
+migré : le script prend le déploiement pour le premier et migre — un tag plus ancien que la base
+échouerait à la migration. La restauration redéploie donc d'abord le dernier tag migré, qui écrit
+`migration.env`.
 
 Ce qu'un échec laisse :
 
-- **avant `git`** — `.env` absent ou mal protégé, `deploiement.env` illisible : rien n'est
+- **avant `git`** — `.env` absent ou mal protégé, `migration.env` illisible : rien n'est
   touché ;
 - **jusqu'à la migration comprise** — `fetch`, tag absent, `pull`, base, migration, ou
-  interruption (HUP, INT, TERM) : le clone revient sur son commit, le candidat est supprimé,
-  `deploiement.env` est intact, et le `up` de la pile n'est pas lancé ;
-- **au `up`** — `deploiement.env` désigne déjà le nouveau tag, et la migration est passée : le
-  rattrapage est le retour arrière, le déploiement du tag précédent, qui saute la migration. Le
-  déployeur n'est pas réinstallé : un tag dont la pile ne démarre pas ne le remplace pas ;
+  interruption (HUP, INT, TERM) : le clone revient sur son commit, les candidats sont supprimés,
+  `deploiement.env` et `migration.env` sont intacts, et le `up` de la pile n'est pas lancé ;
+- **au `up`** — `deploiement.env` désigne déjà le nouveau tag, la migration est passée et
+  `migration.env` le porte : le rattrapage est le retour arrière, le déploiement du tag précédent,
+  qui saute la migration. Le déployeur n'est pas réinstallé : un tag dont la pile ne démarre pas ne
+  le remplace pas ;
 - **à la réinstallation** — la pile tourne sur le nouveau tag, le script sort en 1 : le
   déployeur installé est à vérifier, et à reposer par l'accès d'administration s'il le faut.
 
@@ -394,7 +407,7 @@ git push origin v0.1.0
 
 **Retour arrière** : relancer le workflow sur le tag précédent, qui exécute la définition de ce
 tag, sans migration descendante (ADR `backend-04`, « Décision », 3) — `arpendo-deployer` voit ce
-tag plus ancien que celui de `deploiement.env` et saute la migration (« Le déploiement, côté
+tag plus ancien que le plus haut tag migré et saute la migration (« Le déploiement, côté
 serveur », « Le retour arrière ») :
 
 ```
