@@ -381,12 +381,15 @@ a construites et scannées — passées d'un job à l'autre par `docker save`, j
 `ghcr.io/plecart/arpendo-postgres:<empreinte>`, liées au dépôt par le label
 `org.opencontainers.image.source`. Rien n'est déployé. Les deux paquets sont publics (#47,
 décision 12) : le serveur les tire sans identifiant. Ils sont nés ainsi, sans geste du porteur
-(relevé le 22 décembre 2026 par l'API de GitHub), alors que sa doc annonce un paquet privé à sa
-première publication.
+(relevé le 22 décembre 2026) : un paquet créé par un workflow hérite de la visibilité du dépôt (doc
+GitHub « Publishing and installing a package with GitHub Actions », lue le même jour), et non du
+défaut privé d'un paquet poussé à la main.
 
-**La première poussée d'un paquet échoue** : le registre le crée, puis refuse le manifeste —
-`error from registry: denied`. La poussée suivante passe (relevé le 22 décembre 2026 sur
-`arpendo-api`) : relancer le job en échec, ou attendre le prochain merge.
+**La première poussée d'un paquet a échoué**, pour chacun des deux : le registre l'a créé, puis a
+refusé le manifeste — `error from registry: denied`. Ce n'est pas une course entre deux runs, leurs
+jobs `publication` ne se chevauchaient pas ; la cause n'est pas documentée. La poussée suivante est
+passée pour `arpendo-api` (relevé le 22 décembre 2026) : relancer le job en échec, ou attendre le
+prochain merge.
 
 **Sur un tag `vX.Y.Z`, le déploiement** — `.github/workflows/deploy.yml`, dans cet ordre :
 
