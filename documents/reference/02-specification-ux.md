@@ -595,8 +595,9 @@ Notes de comportement :
   compte banni ne passe pas par ce bandeau : il reçoit la modale du §4. Le même état vit dans la
   notification (§10.2).
   Constatée au démarrage, la session perdue mène à l'écran Connexion (§2.1) : le bandeau s'y
-  affiche avec les mêmes textes et sans action, le joueur y est déjà. C'est le seul canal d'un
-  joueur sans `POST_NOTIFICATIONS` (ADR backend-11).
+  affiche avec les mêmes textes et sans action, le joueur y est déjà. Elle n'y vaut que **réseau
+  présent** : hors ligne, l'entrée 6 s'affiche seule, et le bandeau revient avec le réseau (§4).
+  C'est le seul canal d'un joueur sans `POST_NOTIFICATIONS` (ADR backend-11).
 - **Priorités 8 et 9** : voir §7.3, elles sont transitoires et pilotées par l'événement.
 - **Priorité 11 et 12** : « Masquer pour cette partie » est **par partie, jamais définitif**
   (§9.3). À la partie suivante, l'avertissement revient une fois.
