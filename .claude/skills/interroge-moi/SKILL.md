@@ -138,7 +138,8 @@ Tant qu'un point n'est pas tranché **et** écrit — question à poser, répons
 merger —, la section « Décisions » s'ouvre par la ligne `⚠️ Interrogatoire en cours`. Elle se retire
 par un `issue edit`, même sans décision à ajouter, avant de proposer la transition. Sans elle, `triage` prendrait un
 interrogatoire interrompu pour un interrogatoire terminé. Une session qui la trouve reprend aux
-questions qui restent. Chaque écriture passe par sa sous-commande (« Délégation ») :
+questions qui restent, et aux points d'une ligne « À rouvrir » (`repercussions`), retirée avec elle.
+Chaque écriture passe par sa sous-commande (« Délégation ») :
 
 - **Les points tranchés** → si la session part d'une issue, dans la section « Décisions » du corps
   de l'issue, chaque ligne datée, par `issue edit <N> --body-file` : le corps courant relu en
