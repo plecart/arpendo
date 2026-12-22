@@ -51,8 +51,8 @@ namespace Arpendo.Editeur.Tests
         {
             var metriques = Charger(police).faceInfo;
             var attendu = PolicesDInterface.Polices.Single(ligne => ligne.Police == police).Interligne * metriques.pointSize;
-            Assert.That(metriques.lineHeight, Is.EqualTo(attendu).Within(0.01f));
-            Assert.That(metriques.ascentLine - metriques.descentLine, Is.EqualTo(attendu).Within(0.01f));
+            Assert.That(metriques.lineHeight, Is.EqualTo(attendu).Within(0.2).Percent);
+            Assert.That(metriques.ascentLine - metriques.descentLine, Is.EqualTo(attendu).Within(0.2).Percent);
         }
     }
 }

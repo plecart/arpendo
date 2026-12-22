@@ -120,6 +120,15 @@ namespace Arpendo.Domaine.Tests.Depot
             Assert.That(Ecarts(variables, Constantes()), Is.Empty);
         }
 
+        [Test]
+        public void Toutes_les_durees_tombent_a_zero_quand_les_animations_sont_coupees()
+        {
+            var durees = Feuille("Commun.uss").Where(variable => variable.Value.EndsWith("ms")).Select(variable => variable.Key);
+
+            Assert.That(durees, Is.Not.Empty);
+            Assert.That(Feuille("SansAnimation.uss"), Is.EquivalentTo(durees.ToDictionary(nom => nom, _ => "0ms")));
+        }
+
         // La valeur qui diffère se dérive de la constante, que le test ne recopie pas.
         [Test]
         public void Signale_une_valeur_qui_differe_et_une_orpheline_de_chaque_cote()

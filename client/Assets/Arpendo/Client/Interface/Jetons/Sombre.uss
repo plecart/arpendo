@@ -1,8 +1,9 @@
 /*
- * Les couleurs de chrome du mode sombre, qui suit le réglage système : spec UX §1.5. Clair.uss
- * déclare les mêmes variables, ce qu'une garde vérifie (client/dotnet/Domaine.Tests/Depot/InterfaceTests.cs).
+ * Les couleurs de chrome du mode sombre, qui suit le réglage système : spec UX §1.5. La racine de
+ * l'interface en porte la classe (Apparence). Clair.uss déclare les mêmes variables, ce qu'une garde
+ * vérifie (client/dotnet/Domaine.Tests/Depot/InterfaceTests.cs).
  */
-:root {
+.sombre {
     --surface: #1A1E1A;
     --surface-dim: #101310;
     --on-surface: #EDEAE0;
