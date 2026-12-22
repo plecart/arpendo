@@ -7,6 +7,7 @@ Deux piles Docker Compose, un seul paquet applicatif (cadrage §13.0) :
 | `docker-compose.yml` | la pile **locale** : PostgreSQL en conteneur, `api` en `--reload`, `worker` ; la base publiée sur la boucle locale, l'api sur toutes les interfaces | `just up`, depuis la racine, avec le `.env` de la racine — README d'`api/` |
 | `compose.prod.yml` + `Caddyfile` | la pile de **production**, une VM CX23 (ADR `backend-01`) : `caddy`, `api`, `worker`, et la base sur la même machine — `postgres` et `pg-backup` (ADR `backend-03`) | la pile, #47 : son déploiement, le `.env` du serveur et l'amorçage de la machine sont son périmètre. La VM de production existe depuis #157 — une CPX02 à Helsinki, CX23 étant indisponible, que #47 passe en CX23 (« Rescale ») — et porte d'ici là le serveur d'essai `essais/sse/`, derrière ce même `Caddyfile` (cadrage §18.15) |
 | `postgres/Dockerfile` | l'image `postgres` de production : l'officielle, plus WAL-G — voir « L'image `postgres` » | le job `image` de la CI la construit ; #47 la publie |
+| `deployer.sh` | le déploiement d'un tag sur le serveur — voir « Le déploiement, côté serveur » | le workflow `deploy`, par SSH |
 
 ## Topologie de production
 
@@ -158,7 +159,7 @@ c'est attendu. Une base où `archive_mode` vaut `off` ne déclenche rien.
 | `WALG_LIBSODIUM_KEY` | la clé de chiffrement côté client, 32 octets en hexadécimal | oui |
 | `WALG_LIBSODIUM_KEY_TRANSFORM` | `hex` | non — fixé par le compose |
 | `POSTGRES_PASSWORD` | le mot de passe de la base, sans caractère réservé d'URL | oui |
-| `POSTGRES_IMAGE` | la référence de l'image publiée | oui |
+| `POSTGRES_IMAGE` | la référence de l'image publiée | non — `deploiement.env`, écrit à chaque déploiement (« Le déploiement, côté serveur ») |
 
 Toutes celles du `.env` sont exigées sous `:?` et portent une valeur de poste **factice** dans
 `.env.example` — jamais réelle. `api/tests/test_compose_prod.py` garde le tout : les gardes de
@@ -226,6 +227,47 @@ Dependabot ne suit pas un binaire téléchargé : la montée se fait à la main,
    n'archivera pas. Sous Git Bash, préfixer `MSYS_NO_PATHCONV=1` à la commande `ldd`, sans quoi
    le chemin du binaire est réécrit. La CI rejoue la construction, la somme fausse,
    `wal-g --version` et Trivy.
+
+## Le déploiement, côté serveur
+
+`deployer.sh`, que l'amorçage installe à `/usr/local/sbin/arpendo-deployer` et que le workflow
+`deploy` lance par SSH, le tag pour seul argument (ADR `backend-04`, « Décision », 2). La clé de
+déploiement ne peut rien lancer d'autre, en root : ce qui n'est pas un tag `vX.Y.Z` est refusé en
+sortie 2, avant tout effet. Le commentaire de tête du script porte le contrat.
+
+| Sous `/opt/arpendo` | Ce qu'il porte | Qui l'écrit |
+|---|---|---|
+| `depot/` | un clone du dépôt public, en tête détachée sur le tag déployé : le `compose.prod.yml` et le `Caddyfile` de ce tag | l'amorçage le clone ; chaque déploiement l'extrait |
+| `.env` | les secrets et les réglages que `compose.prod.yml` interpole, hors des trois de `deploiement.env`, `root 600` (ADR `backend-04`, « Décision », 5) : absent ou autrement protégé, le script refuse de déployer | le porteur, à la main |
+| `deploiement.env` | rien de secret : `ARPENDO_IMAGE` et `POSTGRES_IMAGE` (`ghcr.io/plecart/arpendo-api:<tag>`, `ghcr.io/plecart/arpendo-postgres:<tag>`), et `ARPENDO_VERSION`, le tag que rend `GET /version` | le script, à chaque déploiement |
+
+Compose lit `--env-file .env --env-file deploiement.env` : à clé égale, le second l'emporte
+(mesuré le 22 décembre 2026, Compose v5.0.2, par `config --images` sur deux fichiers).
+
+L'ordre : retenir le commit du clone ; `git fetch --force --tags origin` ; vérifier que le tag
+existe et l'extraire ; écrire `deploiement.env.candidat` ; avec le candidat, `pull`, puis
+`up --wait --no-recreate postgres`, qui ne démarre la base que si son conteneur manque (premier
+déploiement), puis la migration éphémère `run --rm --no-deps api alembic upgrade head`, qui ne
+touche pas aux dépendances ; le candidat remplace `deploiement.env` ; enfin `up --wait`, qui recrée
+ce qui a changé ; après ce `up` réussi seulement, le script se réinstalle depuis le clone du tag
+(`install -m 755 depot/infra/deployer.sh /usr/local/sbin/arpendo-deployer`), pour le déploiement
+suivant — même confiance que le compose et le `Caddyfile` du tag, déjà exécutés en root. Chaque
+attente est bornée à 300 s. La migration ne redémarre aucun service — sémantique de `--no-recreate` et `--no-deps` lue dans l'aide de Compose v5.0.2, pas encore
+mesurée sur un démon.
+
+Ce qu'un échec laisse :
+
+- **jusqu'à la migration comprise** — `fetch`, tag absent, `pull`, base, migration, ou
+  interruption (HUP, INT, TERM) : le clone revient sur son commit, le candidat est supprimé,
+  `deploiement.env` est intact, et le `up` de la pile n'est pas lancé ;
+- **au `up`** — `deploiement.env` désigne déjà le nouveau tag, et la migration est passée : le
+  retour arrière est le déploiement du tag précédent, sans migration descendante (ADR
+  `backend-04`, « Décision », 3). Le déployeur n'est pas réinstallé : un tag dont la pile ne
+  démarre pas ne le remplace pas ;
+- **à la réinstallation** — la pile tourne sur le nouveau tag, le script sort en 1 : le
+  déployeur installé est à vérifier, et à reposer par l'accès d'administration s'il le faut.
+
+`api/tests/test_deployer.py` joue ces chemins avec de faux `git`, `docker`, `stat` et `install`.
 
 ## Comment vérifier, sans rien lever
 
