@@ -354,7 +354,11 @@ Ce qu'un échec laisse :
   touché ;
 - **jusqu'à la migration comprise** — `fetch`, tag absent, `pull`, base, migration, ou
   interruption (HUP, INT, TERM) : le clone revient sur son commit, les candidats sont supprimés,
-  `deploiement.env` et `migration.env` sont intacts, et le `up` de la pile n'est pas lancé ;
+  `deploiement.env` et `migration.env` sont intacts, et le `up` de la pile n'est pas lancé ; une
+  interruption pendant la migration la laisse finir — `dash` n'exécute le piège qu'au retour de
+  `compose run` —, si bien que la base peut porter le schéma du tag alors que `migration.env` ne
+  le dit pas : un retour arrière vers le tag d'avant échouerait alors à la migration, et se
+  rattrape en redéployant d'abord ce tag-ci ;
 - **au `up`** — `deploiement.env` désigne déjà le nouveau tag, la migration est passée et
   `migration.env` le porte : le rattrapage est le retour arrière, le déploiement du tag précédent,
   qui saute la migration. Le déployeur n'est pas réinstallé : un tag dont la pile ne démarre pas ne
