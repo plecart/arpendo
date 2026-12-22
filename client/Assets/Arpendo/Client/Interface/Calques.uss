@@ -1,0 +1,12 @@
+/* La pile de calques et la zone sûre (Calques, ZoneSure) : spec UX §2.2 et §2.3. */
+.calque {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+
+.zone-sure {
+    flex-grow: 1;
+}

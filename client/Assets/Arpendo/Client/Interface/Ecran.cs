@@ -16,7 +16,7 @@ namespace Arpendo.Client.Interface
         public static float PixelsParUnite(VisualElement element)
         {
             var largeur = element.panel?.visualTree.layout.width ?? 0f;
-            return largeur > 0f ? Screen.width / largeur : 0f;
+            return largeur > 0f ? Systeme.Courant.TailleDeLEcran.x / largeur : 0f;
         }
 
         /// <summary>
