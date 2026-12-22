@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 using UnityEngine.Accessibility;
 using UnityEngine.UIElements;
 
@@ -10,8 +11,8 @@ namespace Arpendo.Client.Interface
     /// l'essai sur le Nothing Phone des 11 et 12 décembre 2026, où TalkBack l'a suivi.
     /// </summary>
     /// <remarks>
-    /// Chaque nœud suit le cadre de son élément à chaque mise en page. Le cadre d'un élément masqué, par
-    /// lui-même ou par un parent, est vide : le lecteur d'écran passe outre.
+    /// Chaque nœud suit le cadre de son élément à chaque mise en page. Celui d'un élément masqué, par
+    /// lui-même ou par un parent, est inactif : le lecteur d'écran passe outre.
     /// </remarks>
     public static class Accessibilite
     {
@@ -69,10 +70,19 @@ namespace Arpendo.Client.Interface
             var noeud = hierarchie.AddNode(libelle());
             noeud.role = role;
             noeud.frameGetter = () => Ecran.CadreALEcran(element);
-            element.RegisterCallback<GeometryChangedEvent>(_ =>
+
+            // Un élément masqué dès le départ n'aura pas de mise en page : son nœud naît inactif.
+            void Suivre()
             {
                 // Un texte changé hors d'un panneau n'a pas levé d'événement.
                 noeud.label = libelle();
+                noeud.isActive = noeud.frameGetter() != Rect.zero;
+            }
+
+            Suivre();
+            element.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                Suivre();
                 hierarchie.RefreshNodeFrames();
             });
             return noeud;

@@ -125,6 +125,10 @@ basse réservée en permanence : c'est la base de `Demarrage/EcranDAttente` (§2
 de `Demarrage/EcranDeMiseAJour` (§11.2), dont le bouton ouvre la fiche Google Play de l'application. Le
 bloc y est au même pixel dans tous les états ; des textes trop hauts défilent sous lui (`Marque.uss`).
 
+`Arpendo.Client.Rendu.Tests` vérifie chaque écran en `fr-XA`, la police du système à 200 %, dans les deux
+modes, à 360 × 800 : tout texte entier, rien hors de son parent, aucun recouvrement. Un écran de plus
+est une ligne de la table `Ecrans` de `LocaleAllongeeTests`.
+
 Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
 
 - `ChampDeSaisie`, leur base : un `TextField` sans autocorrection, son clavier logiciel et sa longueur
@@ -154,7 +158,7 @@ Trois outils, réutilisables par les vues :
   d'écran l'active. UI Toolkit n'a pas de pont vers TalkBack : la hiérarchie se construit à la main
   (ADR `client-05`, « Contexte »), par le module intégré `com.unity.modules.accessibility` du
   manifeste. `Accessibilite.AjouterLeTexte` et `Bouton.AjouterA` donnent le leur à un texte et à un
-  bouton ; le cadre d'un élément masqué est vide, et le lecteur d'écran passe outre ;
+  bouton ; celui d'un élément masqué est inactif, et le lecteur d'écran passe outre ;
 - `EchelleDePolice.Suivre` : la taille que l'USS donne à un texte, multipliée par l'échelle de police
   de `Systeme`, à chaud. UI Toolkit ne suit pas celle d'Android, que la spec UX §1.2 veut suivie
   jusqu'à 200 % ;
