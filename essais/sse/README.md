@@ -44,7 +44,10 @@ après la PR ») : pour rejouer les mesures, on le reprend de l'historique de `m
 commit qui les retire — `git log -1 --format=%H --diff-filter=D -- client/Assets/Arpendo/Editeur/Banc`
 le nomme, `git checkout <ce commit>^ -- <dossiers>` les rend. Sa build passe, comme toute build,
 par `ConfigurationDeBuild` : `API_BASE_URL` (en `https://` pour une release) et
-`GOOGLE_WEB_CLIENT_ID` dans l'environnement, en plus d'`ESSAI_SSE_CLE`.
+`GOOGLE_WEB_CLIENT_ID` dans l'environnement, en plus d'`ESSAI_SSE_CLE`. Elle peut laisser
+`client/ProjectSettings/ProjectSettings.asset` modifié : une entrée de batching `Standalone`, trois
+lignes écrites par l'éditeur hors de `Reglages`. Cet écart ne se commite pas ; il se retire après le
+rejeu par `git checkout -- client/ProjectSettings/ProjectSettings.asset`.
 
 Texte UTF-8, une ligne par enregistrement, champs séparés par `;`, nombres en culture invariante
 (point décimal). Première colonne `t_ms` : l'horloge monotone de l'appli en millisecondes
@@ -75,13 +78,13 @@ de moins d'une milliseconde et son `t` est arrondi à la milliseconde : il tombe
 l'autre.
 
 `python essais/sse/analyser.py <fichier>` imprime une ligne par seuil : livraison (p95 de la
-latence des événements en direct, minimum d'images par seconde), fins de flux par code, détection de
-connexion morte (max), événements perdus — un id manquant entre le premier et le dernier reçus, ou
-envoyé et jamais reçu — et appliqués deux fois, rattrapage (max), coût par événement (p95 et max),
-écart de mémoire entre la première et la dernière mesure après la première minute, puis les 401 et
-les jetons forcés. Une ligne sans seuil donne à part la latence maximale des événements rattrapés et
-leur nombre. Il ne juge pas : une fin de flux n'est imprévue que si le journal du serveur ne la
-commande pas.
+latence, minimum d'images par seconde), fins de flux par code, détection de connexion morte (max),
+événements perdus — un id manquant entre le premier et le dernier reçus, ou envoyé et jamais
+reçu — et appliqués deux fois, rattrapage (max), coût par événement (p95 et max), écart de mémoire
+entre la première et la dernière mesure après la première minute, puis les 401 et les jetons
+forcés. Il ne juge pas : une fin de flux n'est imprévue que si le journal du serveur ne la
+commande pas. Le p95 de la latence ne porte que sur les événements en direct ; une ligne sans seuil
+donne à part le nombre des rattrapés et leur latence maximale.
 
 ## Installer sur la VM
 
