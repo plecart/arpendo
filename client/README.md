@@ -424,8 +424,9 @@ d'erreur du corps et, sur une 429, le délai demandé. Une 426 vaut mise à jour
 vienne. Ses noms d'issue sont aussi ceux du client HTTP de `:capture` (« Le plugin Android »).
 Elle ne réessaie rien : c'est `Reprises`, une instance par processus, qui rejoue une tentative sans
 réseau après 1 s, doublée à chaque coupure consécutive jusqu'à 30 s (cadrage §10.2), et un 429
-après son `Retry-After`, plafonné à 30 s, sans le compter comme une coupure — sans `Retry-After`,
-il en est une ; la vue y lit le réseau absent, pour le bandeau de priorité 6, qu'une reprise finie,
+après son `Retry-After`, sans le compter comme une coupure, tant que ces attentes tiennent ensemble
+en 10 s — au-delà, ou sans `Retry-After`, il est rendu, et mène au démarrage à « Réessayer » (spec
+UX §2.1) ; la vue y lit le réseau absent, pour le bandeau de priorité 6, qu'une reprise finie,
 même sur une exception, éteint. `ClientHttp` est le client HTTP unique
 du processus : derrière `ITentativeHttp`, l'interface d'une tentative de `GET` bornée à 10 s et
 classée par le moteur, il pose `X-Client-Build` sur chaque requête, rend le serveur injoignable dès

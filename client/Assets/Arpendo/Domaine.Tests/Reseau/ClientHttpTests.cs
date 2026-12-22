@@ -102,14 +102,15 @@ namespace Arpendo.Domaine.Tests.Reseau
 
         // « Réseau absent » est repris jusqu'à ce qu'une tentative passe ; « serveur injoignable »
         // — injoignable, délai dépassé, 5xx — est rendu dès la première tentative (décision 4 de
-        // #188). Le 429 attend son Retry-After.
+        // #188). Un 429 à court délai attend son Retry-After ; ses limites sont dans ReprisesTests.
         [TestCase(new[] { "sans-reseau", "sans-reseau", "200" }, IssueDEchange.Succes, new double[] { 1, 2 })]
         [TestCase(new[] { "sans-reseau", "injoignable" }, IssueDEchange.ServeurInjoignable, new double[] { 1 })]
         [TestCase(new[] { "injoignable" }, IssueDEchange.ServeurInjoignable, new double[0])]
         [TestCase(new[] { "delai" }, IssueDEchange.DelaiDepasse, new double[0])]
         [TestCase(new[] { "500" }, IssueDEchange.ErreurServeur, new double[0])]
         [TestCase(new[] { "429:3", "200" }, IssueDEchange.Succes, new double[] { 3 })]
-        public void Seul_le_reseau_absent_et_le_429_sont_repris(string[] mots, IssueDEchange issue, double[] attentes)
+        [TestCase(new[] { "429:11" }, IssueDEchange.TropDeRequetes, new double[0])]
+        public void Seuls_le_reseau_absent_et_un_429_a_court_delai_sont_repris(string[] mots, IssueDEchange issue, double[] attentes)
         {
             var banc = new Banc(mots);
 

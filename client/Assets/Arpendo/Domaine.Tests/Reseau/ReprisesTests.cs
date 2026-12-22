@@ -87,7 +87,7 @@ namespace Arpendo.Domaine.Tests.Reseau
             Assert.Throws<ArgumentNullException>(() => new Reprises(null));
         }
 
-        // Toute issue autre que l'absence de réseau et le 429 est rendue sans reprise : le serveur
+        // Toute issue autre que l'absence de réseau et un 429 à court délai est rendue sans reprise : le serveur
         // injoignable ne boucle pas (décision 4 de #188).
         [TestCase("200")]
         [TestCase("injoignable")]
@@ -107,20 +107,16 @@ namespace Arpendo.Domaine.Tests.Reseau
         }
 
         // Les délais attendus, dans l'ordre, avant que la dernière tentative passe. Le 429 attend
-        // son Retry-After sans compter de coupure : l'espacement suivant est celui qu'il aurait été
-        // sans lui. Sans Retry-After, il est une coupure ; au-delà de 30 s, il est plafonné à 30 s.
+        // son Retry-After, 1 s au moins, sans compter de coupure : l'espacement suivant est celui qu'il
+        // aurait été sans lui.
         [TestCase(new[] { "sans-reseau", "200" }, new double[] { 1 })]
         [TestCase(new[] { "sans-reseau", "sans-reseau", "sans-reseau", "sans-reseau", "sans-reseau", "sans-reseau", "sans-reseau", "200" }, new double[] { 1, 2, 4, 8, 16, 30, 30 })]
         [TestCase(new[] { "429:5", "200" }, new double[] { 5 })]
-        [TestCase(new[] { "429:0", "200" }, new double[] { 0 })]
-        [TestCase(new[] { "429:30", "200" }, new double[] { 30 })]
-        [TestCase(new[] { "429:31", "200" }, new double[] { 30 })]
-        [TestCase(new[] { "429:3600", "200" }, new double[] { 30 })]
-        [TestCase(new[] { "429:2147483647", "200" }, new double[] { 30 })]
+        [TestCase(new[] { "429:0", "200" }, new double[] { 1 })]
+        [TestCase(new[] { "429:10", "200" }, new double[] { 10 })]
         [TestCase(new[] { "sans-reseau", "429:5", "sans-reseau", "200" }, new double[] { 1, 5, 2 })]
-        [TestCase(new[] { "sans-reseau", "429:5", "429:7", "sans-reseau", "sans-reseau", "200" }, new double[] { 1, 5, 7, 2, 4 })]
-        [TestCase(new[] { "429", "429", "200" }, new double[] { 1, 2 })]
-        [TestCase(new[] { "sans-reseau", "429", "sans-reseau", "injoignable" }, new double[] { 1, 2, 4 })]
+        [TestCase(new[] { "sans-reseau", "429:3", "429:7", "sans-reseau", "sans-reseau", "200" }, new double[] { 1, 3, 7, 2, 4 })]
+        [TestCase(new[] { "sans-reseau", "sans-reseau", "injoignable" }, new double[] { 1, 2 })]
         public void Les_reprises_attendent_leur_espacement_puis_rendent_la_tentative_qui_passe(string[] mots, double[] attentes)
         {
             var banc = new Banc(mots);
@@ -128,6 +124,30 @@ namespace Arpendo.Domaine.Tests.Reseau
             var echange = banc.Mener();
 
             Assert.That(echange.Issue, Is.EqualTo(Echanges.De(mots.Last()).Issue));
+            Assert.That(banc.Attentes, Is.EqualTo(attentes));
+            Assert.That(banc.Tentatives, Is.EqualTo(mots.Length));
+        }
+
+        // L'écran d'attente reste muet pendant un 429 : les attentes d'une reprise tiennent ensemble en
+        // 10 s (spec UX §2.1). Les trois voies qui les dépasseraient rendent le 429, sans attendre moins
+        // que ce que le serveur demande : un délai trop long, des délais dont la somme l'est — nuls
+        // compris —, et un 429 qui ne dit pas combien attendre.
+        [TestCase(new[] { "429:11" }, new double[0])]
+        [TestCase(new[] { "429:3600" }, new double[0])]
+        [TestCase(new[] { "429:2147483647" }, new double[0])]
+        [TestCase(new[] { "429:5", "429:6" }, new double[] { 5 })]
+        [TestCase(new[] { "429:10", "429:1" }, new double[] { 10 })]
+        [TestCase(new[] { "429:7", "sans-reseau", "429:4" }, new double[] { 7, 1 })]
+        [TestCase(new[] { "429:9", "429:0", "429:0" }, new double[] { 9, 1 })]
+        [TestCase(new[] { "429" }, new double[0])]
+        [TestCase(new[] { "sans-reseau", "429" }, new double[] { 1 })]
+        public void Un_429_qui_ferait_attendre_plus_de_10_s_est_rendu(string[] mots, double[] attentes)
+        {
+            var banc = new Banc(mots);
+
+            var echange = banc.Mener();
+
+            Assert.That(echange.Issue, Is.EqualTo(IssueDEchange.TropDeRequetes));
             Assert.That(banc.Attentes, Is.EqualTo(attentes));
             Assert.That(banc.Tentatives, Is.EqualTo(mots.Length));
         }
@@ -142,6 +162,18 @@ namespace Arpendo.Domaine.Tests.Reseau
             banc.Mener();
 
             Assert.That(banc.Attentes, Is.EqualTo(new double[] { 1, 2, 1 }));
+        }
+
+        // Les 10 s aussi : « Réessayer » relance une reprise, qui peut de nouveau attendre un 429.
+        [Test]
+        public void Chaque_reprise_retrouve_ses_10_s_d_attente_de_429()
+        {
+            var banc = new Banc("429:10", "429:10", "429:10", "200");
+
+            banc.Mener();
+            banc.Mener();
+
+            Assert.That(banc.Attentes, Is.EqualTo(new double[] { 10, 10 }));
         }
 
         // Le réseau absent se voit pendant les attentes qui le suivent, jamais pendant celle d'un
