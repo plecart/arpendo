@@ -1,0 +1,76 @@
+/*
+ * Les boutons (Bouton) : spec UX §1.4 (cibles tactiles) et §1.6 (retour d'appui). Une hauteur est
+ * toujours un minimum : à 200 %, le libellé se replie et le bouton grandit.
+ */
+.bouton {
+    flex-shrink: 0;
+    margin: 0;
+    border-width: 0;
+    border-radius: var(--radius-md);
+    background-color: rgba(0, 0, 0, 0);
+    align-items: center;
+    justify-content: center;
+    transition-property: scale, background-color;
+    transition-duration: var(--motion-press-sortie);
+    transition-timing-function: var(--ease-sortie);
+}
+
+.bouton:active {
+    scale: var(--motion-press-echelle);
+    transition-duration: var(--motion-press-entree);
+    transition-timing-function: var(--ease-entree);
+}
+
+/* La spec ne dit pas le rendu d'un bouton désactivé : l'opacité de Material, 38 %. */
+.bouton:disabled {
+    opacity: 0.38;
+}
+
+.bouton--action {
+    min-height: var(--touch-target-fab);
+    padding: var(--space-2) var(--space-4);
+    background-color: var(--accent);
+}
+
+.bouton--action > .bouton__libelle {
+    color: var(--on-accent);
+}
+
+.bouton--action:active {
+    background-color: var(--accent-pressed);
+}
+
+.bouton--texte {
+    min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
+    padding: var(--space-1) var(--space-2);
+}
+
+.bouton--texte > .bouton__libelle {
+    color: var(--accent);
+}
+
+.bouton__libelle {
+    -unity-text-align: middle-center;
+}
+
+/* Le « state layer Material » de §1.6, hors d'une surface d'accent : la couleur du libellé, à 10 %. */
+.bouton__couche {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: var(--radius-md);
+    background-color: var(--accent);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: var(--motion-press-sortie);
+    transition-timing-function: var(--ease-sortie);
+}
+
+.bouton--texte:active > .bouton__couche {
+    opacity: 0.1;
+    transition-duration: var(--motion-press-entree);
+    transition-timing-function: var(--ease-entree);
+}

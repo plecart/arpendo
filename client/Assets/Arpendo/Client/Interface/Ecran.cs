@@ -21,15 +21,18 @@ namespace Arpendo.Client.Interface
 
         /// <summary>
         /// Le cadre de <paramref name="element"/> en pixels d'écran ; <see cref="Rect.zero"/> s'il
-        /// n'est pas dans un panneau mis en page, ou s'il n'est pas affiché.
+        /// n'est pas dans un panneau mis en page, ou s'il est masqué, par lui-même ou par un parent.
         /// </summary>
         public static Rect CadreALEcran(VisualElement element)
         {
             var pixelsParUnite = PixelsParUnite(element);
-            return pixelsParUnite > 0f && element.resolvedStyle.display != DisplayStyle.None
+            return pixelsParUnite > 0f && EstAffiche(element)
                 ? VersLEcran(element.worldBound, pixelsParUnite)
                 : Rect.zero;
         }
+
+        static bool EstAffiche(VisualElement element) =>
+            element == null || (element.resolvedStyle.display != DisplayStyle.None && EstAffiche(element.hierarchy.parent));
 
         /// <summary>Un cadre du panneau, en pixels d'écran. Fonction pure.</summary>
         public static Rect VersLEcran(Rect cadre, float pixelsParUnite) =>

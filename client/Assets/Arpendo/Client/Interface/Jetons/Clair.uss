@@ -10,6 +10,7 @@
     --outline: #C7C3B5;
     --scrim: rgba(26, 29, 24, 0.4); /* #1A1D18 à 40 % */
     --accent: #123D1E;
+    --on-accent: #FFFFFF; /* le « blanc dessus » du contrôle d'accent : la spec n'en fait pas un jeton */
     --accent-pressed: #052D11;
     --accent-light: #E8EFE9;
     --danger: #B3261E;
