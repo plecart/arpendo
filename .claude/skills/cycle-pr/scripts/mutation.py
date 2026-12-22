@@ -362,8 +362,12 @@ def terminate_tree(process: "subprocess.Popen[str]") -> None:
         process.kill()
 
 
-def run_bounded(command: str, root: Path, environment: Mapping[str, str], timeout: float) -> str:
-    """Lance la commande sous le shell, bornée dans le temps, et rend sa sortie d'erreur.
+def run_bounded(
+    command: str, root: Path, environment: Mapping[str, str], timeout: float
+) -> tuple[str, str]:
+    """Lance la commande sous le shell, bornée dans le temps, et rend (sortie standard, d'erreur).
+
+    Les deux, parce qu'un lanceur écrit la cause de son échec sur l'une ou sur l'autre.
 
     Le délai porte sur **l'arbre entier** : à l'expiration, la descendance est tuée avant toute
     lecture des tubes. `subprocess.run(timeout=…)` ne suffit pas — il ne tue que l'enfant
@@ -396,7 +400,7 @@ def run_bounded(command: str, root: Path, environment: Mapping[str, str], timeou
         start_new_session=os.name != "nt",
     )
     try:
-        _, errors = process.communicate(timeout=timeout)
+        output, errors = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired as expired:
         terminate_tree(process)
         # Second recours borné : les tubes peuvent rester ouverts le temps que la descendance
@@ -406,7 +410,7 @@ def run_bounded(command: str, root: Path, environment: Mapping[str, str], timeou
         raise Unusable(
             f"délai de {timeout:g} s dépassé par « {command} » — processus et descendance tués"
         ) from expired
-    return errors
+    return output, errors
 
 
 def rewrite(path: Path, data: bytes, after: float) -> float:
@@ -548,13 +552,14 @@ class Suite:
             # servirait — la date du fichier muté est déjà distincte, ceci ferme l'autre côté du
             # même défaut et ne laisse rien derrière.
             environment = dict(os.environ) | {"PYTHONDONTWRITEBYTECODE": "1"}
-            errors = run_bounded(command, self.root, environment, self.timeout)
+            output, errors = run_bounded(command, self.root, environment, self.timeout)
             produced = sorted(reports.glob(pattern))
             if not produced:
                 raise Unusable(
                     f"aucun rapport produit par « {command} » — la recette doit transmettre au "
                     f"lanceur les options reçues après ses cibles, et `reports` nommer le dossier "
-                    f"où le lanceur écrit. Fin de sa sortie d'erreur : {tail(errors)}"
+                    f"où le lanceur écrit. Fin de sa sortie standard : {tail(output)}. "
+                    f"Fin de sa sortie d'erreur : {tail(errors)}"
                 )
             try:
                 outcomes: dict[str, str] = {}
