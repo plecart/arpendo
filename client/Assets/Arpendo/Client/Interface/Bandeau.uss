@@ -75,19 +75,24 @@
     margin-left: var(--space-3);
 }
 
-/* Le message et l'action se partagent la rangée, et se replient tous deux. */
+/*
+ * Le message cède sa place d'abord : l'action, un mot souvent, s'y couperait. Au-delà de la moitié de la
+ * rangée, elle se replie aussi.
+ */
 .bandeau__rangee > .bouton {
-    flex-shrink: 1;
+    max-width: 50%;
     margin-left: var(--space-2);
 }
 
+/* Deux actions qui ne tiennent plus côte à côte passent l'une sous l'autre. */
 .bandeau__actions {
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: flex-end;
-    margin-top: var(--space-2);
 }
 
 .bandeau__actions > .bouton {
     flex-shrink: 1;
+    margin-top: var(--space-2);
     margin-left: var(--space-2);
 }
