@@ -162,7 +162,8 @@ et le porte au barreau 2 de « Création d'issues en cours de cycle » (`cycle-p
 arrivé se rapporte « non vérifié », jamais comme un résultat.
 
 Tu rends à la session PR — par message en session (`session-relecture.md`, « Réveil »), en fin
-de tâche en sous-agent —, dans cet ordre : les critères avec leur verdict et leur preuve ; la
+de tâche en sous-agent —, dans cet ordre : les critères avec leur verdict et leur preuve ;
+chaque écart au brief reçu, tenu ou réfuté, avec le contexte cherché ; la
 réponse à chaque ligne de la passe « restrictions du delta » ; les constats par sévérité, chacun
 avec fichier, raison et provenance ; **ce que le plafond a laissé « non vérifié », point par point
 avec son rang** ; les mutations jouées avec leur verdict ; la sortie de

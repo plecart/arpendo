@@ -134,7 +134,8 @@ l'issue dès les outils éprouvés :
 
 - **Issue interrogée** (passée par `needs-interrogation`, décisions consignées dans le brief
   d'agent) → relire ces décisions, et vérifier qu'elles tiennent encore (auto-challenge ci-dessous).
-- **Brief portant `⚠️ Non interrogée au triage`**, ou aucune trace d'interrogatoire → **s'arrêter
+- **Brief portant `⚠️ Non interrogée au triage`**, section « Décisions » portant
+  `⚠️ Interrogatoire en cours`, ou aucune trace d'interrogatoire → **s'arrêter
   et proposer une session d'interrogatoire** (`interroge-moi`, numéro de l'issue en argument), avant
   la première ligne de code, puis reporter ses décisions, écrites dans l'issue, dans les
   « Décisions verrouillées » du briefing.
@@ -476,7 +477,8 @@ alors pour la forme du rapport, pas pour l'arrêt du cycle, et elle enchaîne da
 → [references/relecture.md](references/relecture.md), « Ces portes sont additives ».
 
 La session PR **pousse**, puis réveille la session de relecture par le message de
-`session-relecture.md` (« Réveil »), qui porte la plage et le SHA. À la première passe, celle-ci
+`session-relecture.md` (« Réveil »), qui porte la plage, le SHA et, à la passe 1, les écarts au
+brief. À la première passe, celle-ci
 ne lit **que** le corps de l'issue et son brief d'agent (ou le briefing de l'Étape 1), les écarts
 au brief approuvés au go, la plage `<base>..HEAD` et le SHA complet de tête. Aux suivantes, elle a
 déjà tout cela : elle ne reçoit que la plage `<sha de fin de la passe précédente>..HEAD` et les constats de la précédente,

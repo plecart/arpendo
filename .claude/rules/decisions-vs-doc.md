@@ -21,7 +21,8 @@ seulement la valeur qu'on retire fait manquer le cas où l'arrêt est le plus ju
 vide, et l'ajouter comme fonctionnalité le contredit.
 
 **Un résultat vide n'est une preuve que si la recherche a tout parcouru.** Chercher par `git grep`
-depuis la racine — il ne lit que les fichiers suivis —, et ne jamais conclure « rien trouvé » d'une sortie tronquée :
+depuis la racine — il ne lit que les fichiers suivis — et, pour les issues ouvertes, par
+`gh issue list --search` ; ne jamais conclure « rien trouvé » d'une sortie tronquée :
 derrière `| head`, le code de retour est celui de `head`, pas celui de la recherche. Mesuré : zéro
 ligne avec `| head`, trois sans, dont celle que la PR devait amender.
 
