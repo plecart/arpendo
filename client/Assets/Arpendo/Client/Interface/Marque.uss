@@ -1,0 +1,79 @@
+/*
+ * Le bloc de marque (BlocDeMarque) et la composition qui le centre (EcranDeMarque) : spec UX §4, §2.1 et
+ * §11.2.
+ */
+.bloc-de-marque {
+    flex-shrink: 0;
+    align-items: center;
+    margin: 0 var(--space-4);
+}
+
+/* 96 dp de côté (§4). */
+.bloc-de-marque__signe {
+    width: 96px;
+    height: 96px;
+    background-image: url("Images/signe-arpendo.svg");
+}
+
+/* Le vert du signe est écrit dans son dessin : en sombre, un dessin blanc prend l'accent du mode. */
+.sombre .bloc-de-marque__signe {
+    background-image: url("Images/signe-arpendo-blanc.svg");
+    -unity-background-image-tint-color: var(--accent);
+}
+
+/*
+ * Le logotype (§1.2) : Roboto w500, une hauteur de capitale de 24 dp, soit un corps de 34 dp — une
+ * capitale de Roboto en fait 0,711. Sa ligne est ramenée à son corps, pour que les écarts de §4 se
+ * mesurent au mot. L'interlettrage d'USS se compte en centièmes de cadratin, malgré son unité : 2px
+ * y sont les 0,02 em de la spec.
+ */
+.bloc-de-marque__logotype {
+    height: 34px;
+    margin: var(--space-3) 0 0 0;
+    padding: 0;
+    font-size: 34px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    -unity-font-definition: url("Polices/Roboto-Medium.asset");
+    -unity-text-align: middle-center;
+}
+
+.bloc-de-marque__accroche {
+    margin-top: var(--space-2);
+    color: var(--on-surface-muted);
+    -unity-text-align: upper-center;
+}
+
+.ecran-de-marque {
+    background-color: var(--surface-dim);
+}
+
+/*
+ * La zone utile est la hauteur moins la bande basse, 56 dp et leur marge. Les deux moitiés prennent le
+ * reste à parts égales, la seconde en plus de la bande : le bloc est centré sans regarder leur contenu.
+ */
+.ecran-de-marque__haut {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.ecran-de-marque__bas {
+    flex-grow: 1;
+    flex-basis: var(--touch-target-fab);
+    margin: 0 var(--space-4) var(--space-4) var(--space-4);
+    justify-content: flex-end;
+}
+
+.ecran-de-marque__textes {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: var(--space-6) 0 var(--space-4) 0;
+}
+
+.ecran-de-marque__textes .texte {
+    -unity-text-align: upper-center;
+}
+
+.ecran-de-marque__textes .type-title {
+    margin-bottom: var(--space-3);
+}

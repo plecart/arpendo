@@ -20,7 +20,7 @@
 
 /*
  * type-mono (§1.2, §1.7) : la taille seule. La police à chasse fixe n'est pas encore dans le dépôt,
- * et l'interlettrage de 0,20 em, qu'USS ne mesure pas en em, attend le premier écran.
+ * et l'interlettrage de 0,20 em attend le premier écran.
  */
 .champ--code .unity-base-text-field__input {
     font-size: var(--type-mono-size);
