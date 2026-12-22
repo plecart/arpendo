@@ -122,7 +122,8 @@ poser_cles() {
 }
 
 # Met en place `/etc/sudoers.d/$1`, la ligne `$2`, en 0440 et validé par `visudo` avant : un
-# sudoers cassé bloquerait `sudo` entier. Le candidat porte un point : `@includedir` l'ignore.
+# sudoers cassé bloquerait `sudo` entier. Le candidat porte un point : `@includedir` l'ignore
+# (`man sudoers`, sudo 1.9.15p5 : « skipping file names that end in ~ or contain a . »).
 poser_sudoers() {
     candidat=$SUDOERS/.$1
     printf '%s\n' "$2" >"$candidat"
