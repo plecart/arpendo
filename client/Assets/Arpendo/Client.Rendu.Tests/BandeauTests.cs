@@ -70,6 +70,20 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Cadre.resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
         }
 
+        // L'écran a la place d'une ligne : le message se replie, le mot de l'action reste entier.
+        [UnityTest]
+        public IEnumerator Le_libelle_d_une_action_ne_se_coupe_pas_dans_un_mot(
+            [Values(1f, 2f)] float echelle,
+            [Values(ConditionDuBandeau.LocalisationRefusee, ConditionDuBandeau.ArrierePlanRefuse)] ConditionDuBandeau condition)
+        {
+            Calques[Calque.Bandeau].Add(_vue);
+            Montrer((condition, "Ton compte est connecté sur un autre téléphone."));
+            yield return Regler(systeme => systeme.EchelleDePolice = echelle);
+            var libelle = _vue.Q<Bouton>().Q<Texte>();
+            Assert.That(libelle.text, Is.EqualTo("Réglages"));
+            Assert.That(libelle.layout.height, Is.EqualTo(20f * echelle));
+        }
+
         [UnityTest]
         public IEnumerator Animations_coupees_il_est_en_place_aussitot()
         {

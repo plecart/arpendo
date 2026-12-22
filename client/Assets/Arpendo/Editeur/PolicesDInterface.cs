@@ -37,7 +37,7 @@ namespace Arpendo.Editeur
 
         // Les glyphes de Phosphor que l'interface affiche, leurs points de code dans la v2.1.2 : Info,
         // Warning et WarningOctagon, les trois sévérités du bandeau (spec UX §1.8).
-        const string Glyphes = "\uE2CE\uE4E0\uE4E2";
+        const string Glyphes = "\uE2CE\uE4E0\uE4E4";
 
         /// <summary>
         /// Chaque police, et son interligne en em : celui du jeton de la spec UX §1.2 que sa graisse

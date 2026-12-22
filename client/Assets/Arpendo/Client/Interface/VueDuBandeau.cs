@@ -105,7 +105,7 @@ namespace Arpendo.Client.Interface
         {
             Severite.Info => ("\uE2CE", "info"),
             Severite.Avertissement => ("\uE4E0", "avertissement"),
-            Severite.Bloquant => ("\uE4E2", "bloquant"),
+            Severite.Bloquant => ("\uE4E4", "bloquant"),
             _ => throw new ArgumentOutOfRangeException(nameof(severite), severite, null),
         };
 
