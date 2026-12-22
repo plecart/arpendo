@@ -2121,6 +2121,6 @@ jour où la fermeture revient, elle ramène avec elle le stockage local que le M
 ailleurs. **Une décision de produit, pas un reliquat technique.**
 
 **Condition de réouverture déjà écrite.** L'écran d'attente se passe d'indicateur **parce que** le
-délai du client HTTP borne l'attente (spec UX §2.1). Si un flux l'allonge au-delà — téléchargement
-d'actifs, migration de base locale —, l'écran statique redevient un gel apparent et la première
-ligne cesse d'être du confort.
+client HTTP borne l'attente, pauses demandées par le serveur comprises (spec UX §2.1). Si un flux
+l'allonge au-delà — téléchargement d'actifs, migration de base locale —, l'écran statique redevient
+un gel apparent et la première ligne cesse d'être du confort.
