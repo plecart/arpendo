@@ -17,8 +17,11 @@ la règle du 22 après tout échec, les mêmes arguments à l'ajout et au retrai
 référence, les trois secrets. Chacun s'éprouve sur une forme fautive construite en mémoire, le
 fichier jamais affaibli.
 
-`sh` est celui que `just` exige déjà sur chaque poste ; en CI, le `dash` du runner Ubuntu. La
-racine est relative au répertoire du test, pour que le journal attendu s'écrive en constantes.
+`sh` est celui que `just` exige déjà sur chaque poste ; en CI, le `dash` du runner Ubuntu. Le cas
+`interrompu-en-migration` ne discrimine que sous `dash` : sous un `sh` qui est `bash`, le piège
+`EXIT` court aussi à la mort par un signal, et le retrait du piège des signaux reste vert (mesuré le
+22 décembre 2026). La racine est relative au répertoire du test, pour que le journal attendu
+s'écrive en constantes.
 """
 
 import json
