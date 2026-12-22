@@ -119,8 +119,8 @@ développement.
 - `triage` y passe toute issue destinée à `ready-for-agent` ou `ready-for-human` — l'issue porte
   l'état `needs-interrogation` tant que la session n'a pas eu lieu — et démarre cette session sur
   le seul numéro (`/interroge-moi <N>`).
-- Une session PR qui trouve son issue non interrogée — aucune trace d'interrogatoire, ou brief
-  marqué `⚠️ Non interrogée au triage` — s'arrête à son Étape 1 et propose une session
+- Une session PR qui trouve son issue non interrogée — aucune trace d'interrogatoire, section
+  « Décisions » portant `⚠️ Interrogatoire en cours`, ou brief marqué `⚠️ Non interrogée au triage` — s'arrête à son Étape 1 et propose une session
   d'interrogatoire sur le numéro, jamais dans la session PR. Une demande directe sans issue n'y
   échappe pas : ses décisions vont dans le briefing pré-PR.
 
@@ -134,8 +134,9 @@ avec le mainteneur.
 groupe de questions refermé, et toujours **avant d'attendre la réponse d'un tiers** — lead,
 arbitrage, question bloquante. Une session fermée pendant cette attente perd tout ce qui n'est pas
 écrit. Seule exception : la décision qui attend le merge de son amendement (« Délégation »).
-Tant qu'il reste une question à poser, la section « Décisions » s'ouvre par la ligne
-`⚠️ Interrogatoire en cours` ; le dernier lot la retire. Sans elle, `triage` prendrait un
+Tant qu'un point n'est pas tranché **et** écrit — question à poser, réponse attendue, amendement à
+merger —, la section « Décisions » s'ouvre par la ligne `⚠️ Interrogatoire en cours`. Elle se retire
+par un `issue edit`, même sans décision à ajouter, avant de proposer la transition. Sans elle, `triage` prendrait un
 interrogatoire interrompu pour un interrogatoire terminé. Une session qui la trouve reprend aux
 questions qui restent. Chaque écriture passe par sa sous-commande (« Délégation ») :
 
