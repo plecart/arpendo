@@ -34,27 +34,30 @@ et donne 400. Un appel ASGI direct, sans serveur, peut encore porter un blanc de
 router = APIRouter()
 
 
-class VersionThreshold(BaseModel):
-    """Ce que le serveur publie : le build minimal qu'il accepte.
+class PublishedVersion(BaseModel):
+    """Ce que le serveur publie : le build minimal qu'il accepte, et le tag qu'il fait tourner.
 
     Attributs :
         min_build: le build en deçà duquel l'application est refusée — elle affiche alors un écran
             bloquant vers le magasin, sans retour ni fermeture (cadrage §14.1).
+        version: le tag déployé (``v0.1.0``), ``dev`` sur le poste — ``Settings.arpendo_version``.
     """
 
     min_build: int
+    version: str
 
 
 @router.get("/version")
-async def version(request: Request) -> VersionThreshold:
-    """Publie le seuil en vigueur, sans authentification.
+async def version(request: Request) -> PublishedVersion:
+    """Publie le seuil en vigueur et le tag déployé, sans authentification.
 
     Elle précède la session, donc elle ne peut pas en exiger une. À la racine et non sous ``/v1``
     — le pourquoi est dans ``create_app``, avec la carte des routeurs. Elle reste lisible après le
-    geste qui monte le seuil : c'est là qu'on vérifie qu'il a pris.
+    geste qui monte le seuil : c'est là qu'on vérifie qu'il a pris — et après un déploiement, que
+    le tag levé est celui qui répond (#47).
     """
     settings: Settings = request.app.state.settings
-    return VersionThreshold(min_build=settings.client_build_min)
+    return PublishedVersion(min_build=settings.client_build_min, version=settings.arpendo_version)
 
 
 def _below(build: str, minimum: int) -> bool:

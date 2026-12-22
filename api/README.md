@@ -776,13 +776,19 @@ pas retenir la SSE, et il se place **à l'intérieur** du limiteur : une rafale 
 comme une autre, et finit en 429.
 
 `GET /version` publie le seuil en vigueur — c'est là qu'on vérifie qu'un geste qui le monte a
-pris. Route **publique**, à la racine et non sous `/v1` : elle précède la session, et un client
-qui doit apprendre qu'il est trop vieux pour parler à `/v1` ne peut pas être obligé de connaître
-`/v1` pour le demander — la même raison qui garde `/health` à la racine.
+pris — et le tag déployé, sur lequel le déploiement vérifie que la version levée est celle qui
+répond (#47). Route **publique**, à la racine et non sous `/v1` : elle précède la session, et un
+client qui doit apprendre qu'il est trop vieux pour parler à `/v1` ne peut pas être obligé de
+connaître `/v1` pour le demander — la même raison qui garde `/health` à la racine.
 
 ```
-GET /version  →  200  {"min_build": 1}
+GET /version  →  200  {"min_build": 1, "version": "dev"}
 ```
+
+| Réglage | Rôle |
+|---|---|
+| `CLIENT_BUILD_MIN` | le build minimal accepté, ≥ 1 |
+| `ARPENDO_VERSION` | le tag déployé (`v0.1.0`), posé par le déploiement — `dev` sur le poste ; lisible en clair, requis comme tout réglage |
 
 ## Le worker
 

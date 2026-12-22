@@ -46,6 +46,10 @@ x-env: &env
   # `.env` du serveur, et Compose refuse de démarrer sans lui ni sans le compte.
   MAPBOX_USERNAME: ${MAPBOX_USERNAME:?MAPBOX_USERNAME est requis}
   MAPBOX_TOKENS_SECRET: ${MAPBOX_TOKENS_SECRET:?MAPBOX_TOKENS_SECRET est requis}
+  # Le tag déployé, que `GET /version` publie et sur lequel se vérifie un déploiement. Posé par le
+  # déploiement (#47) ; `:?` : Compose refuse de démarrer sans lui, avant de toucher à la version
+  # qui tourne, là où `Settings` ne le refuserait qu'une fois le conteneur remplacé.
+  ARPENDO_VERSION: ${ARPENDO_VERSION:?ARPENDO_VERSION est requis — le tag déployé ; dev sur le poste}
 
 # Le durcissement commun à tous les services (§13.10), écrit une fois et fusionné dans chacun.
 # Le reste de la table est propre à chaque service : `user:`, `tmpfs`, limites, sonde.
