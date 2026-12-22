@@ -26,14 +26,14 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Reseau/TransportUnity` et `Banc/BancDeConnexion` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/PiloteDuDemarrage` et `Compte/PiloteDeConnexion` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
-Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
-plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ de l'essai 3 :
-place de la République, zoom 16, inclinaison 30°.
+Le démarrage fini (« Le démarrage »), `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou
+`CarteAbsente`, un plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ
+de l'essai 3 : place de la République, zoom 16, inclinaison 30°.
 
 Le symbole `ARPENDO_MAPBOX` est posé par le `versionDefines` des asmdefs `Arpendo.Carte`,
 `Arpendo.Carte.Tests` et `Arpendo.Editeur`, quand le SDK résolu est en 3.2.0 exactement. Sans lui,
@@ -69,8 +69,8 @@ reste sans tuiles.
 
 `Assets/Scenes/Jeu.unity` est la seule scène, et la seule de la liste de build. Elle contient la
 caméra principale et la racine `Amorce`, qui porte `Amorce` et un `UIDocument` sur
-`Assets/Interface/Panneau.asset` ; aucun UXML tant qu'aucune vue n'existe. La carte n'y est pas :
-`Amorce` la crée au démarrage.
+`Assets/Interface/Panneau.asset` ; aucun UXML, les vues se construisent en C#. La carte n'y est pas :
+`Amorce` la crée.
 
 La scène et la liste de build sont produites par `Arpendo.Editeur.SceneDeJeu.Produire()`, jamais
 écrites à la main : elles se changent dans ce script, puis se rejouent. Chaque passage réécrit toute
@@ -94,9 +94,10 @@ lisent.
 composants.
 
 `Systeme` : ce que l'interface lit du système — le mode clair ou sombre, l'échelle des animations,
-celle de la police —, au rattachement d'une vue puis à chaque retour au premier plan. Le mode et les
-animations se lisent par JNI (`Configuration.uiMode`, `animator_duration_scale`). Un test y met le
-sien (`FauxSysteme`), à chaud.
+celle de la police —, au rattachement d'une vue, à chaque retour au premier plan, et application
+ouverte quand le mode (`AndroidApplication.onConfigurationChanged`) ou l'échelle de police change.
+Les animations se lisent par JNI (`animator_duration_scale`), et rien ne signale leur changement. Un
+test y met le sien (`FauxSysteme`), à chaud.
 
 `Apparence` en tire deux classes, sur la racine de l'interface : `sombre`, que `Jetons/Sombre.uss`
 attend pour redéclarer les couleurs, et `sans-animation`, que `Jetons/SansAnimation.uss` attend pour
@@ -105,7 +106,9 @@ recréées. L'éditeur est en mode clair, animé.
 
 `Calques` : la pile de calques de la spec UX §2.2, racine de l'interface dans le seul `UIDocument`.
 Un calque par rang z, plein écran, qui ne capte aucun toucher par lui-même ; un de plus est une ligne
-de l'énumération `Calque`. `ZoneSure` : le cadre de tout ce qui se lit ou se touche (§2.3), dans
+de l'énumération `Calque`. Elle est seule à poser la hiérarchie du lecteur d'écran : une vue lui offre
+la sienne (`Calques.Offrir`), celle du calque le plus haut l'emporte — la modale sur l'écran —, et elle
+la repose chaque fois que le lecteur s'allume. `ZoneSure` : le cadre de tout ce qui se lit ou se touche (§2.3), dans
 chaque vue ; les fonds et le voile restent dehors, bord à bord.
 
 `Texte` et `Bouton` (`Typographie.uss`, `Boutons.uss`) : tout texte affiché, à son style et à l'échelle
@@ -116,9 +119,7 @@ son pendant en `type-caption`, et celui de Google. Un texte se replie, un bouton
 `VueDuBandeau` et `Modale` (`Bandeau.uss`, `Modale.uss`), dans leur calque : le bandeau unique, à qui
 l'écran donne toutes les conditions vraies et leurs textes, et qui montre celle que `Bandeau.Resoudre`
 retient ; la boîte modale, un titre s'il en faut un, un corps et des actions empilées. `OuvertureAnimee`
-porte leur entrée et leur sortie, en `motion-base`. Ouverte, la modale remplace la hiérarchie
-d'accessibilité de l'écran par la sienne, et la rend en se fermant. Deux choses restent à l'écran : la
-disparition seule du bandeau (`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son « Réessayer ».
+porte leur entrée et leur sortie, en `motion-base`. Deux choses restent à l'écran : la disparition seule du bandeau (`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son « Réessayer ».
 
 `BlocDeMarque` : le signe, le logotype et l'accroche de la spec UX §4, à l'identique sur l'attente, la
 mise à jour, Connexion et l'Accueil. `EcranDeMarque` le centre dans la zone utile, au-dessus d'une bande
@@ -127,7 +128,7 @@ de `Demarrage/EcranDeMiseAJour` (§11.2), dont le bouton ouvre la fiche Google P
 bloc y est au même pixel dans tous les états ; des textes trop hauts défilent sous lui (`Marque.uss`).
 
 `Compte/EcranDeConnexion` (`Connexion.uss`) : l'écran Connexion de la spec UX §4, une vue sans logique —
-`Afficher` lui donne son état, elle lève `ConnexionDemandee`. Le bloc de marque y est dans le tiers
+`Afficher` lui donne son état, elle lève `ConnexionDemandee`, et `PiloteDeConnexion` la mène. Le bloc de marque y est dans le tiers
 haut, juste sous la place d'un bandeau de deux lignes. Le bouton de Google prend ses couleurs, son
 contour et ses écarts aux règles de marque de Google, et son logo, `Images/logo-google.png`, à la page
 qui les porte, tel quel ; sa police reste Roboto, quand ces règles demandent Google Sans.
@@ -262,7 +263,7 @@ puis construit l'AAB IL2CPP ARM64 des scènes de la liste de build vers `Build/A
 par git. `just build-client` la lance en batch, éditeur fermé sur ce dossier, journal sous
 `Logs/build-client.log`. C'est une build de release : sans `--developpement`, `just build-client` et
 `just run-client` exigent une `API_BASE_URL` en `https://`. `just run-client --developpement` est la
-build où vivent le banc de connexion et le clair (plus bas).
+build où vivent le banc de saisie et le clair (plus bas).
 
 `just run-client` construit l'AAB, puis l'installe sur l'appareil branché par le bundletool que livre
 l'éditeur : `build-apks --connected-device` en tire les APK de cet appareil, signés par la clé de
@@ -274,14 +275,13 @@ recette dans le `justfile`) ; `just test-android-appareil` prend la même option
 
 `Arpendo.Editeur.Construire.AabDeDeveloppement()` est la même build, mêmes refus et même chemin, en
 build de développement (`BuildOptions.Development`) ; `--developpement` la choisit, à
-`just build-client` comme à `just run-client`. Elle seule monte les deux bancs : celui de connexion
-(« Le compte »), et celui de saisie, `Assets/Arpendo/Client/Banc/BancDeSaisie.cs`, prototype 2 de
-l'ADR `client-05` (issue #158) : les deux champs par-dessus la carte, une liste fixe de 20 saisies à
-taper, la courante en gras, un bouton qui compte les saisies identiques, une bascule de
-`hideMobileInput`, et un journal à l'écran des événements reçus par les champs, doublé dans le
-journal du joueur sous le préfixe `[Banc]`. Le banc de saisie est compilé sous `DEVELOPMENT_BUILD`
-ou dans l'éditeur, et `Amorce` ne le monte que sous `DEVELOPMENT_BUILD` hors de l'éditeur : ni en
-release, ni en Play Mode.
+`just build-client` comme à `just run-client`. Elle seule monte le banc de saisie,
+`Assets/Arpendo/Client/Banc/BancDeSaisie.cs`, prototype 2 de l'ADR `client-05` (issue #158) : les deux
+champs par-dessus la carte, une fois le démarrage fini, une liste fixe de 20 saisies à taper, la
+courante en gras, un bouton qui compte les saisies identiques, une bascule de `hideMobileInput`, et un
+journal à l'écran des événements reçus par les champs, doublé dans le journal du joueur sous le préfixe
+`[Banc]`. Il est compilé sous `DEVELOPMENT_BUILD` ou dans l'éditeur, et `Amorce` ne le monte que sous
+`DEVELOPMENT_BUILD` hors de l'éditeur : ni en release, ni en Play Mode.
 
 Toute build du joueur refuse de partir dans trois cas ; `Aab()` sort alors avec le code 1 :
 
@@ -666,6 +666,9 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   jeton forcé et la requête rejouée une seule fois ; sur un second 401, la session perdue, de la
   raison de ce 401 si c'en est une, `session_inconnue` sinon, comme `:capture` ; sans jeton, la
   réponse du relais, sans requête ;
+- `LectureDeLaConnexion`, ce que l'écran Connexion fait de la réponse de `SeConnecter`, une
+  `IssueDeConnexion` : une panne y arrive en `Echec(code)`, le code étant celui du serveur, le nom d'une
+  `IssueDEchange`, ou un code de `:capture` ou de `Pont` ; un code inconnu est un échec ;
 - `NomsDuPont`, les chaînes que le C# échange avec Android — classes, méthodes, rappels, codes,
   raisons — et les signatures des méthodes et des rappels, épinglées par `contrats/pont.json`
   (`Depot/PontContratTests.cs`) ; `Methodes.Arguments` vérifie les arguments de chaque appel de la
@@ -681,7 +684,8 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   session ouverte, et l'efface au `Fait` de la déconnexion et de la suppression (story 31) ;
 - `Compte/ClientDuCompte`, `GET /v1/compte` par `EchangeAuthentifie` et le `ClientHttp` du
   domaine, avec `Authorization: Bearer` — `X-Client-Build`, c'est `ClientHttp` qui le pose :
-  l'identifiant et le pseudo, ou l'issue ;
+  l'identifiant et le pseudo, ou l'issue. Rien ne l'appelle encore : le choix du pseudo (#189) le
+  reprendra ;
 - `Reseau/TransportUnity`, la tentative par `UnityWebRequest` derrière `ITentativeHttp`, seul
   transport HTTP du processus : un `GET` borné au délai que lui donne `ClientHttp` (10 s), sans
   suivre de redirection — elle emporterait ailleurs l'en-tête `Authorization` —, avec la
@@ -689,16 +693,42 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   d'erreur, est classée par `ClassificationDesEchanges` avec son corps ; tout autre échec — pas de
   connexion, délai dépassé, corps coupé en route — est une panne sans corps, avec
   `Application.internetReachability`. Ses tests parlent à un faux serveur TCP de la boucle locale ;
-- `Demarrage/Configuration`, la racine de l'api et le client Web écrits par la build (« Build »),
-  `null` dans l'éditeur. L'application refusera de démarrer sans elle (cadrage §14.1), avec la
-  séquence de démarrage.
+- `Demarrage/Configuration`, la racine de l'api, le client Web et les deux liens juridiques écrits par
+  la build (« Build »), `null` dans l'éditeur. Aucune build ne part sans elle, et l'application refuse
+  de démarrer sans elle (cadrage §14.1) : sur Android, `Amorce` lève, sans écran ni carte.
 
-Le banc de connexion, `Banc/BancDeConnexion`, est provisoire : l'écran Connexion le retirera.
-`Amorce` le monte dans une build de développement sur Android, jamais en release ni dans l'éditeur.
-Il est en IMGUI, sans asset : cinq boutons — se connecter, mon compte, jeton forcé, se déconnecter,
-supprimer le compte. Chaque geste affiche son issue et l'écrit au journal d'Unity, préfixée de
-`banc de connexion : ` : l'identifiant et le pseudo du compte, l'adresse, les codes et les raisons,
-jamais un jeton. Sans configuration, il dit « configuration absente » et ne se connecte pas.
+La déconnexion et la suppression du compte n'ont pas encore d'écran. Pour revenir à l'écran Connexion
+sur un téléphone, effacer les données de l'application : `adb shell pm clear com.arpendo.game`.
+
+## Le démarrage
+
+`Amorce` compose, sur Android, la séquence de démarrage du domaine (`SequenceDeDemarrage.DuJeu` : la
+version, puis la session) et ce qui la mène. Hors d'Android, dans l'éditeur, elle ouvre la carte
+directement.
+
+- `Demarrage/PiloteDuDemarrage` déroule la séquence sous l'écran d'attente et montre l'écran de son
+  arrêt : l'échec et « Réessayer », Connexion, ou la mise à jour, qui s'ouvre aussi à tout moment sur une
+  426. Séquence finie, il retire ses écrans, et `Amorce` choisit la carte et l'affiche. Le réseau absent
+  pendant l'attente est le bandeau de priorité 6.
+- `Compte/PiloteDeConnexion` mène l'écran Connexion (spec UX §4) :
+
+  | Issue de `SeConnecter` | Rendu |
+  |---|---|
+  | session ouverte | la séquence, de nouveau, depuis la première étape |
+  | annulée | l'état normal, sans message |
+  | pas de réseau | le bandeau de priorité 6 |
+  | compte banni | la modale |
+  | mise à jour requise | l'écran bloquant |
+  | serveur ou Google injoignable, 429 | « Le serveur ne répond pas. » au-dessus du bouton |
+  | tout autre échec | « La connexion a échoué. Réessaie. » au-dessus du bouton |
+
+  Le geste suivant efface le message et les bandeaux du précédent, celui de la session perdue compris.
+  Hors ligne, le bouton est désactivé sous le bandeau de priorité 6 : `Application.internetReachability`,
+  relu chaque seconde tant que l'écran est affiché, Unity ne signalant pas le changement. Le message
+  s'efface à la perte du réseau et ne revient pas avec lui ; le bandeau de la session perdue reste.
+
+Une exception est un échec comme un autre à l'écran, et le journal d'Unity n'en porte que la classe
+(`démarrage : …`, `connexion : …`) : son message pourrait porter un jeton ou une adresse.
 
 ## Tests
 

@@ -85,6 +85,8 @@ namespace Arpendo.Client.Interface
                 Suivre();
                 hierarchie.RefreshNodeFrames();
             });
+            // Hors d'un panneau, rien ne se met en page : l'écran qu'on repose repart de nœuds inactifs.
+            element.RegisterCallback<DetachFromPanelEvent>(_ => noeud.isActive = false);
             return noeud;
         }
     }

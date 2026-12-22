@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using Arpendo.Client.Compte;
+using Arpendo.Client.Rendu.Tests;
 using Arpendo.Domaine.Compte;
 using NUnit.Framework;
 

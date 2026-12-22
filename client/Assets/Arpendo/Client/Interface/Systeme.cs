@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.Accessibility;
+using UnityEngine.Android;
 using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Interface
@@ -8,8 +9,8 @@ namespace Arpendo.Client.Interface
     /// <summary>Ce que l'interface lit du système, tel qu'il le donne : elle en décide ailleurs.</summary>
     public interface ISysteme
     {
-        /// <summary>Le <c>Configuration.uiMode</c> d'Android (<see cref="Apparence.EstSombre"/>).</summary>
-        int UiMode { get; }
+        /// <summary>Vrai si le système demande le mode sombre ; un mode non défini est clair.</summary>
+        bool ModeSombre { get; }
 
         /// <summary>
         /// Le réglage <c>animator_duration_scale</c> d'Android, 0 quand il coupe les animations.
@@ -31,7 +32,8 @@ namespace Arpendo.Client.Interface
 
     /// <summary>
     /// Le système que lit l'interface, celui du téléphone hors d'un test. Un réglage se change hors de
-    /// l'application : tout se relit à chaque retour au premier plan, et quand l'échelle de police change.
+    /// l'application : tout se relit à chaque retour au premier plan, et quand le mode ou l'échelle de
+    /// police change.
     /// </summary>
     public static class Systeme
     {
@@ -45,6 +47,8 @@ namespace Arpendo.Client.Interface
                     Relire();
             };
             AccessibilitySettings.fontScaleChanged += _ => Relire();
+            // Le mode bascule aussi l'application ouverte. Unity lève l'événement sur son fil principal.
+            AndroidApplication.onConfigurationChanged += _ => Relire();
         }
 
         static event Action Relu;
@@ -82,35 +86,23 @@ namespace Arpendo.Client.Interface
     }
 
     /// <summary>
-    /// Le système du téléphone. Unity 6000.3 n'expose pas le réglage des animations : il se lit par JNI,
-    /// comme le mode. Hors d'Android, le mode clair et les animations.
+    /// Le système du téléphone. Unity 6000.3 n'expose pas le réglage des animations : il se lit par JNI.
+    /// Hors d'Android, le mode clair et les animations.
     /// </summary>
     public sealed class SystemeDuTelephone : ISysteme
     {
-        static bool SurAndroid => Application.platform == RuntimePlatform.Android;
-
         /// <inheritdoc/>
-        public int UiMode
-        {
-            get
-            {
-                if (!SurAndroid)
-                    return 0;
-                using var activite = Activite();
-                using var ressources = activite.Call<AndroidJavaObject>("getResources");
-                using var configuration = ressources.Call<AndroidJavaObject>("getConfiguration");
-                return configuration.Get<int>("uiMode");
-            }
-        }
+        public bool ModeSombre => AndroidApplication.currentConfiguration?.uiModeNight == AndroidUIModeNight.Yes;
 
         /// <inheritdoc/>
         public float EchelleDesAnimations
         {
             get
             {
-                if (!SurAndroid)
+                if (Application.platform != RuntimePlatform.Android)
                     return 1f;
-                using var activite = Activite();
+                using var joueur = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activite = joueur.GetStatic<AndroidJavaObject>("currentActivity");
                 using var resolveur = activite.Call<AndroidJavaObject>("getContentResolver");
                 using var reglages = new AndroidJavaClass("android.provider.Settings$Global");
                 return reglages.CallStatic<float>("getFloat", resolveur, "animator_duration_scale", 1f);
@@ -125,11 +117,5 @@ namespace Arpendo.Client.Interface
 
         /// <inheritdoc/>
         public Rect ZoneSure => Screen.safeArea;
-
-        static AndroidJavaObject Activite()
-        {
-            using var joueur = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-            return joueur.GetStatic<AndroidJavaObject>("currentActivity");
-        }
     }
 }

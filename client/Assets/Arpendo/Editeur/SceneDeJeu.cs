@@ -26,8 +26,8 @@ namespace Arpendo.Editeur
         /// <summary>
         /// Recrée <c>Jeu.unity</c> de zéro : la caméra principale et la racine <c>Amorce</c>, qui
         /// porte <see cref="Amorce"/> et un <see cref="UIDocument"/> sur les <see cref="PanelSettings"/>
-        /// du projet, sans UXML tant qu'aucune vue n'existe. La carte n'y est pas : <see cref="Amorce"/>
-        /// la crée au démarrage. Point d'entrée du mode batch :
+        /// du projet, sans UXML : les vues se construisent en C#. La carte n'y est pas :
+        /// <see cref="Amorce"/> la crée. Point d'entrée du mode batch :
         /// <c>-executeMethod Arpendo.Editeur.SceneDeJeu.Produire</c>.
         /// </summary>
         /// <remarks>

@@ -23,7 +23,7 @@ namespace Arpendo.Client.Rendu.Tests
             yield return null;
             Assert.That(ColorUtility.ToHtmlStringRGB(texte.resolvedStyle.color), Is.EqualTo("1A1D18"));
 
-            yield return Regler(systeme => systeme.UiMode = FauxSysteme.DeNuit);
+            yield return Regler(systeme => systeme.ModeSombre = true);
             Assert.That(ColorUtility.ToHtmlStringRGB(texte.resolvedStyle.color), Is.EqualTo("EDEAE0"));
         }
 

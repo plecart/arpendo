@@ -8,15 +8,14 @@ namespace Arpendo.Client.Interface
     /// actions empilées, sur un voile qui bloque l'écran dessous et ne la ferme pas quand on le touche.
     /// </summary>
     /// <remarks>
-    /// Ouverte, elle est seule offerte au lecteur d'écran : sa hiérarchie remplace celle de l'écran, qui
-    /// revient à la fermeture.
+    /// Ouverte, elle est seule offerte au lecteur d'écran (<see cref="Calques.Offrir"/>).
     /// </remarks>
     public sealed class Modale : VisualElement
     {
         readonly AccessibilityHierarchy _hierarchie = new AccessibilityHierarchy();
         readonly OuvertureAnimee _ouverture;
         readonly Bouton[] _actions;
-        AccessibilityHierarchy _dessous;
+        Calques _calques;
 
         /// <param name="titre">Le titre, ou <c>null</c>.</param>
         /// <param name="corps">Le texte.</param>
@@ -51,10 +50,10 @@ namespace Arpendo.Client.Interface
         {
             if (_ouverture.Ouverte)
                 return;
+            _calques = calques;
             calques[Calque.Modale].Add(this);
             Rendre(tactile: true);
-            _dessous = AssistiveSupport.activeHierarchy;
-            AssistiveSupport.activeHierarchy = _hierarchie;
+            calques.Offrir(Calque.Modale, _hierarchie);
             _ouverture.Ouvrir();
         }
 
@@ -67,7 +66,7 @@ namespace Arpendo.Client.Interface
             if (!_ouverture.Ouverte)
                 return;
             Rendre(tactile: false);
-            AssistiveSupport.activeHierarchy = _dessous;
+            _calques.Offrir(Calque.Modale, null);
             _ouverture.Fermer();
         }
 

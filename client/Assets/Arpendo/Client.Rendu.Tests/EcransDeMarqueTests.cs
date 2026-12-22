@@ -77,6 +77,14 @@ namespace Arpendo.Client.Rendu.Tests
             Calques[Calque.Ecran].style.display = DisplayStyle.None;
             yield return MiseEnPage();
             Assert.That(Lus(hierarchie), Is.Empty, "un calque masqué ne se lit plus");
+
+            Calques[Calque.Ecran].style.display = DisplayStyle.Flex;
+            yield return MiseEnPage();
+            attente.RemoveFromHierarchy();
+            attente.AfficherLEchec(false);
+            Calques[Calque.Ecran].Add(attente);
+            yield return MiseEnPage();
+            Assert.That(Lus(hierarchie), Is.EqualTo(new[] { "Arpendo", "prends du terrain" }), "reposé, l'écran ne garde rien de l'échec");
         }
 
         // Si rien ne s'est ouvert, l'écran n'en sait rien : le second appui rouvre la fiche.

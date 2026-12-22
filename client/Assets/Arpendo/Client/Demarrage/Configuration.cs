@@ -31,8 +31,8 @@ namespace Arpendo.Client.Demarrage
 
         /// <summary>
         /// La configuration écrite par la build, ou <c>null</c> : dans l'éditeur, ou dans une build qui
-        /// ne l'a pas écrite. L'application devra alors refuser de démarrer (cadrage §14.1) ; d'ici à
-        /// la séquence de démarrage, le banc de connexion dit « configuration absente ».
+        /// ne l'a pas écrite, ce que <c>Arpendo.Editeur.ConfigurationDeBuild</c> refuse. Sur Android,
+        /// l'application refuse de démarrer sans elle (cadrage §14.1).
         /// </summary>
         public static Configuration Lire()
         {

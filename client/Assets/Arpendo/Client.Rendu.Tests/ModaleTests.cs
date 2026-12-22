@@ -49,7 +49,7 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Ouverte_elle_est_seule_offerte_au_lecteur_d_ecran()
         {
             var ecran = new AccessibilityHierarchy();
-            AssistiveSupport.activeHierarchy = ecran;
+            Calques.Offrir(Calque.Ecran, ecran);
             var modale = new Modale("Titre", "Corps", Bouton.DAction("Fermer"));
             modale.Ouvrir(Calques);
             yield return FinDeTransition();
@@ -59,7 +59,6 @@ namespace Arpendo.Client.Rendu.Tests
 
             modale.Fermer();
             Assert.That(AssistiveSupport.activeHierarchy, Is.SameAs(ecran));
-            AssistiveSupport.activeHierarchy = null;
         }
     }
 }

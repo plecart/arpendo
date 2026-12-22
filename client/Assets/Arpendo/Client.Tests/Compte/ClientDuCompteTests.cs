@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
 using Arpendo.Client.Compte;
+using Arpendo.Client.Rendu.Tests;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Reseau;
 using NUnit.Framework;
