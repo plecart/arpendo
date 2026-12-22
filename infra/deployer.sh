@@ -1,0 +1,129 @@
+#!/bin/sh
+# Le déploiement côté serveur (#47 ; ADR `backend-04`, « Décision », 2) : l'amorçage l'installe à
+# `/usr/local/sbin/arpendo-deployer`, le workflow `deploy` le lance par SSH. La clé de déploiement
+# ne peut rien faire d'autre : sa ligne `authorized_keys` porte
+# `restrict,command="sudo -n /usr/local/sbin/arpendo-deployer \"$SSH_ORIGINAL_COMMAND\""`. Le
+# script tourne donc en root, avec UN argument que le client choisit : une frontière de confiance.
+#
+#   arpendo-deployer vX.Y.Z
+#
+# - L'argument est un tag `^v[0-9]+\.[0-9]+\.[0-9]+$`, sur la chaîne entière, vérifié avant tout
+#   effet de bord ; sinon sortie 2. Il n'est jamais évalué ni passé à un shell.
+# - `$RACINE/.env` porte les secrets, `root 600`, écrit par le porteur : absent ou autrement
+#   protégé, sortie 1 avant `git`.
+# - `$RACINE/depot`, un clone du dépôt public, est extrait sur le tag en tête détachée.
+# - `$RACINE/deploiement.env`, non secret, écrit ici, désigne les deux images du tag et
+#   `ARPENDO_VERSION`. Compose le lit après le `.env` : à clé égale, il l'emporte.
+# - Avec un candidat de `deploiement.env` : pull, la base démarrée si elle manque, puis la
+#   migration éphémère — sans recréer aucun conteneur existant. Jusque-là, un échec ou une
+#   interruption remet le clone sur son commit, supprime le candidat et laisse `deploiement.env`
+#   intact, sans `up` de la pile. Sinon le candidat remplace `deploiement.env`, puis `up` recrée
+#   ce qui a changé et attend la santé des services. Un `up` en échec sort en 1 ; le retour
+#   arrière est le déploiement du tag précédent, sans migration descendante (ADR `backend-04`,
+#   « Décision », 3).
+# - Après un `up` réussi, et jamais après un échec, le script se réinstalle depuis le clone du tag,
+#   pour le déploiement suivant — le processus en cours garde le texte qu'il a lu. Même confiance
+#   que le compose et le `Caddyfile` du tag, déjà exécutés en root. Un tag dont la pile ne démarre
+#   pas ne remplace donc pas le déployeur.
+#
+# `api/tests/test_deployer.py` le joue avec de faux `git`, `docker`, `stat` et `install`.
+set -eu
+
+REGISTRE=ghcr.io/plecart
+
+# Le plus long chemin vers la santé de tous les services, au pire de leurs sondes : `postgres`,
+# 80 s (`start_period` 30 s, puis 10 essais à 5 s), puis `pg-backup`, qui l'attend, 100 s
+# (`start_period` 10 s, puis 3 essais à 30 s) — `infra/compose.prod.yml`. 300 s, pour chaque
+# attente, laissent de la marge sans faire attendre indéfiniment un déploiement cassé.
+DELAI_DE_SANTE=300
+
+# Surchargée par les tests seulement : `sudo` remet l'environnement à zéro (`env_reset`), la
+# surcharge est sans effet en production.
+RACINE=${ARPENDO_RACINE:-/opt/arpendo}
+DEPOT=$RACINE/depot
+SECRETS=$RACINE/.env
+DEPLOIEMENT=$RACINE/deploiement.env
+CANDIDAT=$DEPLOIEMENT.candidat
+# Là où l'amorçage pose le déployeur, et où la ligne `authorized_keys` le lance.
+DEPLOYEUR=/usr/local/sbin/arpendo-deployer
+
+dire() {
+    echo "arpendo-deployer : $*"
+}
+
+echouer() {
+    dire "$*" >&2
+    exit 1
+}
+
+# Vrai si `$1` est `v` suivi de trois nombres non vides séparés par des points, et rien d'autre —
+# ni espace ni saut de ligne : un `grep` lirait l'argument ligne par ligne.
+tag_valide() {
+    nombres=${1#v}
+    [ "$nombres" != "$1" ] || return 1
+    case $nombres in
+        *[!0-9.]* | .* | *. | *..* | *.*.*.*) return 1 ;;
+        *.*.*) return 0 ;;
+    esac
+    return 1
+}
+
+if [ $# -ne 1 ] || ! tag_valide "$1"; then
+    dire "usage : arpendo-deployer vX.Y.Z" >&2
+    exit 2
+fi
+TAG=$1
+
+[ -f "$SECRETS" ] ||
+    echouer "$SECRETS manque : les secrets du serveur, à poser avant tout déploiement"
+[ "$(stat -c %U:%a "$SECRETS")" = root:600 ] || echouer "$SECRETS doit appartenir à root, en 600"
+
+RETENU=$(git -C "$DEPOT" rev-parse HEAD)
+
+# Jusqu'à la migration comprise, toute sortie remet le clone et `deploiement.env` en l'état. Le
+# piège des signaux convertit une interruption (HUP, INT, TERM) en sortie : `dash`, le `sh`
+# d'Ubuntu, n'exécute pas le piège `EXIT` à la mort par un signal, `bash` si (mesuré le
+# 22 décembre 2026, WSL Ubuntu).
+annuler() {
+    rm -f "$CANDIDAT"
+    git -C "$DEPOT" checkout --quiet --detach "$RETENU" || true
+    dire "$TAG non déployé : clone remis sur $RETENU, up non lancé" >&2
+}
+trap annuler EXIT
+trap 'exit 1' HUP INT TERM
+
+compose() {
+    environnement=$1
+    shift
+    docker compose -f "$DEPOT/infra/compose.prod.yml" \
+        --env-file "$SECRETS" --env-file "$environnement" "$@"
+}
+
+dire "$TAG : extraction du tag"
+git -C "$DEPOT" fetch --force --tags origin
+git -C "$DEPOT" rev-parse --verify --quiet "refs/tags/$TAG^{commit}" >/dev/null ||
+    echouer "le tag $TAG n'existe pas dans le dépôt"
+git -C "$DEPOT" checkout --quiet --detach "refs/tags/$TAG"
+printf '%s\n' \
+    "ARPENDO_IMAGE=$REGISTRE/arpendo-api:$TAG" \
+    "POSTGRES_IMAGE=$REGISTRE/arpendo-postgres:$TAG" \
+    "ARPENDO_VERSION=$TAG" >"$CANDIDAT"
+
+dire "$TAG : téléchargement des images"
+compose "$CANDIDAT" pull
+# La migration ne redémarre rien : `--no-recreate` ne démarre la base que si son conteneur
+# n'existe pas (premier déploiement) et laisse tel quel celui qui tourne, même si `POSTGRES_IMAGE`
+# a changé ; `--no-deps` empêche `run` de démarrer — donc de recréer — les dépendances de l'`api`.
+# `--wait` implique `--detach` (`docker compose up --help` et `run --help`, Compose v5.0.2).
+dire "$TAG : migration"
+compose "$CANDIDAT" up --wait --wait-timeout "$DELAI_DE_SANTE" --no-recreate postgres
+compose "$CANDIDAT" run --rm --no-deps api alembic upgrade head
+
+trap - EXIT HUP INT TERM
+mv "$CANDIDAT" "$DEPLOIEMENT"
+dire "$TAG : redémarrage"
+compose "$DEPLOIEMENT" up --wait --wait-timeout "$DELAI_DE_SANTE" ||
+    echouer "$TAG : redémarrage en échec — redéployer le tag précédent, sans migration descendante"
+install -m 755 "$DEPOT/infra/deployer.sh" "$DEPLOYEUR" ||
+    echouer "$TAG déployé, mais la réinstallation de $DEPLOYEUR a échoué : à vérifier"
+dire "$TAG déployé"
