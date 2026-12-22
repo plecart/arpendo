@@ -83,26 +83,20 @@ Ce que tu vérifies :
    niveau strict seulement** : le niveau se lit au dossier du code (`.claude/pipeline.config.md`,
    « Qualité ») ; sur un code léger ou sans test exigé, aucune mutation, ici comme ailleurs.
    Retire ou inverse la décision dans le code et exige un test rouge — un invariant que seule la
-   lecture garantit n'est pas garanti. Cinq mutations en plus quand le diff s'y prête : un défaut injectable se mute sur le
+   lecture garantit n'est pas garanti. Trois mutations en plus quand le diff s'y prête : un défaut injectable se mute sur le
    défaut réel (la ligne qui branche le filtre, le réglage, le hook), pas seulement sur la logique
    qui choisit entre le vrai et le faux — une suite peut rester verte après la suppression d'un
    filtre PII ; deux identifiants rendus distincts (clé, adresse, chemin, espace de noms) se
    cherchent partout où l'on comparait par égalité exacte, sous un écrivain concurrent ; un
    correctif qui **ferme un chemin** se dénombre, quel que soit son sujet : « combien de chemins
    mènent à cet état, et combien en as-tu mesurés ? » — le déclencheur de `cleanup-verbatim.md`
-   est la **structure** du défaut (N chemins vers un même état), pas la sécurité ; une valeur
-   devenue **dérivée** d'un ensemble que le code construit rend vrai par construction le garde qui la
-   compare à cet ensemble : élargis la définition de l'ensemble à ce que le garde prétend refuser, et
-   exige un rouge ; deux **artefacts miroirs** qu'une décision dit identiques se mutent d'un seul
-   côté — si rien ne rougit, le constat porte sur tout texte qui appelle « garde » cette
-   convention : il doit dire qu'aucun test ne la mesure. Une mutation
+   est la **structure** du défaut (N chemins vers un même état), pas la sécurité. Une mutation
    qui affaiblirait un **réglage de sécurité** ne se joue pas, que le harnais la reconnaisse ou
    non : ajoute plutôt une forme au recueil de formes fautives de la garde, rapportée comme édit
    précis (`cycle-pr` 3.1).
    **Un écart au brief approuvé au go n'est pas un écart vérifié**, quel que soit le niveau du code :
    c'est le raisonnement neuf de l'auteur, donc la partie la plus fragile de la PR. Pour chaque écart
-   reçu, cherche le contexte où son argument cesse de tenir ; au niveau strict, mute-le comme une
-   décision verrouillée. Mesuré : « cette destruction ne vise qu'un résidu » n'était vrai que dans un
+   reçu, cherche le contexte où son argument cesse de tenir. Mesuré : « cette destruction ne vise qu'un résidu » n'était vrai que dans un
    seul espace de noms, et aurait effacé les données d'un voisin.
 3. **Les frontières tierces** — réseau, sérialisation et encodage, secrets, fusion avec un thème
    ou une config par défaut, cycle de vie de ressources : le comportement réel de la bibliothèque,
