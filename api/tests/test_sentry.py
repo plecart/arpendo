@@ -14,8 +14,9 @@ from sentry_sdk.transport import Transport
 
 from arpendo_api import main
 from arpendo_api.core import sentry as sentry_module
+from arpendo_api.core.redaction import REDACTED
 from arpendo_api.core.request_id import HEADER
-from arpendo_api.core.sentry import ALERT, REDACTED, capture_alert, configure_sentry, scrub
+from arpendo_api.core.sentry import ALERT, capture_alert, configure_sentry, scrub
 from arpendo_api.core.settings import Settings
 from arpendo_api.main import create_app
 
@@ -170,7 +171,7 @@ def test_scrub_retire_la_valeur_brute_qu_une_erreur_de_validation_recopie() -> N
     assert REDACTED in " ".join(_valeurs(assaini))
 
 
-FORMES_DE_POSITION = {
+FORMES_DE_POSITION: dict[str, dict[str, Any]] = {
     "virgule": {"m": "48.858370, 2.294481"},
     "longitude négative": {"m": "48.858370, -2.294481"},
     "longitude négative, espace": {"m": "48.858370 -2.294481"},
@@ -200,7 +201,7 @@ aucune gate ne compare ces tables, c'est la relecture du diff qui voit une déri
 Les bornes, elles, sont partagées par `contrats/filtrage-sentry.json` (`FILTRAGE`).
 """
 
-NOMBRES_LEGITIMES = {
+NOMBRES_LEGITIMES: dict[str, dict[str, Any]] = {
     "flottant isolé": {"extra": {"duree_ms": 12.345678}},
     "entiers": {"extra": {"requetes": 600, "fenetre": 60}},
     "nombres ronds": {"extra": {"taux": 1.0, "part": 0.25}},

@@ -196,11 +196,16 @@ CAS: dict[str, tuple[object, object]] = {
         f"Porteur(refresh_token='{REDACTED}')",
     ),
     "objet-sans-jeton-intact": (TEMOIN_SANS_JETON, TEMOIN_SANS_JETON),
+    "position-intacte": (
+        {"lat": 48.858370, "position": (48.858370, 2.294481), "texte": "48.858370, 2.294481"},
+        {"lat": 48.858370, "position": (48.858370, 2.294481), "texte": "48.858370, 2.294481"},
+    ),
 }
 """Chaque règle de `redact`, et le bord de chacune : les quatre motifs — celui d'un jeton Mapbox
 appliqué avant celui des 43 caractères, qui en laisserait la signature —, les quatre clés sans la
 casse, la descente — y compris dans un tuple ou une liste dont le constructeur ne prend pas un
-itérable —, et l'objet qu'un rendu écrit par son `repr`."""
+itérable —, et l'objet qu'un rendu écrit par son `repr`. Une position traverse : `redact` sert aussi
+`TokenScrubber`, où elle est l'affaire de `scrub` et du denylist."""
 
 
 @pytest.mark.parametrize(("entree", "sortie"), CAS.values(), ids=CAS)

@@ -1,20 +1,24 @@
-"""Le masquage des jetons : aucun jeton n'atteint un journal ni Sentry (décision 1 de #154).
+"""Le masquage : ce qu'aucune ligne de journal ne porte, et ce que Sentry ne reçoit pas.
 
-Les jetons de l'authentification — le jeton d'identité Google, le jeton d'accès, le jeton de
-rafraîchissement et le nonce —, comme les jetons Mapbox, ont des formes qu'on reconnaît sans savoir
-où ils logent. ``redact`` les retire de toute valeur : une chaîne, un conteneur qu'elle descend,
-ou l'objet qu'un rendu écrira par son ``repr``. Deux consommateurs : le processeur
-``redact_tokens`` de la chaîne partagée des journaux (``core/logs.py``), et le filtre de Sentry
-(``core/sentry.py``).
+Deux familles se reconnaissent ici sans savoir où elles logent :
+
+- **les jetons** de l'authentification — le jeton d'identité Google, le jeton d'accès, le jeton de
+  rafraîchissement et le nonce — et de Mapbox, par leur forme et par leur clé (décision 1 de #154) ;
+- **les positions**, par la paire et par leur clé (ADR ``backend-06``, « Décision », point 3).
+
+``redact_line``, le processeur de la chaîne partagée des journaux (``core/logs.py``), retire les
+deux. Le filtre de Sentry (``core/sentry.py``) les retire en deux temps : ``redact``, les jetons
+seuls, dans ``TokenScrubber`` ; les positions dans ``scrub``, qui a sa propre descente mais lit ici
+ce qu'est une position — ``POSITION_KEYS``, ``COORDINATE_PAIR`` et ``redact_degree_pair``.
 """
 
 import re
-from collections.abc import Mapping, MutableMapping
-from typing import cast
+from collections.abc import Callable, Iterable, Mapping, MutableMapping
+from typing import NamedTuple, cast
 
 REDACTED = "[retiré]"
-"""Ce qui remplace un jeton, ou une valeur rangée sous la clé d'un jeton — celui de Sentry aussi.
-Explicite : une valeur simplement absente se lit comme un bug."""
+"""Ce qui remplace une valeur retirée, ici comme dans ``scrub``. Explicite : une valeur simplement
+absente se lit comme un bug."""
 
 TOKEN_KEYS = frozenset({"authorization", "id_token", "refresh_token", "access_token"})
 """Les clés dont la valeur est retirée quelle qu'elle soit, comparées sans la casse : l'en-tête et
@@ -47,49 +51,138 @@ TOKEN_PATTERNS = (
   caractères exactement, retiré pour rien — 42 ou 44 traversent.
 """
 
+POSITION_KEYS = frozenset({"latitude", "longitude", "lat", "lon"})
+"""Les clés d'une position. Un journal en retire la valeur quelle qu'elle soit, sans la casse ;
+Sentry les ajoute à son denylist (``PROJECT_KEYS`` de ``core/sentry.py``)."""
+
+COORDINATE_PAIR = re.compile(r"-?\d{1,3}\.\d{4,}[^\d]{1,20}-?\d{1,3}\.\d{4,}")
+"""Une position écrite dans une chaîne.
+
+La coordonnée se reconnaît à la **paire**, jamais à un nombre isolé : un horodatage ISO
+(``…:35.751365Z``) porte exactement la même forme décimale, et un motif à un seul nombre les
+emporterait tous — on assainirait alors la seule chose qui permet de dater une erreur. Le
+séparateur, lui, est délibérément large : la virgule seule laissait passer ``lat=…&lon=…``, un WKT
+``POINT(… …)``, un JSON sérialisé et un saut de ligne, tous mesurés. Le **tiret** en fait partie :
+l'exclure pour préserver le signe d'une longitude négative ne protégeait de rien — c'est le passage
+entier qui est remplacé, signe compris — et laissait passer ``hote-48.858370-2.294481``. Le faux
+positif assumé est l'intervalle à quatre décimales (``12.345678-98.765432``), assaini pour rien,
+comme la paire de durées jointe par une virgule l'est déjà.
+
+Une position voyage aussi sous forme de **nombres**, et le motif ne peut rien pour elle : c'est
+``redact_degree_pair`` qui la reconnaît, par la même règle de la paire. Les deux natures sont
+épinglées ensemble par ``FORMES_DE_POSITION`` dans les tests.
+"""
+
+DEGREE_LIMIT = 180.0
+"""La plus grande valeur absolue qu'un degré prenne — au-delà, ce n'est pas une longitude."""
+
+DEGREE_PRECISION = 4
+"""Décimales minimales pour qu'un nombre soit tenu pour une coordonnée.
+
+Quatre décimales valent environ 11 m. En dessous, la valeur ne localise plus personne, et le seuil
+évite d'emporter les nombres ronds que le code produit partout — un `1.0`, un `0.25`.
+"""
+
+
+def _looks_like_degree(value: object) -> bool:
+    """Dit si ce **nombre** a la forme d'une composante de coordonnée.
+
+    Une forme, pas une certitude : `12.345678` peut être une durée. C'est pourquoi cette fonction
+    ne décide rien seule — voir ``redact_degree_pair``.
+    """
+    if not isinstance(value, float):
+        return False
+    return abs(value) <= DEGREE_LIMIT and len(repr(value).partition(".")[2]) >= DEGREE_PRECISION
+
+
+def redact_degree_pair(values: Iterable[object]) -> list[object]:
+    """Rend ces valeurs voisines, sans leurs degrés s'ils sont **au moins deux**.
+
+    C'est la même règle que pour les chaînes, transposée aux nombres : **une position se reconnaît
+    à la paire**. Un flottant isolé est indécidable — durée, prix, moyenne — et le retirer
+    emporterait la moitié des nombres d'un événement. Deux flottants de forme géographique dans le
+    **même conteneur** — la liste des paramètres d'un log, le contexte d'une frame, un `extra`, une
+    ligne de journal — sont une position bien plus souvent qu'une coïncidence.
+
+    Le faux positif assumé est un conteneur de deux mesures fines (`{"p50": 12.345678, "p99":
+    98.765432}`), qui sera assaini pour rien. L'asymétrie est voulue : perdre un centile se voit et
+    se répare, laisser fuir une position ne se voit pas et ne se répare pas (cadrage §12.3).
+    """
+    siblings = list(values)
+    if sum(map(_looks_like_degree, siblings)) < 2:
+        return siblings
+    return [REDACTED if _looks_like_degree(value) else value for value in siblings]
+
+
+class _Masking(NamedTuple):
+    """Ce qu'une descente retire : la valeur de ces clés, ces motifs dans une chaîne, et ce que des
+    valeurs voisines révèlent ensemble."""
+
+    keys: frozenset[str]
+    patterns: tuple[re.Pattern[str], ...]
+    redact_siblings: Callable[[Iterable[object]], list[object]]
+
+
+_TOKENS = _Masking(TOKEN_KEYS, TOKEN_PATTERNS, redact_siblings=list)
+
+_TOKENS_AND_POSITIONS = _Masking(
+    TOKEN_KEYS | POSITION_KEYS,
+    (*TOKEN_PATTERNS, COORDINATE_PAIR),
+    redact_siblings=redact_degree_pair,
+)
+"""Les motifs des jetons **avant** celui de la position : une paire retirée au milieu d'un jeton le
+couperait en deux, et sa fin ne se reconnaîtrait plus."""
+
 _UNRENDERED = (int, float, type(None))
-"""Les feuilles qu'un rendu écrit telles quelles, sans ``repr`` qui puisse porter un jeton."""
+"""Les feuilles qu'un rendu écrit telles quelles, sans ``repr`` qui puisse porter une valeur à
+retirer."""
 
 
-def redact_text(text: str) -> str:
-    """Retire de ce texte chaque forme de jeton."""
-    for pattern in TOKEN_PATTERNS:
+def redact_text(text: str, patterns: Iterable[re.Pattern[str]]) -> str:
+    """Retire de ce texte chaque motif, dans l'ordre donné."""
+    for pattern in patterns:
         text = pattern.sub(REDACTED, text)
     return text
 
 
-def redact(value: object) -> object:
-    """Rend ``value`` sans jeton, sans jamais toucher l'original.
+def _redact(value: object, masking: _Masking) -> object:
+    """Rend ``value`` sans ce que ``masking`` retire, sans jamais toucher l'original.
 
     Descend dans toute correspondance, liste ou tuple, rendus en ``dict``, ``list`` et ``tuple``
     quel que soit leur type : le constructeur d'une sous-classe — un tuple nommé,
     ``sys.version_info`` — ne prend pas forcément un itérable, et les deux rendus en aval écrivent
     une séquence en tableau, sous-classe ou non (``json.dumps`` ; ``sequence_types`` du
-    ``serializer.py`` de Sentry). La valeur d'une clé de ``TOKEN_KEYS`` est retirée entière. Tout
-    autre objet est écrit en aval par son ``repr`` — le ``JSONRenderer`` de structlog
+    ``serializer.py`` de Sentry). Une correspondance garde ses clés telles quelles. Tout autre objet
+    est écrit en aval par son ``repr`` — le ``JSONRenderer`` de structlog
     (``_json_fallback_handler``) comme le sérialiseur de Sentry (``safe_repr``) : il est remplacé
-    par son ``repr`` assaini si ce ``repr`` portait un jeton, et rendu tel quel sinon.
+    par son ``repr`` assaini si ce ``repr`` portait une valeur à retirer, et rendu tel quel sinon.
     """
     if isinstance(value, str):
-        return redact_text(value)
+        return redact_text(value, masking.patterns)
     if isinstance(value, Mapping):
         return {
-            key: REDACTED if isinstance(key, str) and key.lower() in TOKEN_KEYS else redact(inner)
-            for key, inner in value.items()
+            key: REDACTED
+            if isinstance(key, str) and key.lower() in masking.keys
+            else _redact(inner, masking)
+            for key, inner in zip(value, masking.redact_siblings(value.values()), strict=True)
         }
-    if isinstance(value, list):
-        return [redact(inner) for inner in value]
-    if isinstance(value, tuple):
-        return tuple(redact(inner) for inner in value)
+    if isinstance(value, list | tuple):
+        redacted = [_redact(inner, masking) for inner in masking.redact_siblings(value)]
+        return redacted if isinstance(value, list) else tuple(redacted)
     if isinstance(value, _UNRENDERED):
         return value
     rendered = repr(value)
-    redacted = redact_text(rendered)
-    return value if redacted == rendered else redacted
+    clean = redact_text(rendered, masking.patterns)
+    return value if clean == rendered else clean
 
 
-def redact_tokens(
+def redact(value: object) -> object:
+    """Rend ``value`` sans jeton, sans jamais toucher l'original. Une position y reste."""
+    return _redact(value, _TOKENS)
+
+
+def redact_line(
     _: object, __: str, event: MutableMapping[str, object]
 ) -> MutableMapping[str, object]:
-    """Le processeur structlog : la ligne entière, sans jeton."""
-    return cast(MutableMapping[str, object], redact(event))
+    """Le processeur structlog : la ligne entière, sans jeton ni position."""
+    return cast(MutableMapping[str, object], _redact(event, _TOKENS_AND_POSITIONS))

@@ -236,23 +236,41 @@ _journal.info("partie créée", hexagones=3)
 domaine qui le connaît ; `merge_contextvars` est en tête de la chaîne et le verse dans chaque
 ligne. Rien à changer dans `core/logs.py`.
 
-**Aucun jeton n'atteint une ligne** (décision 1 de #154). Le dernier processeur de la chaîne
-partagée, `redact_tokens` (`core/redaction.py`), voit la ligne entière, pour les deux origines —
-message, valeurs liées, arguments, trace d'exception — et y remplace par `[retiré]` :
+**Ni jeton ni coordonnée n'atteignent une ligne** (décision 1 de #154 ; ADR `backend-06`,
+« Décision », point 3). Le dernier processeur de la chaîne partagée, `redact_line`
+(`core/redaction.py`), voit la ligne entière, pour les deux origines — message, valeurs liées,
+arguments, trace d'exception, pile — et la descend à toute profondeur : toute correspondance, liste
+ou tuple. Un autre objet — ni chaîne, ni nombre, ni conteneur descendu — est écrit par son `repr` :
+il est remplacé par son `repr` assaini si ce `repr` portait une valeur à retirer. `[retiré]` prend
+la place d'un **jeton** :
 
-- la valeur des clés `authorization`, `id_token`, `refresh_token`, `access_token`, sans la casse,
-  à toute profondeur — toute correspondance, liste ou tuple est descendu ;
+- la valeur des clés `authorization`, `id_token`, `refresh_token`, `access_token`, sans la casse ;
 - dans toute chaîne, `Bearer …`, un jeton Mapbox (`pk.`, `sk.` ou `tk.`, puis deux segments
   base64url, le premier en `eyJ` — le secret de la Tokens API voyage dans l'URL que `httpx`
   journalise), un JWT (trois segments base64url, l'en-tête en `eyJ`), et une suite isolée de
   **exactement 43** caractères base64url — la forme de `secrets.token_urlsafe(32)`, celle du jeton
   de rafraîchissement et du nonce. Faux positif assumé : un identifiant de 43 caractères
-  exactement ; 42 ou 44 traversent ;
-- un autre objet — ni chaîne, ni nombre, ni correspondance, liste ou tuple — est écrit par son
-  `repr` : il est remplacé par son `repr` assaini si ce `repr` portait un jeton.
+  exactement ; 42 ou 44 traversent.
 
-`tests/test_masquage_jetons.py` éprouve trois jetons, logés de cinq façons, émis par les deux
-origines. Les coordonnées, elles, ne sont pas retirées des journaux : #92 les porte.
+Et celle d'une **coordonnée**, par la règle que Sentry applique (« Deux filets d'assainissement »),
+définie une seule fois :
+
+- la valeur des clés `lat`, `lon`, `latitude`, `longitude`, sans la casse, quelle qu'elle soit ;
+- dans toute chaîne, deux décimales d'au moins quatre chiffres séparées par 1 à 20 caractères non
+  numériques ;
+- en nombres, les flottants de forme géographique — au plus 180 en valeur absolue, quatre décimales
+  au moins — dès qu'ils sont deux dans le même conteneur, la ligne elle-même comprise. Faux positif
+  assumé : deux durées fines sur une même ligne sont retirées. Un horodatage, un index H3, un
+  numéro de build et un flottant isolé restent.
+
+**Ce que cette garantie ne couvre pas** : une coordonnée isolée sans clé parlante, une coordonnée
+sous quatre décimales, une position dont les deux moitiés sont dans des chaînes ou des lignes
+séparées — deux `Decimal` en sont, chacun écrit par son `repr` —, et une position qui sert de
+**clé** à une correspondance : seules les valeurs sont relues. `lat=48.8` écrit dans un texte y
+reste donc, quand la valeur liée `lat=48.8` est retirée.
+
+`tests/test_masquage_jetons.py` et `tests/test_masquage_positions.py` l'éprouvent sur la ligne
+écrite, pour chaque place et chacune des deux origines.
 
 Aucun `--log-config` n'est passé à uvicorn : ce serait une troisième déclaration à tenir à jour
 dans le Dockerfile, dans le compose et sur le poste.
@@ -390,9 +408,9 @@ tous — on assainirait la seule chose qui permet de dater une erreur. Un test �
 un index H3 et un numéro de build comme devant **survivre**.
 
 **Ce que ces deux filets ne couvrent pas** : les lignes de journal. `scrub` est un `before_send`
-Sentry, il ne traverse jamais la sortie standard. Les jetons y sont retirés par la chaîne des
-journaux elle-même (« Journaux ») ; l'assainissement des coordonnées est porté par #92, à traiter
-avant que le domaine Territoire journalise sa première position.
+Sentry, il ne traverse jamais la sortie standard. Les jetons et les coordonnées y sont retirés par
+la chaîne des journaux elle-même (« Journaux »), qui partage avec `scrub` la définition d'une
+position (`core/redaction.py`).
 
 **L'identifiant de requête est posé en tag Sentry** par `RequestIdMiddleware` — c'est lui qui relie
 une erreur remontée dans Sentry aux lignes de journal qu'elle a produites.
@@ -931,8 +949,8 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `rate_limit.py` (le limiteur et sa table de dimensions), `fixed_window.py` (le compteur à
   fenêtre fixe), `version.py` (le seuil de version du client : `/version` et l'en-tête `X-Client-Build`),
   `journal.py` (la table `game_event` et la séquence `journal_seq`), `sentry.py` (Sentry,
-  l'assainissement, l'échantillonneur et les alertes), `redaction.py` (le masquage des jetons, pour
-  les journaux et Sentry), `resources.py` (les ressources partagées et leur cycle de vie),
+  l'assainissement, l'échantillonneur et les alertes), `redaction.py` (ce qu'est un jeton, ce
+  qu'est une position, et leur masquage, pour les journaux et Sentry), `resources.py` (les ressources partagées et leur cycle de vie),
   `body_limit.py` (la borne des corps des routes du compte), `errors.py` (la forme d'erreur
   `{"detail": {"code": …}}` et le 422 de FastAPI à cette forme), `mapbox.py` (le client de la
   Tokens API et le cache du jeton Mapbox temporaire), `map_token.py` (sa route, `GET

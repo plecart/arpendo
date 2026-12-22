@@ -13,11 +13,12 @@ valeur fautive ne traverse jamais cette chaîne de rendu.
 import logging
 import sys
 from collections.abc import MutableMapping
+from typing import TextIO
 
 import structlog
 from structlog.typing import Processor
 
-from arpendo_api.core.redaction import redact_tokens
+from arpendo_api.core.redaction import redact_line
 
 UVICORN_LOGGERS = ("uvicorn", "uvicorn.error", "uvicorn.access")
 """Les loggers qu'uvicorn configure **avant** d'appeler la fabrique d'application.
@@ -34,7 +35,7 @@ SHARED_PROCESSORS: tuple[Processor, ...] = (
     structlog.stdlib.add_log_level,
     structlog.processors.TimeStamper(fmt="iso", utc=True),
     structlog.processors.format_exc_info,
-    redact_tokens,
+    redact_line,
 )
 """Ce qui compose une ligne, avant son rendu — et pour les deux origines à la fois.
 
@@ -46,9 +47,10 @@ listes divergeraient au premier ajout, et la divergence ne se verrait que dans l
 cours — l'identifiant de requête, et demain la partie ou le compte. Un contexte de plus s'ajoute
 par un ``bind_contextvars`` dans le domaine qui le connaît, sans toucher à cette liste.
 
-``redact_tokens`` en dernier (``core/redaction.py``) : il voit la ligne entière — le contexte
-versé, le message, les arguments, la trace que ``format_exc_info`` vient d'écrire — et en retire
-tout jeton, pour les deux origines (décision 1 de #154).
+``redact_line`` en dernier (``core/redaction.py``) : il voit la ligne entière — le contexte versé,
+le message, les arguments, la trace que ``format_exc_info`` vient d'écrire, la pile — et en retire
+tout jeton (décision 1 de #154) et toute position (ADR ``backend-06``, « Décision », point 3), pour
+les deux origines.
 
 Le rendu de la pile, lui, **ne peut pas** être partagé : voir ``_rename_stack_info``.
 """
@@ -75,7 +77,7 @@ def _rename_stack_info(
     return event
 
 
-class JsonHandler(logging.StreamHandler):  # type: ignore[type-arg]
+class JsonHandler(logging.StreamHandler[TextIO]):
     """Le handler que ce module pose — reconnaissable, et c'est là son unique raison d'être.
 
     Un ``StreamHandler`` nu obligerait à reconnaître le nôtre à son *formateur*, or un
@@ -127,8 +129,9 @@ def configure_logging() -> None:
 
     structlog.configure(
         processors=[
-            *SHARED_PROCESSORS,
+            # Avant la chaîne partagée : ``redact_line``, qui la finit, doit voir la pile.
             structlog.processors.StackInfoRenderer(),
+            *SHARED_PROCESSORS,
             structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
         ],
         logger_factory=structlog.stdlib.LoggerFactory(),
