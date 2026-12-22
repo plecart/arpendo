@@ -66,12 +66,19 @@ Texte UTF-8, une ligne par enregistrement, champs séparés par `;`, nombres en 
 | `t_ms;images;<images par seconde>` | une fois par minute |
 | `t_ms;envoi;<id>` | une émission demandée au serveur, avec l'id que `/essai/emettre` a rendu |
 
+Un événement est livré **en direct** si son émission, `t_ms - latence_ms`, n'est pas antérieure à
+la dernière `ouverture` qui le précède ; sinon il est **rattrapé** : émis avant la connexion qui le
+livre, il a attendu qu'elle s'ouvre, et sa latence mesure cette attente. L'instant retenu est
+`ouverture`, pas `connecte`, qui n'arrive qu'aux premiers octets reçus. Un événement retardé par un
+silence auquel la connexion survit reste en direct.
+
 `python essais/sse/analyser.py <fichier>` imprime une ligne par seuil : livraison (p95 de la
-latence, minimum d'images par seconde), fins de flux par code, détection de connexion morte (max),
-événements perdus — un id manquant entre le premier et le dernier reçus, ou envoyé et jamais
-reçu — et appliqués deux fois, rattrapage (max), coût par événement (p95 et max), écart de mémoire
-entre la première et la dernière mesure après la première minute, puis les 401 et les jetons
-forcés. Il ne juge pas : une fin de flux n'est imprévue que si le journal du serveur ne la
+latence des événements en direct, minimum d'images par seconde), fins de flux par code, détection de
+connexion morte (max), événements perdus — un id manquant entre le premier et le dernier reçus, ou
+envoyé et jamais reçu — et appliqués deux fois, rattrapage (max), coût par événement (p95 et max),
+écart de mémoire entre la première et la dernière mesure après la première minute, puis les 401 et
+les jetons forcés. Une ligne sans seuil donne à part la latence maximale des événements rattrapés et
+leur nombre. Il ne juge pas : une fin de flux n'est imprévue que si le journal du serveur ne la
 commande pas.
 
 ## Installer sur la VM

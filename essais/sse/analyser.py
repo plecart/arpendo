@@ -3,7 +3,7 @@
     python essais/sse/analyser.py <fichier de mesures>
 
 Le format est celui de `README.md`, « Le fichier de mesures ». L'outil mesure, il ne juge pas :
-chaque ligne porte la valeur, son unité et le seuil de l'ADR, le verdict va au plan de test de la
+chaque ligne porte la valeur, son unité et son seuil éventuel, le verdict va au plan de test de la
 PR. Le TLS se relève à part (`openssl s_client`, `README.md`) ; les fins de flux et les 401 se
 comptent ici, mais se lisent avec le journal du serveur, seul à savoir quelles fermetures il a
 commandées (`exp`, révocation, redémarrage).
@@ -71,6 +71,23 @@ def colonne(mesures: Mesures, genre: str, rang: int = 0) -> list[float]:
     return [v for _, valeurs in mesures[genre] if (v := valeurs[rang]) is not None]
 
 
+def latences_de_livraison(mesures: Mesures) -> tuple[list[float], list[float]]:
+    """Les latences des événements livrés en direct, puis celles des rattrapés.
+
+    Rattrapé : émis (`t_ms - latence_ms`) avant la dernière `ouverture` qui précède sa réception.
+    Sans ouverture connue, un événement compte en direct, donc face au seuil.
+    """
+    ouvertures = [t for t, _ in mesures["ouverture"]]
+    direct: list[float] = []
+    rattrapes: list[float] = []
+    for t, (_, latence, _) in mesures["evenement"]:
+        if latence is None:
+            continue
+        ouverture = max((o for o in ouvertures if o <= t), default=-math.inf)
+        (direct if t - latence >= ouverture else rattrapes).append(latence)
+    return direct, rattrapes
+
+
 def centile(valeurs: list[float], q: float) -> float | None:
     """Le centile `q` au rang le plus proche — une valeur mesurée, jamais interpolée —, ou None."""
     return sorted(valeurs)[math.ceil(q * len(valeurs)) - 1] if valeurs else None
@@ -89,7 +106,7 @@ def ligne(critere: str, valeur: float | int | str | None, unite: str, seuil: str
 
 def rapport(mesures: Mesures) -> list[str]:
     """Une ligne par seuil calculable, puis les comptes que seul le journal du serveur départage."""
-    latences = colonne(mesures, "evenement", 1)
+    direct, rattrapes = latences_de_livraison(mesures)
     couts = colonne(mesures, "evenement", 2)
     images = colonne(mesures, "images")
     mortes = colonne(mesures, "morte")
@@ -106,7 +123,13 @@ def rapport(mesures: Mesures) -> list[str]:
     fins = Counter(int(code) for code in colonne(mesures, "fin"))
     forces = sum(1 for force in colonne(mesures, "jeton") if force)
     return [
-        ligne("Livraison, latence p95", centile(latences, 0.95), "ms", "< 1000"),
+        ligne("Livraison, latence p95", centile(direct, 0.95), "ms", "< 1000"),
+        ligne(
+            "Livraison, latence des rattrapés (max)",
+            max(rattrapes, default=None),
+            "ms",
+            f"aucun ; {len(rattrapes)} rattrapé(s), {len(direct)} en direct",
+        ),
         ligne("Livraison, images par seconde (min)", min(images, default=None), "img/s", ">= 30"),
         ligne(
             "Connexion longue, fins de flux",
