@@ -608,11 +608,16 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   compris, passe ses arguments par `NomsDuPont.Methodes.Arguments` ;
 - `Compte/RelaisAvecAdresse`, qui garde l'adresse du compte Google dans les `PlayerPrefs` à la
   session ouverte, et l'efface au `Fait` de la déconnexion et de la suppression (story 31) ;
-- `Compte/ClientDuCompte`, `GET /v1/compte` par `EchangeAuthentifie`, avec
-  `Authorization: Bearer` et `X-Client-Build` : l'identifiant et le pseudo, ou l'issue ;
-- `Reseau/TransportUnity`, le transport par `UnityWebRequest` derrière `ITransportHttp` : une
-  tentative de 5 s, sans suivre de redirection, classée par `ClassificationDesEchanges`, une panne
-  avec `Application.internetReachability` ;
+- `Compte/ClientDuCompte`, `GET /v1/compte` par `EchangeAuthentifie` et le `ClientHttp` du
+  domaine, avec `Authorization: Bearer` — `X-Client-Build`, c'est `ClientHttp` qui le pose :
+  l'identifiant et le pseudo, ou l'issue ;
+- `Reseau/TransportUnity`, la tentative par `UnityWebRequest` derrière `ITentativeHttp`, seul
+  transport HTTP du processus : un `GET` borné au délai que lui donne `ClientHttp` (10 s), sans
+  suivre de redirection — elle emporterait ailleurs l'en-tête `Authorization` —, avec la
+  validation TLS par défaut de la plateforme, aucun `certificateHandler`. Une réponse HTTP, même
+  d'erreur, est classée par `ClassificationDesEchanges` avec son corps ; tout autre échec — pas de
+  connexion, délai dépassé, corps coupé en route — est une panne sans corps, avec
+  `Application.internetReachability`. Ses tests parlent à un faux serveur TCP de la boucle locale ;
 - `Demarrage/Configuration`, la racine de l'api et le client Web écrits par la build (« Build »),
   `null` dans l'éditeur. L'application refusera de démarrer sans elle (cadrage §14.1), avec la
   séquence de démarrage.
