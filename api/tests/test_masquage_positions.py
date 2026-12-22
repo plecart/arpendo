@@ -1,0 +1,254 @@
+"""Aucune coordonnée au journal (#80 ; ADR `backend-06`, « Décision », point 3).
+
+Tout se lit sur la **ligne écrite** sur la sortie standard, jamais sur le processeur seul : une
+position logée dans chaque place d'une ligne, pour chacune des deux origines, puis toutes ses
+formes, puis ce qui lui ressemble et doit ressortir intact. La règle est celle de `scrub`, d'où les
+tables reprises de `test_sentry.py`.
+"""
+
+import copy
+import json
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+import pytest
+import structlog
+from conftest import JETONS, Jeton, Lignes
+from cryptography.hazmat.primitives.asymmetric import rsa
+from test_sentry import (
+    COORDONNEES,
+    FORMES_DE_POSITION,
+    INTACTS,
+    LATITUDE,
+    LONGITUDE,
+    NOMBRES_LEGITIMES,
+)
+
+from arpendo_api.core.logs import configure_logging
+from arpendo_api.core.redaction import REDACTED
+
+
+def _structlog() -> Any:
+    return structlog.get_logger("arpendo_api.essai")
+
+
+def _stdlib() -> logging.Logger:
+    return logging.getLogger("arpendo_api.essai")
+
+
+def _lier_par_structlog(valeurs: dict[str, Any]) -> None:
+    _structlog().info("capture", **valeurs)
+
+
+def _lier_par_la_stdlib(valeurs: dict[str, Any]) -> None:
+    """La stdlib ne lie une valeur que par le contexte, que `merge_contextvars` verse à la ligne."""
+    structlog.contextvars.bind_contextvars(**valeurs)
+    _stdlib().info("capture")
+
+
+Lier = Callable[[dict[str, Any]], None]
+
+LIAISONS: dict[str, Lier] = {"structlog": _lier_par_structlog, "stdlib": _lier_par_la_stdlib}
+"""Une ligne qui porte ces valeurs, pour chacune des deux origines."""
+
+par_origine = pytest.mark.parametrize("lier", LIAISONS.values(), ids=LIAISONS)
+
+
+def _trace(journaliser: Callable[[str], None], *arguments: object) -> None:
+    try:
+        raise ValueError(*arguments)
+    except ValueError:
+        journaliser("échec")
+
+
+def _trace_au_code_litteral(journaliser: Callable[[str], None]) -> None:
+    """La trace cite la ligne de code qui lève : la position y figure deux fois."""
+    try:
+        raise ValueError("refusée : 48.858370, 2.294481")
+    except ValueError:
+        journaliser("échec")
+
+
+EMISSIONS: dict[str, Callable[[], None]] = {
+    "structlog-message": lambda: _structlog().info(f"position {COORDONNEES}"),
+    "structlog-argument": lambda: _structlog().info("position %s", COORDONNEES),
+    "structlog-arguments-nombres": lambda: _structlog().info("%s %s", LATITUDE, LONGITUDE),
+    "structlog-valeur-liee": lambda: _lier_par_structlog({"contexte": COORDONNEES}),
+    "structlog-trace": lambda: _trace(_structlog().exception, f"refusée : {COORDONNEES}"),
+    "structlog-trace-nombres": lambda: _trace(_structlog().exception, LATITUDE, LONGITUDE),
+    "structlog-trace-code": lambda: _trace_au_code_litteral(_structlog().exception),
+    "structlog-pile": lambda: _structlog().info("48.858370, 2.294481", stack_info=True),
+    "stdlib-message": lambda: _stdlib().info(f"position {COORDONNEES}"),
+    "stdlib-argument": lambda: _stdlib().info("position %s", COORDONNEES),
+    "stdlib-arguments-nombres": lambda: _stdlib().info("%s %s", LATITUDE, LONGITUDE),
+    "stdlib-valeur-liee": lambda: _lier_par_la_stdlib({"contexte": COORDONNEES}),
+    "stdlib-trace": lambda: _trace(_stdlib().exception, f"refusée : {COORDONNEES}"),
+    "stdlib-trace-nombres": lambda: _trace(_stdlib().exception, LATITUDE, LONGITUDE),
+    "stdlib-trace-code": lambda: _trace_au_code_litteral(_stdlib().exception),
+    "stdlib-pile": lambda: _stdlib().info("48.858370, 2.294481", stack_info=True),
+}
+"""Chaque place d'une ligne, pour chacune des deux origines : le message, un argument — en texte et
+en nombres —, une valeur liée, la trace d'une exception — par le texte de l'exception, par ses
+arguments, par la ligne de code qu'elle cite —, et la pile demandée par `stack_info`, qui cite
+aussi le code."""
+
+
+def _ecrite(lignes: Lignes) -> tuple[dict[str, object], str]:
+    """La seule ligne écrite, et son texte."""
+    (ligne,) = lignes()
+    return ligne, json.dumps(ligne, ensure_ascii=False)
+
+
+def _sans_position(rendu: str) -> bool:
+    return str(LATITUDE) not in rendu and str(LONGITUDE) not in rendu
+
+
+@pytest.mark.parametrize("emettre", EMISSIONS.values(), ids=EMISSIONS)
+def test_aucune_position_n_atteint_la_ligne_ecrite(
+    lignes: Lignes, emettre: Callable[[], None]
+) -> None:
+    configure_logging()
+
+    emettre()
+
+    _, rendu = _ecrite(lignes)
+    assert _sans_position(rendu)
+    assert REDACTED in rendu
+
+
+@dataclass(frozen=True)
+class Point:
+    """Un objet qu'un rendu écrit par son `repr`, où la position apparaît."""
+
+    y: float
+    x: float
+
+
+FORMES: dict[str, dict[str, Any]] = {
+    **FORMES_DE_POSITION,
+    "tuple": {"position": (LATITUDE, LONGITUDE)},
+    "tuple imbriqué": {"trajet": [{"points": ((LATITUDE, LONGITUDE),)}]},
+    "ligne entière": {"y": LATITUDE, "x": LONGITUDE},
+    "objet": {"position": Point(LATITUDE, LONGITUDE)},
+    "objet imbriqué": {"trajet": [Point(LATITUDE, LONGITUDE)]},
+    "ensemble": {"position": {LATITUDE, LONGITUDE}},
+}
+"""Les formes que `scrub` retire, plus celles qu'il ne connaît pas : le tuple, l'objet écrit par son
+`repr` — un ensemble en est un —, et la paire répartie entre deux valeurs de la ligne."""
+
+
+@par_origine
+@pytest.mark.parametrize("valeurs", FORMES.values(), ids=FORMES)
+def test_aucune_forme_de_position_n_atteint_la_ligne_ecrite(
+    lignes: Lignes, valeurs: dict[str, Any], lier: Lier
+) -> None:
+    configure_logging()
+
+    lier(valeurs)
+
+    _, rendu = _ecrite(lignes)
+    assert _sans_position(rendu)
+    assert REDACTED in rendu
+
+
+def test_une_paire_repartie_entre_le_contexte_et_l_appel_est_retiree(lignes: Lignes) -> None:
+    configure_logging()
+    structlog.contextvars.bind_contextvars(y=LATITUDE)
+
+    _structlog().info("capture", x=LONGITUDE)
+
+    ligne, _ = _ecrite(lignes)
+    assert (ligne["y"], ligne["x"]) == (REDACTED, REDACTED)
+
+
+@par_origine
+@pytest.mark.parametrize("cle", ["lat", "lon", "latitude", "longitude", "Lat", "LONGITUDE"])
+@pytest.mark.parametrize("valeur", [48.8, 48, "48.8", None, [48.8]], ids=repr)
+def test_une_cle_de_position_perd_sa_valeur_quelle_qu_elle_soit(
+    lignes: Lignes, cle: str, valeur: object, lier: Lier
+) -> None:
+    configure_logging()
+
+    lier({cle: valeur, "tuile": {cle: valeur, "rang": 3}})
+
+    ligne, _ = _ecrite(lignes)
+    assert ligne[cle] == REDACTED
+    assert ligne["tuile"] == {cle: REDACTED, "rang": 3}
+
+
+LEGITIMES: dict[str, dict[str, Any]] = {
+    **{texte: {"temoin": texte} for texte in INTACTS},
+    **NOMBRES_LEGITIMES,
+    "flottant isolé sur la ligne": {"duree_ms": 12.345678},
+    "index H3 en entier": {"h3": 0x8A2A1072B59FFFF},
+    "deux horodatages dans un texte": {
+        "plage": "2026-09-03T08:41:35.751365Z 2026-09-03T08:41:36.123456Z"
+    },
+    "un booléen n'est pas un degré": {"mesures": [True, 12.345678]},
+    "un entier n'est pas un degré": {"mesures": [48, 12.345678]},
+    "au-delà de 180": {"mesures": [180.12345, 12.345678]},
+    "clé qui contient une clé de position": {"latence": 1.5, "plateforme": "android"},
+}
+"""Ce qui ressemble à une position sans en être une, repris de `scrub`, plus les bords propres à une
+ligne de journal."""
+
+
+@par_origine
+@pytest.mark.parametrize("valeurs", LEGITIMES.values(), ids=LEGITIMES)
+def test_ce_qui_ressemble_a_une_position_ressort_intact(
+    lignes: Lignes, valeurs: dict[str, Any], lier: Lier
+) -> None:
+    configure_logging()
+
+    lier(valeurs)
+
+    ligne, _ = _ecrite(lignes)
+    assert {cle: ligne[cle] for cle in valeurs} == valeurs
+    assert datetime.fromisoformat(str(ligne["timestamp"])).tzinfo is not None
+
+
+@par_origine
+def test_la_valeur_d_origine_n_est_pas_modifiee(lignes: Lignes, lier: Lier) -> None:
+    configure_logging()
+    valeurs = {"tuile": {"lat": 48.8, "points": [LATITUDE, LONGITUDE], "vu": [COORDONNEES]}}
+    temoin = copy.deepcopy(valeurs)
+
+    lier(valeurs)
+
+    assert valeurs == temoin
+
+
+@par_origine
+@pytest.mark.parametrize("fabriquer", JETONS.values(), ids=JETONS)
+def test_un_jeton_et_une_position_dans_la_meme_valeur_sont_retires_tous_les_deux(
+    lignes: Lignes,
+    cle_rsa: rsa.RSAPrivateKey,
+    fabriquer: Callable[[rsa.RSAPrivateKey], Jeton],
+    lier: Lier,
+) -> None:
+    jeton = fabriquer(cle_rsa)
+    configure_logging()
+
+    lier({"contexte": f"{jeton.valeur} à {COORDONNEES}", "suite": (jeton, LATITUDE, LONGITUDE)})
+
+    ligne, rendu = _ecrite(lignes)
+    assert ligne["contexte"] == f"{REDACTED} à {REDACTED}"
+    assert jeton.secret not in rendu
+    assert _sans_position(rendu)
+
+
+@par_origine
+def test_un_jeton_qui_contient_la_forme_d_une_paire_est_retire_entier(
+    lignes: Lignes, lier: Lier
+) -> None:
+    """Les jetons passent les premiers : la paire, retirée d'abord, couperait celui-ci en deux et
+    laisserait sa fin en clair."""
+    configure_logging()
+
+    lier({"contexte": "Bearer a1.23456-b7.65432.signature"})
+
+    ligne, _ = _ecrite(lignes)
+    assert ligne["contexte"] == REDACTED
