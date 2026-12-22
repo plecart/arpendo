@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Reflection;
 using Arpendo.Client.Interface;
 using NUnit.Framework;
@@ -41,6 +42,30 @@ namespace Arpendo.Client.Tests.Interface
             Assert.That(noeud.state, Is.EqualTo(AccessibilityState.Disabled));
             Assert.That(Activer(noeud), Is.False);
             Assert.That(appuis, Is.EqualTo(1));
+        }
+
+        // Le bouton de connexion se désactive dans l'appui même (Bouton.EnCours) : l'appui a eu lieu.
+        [Test]
+        public void Un_appui_qui_desactive_le_bouton_reste_un_appui()
+        {
+            var bouton = Bouton.DAction("Se connecter");
+            using var panneau = new PanneauDeTest(bouton);
+            bouton.clicked += () => bouton.EnCours = true;
+            var noeud = bouton.AjouterA(_hierarchie);
+
+            Assert.That(Activer(noeud), Is.True);
+            Assert.That(noeud.state, Is.EqualTo(AccessibilityState.Disabled));
+        }
+
+        // Le bandeau du démarrage est dans deux hiérarchies, celle de l'attente et celle de Connexion.
+        [Test]
+        public void Un_bouton_dans_deux_hierarchies_y_annonce_son_activite()
+        {
+            var bouton = Bouton.Texte("Réessayer");
+            var noeuds = new[] { bouton.AjouterA(_hierarchie), bouton.AjouterA(new AccessibilityHierarchy()) };
+
+            bouton.Actif = false;
+            Assert.That(noeuds.Select(noeud => noeud.state), Is.All.EqualTo(AccessibilityState.Disabled));
         }
 
         // Seul le lecteur d'écran lève l'événement `invoked` d'un nœud ; ici, sa réflexion.

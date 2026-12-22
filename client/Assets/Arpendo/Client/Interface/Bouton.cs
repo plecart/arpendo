@@ -1,3 +1,4 @@
+using System;
 using UnityEngine.Accessibility;
 using UnityEngine.UIElements;
 
@@ -10,7 +11,7 @@ namespace Arpendo.Client.Interface
     public sealed class Bouton : Button
     {
         readonly Texte _libelle;
-        AccessibilityNode _noeud;
+        Action _annoncer;
         Indicateur _indicateur;
         bool _actif = true;
 
@@ -98,36 +99,33 @@ namespace Arpendo.Client.Interface
         /// <summary>
         /// Appuie le bouton sans le toucher, ce que fait le lecteur d'écran.
         /// </summary>
-        /// <returns>Faux si le bouton est désactivé, et rien ne s'est passé.</returns>
+        /// <returns>Faux si le bouton était désactivé, et rien ne s'est passé.</returns>
         public bool Appuyer()
         {
+            var actif = enabledInHierarchy;
             using var appui = NavigationSubmitEvent.GetPooled();
             appui.target = this;
             SendEvent(appui);
-            return enabledInHierarchy;
+            return actif;
         }
 
         /// <summary>
-        /// Ajoute le nœud du bouton à la hiérarchie d'accessibilité de l'écran qui le porte ; il
-        /// suit le libellé et <see cref="Actif"/>.
+        /// Ajoute le nœud du bouton à la hiérarchie d'accessibilité de l'écran qui le porte ; dans chaque
+        /// hiérarchie, il suit le libellé et <see cref="Actif"/>.
         /// </summary>
         public AccessibilityNode AjouterA(AccessibilityHierarchy hierarchie)
         {
-            _noeud = Accessibilite.AjouterLeBouton(hierarchie, this, _libelle);
-            AnnoncerLActivite();
-            return _noeud;
+            var noeud = Accessibilite.AjouterLeBouton(hierarchie, this, _libelle);
+            void Annoncer() => noeud.state = Actif ? AccessibilityState.None : AccessibilityState.Disabled;
+            _annoncer += Annoncer;
+            Annoncer();
+            return noeud;
         }
 
         void Appliquer()
         {
             SetEnabled(_actif && !EnCours);
-            AnnoncerLActivite();
-        }
-
-        void AnnoncerLActivite()
-        {
-            if (_noeud != null)
-                _noeud.state = Actif ? AccessibilityState.None : AccessibilityState.Disabled;
+            _annoncer?.Invoke();
         }
     }
 }
