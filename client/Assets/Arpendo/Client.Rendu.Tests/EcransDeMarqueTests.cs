@@ -114,9 +114,6 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(avec - Largeur(logotype), Is.EqualTo("Arpendo".Length * 0.02f * 34f).Within(1f));
         }
 
-        static IEnumerable<string> Lus(AccessibilityHierarchy hierarchie) =>
-            hierarchie.rootNodes.Where(noeud => noeud.isActive).Select(noeud => noeud.label);
-
         static float Largeur(Label texte) => texte.MeasureTextSize(texte.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
 
         static Rect Cadre(VisualElement ecran, string partie) => ecran.Q(className: "bloc-de-marque__" + partie).worldBound;

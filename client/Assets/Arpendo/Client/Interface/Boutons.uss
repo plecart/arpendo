@@ -92,7 +92,8 @@
     transition-timing-function: var(--ease-sortie);
 }
 
-.bouton--texte:active > .bouton__couche {
+.bouton--texte:active > .bouton__couche,
+.bouton--google:active > .bouton__couche {
     opacity: 0.1;
     transition-duration: var(--motion-press-entree);
     transition-timing-function: var(--ease-entree);

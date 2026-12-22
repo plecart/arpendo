@@ -21,9 +21,7 @@ namespace Arpendo.Client.Interface
             ClearClassList();
             AddToClassList("bouton");
             AddToClassList(aspect);
-            var couche = new VisualElement { pickingMode = PickingMode.Ignore };
-            couche.AddToClassList("bouton__couche");
-            Add(couche);
+            Add(new Bloc("bouton__couche"));
             // Un élément qui a un enfant ne mesure plus son propre texte : le libellé en est un aussi.
             _libelle = new Texte(style, libelle);
             _libelle.AddToClassList("bouton__libelle");
@@ -90,9 +88,7 @@ namespace Arpendo.Client.Interface
         public static Bouton Google(string libelle)
         {
             var bouton = new Bouton(libelle, "bouton--google");
-            var logo = new VisualElement { pickingMode = PickingMode.Ignore };
-            logo.AddToClassList("bouton__logo");
-            bouton.Insert(bouton.IndexOf(bouton._libelle), logo);
+            bouton.Insert(bouton.IndexOf(bouton._libelle), new Bloc("bouton__logo"));
             return bouton;
         }
 

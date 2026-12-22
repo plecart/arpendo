@@ -1,8 +1,11 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using Arpendo.Client.Interface;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Accessibility;
 
 namespace Arpendo.Client.Rendu.Tests
 {
@@ -55,5 +58,9 @@ namespace Arpendo.Client.Rendu.Tests
         {
             yield return new WaitForSecondsRealtime(0.4f);
         }
+
+        /// <summary>Les libellés que le lecteur d'écran lit, dans l'ordre.</summary>
+        protected static IEnumerable<string> Lus(AccessibilityHierarchy hierarchie) =>
+            hierarchie.rootNodes.Where(noeud => noeud.isActive).Select(noeud => noeud.label);
     }
 }

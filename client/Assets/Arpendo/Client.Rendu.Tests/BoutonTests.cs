@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using Arpendo.Client.Interface;
 using NUnit.Framework;
 using UnityEngine;
@@ -25,14 +26,14 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Presse_il_retrecit_a_0_98_et_prend_son_etat_presse()
         {
             var action = Poser(Bouton.DAction("Action"));
-            var texte = Poser(Bouton.Texte("Texte"));
+            var sansAccent = new[] { Poser(Bouton.Texte("Texte")), Poser(Bouton.Google("Google")) };
             yield return Regler(systeme => systeme.EchelleDesAnimations = 0f);
-            action.Appuyer();
-            texte.Appuyer();
+            foreach (var bouton in sansAccent.Append(action))
+                bouton.Appuyer();
             yield return MiseEnPage();
             Assert.That(action.resolvedStyle.scale.value.x, Is.EqualTo(0.98f));
             Assert.That(ColorUtility.ToHtmlStringRGB(action.resolvedStyle.backgroundColor), Is.EqualTo("052D11"));
-            Assert.That(texte.Q(className: "bouton__couche").resolvedStyle.opacity, Is.EqualTo(0.1f));
+            Assert.That(sansAccent.Select(bouton => bouton.Q(className: "bouton__couche").resolvedStyle.opacity), Is.All.EqualTo(0.1f));
         }
 
         [UnityTest]

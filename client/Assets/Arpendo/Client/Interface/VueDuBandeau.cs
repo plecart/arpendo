@@ -15,8 +15,8 @@ namespace Arpendo.Client.Interface
     public sealed class VueDuBandeau : VisualElement
     {
         readonly IReadOnlyDictionary<ActionDuBandeau, string> _libelles;
-        readonly VisualElement _rangee = Bloc("bandeau__rangee");
-        readonly VisualElement _rangeeDActions = Bloc("bandeau__actions");
+        readonly VisualElement _rangee = new Bloc("bandeau__rangee");
+        readonly VisualElement _rangeeDActions = new Bloc("bandeau__actions");
         readonly Label _icone = new Label { pickingMode = PickingMode.Ignore };
         readonly Texte _message = new Texte(Texte.Corps);
         readonly Bouton[] _boutons = { Bouton.Texte(""), Bouton.Texte("") };
@@ -33,14 +33,9 @@ namespace Arpendo.Client.Interface
             _message.AddToClassList("bandeau__message");
             _rangee.Add(_icone);
             _rangee.Add(_message);
-            var contour = Bloc("bandeau__contour");
-            contour.pickingMode = PickingMode.Ignore;
-            var boite = Bloc("bandeau__boite");
-            boite.Add(_rangee);
-            boite.Add(_rangeeDActions);
-            boite.Add(contour);
-            var cadre = Bloc("bandeau");
-            cadre.Add(boite);
+            var boite = new Bloc("bandeau__boite", _rangee, _rangeeDActions, new Bloc("bandeau__contour"));
+            // Le toucher ne traverse pas le bandeau vers l'écran.
+            var cadre = new Bloc("bandeau", boite) { pickingMode = PickingMode.Position };
             var zone = new ZoneSure();
             zone.Add(cadre);
             Add(zone);
@@ -108,12 +103,5 @@ namespace Arpendo.Client.Interface
             Severite.Bloquant => ("\uE4E4", "bloquant"),
             _ => throw new ArgumentOutOfRangeException(nameof(severite), severite, null),
         };
-
-        static VisualElement Bloc(string classe)
-        {
-            var bloc = new VisualElement();
-            bloc.AddToClassList(classe);
-            return bloc;
-        }
     }
 }
