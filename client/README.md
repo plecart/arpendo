@@ -108,8 +108,8 @@ recréées. L'éditeur est en mode clair, animé.
 Un calque par rang z, plein écran, qui ne capte aucun toucher par lui-même ; un de plus est une ligne
 de l'énumération `Calque`. Elle est seule à poser la hiérarchie du lecteur d'écran : une vue lui offre
 la sienne (`Calques.Offrir`), celle du calque le plus haut l'emporte — la modale sur l'écran —, et elle
-la repose chaque fois que le lecteur s'allume. `ZoneSure` : le cadre de tout ce qui se lit ou se touche (§2.3), dans
-chaque vue ; les fonds et le voile restent dehors, bord à bord.
+la repose chaque fois que le lecteur s'allume. `ZoneSure` : le cadre de tout ce qui se lit ou se touche
+(§2.3), dans chaque vue ; les fonds et le voile restent dehors, bord à bord.
 
 `Texte` et `Bouton` (`Typographie.uss`, `Boutons.uss`) : tout texte affiché, à son style et à l'échelle
 de police du système, et les boutons : celui d'action (56 dp, accent), le bouton texte (48 dp), le lien,
@@ -119,7 +119,8 @@ son pendant en `type-caption`, et celui de Google. Un texte se replie, un bouton
 `VueDuBandeau` et `Modale` (`Bandeau.uss`, `Modale.uss`), dans leur calque : le bandeau unique, à qui
 l'écran donne toutes les conditions vraies et leurs textes, et qui montre celle que `Bandeau.Resoudre`
 retient ; la boîte modale, un titre s'il en faut un, un corps et des actions empilées. `OuvertureAnimee`
-porte leur entrée et leur sortie, en `motion-base`. Deux choses restent à l'écran : la disparition seule du bandeau (`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son « Réessayer ».
+porte leur entrée et leur sortie, en `motion-base`. Deux choses restent à l'écran : la disparition seule
+du bandeau (`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son « Réessayer ».
 
 `BlocDeMarque` : le signe, le logotype et l'accroche de la spec UX §4, à l'identique sur l'attente, la
 mise à jour, Connexion et l'Accueil. `EcranDeMarque` le centre dans la zone utile, au-dessus d'une bande
@@ -128,10 +129,11 @@ de `Demarrage/EcranDeMiseAJour` (§11.2), dont le bouton ouvre la fiche Google P
 bloc y est au même pixel dans tous les états ; des textes trop hauts défilent sous lui (`Marque.uss`).
 
 `Compte/EcranDeConnexion` (`Connexion.uss`) : l'écran Connexion de la spec UX §4, une vue sans logique —
-`Afficher` lui donne son état, elle lève `ConnexionDemandee`, et `PiloteDeConnexion` la mène. Le bloc de marque y est dans le tiers
-haut, juste sous la place d'un bandeau de deux lignes. Le bouton de Google prend ses couleurs, son
-contour et ses écarts aux règles de marque de Google, et son logo, `Images/logo-google.png`, à la page
-qui les porte, tel quel ; sa police reste Roboto, quand ces règles demandent Google Sans.
+`Afficher` lui donne son état, elle lève `ConnexionDemandee`, et `PiloteDeConnexion` la mène. Le bloc de
+marque y est dans le tiers haut, juste sous la place d'un bandeau de deux lignes. Le bouton de Google
+prend ses couleurs, son contour et ses écarts aux règles de marque de Google, et son logo,
+`Images/logo-google.png`, à la page qui les porte, tel quel ; sa police reste Roboto, quand ces règles
+demandent Google Sans.
 
 `Arpendo.Client.Rendu.Tests` vérifie chaque écran en `fr-XA`, la police du système à 200 %, dans les deux
 modes, à 360 × 800 : tout texte entier, rien hors de son parent, aucun recouvrement — sauf le bloc de
@@ -178,10 +180,10 @@ aux noms des jetons de la spec. `Commun.uss` porte les espacements, les tailles 
 rayons, les cibles tactiles et le mouvement d'interface ; `Clair.uss` et `Sombre.uss`, les couleurs
 de chrome de chaque mode, sous les mêmes variables ; `SansAnimation.uss`, les durées à 0. Une valeur
 se relit dans la spec, jamais ailleurs. 1 px y vaut 1 dp : `Assets/Interface/Panneau.asset` est en
-taille physique constante à 160 dpi de référence (« La scène »). Ce qu'USS ne sait pas porter — l'interligne, une graisse autre
-que `bold`, l'ombre d'une élévation, les chiffres tabulaires — est dit en commentaire, au jeton.
-`letter-spacing` s'y écrit en px mais se compte en centièmes de cadratin : `2px` vaut 0,02 em (mesuré
-par `EcransDeMarqueTests`, 6000.3.30f1).
+taille physique constante à 160 dpi de référence (« La scène »). Ce qu'USS ne sait pas porter —
+l'interligne, une graisse autre que `bold`, l'ombre d'une élévation, les chiffres tabulaires — est dit
+en commentaire, au jeton. `letter-spacing` s'y écrit en px mais se compte en centièmes de cadratin :
+`2px` vaut 0,02 em (mesuré par `EcransDeMarqueTests`, 6000.3.30f1).
 
 `Images/signe-arpendo.svg` : le signe, copie de `documents/assets/signe-arpendo.svg` (ADR
 `client-07`, « Signe »). L'importeur SVG intégré à l'éditeur en fait une image vectorielle d'UI
@@ -310,9 +312,10 @@ la voie qui lance la build : `Aab()`, `AabDeDeveloppement()`, File > Build Profi
 appelle `BuildPipeline.BuildPlayer`, l'export du projet Gradle.
 
 Ces quatre variables sont la configuration de la build (`ConfigurationDeBuild`), sans valeur dans le
-dépôt, hors les adresses publiques des liens juridiques que porte `.env.example`. Le `justfile` les charge du `.env` de la racine (`set dotenv-load`) ; une build lancée depuis
-l'éditeur ne les a que si l'éditeur les a reçues de son propre environnement. Après les refus, la
-build les écrit dans `Assets/Arpendo/Client/Demarrage/Resources/Configuration.json`, que
+dépôt, hors les adresses publiques des liens juridiques que porte `.env.example`. Le `justfile` les
+charge du `.env` de la racine (`set dotenv-load`) ; une build lancée depuis l'éditeur ne les a que si
+l'éditeur les a reçues de son propre environnement. Après les refus, la build les écrit dans
+`Assets/Arpendo/Client/Demarrage/Resources/Configuration.json`, que
 `Configuration.Lire()` lit sur le téléphone, puis supprime ce dossier, `.meta` compris, une fois la
 build finie. Le dossier est ignoré par git : une build qui échoue entre-temps le laisse, et la
 suivante le réécrit.
@@ -686,7 +689,8 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   l'identifiant et le pseudo, ou l'issue. Rien ne l'appelle encore : le choix du pseudo (#189) le
   reprendra ;
 - `Reseau/TransportUnity`, la tentative par `UnityWebRequest` derrière `ITentativeHttp`, seul
-  transport HTTP du processus : un `GET` borné au délai que lui donne `ClientHttp` (10 s), sans
+  transport des requêtes REST — le flux SSE a le sien, sous `Flux/` — : un `GET` borné au délai que
+  lui donne `ClientHttp` (10 s), sans
   suivre de redirection — elle emporterait ailleurs l'en-tête `Authorization` —, avec la
   validation TLS par défaut de la plateforme, aucun `certificateHandler`. Une réponse HTTP, même
   d'erreur, est classée par `ClassificationDesEchanges` avec son corps ; tout autre échec — pas de

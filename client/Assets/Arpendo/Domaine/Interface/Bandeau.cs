@@ -145,11 +145,12 @@ namespace Arpendo.Domaine.Interface
     /// </summary>
     /// <remarks>
     /// Les conditions lui sont données, jamais calculées ici : permissions, réseau et durée de la
-    /// coupure appartiennent au client, qui les garde mutuellement exclusives, sauf le couple 1/2
-    /// (spec UX §2.4, « Notes de comportement »). La 2 précise la 1 et ne va pas sans elle : sans
-    /// l'exception, elle ne s'afficherait jamais, et c'est pourquoi la spec l'écrit. Les textes
-    /// appartiennent à la vue, qui les lit dans <see cref="Textes"/> ; celui de la priorité 4 se
-    /// choisit par <see cref="TexteDeSessionPerdue"/>.
+    /// coupure appartiennent au client. La spec les veut mutuellement exclusives, sauf le couple 1/2
+    /// (§2.4, « Notes de comportement ») ; sur l'écran Connexion, la session perdue au démarrage et le
+    /// réseau absent peuvent pourtant être vrais ensemble, et la première l'emporte. La 2 précise la 1
+    /// et ne va pas sans elle : sans l'exception, elle ne s'afficherait jamais, et c'est pourquoi la
+    /// spec l'écrit. Les textes appartiennent à la vue, qui les lit dans <see cref="Textes"/> ; celui
+    /// de la priorité 4 se choisit par <see cref="TexteDeSessionPerdue"/>.
     /// </remarks>
     public static class Bandeau
     {
