@@ -4,6 +4,13 @@
 le mainteneur le 4 décembre : Hetzner, et PostgreSQL sur la VM. Le modèle d'exécution relève de la
 voie T.
 
+**Corrigé le** 22 décembre 2026 : la VM est à Helsinki (HEL1), en Finlande, et non à Nuremberg —
+le repli du point 4 de la décision. CX23 était indisponible à Nuremberg comme à Helsinki quand #157
+a créé la VM, une CPX02 à Helsinki, que #47 passe en CX23 sur place (cadrage §13.7, §18.17).
+« Options », H, et « Décision », point 1, sont corrigés ; aucune décision ne change. Les archives
+WAL-G restent en Allemagne (#47, décision 1), sur une Storage Box à Falkenstein, le seul site
+allemand des Storage Box (ADR backend-05, « Corrigé le » du même jour).
+
 ## Contexte
 
 L'étude 04 du studio (`livrables/04-architecture-mvp.md`, statuée) arrête un flux poussé en SSE,
@@ -20,7 +27,7 @@ préféré Hetzner, où il a déjà un compte et un projet.
 
 ## Options
 
-- **H — VM Hetzner** : `docker compose` (`caddy`, `api`, `worker`, PostgreSQL), à Nuremberg.
+- **H — VM Hetzner** : `docker compose` (`caddy`, `api`, `worker`, PostgreSQL), à Helsinki.
 - **A — VM Scaleway et PostgreSQL managé**, sur réseau privé : c'est l'étude 04.
 - **A′ — Serverless Containers de Scaleway** et la même base.
 - **B — Fonctions Vercel et Neon.**
@@ -58,7 +65,7 @@ limité à un « personal or non-commercial use ». **C et D** sont écartés pa
 ## Décision
 
 1. **[V, tranché le 4 décembre 2026] Une VM Hetzner Cloud CX23** (2 vCPU, 4 Go, IPv4 comprise), à
-   Nuremberg (NBG1), dans le compte Hetzner du mainteneur, dans un projet dédié à Arpendo.
+   Helsinki (HEL1), dans le compte Hetzner du mainteneur, dans un projet dédié à Arpendo.
 2. **[T] Le compose de production de l'étude 04, sans Valkey et avec la base** :
    - `caddy`, seul exposé en 443 ;
    - `api`, un seul processus uvicorn (sans `--workers`) ;

@@ -3,6 +3,13 @@
 **Statut : Accepté** le 7 décembre 2026 · proposé les 4 et 5 décembre 2026 · chantier 4 bis · voie T pour le calcul. Le fournisseur et
 le cadre de charge ont été fixés par le mainteneur.
 
+**Corrigé le** 22 décembre 2026 : la VM CX23 est à Helsinki, le repli de l'ADR 01 (« Décision »,
+point 4), et non à Nuremberg — « Décision », point 1, et « Conséquences » corrigés. Le prix ne
+change pas : 5,99 € HT par mois pour une CX23, le même à Nuremberg et à Helsinki
+(https://www.hetzner.com/cloud/cost-optimized/, lue le 22 décembre 2026). La Storage Box reste en
+Allemagne, à Falkenstein, son seul site allemand — Falkenstein et Helsinki
+(https://www.hetzner.com/storage/storage-box/, lue le même jour). Aucune décision ne change.
+
 ## Contexte
 
 L'étude 04 chiffre 27,05 € HT, soit 32,46 € TTC par mois, pour dix joueurs chez Scaleway : c'était le
@@ -27,7 +34,7 @@ Ce sont des ordres de grandeur, non mesurés.
 
    | Poste | Offre | € HT par mois |
    |---|---|---|
-   | VM | CX23 : 2 vCPU, 4 Go, 40 Go NVMe, IPv4 comprise, Nuremberg | 5,99 |
+   | VM | CX23 : 2 vCPU, 4 Go, 40 Go NVMe, IPv4 comprise, Helsinki | 5,99 |
    | Archives WAL-G | Storage Box BX11 : 1 To, en Allemagne | 3,20 |
    | Domaines | `arpendo.fr` et `arpendo.com`, déjà payés chez Scaleway | 1,53 |
    | **Total** | | **10,72 HT, soit 12,86 TTC** |
@@ -72,7 +79,7 @@ Paris (cdg1), 0,106 $ par CU-h chez Neon, change supposé à 1 $ ≈ 0,86 €.
   exploiter (ADR 03).
 - Les hausses de Hetzner de 2026 (1er avril et 15 juin) sont déjà dans les prix relevés.
 - Les pages produits de Hetzner affichaient « currently unavailable » sans session : la disponibilité
-  de CX23 à Nuremberg se vérifie dans la console (ADR 01).
+  de CX23 à Nuremberg, puis à Helsinki en repli, se vérifie dans la console (ADR 01).
 - Hors de ce budget : un CDN ou un WAF de bordure à la publication publique (le §13.7 prévoyait celui
   de Scaleway, à revoir), Mapbox, Sentry (gratuit). Mapbox était « sur devis » pour l'étude 04 §3 ;
   sa réponse écrite du 7 décembre range le SDK pour Unity au plan standard à l'usage, avec un palier

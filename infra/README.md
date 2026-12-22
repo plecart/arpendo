@@ -198,6 +198,52 @@ par `sh` avec un faux `wal-g` (l'ordre, le marqueur, l'arrêt sur SIGTERM), les 
 seule dans `pg-backup`, le marqueur en lecture seule dans le `worker`, chaque garde `:?` et sa
 valeur de poste.
 
+     garde `:?` et sa valeur de poste. » et celui qui commence par « **Ce qui n'est pas prouvé
+     ici** » : -->
+
+### La clé d'hôte de la Storage Box — que WAL-G ne vérifie pas
+
+WAL-G joint la Storage Box par le client SSH de Go, et non par `ssh` : ni `known_hosts` ni
+`StrictHostKeyChecking` ne le concernent. Ce client accepte **toute** clé d'hôte —
+`HostKeyCallback: ssh.InsecureIgnoreHostKey()`, sous le commentaire `// TODO: Allow checking SSH
+host keys if it's needed` (`pkg/storages/sh/storage.go`, `NewStorage`) —, et aucune variable ne
+permet d'en épingler une : le stockage SSH ne lit que `SSH_PORT`, `SSH_PASSWORD`, `SSH_USERNAME` et
+`SSH_PRIVATE_KEY_PATH` (`pkg/storages/sh/configure.go` ; `docs/STORAGES.md`, « SSH »). Dépôt
+`wal-g/wal-g` au tag v3.0.10, celui de l'image, lu le 22 décembre 2026.
+
+Ce qui tient quand même, face à un tiers placé entre la VM et la Storage Box :
+
+- **il ne lit ni ne modifie une archive** : chacune est chiffrée côté client par libsodium
+  (`WALG_LIBSODIUM_KEY`), avec l'algorithme `secretstream` (doc WAL-G, `docs/README.md`), qui
+  détecte au déchiffrement un message modifié, tronqué, retiré ou réordonné (doc libsodium,
+  « Encrypted streams and file encryption », lue le 22 décembre 2026) ;
+- **il ne se fait pas passer pour la VM auprès de la vraie Storage Box** : l'authentification par
+  clé signe l'identifiant de la session en cours (RFC 4252, §7) ; la clé privée ne quitte pas
+  l'hôte, et sa signature ne sert dans aucune autre session.
+
+Ce qui reste exposé : il peut **accepter puis jeter** les archives — raisonné, non éprouvé.
+`wal-push` et `backup-push` réussiraient, `pg_stat_archiver` ne compterait aucun échec et le
+`worker` n'alerterait pas : seule une restauration le verrait, l'exercice de #48. Il pourrait
+aussi resservir, à une restauration, une archive authentique mais ancienne ; que WAL-G le détecte
+n'est pas vérifié.
+
+**Une vérification à la main, une fois, avant la première archive** : sur la VM, après l'amorçage
+et avant le premier déploiement, par « Accès d'administration ». Depuis la VM, parce que c'est
+son chemin qu'on veut voir, et que la Storage Box ne répond hors du réseau de Hetzner que si
+« External Reachability » est activé (doc Hetzner « Access with SSH/rsync/BorgBackup », modifiée
+le 18 septembre 2026). L'hôte est celui de `WALG_SSH_PREFIX` :
+
+```
+ssh-keyscan -p 23 <hôte de la Storage Box> | ssh-keygen -lf -
+```
+
+Chaque empreinte `SHA256:` rendue doit figurer parmi celles que Hetzner publie pour ses Storage
+Box (https://docs.hetzner.com/storage/storage-box/general, « SSH host keys », modifiée le
+18 septembre 2026), relues à la source le jour même. Une empreinte absente de la liste : arrêt,
+aucun déploiement. La page ne dit pas que le port 23 présente ces clés-là : c'est ce que la
+comparaison établit, pour le jour où elle est faite et le chemin qu'elle a pris. Commande non
+vérifiée.
+
 **Ce qui n'est pas prouvé ici** (décision 7 de #153) : aucune sauvegarde réelle, ni Storage Box
 simulée, ni restauration. Revient à **#47** : la VM, créée par #157, qu'il reprend et reconstruit,
 la Storage Box et sa clé — posée sur l'hôte,
@@ -461,6 +507,188 @@ déployeur réinstallé est celui du tag que le clone porte. Tout le reste est r
 refusée avant tout changement, l'ordre, le contenu exact de chaque fichier écrit, un validateur qui
 refuse, le rejeu. L'amorçage réel, exercé et chronométré, revient à #47 sur la machine.
 
+     « L'amorçage d'une VM neuve » et « Le déploiement par la CI » : -->
+
+## Accès d'administration
+
+Hors d'un déploiement, le porteur prend la main sur l'hôte **en s'ouvrant le 22 à sa seule IPv4,
+le temps de l'intervention**, par une règle du Cloud Firewall qu'il retire ensuite — comme pour
+l'amorçage. C'est la voie des procédures de `documents/setup/rotation-des-secrets.md` et de
+« Répéter une migration sur la dernière sauvegarde ». SSH reste par clé seule, root interdit
+(cadrage §13.10, « Durcissement de l'hôte »).
+
+1. **Aucun run de `deploy` en cours ni en attente**, et aucun tag posé avant l'étape 4 :
+   `gh run list --workflow deploy.yml --limit 5`. Pendant un run, une règle ajoutée ou retirée
+   peut effacer celle du runner, et l'inverse (« Le pare-feu »).
+2. **Ouvrir** : dans la console Hetzner, projet Arpendo, pare-feu `arpendo`, une règle entrante
+   TCP 22 depuis `<ip>/32` ; ou par `hcloud`, avec un jeton propre au poste, jamais celui de la
+   CI :
+
+   ```
+   hcloud firewall add-rule arpendo --direction in --protocol tcp --port 22 \
+     --source-ips <ip>/32 --description admin-<date>
+   ```
+
+   `<ip>` est l'IPv4 publique du poste (`curl -4 https://api.ipify.org`).
+3. **Se connecter** par le compte d'administration qu'`amorcage.sh` a créé, avec la clé
+   d'administration : `ssh <administrateur>@api.arpendo.fr`, puis `sudo`, sans mot de passe.
+4. **Refermer**, l'intervention réussie ou non : la règle retirée dans la console, ou les mêmes
+   arguments passés à `delete-rule` :
+
+   ```
+   hcloud firewall delete-rule arpendo --direction in --protocol tcp --port 22 \
+     --source-ips <ip>/32 --description admin-<date>
+   ```
+
+   La console, ou `hcloud firewall describe arpendo`, ne montre plus que le 443.
+
+**La console du serveur** — son écran, ouvert depuis la console Hetzner — ne remplace pas cette
+voie : l'administrateur n'a pas de mot de passe, `useradd` sans `-p` laisse le compte verrouillé
+(`man useradd`), et root n'en a pas sur un serveur créé avec une clé SSH — l'API ne rend un mot de
+passe root qu'« when not using SSH keys » (référence de l'API Cloud de Hetzner, action `rebuild`,
+lue le 22 décembre 2026). Elle sert à regarder un serveur qui ne répond plus, à démarrer le
+**système de secours** — activé dans la console, il donne un mot de passe root pour ce démarrage et
+l'accès au disque (même référence, `enable_rescue`) —, et à la reconstruction.
+
+**Après une reconstruction**, l'administrateur et ses clés ont disparu avec le disque. Celles que
+root reçoit viennent de Hetzner, puis `amorcage.sh` les recopie à l'administrateur : ce sont,
+suppose-t-on, les clés choisies à la création du serveur — non vérifié, la référence de l'API ne
+dit pas quelles clés `rebuild` repose. Une clé d'administration tournée depuis sur la VM seule
+(`documents/setup/rotation-des-secrets.md`, « La clé SSH d'administration de la VM ») peut donc
+revenir à l'ancienne : `ssh root@<IPv4>` s'essaie dès la reconstruction faite, et un refus se
+répare par le système de secours. La clé d'hôte de la VM change aussi : `ssh-keygen -R
+api.arpendo.fr` sur le poste, et `DEPLOY_KNOWN_HOSTS` à reposer (même document).
+
+## Répéter une migration sur la dernière sauvegarde
+
+Il n'y a pas de préproduction (ADR `backend-04`) : une migration se répète d'abord sur la dernière
+sauvegarde, restaurée par `wal-g backup-fetch` dans un conteneur temporaire de la VM, supprimé
+ensuite (cadrage §13.11 ; ADR `backend-04`, « Décision », 4). On répète la migration du **commit
+candidat**, avant de poser le tag qui la déploierait : son image,
+`ghcr.io/plecart/arpendo-api:<empreinte du commit>`, existe dès que la CI l'a publiée depuis
+`main` (« Le déploiement par la CI »). Ce n'est pas l'exercice de restauration de #48 : on ne vise
+aucune heure et on ne compare rien, on demande si la migration passe sur les données du jour.
+
+**Les gardes.** Sur la VM, par « Accès d'administration », dans un shell root (`sudo -i`). Tout
+ce que la répétition crée porte le préfixe `arpendo-repetition` et disparaît à la fin :
+
+- un réseau Docker à part, `arpendo-repetition`, et **aucun port publié** : l'instance n'est jointe
+  que par le conteneur de la migration ;
+- un volume neuf, `arpendo-repetition-data` — jamais `postgres-data` ;
+- **jamais d'archivage depuis l'instance temporaire** : `archive_mode=off` sur sa ligne de
+  commande. Promue, une instance qui archiverait pousserait ses WAL et l'historique de sa nouvelle
+  timeline dans le préfixe de la production — deux serveurs dans une même archive, l'erreur dont
+  un archivage doit se garder (doc PostgreSQL 17, §25.3.1 : « sending the output of two different
+  servers to the same archive directory ») ; et `wal-push` ne vérifie l'existence d'un fichier de
+  même nom que si `WALG_PREVENT_WAL_OVERWRITE` est posé (doc WAL-G, `docs/PostgreSQL.md`,
+  v3.0.10). La production pose `archive_mode=on` sur sa ligne de commande, pas dans ses données :
+  le `off` explicite garde contre un `ALTER SYSTEM` futur, que la restauration ramènerait ;
+- des limites, `--memory 512m --cpus 0.5` : la pile garde sa part de la CX23, 2 432 Mo réservés sur
+  4 Go (« Dimensionnement », en tête de `compose.prod.yml`). Non mesuré ;
+- de la place : un second exemplaire de la base doit tenir sur le disque (`df -h /`).
+
+**Les commandes** — non vérifiées : aucune n'a encore tourné. Elles tournent pour la première fois
+au lot 2 de #47 ou à l'exercice de #48, qui les corrige ici. Elles sont écrites pour `bash`, le
+shell de `sudo -i`. `docker run --env-file` lit chaque ligne telle quelle — un `#` hors début
+de ligne appartient à la valeur (doc Docker, `docker container run`, « Set environment
+variables », lue le 22 décembre 2026) : le `.env` du serveur s'écrit sans commentaire en fin de
+ligne, et sans guillemets — qu'ils soient retirés n'est pas décrit.
+
+```
+cd /opt/arpendo
+IMAGE_PG=$(sed -n 's/^POSTGRES_IMAGE=//p' deploiement.env)
+IMAGE_API=ghcr.io/plecart/arpendo-api:<empreinte du commit candidat>
+CLE=$(sed -n 's/^SSH_PRIVATE_KEY_HOST_PATH=//p' .env)
+WALG=(--env-file .env -e SSH_PRIVATE_KEY_PATH=/run/secrets/walg-ssh-key
+      -e WALG_LIBSODIUM_KEY_TRANSFORM=hex -v "$CLE":/run/secrets/walg-ssh-key:ro)
+docker network create arpendo-repetition
+docker volume create arpendo-repetition-data
+```
+
+1. **La dernière sauvegarde**, extraite dans le volume par l'image `postgres` en place, avec
+   l'environnement de WAL-G du `.env` et la clé de la Storage Box en lecture seule, puis le signal
+   de restauration :
+
+   ```
+   docker run --rm --user 999:999 --network arpendo-repetition "${WALG[@]}" \
+     -v arpendo-repetition-data:/var/lib/postgresql/data \
+     --entrypoint wal-g "$IMAGE_PG" backup-fetch /var/lib/postgresql/data LATEST
+   docker run --rm --user 999:999 -v arpendo-repetition-data:/var/lib/postgresql/data \
+     --entrypoint touch "$IMAGE_PG" /var/lib/postgresql/data/recovery.signal
+   ```
+
+2. **L'instance temporaire**, qui rejoue les WAL jusqu'au dernier archivé, puis s'ouvre
+   (`recovery.signal` et `restore_command` : doc PostgreSQL 17, §25.3.5 ; `wal-fetch` est fait pour
+   `restore_command`, doc WAL-G) :
+
+   ```
+   docker run -d --name arpendo-repetition-db --user 999:999 --network arpendo-repetition \
+     --memory 512m --cpus 0.5 "${WALG[@]}" -v arpendo-repetition-data:/var/lib/postgresql/data \
+     "$IMAGE_PG" postgres -c archive_mode=off -c 'restore_command=wal-g wal-fetch %f %p'
+   docker logs -f arpendo-repetition-db
+   ```
+
+   Un message « fichier introuvable » à la fin du rejeu est normal, comme un premier pour un
+   fichier `.history` (même §25.3.5). La ligne `last completed transaction was at log time …` date
+   les données restaurées. Le rejeu fini, la requête suivante rend `f` — avant, l'instance accepte
+   déjà les lectures, pas une migration :
+
+   ```
+   docker exec arpendo-repetition-db psql -U arpendo -d arpendo -tAc 'SELECT pg_is_in_recovery()'
+   ```
+
+3. **La migration du commit candidat**, chronométrée. `Settings` exige tous les réglages de l'`api`
+   (`core/settings.py`) : le conteneur reçoit le `.env` entier, compose sa `DATABASE_URL` vers
+   l'instance temporaire avec le mot de passe qu'il y lit, et ne garde rien — il n'écoute rien et
+   disparaît avec la commande :
+
+   ```
+   time docker run --rm --network arpendo-repetition --read-only --tmpfs /tmp --env-file .env \
+     -e ARPENDO_VERSION=repetition "$IMAGE_API" sh -c 'export DATABASE_URL="postgresql+asyncpg://arpendo:$POSTGRES_PASSWORD@arpendo-repetition-db:5432/arpendo"; exec alembic upgrade head'
+   ```
+
+   Sortie 0, la révision de tête du candidat doit être en place :
+
+   ```
+   docker exec arpendo-repetition-db psql -U arpendo -d arpendo -tAc 'SELECT version_num FROM alembic_version'
+   ```
+
+4. **Nettoyer — toujours, même après un échec.** Le volume est une copie complète des données
+   personnelles de la production : il ne survit pas à la répétition.
+
+   ```
+   docker rm -f arpendo-repetition-db
+   docker volume rm arpendo-repetition-data
+   docker network rm arpendo-repetition
+   ```
+
+   `docker ps -a`, `docker volume ls` et `docker network ls` ne montrent plus `arpendo-repetition`.
+   Puis refermer le 22 (« Accès d'administration », étape 4).
+
+**Ce qui en sort.**
+
+- **Le verdict**, par le code de sortie de l'étape 3 : 0, la migration passe sur les données du
+  jour ; autre chose, elle échoue, l'erreur est dans la sortie, et le tag ne se pose pas.
+- **La durée** (`real`) : l'ordre de grandeur du temps où, au déploiement, la migration tourne
+  pendant que la version en place sert encore (`arpendo-deployer` migre avant le `up`, « Le
+  déploiement, côté serveur ») — une migration qui verrouille une table bloque d'autant les
+  requêtes qui la lisent ou l'écrivent.
+
+**Ce qu'elle ne prouve pas.**
+
+- **La restauration** : à une heure donnée, comparée à la production — l'exercice de #48.
+- **Que le rejeu est allé jusqu'au dernier WAL archivé** : `wal-fetch` sort en 74 sur un WAL
+  absent, mais en 1 sur toute autre erreur, qui finit aussi le rejeu au lieu d'arrêter PostgreSQL
+  (doc WAL-G, « wal-fetch ») — une coupure réseau l'arrête en avance, sans échec. La ligne
+  `last completed transaction` dit jusqu'où il est allé.
+- **La durée en production** : ici, un demi-cœur et un cache froid ; là-bas, un cœur et la pile qui
+  sert. Un ordre de grandeur, pas une mesure.
+- **Le geste du déploiement** : `arpendo-deployer` passe par le compose de production
+  (`run --rm --no-deps api alembic upgrade head`), son réseau et ses limites, que la répétition
+  n'emprunte pas.
+- **La version en place sur le schéma migré** (« étendre, puis contracter », ADR `backend-04`,
+  « Décision », 3) : la répétition ne lance pas l'ancienne `api` contre la base migrée.
+
 ## Comment vérifier, sans rien lever
 
 Depuis la racine du dépôt. Les valeurs de poste (`ARPENDO_IMAGE=arpendo-api:dev`,
@@ -494,28 +722,102 @@ docker inspect <conteneur> --format \
   'user={{.Config.User}} ro={{.HostConfig.ReadonlyRootfs}} drop={{.HostConfig.CapDrop}} add={{.HostConfig.CapAdd}} sec={{.HostConfig.SecurityOpt}} mem={{.HostConfig.Memory}} cpus={{.HostConfig.NanoCpus}}'
 ```
 
+## Mettre en service — les gestes du porteur, dans l'ordre
+
+Le code ne crée aucune ressource : le porteur fait ces gestes, dans cet ordre (#47, décisions 1, 3,
+4, 6, 7, 12 et 14). Ce qui n'a pas été vérifié à la source est marqué.
+
+1. **Dès maintenant, dans la console Hetzner.**
+   - La Storage Box BX11 à Falkenstein, son seul site allemand (ADR `backend-05`), puis « Change
+     settings », « SSH support » activé (doc Hetzner « Access with SSH/rsync/BorgBackup ») ; son
+     mot de passe dans KeePass, qui sert une fois, à l'étape 5.
+   - Le jeton d'API « Read & Write » du projet Arpendo, pour le secret `HCLOUD_TOKEN`
+     (`documents/setup/rotation-des-secrets.md`).
+   - Le DPA, conclu dans le compte : https://accounts.hetzner.com/account/dpa (doc Hetzner « Data
+     protection at Hetzner », modifiée le 9 décembre 2026, lue le 22).
+2. **Après le merge du lot 1.**
+   - La première publication sur `main` : le job `publication` vert.
+   - Les deux paquets `ghcr.io` passés en public — **irréversible** (« Le déploiement par la CI »).
+   - Le pare-feu de #157 nommé `arpendo` (« Le pare-feu »).
+   - Les secrets `DEPLOY_SSH_KEY` et `HCLOUD_TOKEN` (« Les trois secrets »). `DEPLOY_KNOWN_HOSTS`
+     attend l'étape 5 : la clé d'hôte qu'il épingle naît avec la reconstruction.
+3. **Après la fin de la QA #195, juste avant l'amorçage : « Rescale » de la CPX02 en CX23, à
+   Helsinki.** Le serveur doit être éteint ; le nouveau type, du même type de stockage, avec un
+   disque égal ou plus grand (référence de l'API Cloud de Hetzner, action `change_type`, lue le
+   22 décembre 2026) : 20 Go pour la CPX02, 40 Go pour la CX23, toutes deux x86 (pages produits,
+   lues le même jour). Agrandir le disque — sinon il reste à 20 Go, non vérifié —, ce qui
+   interdit de revenir à un type plus petit (même référence, `upgrade_disk`). **CX23
+   indisponible, ou Rescale refusé : arrêt, et retour au mainteneur — aucun autre type.** Non
+   vérifié : l'IPv4 gardée.
+4. **Reconstruire la VM**, Ubuntu 24.04 — **geste destructeur : il efface le serveur d'essai de
+   #157**. Non vérifiés : l'IPv4 gardée ; les clés que root reçoit (« Accès d'administration »,
+   « Après une reconstruction »).
+5. **Amorcer, chronométré** du lancement à la pile saine au premier déploiement, le 22 ouvert à son
+   IP (« Accès d'administration », étapes 1 et 2) :
+   - en root sur la VM, ce que « L'amorçage d'une VM neuve » demande de préparer : le
+     `/opt/arpendo/.env`, toutes les variables que `compose.prod.yml` interpole hors des trois de
+     `deploiement.env` (« Le déploiement, côté serveur »), dont `SENTRY_SAMPLE_RATE=0.25` pour
+     l'`api` et le `worker` ; la clé de la Storage Box, générée sur l'hôte au chemin de
+     `SSH_PRIVATE_KEY_HOST_PATH` — `ssh-keygen -t ed25519 -N '' -f <chemin>` —, et copiée dans
+     KeePass ;
+   - `amorcage.sh`, puis les deux premiers points de la suite qu'il affiche — la session de
+     l'administrateur, le redémarrage s'il le faut ; ses deux derniers, refermer le 22 et poser le
+     tag, attendent la fin de cette étape et l'étape 7 ;
+   - par l'administrateur : la clé d'hôte de la Storage Box vérifiée (« La clé d'hôte de la Storage
+     Box »), puis sa clé publique posée, avec le mot de passe de la Storage Box :
+     `sudo cat <chemin>.pub | ssh -p 23 <utilisateur>@<hôte> install-ssh-key` (doc Hetzner « Add
+     SSH Keys », option 1) — l'empreinte que `ssh` montre se compare de même ;
+   - le secret `DEPLOY_KNOWN_HOSTS`, lu sur l'hôte (`rotation-des-secrets.md`) ;
+   - refermer le 22.
+6. **Le DNS, chez Scaleway.** Un enregistrement A d'`arpendo.fr` vers l'IPv4 de la VM ; celui
+   d'`api.arpendo.fr`, posé par #157, la suit si elle a changé. Puis, sur `arpendo.fr` **et**
+   `arpendo.com`, qui n'envoient aucun courriel (#47, décision 2) :
+
+   | Nom | Type | Valeur | Ce qu'il dit |
+   |---|---|---|---|
+   | le domaine | MX | `0 .` | aucun serveur de courrier — préférence 0, échangeur « . », et aucun autre MX (RFC 7505, §3) |
+   | le domaine | TXT | `v=spf1 -all` | aucune machine n'envoie pour lui (RFC 7208) |
+   | `_dmarc` | TXT | `v=DMARC1; p=reject` | rejeter ce qui s'en réclame ; sans `sp`, ses sous-domaines suivent `p` (RFC 9989, mai 2026, qui remplace la RFC 7489) |
+   | le domaine | CAA | `0 issue "letsencrypt.org"` | Let's Encrypt seul émet — l'émetteur que le `Caddyfile` épingle ; il vaut pour `api.arpendo.fr`, la recherche remontant l'arbre (RFC 8659, §3 et §4.2) |
+
+   Non vérifié : que l'interface DNS de Scaleway accepte chacun sous cette forme.
+7. **Le premier tag `v*`**, posé à la main (« Le déploiement par la CI »), puis le moniteur
+   d'uptime Sentry sur `https://api.arpendo.fr/health` (#47, décision 7).
+8. **Les vérifications** de « Ce que #47 vérifie sur la machine », puis le run en échec volontaire
+   (lot 2 de #47).
+
 ## Ce que #47 vérifie sur la machine — et que rien ici ne prouve
+
+Joué au lot 2 de #47, sur la VM amorcée, et relevé au plan de test :
 
 - **TLS** : un certificat public émis par Let's Encrypt pour `API_DOMAIN` et pour `SITE_DOMAIN`,
   renouvelé sans intervention — donc le volume `caddy-data` conservé entre deux déploiements,
-  `certificates/` sous 65534 —, et l'enregistrement CAA `0 issue "letsencrypt.org"` en place.
+  `certificates/` sous 65534 —, et l'enregistrement CAA en place (« Mettre en service »).
 - **`arpendo.fr`** : `/v1/auth/nonce` et `/v1/compte/suppression-web` répondent par l'api, tout
   autre chemin par `file_server`. Tant que #155 n'a pas livré `infra/site/`, la source du montage
   est absente : `config` l'accepte (mesuré le 22 décembre 2026, Compose la rend `bind: {}`, sans
   `create_host_path`) ; ce qu'en fait `up` sur la machine est à constater.
-- **SSE sans tampon** : un flux ouvert à travers `caddy` reçoit chaque événement à l'instant où
-  `api` l'émet, pas par paquets.
 - **IP réelle** : le limiteur de #41 compte l'adresse du client, pas celle de `caddy`. Ses
   compteurs vivent dans la mémoire de l'`api`, sans rien à inspecter : cela se constate à deux
   clients d'adresses publiques distinctes, dont la rafale de l'un, refusée en 429, ne refuse pas
   l'autre.
-- **Arrêt gracieux** : `docker compose stop api` et `… stop caddy` rendent 0 dans le délai, jamais
-  137. Mesuré sur le poste avec un flux `text/event-stream` tenu ouvert **à travers** `caddy` :
-  sans `grace_period`, `docker stop -t 30` tue au SIGKILL après 29 s (code 137) ; avec
-  `grace_period 25s`, arrêt propre en 24 s (code 0). Caddy journalise alors une ligne de niveau
-  `error` — `server graceful shutdown 25s timeout` — tout en sortant en 0 : c'est le comportement
-  attendu à chaque déploiement avec des flux ouverts, pas une alerte à câbler.
 - **Archivage réel** : `pg_stat_archiver` compte des WAL archivés et aucun échec, et
   `wal-g backup-list`, joué dans `pg-backup`, liste la première sauvegarde de base — la clé de la
   Storage Box lisible par l'uid 999, le préfixe, l'utilisateur et la clé libsodium du `.env`
-  justes. Jusque-là, le `worker` alerte « sauvegarde trop ancienne » : c'est attendu.
+  justes, la clé d'hôte vérifiée avant (« La clé d'hôte de la Storage Box »). Jusque-là, le
+  `worker` alerte « sauvegarde trop ancienne » : c'est attendu.
+- **`unattended-upgrades` actif** : `apt-config dump | grep Periodic` rend `Update-Package-Lists`
+  et `Unattended-Upgrade` à `"1"`, le fichier que pose l'amorçage. Commande non vérifiée.
+- **Le moniteur d'uptime Sentry**, sur `https://api.arpendo.fr/health`, vert dès le premier
+  déploiement.
+
+**Parties ailleurs : les vérifications qui exigent un flux SSE de l'`api`** — un flux reçu sans
+tampon de bout en bout, un client qui se reconnecte pendant un déploiement, l'arrêt gracieux avec
+un flux ouvert. L'`api` n'a encore aucune route SSE : elles sont portées par le PRD #4, story 9
+(#47, décision 5). « SSE sans tampon » à travers ce `Caddyfile` est déjà établi par #157 (PR #178),
+sur son serveur d'essai. Et l'arrêt gracieux est mesuré sur le poste, avec un flux
+`text/event-stream` tenu ouvert **à travers** `caddy` : sans `grace_period`, `docker stop -t 30`
+tue au SIGKILL après 29 s (code 137) ; avec `grace_period 25s`, arrêt propre en 24 s (code 0).
+Caddy journalise alors une ligne de niveau `error` — `server graceful shutdown 25s timeout` — tout
+en sortant en 0 : c'est le comportement attendu à chaque déploiement avec des flux ouverts, pas
+une alerte à câbler.

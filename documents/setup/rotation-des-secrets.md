@@ -196,8 +196,10 @@ console : vider `SENTRY_DSN`, puis `compose up -d`.
 ## La clé SSH d'administration de la VM
 
 **Où il vit.** La clé privée sur le poste du mainteneur, et dans KeePass. La publique dans les clés
-autorisées (`~/.ssh/authorized_keys`) de l'utilisateur d'administration de la VM, créée avec elle
-par #157. SSH par clé seule (cadrage §13.10, « Durcissement de l'hôte »).
+autorisées (`~/.ssh/authorized_keys`) de l'utilisateur d'administration de la VM, que
+`infra/amorcage.sh` crée à chaque reconstruction en lui recopiant les clés de root
+(`infra/README.md`, « Accès d'administration »). SSH par clé seule (cadrage §13.10,
+« Durcissement de l'hôte »).
 
 **Comment la tourner.** La nouvelle est autorisée **avant** le retrait de l'ancienne.
 
@@ -289,7 +291,8 @@ clés d'hôte — et à toute régénération des clés d'hôte.
 
 1. Lire la clé publique d'hôte **sur l'hôte**, jamais par le réseau (`ssh-keyscan` ferait
    confiance à ce qui répond) : `cat /etc/ssh/ssh_host_ed25519_key.pub`, par l'accès
-   d'administration ou la console Hetzner.
+   d'administration — la console du serveur n'ouvre pas de session, l'administrateur n'ayant pas
+   de mot de passe (`infra/README.md`, « Accès d'administration »).
 2. Écrire la ligne : `api.arpendo.fr`, une espace, puis le contenu du fichier — le nom en clair,
    jamais haché —, et la poser : `gh secret set DEPLOY_KNOWN_HOSTS --repo plecart/arpendo`.
 3. Vérifier par un redéploiement du tag en place.
