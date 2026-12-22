@@ -255,7 +255,7 @@ install-client: (_batch "install-client.log")
 # L'AAB, par `Construire.Aab()`, seule porte de la build (ADR client-02, décision 4.11), vers
 # `client/Build/Arpendo.aab` ; poste seul. `--developpement` passe par
 # `Construire.AabDeDeveloppement()` : mêmes refus, même chemin, une build de développement, qui
-# monte le banc de saisie et le banc de connexion (`client/README.md`, « Build »).
+# monte le banc de saisie (`client/README.md`, « Build »).
 [arg('METHODE', long='developpement', value='AabDeDeveloppement')]
 build-client METHODE='Aab': (_batch "build-client.log" "-executeMethod" ("Arpendo.Editeur.Construire." + METHODE))
 

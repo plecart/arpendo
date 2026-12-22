@@ -15,15 +15,7 @@ namespace Arpendo.Client.Interface
         /// <summary>La classe des animations coupées, celle de <c>Jetons/SansAnimation.uss</c>.</summary>
         public const string ClasseSansAnimation = "sans-animation";
 
-        // Configuration.UI_MODE_NIGHT_MASK et UI_MODE_NIGHT_YES :
-        // https://developer.android.com/reference/android/content/res/Configuration
-        const int MasqueDeNuit = 0x30;
-        const int Nuit = 0x20;
-
         static bool AnimationsCoupees => Systeme.Courant.EchelleDesAnimations == 0f;
-
-        /// <summary>Vrai si <paramref name="uiMode"/> demande le mode sombre ; un mode non défini est clair.</summary>
-        public static bool EstSombre(int uiMode) => (uiMode & MasqueDeNuit) == Nuit;
 
         /// <summary>La durée d'une transition, en millisecondes : 0 quand le système coupe les animations.</summary>
         public static int Duree(int millisecondes) => AnimationsCoupees ? 0 : millisecondes;
@@ -31,7 +23,7 @@ namespace Arpendo.Client.Interface
         /// <summary>Fait suivre le système à <paramref name="racine"/>, tant qu'elle est dans un panneau.</summary>
         public static void Suivre(VisualElement racine) => Systeme.Suivre(racine, () =>
         {
-            racine.EnableInClassList(ClasseSombre, EstSombre(Systeme.Courant.UiMode));
+            racine.EnableInClassList(ClasseSombre, Systeme.Courant.ModeSombre);
             racine.EnableInClassList(ClasseSansAnimation, AnimationsCoupees);
         });
     }

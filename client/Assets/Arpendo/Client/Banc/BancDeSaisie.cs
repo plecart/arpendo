@@ -56,14 +56,18 @@ namespace Arpendo.Client.Banc
         readonly Label _journal = new Label();
         readonly Button _comparer;
         readonly Queue<string> _lignes = new Queue<string>();
+        readonly Calques _calques;
         readonly AccessibilityHierarchy _hierarchie = new AccessibilityHierarchy();
         readonly AccessibilityNode _noeudDuPseudo;
         int _courante;
         int _identiques;
 
         /// <summary>Le banc, à la première saisie, <c>hideMobileInput</c> vrai.</summary>
-        public BancDeSaisie()
+        /// <param name="calques">La pile qui offre ses champs au lecteur d'écran, le temps qu'il est
+        /// monté.</param>
+        public BancDeSaisie(Calques calques)
         {
+            _calques = calques;
             style.backgroundColor = Fond;
             style.paddingLeft = Marge;
             style.paddingRight = Marge;
@@ -108,7 +112,7 @@ namespace Arpendo.Client.Banc
         void Monter()
         {
             AccessibilitySettings.fontScaleChanged += SurLaPolice;
-            AssistiveSupport.activeHierarchy = _hierarchie;
+            _calques.Offrir(Calque.Ecran, _hierarchie);
             AssistiveSupport.notificationDispatcher.SendScreenChanged(_noeudDuPseudo);
             Noter($"monté : fontScale {AccessibilitySettings.fontScale:0.00}, lecteur d'écran {AssistiveSupport.isScreenReaderEnabled}");
         }
@@ -116,8 +120,7 @@ namespace Arpendo.Client.Banc
         void Demonter()
         {
             AccessibilitySettings.fontScaleChanged -= SurLaPolice;
-            if (AssistiveSupport.activeHierarchy == _hierarchie)
-                AssistiveSupport.activeHierarchy = null;
+            _calques.Offrir(Calque.Ecran, null);
         }
 
         void SurLaPolice(float echelle) => Noter($"fontScaleChanged {echelle:0.00}");

@@ -52,7 +52,7 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Tout_texte_est_entier_et_rien_ne_se_recouvre([ValueSource(nameof(Noms))] string ecran, [Values] bool sombre)
         {
             Ecrans[ecran](Calques, LocaleAllongee.Deriver(Textes.Fr));
-            yield return Regler(systeme => (systeme.UiMode, systeme.EchelleDePolice) = (sombre ? FauxSysteme.DeNuit : FauxSysteme.Jour, 2f));
+            yield return Regler(systeme => (systeme.ModeSombre, systeme.EchelleDePolice) = (sombre, 2f));
             yield return FinDeTransition();
 
             var textes = Calques.Query<Label>().Where(texte => texte.worldBound.height > 0f && !texte.ClassListContains("bandeau__icone")).ToList();

@@ -11,12 +11,9 @@ namespace Arpendo.Client.Rendu.Tests
     /// </summary>
     public sealed class FauxSysteme : ISysteme, IDisposable
     {
-        /// <summary>Un <c>uiMode</c> de jour, et un de nuit, tels qu'un téléphone les rend.</summary>
-        public const int Jour = 0x11, DeNuit = 0x21;
-
         readonly ISysteme _precedent = Systeme.Courant;
 
-        public int UiMode { get; set; } = Jour;
+        public bool ModeSombre { get; set; }
 
         public float EchelleDesAnimations { get; set; } = 1f;
 
