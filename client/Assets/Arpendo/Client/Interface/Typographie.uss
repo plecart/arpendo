@@ -1,0 +1,22 @@
+/*
+ * Les styles de texte de la spec UX §1.2, une classe par jeton : sa taille, et le FontAsset de sa
+ * graisse, qui porte aussi son interligne (Arpendo.Editeur.PolicesDInterface). Un jeton entre ici avec
+ * le premier texte qui l'emploie. La couleur est à la vue.
+ */
+:root {
+    -unity-font-definition: url("Polices/Roboto-Regular.asset");
+}
+
+.type-title {
+    font-size: var(--type-title-size);
+    -unity-font-definition: url("Polices/Roboto-SemiBold.asset");
+}
+
+.type-body {
+    font-size: var(--type-body-size);
+}
+
+.type-label {
+    font-size: var(--type-label-size);
+    -unity-font-definition: url("Polices/Roboto-Medium.asset");
+}

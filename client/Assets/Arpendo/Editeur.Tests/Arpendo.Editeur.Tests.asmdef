@@ -4,6 +4,7 @@
     "references": [
         "Arpendo.Editeur",
         "Arpendo.Client",
+        "Arpendo.Domaine",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Unity.RenderPipelines.Core.Runtime",
