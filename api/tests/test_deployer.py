@@ -13,13 +13,21 @@ un journal et échouent sur la ligne qu'on leur désigne : l'ordre est le contra
 racine est relative au répertoire du test, pour que le journal attendu s'écrive en constantes.
 """
 
-import os
 import subprocess
 from pathlib import Path
 
 import pytest
-
-DEPLOYER = Path(__file__).resolve().parents[2] / "infra" / "deployer.sh"
+import yaml
+from scripts_infra import (
+    DEPLOYEUR,
+    IMAGES,
+    RACINE_DU_DEPOT,
+    RACINE_DU_SERVEUR,
+    REGISTRE,
+    faux,
+    jouer,
+    poser_faux,
+)
 
 TAG = "v1.2.3"
 RETENU = "0123abcd"
@@ -34,32 +42,14 @@ CANDIDAT = f"{DEPLOIEMENT}.candidat"
 ANCIEN = "ARPENDO_VERSION=v1.2.2\n"
 """Le `deploiement.env` du déploiement précédent, qu'un échec avant `up` doit laisser intact."""
 
-NOUVEAU = (
-    f"ARPENDO_IMAGE=ghcr.io/plecart/arpendo-api:{TAG}\n"
-    f"POSTGRES_IMAGE=ghcr.io/plecart/arpendo-postgres:{TAG}\n"
-    f"ARPENDO_VERSION={TAG}\n"
-)
-
-
-def _faux(nom: str, suite: str = "") -> str:
-    """Un `nom` qui note ses arguments, échoue sur la ligne `ECHEC` et interrompt sur `INTERROMPRE`.
-
-    L'interruption envoie SIGTERM au script, comme un `kill` pendant le déploiement.
-    """
-    ligne = f'"{nom} $*"'
-    return (
-        f'#!/bin/sh\necho {ligne} >> "$JOURNAL"\n'
-        f'if [ {ligne} = "${{ECHEC-}}" ]; then exit 1; fi\n'
-        f'if [ {ligne} = "${{INTERROMPRE-}}" ]; then kill -TERM "$PPID"; fi\n'
-        f"{suite}"
-    )
-
+API, BASE_DE_DONNEES = (f"{REGISTRE}/{image}:{TAG}" for image in IMAGES)
+NOUVEAU = f"ARPENDO_IMAGE={API}\nPOSTGRES_IMAGE={BASE_DE_DONNEES}\nARPENDO_VERSION={TAG}\n"
 
 FAUX = {
-    "git": _faux("git", f'case "$*" in *"rev-parse HEAD") echo {RETENU} ;; esac\n'),
-    "docker": _faux("docker"),
-    "stat": _faux("stat", 'echo "$DROITS"\n'),
-    "install": _faux("install"),
+    "git": faux("git", f'case "$*" in *"rev-parse HEAD") echo {RETENU} ;; esac\n'),
+    "docker": faux("docker"),
+    "stat": faux("stat", 'echo "$DROITS"\n'),
+    "install": faux("install"),
 }
 
 STAT = f"stat -c %U:%a {SECRETS}"
@@ -72,7 +62,7 @@ PULL = f"{COMPOSE} --env-file {CANDIDAT} pull"
 BASE = f"{COMPOSE} --env-file {CANDIDAT} up --wait --wait-timeout 300 --no-recreate postgres"
 MIGRATION = f"{COMPOSE} --env-file {CANDIDAT} run --rm --no-deps api alembic upgrade head"
 UP = f"{COMPOSE} --env-file {DEPLOIEMENT} up --wait --wait-timeout 300"
-REINSTALLE = f"install -m 755 {DEPOT}/infra/deployer.sh /usr/local/sbin/arpendo-deployer"
+REINSTALLE = f"install -m 755 {DEPOT}/infra/deployer.sh {DEPLOYEUR}"
 REMIS = f"git -C {DEPOT} checkout --quiet --detach {RETENU}"
 
 NOMINAL = [STAT, COURANT, FETCH, EXISTE, EXTRAIT, PULL, BASE, MIGRATION, UP, REINSTALLE]
@@ -92,38 +82,17 @@ def _deployer(
     La racine porte un clone vide, le `deploiement.env` du déploiement précédent et, sauf
     `secrets=False`, un `.env`.
     """
-    binaires = tmp_path / "bin"
-    binaires.mkdir()
-    for nom, corps in FAUX.items():
-        (binaires / nom).write_text(corps, encoding="utf-8", newline="\n")
-        (binaires / nom).chmod(0o755)
+    poser_faux(tmp_path, FAUX)
     (tmp_path / DEPOT).mkdir(parents=True)
     if secrets:
         (tmp_path / SECRETS).write_text("POSTGRES_PASSWORD=factice\n", encoding="utf-8")
     (tmp_path / DEPLOIEMENT).write_text(ANCIEN, encoding="utf-8", newline="\n")
-    journal = tmp_path / "journal"
-    # Les arguments passent par l'environnement : sous Windows, `sh` couperait en deux, à son saut
-    # de ligne, un argument reçu par la ligne de commande.
-    passes = {f"ARGUMENT_{i}": argument for i, argument in enumerate(arguments)}
-    fini = subprocess.run(
-        ["sh", "-c", " ".join(['exec sh "$DEPLOYER"', *(f'"${nom}"' for nom in passes)])],
-        cwd=tmp_path,
-        env={
-            **os.environ,
-            **passes,
-            "DEPLOYER": DEPLOYER.as_posix(),
-            "PATH": f"{binaires}{os.pathsep}{os.environ['PATH']}",
-            "ARPENDO_RACINE": RACINE,
-            "JOURNAL": journal.as_posix(),
-            "DROITS": "root:600",
-            **(environnement or {}),
-        },
-        capture_output=True,
-        text=True,
-        timeout=10,
+    return jouer(
+        "deployer.sh",
+        tmp_path,
+        arguments,
+        {"ARPENDO_RACINE": RACINE, "DROITS": "root:600", **(environnement or {})},
     )
-    appels = journal.read_text(encoding="utf-8").splitlines() if journal.exists() else None
-    return fini, appels
 
 
 @pytest.mark.parametrize(
@@ -230,5 +199,29 @@ def test_sans_surcharge_la_racine_est_celle_du_serveur(tmp_path: Path) -> None:
     fini, journal = _deployer(tmp_path, TAG, environnement={"ARPENDO_RACINE": ""})
 
     assert fini.returncode == 1, f"sortie {fini.returncode} : {fini.stderr}"
-    assert "/opt/arpendo/.env" in fini.stderr, f"le refus ne nomme pas le `.env` : {fini.stderr}"
+    assert f"{RACINE_DU_SERVEUR}/.env" in fini.stderr, (
+        f"le refus ne nomme pas le `.env` : {fini.stderr}"
+    )
     assert journal is None
+
+
+def test_le_deployeur_designe_les_images_que_la_ci_publie_et_que_deploy_reetiquette() -> None:
+    """Un registre et deux noms d'images, écrits dans trois fichiers : `ci.yml` les pousse sous
+    l'empreinte du commit, `deploy.yml` les réétiquette au tag, et le déployeur les désigne dans
+    `deploiement.env` — ce que tient `NOUVEAU`. Un nom qui diverge ferait échouer le déploiement au
+    réétiquetage ou au `pull`, jamais à la relecture."""
+    workflows = RACINE_DU_DEPOT / ".github" / "workflows"
+    ci = yaml.safe_load((workflows / "ci.yml").read_text(encoding="utf-8"))
+    deploy = yaml.safe_load((workflows / "deploy.yml").read_text(encoding="utf-8"))
+    job = deploy["jobs"]["deploy"]
+
+    assert ci["env"]["REGISTRE"] == job["env"]["REGISTRE"] == REGISTRE, (
+        f"registres : ci.yml {ci['env']['REGISTRE']}, deploy.yml {job['env']['REGISTRE']}"
+    )
+    publiees = tuple(ci["env"][cle].partition(":")[0] for cle in ("IMAGE_API", "IMAGE_POSTGRES"))
+    assert publiees == IMAGES, f"ci.yml publie {publiees}, le déployeur désigne {IMAGES}"
+    reetiquetages = [e["run"] for e in job["steps"] if "imagetools create" in e.get("run", "")]
+    assert len(reetiquetages) == 1, f"{len(reetiquetages)} pas de réétiquetage, un seul attendu"
+    assert f"for image in {' '.join(IMAGES)}; do" in reetiquetages[0], (
+        f"deploy.yml ne réétiquette pas {IMAGES} : {reetiquetages[0]}"
+    )
