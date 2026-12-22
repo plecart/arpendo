@@ -425,9 +425,12 @@ participants, flux, invitation, scores, confirmations — s'ouvre **par-dessus**
 marque du §4 — signe, logotype, accroche « prends du terrain » — et **rien d'autre**. **Aucun
 indicateur de progression** : le bloc affiché est déjà le signe que l'application démarre, et
 l'attente est **bornée par le délai du client HTTP**, 10 s par tentative — l'écran ne peut pas
-rester statique plus longtemps avant de basculer vers l'étape suivante ou vers l'échec. C'est
-cette borne qui rend l'absence d'indicateur acceptable : un flux qui allongerait l'attente
-au-delà (téléchargement, migration locale) rouvre la question.
+rester statique plus longtemps avant de basculer vers l'étape suivante ou vers l'échec. **Une
+seule exception** : quand le serveur demande d'attendre (429 avec `Retry-After`), le client
+patiente puis réessaie, et ces pauses, **10 s au plus en tout par requête**, s'ajoutent à la durée
+des tentatives ; au-delà, l'écran bascule vers l'échec. C'est cette borne qui rend l'absence
+d'indicateur acceptable : un flux qui allongerait l'attente au-delà (téléchargement, migration
+locale) rouvre la question.
 
 **Le bloc de marque ne bouge pas.** Sa position est la même dans les trois états — attente,
 échec, prêt — et ce qui apparaît sous lui prend sa place **sans le déplacer** : un logo qui
