@@ -104,7 +104,7 @@ namespace Arpendo.Client.Rendu.Tests
             Calques[Calque.Bandeau].Add(_vue);
             Montrer((ConditionDuBandeau.CoupureDeCinqMinutesOuPlus, "coupure"));
             yield return FinDeTransition();
-            var lus = hierarchie.rootNodes.Where(noeud => noeud.frame.height > 0f).ToArray();
+            var lus = hierarchie.rootNodes.Where(noeud => noeud.isActive).ToArray();
             Assert.That(lus.Select(noeud => noeud.label), Is.EqualTo(new[] { "coupure", "Réessayer" }));
             Assert.That(lus.Select(noeud => noeud.frame.y), Is.All.GreaterThan(16f));
 

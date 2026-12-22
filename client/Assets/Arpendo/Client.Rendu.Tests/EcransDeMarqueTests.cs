@@ -6,6 +6,7 @@ using Arpendo.Client.Interface;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Accessibility;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
@@ -59,6 +60,25 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(demandes, Is.EqualTo(1));
         }
 
+        [UnityTest]
+        public IEnumerator Le_lecteur_d_ecran_ne_lit_que_ce_que_l_attente_affiche()
+        {
+            var hierarchie = new AccessibilityHierarchy();
+            var attente = new EcranDAttente(Textes.Fr);
+            attente.AjouterA(hierarchie);
+            Calques[Calque.Ecran].Add(attente);
+            yield return MiseEnPage();
+            Assert.That(Lus(hierarchie), Is.EqualTo(new[] { "Arpendo", "prends du terrain" }));
+
+            attente.AfficherLEchec(true);
+            yield return MiseEnPage();
+            Assert.That(Lus(hierarchie), Is.EqualTo(new[] { "Arpendo", "prends du terrain", "Le serveur ne répond pas.", "Réessayer" }));
+
+            Calques[Calque.Ecran].style.display = DisplayStyle.None;
+            yield return MiseEnPage();
+            Assert.That(Lus(hierarchie), Is.Empty, "un calque masqué ne se lit plus");
+        }
+
         // Si rien ne s'est ouvert, l'écran n'en sait rien : le second appui rouvre la fiche.
         [UnityTest]
         public IEnumerator La_mise_a_jour_ouvre_la_fiche_du_magasin_autant_de_fois_qu_on_la_touche()
@@ -85,6 +105,9 @@ namespace Arpendo.Client.Rendu.Tests
             yield return MiseEnPage();
             Assert.That(avec - Largeur(logotype), Is.EqualTo("Arpendo".Length * 0.02f * 34f).Within(1f));
         }
+
+        static IEnumerable<string> Lus(AccessibilityHierarchy hierarchie) =>
+            hierarchie.rootNodes.Where(noeud => noeud.isActive).Select(noeud => noeud.label);
 
         static float Largeur(Label texte) => texte.MeasureTextSize(texte.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
 

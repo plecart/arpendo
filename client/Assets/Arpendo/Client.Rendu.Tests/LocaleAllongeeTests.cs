@@ -1,0 +1,118 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using Arpendo.Client.Demarrage;
+using Arpendo.Client.Interface;
+using Arpendo.Domaine.Interface;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Arpendo.Client.Rendu.Tests
+{
+    /// <summary>
+    /// Chaque écran en <c>fr-XA</c>, la police du système à 200 %, dans les deux modes : tout texte est
+    /// entier, et rien ne se recouvre (spec UX §0, §1.2 ; ADR client-07, « <c>fr-XA</c> »).
+    /// </summary>
+    public class LocaleAllongeeTests : TestsDeRendu
+    {
+        // Un écran de plus est une ligne : son nom, et ce qui le pose dans les calques avec sa table.
+        static readonly Dictionary<string, Action<Calques, IReadOnlyDictionary<string, string>>> Ecrans =
+            new Dictionary<string, Action<Calques, IReadOnlyDictionary<string, string>>>
+            {
+                ["attente"] = (calques, textes) => calques[Calque.Ecran].Add(new EcranDAttente(textes)),
+                ["attente, échec"] = (calques, textes) => calques[Calque.Ecran].Add(EnEchec(new EcranDAttente(textes))),
+                ["mise à jour"] = (calques, textes) => calques[Calque.Bloquant].Add(new EcranDeMiseAJour(textes)),
+                ["bandeau, pas de réseau"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.PasDeReseau, textes["bandeauPasDeReseau"]),
+                ["bandeau, session remplacée"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.SessionPerdueAuDemarrage, textes["bandeauSessionRemplacee"]),
+                ["bandeau, une action"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.CoupureDeCinqMinutesOuPlus, textes["bandeauPasDeReseau"], textes["attenteActionReessayer"]),
+                ["modale, compte banni"] = (calques, textes) => new Modale(null, textes["compteBanniMessage"], Bouton.DAction(textes["compteBanniActionFermer"])).Ouvrir(calques),
+            };
+
+        // Mesures en unités entières après arrondi au pixel : un demi-pixel n'est pas un débordement.
+        const float Tolerance = 0.5f;
+
+        static IEnumerable<string> Noms => Ecrans.Keys;
+
+        // Vide, la table ne donnerait aucun cas à vérifier, et rien ne rougirait.
+        [Test]
+        public void La_table_a_des_ecrans() => Assert.That(Ecrans, Is.Not.Empty);
+
+        [UnityTest]
+        public IEnumerator Tout_texte_est_entier_et_rien_ne_se_recouvre([ValueSource(nameof(Noms))] string ecran, [Values] bool sombre)
+        {
+            Ecrans[ecran](Calques, LocaleAllongee.Deriver(Textes.Fr));
+            yield return Regler(systeme => (systeme.UiMode, systeme.EchelleDePolice) = (sombre ? FauxSysteme.DeNuit : FauxSysteme.Jour, 2f));
+            yield return FinDeTransition();
+
+            var textes = Calques.Query<Label>().Where(texte => texte.worldBound.height > 0f && !texte.ClassListContains("bandeau__icone")).ToList();
+            var boutons = Calques.Query<Button>().Where(bouton => bouton.worldBound.height > 0f).ToList();
+            Assert.That(textes, Is.Not.Empty);
+            foreach (var texte in textes)
+            {
+                Assert.That(texte.text, Does.StartWith("⟦").And.EndsWith("⟧"), "un texte vient entier de la table");
+                VerifierEntier(texte);
+            }
+            foreach (var element in textes.Concat<VisualElement>(boutons))
+                VerifierContenu(element);
+
+            var blocs = textes.Where(texte => texte.GetFirstAncestorOfType<Button>() == null).Concat<VisualElement>(boutons).ToArray();
+            foreach (var (un, autre) in blocs.SelectMany((un, rang) => blocs.Skip(rang + 1).Select(autre => (un, autre))))
+                Assert.That(Visible(un).Overlaps(Visible(autre)), Is.False, $"{Decrire(un)} et {Decrire(autre)} se recouvrent");
+        }
+
+        static void VerifierEntier(Label texte)
+        {
+            var place = texte.contentRect.size;
+            var lignes = texte.MeasureTextSize(texte.text, place.x, VisualElement.MeasureMode.AtMost, 0f, VisualElement.MeasureMode.Undefined);
+            Assert.That(texte.isElided, Is.False, $"{Decrire(texte)} est tronqué");
+            Assert.That(lignes.x, Is.LessThanOrEqualTo(place.x + Tolerance), $"{Decrire(texte)} déborde en largeur");
+            // Le logotype a la hauteur de son corps, et non celle de sa ligne (Marque.uss).
+            if (!texte.ClassListContains("bloc-de-marque__logotype"))
+                Assert.That(lignes.y, Is.LessThanOrEqualTo(place.y + Tolerance), $"{Decrire(texte)} déborde en hauteur");
+        }
+
+        // Dans chacun de ses parents, jusqu'à l'écran. Ce qui défile sort de sa fenêtre par le bas, à une
+        // condition : qu'il reste de quoi le lire et le faire défiler, une cible tactile.
+        static void VerifierContenu(VisualElement element)
+        {
+            var cadre = element.worldBound;
+            for (var parent = element.hierarchy.parent; parent != null; parent = parent.hierarchy.parent)
+            {
+                if (parent.ClassListContains(ScrollView.viewportUssClassName))
+                {
+                    cadre = new Rect(cadre.x, parent.worldBound.y, cadre.width, parent.worldBound.height);
+                    Assert.That(cadre.height, Is.GreaterThanOrEqualTo(48f), $"{Decrire(element)} n'a pas la place de défiler");
+                }
+                var bords = parent.worldBound;
+                Assert.That(cadre.xMin >= bords.xMin - Tolerance && cadre.xMax <= bords.xMax + Tolerance && cadre.yMin >= bords.yMin - Tolerance && cadre.yMax <= bords.yMax + Tolerance,
+                    Is.True, $"{Decrire(element)}, {cadre}, sort de {Decrire(parent)}, {bords}");
+            }
+        }
+
+        // La part d'un élément que sa fenêtre de défilement laisse voir.
+        static Rect Visible(VisualElement element)
+        {
+            var cadre = element.worldBound;
+            var fenetre = element.GetFirstAncestorOfType<ScrollView>()?.contentViewport.worldBound ?? cadre;
+            return Rect.MinMaxRect(Mathf.Max(cadre.xMin, fenetre.xMin), Mathf.Max(cadre.yMin, fenetre.yMin), Mathf.Min(cadre.xMax, fenetre.xMax), Mathf.Min(cadre.yMax, fenetre.yMax));
+        }
+
+        static string Decrire(VisualElement element) => element is Label texte ? $"« {texte.text} »" : $"{element.GetType().Name} {string.Join(".", element.GetClasses())}";
+
+        static EcranDAttente EnEchec(EcranDAttente attente)
+        {
+            attente.AfficherLEchec(true);
+            return attente;
+        }
+
+        static void Bandeau(Calques calques, ConditionDuBandeau condition, string message, string reessayer = null)
+        {
+            var vue = new VueDuBandeau(new Dictionary<ActionDuBandeau, string> { [ActionDuBandeau.Reessayer] = reessayer });
+            calques[Calque.Bandeau].Add(vue);
+            vue.Afficher(new Dictionary<ConditionDuBandeau, string> { [condition] = message });
+        }
+    }
+}
