@@ -380,6 +380,8 @@ jobs:
       packages: write
 
     steps:
+      # Sans archive, l'artefact porte le nom de son fichier (README d'`upload-artifact` et de
+      # `download-artifact`, aux révisions épinglées, lus le 22 décembre 2026).
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: images.tar
