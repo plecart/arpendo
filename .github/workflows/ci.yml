@@ -179,6 +179,7 @@ jobs:
           # (`documents/setup/mapbox.md` §1).
           MAPBOX_USERNAME: ci
           MAPBOX_TOKENS_SECRET: ci-seulement-secret-mapbox-factice
+          ARPENDO_VERSION: ci
         run: just test-api test-pipeline
 
   client:

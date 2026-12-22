@@ -7,8 +7,9 @@ from httpx import AsyncClient
 
 from arpendo_api.core.settings import Settings
 
-SEUIL = {"client_build_min": 5}
-"""Un seuil étranger au `.env` du poste comme au job de CI : la route ne peut pas le deviner."""
+PUBLIES = {"client_build_min": 5, "arpendo_version": "v0.1.0"}
+"""Un seuil et un tag étrangers au `.env` du poste comme au job de CI : la route ne peut pas les
+deviner."""
 
 ROUTE_DE_TEST = "/_test/servie"
 """Une route hors de `/version`, greffée par la fixture `routes` : la 426 vaut pour toute route."""
@@ -16,12 +17,13 @@ ROUTE_DE_TEST = "/_test/servie"
 
 @pytest.fixture
 def settings(request: pytest.FixtureRequest) -> Settings:
-    """Les réglages de `conftest`, au build minimal de 5 — et à toute surcharge qu'un test pose.
+    """Les réglages de `conftest`, au build minimal de 5 et au tag `v0.1.0` — et à toute surcharge
+    qu'un test pose.
 
     Elle remplace la fixture homonyme pour ce module : la chaîne `settings` → `app` → `client`
     suit, et un test peut encore la surcharger par paramétrisation indirecte.
     """
-    return reglages_surcharges({**SEUIL, **getattr(request, "param", {})})
+    return reglages_surcharges({**PUBLIES, **getattr(request, "param", {})})
 
 
 @pytest.fixture
@@ -39,18 +41,21 @@ def routes(app: FastAPI) -> list[str]:
     return ["/version", ROUTE_DE_TEST]
 
 
-async def test_version_publie_le_seuil_sans_authentification(client: AsyncClient) -> None:
+async def test_version_publie_le_seuil_et_le_tag_deploye_sans_authentification(
+    client: AsyncClient,
+) -> None:
     """La première requête d'un client, et la seule qui précède la session.
 
     Publique **par construction**, pas par oubli : le client de test n'envoie aucun en-tête
     d'authentification, et la route répond quand même. Elle vit à la racine, comme `/health` : un
     client qui doit apprendre qu'il est trop vieux pour parler à `/v1` ne peut pas être obligé de
-    connaître `/v1` pour le demander.
+    connaître `/v1` pour le demander. Le tag déployé y est aussi : c'est là que le déploiement
+    vérifie que la version qu'il vient de lever est celle qui répond (#47).
     """
     reponse = await client.get("/version")
 
     assert reponse.status_code == 200
-    assert reponse.json() == {"min_build": 5}
+    assert reponse.json() == {"min_build": 5, "version": "v0.1.0"}
 
 
 async def test_un_build_sous_le_seuil_recoit_426_sur_toute_route(

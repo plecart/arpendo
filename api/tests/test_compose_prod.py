@@ -294,6 +294,9 @@ VARIABLES_DE_LA_BASE = {
 }
 """Ce que le `.env` du serveur fournit à `postgres` et à `pg-backup` (décision 4 de #153)."""
 
+VARIABLES_DU_DEPLOIEMENT = {"ARPENDO_VERSION"}
+"""Ce que le déploiement de #47 ajoute à l'environnement du serveur : le tag déployé."""
+
 INTERPOLATION = re.compile(r"(?<!\$)\$\{(?P<nom>\w+)(?P<garde>:?[?-])?")
 """Une interpolation de Compose, `${NOM}` ou gardée (`:?`, `?`, `:-`, `-`) ; `$$` échappe."""
 
@@ -376,17 +379,22 @@ def test_le_marqueur_de_pg_backup_est_monte_en_lecture_seule_dans_le_worker() ->
     )
 
 
-def test_chaque_variable_de_la_base_est_exigee_sous_garde() -> None:
-    """`:?` sur chaque variable de la base : une valeur absente **ou vide** arrête Compose.
+@pytest.mark.parametrize(
+    "variables", [VARIABLES_DE_LA_BASE, VARIABLES_DU_DEPLOIEMENT], ids=["base", "deploiement"]
+)
+def test_chaque_variable_du_serveur_est_exigee_sous_garde(variables: set[str]) -> None:
+    """`:?` sur chaque variable du serveur : une valeur absente **ou vide** arrête Compose.
 
     Un mot de passe ou une clé de chiffrement vide ne doit jamais atteindre un conteneur — WAL-G
-    archiverait en clair, ou pas du tout, sans un mot.
+    archiverait en clair, ou pas du tout, sans un mot. Un tag vide, `Settings` le refuserait
+    aussi, mais au démarrage du conteneur : Compose le refuse en lisant le fichier, avant d'avoir
+    touché à la version qui tourne.
     """
     gardes: dict[str, set[str]] = {}
     for nom, garde in _interpolations():
         gardes.setdefault(nom, set()).add(garde)
-    lues = {nom: gardes.get(nom) for nom in VARIABLES_DE_LA_BASE}
-    assert lues == dict.fromkeys(VARIABLES_DE_LA_BASE, {":?"}), (
+    lues = {nom: gardes.get(nom) for nom in variables}
+    assert lues == dict.fromkeys(variables, {":?"}), (
         f"gardes lus par variable : {lues} ; chacune attendue, et toujours sous `:?`"
     )
 

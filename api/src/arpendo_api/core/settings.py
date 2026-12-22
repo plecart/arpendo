@@ -168,6 +168,10 @@ class Settings(BaseSettings):
         mapbox_tokens_secret: le jeton ``sk.`` ``arpendo-api-tokens`` — ``tokens:write`` et les
             quatre portées de lecture (``documents/setup/mapbox.md`` §1) —, le seul secret Mapbox,
             dont l'api tire les jetons temporaires servis à l'app. Sensible.
+        arpendo_version: le tag déployé (``v0.1.0``), que ``GET /version`` publie à côté du
+            seuil. Posé par le déploiement dans l'environnement du serveur (#47), ``dev`` sur le
+            poste. Requis comme les autres : une version absente serait un trou de configuration,
+            et c'est sur elle que se vérifie un déploiement. Lisible en clair (``Text``).
 
     Exemple :
         >>> Settings()  # doctest: +SKIP
@@ -177,7 +181,8 @@ class Settings(BaseSettings):
                  google_web_client_id='….apps.googleusercontent.com',
                  auth_access_token_key=SecretStr('**********'),
                  auth_access_token_ttl_seconds=900, auth_refresh_idle_seconds=7776000,
-                 mapbox_username='…', mapbox_tokens_secret=SecretStr('**********'))
+                 mapbox_username='…', mapbox_tokens_secret=SecretStr('**********'),
+                 arpendo_version='dev')
     """
 
     model_config = SettingsConfigDict(hide_input_in_errors=True)
@@ -217,6 +222,7 @@ class Settings(BaseSettings):
     auth_refresh_idle_seconds: Threshold
     mapbox_username: Text
     mapbox_tokens_secret: Secret
+    arpendo_version: Text
 
 
 class ConfigurationError(RuntimeError):

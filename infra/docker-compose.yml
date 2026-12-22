@@ -55,6 +55,9 @@ x-env: &env
   # jetons temporaires de l'app. Sans garde, comme l'authentification : `Settings` les exige.
   MAPBOX_USERNAME: ${MAPBOX_USERNAME}
   MAPBOX_TOKENS_SECRET: ${MAPBOX_TOKENS_SECRET}
+  # Le tag que `GET /version` publie, `dev` sur le poste. Sans garde, comme les seuils : `Settings`
+  # l'exige.
+  ARPENDO_VERSION: ${ARPENDO_VERSION}
 
 services:
   postgres:
