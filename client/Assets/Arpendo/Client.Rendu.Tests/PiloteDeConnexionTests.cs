@@ -39,7 +39,7 @@ namespace Arpendo.Client.Rendu.Tests
         string Message => _pilote.Ecran.Q(className: "connexion__message").Q<Texte>().text;
 
         [UnityTest]
-        public IEnumerator Le_reseau_se_relit_chaque_seconde_tant_que_l_ecran_est_affiche_et_laisse_la_session_perdue()
+        public IEnumerator Le_reseau_se_relit_chaque_seconde_tant_que_l_ecran_est_affiche_et_son_absence_tait_la_session_perdue()
         {
             _pilote.Arriver(ArretDuDemarrage.ApresUnePerte(CauseDePerte.AutreTelephone));
             Assert.That(Connexion.Actif, Is.True);
@@ -47,7 +47,7 @@ namespace Arpendo.Client.Rendu.Tests
 
             yield return Basculer(present: false);
             Assert.That(Connexion.Actif, Is.False);
-            Assert.That(_pilote.Conditions.Keys, Is.EquivalentTo(new[] { ConditionDuBandeau.SessionPerdueAuDemarrage, ConditionDuBandeau.PasDeReseau }));
+            Assert.That(_pilote.Conditions.Keys, Is.EquivalentTo(new[] { ConditionDuBandeau.PasDeReseau }));
 
             yield return Basculer(present: true);
             Assert.That(Connexion.Actif, Is.True);

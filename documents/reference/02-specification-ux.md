@@ -932,7 +932,7 @@ logotype sont livrées avec `03-identite-visuelle.md` §1.5.
 | Erreur — serveur ou Google injoignable, réseau présent | Message en ligne au-dessus du bouton : « Le serveur ne répond pas. » Bouton réactivé |
 | Erreur — toute autre, dont aucun compte Google sur le téléphone | Message en ligne au-dessus du bouton : « La connexion a échoué. Réessaie. » Bouton réactivé |
 | Hors ligne | Bouton désactivé + bandeau priorité 6, aucun message en ligne. Tenter une authentification hors ligne échoue toujours |
-| Session perdue constatée au démarrage | Bandeau priorité 4, sans action, retiré dès que le joueur touche le bouton ; bouton normal |
+| Session perdue constatée au démarrage | Bandeau priorité 4, sans action, retiré dès que le joueur touche le bouton ; bouton normal. Hors ligne, la ligne ci-dessus prend sa place, et le bandeau revient avec le réseau |
 | Vide, désactivé | Sans objet |
 
 ### 4.1 Choix du pseudo — première connexion uniquement

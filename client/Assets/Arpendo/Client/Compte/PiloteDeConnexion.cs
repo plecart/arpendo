@@ -60,16 +60,20 @@ namespace Arpendo.Client.Compte
         /// <summary>L'écran.</summary>
         public EcranDeConnexion Ecran { get; }
 
-        /// <summary>Les conditions vraies du bandeau, et leur texte (spec UX §2.4).</summary>
+        /// <summary>
+        /// La condition vraie du bandeau et son texte, ou rien (spec UX §2.4). Le réseau absent tait la
+        /// session perdue, qui revient avec lui : elle est plus prioritaire et cacherait pourquoi le
+        /// bouton est désactivé.
+        /// </summary>
         public IReadOnlyDictionary<ConditionDuBandeau, string> Conditions
         {
             get
             {
                 var conditions = new Dictionary<ConditionDuBandeau, string>();
-                if (_sessionPerdue != null)
-                    conditions.Add(ConditionDuBandeau.SessionPerdueAuDemarrage, _textes[_sessionPerdue]);
                 if (_horsLigne || _echecDeReseau)
                     conditions.Add(ConditionDuBandeau.PasDeReseau, _textes["bandeauPasDeReseau"]);
+                else if (_sessionPerdue != null)
+                    conditions.Add(ConditionDuBandeau.SessionPerdueAuDemarrage, _textes[_sessionPerdue]);
                 return conditions;
             }
         }
