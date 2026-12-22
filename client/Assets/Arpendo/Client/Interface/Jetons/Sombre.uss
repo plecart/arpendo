@@ -11,7 +11,7 @@
     --outline: #3A403A;
     --scrim: rgba(0, 0, 0, 0.55); /* #000000 à 55 % */
     --accent: #C9F7BE;
-    --on-accent: #101310; /* identité, table du mode sombre, contrôle d'accent : pas un jeton de la spec */
+    --on-accent: #101310;
     --accent-pressed: #D2F8C8;
     --accent-light: #23331F;
     --danger: #F2B8B5;
