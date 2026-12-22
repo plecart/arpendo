@@ -70,7 +70,9 @@ Un événement est livré **en direct** si son émission, `t_ms - latence_ms`, n
 la dernière `ouverture` qui le précède ; sinon il est **rattrapé** : émis avant la connexion qui le
 livre, il a attendu qu'elle s'ouvre, et sa latence mesure cette attente. L'instant retenu est
 `ouverture`, pas `connecte`, qui n'arrive qu'aux premiers octets reçus. Un événement retardé par un
-silence auquel la connexion survit reste en direct.
+silence auquel la connexion survit reste en direct. Celui qu'émet la reprise précède l'`ouverture`
+de moins d'une milliseconde et son `t` est arrondi à la milliseconde : il tombe d'un côté ou de
+l'autre.
 
 `python essais/sse/analyser.py <fichier>` imprime une ligne par seuil : livraison (p95 de la
 latence des événements en direct, minimum d'images par seconde), fins de flux par code, détection de
