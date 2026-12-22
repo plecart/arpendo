@@ -20,6 +20,21 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(ColorUtility.ToHtmlStringRGB(bouton.Q<Label>().resolvedStyle.color), Is.EqualTo("FFFFFF"));
         }
 
+        // Animations coupées, pour lire l'état pressé sans attendre sa transition (spec UX §1.5, §1.6).
+        [UnityTest]
+        public IEnumerator Presse_il_retrecit_a_0_98_et_prend_son_etat_presse()
+        {
+            var action = Poser(Bouton.DAction("Action"));
+            var texte = Poser(Bouton.Texte("Texte"));
+            yield return Regler(systeme => systeme.EchelleDesAnimations = 0f);
+            action.Appuyer();
+            texte.Appuyer();
+            yield return MiseEnPage();
+            Assert.That(action.resolvedStyle.scale.value.x, Is.EqualTo(0.98f));
+            Assert.That(ColorUtility.ToHtmlStringRGB(action.resolvedStyle.backgroundColor), Is.EqualTo("052D11"));
+            Assert.That(texte.Q(className: "bouton__couche").resolvedStyle.opacity, Is.EqualTo(0.1f));
+        }
+
         [UnityTest]
         public IEnumerator Un_bouton_texte_court_garde_une_cible_de_48_dp()
         {

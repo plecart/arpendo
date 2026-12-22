@@ -30,8 +30,8 @@ namespace Arpendo.Client.Interface
     }
 
     /// <summary>
-    /// Le système que lit l'interface, celui du téléphone hors d'un test. Android n'annonce au C# ni le
-    /// changement de mode ni celui des animations : tout se relit à chaque retour au premier plan.
+    /// Le système que lit l'interface, celui du téléphone hors d'un test. Un réglage se change hors de
+    /// l'application : tout se relit à chaque retour au premier plan, et quand l'échelle de police change.
     /// </summary>
     public static class Systeme
     {
