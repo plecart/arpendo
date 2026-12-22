@@ -366,8 +366,9 @@ l'édition touche le **périmètre** ou une **décision verrouillée**, par
 mapping de `.claude/pipeline.config.md`) : son interrogatoire portait sur une spec qui n'existe
 plus, il doit être refait. Une simple mise à jour de référence ne déclenche pas ce retour en
 arrière. **Avant ce `label`**, dans l'édition du corps présentée à l'étape 4, ouvrir la section
-« Décisions » par deux lignes — section créée si l'issue n'en a pas, avec une ligne « Décisions
-antérieures : commentaire du <date> » qui, elle, reste :
+« Décisions » par deux lignes — section créée si l'issue n'en a pas, avec, pour des décisions
+interrogées en commentaire (`triage`, étape 4), une ligne « Décisions antérieures : commentaire du
+<date> » qui, elle, reste :
 
 ```markdown
 ⚠️ Interrogatoire en cours
