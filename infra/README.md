@@ -62,10 +62,11 @@ path matcher de Caddy est exact sans joker (doc Caddy « Request matchers », lu
 HTTPS », « Issuer fallback », lue le 22 décembre 2026). Le Caddyfile épingle l'émetteur dans ses
 options globales — `acme_ca https://acme-v02.api.letsencrypt.org/directory`, le répertoire de
 production (doc Let's Encrypt « ACME Protocol Updates », « API Endpoints ») —, si bien que
-l'enregistrement CAA `0 issue "letsencrypt.org"` d'`arpendo.fr` et d'`arpendo.com` suffit à le
-nommer, sans repli qui le contredise (« Mettre en service », étape 6). `letsencrypt.org` est
-l'identifiant CAA de Let's Encrypt (doc Let's Encrypt « CAA », lue le 22 décembre 2026 : « Let's
-Encrypt's identifying domain name for CAA is letsencrypt.org »).
+l'enregistrement CAA `0 issue "letsencrypt.org"` d'`arpendo.fr` suffit à le nommer, sans repli qui
+le contredise (« Mettre en service », étape 6) ; `arpendo.com`, qui n'héberge rien, n'autorise
+aucun émetteur. `letsencrypt.org` est l'identifiant CAA de Let's Encrypt (doc Let's Encrypt
+« CAA », lue le 22 décembre 2026 : « Let's Encrypt's identifying domain name for CAA is
+letsencrypt.org »).
 
 ## Durcissement — la table du cadrage §13.10, ligne à ligne
 
@@ -174,7 +175,7 @@ c'est attendu. Une base où `archive_mode` vaut `off` ne déclenche rien.
 
 | Variable | Rôle | Dans le `.env` du serveur |
 |---|---|---|
-| `WALG_SSH_PREFIX` | `ssh://<hôte>/<répertoire>` de la Storage Box | oui |
+| `WALG_SSH_PREFIX` | `ssh://<hôte>/home/<répertoire>` de la Storage Box : WAL-G prend ce chemin comme absolu et crée le répertoire (source v3.0.10), et seul `/home/` y est inscriptible (doc Hetzner) — déduit, à confirmer à la première archive | oui |
 | `SSH_PORT` | 23 pour une Storage Box | oui |
 | `SSH_USERNAME` | l'utilisateur de la Storage Box | oui |
 | `SSH_PRIVATE_KEY_PATH` | `/run/secrets/walg-ssh-key`, la clé dans le conteneur | non — fixé par le compose |
@@ -221,7 +222,7 @@ Ce qui reste exposé : il peut **accepter puis jeter** les archives — raisonn�
 `wal-push` et `backup-push` réussiraient, `pg_stat_archiver` ne compterait aucun échec et le
 `worker` n'alerterait pas : seule une restauration le verrait, l'exercice de #48. Il pourrait
 aussi resservir, à une restauration, une archive authentique mais ancienne ; que WAL-G le détecte
-n'est pas vérifié.
+n'est pas vérifié. Le mainteneur accepte ce risque jusqu'à #48 (#47, décision 16).
 
 **Une vérification à la main, une fois, avant la première archive** : sur la VM, après l'amorçage
 et avant le premier déploiement, par « Accès d'administration ». Depuis la VM, parce que c'est
@@ -378,9 +379,14 @@ jobs `ci`, `client` et `image` du run verts, pousse sur `ghcr.io` les deux image
 a construites et scannées — passées d'un job à l'autre par `docker save`, jamais reconstruites :
 `ghcr.io/plecart/arpendo-api:<empreinte complète du commit>` et
 `ghcr.io/plecart/arpendo-postgres:<empreinte>`, liées au dépôt par le label
-`org.opencontainers.image.source`. Rien n'est déployé. Un paquet naît privé : le porteur passe les
-deux en public après la première publication, geste irréversible (#47, décision 12) — sans quoi
-le serveur, qui tire sans identifiant, ne les télécharge pas.
+`org.opencontainers.image.source`. Rien n'est déployé. Les deux paquets sont publics (#47,
+décision 12) : le serveur les tire sans identifiant. Ils sont nés ainsi, sans geste du porteur
+(relevé le 22 décembre 2026 par l'API de GitHub), alors que sa doc annonce un paquet privé à sa
+première publication.
+
+**La première poussée d'un paquet échoue** : le registre le crée, puis refuse le manifeste —
+`error from registry: denied`. La poussée suivante passe (relevé le 22 décembre 2026 sur
+`arpendo-api`) : relancer le job en échec, ou attendre le prochain merge.
 
 **Sur un tag `vX.Y.Z`, le déploiement** — `.github/workflows/deploy.yml`, dans cet ordre :
 
@@ -574,13 +580,13 @@ lue le 22 décembre 2026). Elle sert à regarder un serveur qui ne répond plus,
 l'accès au disque (même référence, `enable_rescue`) —, et à la reconstruction.
 
 **Après une reconstruction**, l'administrateur et ses clés ont disparu avec le disque. Celles que
-root reçoit viennent de Hetzner, puis `amorcage.sh` les recopie à l'administrateur : ce sont,
-suppose-t-on, les clés choisies à la création du serveur — non vérifié, la référence de l'API ne
-dit pas quelles clés `rebuild` repose. Une clé d'administration tournée depuis sur la VM seule
-(`documents/setup/rotation-des-secrets.md`, « La clé SSH d'administration de la VM ») peut donc
-revenir à l'ancienne : `ssh root@<IPv4>` s'essaie dès la reconstruction faite, et un refus se
-répare par le système de secours. La clé d'hôte de la VM change aussi : `ssh-keygen -R
-api.arpendo.fr` sur le poste, et `DEPLOY_KNOWN_HOSTS` à reposer (même document).
+root reçoit viennent de Hetzner, puis `amorcage.sh` les recopie à l'administrateur : ce sont les
+clés choisies à la création du serveur (FAQ Hetzner, lue le 22 décembre 2026). Une clé
+d'administration tournée depuis sur la VM seule (`documents/setup/rotation-des-secrets.md`, « La
+clé SSH d'administration de la VM ») revient donc à l'ancienne : `ssh root@<IPv4>` s'essaie dès la
+reconstruction faite, et un refus se répare par le système de secours. La clé d'hôte de la VM
+change aussi : `ssh-keygen -R api.arpendo.fr` sur le poste, et `DEPLOY_KNOWN_HOSTS` à reposer (même
+document).
 
 ## Répéter une migration sur la dernière sauvegarde
 
@@ -759,8 +765,8 @@ Le code ne crée aucune ressource : le porteur fait ces gestes, dans cet ordre (
    - Le DPA, conclu dans le compte : https://accounts.hetzner.com/account/dpa (doc Hetzner « Data
      protection at Hetzner », modifiée le 9 décembre 2026, lue le 22).
 2. **Après le merge du lot 1.**
-   - La première publication sur `main` : le job `publication` vert.
-   - Les deux paquets `ghcr.io` passés en public — **irréversible** (« Le déploiement par la CI »).
+   - La première publication sur `main` : le job `publication` vert, les deux images sous
+     l'empreinte d'un même commit (« Le déploiement par la CI », « La première poussée »).
    - Le pare-feu de #157 nommé `arpendo` (« Le pare-feu »).
    - Les secrets `DEPLOY_SSH_KEY` et `HCLOUD_TOKEN` (« Les trois secrets »). `DEPLOY_KNOWN_HOSTS`
      attend l'étape 5 : la clé d'hôte qu'il épingle naît avec la reconstruction.
@@ -773,8 +779,8 @@ Le code ne crée aucune ressource : le porteur fait ces gestes, dans cet ordre (
    indisponible, ou Rescale refusé : arrêt, et retour au mainteneur — aucun autre type.** Non
    vérifié : l'IPv4 gardée.
 4. **Reconstruire la VM**, Ubuntu 24.04 — **geste destructeur : il efface le serveur d'essai de
-   #157**. Non vérifiés : l'IPv4 gardée ; les clés que root reçoit (« Accès d'administration »,
-   « Après une reconstruction »).
+   #157**. Les clés que root reçoit : « Accès d'administration », « Après une reconstruction ». Non
+   vérifié : l'IPv4 gardée.
 5. **Amorcer, chronométré** du lancement à la pile saine au premier déploiement, le 22 ouvert à son
    IP (« Accès d'administration », étapes 1 et 2) :
    - en root sur la VM, ce que « L'amorçage d'une VM neuve » demande de préparer : le
@@ -801,7 +807,8 @@ Le code ne crée aucune ressource : le porteur fait ces gestes, dans cet ordre (
    | le domaine | MX | `0 .` | aucun serveur de courrier — préférence 0, échangeur « . », et aucun autre MX (RFC 7505, §3) |
    | le domaine | TXT | `v=spf1 -all` | aucune machine n'envoie pour lui (RFC 7208) |
    | `_dmarc` | TXT | `v=DMARC1; p=reject` | rejeter ce qui s'en réclame ; sans `sp`, ses sous-domaines suivent `p` (RFC 9989, mai 2026, qui remplace la RFC 7489) |
-   | le domaine | CAA | `0 issue "letsencrypt.org"` | Let's Encrypt seul émet — l'émetteur que le `Caddyfile` épingle ; il vaut pour `api.arpendo.fr`, la recherche remontant l'arbre (RFC 8659, §3 et §4.2) |
+   | `arpendo.fr` | CAA | `0 issue "letsencrypt.org"` | Let's Encrypt seul émet — l'émetteur que le `Caddyfile` épingle ; il vaut pour `api.arpendo.fr`, la recherche remontant l'arbre (RFC 8659, §3 et §4.2) |
+   | `arpendo.com` | CAA | `0 issue ";"` | aucun émetteur : le domaine n'héberge rien (RFC 8659, §4.2) |
 
    Non vérifié : que l'interface DNS de Scaleway accepte chacun sous cette forme.
 7. **Le premier tag `v*`**, posé à la main (« Le déploiement par la CI »), puis le moniteur
