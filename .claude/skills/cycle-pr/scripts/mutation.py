@@ -555,10 +555,12 @@ class Suite:
             output, errors = run_bounded(command, self.root, environment, self.timeout)
             produced = sorted(reports.glob(pattern))
             if not produced:
+                # Quinze lignes de la sortie standard : Gradle y finit par six lignes fixes, qui
+                # masqueraient la cause.
                 raise Unusable(
                     f"aucun rapport produit par « {command} » — la recette doit transmettre au "
                     f"lanceur les options reçues après ses cibles, et `reports` nommer le dossier "
-                    f"où le lanceur écrit. Fin de sa sortie standard : {tail(output)}. "
+                    f"où le lanceur écrit. Fin de sa sortie standard : {tail(output, 15)}. "
                     f"Fin de sa sortie d'erreur : {tail(errors)}"
                 )
             try:

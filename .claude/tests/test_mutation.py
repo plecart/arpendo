@@ -1,11 +1,10 @@
 """Tests du harnais de mutation (`.claude/skills/cycle-pr/scripts/mutation.py`).
 
 Niveau léger (décision 1 de #160) : un cas nominal et un cas d'échec du lecteur de libellé et de
-chaque lecteur de rapport, et le message d'une panne sans rapport. Plus le critère de la
-décision 6 : une mutation par pile du niveau strict (ADR client-09) — `api`, domaine C#,
-Kotlin —, jouée par la ligne réelle de « Commandes du projet », doit rendre `ROUGE`. Ce test-là
-lance les trois exécuteurs : un exécuteur absent du poste le fait rougir, ses deux sorties au
-message — jamais vert à vide.
+chaque lecteur de rapport. Plus le critère de la décision 6 : une mutation par pile du niveau
+strict (ADR client-09) — `api`, domaine C#, Kotlin —, jouée par la ligne réelle de « Commandes du
+projet », doit rendre `ROUGE`. Ce test-là lance les trois exécuteurs : un exécuteur absent du
+poste le fait rougir, ses deux sorties au message — jamais vert à vide.
 """
 
 import codecs
@@ -144,15 +143,17 @@ def test_un_rapport_tronque_leve(reporter: str) -> None:
 
 def test_un_lanceur_sans_rapport_montre_sa_sortie_standard(tmp_path: Path) -> None:
     launcher = tmp_path / "lanceur.py"
-    launcher.write_text('print("BUILD FAILED")', encoding="utf-8")
+    # Comme Gradle : la cause, puis six lignes de conseils fixes.
+    launcher.write_text('print("la cause", *range(6), sep="\\n")', encoding="utf-8")
     command = f'"{sys.executable}" "{launcher}"'
     suite = mutation.Suite(tmp_path, command, mutation.REPORTERS["junit"], [])
 
     with pytest.raises(mutation.Unusable) as failure:
         suite.outcomes()
 
-    assert "sortie standard : BUILD FAILED" in str(failure.value)
-    assert "sortie d'erreur : (vide)" in str(failure.value)
+    output, errors = str(failure.value).split("Fin de sa sortie d'erreur : ")
+    assert "la cause" in output.split("Fin de sa sortie standard : ")[1]
+    assert errors == "(vide)"
 
 
 # Une mutation par pile du niveau strict. Côté `api`, tout test d'`api/tests/` monte le schéma
@@ -210,4 +211,5 @@ STRICT: dict[str, dict[str, Any]] = {
 def test_une_mutation_que_la_suite_voit_rend_rouge(spec: dict[str, Any]) -> None:
     verdicts = mutation.play(REPOSITORY_ROOT, spec)
 
-    assert [verdict.verdict for verdict in verdicts] == ["ROUGE"], [str(v) for v in verdicts]
+    # Une chaîne, pas une liste : pytest élide le milieu d'une liste, où se lit la cause.
+    assert [verdict.verdict for verdict in verdicts] == ["ROUGE"], "\n".join(map(str, verdicts))
