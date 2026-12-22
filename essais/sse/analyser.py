@@ -105,7 +105,7 @@ def ligne(critere: str, valeur: float | int | str | None, unite: str, seuil: str
 
 
 def rapport(mesures: Mesures) -> list[str]:
-    """Une ligne par seuil calculable, puis les comptes que seul le journal du serveur départage."""
+    """Une ligne par mesure, puis les comptes que seul le journal du serveur départage."""
     direct, rattrapes = latences_de_livraison(mesures)
     couts = colonne(mesures, "evenement", 2)
     images = colonne(mesures, "images")
