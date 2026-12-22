@@ -20,14 +20,19 @@ namespace Arpendo.Client.Interface
         const int MasqueDeNuit = 0x30;
         const int Nuit = 0x20;
 
+        static bool AnimationsCoupees => Systeme.Courant.EchelleDesAnimations == 0f;
+
         /// <summary>Vrai si <paramref name="uiMode"/> demande le mode sombre ; un mode non défini est clair.</summary>
         public static bool EstSombre(int uiMode) => (uiMode & MasqueDeNuit) == Nuit;
+
+        /// <summary>La durée d'une transition, en millisecondes : 0 quand le système coupe les animations.</summary>
+        public static int Duree(int millisecondes) => AnimationsCoupees ? 0 : millisecondes;
 
         /// <summary>Fait suivre le système à <paramref name="racine"/>, tant qu'elle est dans un panneau.</summary>
         public static void Suivre(VisualElement racine) => Systeme.Suivre(racine, () =>
         {
             racine.EnableInClassList(ClasseSombre, EstSombre(Systeme.Courant.UiMode));
-            racine.EnableInClassList(ClasseSansAnimation, Systeme.Courant.EchelleDesAnimations == 0f);
+            racine.EnableInClassList(ClasseSansAnimation, AnimationsCoupees);
         });
     }
 }

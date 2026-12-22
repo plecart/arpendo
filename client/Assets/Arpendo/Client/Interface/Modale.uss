@@ -1,0 +1,56 @@
+/*
+ * La boîte modale (Modale) : spec UX §2.6. Son élévation, elev-6, n'a pas de propriété USS : le voile la
+ * détache du fond. Elle grossit sur place, avec le fondu de son voile (§1.6).
+ */
+.modale {
+    background-color: var(--scrim);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: var(--motion-base-sortie);
+    transition-timing-function: var(--ease-sortie);
+}
+
+.modale.ouvert {
+    opacity: 1;
+    transition-duration: var(--motion-base-entree);
+    transition-timing-function: var(--ease-entree);
+}
+
+.modale__centre {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-4);
+}
+
+/* min(320 dp, écran − 2 × space-4) : la largeur, et celle du parent en plafond. */
+.modale__boite {
+    width: 320px;
+    max-width: 100%;
+    padding: var(--space-6);
+    border-radius: var(--radius-md);
+    background-color: var(--surface);
+    scale: 0.96;
+    transition-property: scale;
+    transition-duration: var(--motion-base-sortie);
+    transition-timing-function: var(--ease-sortie);
+}
+
+.modale.ouvert .modale__boite {
+    scale: 1;
+    transition-duration: var(--motion-base-entree);
+    transition-timing-function: var(--ease-entree);
+}
+
+.modale__boite > .type-title {
+    margin-bottom: var(--space-3);
+}
+
+.modale__boite > .type-body {
+    margin-bottom: var(--space-4);
+}
+
+/* Entre deux actions, l'écart minimal de deux cibles (§1.4). */
+.modale__boite > .bouton {
+    margin-top: var(--space-2);
+}

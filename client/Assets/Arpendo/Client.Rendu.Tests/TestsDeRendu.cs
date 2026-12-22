@@ -1,0 +1,59 @@
+using System;
+using System.Collections;
+using Arpendo.Client.Interface;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Arpendo.Client.Rendu.Tests
+{
+    /// <summary>
+    /// Le banc de chaque test de rendu : la pile de calques au thème du jeu, sur l'écran de référence,
+    /// et un système réglable.
+    /// </summary>
+    public abstract class TestsDeRendu
+    {
+        PanneauDeRendu _panneau;
+
+        protected FauxSysteme Reglages { get; private set; }
+
+        protected Calques Calques { get; private set; }
+
+        [SetUp]
+        public void Ouvrir()
+        {
+            _panneau = new PanneauDeRendu();
+            Reglages = new FauxSysteme();
+            Reglages.Appliquer();
+            Calques = new Calques();
+            _panneau.Racine.Add(Calques);
+        }
+
+        [TearDown]
+        public void Fermer()
+        {
+            Reglages.Dispose();
+            _panneau.Dispose();
+        }
+
+        /// <summary>Règle le système, puis laisse la mise en page le suivre.</summary>
+        protected IEnumerator Regler(Action<FauxSysteme> reglage)
+        {
+            reglage(Reglages);
+            Reglages.Appliquer();
+            yield return MiseEnPage();
+        }
+
+        // Deux passes : la taille d'un texte ne se met à l'échelle qu'une fois mesurée.
+        protected static IEnumerator MiseEnPage()
+        {
+            yield return null;
+            yield return null;
+        }
+
+        /// <summary>Attend la fin d'une transition <c>motion-base</c>.</summary>
+        protected static IEnumerator FinDeTransition()
+        {
+            yield return new WaitForSecondsRealtime(0.4f);
+        }
+    }
+}

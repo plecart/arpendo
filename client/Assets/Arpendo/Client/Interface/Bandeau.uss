@@ -1,0 +1,93 @@
+/*
+ * Le bandeau (VueDuBandeau) : spec UX §2.4. Sa hauteur est un résultat, jamais une consigne. Son
+ * élévation, elev-1, n'a pas de propriété USS : le contour de 1 dp de §1.3 le détache du fond.
+ */
+.bandeau {
+    margin: var(--space-4);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+/* Il entre par le haut, où il vit, et ne se voit pas hors de son cadre. */
+.bandeau__boite {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background-color: var(--surface);
+    translate: 0 -100%;
+    transition-property: translate;
+    transition-duration: var(--motion-base-sortie);
+    transition-timing-function: var(--ease-sortie);
+}
+
+.bandeau.ouvert > .bandeau__boite {
+    translate: 0 0;
+    transition-duration: var(--motion-base-entree);
+    transition-timing-function: var(--ease-entree);
+}
+
+/* À part, pour que le trait n'ajoute rien à la hauteur du bandeau. */
+.bandeau__contour {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-width: 1px;
+    border-radius: var(--radius-md);
+    border-color: var(--outline);
+}
+
+.bandeau__rangee {
+    flex-direction: row;
+}
+
+.bandeau__rangee--action {
+    align-items: center;
+}
+
+/* 24 dp (§1.8), jamais à l'échelle de police : un dessin, pas un texte. */
+.bandeau__icone {
+    flex-shrink: 0;
+    width: var(--space-6);
+    height: var(--space-6);
+    margin: 0;
+    padding: 0;
+    font-size: var(--space-6);
+    -unity-font-definition: url("Polices/Phosphor.asset");
+    -unity-text-align: middle-center;
+}
+
+.bandeau__icone--info {
+    color: var(--on-surface-muted);
+}
+
+.bandeau__icone--avertissement {
+    color: var(--warning);
+}
+
+.bandeau__icone--bloquant {
+    color: var(--danger);
+}
+
+.bandeau__message {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: var(--space-3);
+}
+
+/* Le message et l'action se partagent la rangée, et se replient tous deux. */
+.bandeau__rangee > .bouton {
+    flex-shrink: 1;
+    margin-left: var(--space-2);
+}
+
+.bandeau__actions {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: var(--space-2);
+}
+
+.bandeau__actions > .bouton {
+    flex-shrink: 1;
+    margin-left: var(--space-2);
+}
