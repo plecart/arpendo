@@ -1426,7 +1426,10 @@ Aucune étude, aucun schéma, aucun budget aujourd'hui.
 #### Durcissement de l'hôte
 
 - **SSH par clé uniquement** : mot de passe désactivé, connexion root interdite. Aucun `fail2ban` :
-  en dehors d'un déploiement, le pare-feu ne laisse le 22 ouvert à personne.
+  en dehors d'un déploiement et d'une intervention du porteur, le pare-feu ne laisse le 22 ouvert à
+  personne. Pour une intervention — amorçage, administration —, le porteur s'ouvre le 22 à sa
+  seule IP, le temps de l'intervention, par une règle retirée ensuite (`infra/README.md`, « Accès
+  d'administration »).
 - **Pare-feu du fournisseur** : seul 443 est ouvert en permanence. La CI ouvre le 22 à l'IP de
   son runner le temps d'un déploiement, puis le referme (ADR `backend-04`). Tout le reste est fermé
   en entrée.
@@ -2056,6 +2059,18 @@ plus d'ici là.
 | §13.7 et §18.15 : 5,99 € HT, « environ 7,2 € TTC par mois engagés jusqu'au déploiement » | **Une CPX02 à Helsinki jusqu'au déploiement**, que #47 passe en CX23 : 5,49 € HT, IPv4 comprise, environ 6,6 € TTC par mois. La machine de production reste une CX23 (ADR `backend-01`, `backend-05`) |
 
 Raisonnement : `documents/archive/decision-vm-essai-cpx02.md`. Répercuté dans le §13.7.
+
+### 18.18 Révision du 22 décembre 2026, le 22 ouvert au porteur le temps d'une intervention
+
+L'amorçage d'une VM reconstruite et l'administration de l'hôte hors déploiement (rotation des
+secrets, migration répétée sur la dernière sauvegarde) demandent une session SSH que la CI ne porte
+pas. Le mainteneur a tranché le 22 décembre 2026 (arrêt `decisions-vs-doc` de #47, PR #201).
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §13.10 : « en dehors d'un déploiement, le pare-feu ne laisse le 22 ouvert à personne » | **En dehors d'un déploiement et d'une intervention du porteur**, le 22 n'est ouvert à personne ; pour une intervention, le porteur se l'ouvre à sa seule IP par une règle retirée ensuite. Toujours aucun `fail2ban` |
+
+Raisonnement : `documents/archive/decision-22-hors-deploiement.md`. Répercuté dans le §13.10.
 
 ---
 

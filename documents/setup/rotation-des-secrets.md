@@ -18,9 +18,10 @@ Un commit qui fait lire un secret de plus au dépôt ajoute ici sa section, dans
 et là où sa section la range ; le `.env` du serveur appartient à root, en `600` (cadrage §13.10,
 « Secrets »).
 
-**Le 22 n'est ouvert à personne hors d'un déploiement** (cadrage §13.10, « Durcissement de
-l'hôte ») : le mainteneur a la main sur l'hôte pour ces gestes par la voie qu'`infra/README.md`,
-« Accès d'administration », décrit.
+**En dehors d'un déploiement et d'une intervention du porteur, le 22 n'est ouvert à personne**
+(cadrage §13.10, « Durcissement de l'hôte ») : pour ces gestes, le mainteneur se l'ouvre à sa seule
+IP, le temps de l'intervention, par la voie qu'`infra/README.md`, « Accès d'administration »,
+décrit.
 
 **Les commandes se tapent sur l'hôte de l'api**, par l'utilisateur d'administration. `compose` y
 abrège la forme qu'emploie `arpendo-deployer` (`infra/README.md`, « Le déploiement, côté
