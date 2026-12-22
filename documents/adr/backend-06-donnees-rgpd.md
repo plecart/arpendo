@@ -3,6 +3,14 @@
 **Statut : Accepté** le 7 décembre 2026 · proposé le 4 décembre 2026 · chantier 4 bis. Le fournisseur a été choisi par le
 mainteneur (Hetzner) ; la localisation et les pages relèvent de la voie T.
 
+**Corrigé le** 22 décembre 2026 : la VM est à Helsinki, en Finlande — le repli de l'ADR backend-01
+(« Décision », point 4), CX23 étant indisponible à Nuremberg à la création de la VM (cadrage
+§18.17) — et les archives WAL-G restent en Allemagne (#47, décision 1), sur une Storage Box à
+Falkenstein, le seul site allemand des Storage Box (ADR backend-05). « Ce que chaque option
+implique », ligne H, « Décision », point 1, et « Conséquences » sont corrigés. Les données restent
+dans l'UE, chez le seul Hetzner — la ligne H nommait déjà Hetzner Finland Oy sous-traitant pour un
+site de l'UE. Aucune décision ne change ; la politique de confidentialité suit dans #155.
+
 ## Contexte
 
 Le backend garde des données de localisation : les positions brutes 72 h, les captures (une cellule de
@@ -16,7 +24,7 @@ confidentialité et une page de suppression de compte (étude 04 §4 ; §13.12).
 
 | Option | Hébergeur, siège | Lieu des données | Contrat | Hors UE |
 |---|---|---|---|---|
-| **H (retenue)** | Hetzner Online GmbH, Allemagne | VM à Nuremberg, archives WAL-G sur une Storage Box en Allemagne | DPA v1.1 du 10 février 2025, conclu par une case à cocher dans le compte. Sous-traitant pour un site de l'UE : Hetzner Finland Oy | aucun transfert : les entités américaines et singapourienne ne servent que leurs propres sites |
+| **H (retenue)** | Hetzner Online GmbH, Allemagne | VM à Helsinki, archives WAL-G sur une Storage Box en Allemagne | DPA v1.1 du 10 février 2025, conclu par une case à cocher dans le compte. Sous-traitant pour un site de l'UE : Hetzner Finland Oy | aucun transfert : les entités américaines et singapourienne ne servent que leurs propres sites |
 | A, A′ | Scaleway SAS, France | Paris | DPA du 1er juin 2024 | aucun |
 | B | Vercel Inc. et Neon (Databricks), États-Unis | Paris ou Francfort, mais la base centrale de Vercel est répliquée mondialement | DPA de Vercel pour Pro et Enterprise, sans mention de Hobby | CLOUD Act, transferts aux États-Unis |
 | C | Hetzner et Neon | Allemagne | les deux | la base relève du CLOUD Act |
@@ -28,8 +36,8 @@ Sentry (erreurs). La région de stockage de Sentry n'a pas été vérifiée.
 ## Décision
 
 1. **[V, tranché par le mainteneur le 4 décembre 2026] Hetzner, seul sous-traitant d'hébergement**,
-   données en Allemagne. C'est conforme aux raisons du §13.7, mais pas à son choix de Scaleway (voir
-   `documents/refonte/04-adr-backend.md`).
+   données dans l'UE : la VM en Finlande, les archives en Allemagne. C'est conforme aux raisons du
+   §13.7, mais pas à son choix de Scaleway (voir `documents/refonte/04-adr-backend.md`).
 2. **[T] Le DPA de Hetzner se coche dans le compte** avant le premier joueur, et le registre de
    traitement le référence.
 3. **[T] Les journaux restent sur la VM** : pilote `json-file` de Docker, rotation par taille, aucune
@@ -55,9 +63,10 @@ Sentry (erreurs). La région de stockage de Sentry n'a pas été vérifiée.
 
 ## Conséquences
 
-- **La politique de confidentialité et le registre** nomment Hetzner (hébergement, base et
-  sauvegardes, en Allemagne), Google, Mapbox et Sentry. Ils donnent les durées du §12.3, compte
-  effacé aussitôt et empreinte du pseudo gardée après la suppression compris (ADR backend-10).
+- **La politique de confidentialité et le registre** nomment Hetzner (hébergement et base en
+  Finlande, sauvegardes en Allemagne), Google, Mapbox et Sentry. Ils donnent les durées du §12.3,
+  compte effacé aussitôt et empreinte du pseudo gardée après la suppression compris (ADR
+  backend-10).
 - **Les archives WAL et les sauvegardes contiennent des données personnelles.** Elles sont chiffrées
   côté client (ADR 03). Leur rétention — 7 jours, plus ce qu'y ajoutent les instantanés de la
   Storage Box selon leur cadence — dépasse celle des traces brutes (72 h) et l'effacement immédiat

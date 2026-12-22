@@ -306,13 +306,15 @@ d'exceptions non rattrapées.
 | Réglage | Rôle |
 |---|---|
 | `SENTRY_DSN` | le point de collecte. **Vide = désactivé.** Masqué : l'URL porte la clé du projet |
-| `SENTRY_SAMPLE_RATE` | part des erreurs envoyées, dans `]0, 1]` — sauf les alertes, toujours envoyées. `1.0` sur le poste ; la valeur de production est tranchée par #47 |
+| `SENTRY_SAMPLE_RATE` | part des erreurs envoyées, dans `]0, 1]` — sauf les alertes, toujours envoyées. `1.0` sur le poste ; **`0.25` en production**, pour l'`api` et le `worker`, dès le premier déploiement — l'échantillonnage du jour 1 (cadrage §13.11, garde-fou n° 2), revu sur l'alerte de quota (#47, décision 4) |
 
 ⚠️ **Un `SENTRY_DSN` posé dans le `.env` d'un poste fait aussi partir les événements de `just
-test`** : la suite construit de vraies applications, qui appellent `configure_sentry`. Et comme
-`SENTRY_ENVIRONMENT` n'est pas encore posée (elle est portée par #47), le SDK les étiquette
-`production` — son défaut. La CI est protégée, elle pose `SENTRY_DSN` vide explicitement ; un poste
-ne l'est pas. Laisser le DSN vide localement est le défaut, et le bon.
+test`** : la suite construit de vraies applications, qui appellent `configure_sentry`. Et le SDK les
+étiquette `production`, comme ceux du serveur : aucun compose ne passe `SENTRY_ENVIRONMENT`, et son
+défaut, `production` (doc Sentry pour Python, « Options », `environment`, lue le 22 décembre 2026),
+est celui du seul environnement déployé — il n'y a pas de préproduction (ADR `backend-04`). La CI
+est protégée, elle pose `SENTRY_DSN` vide explicitement ; un poste ne l'est pas. Laisser le DSN vide
+localement est le défaut, et le bon.
 
 `configure_sentry(settings)` est appelée par les **deux hôtes qui servent du trafic** — la fabrique
 d'application et le worker — après `configure_logging()`. Cet ordre est une **convention, pas une
