@@ -106,7 +106,7 @@ namespace Arpendo.Domaine.Reseau
     /// Elle ne connaît pas la route : une 426 vaut mise à jour requise d'où qu'elle vienne, et
     /// <c>ControleDeVersion</c> s'en tient à cette issue. Elle ne réessaie rien : l'espacement de
     /// 1 s à 30 s (ADR backend-11, point 4) relève de <see cref="Reprises"/>, qui reprend l'absence
-    /// de réseau et le 429.
+    /// de réseau et un 429 à court délai.
     /// </para>
     /// <para>
     /// Le corps se lit par <see cref="JsonReaderWriterFactory"/>, seul analyseur JSON de .NET

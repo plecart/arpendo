@@ -48,8 +48,8 @@ namespace Arpendo.Domaine.Reseau
     /// <summary>
     /// Le client HTTP unique du processus Unity (story 21 ; ADR client-03, « Décision » : le contrat
     /// REST est dans le domaine). Chaque requête porte <c>X-Client-Build</c>, chaque tentative est
-    /// bornée à 10 s, le réseau absent et le 429 sont repris par <see cref="Reprises"/>, et une 426
-    /// arrête tout échange pour la vie du processus.
+    /// bornée à 10 s, le réseau absent et un 429 à court délai sont repris par
+    /// <see cref="Reprises"/>, et une 426 arrête tout échange pour la vie du processus.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -108,7 +108,7 @@ namespace Arpendo.Domaine.Reseau
 
         /// <summary>
         /// Envoie un <c>GET</c> : une tentative, reprise tant que le réseau est absent ou que le
-        /// serveur demande d'attendre (<see cref="Reprises.Mener{T}"/>).
+        /// serveur demande d'attendre, dans la limite de 10 s (<see cref="Reprises.Mener{T}"/>).
         /// </summary>
         /// <param name="url">L'URL complète.</param>
         /// <param name="entetes">Les en-têtes de l'appelant, ou <c>null</c>. Ils sont portés tels

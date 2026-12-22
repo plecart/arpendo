@@ -55,12 +55,15 @@ namespace Arpendo.Domaine.Tests.Demarrage
         }
 
         // Toute autre issue arrête sur « Le serveur ne répond pas. » et « Réessayer », sans reprise
-        // (décision 4 de #188).
+        // (décision 4 de #188) — dont un 429 qui figerait l'écran d'attente plus de 10 s, ou qui ne dit
+        // pas combien attendre (spec UX §2.1).
         [TestCase("injoignable")]
         [TestCase("delai")]
         [TestCase("500")]
         [TestCase("404")]
         [TestCase("401")]
+        [TestCase("429:11")]
+        [TestCase("429")]
         public void Toute_autre_issue_arrete_sur_le_serveur_injoignable(string mot)
         {
             var serveur = new FauxServeur(mot);
