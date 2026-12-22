@@ -315,10 +315,9 @@ Ces quatre variables sont la configuration de la build (`ConfigurationDeBuild`),
 dépôt, hors les adresses publiques des liens juridiques que porte `.env.example`. Le `justfile` les
 charge du `.env` de la racine (`set dotenv-load`) ; une build lancée depuis l'éditeur ne les a que si
 l'éditeur les a reçues de son propre environnement. Après les refus, la build les écrit dans
-`Assets/Arpendo/Client/Demarrage/Resources/Configuration.json`, que
-`Configuration.Lire()` lit sur le téléphone, puis supprime ce dossier, `.meta` compris, une fois la
-build finie. Le dossier est ignoré par git : une build qui échoue entre-temps le laisse, et la
-suivante le réécrit.
+`Assets/Arpendo/Client/Demarrage/Resources/Configuration.json`, que `Configuration.Lire()`
+lit sur le téléphone, puis supprime ce dossier, `.meta` compris, une fois la build finie. Le dossier
+est ignoré par git : une build qui échoue entre-temps le laisse, et la suivante le réécrit.
 
 Le HTTP en clair n'est permis qu'en build de développement, des deux côtés : `UnityWebRequest` par
 `insecureHttpOption`, que `Reglages` pose à `DevelopmentOnly` (« Réglages du projet ») ; le `HttpURLConnection` de
@@ -690,11 +689,10 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   reprendra ;
 - `Reseau/TransportUnity`, la tentative par `UnityWebRequest` derrière `ITentativeHttp`, seul
   transport des requêtes REST — le flux SSE a le sien, sous `Flux/` — : un `GET` borné au délai que
-  lui donne `ClientHttp` (10 s), sans
-  suivre de redirection — elle emporterait ailleurs l'en-tête `Authorization` —, avec la
-  validation TLS par défaut de la plateforme, aucun `certificateHandler`. Une réponse HTTP, même
-  d'erreur, est classée par `ClassificationDesEchanges` avec son corps ; tout autre échec — pas de
-  connexion, délai dépassé, corps coupé en route — est une panne sans corps, avec
+  lui donne `ClientHttp` (10 s), sans suivre de redirection — elle emporterait ailleurs l'en-tête
+  `Authorization` —, avec la validation TLS par défaut de la plateforme, aucun `certificateHandler`.
+  Une réponse HTTP, même d'erreur, est classée par `ClassificationDesEchanges` avec son corps ; tout
+  autre échec — pas de connexion, délai dépassé, corps coupé en route — est une panne sans corps, avec
   `Application.internetReachability`. Ses tests parlent à un faux serveur TCP de la boucle locale ;
 - `Demarrage/Configuration`, la racine de l'api, le client Web et les deux liens juridiques écrits par
   la build (« Build »), `null` dans l'éditeur. Aucune build ne part sans elle, et l'application refuse
