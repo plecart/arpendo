@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/PiloteDuDemarrage` et `Compte/PiloteDeConnexion` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Le démarrage fini (« Le démarrage »), `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou
 `CarteAbsente`, un plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ
@@ -398,6 +398,15 @@ jeton d'accès au relais : un jeton passe ; aucune session mène à Connexion ; 
 aussi, avec la modale pour un compte banni, le bandeau de priorité 4 de sa cause sinon ; la mise à
 jour requise, à son écran ; le jeton indisponible faute de réseau est repris par `Reprises`, toute
 autre réponse rend le serveur injoignable.
+
+`Carte/` porte `JetonDeCarte`, les règles du jeton Mapbox temporaire de `GET /v1/map-token`
+(`documents/setup/mapbox.md`, §3), gardé en mémoire seulement. Un pilote l'appelle à chaque image
+avec l'heure : il demande un jeton au premier appel, puis 4 minutes avant l'expiration, une demande
+à la fois ; un jeton expiré n'est plus rendu, et le premier appel au retour au premier plan le
+redemande. Un essai manqué — un échec, une exception, un jeton reçu déjà à renouveler — ne retire
+pas un jeton encore valide ; le suivant attend 30 s, puis 1, 2, 4, 8 et 15 min, ou le délai d'un 429
+s'il est plus long, pour qu'une panne tienne sous les 10 demandes par heure et par compte de la
+route. L'appel HTTP, le pilote et la source de tuiles ne sont pas encore branchés.
 
 `Compte/` porte la session vue du C# (« Le compte »), et `Pseudo`, le format du pseudo, seule règle
 que le client en vérifie : de 3 à 16
