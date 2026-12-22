@@ -31,7 +31,7 @@ La session garde les questions, ses recommandations et les décisions prises ave
 Le reste change de main :
 
 - **`releveur`** — ses « Lectures bornées » : le code autour des ancres d'une question, et le
-  `grep` des sources de vérité sur les ancres de toutes les décisions, en un lot (« Consigner les
+  `grep` des sources de vérité sur les ancres des décisions, lot par lot (« Consigner les
   décisions ») ; la mesure d'une porte (« Avant de verrouiller ») ;
 - **`executant`**, en isolation `worktree`, jamais dans le dossier partagé où la session a été
   démarrée (`use_worktree: false`) — la contre-épreuve à fabriquer, un de ses « Artefacts
@@ -130,7 +130,10 @@ développement.
 ici sera relu des jours plus tard, par une autre session, sans aucun accès à cette conversation
 avec le mainteneur.
 
-À la fin de la session, écrire, chaque écriture par sa sous-commande (« Délégation ») :
+Écrire **au fil de la session, pas à sa fin** : les points tranchés partent en un lot à chaque
+groupe de questions refermé, et toujours **avant d'attendre la réponse d'un tiers** — lead,
+arbitrage, question bloquante. Une session fermée pendant cette attente perd tout ce qui n'est pas
+écrit. Chaque écriture passe par sa sous-commande (« Délégation ») :
 
 - **Les points tranchés** → si la session part d'une issue, dans la section « Décisions » du corps
   de l'issue, chaque ligne datée, par `issue edit <N> --body-file` : le corps courant relu en
@@ -159,7 +162,7 @@ non écrite.
 **Chaque décision qui affirme un fait sur l'existant est confrontée aux sources avant d'être
 écrite.** Une valeur, une composition, un comportement de spec : un `releveur` passe le `grep`
 des sources de vérité (`.claude/pipeline.config.md`, « Sources de vérité ») sur deux ou trois
-ancres par décision — toutes les décisions en un lot, ancres données, lignes rendues — **avant**
+ancres par décision — toutes celles du lot à écrire, ancres données, lignes rendues — **avant**
 que le verrou s'écrive ; le verdict reste à la session, et l'ancre vérifiée est notée dans la
 décision (« §1.2 muet », « §1.2 conforme ») ; une décision sans ancre porte `⚠️ non confrontée`.
 Le verrou est un point d'écriture au sens de `decisions-vs-doc` : une contradiction qui le

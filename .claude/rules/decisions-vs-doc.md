@@ -16,6 +16,15 @@ renommage — les ancres incluent **la valeur visée**, pas seulement celle en p
 motif : trois situations différentes, et seule la troisième est une contradiction. Chercher
 seulement la valeur qu'on retire fait manquer le cas où l'arrêt est le plus justifié.
 
+**Chercher aussi dans le document qu'on s'apprête à modifier.** Ses sections « Hors périmètre »,
+« Reports » ou « Dettes » classent peut-être déjà le sujet : ce classement est une décision, pas un
+vide, et l'ajouter comme fonctionnalité le contredit.
+
+**Un résultat vide n'est une preuve que si la recherche a tout parcouru.** Chercher par `git grep`
+depuis la racine — il ne lit que les fichiers suivis —, et ne jamais conclure « rien trouvé » d'une sortie tronquée :
+derrière `| head`, le code de retour est celui de `head`, pas celui de la recherche. Mesuré : zéro
+ligne avec `| head`, trois sans, dont celle que la PR devait amender.
+
 Ce n'est pas une formalité. Les documents de référence ne sont **jamais** en contexte. **Une contradiction ne se remarque pas, elle se cherche.**
 
 **Cas le plus fréquent : la recommandation d'un skill tiers.** Un skill générique propose *son*
