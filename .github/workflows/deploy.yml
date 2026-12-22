@@ -4,7 +4,8 @@
 # Cloud Firewall ; lance `arpendo-deployer` (`infra/deployer.sh`) par la clé de déploiement, qui
 # ne peut rien lancer d'autre ; vérifie `/health` et `/version` ; puis retire la règle, même après
 # un échec. Le retour arrière relance ce workflow sur le tag précédent, dont il exécute la
-# définition (manuel de `gh workflow run`, `--ref`) :
+# définition (manuel de `gh workflow run`, `--ref`) ; `arpendo-deployer`, qui voit ce tag plus
+# ancien que celui déployé, saute alors la migration :
 #
 #   gh workflow run deploy.yml --ref <tag précédent>
 #
