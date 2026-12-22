@@ -6,7 +6,7 @@ Deux piles Docker Compose, un seul paquet applicatif (cadrage §13.0) :
 |---|---|---|
 | `docker-compose.yml` | la pile **locale** : PostgreSQL en conteneur, `api` en `--reload`, `worker` ; la base publiée sur la boucle locale, l'api sur toutes les interfaces | `just up`, depuis la racine, avec le `.env` de la racine — README d'`api/` |
 | `compose.prod.yml` + `Caddyfile` | la pile de **production**, une VM CX23 (ADR `backend-01`) : `caddy`, `api`, `worker`, et la base sur la même machine — `postgres` et `pg-backup` (ADR `backend-03`) | la pile, #47 : son déploiement, le `.env` du serveur et l'amorçage de la machine sont son périmètre. La VM de production existe depuis #157 — une CPX02 à Helsinki, CX23 étant indisponible, que #47 passe en CX23 (« Rescale ») — et porte d'ici là le serveur d'essai `essais/sse/`, derrière ce même `Caddyfile` (cadrage §18.15) |
-| `postgres/Dockerfile` | l'image `postgres` de production : l'officielle, plus WAL-G — voir « L'image `postgres` » | le job `image` de la CI la construit ; #47 la publie |
+| `postgres/Dockerfile` | l'image `postgres` de production : l'officielle, plus WAL-G — voir « L'image `postgres` » | le job `image` de la CI la construit, le job `publication` la pousse sur `ghcr.io` |
 | `deployer.sh` | le déploiement d'un tag sur le serveur — voir « Le déploiement, côté serveur » | le workflow `deploy`, par SSH |
 | `amorcage.sh` | la préparation d'une VM neuve, jusqu'au premier déploiement — voir « L'amorçage d'une VM neuve » | le porteur, une fois, en root |
 
@@ -62,17 +62,10 @@ path matcher de Caddy est exact sans joker (doc Caddy « Request matchers », lu
 HTTPS », « Issuer fallback », lue le 22 décembre 2026). Le Caddyfile épingle l'émetteur dans ses
 options globales — `acme_ca https://acme-v02.api.letsencrypt.org/directory`, le répertoire de
 production (doc Let's Encrypt « ACME Protocol Updates », « API Endpoints ») —, si bien que
-l'enregistrement CAA des deux domaines suffit à le nommer, sans repli qui le contredise :
-
-```
-arpendo.fr.   CAA 0 issue "letsencrypt.org"
-arpendo.com.  CAA 0 issue "letsencrypt.org"
-```
-
-`letsencrypt.org` est l'identifiant CAA de Let's Encrypt (doc Let's Encrypt « CAA », lue le
-22 décembre 2026 : « Let's Encrypt's identifying domain name for CAA is letsencrypt.org »).
-Les deux domaines portent le même CAA : la décision 2 de #47 n'autorise que les émetteurs que Caddy
-utilise réellement.
+l'enregistrement CAA `0 issue "letsencrypt.org"` d'`arpendo.fr` et d'`arpendo.com` suffit à le
+nommer, sans repli qui le contredise (« Mettre en service », étape 6). `letsencrypt.org` est
+l'identifiant CAA de Let's Encrypt (doc Let's Encrypt « CAA », lue le 22 décembre 2026 : « Let's
+Encrypt's identifying domain name for CAA is letsencrypt.org »).
 
 ## Durcissement — la table du cadrage §13.10, ligne à ligne
 
@@ -198,8 +191,11 @@ par `sh` avec un faux `wal-g` (l'ordre, le marqueur, l'arrêt sur SIGTERM), les 
 seule dans `pg-backup`, le marqueur en lecture seule dans le `worker`, chaque garde `:?` et sa
 valeur de poste.
 
-     garde `:?` et sa valeur de poste. » et celui qui commence par « **Ce qui n'est pas prouvé
-     ici** » : -->
+**Ce qui n'est pas prouvé ici** (décision 7 de #153) : aucune sauvegarde réelle, ni Storage Box
+simulée, ni restauration. Revient à **#47** : la VM, créée par #157, qu'il reprend et reconstruit,
+la Storage Box et sa clé — posée sur l'hôte, lisible par l'uid 999 —, la publication des deux
+images, le `.env` du serveur, puis la première archive réelle. Revient à **#48** : l'exercice de
+restauration, qui lit le marqueur et les sauvegardes.
 
 ### La clé d'hôte de la Storage Box — que WAL-G ne vérifie pas
 
@@ -244,13 +240,6 @@ aucun déploiement. La page ne dit pas que le port 23 présente ces clés-là : 
 comparaison établit, pour le jour où elle est faite et le chemin qu'elle a pris. Commande non
 vérifiée.
 
-**Ce qui n'est pas prouvé ici** (décision 7 de #153) : aucune sauvegarde réelle, ni Storage Box
-simulée, ni restauration. Revient à **#47** : la VM, créée par #157, qu'il reprend et reconstruit,
-la Storage Box et sa clé — posée sur l'hôte,
-lisible par l'uid 999 —, la publication des deux images, le `.env` du serveur, puis la première
-archive réelle. Revient à **#48** : l'exercice de restauration, qui lit le marqueur et les
-sauvegardes.
-
 ## L'image `postgres` — l'officielle, plus WAL-G
 
 `postgres/Dockerfile` (ADR `backend-03`, décision 2) part de `postgres:17` épinglée par empreinte
@@ -259,7 +248,8 @@ la somme au téléchargement : une somme fausse fait échouer la construction, p
 `digest mismatch` de BuildKit. Le job `image` de la CI construit l'image, rejoue la construction
 avec une somme fausse et exige cet échec, lance `wal-g --version`, puis passe l'image aux deux
 appels Trivy de la politique de #45 — rapport informatif, puis porte sur les critiques
-corrigeables. Sa publication sur `ghcr.io` revient à #47, avec celle de l'image du paquet.
+corrigeables. Le job `publication` la pousse sur `ghcr.io` avec celle du paquet (« Le déploiement
+par la CI »).
 
 La même majeure partout : le compose local tire l'officielle `postgres:17` (le poste n'archive
 rien), la CI teste sur `postgres:17`, et l'image de production en part. `api/tests/test_images.py`
@@ -509,8 +499,6 @@ déployeur réinstallé est celui du tag que le clone porte. Tout le reste est r
 `api/tests/test_amorcage.py` le joue avec de faux binaires sur le `PATH` : chaque précondition
 refusée avant tout changement, l'ordre, le contenu exact de chaque fichier écrit, un validateur qui
 refuse, le rejeu. L'amorçage réel, exercé et chronométré, revient à #47 sur la machine.
-
-     « L'amorçage d'une VM neuve » et « Le déploiement par la CI » : -->
 
 ## Accès d'administration
 
