@@ -39,10 +39,12 @@ namespace Arpendo.Client.Compte
             AddToClassList("connexion");
             _defilement.AddToClassList("connexion__message");
             _defilement.Add(_message);
-            var liens = Bloc("connexion__liens", _liens);
             var zone = new ZoneSure();
-            foreach (var partie in new[] { Bloc("connexion__haut"), _bloc, Bloc("connexion__milieu", _defilement), _connexion, liens })
-                zone.Add(partie);
+            zone.Add(new Bloc("connexion__haut"));
+            zone.Add(_bloc);
+            zone.Add(new Bloc("connexion__milieu", _defilement));
+            zone.Add(_connexion);
+            zone.Add(new Bloc("connexion__liens", _liens));
             Add(zone);
             Afficher();
         }
@@ -74,15 +76,6 @@ namespace Arpendo.Client.Compte
             foreach (var lien in _liens)
                 lien.AjouterA(hierarchie);
             _defilement.verticalScroller.valueChanged += _ => hierarchie.RefreshNodeFrames();
-        }
-
-        static VisualElement Bloc(string classe, params VisualElement[] contenu)
-        {
-            var bloc = new VisualElement { pickingMode = PickingMode.Ignore };
-            bloc.AddToClassList(classe);
-            foreach (var element in contenu)
-                bloc.Add(element);
-            return bloc;
         }
     }
 }
