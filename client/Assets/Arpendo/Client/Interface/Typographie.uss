@@ -7,6 +7,14 @@
     -unity-font-definition: url("Polices/Roboto-Regular.asset");
 }
 
+/* Un texte affiché (Texte) : il se replie, et sa boîte est celle de ses lignes. */
+.texte {
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+    color: var(--on-surface);
+}
+
 .type-title {
     font-size: var(--type-title-size);
     -unity-font-definition: url("Polices/Roboto-SemiBold.asset");

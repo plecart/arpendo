@@ -108,6 +108,10 @@ Un calque par rang z, plein écran, qui ne capte aucun toucher par lui-même ; u
 de l'énumération `Calque`. `ZoneSure` : le cadre de tout ce qui se lit ou se touche (§2.3), dans
 chaque vue ; les fonds et le voile restent dehors, bord à bord.
 
+`Texte` et `Bouton` (`Typographie.uss`, `Boutons.uss`) : tout texte affiché, à son style et à l'échelle
+de police du système, et les deux boutons, celui d'action (56 dp, accent) et le bouton texte (48 dp).
+Un texte se replie, un bouton grandit avec lui.
+
 Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
 
 - `ChampDeSaisie`, leur base : un `TextField` sans autocorrection, son clavier logiciel et sa longueur
@@ -136,7 +140,8 @@ Trois outils, réutilisables par les vues :
   son indication, son cadre suivi à chaque mise en page, le focus donné au champ quand le lecteur
   d'écran l'active. UI Toolkit n'a pas de pont vers TalkBack : la hiérarchie se construit à la main
   (ADR `client-05`, « Contexte »), par le module intégré `com.unity.modules.accessibility` du
-  manifeste ;
+  manifeste. `Accessibilite.AjouterLeTexte` et `Bouton.AjouterA` donnent le leur à un texte et à un
+  bouton ; le cadre d'un élément masqué est vide, et le lecteur d'écran passe outre ;
 - `EchelleDePolice.Suivre` : la taille que l'USS donne à un texte, multipliée par l'échelle de police
   de `Systeme`, à chaud. UI Toolkit ne suit pas celle d'Android, que la spec UX §1.2 veut suivie
   jusqu'à 200 % ;
