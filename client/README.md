@@ -726,7 +726,8 @@ directement.
   Le geste suivant efface le message et les bandeaux du précédent, celui de la session perdue compris.
   Hors ligne, le bouton est désactivé sous le bandeau de priorité 6 : `Application.internetReachability`,
   relu chaque seconde tant que l'écran est affiché, Unity ne signalant pas le changement. Le message
-  s'efface à la perte du réseau et ne revient pas avec lui ; le bandeau de la session perdue reste.
+  s'efface à la perte du réseau et ne revient pas avec lui ; le bandeau de la session perdue, lui,
+  se tait hors ligne et revient avec le réseau.
 
 Une exception est un échec comme un autre à l'écran, et le journal d'Unity n'en porte que la classe
 (`démarrage : …`, `connexion : …`) : son message pourrait porter un jeton ou une adresse.
