@@ -2,6 +2,10 @@
 
 **Statut : Accepté** le 7 décembre 2026 · proposé le 4 décembre 2026 · chantier 4 bis · voie T.
 
+**Corrigé le** 22 décembre 2026 : « Conséquences » suit le cadrage §13.10 amendé (§18.18) — hors
+déploiement, le porteur s'ouvre le 22 à sa seule IP le temps d'une intervention. La décision ne
+change pas.
+
 ## Contexte
 
 La préproduction sort du MVP (étude 04 §4). Le cadrage veut des migrations jouées une fois, jamais au
@@ -59,8 +63,9 @@ compose sur la même VM, avec une seconde base dans la même instance PostgreSQL
 ## Conséquences
 
 - **Le déploiement du cadrage (§13.9 règle 3, §14.1) redevient exact mot pour mot.** La contradiction
-  relevée par l'étude 04 sur le port 22 (§13.10) est levée : le port n'est ouvert à aucune IP en
-  dehors d'un déploiement, si bien que `fail2ban` devient inutile.
+  relevée par l'étude 04 sur le port 22 (§13.10) est levée : le port n'est ouvert qu'au runner le
+  temps d'un déploiement, et au porteur, à sa seule IP, le temps d'une intervention (cadrage
+  §13.10), si bien que `fail2ban` devient inutile.
 - Une image construite une fois est celle qui part en production : on ne reconstruit pas au tag.
 - Sans préproduction, le premier joueur voit chaque version. La piste interne (100 testeurs au plus)
   et la compatibilité ascendante bornent ce risque au MVP.
