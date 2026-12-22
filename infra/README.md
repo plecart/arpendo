@@ -8,6 +8,7 @@ Deux piles Docker Compose, un seul paquet applicatif (cadrage §13.0) :
 | `compose.prod.yml` + `Caddyfile` | la pile de **production**, une VM CX23 (ADR `backend-01`) : `caddy`, `api`, `worker`, et la base sur la même machine — `postgres` et `pg-backup` (ADR `backend-03`) | la pile, #47 : son déploiement, le `.env` du serveur et l'amorçage de la machine sont son périmètre. La VM de production existe depuis #157 — une CPX02 à Helsinki, CX23 étant indisponible, que #47 passe en CX23 (« Rescale ») — et porte d'ici là le serveur d'essai `essais/sse/`, derrière ce même `Caddyfile` (cadrage §18.15) |
 | `postgres/Dockerfile` | l'image `postgres` de production : l'officielle, plus WAL-G — voir « L'image `postgres` » | le job `image` de la CI la construit ; #47 la publie |
 | `deployer.sh` | le déploiement d'un tag sur le serveur — voir « Le déploiement, côté serveur » | le workflow `deploy`, par SSH |
+| `amorcage.sh` | la préparation d'une VM neuve, jusqu'au premier déploiement — voir « L'amorçage d'une VM neuve » | le porteur, une fois, en root |
 
 ## Topologie de production
 
@@ -297,6 +298,68 @@ Ce qu'un échec laisse :
   déployeur installé est à vérifier, et à reposer par l'accès d'administration s'il le faut.
 
 `api/tests/test_deployer.py` joue ces chemins avec de faux `git`, `docker`, `stat` et `install`.
+
+## L'amorçage d'une VM neuve
+
+`amorcage.sh`, que le porteur lance une fois, en root, sur une VM Hetzner Ubuntu 24.04 fraîchement
+reconstruite (cadrage §13.10, « Durcissement de l'hôte »). Il prépare l'hôte ; **la base et la
+pile naissent au premier déploiement**, par le workflow `deploy` et `arpendo-deployer` — le même
+chemin que tout redéploiement. Le commentaire de tête du script porte le contrat.
+
+**Ce que le porteur prépare avant**, le 22 ouvert à son IP par une règle du Cloud Firewall :
+
+- `/opt/arpendo/.env`, les secrets et réglages du serveur (« Le déploiement, côté serveur »),
+  `root 600` — ni sourcé ni réécrit par le script, qui n'en lit qu'une ligne ;
+- la clé privée SSH de la Storage Box, posée sur l'hôte au chemin absolu que nomme la ligne
+  `SSH_PRIVATE_KEY_HOST_PATH=` du `.env`, écrite une seule fois et sans guillemets ;
+- la clé publique de déploiement, tirée de `ssh-keygen -t ed25519`, seule sur sa ligne dans un
+  fichier : sa moitié privée est la clé SSH que détient le workflow `deploy`.
+
+**La commande**, depuis un clone du dépôt sur le poste :
+
+```
+scp infra/amorcage.sh deploiement.pub root@<hôte>:
+ssh root@<hôte>
+sh amorcage.sh <administrateur> deploiement.pub
+```
+
+`<administrateur>` est le compte d'administration du porteur : `^[a-z][a-z0-9-]{0,31}$`, ni `root`
+ni `deploiement`. Toutes les préconditions se vérifient avant le moindre changement — root,
+Ubuntu 24.04, `/bin/sh` en `dash`, la clé `ssh-ed25519`, les clés de root, le `.env` en `root 600`,
+la clé de la Storage Box : sortie 2 sur un appel mal formé, 1 sur une précondition, le message
+nomme ce qui manque.
+
+**Ce qu'il fait**, dans cet ordre :
+
+| Étape | Ce qui en reste sur l'hôte |
+|---|---|
+| paquets | le système à jour (`apt-get upgrade`, sans question), `git`, et `unattended-upgrades` activé par `/etc/apt/apt.conf.d/20auto-upgrades` |
+| Docker | Docker Engine et le plugin Compose, par le dépôt officiel (`/etc/apt/sources.list.d/docker.sources`), selon https://docs.docker.com/engine/install/ubuntu/ |
+| administrateur | le compte nommé, sans mot de passe, dans `sudo` sans mot de passe (`/etc/sudoers.d/arpendo-admin`) — comme l'utilisateur par défaut des images cloud d'Ubuntu —, avec les clés de root |
+| `deploiement` | un compte hors de tout groupe, `docker` compris, dont la clé ne peut que lancer `sudo -n /usr/local/sbin/arpendo-deployer "$SSH_ORIGINAL_COMMAND"` (`restrict`), et dont le sudoers (`/etc/sudoers.d/arpendo-deployer`) n'autorise que ce script |
+| dépôt et déployeur | `/opt/arpendo/depot`, un clone du dépôt public, et `arpendo-deployer`, installé depuis son `infra/deployer.sh` |
+| clé de la Storage Box | `999:999` en `0400` : lisible par `postgres` et `pg-backup`, qui la montent en lecture seule |
+| SSH, en dernier | par clé seule, root interdit (`/etc/ssh/sshd_config.d/00-arpendo.conf`) : quand il change, l'administrateur peut déjà se connecter |
+
+Chaque sudoers est validé par `visudo -cf` avant d'être mis en place, et la configuration de SSH
+par `sshd -t` avant le rechargement : un refus ne met rien en place et sort en 1.
+
+**Ensuite**, le script le rappelle en finissant : ouvrir une session de l'administrateur dans un
+second terminal et y passer `sudo -v` avant de fermer celle de root, qui ne se connecte plus ;
+redémarrer si `/var/run/reboot-required` existe ; retirer la règle du 22 ; poser le tag `vX.Y.Z`,
+ou relancer le workflow `deploy` sur le dernier : le premier déploiement crée la base et la pile.
+
+**Ce qu'il ne fait pas** : ni la base ni la pile (le premier déploiement) ; ni le `.env` ni la clé
+de la Storage Box (le porteur) ; ni le pare-feu (la console Hetzner) ; aucun `fail2ban` (cadrage
+§13.10).
+
+**Le rejouer.** Une reconstruction ratée se relance par la même commande — depuis l'administrateur,
+`sudo sh amorcage.sh …`, si SSH est déjà durci. Les comptes et le clone existants sont gardés : le
+déployeur réinstallé est celui du tag que le clone porte. Tout le reste est réécrit à l'identique.
+
+`api/tests/test_amorcage.py` le joue avec de faux binaires sur le `PATH` : chaque précondition
+refusée avant tout changement, l'ordre, le contenu exact de chaque fichier écrit, un validateur qui
+refuse, le rejeu. L'amorçage réel, exercé et chronométré, revient à #47 sur la machine.
 
 ## Comment vérifier, sans rien lever
 
