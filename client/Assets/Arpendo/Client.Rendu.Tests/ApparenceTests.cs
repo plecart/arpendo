@@ -9,27 +9,8 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Rendu.Tests
 {
     /// <summary>Le thème appliqué à un panneau : le mode, les durées et l'échelle de police.</summary>
-    public class ApparenceTests
+    public class ApparenceTests : TestsDeRendu
     {
-        PanneauDeRendu _panneau;
-        FauxSysteme _systeme;
-
-        [SetUp]
-        public void Ouvrir()
-        {
-            _panneau = new PanneauDeRendu();
-            _systeme = new FauxSysteme();
-            _systeme.Appliquer();
-            Apparence.Suivre(_panneau.Racine);
-        }
-
-        [TearDown]
-        public void Fermer()
-        {
-            _systeme.Dispose();
-            _panneau.Dispose();
-        }
-
         // Le texte d'un champ lit --on-surface par Champs.uss : #1A1D18 en clair, #EDEAE0 en sombre
         // (spec UX §1.5).
         [UnityTest]
@@ -37,14 +18,12 @@ namespace Arpendo.Client.Rendu.Tests
         {
             var saisie = new TextField();
             saisie.AddToClassList("champ__saisie");
-            _panneau.Racine.Add(saisie);
+            Calques[Calque.Ecran].Add(saisie);
             var texte = saisie.Q(className: TextField.inputUssClassName);
             yield return null;
             Assert.That(ColorUtility.ToHtmlStringRGB(texte.resolvedStyle.color), Is.EqualTo("1A1D18"));
 
-            _systeme.UiMode = FauxSysteme.DeNuit;
-            _systeme.Appliquer();
-            yield return null;
+            yield return Regler(systeme => systeme.UiMode = FauxSysteme.DeNuit);
             Assert.That(ColorUtility.ToHtmlStringRGB(texte.resolvedStyle.color), Is.EqualTo("EDEAE0"));
         }
 
@@ -57,14 +36,12 @@ namespace Arpendo.Client.Rendu.Tests
             texte.AddToClassList(cas.Split(' ').First());
             texte.style.alignSelf = Align.FlexStart;
             EchelleDePolice.Suivre(texte);
-            _panneau.Racine.Add(texte);
+            Calques[Calque.Ecran].Add(texte);
             var interligne = float.Parse(cas.Split(' ').Last());
             yield return null;
             Assert.That(texte.contentRect.height, Is.EqualTo(interligne).Within(0.5f));
 
-            _systeme.EchelleDePolice = 2f;
-            _systeme.Appliquer();
-            yield return null;
+            yield return Regler(systeme => systeme.EchelleDePolice = 2f);
             Assert.That(texte.contentRect.height, Is.EqualTo(2f * interligne).Within(0.5f));
         }
     }

@@ -112,6 +112,13 @@ chaque vue ; les fonds et le voile restent dehors, bord à bord.
 de police du système, et les deux boutons, celui d'action (56 dp, accent) et le bouton texte (48 dp).
 Un texte se replie, un bouton grandit avec lui.
 
+`VueDuBandeau` et `Modale` (`Bandeau.uss`, `Modale.uss`), dans leur calque : le bandeau unique, à qui
+l'écran donne toutes les conditions vraies et leurs textes, et qui montre celle que `Bandeau.Resoudre`
+retient ; la boîte modale, un titre s'il en faut un, un corps et des actions empilées. `OuvertureAnimee`
+porte leur entrée et leur sortie, en `motion-base`. Ouverte, la modale remplace la hiérarchie
+d'accessibilité de l'écran par la sienne, et la rend en se fermant. Deux choses restent à l'écran : la
+disparition seule du bandeau (`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son « Réessayer ».
+
 Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
 
 - `ChampDeSaisie`, leur base : un `TextField` sans autocorrection, son clavier logiciel et sa longueur

@@ -8,27 +8,8 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Rendu.Tests
 {
     /// <summary>Les boutons, mis en page au thème du jeu (spec UX §1.4, §1.5).</summary>
-    public class BoutonTests
+    public class BoutonTests : TestsDeRendu
     {
-        PanneauDeRendu _panneau;
-        FauxSysteme _systeme;
-
-        [SetUp]
-        public void Ouvrir()
-        {
-            _panneau = new PanneauDeRendu();
-            _systeme = new FauxSysteme();
-            _systeme.Appliquer();
-            _panneau.Racine.Add(new Calques());
-        }
-
-        [TearDown]
-        public void Fermer()
-        {
-            _systeme.Dispose();
-            _panneau.Dispose();
-        }
-
         [UnityTest]
         public IEnumerator Le_bouton_d_action_a_56_dp_de_haut_et_la_couleur_d_accent()
         {
@@ -51,18 +32,15 @@ namespace Arpendo.Client.Rendu.Tests
         [UnityTest]
         public IEnumerator Un_libelle_trop_long_se_replie_et_le_bouton_grandit()
         {
-            _systeme.EchelleDePolice = 2f;
-            _systeme.Appliquer();
             var bouton = Poser(Bouton.DAction("Se connecter avec un compte Google"));
-            yield return null;
-            yield return null;
+            yield return Regler(systeme => systeme.EchelleDePolice = 2f);
             // Deux lignes de type-label à 200 %, et space-2 de part et d'autre.
             Assert.That(bouton.layout.height, Is.EqualTo(2f * 40f + 16f).Within(0.5f));
         }
 
         Bouton Poser(Bouton bouton)
         {
-            _panneau.Racine.Q<Calques>()[Calque.Ecran].Add(bouton);
+            Calques[Calque.Ecran].Add(bouton);
             return bouton;
         }
     }
