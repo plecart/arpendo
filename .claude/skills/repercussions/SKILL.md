@@ -366,7 +366,8 @@ l'édition touche le **périmètre** ou une **décision verrouillée**, par
 mapping de `.claude/pipeline.config.md`) : son interrogatoire portait sur une spec qui n'existe
 plus, il doit être refait. Une simple mise à jour de référence ne déclenche pas ce retour en
 arrière. **Avant ce `label`**, dans l'édition du corps présentée à l'étape 4, ouvrir la section
-« Décisions » — créée si l'issue n'en a pas — par deux lignes :
+« Décisions » par deux lignes — section créée si l'issue n'en a pas, avec une ligne « Décisions
+antérieures : commentaire du <date> » qui, elle, reste :
 
 ```markdown
 ⚠️ Interrogatoire en cours
@@ -374,9 +375,10 @@ arrière. **Avant ce `label`**, dans l'édition du corps présentée à l'étape
 ```
 
 Sans la première, `triage` lit la section comme un interrogatoire terminé (étape 4, « Déjà
-interrogée ») et rédige un brief sur des décisions périmées. Une issue déjà en
-`needs-interrogation` qui porte une section « Décisions » touchée de même les reçoit aussi, sans
-changer de label.
+interrogée ») et rédige un brief sur des décisions périmées. Une issue en
+`needs-interrogation` déjà interrogée — section « Décisions », ou décisions en commentaire
+(`triage`, étape 4) — dont le périmètre ou une décision est touché les reçoit aussi, sans changer
+de label. Un signal déjà présent ne se double pas : seule la ligne « À rouvrir » s'ajoute.
 
 **Fermer en doublon** — seul cas où ce skill ferme quelque chose. Exige un recouvrement **total et
 non ambigu**, et un **« go » nommément sur cette issue** (un « go » global ne suffit pas à fermer).
