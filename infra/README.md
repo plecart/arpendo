@@ -802,7 +802,8 @@ Joué au lot 2 de #47, sur la VM amorcée, et relevé au plan de test :
 - **`arpendo.fr`** : `/v1/auth/nonce` et `/v1/compte/suppression-web` répondent par l'api, tout
   autre chemin par `file_server`. Tant que #155 n'a pas livré `infra/site/`, la source du montage
   est absente : `config` l'accepte (mesuré le 22 décembre 2026, Compose la rend `bind: {}`, sans
-  `create_host_path`) ; ce qu'en fait `up` sur la machine est à constater.
+  `create_host_path`), et `up` la crée, vide, le conteneur démarrant avec `/srv` vide (mesuré le
+  22 décembre 2026, Compose v5.0.2, Docker 29.2.1, sur un projet jetable).
 - **IP réelle** : le limiteur de #41 compte l'adresse du client, pas celle de `caddy`. Ses
   compteurs vivent dans la mémoire de l'`api`, sans rien à inspecter : cela se constate à deux
   clients d'adresses publiques distinctes, dont la rafale de l'un, refusée en 429, ne refuse pas
