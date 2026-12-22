@@ -434,8 +434,7 @@ aucun jeton : une route à jeton passe par `Compte/EchangeAuthentifie`.
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles des champs du
 pseudo et du code de partie (spec UX §4.1 et §5.2), dont deux à paramètres, du bandeau de
-priorité 4, de l'écran Connexion et de la modale du compte banni (spec UX §2.4 et §4), et le
-`connexionEchec` que la spec n'a pas ;
+priorité 4, de l'écran Connexion et de la modale du compte banni (spec UX §2.4 et §4) ;
 `Mouvement`, les durées en millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ;
 `Bandeau`, les 14 entrées des 13 lignes de la table de la spec UX §2.4 — sévérité, actions,
 disparition seule — et leur résolution : la plus prioritaire des conditions vraies l'emporte, sauf

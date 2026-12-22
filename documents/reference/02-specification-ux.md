@@ -163,6 +163,7 @@ sont dans `03-identite-visuelle.md` ; ce paragraphe n'en porte que le résultat.
 | `outline` | `#C7C3B5` | Contours, séparateurs | — |
 | `scrim` | `#1A1D18` à 40 % | Voile derrière une modale | — |
 | `accent` | **`#123D1E`** | Action principale | blanc dessus 12,27:1 · **ΔE 18,3** de la couleur joueur la plus proche |
+| `on-accent` | `#FFFFFF` | Texte posé sur `accent` | 12,27:1 sur `accent` |
 | `accent-pressed` | `#052D11` | État pressé | ΔE 24,2 |
 | `accent-light` | `#E8EFE9` | Fond teinté (sélection, encart) | `on-surface` dessus 14,56:1 · ΔE 20,8 |
 | `danger` | `#B3261E` | Action destructive, erreur bloquante | 6,32:1 sur `surface` — voir la règle ci-dessous |
@@ -205,6 +206,7 @@ Trois silhouettes distinctes — cercle, triangle, octogone — lisibles sans co
 | `outline` | `#3A403A` | — |
 | `scrim` | `#000000` à **55 %** | un voile de 40 % ne sépare rien sur fond sombre |
 | `accent` | **`#C9F7BE`** | 15,62:1 sur `surface-dim` · **ΔE 19,4** |
+| `on-accent` | `#101310` | 15,62:1 sur `accent` |
 | `accent-pressed` | `#D2F8C8` | ΔE 20,2 |
 | `accent-light` | `#23331F` | ΔE 21,0 |
 | `danger` | `#F2B8B5` | 9,88:1 sur `surface` |
@@ -927,8 +929,10 @@ logotype sont livrées avec `03-identite-visuelle.md` §1.5.
 | Erreur — annulation par l'utilisateur | Retour au normal, **aucun message** : il a annulé, il le sait |
 | Erreur — réseau | Bandeau priorité 6, bouton réactivé |
 | Erreur — refus serveur (compte `banned`, §12.6) | Modale : « Ce compte ne peut plus accéder au jeu. » + « Fermer ». Aucun détail, aucun recours dans l'app |
-| Hors ligne | Bouton désactivé + bandeau priorité 6. Tenter une authentification hors ligne échoue toujours |
-| Session perdue constatée au démarrage | Bandeau priorité 4, sans action ; bouton normal |
+| Erreur — serveur ou Google injoignable, réseau présent | Message en ligne au-dessus du bouton : « Le serveur ne répond pas. » Bouton réactivé |
+| Erreur — toute autre, dont aucun compte Google sur le téléphone | Message en ligne au-dessus du bouton : « La connexion a échoué. Réessaie. » Bouton réactivé |
+| Hors ligne | Bouton désactivé + bandeau priorité 6, aucun message en ligne. Tenter une authentification hors ligne échoue toujours |
+| Session perdue constatée au démarrage | Bandeau priorité 4, sans action, retiré dès que le joueur touche le bouton ; bouton normal |
 | Vide, désactivé | Sans objet |
 
 ### 4.1 Choix du pseudo — première connexion uniquement
@@ -2270,10 +2274,11 @@ Trois formes, et pas une de plus :
 | Forme | Quand | Exemple |
 |---|---|---|
 | **Bandeau** (§2.4) | État persistant, extérieur à l'action du joueur | Réseau, serveur, permission |
-| **Message en ligne** | Échec local à un champ ou une liste | « Ce code n'existe pas. » |
+| **Message en ligne** | Échec local à un champ, à une liste ou à un bouton | « Ce code n'existe pas. » |
 | **Modale** | Échec bloquant et définitif seulement | Compte banni |
 
-Toute erreur récupérable porte **« Réessayer »**. Aucune erreur n'affiche de code technique ni de
+Toute erreur récupérable porte **« Réessayer »**, sauf quand le bouton qui a échoué reste offert :
+le toucher de nouveau, c'est réessayer (§4). Aucune erreur n'affiche de code technique ni de
 trace : ils partent à Sentry (§13.10), pas à l'écran.
 
 **Une exception, nommée : le magasin qui ne s'ouvre pas** (§11.2). L'écran bloquant de mise à jour
