@@ -55,7 +55,7 @@ namespace Arpendo.Domaine.Tests.Demarrage
         }
 
         // Toute autre issue arrête sur « Le serveur ne répond pas. » et « Réessayer », sans reprise
-        // (décision 4 de #188) — dont un 429 qui figerait l'écran d'attente plus de 10 s, ou qui ne dit
+        // (décision 4 de #188) — dont un 429 qui demande plus de 10 s de pause, ou qui ne dit
         // pas combien attendre (spec UX §2.1).
         [TestCase("injoignable")]
         [TestCase("delai")]

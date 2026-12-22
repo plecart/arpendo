@@ -21,7 +21,8 @@ namespace Arpendo.Domaine.Reseau
         const int PremierEspacementSecondes = 1;
         const int PlafondSecondes = 30;
 
-        // Spec UX §2.1 : l'écran d'attente, muet pendant un 429, ne reste pas figé plus de 10 s.
+        // Spec UX §2.1 : l'écran d'attente est muet pendant ces pauses, 10 s au plus en tout, en plus
+        // de la durée des tentatives.
         const int AttenteDes429Secondes = 10;
 
         readonly Func<TimeSpan, Task> attendre;
