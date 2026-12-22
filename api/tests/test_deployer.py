@@ -12,10 +12,16 @@ migration, et un `deploiement.env` illisible arrête tout avant `git` ; leurs do
 leurs formes, recomptées contre la table. Aucune fixture de `conftest.py` : ni base ni application
 ici.
 
+Les invariants de protocole de `.github/workflows/deploy.yml` sont gardés ici aussi : le retrait de
+la règle du 22 après tout échec, les mêmes arguments à l'ajout et au retrait, la garde de la
+référence, les trois secrets. Chacun s'éprouve sur une forme fautive construite en mémoire, le
+fichier jamais affaibli.
+
 `sh` est celui que `just` exige déjà sur chaque poste ; en CI, le `dash` du runner Ubuntu. La
 racine est relative au répertoire du test, pour que le journal attendu s'écrive en constantes.
 """
 
+import json
 import re
 import subprocess
 from collections.abc import Callable
@@ -295,30 +301,6 @@ def test_un_deploiement_env_illisible_arrete_le_deploiement_avant_git(
 
 
 @pytest.mark.parametrize(
-    ("test", "table"),
-    [
-        pytest.param(
-            test_un_tag_plus_ancien_que_le_tag_deploye_se_deploie_sans_migration,
-            COMPARAISONS,
-            id="comparaisons",
-        ),
-        pytest.param(
-            test_un_deploiement_env_illisible_arrete_le_deploiement_avant_git,
-            ILLISIBLES,
-            id="illisibles",
-        ),
-    ],
-)
-def test_le_denombrement_des_formes_est_celui_de_leur_table(
-    test: Callable[..., None], table: list[Any]
-) -> None:
-    """La docstring d'un test paramétré énumère ses formes, une ligne par forme : elle est recomptée
-    contre la table — une forme ajoutée sans être dite, une table vidée, rougit ici."""
-    dites = re.findall(r"^\s*- `([^`]+)` — ", test.__doc__ or "", re.M)
-    assert dites == [forme.id for forme in table], f"formes dites : {dites}"
-
-
-@pytest.mark.parametrize(
     ("secrets", "droits", "appels"),
     [
         pytest.param(False, "root:600", None, id="absent"),
@@ -349,15 +331,21 @@ def test_sans_surcharge_la_racine_est_celle_du_serveur(tmp_path: Path) -> None:
     assert journal is None
 
 
+def _workflow(nom: str) -> dict[str, Any]:
+    """Un workflow de `.github/workflows/`, tel que `yaml.safe_load` le rend — chargé à neuf."""
+    workflow: dict[str, Any] = yaml.safe_load(
+        (RACINE_DU_DEPOT / ".github" / "workflows" / nom).read_text(encoding="utf-8")
+    )
+    return workflow
+
+
 def test_le_deployeur_designe_les_images_que_la_ci_publie_et_que_deploy_reetiquette() -> None:
     """Un registre et deux noms d'images, écrits dans trois fichiers : `ci.yml` les pousse sous
     l'empreinte du commit, `deploy.yml` les réétiquette au tag, et le déployeur les désigne dans
     `deploiement.env` — ce que tient `NOUVEAU`. Un nom qui diverge ferait échouer le déploiement au
     réétiquetage ou au `pull`, jamais à la relecture."""
-    workflows = RACINE_DU_DEPOT / ".github" / "workflows"
-    ci = yaml.safe_load((workflows / "ci.yml").read_text(encoding="utf-8"))
-    deploy = yaml.safe_load((workflows / "deploy.yml").read_text(encoding="utf-8"))
-    job = deploy["jobs"]["deploy"]
+    ci = _workflow("ci.yml")
+    job = _workflow("deploy.yml")["jobs"]["deploy"]
 
     assert ci["env"]["REGISTRE"] == job["env"]["REGISTRE"] == REGISTRE, (
         f"registres : ci.yml {ci['env']['REGISTRE']}, deploy.yml {job['env']['REGISTRE']}"
@@ -369,3 +357,174 @@ def test_le_deployeur_designe_les_images_que_la_ci_publie_et_que_deploy_reetique
     assert f"for image in {' '.join(IMAGES)}; do" in reetiquetages[0], (
         f"deploy.yml ne réétiquette pas {IMAGES} : {reetiquetages[0]}"
     )
+
+
+REGLE_DU_RUNNER = '$REGLE_22 --source-ips "$SOURCE_22" "$PARE_FEU"'
+"""Les arguments de la règle du 22, les mêmes à l'ajout et au retrait : `delete-rule` ne retire que
+la règle égale en tout point (commentaire de `REGLE_22`, `deploy.yml`)."""
+
+SECRETS_DU_WORKFLOW = {"DEPLOY_SSH_KEY", "HCLOUD_TOKEN", "DEPLOY_KNOWN_HOSTS"}
+"""Les trois secrets d'Actions du déploiement, et eux seuls (ADR `backend-04`, « Décision », 5)."""
+
+TAG_DE_VERSION = r"^v[0-9]+\.[0-9]+\.[0-9]+$"
+"""Le motif que le premier pas de `deploy.yml` exige de la référence — celui du déployeur."""
+
+
+def _pas_lancant(workflow: dict[str, Any], commande: str) -> list[dict[str, Any]]:
+    """Les pas du job `deploy` dont le script commence par `commande`."""
+    pas: list[dict[str, Any]] = workflow["jobs"]["deploy"]["steps"]
+    return [un_pas for un_pas in pas if str(un_pas.get("run", "")).startswith(commande)]
+
+
+def _ouverture(workflow: dict[str, Any]) -> dict[str, Any]:
+    """Le pas qui ajoute la règle du 22."""
+    return _pas_lancant(workflow, "hcloud firewall add-rule ")[0]
+
+
+def _retrait(workflow: dict[str, Any]) -> dict[str, Any]:
+    """Le pas qui retire la règle du 22."""
+    return _pas_lancant(workflow, "hcloud firewall delete-rule ")[0]
+
+
+def _premier_pas(workflow: dict[str, Any]) -> dict[str, Any]:
+    """Le premier pas du job `deploy`, celui qui garde la référence."""
+    premier: dict[str, Any] = workflow["jobs"]["deploy"]["steps"][0]
+    return premier
+
+
+def _protocole_rompu(workflow: dict[str, Any]) -> set[str]:
+    """Les invariants de protocole que rompt `workflow` — aucun pour `deploy.yml` tel qu'il est.
+
+    - `regle` — un seul ajout et un seul retrait de la règle du 22, aux mêmes arguments ;
+    - `ouverture` — le pas d'ajout porte un `id` ;
+    - `retrait` — le pas de retrait court `always()`, conditionné sur cet `id` ;
+    - `reference` — le premier pas exige un tag `vX.Y.Z` ;
+    - `secrets` — les trois secrets du déploiement, et eux seuls.
+    """
+    ajouts = _pas_lancant(workflow, "hcloud firewall add-rule ")
+    retraits = _pas_lancant(workflow, "hcloud firewall delete-rule ")
+    ouverture = ajouts[0].get("id") if ajouts else None
+    condition = str(retraits[0].get("if", "")) if retraits else ""
+    secrets = set(re.findall(r"\bsecrets\.(\w+)", json.dumps(workflow)))
+    rompus = {
+        "regle": [p["run"] for p in ajouts] != [f"hcloud firewall add-rule {REGLE_DU_RUNNER}"]
+        or [p["run"] for p in retraits] != [f"hcloud firewall delete-rule {REGLE_DU_RUNNER}"],
+        "ouverture": not ouverture,
+        "retrait": "always()" not in condition or f"steps.{ouverture}." not in condition,
+        "reference": TAG_DE_VERSION not in str(_premier_pas(workflow).get("run", "")),
+        "secrets": secrets != SECRETS_DU_WORKFLOW,
+    }
+    return {invariant for invariant, rompu in rompus.items() if rompu}
+
+
+def test_deploy_yml_tient_son_protocole() -> None:
+    """Le témoin des formes fautives ci-dessous : le workflow du dépôt ne rompt aucun invariant."""
+    rompus = _protocole_rompu(_workflow("deploy.yml"))
+    assert rompus == set(), f"invariants rompus par deploy.yml : {rompus}"
+
+
+PROTOCOLES_ROMPUS = [
+    pytest.param(
+        lambda w: _retrait(w).update({"if": "steps.ouverture.outcome != 'skipped'"}),
+        {"retrait"},
+        id="retrait-sans-always",
+    ),
+    pytest.param(
+        lambda w: _retrait(w).update({"if": "failure()"}), {"retrait"}, id="retrait-sur-echec"
+    ),
+    pytest.param(lambda w: _retrait(w).pop("if"), {"retrait"}, id="retrait-sans-condition"),
+    pytest.param(
+        lambda w: _retrait(w).update({"if": "always()"}), {"retrait"}, id="retrait-sans-ouverture"
+    ),
+    pytest.param(
+        lambda w: _retrait(w).update({"run": 'hcloud firewall delete-rule $REGLE_22 "$PARE_FEU"'}),
+        {"regle"},
+        id="retrait-d-une-autre-regle",
+    ),
+    pytest.param(
+        lambda w: _ouverture(w).update(
+            {"run": 'hcloud firewall add-rule $REGLE_22 --source-ips 0.0.0.0/0 "$PARE_FEU"'}
+        ),
+        {"regle"},
+        id="ouverture-d-une-autre-regle",
+    ),
+    pytest.param(
+        lambda w: _ouverture(w).pop("id"), {"ouverture", "retrait"}, id="ouverture-sans-id"
+    ),
+    pytest.param(
+        lambda w: w["jobs"]["deploy"]["steps"].pop(0),
+        {"reference"},
+        id="garde-de-reference-retiree",
+    ),
+    pytest.param(
+        lambda w: _premier_pas(w).update({"run": '[ "$TYPE_DE_REF" = tag ]'}),
+        {"reference"},
+        id="garde-de-reference-sans-motif",
+    ),
+    pytest.param(
+        lambda w: _ouverture(w)["env"].update({"AUTRE": "${{ secrets.AUTRE }}"}),
+        {"secrets"},
+        id="quatrieme-secret",
+    ),
+    pytest.param(
+        lambda w: _pas_lancant(w, "umask 077")[0]["env"].pop("KNOWN_HOSTS"),
+        {"secrets"},
+        id="secret-retire",
+    ),
+]
+
+
+@pytest.mark.parametrize(("rompre", "rompus"), PROTOCOLES_ROMPUS)
+def test_chaque_forme_fautive_de_deploy_yml_rompt_son_invariant(
+    rompre: Callable[[dict[str, Any]], object], rompus: set[str]
+) -> None:
+    """Le workflow chargé, puis altéré en mémoire — le fichier n'est jamais affaibli : chaque forme
+    rompt l'invariant qu'elle vise, et lui seul. Un retrait sans `always()` laisserait le 22 ouvert
+    après un échec, CI verte.
+
+    - `retrait-sans-always` — le retrait ne court plus après un échec.
+    - `retrait-sur-echec` — `if: failure()` : plus après un succès.
+    - `retrait-sans-condition` — le `if:` du retrait retiré.
+    - `retrait-sans-ouverture` — `always()` seul, sans l'`id` du pas d'ouverture.
+    - `retrait-d-une-autre-regle` — le retrait ne vise plus la règle ajoutée.
+    - `ouverture-d-une-autre-regle` — l'ajout ouvre le 22 à tout le monde.
+    - `ouverture-sans-id` — le retrait ne peut plus s'y conditionner.
+    - `garde-de-reference-retiree` — une branche se déploierait.
+    - `garde-de-reference-sans-motif` — un tag qui n'est pas `vX.Y.Z` passerait.
+    - `quatrieme-secret` — un secret de plus que les trois.
+    - `secret-retire` — `DEPLOY_KNOWN_HOSTS` n'est plus lu.
+    """
+    workflow = _workflow("deploy.yml")
+    rompre(workflow)
+
+    lus = _protocole_rompu(workflow)
+    assert lus == rompus, f"invariants rompus : {lus}, attendus : {rompus}"
+
+
+@pytest.mark.parametrize(
+    ("test", "table"),
+    [
+        pytest.param(
+            test_un_tag_plus_ancien_que_le_tag_deploye_se_deploie_sans_migration,
+            COMPARAISONS,
+            id="comparaisons",
+        ),
+        pytest.param(
+            test_un_deploiement_env_illisible_arrete_le_deploiement_avant_git,
+            ILLISIBLES,
+            id="illisibles",
+        ),
+        pytest.param(
+            test_chaque_forme_fautive_de_deploy_yml_rompt_son_invariant,
+            PROTOCOLES_ROMPUS,
+            id="protocoles-rompus",
+        ),
+    ],
+)
+def test_le_denombrement_des_formes_est_celui_de_leur_table(
+    test: Callable[..., None], table: list[Any]
+) -> None:
+    """La docstring d'un test paramétré énumère ses formes, une ligne par forme : elle est recomptée
+    contre la table — une forme ajoutée sans être dite, une table vidée, rougit ici."""
+    dites = re.findall(r"^\s*- `([^`]+)` — ", test.__doc__ or "", re.M)
+    assert dites == [forme.id for forme in table], f"formes dites : {dites}"
