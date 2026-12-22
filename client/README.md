@@ -28,7 +28,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 |---|---|---|
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Reseau/TransportUnity` et `Banc/BancDeConnexion` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
-| `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu` | `Arpendo.Editeur.Tests`, EditMode |
+| `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Au démarrage, `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
@@ -89,8 +89,8 @@ sous Android (« L'interface »).
 `Assets/Arpendo/Client/Interface/` porte ce que les vues liront. Aucune vue n'existe encore.
 
 `Theme.tss` : le thème du panneau, écrit comme du texte. Il importe le thème par défaut d'Unity
-(`unity-theme://default`), puis `Jetons/Commun.uss`, `Jetons/Clair.uss` et `Champs.uss` : le mode
-sombre attend la première vue qui suit le réglage du système.
+(`unity-theme://default`), puis `Jetons/Commun.uss`, `Jetons/Clair.uss`, `Typographie.uss` et
+`Champs.uss` : le mode sombre attend la première vue qui suit le réglage du système.
 
 Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
 
@@ -127,12 +127,12 @@ Trois outils, réutilisables par les vues :
 - `Ecran` : le passage des unités du panneau aux pixels de l'écran.
 
 `Jetons/` : les jetons de la spec UX §1 en variables USS (ADR `client-07`, « Jetons d'interface »),
-aux noms des jetons de la spec. `Commun.uss` porte les espacements, les tailles du texte (l'interlettrage,
-en em, attend la première vue), les rayons, les cibles tactiles et le mouvement d'interface ; `Clair.uss` et `Sombre.uss`, les
-couleurs de chrome de chaque mode, sous les mêmes variables. Une valeur se relit dans la spec, jamais
+aux noms des jetons de la spec. `Commun.uss` porte les espacements, les tailles du texte, les
+rayons, les cibles tactiles et le mouvement d'interface ; `Clair.uss` et `Sombre.uss`, les couleurs de chrome de chaque mode, sous les mêmes variables. Une valeur se relit dans la spec, jamais
 ailleurs. 1 px y vaut 1 dp : `Assets/Interface/Panneau.asset` est en taille physique constante à
 160 dpi de référence (« La scène »). Ce qu'USS ne sait pas porter — l'interligne, une graisse autre
-que `bold`, l'ombre d'une élévation, les chiffres tabulaires — est dit en commentaire, au jeton.
+que `bold`, l'interlettrage en em, l'ombre d'une élévation, les chiffres tabulaires — est dit en
+commentaire, au jeton.
 
 `Images/signe-arpendo.svg` : le signe, copie de `documents/assets/signe-arpendo.svg` (ADR
 `client-07`, « Signe »). L'importeur SVG intégré à l'éditeur en fait une image vectorielle d'UI
@@ -141,8 +141,26 @@ Toolkit sans paquet ajouté : son `.meta` porte `svgType: 3`, la valeur de `SVGT
 `Polices/` : Roboto en quatre graisses — `Regular`, `Medium`, `SemiBold`, `Bold`, soit 400, 500, 600
 et 700 — et Phosphor, graisse Regular (v2.1.2), avec leurs licences : `Roboto-OFL.txt`, la SIL Open
 Font License 1.1 que Google Fonts publie avec Roboto, et `Phosphor-LICENSE.txt`, MIT. Elles sont
-importées par défaut. Aucun `FontAsset` encore : il naîtra avec la première vue qui affiche du
-texte, et c'est lui que `-unity-font-definition` désignera.
+importées par défaut.
+
+À côté de chacune, son `FontAsset`, que désigne `-unity-font-definition` : un par graisse de Roboto,
+un pour Phosphor. `Arpendo.Editeur.PolicesDInterface.Produire()` les écrit, jamais une main ; un
+passage de plus garde leurs GUID :
+
+```
+unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Editeur.PolicesDInterface.Produire
+```
+
+Ils sont statiques : leur atlas, le français complet pour Roboto et les glyphes employés pour
+Phosphor, est dessiné par ce script. Dynamiques, ils se rempliraient dans l'asset du projet, qu'un
+Play Mode suivi d'un enregistrement salirait. Un caractère hors de l'atlas se dessine dans une police
+du système. Le crénage n'y est pas : ses paires porteraient chaque asset au-delà de `garde-taille`.
+Chacun porte aussi l'interligne de la spec UX §1.2, qu'USS n'a pas : un seul par graisse,
+celui de `type-body`, `type-label`, `type-title` ou `type-display` ; un `type-caption` a donc 18 dp
+d'interligne au lieu de 16, un `type-headline` 25 au lieu de 26.
+
+`Typographie.uss` porte les styles de texte : une classe par jeton de la spec UX §1.2, sa taille et
+son `FontAsset`. Un jeton y entre avec le premier texte qui l'emploie.
 
 Les gardes de ces fichiers vivent dans `dotnet/Domaine.Tests/Depot/InterfaceTests.cs` et tournent
 par `just test-client`, donc en CI :
