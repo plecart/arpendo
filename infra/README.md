@@ -299,6 +299,106 @@ Ce qu'un échec laisse :
 
 `api/tests/test_deployer.py` joue ces chemins avec de faux `git`, `docker`, `stat` et `install`.
 
+## Le déploiement par la CI
+
+Deux temps, deux workflows (ADR `backend-04`, « Décision », 1 à 3) : `main` publie, un tag
+déploie. Le côté serveur est décrit plus haut, « Le déploiement, côté serveur ».
+
+**Sur `main`, la publication.** Le job `publication` de `.github/workflows/ci.yml`, une fois les
+jobs `ci`, `client` et `image` du run verts, pousse sur `ghcr.io` les deux images que le job `image`
+a construites et scannées — passées d'un job à l'autre par `docker save`, jamais reconstruites :
+`ghcr.io/plecart/arpendo-api:<empreinte complète du commit>` et
+`ghcr.io/plecart/arpendo-postgres:<empreinte>`, liées au dépôt par le label
+`org.opencontainers.image.source`. Rien n'est déployé. Un paquet naît privé : le porteur passe les
+deux en public après la première publication, geste irréversible (#47, décision 12) — sans quoi
+le serveur, qui tire sans identifiant, ne les télécharge pas.
+
+**Sur un tag `vX.Y.Z`, le déploiement** — `.github/workflows/deploy.yml`, dans cet ordre :
+
+1. toute référence qui n'est pas un tag `vX.Y.Z` est refusée ;
+2. les deux images sont réétiquetées de l'empreinte du commit du tag au tag, sans reconstruction
+   (`docker buildx imagetools create`, copie conforme du manifeste) : un tag posé sur un commit
+   dont la CI n'a rien publié échoue ici, avant le pare-feu et le serveur ;
+3. `hcloud` v1.72.1 est installé, vérifié par sa somme SHA-256 ;
+4. une règle du Cloud Firewall `arpendo` ouvre le 22, en TCP, à l'IPv4 publique du runner, lue
+   par ipify ; sa description, `deploy-<run>-<tentative>`, nomme le run ;
+5. le runner se connecte en `deploiement@<hôte>` et passe le tag : la commande forcée de la clé
+   lance `arpendo-deployer`. Le délai d'application d'une règle n'est pas documenté : seule la
+   connexion TCP se répète, en douze tentatives au plus ;
+6. `https://api.arpendo.fr/health` doit répondre 200 et `https://api.arpendo.fr/version` rendre le
+   tag, attentes bornées ;
+7. la règle est retirée — après un échec ou une annulation aussi, dès que l'ajout a été tenté.
+
+Un déploiement à la fois, jamais interrompu : un run demandé pendant un autre attend, et des runs
+en attente seul le plus récent est gardé.
+
+Le premier tag se pose à la main, tant que `release-please` (#39) n'existe pas (#47, décision 6),
+sur un commit de `main` dont le job `publication` est vert :
+
+```
+git tag v0.1.0 <commit de main>
+git push origin v0.1.0
+```
+
+**Retour arrière** : relancer le workflow sur le tag précédent, qui exécute la définition de ce
+tag, sans migration descendante (ADR `backend-04`, « Décision », 3) :
+
+```
+gh workflow run deploy.yml --ref <tag précédent>
+```
+
+Relancer un ancien run depuis l'interface ne vaut que 30 jours (doc GitHub « Re-running
+workflows and jobs ») ; `gh workflow run` crée un run neuf.
+
+### Les trois secrets
+
+Trois secrets d'Actions du dépôt, et rien d'autre (ADR `backend-04`, « Décision », 5). Où ils
+vivent, comment les tourner : `documents/setup/rotation-des-secrets.md`, « Les secrets du workflow
+`deploy` ».
+
+| Secret | Forme |
+|---|---|
+| `DEPLOY_SSH_KEY` | la clé privée de déploiement, ed25519, sans phrase de passe ; sa publique est le second argument de `amorcage.sh` |
+| `HCLOUD_TOKEN` | un jeton d'API du projet Hetzner d'Arpendo, « Read & Write » : le CLI le lit dans cette variable |
+| `DEPLOY_KNOWN_HOSTS` | une ligne `known_hosts` : `api.arpendo.fr`, une espace, puis le contenu de `/etc/ssh/ssh_host_ed25519_key.pub` lu **sur l'hôte** — le nom en clair, jamais haché, le port 22. Elle nomme l'hôte et en épingle la clé : `StrictHostKeyChecking=yes`, jamais de `ssh-keyscan` |
+
+La clé et la ligne `known_hosts` s'écrivent sous `$RUNNER_TEMP`, en 600 ; le jeton ne passe que
+par l'environnement des deux pas `hcloud` ; aucun pas n'active `set -x`.
+
+### Le pare-feu
+
+Le workflow vise le Cloud Firewall nommé `arpendo` — constante `PARE_FEU` de `deploy.yml`, pas
+un secret. Le porteur nomme ainsi celui que #157 a créé, une fois, par la console ou par
+`hcloud firewall update <nom ou identifiant actuel> --name arpendo`.
+
+`add-rule` et `delete-rule` lisent les règles du pare-feu, puis réécrivent l'ensemble (source du
+CLI, `internal/cmd/firewall/add_rule.go` et `delete_rule.go`, v1.72.1) : une règle posée à la main
+pendant un déploiement peut être perdue. Ne pas toucher au pare-feu pendant un run de `deploy`.
+
+### Ce qu'un échec laisse
+
+- **avant la règle** — référence refusée, image absente du registre, installation de `hcloud`, IP
+  illisible : ni le pare-feu ni le serveur n'ont été touchés ;
+- **après la règle** — connexion, déploiement, vérification : la règle est retirée par le dernier
+  pas ; sur le serveur, ce que dit « Le déploiement, côté serveur » ;
+- **le retrait lui-même en échec** — jeton révoqué, API indisponible : le run est rouge sur ce pas,
+  et le 22 reste ouvert à l'IP du runner. Retirer la règle à la main, par la console ou avec les
+  valeurs que montre `hcloud firewall describe arpendo` :
+
+  ```
+  hcloud firewall delete-rule arpendo --direction in --protocol tcp --port 22 \
+    --source-ips <ip>/32 --description deploy-<run>-<tentative>
+  ```
+
+### Ce qui n'est pas vérifié avant la mise en service
+
+Rien de cette chaîne n'a encore tourné ; le lot 2 de #47 la joue sur la machine : la publication
+depuis `main` et le lien des paquets au dépôt ; l'écriture du tag par `deploy` dans des paquets
+qu'un autre workflow a créés ; `imagetools create --prefer-index=false` sur `ghcr.io` ; l'ajout et
+le retrait de la règle sur le vrai pare-feu, et son délai d'application ; la connexion par la
+commande forcée ; `/health` et `/version` derrière Caddy ; un run en échec volontaire, qui doit
+laisser le pare-feu sans la règle.
+
 ## L'amorçage d'une VM neuve
 
 `amorcage.sh`, que le porteur lance une fois, en root, sur une VM Hetzner Ubuntu 24.04 fraîchement

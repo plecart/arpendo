@@ -4,8 +4,8 @@ Une section par secret **que le dépôt lit** — un réglage `Secret` ou `Optio
 `Settings` (`api/src/arpendo_api/core/settings.py`), une variable que `infra/compose.prod.yml`
 exige, un `secrets.` d'un workflow, ou un accès que la procédure d'exploitation exige —, qui dit
 où il vit, comment le tourner, et quel impact. Référence produit : cadrage §13.10, « Secrets »
-(« Rotation documentée »). Aucun workflow de `.github/workflows/` ne lit de `secrets.` au
-20 décembre 2026.
+(« Rotation documentée »). Seul le workflow `deploy` lit des `secrets.` — les trois de la CI
+(ADR `backend-04`, « Décision », 5) : `DEPLOY_SSH_KEY`, `HCLOUD_TOKEN` et `DEPLOY_KNOWN_HOSTS`.
 
 Un commit qui fait lire un secret de plus au dépôt ajoute ici sa section, dans le même commit
 (`.claude/rules/contraintes.md`, « Maintenance continue »).
@@ -19,10 +19,13 @@ et là où sa section la range ; le `.env` du serveur appartient à root, en `60
 « Secrets »).
 
 **Le 22 n'est ouvert à personne hors d'un déploiement** (cadrage §13.10, « Durcissement de
-l'hôte »). Comment le mainteneur a la main sur l'hôte pour ces gestes n'est encore fixé nulle part.
+l'hôte ») : le mainteneur a la main sur l'hôte pour ces gestes par la voie qu'`infra/README.md`,
+« Accès d'administration », décrit.
 
-**Les commandes se tapent sur l'hôte de l'api**, dans le répertoire où #47 déploie la pile.
-`compose` y abrège `docker compose -f infra/compose.prod.yml --env-file <le .env du serveur>`.
+**Les commandes se tapent sur l'hôte de l'api**, par l'utilisateur d'administration. `compose` y
+abrège la forme qu'emploie `arpendo-deployer` (`infra/README.md`, « Le déploiement, côté
+serveur ») : `sudo docker compose -f /opt/arpendo/depot/infra/compose.prod.yml --env-file
+/opt/arpendo/.env --env-file /opt/arpendo/deploiement.env`.
 Après un changement du `.env`, `compose up -d` recrée les services dont la configuration a changé,
 et eux seuls (doc de Docker Compose, `docker compose up`) ; `compose ps` les montre ensuite
 `healthy`. Recréer `api` coupe les requêtes et les flux SSE en cours, après l'arrêt gracieux
@@ -212,6 +215,89 @@ par #157. SSH par clé seule (cadrage §13.10, « Durcissement de l'hôte »).
 
 **Impact.** Aucun pour les joueurs. Le seul risque est de s'enfermer dehors : l'étape 3 le ferme.
 
+## Les secrets du workflow `deploy`
+
+Trois secrets d'Actions du dépôt (réglages du dépôt, « Secrets and variables », « Actions »), lus
+par `.github/workflows/deploy.yml` et par lui seul ; leur forme est dans `infra/README.md`, « Le
+déploiement par la CI ». Chacun se pose par `gh secret set <nom> --repo plecart/arpendo`, qui lit
+la valeur sur l'entrée standard — d'un fichier redirigé, ou collée à l'invite —, jamais en argument
+de la ligne de commande.
+
+**Une rotation se vérifie en redéployant le tag en place** — celui que rend
+`https://api.arpendo.fr/version` — par `gh workflow run deploy.yml --ref <ce tag>` : le run passe
+par les trois secrets, et ne change rien à la pile (`arpendo-deployer` ne recrée que ce qui a
+changé). Aucune rotation pendant un déploiement en cours.
+
+### `DEPLOY_SSH_KEY` — la clé SSH de déploiement
+
+**Où il vit.** La clé privée dans le secret `DEPLOY_SSH_KEY`, et nulle part ailleurs : seule la CI
+s'en sert, une clé perdue se remplace. La publique dans `/home/deploiement/.ssh/authorized_keys`
+sur l'hôte, sous la forme que pose `infra/amorcage.sh` : `restrict,command="…"` suivi de la clé,
+qui ne lance que `arpendo-deployer` avec la commande du client pour seul argument.
+
+**Comment la tourner.**
+
+1. Sur le poste, une paire sans phrase de passe — la CI ne pourrait pas la saisir :
+   `ssh-keygen -t ed25519 -N '' -C deploiement-arpendo -f <nouveau chemin>`.
+2. Sur l'hôte, remplacer dans la ligne l'ancienne clé par la nouvelle, sans toucher au préfixe
+   `restrict,command="…"`. L'ancienne est le dernier champ de la ligne, la nouvelle le second champ
+   du `.pub` ; du base64, qui ne contient jamais de `|` :
+
+   ```
+   sudo sed -i 's|<ancienne clé>|<nouvelle clé>|' /home/deploiement/.ssh/authorized_keys
+   ```
+
+   Puis `sudo cat` du fichier : une seule ligne, le préfixe intact ; et
+   `sudo stat -c '%U %a' /home/deploiement/.ssh/authorized_keys` rend `deploiement 600`.
+3. `gh secret set DEPLOY_SSH_KEY --repo plecart/arpendo < <nouveau chemin>`.
+4. Vérifier par un redéploiement du tag en place, puis effacer la clé privée du poste.
+
+**Impact.** Aucun pour les joueurs. Entre les étapes 2 et 3, un déploiement échoue à la connexion,
+avant tout effet sur l'hôte. Une clé qui fuit ne permet que de redéployer un tag déjà promu — un
+tag dont `deploy` n'a pas réétiqueté les images échoue au `pull` —, et seulement depuis l'IP qu'une
+règle du pare-feu laisse passer : celle du runner, le temps d'un déploiement.
+
+### `HCLOUD_TOKEN` — le jeton d'API Hetzner de la CI
+
+**Où il vit.** Le secret `HCLOUD_TOKEN`, et nulle part ailleurs : la console ne le montre qu'une
+fois, un jeton perdu se remplace. Créé dans la console Hetzner, projet Arpendo, « Security », « API
+tokens », avec la permission « Read & Write » : le workflow ajoute puis retire une règle du pare-feu
+(doc Hetzner, « Generating an API token »). Un jeton vaut pour son seul projet, mais pour tout le
+projet — serveurs compris.
+
+**Comment le tourner.**
+
+1. Console Hetzner, projet Arpendo, « Security », « API tokens », « Generate API token » : « Read &
+   Write », une description datée (`ci-deploy-<date>`).
+2. `gh secret set HCLOUD_TOKEN --repo plecart/arpendo`, la valeur collée à l'invite.
+3. Vérifier par un redéploiement du tag en place.
+4. Supprimer l'ancien jeton dans la même page.
+
+**Impact.** Aucun pour les joueurs ; entre les étapes 1 et 2, rien ne change. Un jeton qui fuit
+donne la main sur tout le projet : le supprimer d'abord dans la console — le workflow ne déploie
+plus jusqu'à l'étape 2 —, puis tourner.
+
+### `DEPLOY_KNOWN_HOSTS` — l'hôte, et la clé qui l'épingle
+
+**Où il vit.** Le secret `DEPLOY_KNOWN_HOSTS` : une ligne `known_hosts` — `api.arpendo.fr`, puis
+le type et la clé publique d'hôte de la VM. Rien de confidentiel : c'est l'hôte que l'ADR range
+parmi les trois secrets de la CI (ADR `backend-04`, « Décision », 5), sous une forme qui en épingle
+aussi la clé (`StrictHostKeyChecking=yes`).
+
+**Comment la tourner.** À chaque reconstruction de la VM — une image neuve génère de nouvelles
+clés d'hôte — et à toute régénération des clés d'hôte.
+
+1. Lire la clé publique d'hôte **sur l'hôte**, jamais par le réseau (`ssh-keyscan` ferait
+   confiance à ce qui répond) : `cat /etc/ssh/ssh_host_ed25519_key.pub`, par l'accès
+   d'administration ou la console Hetzner.
+2. Écrire la ligne : `api.arpendo.fr`, une espace, puis le contenu du fichier — le nom en clair,
+   jamais haché —, et la poser : `gh secret set DEPLOY_KNOWN_HOSTS --repo plecart/arpendo`.
+3. Vérifier par un redéploiement du tag en place.
+
+**Impact.** Aucun pour les joueurs. Une ligne périmée fait échouer le déploiement à la connexion
+(« Host key verification failed »), avant tout effet sur l'hôte ; la règle du pare-feu est retirée
+quand même.
+
 ## Mapbox — `MAPBOX_TOKENS_SECRET`
 
 Le secret d'émission des jetons temporaires, réglage `Secret` de `Settings` exigé par
@@ -226,5 +312,3 @@ Le secret d'émission des jetons temporaires, réglage `Secret` de `Settings` ex
 - **Le secret GitHub `MAPBOX_DOWNLOADS_TOKEN`** : aucun workflow ne le lisait, le SDK pour Unity
   se résout par son URL git (ADR `client-01`, « Décision », point 6) ; supprimé par le mainteneur,
   et son jeton révoqué dans la console Mapbox.
-- **La clé SSH de déploiement et le jeton d'API Hetzner de la CI** entrent avec #47, au commit qui
-  les fait lire, par la règle ci-dessus.

@@ -22,10 +22,11 @@ Trois choses que le bot ne voit pas, gardées ici parce que rien d'autre ne les 
 
 Ce qui **n'est pas** tiré n'a pas d'empreinte à porter : un service qui construit son image
 (`build:`) la nomme, il ne la tire pas ; et un service de production qui désigne une image que ce
-dépôt construit — par une variable de `IMAGES_DU_DEPOT`, sous garde `:?` — nomme une image
-publiée par #47 par le `.env` du serveur : son empreinte est sur le `FROM` de son Dockerfile, pas
-dans le compose. Ce sont ces deux règles, pas un nom de service, qui excluent : une interpolation
-posée sur un service tiers ne l'exempte de rien, seule une variable de la liste le fait.
+dépôt construit — par une variable de `IMAGES_DU_DEPOT`, sous garde `:?` — nomme une image que la
+CI publie, par le `deploiement.env` qu'écrit `infra/deployer.sh` : son empreinte est sur le `FROM`
+de son Dockerfile, pas dans le compose. Ce sont ces deux règles, pas un nom de service, qui
+excluent : une interpolation posée sur un service tiers ne l'exempte de rien, seule une variable
+de la liste le fait.
 
 **Chaque famille porte son témoin** : un paramétrage vide ne rougit jamais, et une population qui
 rétrécit parce qu'un motif ne lit plus le fichier est un garde qui disparaît en silence. Les deux
@@ -78,10 +79,11 @@ def _sources_des_copies(dockerfile: Path = DOCKERFILE) -> list[str]:
 
 
 IMAGES_DU_DEPOT = {"ARPENDO_IMAGE", "POSTGRES_IMAGE"}
-"""Les variables du `.env` du serveur qui désignent une image construite par ce dépôt.
+"""Les variables du `deploiement.env` du serveur qui désignent une image construite par ce dépôt.
 
-Celle du paquet (`api/Dockerfile`) et celle de la base (`infra/postgres/Dockerfile`) : la CI les
-construit, #47 les publie. Une liste et non un motif : ajouter une image du dépôt est une décision.
+Celle du paquet (`api/Dockerfile`) et celle de la base (`infra/postgres/Dockerfile`) : le job
+`image` de la CI les construit, le job `publication` les pousse sur `ghcr.io`. Une liste et non un
+motif : ajouter une image du dépôt est une décision.
 """
 
 IMAGE_DU_DEPOT = re.compile(rf"^\$\{{(?:{'|'.join(sorted(IMAGES_DU_DEPOT))}):\?")
