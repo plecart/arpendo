@@ -126,6 +126,21 @@ namespace Arpendo.Client.Tests.Demarrage
             Assert.That(Ecrans(), Is.EqualTo("EcranDeConnexion"));
         }
 
+        // Caché par le premier appui, le bouton répond encore au second.
+        [Test]
+        public void Un_second_appui_sur_reessayer_ne_finit_pas_la_sequence_deux_fois()
+        {
+            _serveur.Statut = 500;
+            _pilote.Derouler();
+            (_serveur.Statut, _relais.Reponse) = (0, new Jeton("jeton", 1));
+            Toucher(Reessayer);
+            Toucher(Reessayer);
+
+            _serveur.Statut = 200;
+            _espacement.SetResult(true);
+            Assert.That((Ecrans(), _fins), Is.EqualTo(("", 1)));
+        }
+
         static readonly TestCaseData[] Connexions =
         {
             new TestCaseData(new Annule(), "EcranDeConnexion", null, "").SetName("Annulée"),
@@ -226,6 +241,14 @@ namespace Arpendo.Client.Tests.Demarrage
             Assert.That(AssistiveSupport.activeHierarchy, Is.Null);
         }
 
+        [Test]
+        public void Le_lecteur_d_ecran_lit_le_bandeau_avant_l_ecran()
+        {
+            _relais.Reponse = new SessionPerdue("session_remplacee");
+            _pilote.Derouler();
+            Assert.That(Lus().First(), Is.EqualTo(AutreTelephone));
+        }
+
         // Les vues posées, du calque du bas à celui du haut ; le bandeau, posé en permanence, est à part.
         string Ecrans() => string.Join(", ", new[] { Calque.Ecran, Calque.Modale, Calque.Bloquant }
             .SelectMany(calque => _calques[calque].Children()).Select(vue => vue.GetType().Name));
@@ -246,14 +269,6 @@ namespace Arpendo.Client.Tests.Demarrage
         bool Affiche(string libelle) => Le(libelle).style.display != DisplayStyle.None;
 
         void Toucher(string libelle) => Le(libelle).Appuyer();
-
-        [Test]
-        public void Le_lecteur_d_ecran_lit_le_bandeau_avant_l_ecran()
-        {
-            _relais.Reponse = new SessionPerdue("session_remplacee");
-            _pilote.Derouler();
-            Assert.That(Lus().First(), Is.EqualTo(AutreTelephone));
-        }
 
         static IEnumerable<string> Lus() => AssistiveSupport.activeHierarchy.rootNodes.Select(noeud => noeud.label);
     }

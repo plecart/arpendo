@@ -30,6 +30,7 @@ namespace Arpendo.Client.Demarrage
         readonly VueDuBandeau _bandeau = new VueDuBandeau(new Dictionary<ActionDuBandeau, string>());
         readonly AccessibilityHierarchy _hierarchieDeLAttente;
         readonly AccessibilityHierarchy _hierarchieDeConnexion;
+        bool _enCours;
 
         /// <param name="calques">La pile où les écrans se posent.</param>
         /// <param name="textes">La table des textes.</param>
@@ -56,12 +57,16 @@ namespace Arpendo.Client.Demarrage
         /// <summary>La séquence est finie, ses écrans retirés.</summary>
         public event Action Termine;
 
-        /// <summary>Déroule la séquence depuis sa première étape.</summary>
+        /// <summary>Déroule la séquence depuis sa première étape ; sans effet pendant un déroulé.</summary>
         public async void Derouler()
         {
+            if (_enCours)
+                return;
+            _enCours = true;
             _attente.AfficherLEchec(false);
             Montrer(_attente, _hierarchieDeLAttente);
             var arret = await Arret();
+            _enCours = false;
             switch (arret?.Ecran)
             {
                 case null:

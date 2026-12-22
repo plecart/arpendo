@@ -36,18 +36,18 @@ namespace Arpendo.Client.Tests.Compte
         // NUnit garde une instance par classe de tests : chaque test reçoit ses faux. Le relais donne
         // un jeton.
         FauxRelais relais;
-        FausseTentative transport;
+        FausseTentative tentative;
 
         [SetUp]
         public void Preparer()
         {
             relais = new FauxRelais { Reponse = new Jeton("jeton-a", 1) };
-            transport = new FausseTentative();
+            tentative = new FausseTentative();
         }
 
         ReponseDuCompte MonCompte()
         {
-            var client = new ClientHttp(transport, new Reprises(_ => Task.CompletedTask), 42);
+            var client = new ClientHttp(tentative, new Reprises(_ => Task.CompletedTask), 42);
             var reponse = new ClientDuCompte(relais, client, "https://api.example/").MonCompte();
             Assert.That(reponse.IsCompleted, Is.True);
             return reponse.Result;
@@ -56,11 +56,11 @@ namespace Arpendo.Client.Tests.Compte
         [Test]
         public void Le_compte_se_demande_avec_le_jeton_et_le_numero_de_build()
         {
-            transport.Corps = @"{""id"":""compte-1"",""pseudo"":null}";
+            tentative.Corps = @"{""id"":""compte-1"",""pseudo"":null}";
 
             MonCompte();
 
-            var (url, entetes) = transport.Requetes[0];
+            var (url, entetes) = tentative.Requetes[0];
             Assert.That(url, Is.EqualTo("https://api.example/v1/compte"));
             Assert.That(entetes, Is.EquivalentTo(new Dictionary<string, string>
             {
@@ -73,7 +73,7 @@ namespace Arpendo.Client.Tests.Compte
         [TestCase(@"{""id"":""compte-1"",""pseudo"":""Alex""}", "Alex")]
         public void Un_succes_rend_l_identifiant_et_le_pseudo(string corps, string pseudo)
         {
-            transport.Corps = corps;
+            tentative.Corps = corps;
 
             var reponse = MonCompte();
 
@@ -85,7 +85,7 @@ namespace Arpendo.Client.Tests.Compte
         [Test]
         public void Un_succes_sans_identifiant_ne_rend_aucun_compte()
         {
-            transport.Corps = @"{""pseudo"":""Alex""}";
+            tentative.Corps = @"{""pseudo"":""Alex""}";
 
             var reponse = MonCompte();
 
@@ -103,7 +103,7 @@ namespace Arpendo.Client.Tests.Compte
 
             Assert.That(reponse.Id, Is.Null);
             Assert.That(reponse.Issue.SansJeton, Is.SameAs(aucune));
-            Assert.That(transport.Requetes, Is.Empty);
+            Assert.That(tentative.Requetes, Is.Empty);
         }
     }
 }
