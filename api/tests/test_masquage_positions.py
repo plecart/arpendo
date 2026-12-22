@@ -249,6 +249,21 @@ def test_les_limites_enoncees_au_readme_sont_celles_de_la_regle(
 
 
 @par_origine
+@pytest.mark.parametrize("devant", ["12.3456", "2026-09-03T08:41:35.751365Z"])
+def test_une_decimale_fine_devant_la_paire_laisse_la_longitude_seule(
+    lignes: Lignes, devant: str, lier: Lier
+) -> None:
+    """L'autre limite du README : la règle retire les décimales deux par deux."""
+    configure_logging()
+
+    lier({"texte": f"{devant}, {COORDONNEES}"})
+
+    _, rendu = _ecrite(lignes)
+    assert str(LATITUDE) not in rendu
+    assert str(LONGITUDE) in rendu
+
+
+@par_origine
 def test_la_valeur_d_origine_n_est_pas_modifiee(lignes: Lignes, lier: Lier) -> None:
     configure_logging()
     valeurs = {"tuile": {"lat": 48.8, "points": [LATITUDE, LONGITUDE], "vu": [COORDONNEES]}}
