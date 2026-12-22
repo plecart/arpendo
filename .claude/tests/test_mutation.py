@@ -1,14 +1,16 @@
 """Tests du harnais de mutation (`.claude/skills/cycle-pr/scripts/mutation.py`).
 
 Niveau léger (décision 1 de #160) : un cas nominal et un cas d'échec du lecteur de libellé et de
-chaque lecteur de rapport. Plus le critère de la décision 6 : une mutation par pile du niveau
-strict (ADR client-09) — `api`, domaine C#, Kotlin —, jouée par la ligne réelle de « Commandes du
-projet », doit rendre `ROUGE`. Ce test-là lance les trois exécuteurs : un exécuteur absent du
-poste le fait rougir, sa sortie d'erreur au message — jamais vert à vide.
+chaque lecteur de rapport, et le message d'une panne sans rapport. Plus le critère de la
+décision 6 : une mutation par pile du niveau strict (ADR client-09) — `api`, domaine C#,
+Kotlin —, jouée par la ligne réelle de « Commandes du projet », doit rendre `ROUGE`. Ce test-là
+lance les trois exécuteurs : un exécuteur absent du poste le fait rougir, ses deux sorties au
+message — jamais vert à vide.
 """
 
 import codecs
 import importlib.util
+import sys
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -138,6 +140,19 @@ def test_un_rapport_tronque_leve(reporter: str) -> None:
 
     with pytest.raises(ElementTree.ParseError):
         mutation.REPORTERS[reporter].outcomes(report[: len(report) // 2])
+
+
+def test_un_lanceur_sans_rapport_montre_sa_sortie_standard(tmp_path: Path) -> None:
+    launcher = tmp_path / "lanceur.py"
+    launcher.write_text('print("BUILD FAILED")', encoding="utf-8")
+    command = f'"{sys.executable}" "{launcher}"'
+    suite = mutation.Suite(tmp_path, command, mutation.REPORTERS["junit"], [])
+
+    with pytest.raises(mutation.Unusable) as failure:
+        suite.outcomes()
+
+    assert "sortie standard : BUILD FAILED" in str(failure.value)
+    assert "sortie d'erreur : (vide)" in str(failure.value)
 
 
 # Une mutation par pile du niveau strict. Côté `api`, tout test d'`api/tests/` monte le schéma
