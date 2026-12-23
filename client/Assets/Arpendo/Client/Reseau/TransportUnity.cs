@@ -50,7 +50,7 @@ namespace Arpendo.Client.Reseau
             }
             var corps = requete.downloadHandler.data;
             var echange = ClassificationDesEchanges.ClasserLaReponse((int)requete.responseCode, requete.GetResponseHeader("Retry-After"), corps);
-            return new EchangeHttp(echange, corps);
+            return new EchangeHttp(echange, corps, DateHttp.Lire(requete.GetResponseHeader("Date")));
         }
 
         // La fin de l'opération : un gestionnaire inscrit après elle est appelé aussitôt (AsyncOperation.completed).

@@ -1,10 +1,8 @@
 using System;
-using System.Collections.Generic;
-using System.Text;
 using System.Threading.Tasks;
+using Arpendo.Client.Reseau;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Reseau;
-using UnityEngine;
 
 namespace Arpendo.Client.Compte
 {
@@ -30,18 +28,13 @@ namespace Arpendo.Client.Compte
 
     /// <summary>
     /// Le compte du joueur vu du serveur : <c>GET /v1/compte</c>, la première requête REST du C#
-    /// (<c>api/README.md</c>, « Authentification »), par <see cref="EchangeAuthentifie"/> et le client
-    /// HTTP du processus. Chaque requête porte <c>Authorization: Bearer</c>, et <c>X-Client-Build</c>
-    /// que pose <see cref="ClientHttp"/>, comme celles de <c>:capture</c> (« Contrôle de version du
-    /// client »).
+    /// (<c>api/README.md</c>, « Authentification »), par <see cref="ClientAuthentifie"/>.
     /// </summary>
     public sealed class ClientDuCompte
     {
         const string Chemin = "/v1/compte";
 
-        readonly IRelaisDeSession relais;
-        readonly ClientHttp client;
-        readonly string url;
+        readonly ClientAuthentifie client;
 
         /// <summary>Un client du compte.</summary>
         /// <param name="relais">Le relais de la session, qui donne le jeton d'accès.</param>
@@ -49,45 +42,18 @@ namespace Arpendo.Client.Compte
         /// <param name="racineApi">La racine de l'api ; un <c>/</c> final est retiré.</param>
         public ClientDuCompte(IRelaisDeSession relais, ClientHttp client, string racineApi)
         {
-            this.relais = relais;
-            this.client = client;
-            url = racineApi.TrimEnd('/') + Chemin;
+            this.client = new ClientAuthentifie(relais, client, racineApi);
         }
 
         /// <summary>Le compte du joueur.</summary>
         /// <returns>L'identifiant et le pseudo sur un succès, et l'issue dans tous les cas.</returns>
         public async Task<ReponseDuCompte> MonCompte()
         {
-            byte[] corps = null;
-            var issue = await EchangeAuthentifie.Echanger(relais, async jeton =>
-            {
-                var echange = await client.Obtenir(url, new Dictionary<string, string>
-                {
-                    ["Authorization"] = "Bearer " + jeton,
-                });
-                corps = echange.Corps;
-                return echange.Echange;
-            });
-            if (issue.Echange?.Issue != IssueDEchange.Succes)
-                return new ReponseDuCompte(issue);
-            var compte = Lire(corps);
+            var (issue, compte, _) = await client.Obtenir<Corps>(Chemin);
+            // Un pseudo vide vaut aucun pseudo : un pseudo a 3 à 16 caractères.
             return compte?.id is { Length: > 0 }
                 ? new ReponseDuCompte(issue, compte.id, string.IsNullOrEmpty(compte.pseudo) ? null : compte.pseudo)
                 : new ReponseDuCompte(issue);
-        }
-
-        // Le corps d'un succès, que la classification a lu en objet JSON ; null s'il ne se lit pas
-        // dans cette forme. Un pseudo vide vaut aucun pseudo : un pseudo a 3 à 16 caractères.
-        static Corps Lire(byte[] corps)
-        {
-            try
-            {
-                return JsonUtility.FromJson<Corps>(Encoding.UTF8.GetString(corps));
-            }
-            catch (ArgumentException)
-            {
-                return null;
-            }
         }
 
         [Serializable]

@@ -5,16 +5,19 @@ using System.Threading.Tasks;
 
 namespace Arpendo.Domaine.Reseau
 {
-    /// <summary>Un échange HTTP classé, et les octets de son corps.</summary>
+    /// <summary>Un échange HTTP classé, les octets de son corps, et l'heure du serveur.</summary>
     public sealed class EchangeHttp
     {
         /// <summary>Un échange et son corps.</summary>
         /// <param name="echange">L'échange, classé par <see cref="ClassificationDesEchanges"/>.</param>
         /// <param name="corps">Les octets du corps, ou <c>null</c> : une panne n'en a pas.</param>
-        public EchangeHttp(EchangeClasse echange, byte[] corps)
+        /// <param name="heureDuServeur">L'heure du serveur à sa réponse, ou <c>null</c> : une panne n'en
+        /// a pas.</param>
+        public EchangeHttp(EchangeClasse echange, byte[] corps, DateTimeOffset? heureDuServeur = null)
         {
             Echange = echange;
             Corps = corps;
+            HeureDuServeur = heureDuServeur;
         }
 
         /// <summary>L'échange classé.</summary>
@@ -22,6 +25,12 @@ namespace Arpendo.Domaine.Reseau
 
         /// <summary>Les octets du corps, ou <c>null</c>.</summary>
         public byte[] Corps { get; }
+
+        /// <summary>
+        /// L'heure du serveur à sa réponse, l'en-tête <c>Date</c> lu par <see cref="DateHttp"/> ;
+        /// <c>null</c> pour une panne, et si l'en-tête est absent ou illisible.
+        /// </summary>
+        public DateTimeOffset? HeureDuServeur { get; }
     }
 
     /// <summary>
