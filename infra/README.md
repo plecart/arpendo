@@ -389,7 +389,8 @@ défaut privé d'un paquet poussé à la main.
 refusé le manifeste — `error from registry: denied`. Ce n'est pas une course entre deux runs, leurs
 jobs `publication` ne se chevauchaient pas ; la cause n'est pas documentée. La poussée suivante est
 passée, pour les deux (relevé les 22 et 23 décembre 2026) : au paquet suivant, relancer le job en
-échec.
+échec dans la journée ; au-delà, tout le run, l'archive des images ne vivant qu'un jour
+(`retention-days: 1` de `ci.yml`).
 
 **Sur un tag `vX.Y.Z`, le déploiement** — `.github/workflows/deploy.yml`, dans cet ordre :
 
@@ -783,9 +784,9 @@ aucun de ces gestes ne se fait.
      attend l'étape 5 : la clé d'hôte qu'il épingle naît avec la reconstruction.
 3. **Juste avant l'amorçage : « Rescale » de la CPX02 en CX23, à Helsinki.** Le serveur doit être
    éteint ; le nouveau type, du même type de stockage, avec un disque égal ou plus grand (référence
-   de l'API Cloud de Hetzner, action `change_type`, lue le 22 décembre 2026) : 20 Go
-   pour la CPX02, 40 Go pour la CX23, toutes deux x86 (pages produits, lues le même jour). Agrandir
-   le disque, qui resterait sinon à 20 Go (FAQ Hetzner, lue le 23 décembre 2026) : c'est ce qui
+   de l'API Cloud de Hetzner, action `change_type`, lue le 22 décembre 2026) : 20 Go pour la
+   CPX02, 40 Go pour la CX23, toutes deux x86 (pages produits, lues le même jour). Agrandir le
+   disque, qui resterait sinon à 20 Go (FAQ Hetzner, lue le 23 décembre 2026) : c'est ce qui
    interdit de revenir à un type plus petit (référence de l'API, `upgrade_disk`). **CX23
    indisponible, ou Rescale refusé : arrêt, et retour au mainteneur — aucun autre type.** Non
    vérifié : l'IPv4 gardée.

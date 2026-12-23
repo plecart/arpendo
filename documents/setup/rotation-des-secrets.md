@@ -213,8 +213,9 @@ autorisées (`~/.ssh/authorized_keys`) de l'utilisateur d'administration de la V
 4. Ôter la ligne de l'ancienne de `~/.ssh/authorized_keys` sur la VM ; retirer l'ancienne de
    KeePass.
 5. Si une clé est enregistrée dans le projet Hetzner Cloud pour être posée à la création d'un
-   serveur — une reconstruction par #47 s'en servirait —, l'y remplacer aussi. Non vérifié :
-   aucune source du dépôt ne dit si #157 en a enregistré une.
+   serveur, l'y remplacer aussi : elle ne sert qu'au prochain serveur créé. Non vérifié : aucune
+   source du dépôt ne dit si #157 en a enregistré une. Une reconstruction de la VM, elle, repose les
+   clés choisies à sa création, donc l'ancienne (`infra/README.md`, « Après une reconstruction »).
 
 **Impact.** Aucun pour les joueurs. Le seul risque est de s'enfermer dehors : l'étape 3 le ferme.
 
