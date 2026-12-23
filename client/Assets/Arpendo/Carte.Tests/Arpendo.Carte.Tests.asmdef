@@ -3,6 +3,7 @@
     "rootNamespace": "Arpendo.Carte.Tests",
     "references": [
         "Arpendo.Client",
+        "Arpendo.Client.Rendu.Tests",
         "Arpendo.Carte",
         "MapboxBaseModule",
         "MapboxExamples",
