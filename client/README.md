@@ -26,10 +26,10 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/PiloteDuDemarrage` et `Compte/PiloteDeConnexion` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/PiloteDuDemarrage` et `Compte/PiloteDeConnexion` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Le démarrage fini (« Le démarrage »), `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou
 `CarteAbsente`, un plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ
@@ -406,7 +406,10 @@ avec l'heure : il demande un jeton au premier appel, puis 4 minutes avant l'expi
 redemande. Un essai manqué — un échec, une exception, un jeton reçu déjà à renouveler — ne retire
 pas un jeton encore valide ; le suivant attend 30 s, puis 1, 2, 4, 8 et 15 min, ou le délai d'un 429
 s'il est plus long, pour qu'une panne tienne sous les 10 demandes par heure et par compte de la
-route. L'appel HTTP, le pilote et la source de tuiles ne sont pas encore branchés.
+route. L'expiration y est à l'heure du téléphone, où `Carte/ClientDuJetonDeCarte` la ramène (« Le
+compte ») : une horloge fausse ne raccourcit pas le jeton. Restent une horloge changée après la
+réponse, jusqu'au jeton suivant, et une réponse sans l'heure du serveur. Le pilote et la source de
+tuiles ne sont pas encore branchés.
 
 `Compte/` porte la session vue du C# (« Le compte »), et `Pseudo`, le format du pseudo, seule règle
 que le client en vérifie : de 3 à 16
@@ -441,7 +444,8 @@ du processus : derrière `ITentativeHttp`, l'interface d'une tentative de `GET` 
 classée par le moteur, il pose `X-Client-Build` sur chaque requête, rend le serveur injoignable dès
 la première tentative — au démarrage, « Réessayer » (spec UX §2.1) —, et, à la première 426, passe
 en mise à jour requise pour la vie du processus : plus aucune route n'est appelée. Il ne détient
-aucun jeton : une route à jeton passe par `Compte/EchangeAuthentifie`.
+aucun jeton : une route à jeton passe par `Compte/EchangeAuthentifie`. `DateHttp` lit la date d'un
+en-tête : l'heure du serveur, dans `Date`, que l'échange porte avec son corps.
 
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles des champs du
@@ -693,17 +697,23 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   compris, passe ses arguments par `NomsDuPont.Methodes.Arguments` ;
 - `Compte/RelaisAvecAdresse`, qui garde l'adresse du compte Google dans les `PlayerPrefs` à la
   session ouverte, et l'efface au `Fait` de la déconnexion et de la suppression (story 31) ;
-- `Compte/ClientDuCompte`, `GET /v1/compte` par `EchangeAuthentifie` et le `ClientHttp` du
-  domaine, avec `Authorization: Bearer` — `X-Client-Build`, c'est `ClientHttp` qui le pose :
-  l'identifiant et le pseudo, ou l'issue. Rien ne l'appelle encore : le choix du pseudo (#189) le
-  reprendra ;
+- `Reseau/ClientAuthentifie`, un `GET` sur une route à jeton, par `EchangeAuthentifie` et le
+  `ClientHttp` du domaine, avec `Authorization: Bearer` — `X-Client-Build`, c'est `ClientHttp` qui le
+  pose : l'issue, le corps JSON d'un succès et l'heure du serveur. Un client par route l'emploie ;
+- `Compte/ClientDuCompte`, `GET /v1/compte` : l'identifiant et le pseudo, ou l'issue. Rien ne
+  l'appelle encore : le choix du pseudo (#189) le reprendra ;
+- `Carte/ClientDuJetonDeCarte`, `GET /v1/map-token` : la demande qu'attend `JetonDeCarte` (« Le
+  domaine »), le jeton Mapbox et son expiration, ou l'issue. L'expiration est ramenée à l'heure du
+  téléphone par l'écart avec celle du serveur, l'en-tête `Date` ; sans lui, elle est prise telle
+  quelle. Un succès sans jeton, ou sans expiration lisible, lève une exception qui ne dit rien du
+  corps. Rien ne l'appelle encore ;
 - `Reseau/TransportUnity`, la tentative par `UnityWebRequest` derrière `ITentativeHttp`, seul
   transport des requêtes REST — le flux SSE a le sien, sous `Flux/` — : un `GET` borné au délai que
   lui donne `ClientHttp` (10 s), sans suivre de redirection — elle emporterait ailleurs l'en-tête
   `Authorization` —, avec la validation TLS par défaut de la plateforme, aucun `certificateHandler`.
-  Une réponse HTTP, même d'erreur, est classée par `ClassificationDesEchanges` avec son corps ; tout
-  autre échec — pas de connexion, délai dépassé, corps coupé en route — est une panne sans corps, avec
-  `Application.internetReachability`. Ses tests parlent à un faux serveur TCP de la boucle locale ;
+  Une réponse HTTP, même d'erreur, est classée par `ClassificationDesEchanges` avec son corps et
+  l'heure de son en-tête `Date` ; tout autre échec — pas de connexion, délai dépassé, corps coupé en
+  route — est une panne sans corps, avec `Application.internetReachability`. Ses tests parlent à un faux serveur TCP de la boucle locale ;
 - `Demarrage/Configuration`, la racine de l'api, le client Web et les deux liens juridiques écrits par
   la build (« Build »), `null` dans l'éditeur. Aucune build ne part sans elle, et l'application refuse
   de démarrer sans elle (cadrage §14.1) : sur Android, `Amorce` lève, sans écran ni carte.

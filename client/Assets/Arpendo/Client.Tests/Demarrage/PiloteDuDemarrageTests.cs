@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
 using Arpendo.Client.Rendu.Tests;
+using Arpendo.Client.Tests.Reseau;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Demarrage;
 using Arpendo.Domaine.Interface;
@@ -32,20 +32,6 @@ namespace Arpendo.Client.Tests.Demarrage
         const string Fermer = "Fermer";
         const string Reessayer = "Réessayer";
         const string SeConnecter = "Se connecter avec Google";
-
-        // Un statut HTTP, ou 0 : aucun réseau.
-        sealed class FausseTentative : ITentativeHttp
-        {
-            public int Statut { get; set; } = 200;
-
-            public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes)
-            {
-                var corps = Encoding.UTF8.GetBytes("{}");
-                return Task.FromResult(Statut == 0
-                    ? new EchangeHttp(ClassificationDesEchanges.ClasserLaPanne(delaiDepasse: false, reseauPresent: false), null)
-                    : new EchangeHttp(ClassificationDesEchanges.ClasserLaReponse(Statut, null, corps), corps));
-            }
-        }
 
         FauxRelais _relais;
         FausseTentative _serveur;

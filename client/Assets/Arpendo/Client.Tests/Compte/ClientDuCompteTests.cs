@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using System.Text;
 using System.Threading.Tasks;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Rendu.Tests;
+using Arpendo.Client.Tests.Reseau;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Reseau;
 using NUnit.Framework;
@@ -17,22 +17,6 @@ namespace Arpendo.Client.Tests.Compte
     /// </summary>
     public class ClientDuCompteTests
     {
-        // La tentative : la réponse d'un 200 au corps donné, et chaque requête reçue.
-        sealed class FausseTentative : ITentativeHttp
-        {
-            public string Corps { get; set; }
-
-            public List<(string Url, IReadOnlyDictionary<string, string> Entetes)> Requetes { get; } =
-                new List<(string, IReadOnlyDictionary<string, string>)>();
-
-            public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes)
-            {
-                Requetes.Add((url, entetes));
-                var corps = Encoding.UTF8.GetBytes(Corps);
-                return Task.FromResult(new EchangeHttp(ClassificationDesEchanges.ClasserLaReponse(200, null, corps), corps));
-            }
-        }
-
         // NUnit garde une instance par classe de tests : chaque test reçoit ses faux. Le relais donne
         // un jeton.
         FauxRelais relais;

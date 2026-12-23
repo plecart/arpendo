@@ -130,6 +130,29 @@ namespace Arpendo.Client.Tests.Reseau
             Assert.That(Encoding.UTF8.GetString(tentative.Result.Corps), Is.EqualTo("{}"));
         }
 
+        // Le nom en minuscules, comme uvicorn l'émet.
+        [UnityTest]
+        public IEnumerator L_heure_du_serveur_est_celle_de_l_en_tete_date()
+        {
+            using var serveur = new FauxServeur("HTTP/1.1 200 OK\r\ndate: Tue, 22 Dec 2026 23:10:09 GMT\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
+            var tentative = new TransportUnity().Obtenir(serveur.Url, AucunEnTete, 10);
+
+            yield return Attendre(tentative);
+
+            Assert.That(tentative.Result.HeureDuServeur, Is.EqualTo(new DateTimeOffset(2026, 12, 22, 23, 10, 9, TimeSpan.Zero)));
+        }
+
+        [UnityTest]
+        public IEnumerator Sans_en_tete_date_l_heure_du_serveur_est_inconnue()
+        {
+            using var serveur = new FauxServeur("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
+            var tentative = new TransportUnity().Obtenir(serveur.Url, AucunEnTete, 10);
+
+            yield return Attendre(tentative);
+
+            Assert.That(tentative.Result.HeureDuServeur, Is.Null);
+        }
+
         // Le serveur annonce 100 octets et ferme après 5 : une panne, jamais une réponse.
         [UnityTest]
         public IEnumerator Un_corps_coupe_en_route_est_une_panne_sans_corps()

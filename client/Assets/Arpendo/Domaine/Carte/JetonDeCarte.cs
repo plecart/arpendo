@@ -12,7 +12,8 @@ namespace Arpendo.Domaine.Carte
     {
         /// <summary>Un jeton reçu.</summary>
         /// <param name="jeton">Le jeton, à garder en mémoire seulement : ni disque ni journal.</param>
-        /// <param name="expiration">Son expiration, celle que rend le serveur.</param>
+        /// <param name="expiration">Son expiration, à l'heure du téléphone, celle que reçoit
+        /// <see cref="JetonDeCarte.Tic"/> : le serveur la rend à la sienne.</param>
         /// <exception cref="ArgumentException"><paramref name="jeton"/> est <c>null</c> ou vide.</exception>
         public ReponseDeJeton(string jeton, DateTimeOffset expiration)
         {
@@ -63,11 +64,16 @@ namespace Arpendo.Domaine.Carte
     /// l'attente : elle s'allonge du temps passé sans <see cref="Tic"/>, l'arrière-plan compris.
     /// </para>
     /// <para>
-    /// Limite : l'expiration est à l'heure du serveur, <see cref="Tic"/> à celle du téléphone. Une
-    /// horloge fausse de plus que la marge fait renouveler trop tôt ou trop tard. En avance d'environ
-    /// une demi-heure à trois quarts d'heure, elle peut faire partir 11 ou 12 demandes en une heure
-    /// (mesuré le 22 décembre 2026 sur un faux serveur) : le 429 de la route les arrête, et son délai
-    /// est attendu. En retard, elle fait rendre un jeton déjà expiré.
+    /// L'expiration est à l'heure du téléphone, comme <see cref="Tic"/> : une horloge fausse ne change
+    /// rien. Limite : une horloge changée après la réponse fait renouveler ce jeton trop tôt ou trop
+    /// tard, et rendre dans le second cas un jeton déjà expiré ; le suivant est de nouveau juste.
+    /// </para>
+    /// <para>
+    /// Limite : une réponse sans l'heure du serveur laisse l'expiration à cette heure, et une horloge
+    /// fausse de plus que la marge a alors cet effet à chaque jeton. En avance d'environ une demi-heure à
+    /// trois quarts d'heure, elle peut faire partir 11 ou 12 demandes en une heure (mesuré le 22 décembre
+    /// 2026 sur un faux serveur) : le 429 de la route les arrête, et son délai est attendu. En avance de
+    /// toute la durée du jeton, elle n'en laisse aucun.
     /// </para>
     /// </remarks>
     public sealed class JetonDeCarte
