@@ -425,9 +425,9 @@ le redemande. Un essai manqué — un échec, une exception, un jeton reçu déj
 pas un jeton encore valide ; le suivant attend 30 s, puis 1, 2, 4, 8 et 15 min, ou le délai d'un 429
 s'il est plus long, pour qu'une panne tienne sous les 10 demandes par heure et par compte de la route.
 L'expiration y est à l'heure du téléphone, où `Carte/ClientDuJetonDeCarte` la ramène (« Le compte ») :
-une horloge fausse ne raccourcit pas le jeton. Deux cas y échappent : une horloge changée après la
-réponse, jusqu'au jeton suivant, et une réponse sans l'heure du serveur. La carte relit le jeton à
-chaque requête (« La carte »).
+une horloge fausse ne change pas la durée du jeton. Deux cas y échappent : une horloge changée après
+l'envoi de la demande, jusqu'au jeton suivant, et une réponse sans l'heure du serveur. La carte relit
+le jeton à chaque requête (« La carte »).
 
 `Compte/` porte la session vue du C# (« Le compte »), et `Pseudo`, le format du pseudo, seule règle
 que le client en vérifie : de 3 à 16
@@ -463,7 +463,8 @@ classée par le moteur, il pose `X-Client-Build` sur chaque requête, rend le se
 la première tentative — au démarrage, « Réessayer » (spec UX §2.1) —, et, à la première 426, passe
 en mise à jour requise pour la vie du processus : plus aucune route n'est appelée. Il ne détient
 aucun jeton : une route à jeton passe par `Compte/EchangeAuthentifie`. `DateHttp` lit la date d'un
-en-tête : l'heure du serveur, dans `Date`, que l'échange porte avec son corps.
+en-tête : l'heure du serveur, dans `Date`. L'échange porte, avec son corps, l'avance du téléphone sur
+elle.
 
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles des champs du
@@ -717,22 +718,24 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   session ouverte, et l'efface au `Fait` de la déconnexion et de la suppression (story 31) ;
 - `Reseau/ClientAuthentifie`, un `GET` sur une route à jeton, par `EchangeAuthentifie` et le
   `ClientHttp` du domaine, avec `Authorization: Bearer` — `X-Client-Build`, c'est `ClientHttp` qui le
-  pose : l'issue, le corps JSON d'un succès et l'heure du serveur. Un client par route l'emploie ;
+  pose : l'issue, le corps JSON d'un succès et l'avance du téléphone sur le serveur. Un client par
+  route l'emploie ;
 - `Compte/ClientDuCompte`, `GET /v1/compte` : l'identifiant et le pseudo, ou l'issue. Rien ne
   l'appelle encore : le choix du pseudo (#189) le reprendra ;
 - `Carte/ClientDuJetonDeCarte`, `GET /v1/map-token` : la demande qu'attend `JetonDeCarte` (« Le
   domaine »), le jeton Mapbox et son expiration, ou l'issue. L'expiration est ramenée à l'heure du
-  téléphone par l'écart avec celle du serveur, l'en-tête `Date` ; sans lui, elle est prise telle
-  quelle. Un succès sans jeton, ou sans expiration lisible, lève une exception qui ne dit rien du
-  corps. `Carte/PiloteDuJetonDeCarte` la mène (« Le démarrage ») ;
+  téléphone par l'avance que mesure `Reseau/TransportUnity` ; sans en-tête `Date`, elle est prise
+  telle quelle. Un succès sans jeton, ou sans expiration lisible, lève une exception qui ne dit rien
+  du corps. `Carte/PiloteDuJetonDeCarte` la mène (« Le démarrage ») ;
 - `Reseau/TransportUnity`, la tentative par `UnityWebRequest` derrière `ITentativeHttp`, seul
   transport des requêtes REST — le flux SSE a le sien, sous `Flux/` — : un `GET` borné au délai que
   lui donne `ClientHttp` (10 s), sans suivre de redirection — elle emporterait ailleurs l'en-tête
   `Authorization` —, avec la validation TLS par défaut de la plateforme, aucun `certificateHandler`.
   Une réponse HTTP, même d'erreur, est classée par `ClassificationDesEchanges` avec son corps et
-  l'heure de son en-tête `Date` ; tout autre échec — pas de connexion, délai dépassé, corps coupé en
-  route — est une panne sans corps, avec `Application.internetReachability`. Ses tests parlent à un
-  faux serveur TCP de la boucle locale ;
+  l'avance du téléphone : son heure, lue juste avant l'envoi de chaque tentative, moins l'en-tête
+  `Date`. Lue après la réponse, elle compterait comme avance le temps passé en arrière-plan. Tout
+  autre échec — pas de connexion, délai dépassé, corps coupé en route — est une panne sans corps, avec
+  `Application.internetReachability`. Ses tests parlent à un faux serveur TCP de la boucle locale ;
 - `Demarrage/Configuration`, la racine de l'api, le client Web et les deux liens juridiques écrits par
   la build (« Build »), `null` dans l'éditeur. Aucune build ne part sans elle, et l'application refuse
   de démarrer sans elle (cadrage §14.1) : sur Android, `Amorce` lève, sans écran ni carte.

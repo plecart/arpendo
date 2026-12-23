@@ -36,8 +36,9 @@ namespace Arpendo.Client.Reseau
         /// <c>[Serializable]</c> dont les champs portent les noms du JSON.</typeparam>
         /// <param name="chemin">Le chemin de la route, <c>/</c> initial compris.</param>
         /// <returns>L'issue de l'échange ; le corps d'un succès, <c>null</c> sinon ou s'il ne se lit pas
-        /// dans cette forme ; l'heure du serveur, <c>null</c> s'il ne l'a pas donnée.</returns>
-        public async Task<(IssueAuthentifiee Issue, T Corps, DateTimeOffset? HeureDuServeur)> Obtenir<T>(string chemin) where T : class
+        /// dans cette forme ; <see cref="EchangeHttp.AvanceDuTelephone"/> de la dernière tentative,
+        /// <c>null</c> aussi si aucune n'est partie.</returns>
+        public async Task<(IssueAuthentifiee Issue, T Corps, TimeSpan? AvanceDuTelephone)> Obtenir<T>(string chemin) where T : class
         {
             EchangeHttp recu = null;
             var issue = await EchangeAuthentifie.Echanger(relais, async jeton =>
@@ -49,7 +50,7 @@ namespace Arpendo.Client.Reseau
                 return recu.Echange;
             });
             var corps = issue.Echange?.Issue == IssueDEchange.Succes ? Lire<T>(recu.Corps) : null;
-            return (issue, corps, recu?.HeureDuServeur);
+            return (issue, corps, recu?.AvanceDuTelephone);
         }
 
         // La classification a lu le corps d'un succès en objet JSON ; null s'il n'a pas la forme de T.
