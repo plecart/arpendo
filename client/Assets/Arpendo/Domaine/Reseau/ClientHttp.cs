@@ -5,19 +5,20 @@ using System.Threading.Tasks;
 
 namespace Arpendo.Domaine.Reseau
 {
-    /// <summary>Un échange HTTP classé, les octets de son corps, et l'heure du serveur.</summary>
+    /// <summary>Un échange HTTP classé, les octets de son corps, et l'avance du téléphone sur le
+    /// serveur.</summary>
     public sealed class EchangeHttp
     {
         /// <summary>Un échange et son corps.</summary>
         /// <param name="echange">L'échange, classé par <see cref="ClassificationDesEchanges"/>.</param>
         /// <param name="corps">Les octets du corps, ou <c>null</c> : une panne n'en a pas.</param>
-        /// <param name="heureDuServeur">L'heure du serveur à sa réponse, ou <c>null</c> : une panne n'en
-        /// a pas.</param>
-        public EchangeHttp(EchangeClasse echange, byte[] corps, DateTimeOffset? heureDuServeur = null)
+        /// <param name="avanceDuTelephone">L'avance du téléphone sur le serveur, ou <c>null</c> : une
+        /// panne n'en a pas.</param>
+        public EchangeHttp(EchangeClasse echange, byte[] corps, TimeSpan? avanceDuTelephone = null)
         {
             Echange = echange;
             Corps = corps;
-            HeureDuServeur = heureDuServeur;
+            AvanceDuTelephone = avanceDuTelephone;
         }
 
         /// <summary>L'échange classé.</summary>
@@ -27,10 +28,19 @@ namespace Arpendo.Domaine.Reseau
         public byte[] Corps { get; }
 
         /// <summary>
-        /// L'heure du serveur à sa réponse, l'en-tête <c>Date</c> lu par <see cref="DateHttp"/> ;
-        /// <c>null</c> pour une panne, et si l'en-tête est absent ou illisible.
+        /// L'avance de l'horloge du téléphone sur celle du serveur, négative si elle retarde : l'heure
+        /// du téléphone juste avant l'envoi de la tentative, moins l'en-tête <c>Date</c> de la réponse,
+        /// lu par <see cref="DateHttp"/>. <c>null</c> pour une panne, et si l'en-tête est absent ou
+        /// illisible.
         /// </summary>
-        public DateTimeOffset? HeureDuServeur { get; }
+        /// <remarks>
+        /// Le trajet et l'attente de la réponse la diminuent : l'expiration qu'elle ramène à l'heure du
+        /// téléphone vient trop tôt plutôt que trop tard. Seul l'âge de <c>Date</c> joue dans l'autre
+        /// sens, de l'ordre de deux secondes : elle est à la seconde entière, et uvicorn la rafraîchit
+        /// une fois par seconde. L'heure du téléphone lue après la réponse y ajouterait tout le temps que
+        /// l'application passe suspendue avant de la lire.
+        /// </remarks>
+        public TimeSpan? AvanceDuTelephone { get; }
     }
 
     /// <summary>

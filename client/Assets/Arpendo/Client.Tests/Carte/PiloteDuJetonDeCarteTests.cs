@@ -54,7 +54,7 @@ namespace Arpendo.Client.Tests.Carte
         {
             var client = new ClientHttp(new FausseTentative { Statut = 503 }, new Reprises(_ => Task.CompletedTask), 42);
             var relais = new FauxRelais { Reponse = new Jeton("jeton-a", 1) };
-            Piloter(new ClientDuJetonDeCarte(relais, client, "https://api.example", () => Debut).Demander);
+            Piloter(new ClientDuJetonDeCarte(relais, client, "https://api.example").Demander);
             LogAssert.Expect(LogType.Warning, "jeton de carte : ErreurServeur");
 
             pilote.Tic(Debut);

@@ -65,8 +65,8 @@ namespace Arpendo.Domaine.Carte
     /// </para>
     /// <para>
     /// L'expiration est à l'heure du téléphone, comme <see cref="Tic"/> : une horloge fausse ne change
-    /// rien. Limite : une horloge changée après la réponse fait renouveler ce jeton trop tôt ou trop
-    /// tard, et rendre dans le second cas un jeton déjà expiré ; le suivant est de nouveau juste.
+    /// rien. Limite : une horloge changée après l'envoi de la demande fait renouveler ce jeton trop tôt
+    /// ou trop tard, et rendre dans le second cas un jeton déjà expiré ; le suivant est de nouveau juste.
     /// </para>
     /// <para>
     /// Limite : une réponse sans l'heure du serveur laisse l'expiration à cette heure, et une horloge

@@ -27,19 +27,17 @@ namespace Arpendo.Client.Tests.Carte
 
         FauxRelais relais;
         FausseTentative tentative;
-        DateTimeOffset telephone;
 
         [SetUp]
         public void Preparer()
         {
             relais = new FauxRelais { Reponse = new Jeton("jeton-a", 1) };
-            tentative = new FausseTentative { Corps = CorpsRecu, HeureDuServeur = HeureDuServeur };
-            telephone = HeureDuServeur;
+            tentative = new FausseTentative { Corps = CorpsRecu, AvanceDuTelephone = TimeSpan.Zero };
         }
 
         ClientDuJetonDeCarte Client() =>
             new ClientDuJetonDeCarte(
-                relais, new ClientHttp(tentative, new Reprises(_ => Task.CompletedTask), 42), "https://api.example/", () => telephone);
+                relais, new ClientHttp(tentative, new Reprises(_ => Task.CompletedTask), 42), "https://api.example/");
 
         // La demande, finie aussitôt : les faux n'attendent rien.
         ReponseDeJeton Demander()
@@ -65,7 +63,8 @@ namespace Arpendo.Client.Tests.Carte
         [TestCase(-1)]
         public void Une_horloge_fausse_ne_change_pas_la_duree_du_jeton(int heuresDAvance)
         {
-            telephone = HeureDuServeur.AddHours(heuresDAvance);
+            var telephone = HeureDuServeur.AddHours(heuresDAvance);
+            tentative.AvanceDuTelephone = TimeSpan.FromHours(heuresDAvance);
             var jeton = new JetonDeCarte(Client().Demander);
 
             jeton.Tic(telephone);
@@ -78,8 +77,7 @@ namespace Arpendo.Client.Tests.Carte
         [Test]
         public void Sans_heure_du_serveur_l_expiration_est_prise_telle_quelle()
         {
-            tentative.HeureDuServeur = null;
-            telephone = HeureDuServeur.AddMinutes(10);
+            tentative.AvanceDuTelephone = null;
 
             Assert.That(Demander().Expiration, Is.EqualTo(HeureDuServeur + Duree));
         }

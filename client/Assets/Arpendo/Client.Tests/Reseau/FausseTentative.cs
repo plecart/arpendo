@@ -8,7 +8,8 @@ namespace Arpendo.Client.Tests.Reseau
 {
     /// <summary>
     /// Une tentative HTTP dont chaque appel rend aussitôt la réponse que le test lui donne, et note la
-    /// requête reçue. Par défaut, un 200 au corps <c>{}</c>, sans heure du serveur.
+    /// requête reçue. Par défaut, un 200 au corps <c>{}</c>, et une avance
+    /// du téléphone inconnue.
     /// </summary>
     sealed class FausseTentative : ITentativeHttp
     {
@@ -17,7 +18,7 @@ namespace Arpendo.Client.Tests.Reseau
 
         public string Corps { get; set; } = "{}";
 
-        public DateTimeOffset? HeureDuServeur { get; set; }
+        public TimeSpan? AvanceDuTelephone { get; set; }
 
         public List<(string Url, IReadOnlyDictionary<string, string> Entetes)> Requetes { get; } =
             new List<(string, IReadOnlyDictionary<string, string>)>();
@@ -28,7 +29,7 @@ namespace Arpendo.Client.Tests.Reseau
             var corps = Encoding.UTF8.GetBytes(Corps);
             return Task.FromResult(Statut == 0
                 ? new EchangeHttp(ClassificationDesEchanges.ClasserLaPanne(delaiDepasse: false, reseauPresent: false), null)
-                : new EchangeHttp(ClassificationDesEchanges.ClasserLaReponse(Statut, null, corps), corps, HeureDuServeur));
+                : new EchangeHttp(ClassificationDesEchanges.ClasserLaReponse(Statut, null, corps), corps, AvanceDuTelephone));
         }
     }
 }

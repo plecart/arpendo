@@ -58,7 +58,7 @@ namespace Arpendo.Client
             var pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, client, connexion);
             pilote.Termine += () =>
             {
-                AttendreLeJeton(new ClientDuJetonDeCarte(relais, client, configuration.RacineApi, () => DateTimeOffset.UtcNow));
+                AttendreLeJeton(new ClientDuJetonDeCarte(relais, client, configuration.RacineApi));
                 MonterLeBanc();
             };
             pilote.Derouler();

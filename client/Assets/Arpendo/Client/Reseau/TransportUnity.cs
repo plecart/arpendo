@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Arpendo.Domaine.Reseau;
@@ -33,6 +34,16 @@ namespace Arpendo.Client.Reseau
         // Le texte d'UnityWebRequest.error quand le délai expire (doc Unity 6000.3, « timeout »).
         const string ErreurDeDelai = "Request timeout";
 
+        readonly Func<DateTimeOffset> maintenant;
+
+        /// <summary>Un transport.</summary>
+        /// <param name="maintenant">L'heure du téléphone, lue avant l'envoi de chaque tentative ; par
+        /// défaut, <see cref="DateTimeOffset.UtcNow"/>.</param>
+        public TransportUnity(Func<DateTimeOffset> maintenant = null)
+        {
+            this.maintenant = maintenant ?? (() => DateTimeOffset.UtcNow);
+        }
+
         /// <inheritdoc/>
         public async Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes)
         {
@@ -41,6 +52,8 @@ namespace Arpendo.Client.Reseau
             requete.redirectLimit = 0;
             foreach (var entete in entetes)
                 requete.SetRequestHeader(entete.Key, entete.Value);
+            // Avant l'envoi, jamais après la réponse : EchangeHttp.AvanceDuTelephone dit pourquoi.
+            var envoi = maintenant();
             await Fin(requete.SendWebRequest());
 
             if (requete.result != UnityWebRequest.Result.Success && requete.result != UnityWebRequest.Result.ProtocolError)
@@ -50,7 +63,7 @@ namespace Arpendo.Client.Reseau
             }
             var corps = requete.downloadHandler.data;
             var echange = ClassificationDesEchanges.ClasserLaReponse((int)requete.responseCode, requete.GetResponseHeader("Retry-After"), corps);
-            return new EchangeHttp(echange, corps, DateHttp.Lire(requete.GetResponseHeader("Date")));
+            return new EchangeHttp(echange, corps, envoi - DateHttp.Lire(requete.GetResponseHeader("Date")));
         }
 
         // La fin de l'opération : un gestionnaire inscrit après elle est appelé aussitôt (AsyncOperation.completed).

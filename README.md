@@ -52,7 +52,8 @@ partie, et rien n'est déployé.
   2, le jeton Mapbox temporaire, côté api puis côté client (#80).
 - **Plus tard** : le client de jeu sur ces prototypes, les parties et le premier déploiement.
   Le MVP est fini quand deux parties se terminent au timer, sur des téléphones installés depuis la
-  piste de test interne, dont un Xiaomi et un Samsung. Viennent ensuite iOS, les notifications push et le flux d'activité complet.
+  piste de test interne, dont un Xiaomi et un Samsung. Viennent ensuite iOS, les notifications push
+  et le flux d'activité complet.
 
 Le découpage vit dans les [issues](https://github.com/plecart/arpendo/issues) et le registre de la
 refonte, [`documents/refonte/00-plan.md`](documents/refonte/00-plan.md).

@@ -16,7 +16,7 @@ namespace Arpendo.Client.Tests.Reseau
     /// La tentative par <c>UnityWebRequest</c>, contre un faux serveur TCP sur la boucle locale : une
     /// réponse HTTP, même d'erreur, est classée avec son corps ; un corps coupé en route et une
     /// réponse qui ne vient pas dans le délai reçu sont des pannes, sans corps ; une redirection
-    /// n'est pas suivie.
+    /// n'est pas suivie ; l'avance du téléphone se mesure à l'envoi de chaque tentative.
     /// </summary>
     public class TransportUnityTests
     {
@@ -30,6 +30,14 @@ namespace Arpendo.Client.Tests.Reseau
         const float AttenteSecondes = 15f;
 
         static readonly IReadOnlyDictionary<string, string> AucunEnTete = new Dictionary<string, string>();
+
+        // L'heure du serveur, et le temps que l'application passe suspendue.
+        static readonly DateTimeOffset HeureDuServeur = new DateTimeOffset(2026, 12, 22, 23, 10, 9, TimeSpan.Zero);
+        static readonly TimeSpan Pause = TimeSpan.FromMinutes(56);
+
+        // Une réponse datée. Le nom de l'en-tête en minuscules, comme uvicorn l'émet.
+        static string Reponse(string statut, DateTimeOffset date) =>
+            "HTTP/1.1 " + statut + "\r\ndate: " + date.ToString("r") + "\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}";
 
         static IEnumerator Attendre(Task tache, float secondes = AttenteSecondes)
         {
@@ -70,27 +78,52 @@ namespace Arpendo.Client.Tests.Reseau
             Assert.That(Encoding.UTF8.GetString(tentative.Result.Corps), Is.EqualTo("{}"));
         }
 
-        // Le nom en minuscules, comme uvicorn l'émet.
+        // L'application suspendue entre l'envoi et la lecture de la réponse : la pause n'est pas une avance.
         [UnityTest]
-        public IEnumerator L_heure_du_serveur_est_celle_de_l_en_tete_date()
+        public IEnumerator Une_horloge_qui_avance_pendant_la_tentative_n_ajoute_rien_a_l_avance_du_telephone()
         {
-            using var serveur = new FauxServeur("HTTP/1.1 200 OK\r\ndate: Tue, 22 Dec 2026 23:10:09 GMT\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
-            var tentative = new TransportUnity().Obtenir(serveur.Url, AucunEnTete, 10);
+            var avance = TimeSpan.FromHours(1);
+            var telephone = HeureDuServeur + avance;
+            using var serveur = new FauxServeur(Reponse("200 OK", HeureDuServeur));
+            var tentative = new TransportUnity(() => telephone).Obtenir(serveur.Url, AucunEnTete, 10);
+            telephone += Pause;
 
             yield return Attendre(tentative);
 
-            Assert.That(tentative.Result.HeureDuServeur, Is.EqualTo(new DateTimeOffset(2026, 12, 22, 23, 10, 9, TimeSpan.Zero)));
+            Assert.That(tentative.Result.AvanceDuTelephone, Is.EqualTo(avance));
+        }
+
+        // Le faux serveur ne sert qu'une connexion : chaque tentative a le sien.
+        [UnityTest]
+        public IEnumerator Apres_une_reprise_l_avance_du_telephone_est_celle_de_la_derniere_tentative()
+        {
+            var telephone = HeureDuServeur;
+            using var occupe = new FauxServeur(Reponse("429 Too Many Requests\r\nRetry-After: 1", HeureDuServeur));
+            using var libre = new FauxServeur(Reponse("200 OK", HeureDuServeur + Pause));
+            var serveurs = new Queue<FauxServeur>(new[] { occupe, libre });
+            var transport = new TransportUnity(() => telephone);
+            var reprises = new Reprises(_ =>
+            {
+                telephone += Pause;
+                return Task.CompletedTask;
+            });
+            var echange = reprises.Mener(() => transport.Obtenir(serveurs.Dequeue().Url, AucunEnTete, 10), recu => recu.Echange);
+
+            yield return Attendre(echange);
+
+            Assert.That(echange.Result.Echange.Issue, Is.EqualTo(IssueDEchange.Succes));
+            Assert.That(echange.Result.AvanceDuTelephone, Is.EqualTo(TimeSpan.Zero));
         }
 
         [UnityTest]
-        public IEnumerator Sans_en_tete_date_l_heure_du_serveur_est_inconnue()
+        public IEnumerator Sans_en_tete_date_l_avance_du_telephone_est_inconnue()
         {
             using var serveur = new FauxServeur("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
             var tentative = new TransportUnity().Obtenir(serveur.Url, AucunEnTete, 10);
 
             yield return Attendre(tentative);
 
-            Assert.That(tentative.Result.HeureDuServeur, Is.Null);
+            Assert.That(tentative.Result.AvanceDuTelephone, Is.Null);
         }
 
         // Le serveur annonce 100 octets et ferme après 5 : une panne, jamais une réponse.
