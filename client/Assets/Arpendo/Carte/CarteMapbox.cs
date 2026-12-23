@@ -25,12 +25,14 @@ namespace Arpendo.Carte
 
         /// <summary>
         /// Crée la carte sous un objet <c>Carte</c>, avec la caméra du SDK sur la caméra principale.
-        /// La carte s'initialise ensuite, dans une coroutine du SDK ; sans fichier de jeton, elle
-        /// s'arrête à sa lecture, sans tuiles.
+        /// La carte s'initialise ensuite, dans une coroutine du SDK.
         /// </summary>
         /// <param name="vue">La vue de départ.</param>
+        /// <param name="jetonCourant">Le jeton des tuiles, relu à chaque requête ; <c>null</c> dans
+        /// l'éditeur : le SDK prend alors le fichier de jeton du poste, et sans lui s'arrête à sa
+        /// lecture, sans tuiles.</param>
         /// <exception cref="InvalidOperationException">Les réglages de la carte manquent.</exception>
-        public void Afficher(VueDeCarte vue)
+        public void Afficher(VueDeCarte vue, Func<string> jetonCourant)
         {
             var reglages = Resources.Load<ReglagesCarte>(nameof(ReglagesCarte));
             if (reglages == null)
@@ -46,7 +48,7 @@ namespace Arpendo.Carte
             objet.AddComponent<ModuleDesCouches>().Couches = reglages.Couches;
             var carte = objet.AddComponent<CarteDuSdk>();
             var centre = new LatitudeLongitude(vue.Latitude, vue.Longitude).ToString();
-            carte.Regler(new MapInformation(centre, vue.Inclinaison, Echelle, vue.Zoom), reglages.Sol);
+            carte.Regler(new MapInformation(centre, vue.Inclinaison, Echelle, vue.Zoom), reglages.Sol, jetonCourant);
             objet.AddComponent<CameraDeCarte>().Regler(carte, camera, reglages.DistanceDeLaCamera);
             objet.SetActive(true);
         }

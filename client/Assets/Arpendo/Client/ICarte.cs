@@ -1,3 +1,5 @@
+using System;
+
 namespace Arpendo.Client
 {
     /// <summary>
@@ -9,10 +11,13 @@ namespace Arpendo.Client
     {
         /// <summary>
         /// Crée la carte et l'affiche sur <paramref name="vue"/>, caméra principale comprise.
-        /// Appelée une fois, au démarrage.
+        /// Appelée une fois.
         /// </summary>
         /// <param name="vue">La vue de départ.</param>
-        void Afficher(VueDeCarte vue);
+        /// <param name="jetonCourant">Rend le jeton Mapbox à employer, ou <c>null</c> quand aucun n'est
+        /// valide ; à relire à chaque emploi, en mémoire seulement. <c>null</c> lui-même dans l'éditeur,
+        /// où la carte prend le jeton du poste.</param>
+        void Afficher(VueDeCarte vue, Func<string> jetonCourant);
     }
 
     /// <summary>

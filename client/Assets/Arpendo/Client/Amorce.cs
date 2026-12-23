@@ -1,9 +1,11 @@
 using System;
 using System.Threading.Tasks;
+using Arpendo.Client.Carte;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
 using Arpendo.Client.Reseau;
+using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Demarrage;
 using Arpendo.Domaine.Interface;
 using Arpendo.Domaine.Reseau;
@@ -15,8 +17,9 @@ namespace Arpendo.Client
     /// <summary>
     /// La seule racine de composition (ADR client-02, décision 4.2) : elle construit le graphe en
     /// code au démarrage de <c>Jeu.unity</c>, sans <c>UnityEvent</c> câblé dans l'inspecteur. Elle
-    /// lance la séquence de démarrage, puis choisit la carte et l'affiche sur la vue de départ ; dans
-    /// une build de développement, elle monte alors par-dessus le banc de saisie.
+    /// lance la séquence de démarrage, puis le pilote du jeton de carte : au premier jeton, elle choisit
+    /// la carte et l'affiche sur la vue de départ. Dans une build de développement, le banc de saisie se
+    /// monte dès la fin de la séquence. Dans l'éditeur, la carte s'ouvre tout de suite.
     /// </summary>
     public sealed class Amorce : MonoBehaviour
     {
@@ -28,7 +31,7 @@ namespace Arpendo.Client
 
         Calques _calques;
 
-        /// <summary>La carte retenue, ou <c>null</c> avant la fin du démarrage.</summary>
+        /// <summary>La carte retenue, ou <c>null</c> tant qu'elle n'est pas ouverte.</summary>
         public ICarte Carte { get; private set; }
 
         void Start()
@@ -40,7 +43,7 @@ namespace Arpendo.Client
             if (Application.platform == RuntimePlatform.Android)
                 Demarrer(Configuration.Lire() ?? throw new InvalidOperationException("La build n'a pas écrit sa configuration : l'application ne démarre pas sans elle (cadrage §14.1)."));
             else
-                OuvrirLaCarte();
+                OuvrirLaCarte(jetonCourant: null);
         }
 
         void Demarrer(Configuration configuration)
@@ -52,14 +55,29 @@ namespace Arpendo.Client
             var sequence = SequenceDeDemarrage.DuJeu(client, configuration.RacineApi, relais, reprises);
             var connexion = new PiloteDeConnexion(_calques, Textes.Fr, configuration, relais);
             var pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, client, connexion);
-            pilote.Termine += OuvrirLaCarte;
+            pilote.Termine += () =>
+            {
+                AttendreLeJeton(new ClientDuJetonDeCarte(relais, client, configuration.RacineApi, () => DateTimeOffset.UtcNow));
+                MonterLeBanc();
+            };
             pilote.Derouler();
         }
 
-        void OuvrirLaCarte()
+        // D'ici au premier jeton, l'écran reste le fond uni de la caméra, sans message.
+        void AttendreLeJeton(ClientDuJetonDeCarte client)
+        {
+            var jeton = new JetonDeCarte(client.Demander);
+            gameObject.AddComponent<PiloteDuJetonDeCarte>().Piloter(jeton, () => OuvrirLaCarte(() => jeton.Courant(DateTimeOffset.UtcNow)));
+        }
+
+        void OuvrirLaCarte(Func<string> jetonCourant)
         {
             Carte = Cartes.Choisir(Cartes.Fabrique);
-            Carte.Afficher(VueDeDepart);
+            Carte.Afficher(VueDeDepart, jetonCourant);
+        }
+
+        void MonterLeBanc()
+        {
 #if DEVELOPMENT_BUILD && !UNITY_EDITOR
             // Le banc de saisie de #158, dans les seules builds de développement : ni en release, ni
             // en Play Mode, quel que soit le réglage de build de l'éditeur. Sous la pile de calques :
