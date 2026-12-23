@@ -1,3 +1,4 @@
+using System;
 using NUnit.Framework;
 
 namespace Arpendo.Client.Tests
@@ -10,7 +11,7 @@ namespace Arpendo.Client.Tests
     {
         sealed class FausseCarte : ICarte
         {
-            public void Afficher(VueDeCarte vue)
+            public void Afficher(VueDeCarte vue, Func<string> jetonCourant)
             {
             }
         }

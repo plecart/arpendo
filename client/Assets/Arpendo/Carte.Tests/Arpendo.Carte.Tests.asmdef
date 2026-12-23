@@ -5,6 +5,7 @@
         "Arpendo.Client",
         "Arpendo.Carte",
         "MapboxBaseModule",
+        "MapboxExamples",
         "UnityEngine.TestRunner"
     ],
     "overrideReferences": true,

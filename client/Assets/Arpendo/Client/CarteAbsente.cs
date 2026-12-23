@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Arpendo.Client
@@ -20,7 +21,8 @@ namespace Arpendo.Client
         /// uni.
         /// </summary>
         /// <param name="vue">La vue de départ.</param>
-        public void Afficher(VueDeCarte vue)
+        /// <param name="jetonCourant">Ignoré : un plan uni n'a pas de tuiles.</param>
+        public void Afficher(VueDeCarte vue, Func<string> jetonCourant)
         {
             var plan = GameObject.CreatePrimitive(PrimitiveType.Plane);
             plan.name = nameof(CarteAbsente);

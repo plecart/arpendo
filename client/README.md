@@ -26,14 +26,15 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/PiloteDuDemarrage` et `Compte/PiloteDeConnexion` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
-| `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte`. Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
-Le démarrage fini (« Le démarrage »), `Amorce` choisit la carte que `Cartes` a reçue au chargement, ou
-`CarteAbsente`, un plan uni, si aucune ne s'y est enregistrée. Puis elle l'affiche sur la vue de départ
-de l'essai 3 : place de la République, zoom 16, inclinaison 30°.
+Le démarrage fini (« Le démarrage »), `Amorce` attend le premier jeton de carte ; dans l'éditeur, elle
+n'attend rien. Elle choisit alors la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
+plan uni, si aucune ne s'y est enregistrée, et l'affiche sur la vue de départ de l'essai 3 : place de
+la République, zoom 16, inclinaison 30°.
 
 Le symbole `ARPENDO_MAPBOX` est posé par le `versionDefines` des asmdefs `Arpendo.Carte`,
 `Arpendo.Carte.Tests` et `Arpendo.Editeur`, quand le SDK résolu est en 3.2.0 exactement. Sans lui,
@@ -61,9 +62,22 @@ fermant s'ils ont changé.
 unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Carte.ProductionDeLaCarte.Produire
 ```
 
-Sans fichier de jeton, le SDK journalise deux erreurs au démarrage de la carte, « Need Mapbox
-Access Token » puis une `Exception` sans message (`MapboxContext.LoadAndParseConfig`), et la carte
-reste sans tuiles.
+Sur Android, notre code ne garde le jeton Mapbox temporaire (« Le domaine ») qu'en mémoire.
+`ICarte.Afficher` reçoit de quoi lire le jeton courant, et deux classes le donnent au SDK :
+
+- `ConfigurationEnMemoire` rend le premier à la place du fichier `MapboxConfiguration`, que le SDK ne
+  sait lire que par `Resources.Load` : un `ResourcesAPI.overrideAPI` posé au démarrage de la carte,
+  retiré dès cette lecture ou à la destruction de la carte. Le SDK y lit aussi `TelemetryEnabled` à
+  faux. Sa validation du jeton et son comptage de l'utilisateur ne sont pas surchargés.
+- `SourceDeTuiles` remplace la source de tuiles du SDK, qui garderait le jeton de sa création. Chaque
+  tentative, reprise comprise, porte le jeton courant ; sans jeton valide, elle attend le suivant, et
+  garde sa place parmi les 30 requêtes que le SDK mène de front. L'adresse que le SDK journalise après
+  ses six tentatives ne porte pas le jeton. Le cache de tuiles non plus : un nouveau jeton ne le vide
+  pas.
+
+Dans l'éditeur, `Afficher` reçoit `null` : le SDK lit le fichier de jeton du poste et garde sa source.
+Sans ce fichier, il journalise deux erreurs au démarrage de la carte, « Need Mapbox Access Token »
+puis une `Exception` sans message (`MapboxContext.LoadAndParseConfig`), et la carte reste sans tuiles.
 
 ## La scène
 
@@ -279,11 +293,11 @@ recette dans le `justfile`) ; `just test-android-appareil` prend la même option
 build de développement (`BuildOptions.Development`) ; `--developpement` la choisit, à
 `just build-client` comme à `just run-client`. Elle seule monte le banc de saisie,
 `Assets/Arpendo/Client/Banc/BancDeSaisie.cs`, prototype 2 de l'ADR `client-05` (issue #158) : les deux
-champs par-dessus la carte, une fois le démarrage fini, une liste fixe de 20 saisies à taper, la
-courante en gras, un bouton qui compte les saisies identiques, une bascule de `hideMobileInput`, et un
-journal à l'écran des événements reçus par les champs, doublé dans le journal du joueur sous le préfixe
-`[Banc]`. Il est compilé sous `DEVELOPMENT_BUILD` ou dans l'éditeur, et `Amorce` ne le monte que sous
-`DEVELOPMENT_BUILD` hors de l'éditeur : ni en release, ni en Play Mode.
+champs, une fois le démarrage fini et sans attendre la carte, qui s'ouvre dessous, une liste fixe de 20
+saisies à taper, la courante en gras, un bouton qui compte les saisies identiques, une bascule de
+`hideMobileInput`, et un journal à l'écran des événements reçus par les champs, doublé dans le journal
+du joueur sous le préfixe `[Banc]`. Il est compilé sous `DEVELOPMENT_BUILD` ou dans l'éditeur, et
+`Amorce` ne le monte que sous `DEVELOPMENT_BUILD` hors de l'éditeur : ni en release, ni en Play Mode.
 
 Toute build du joueur refuse de partir dans trois cas ; `Aab()` sort alors avec le code 1 :
 
@@ -400,16 +414,16 @@ jour requise, à son écran ; le jeton indisponible faute de réseau est repris 
 autre réponse rend le serveur injoignable.
 
 `Carte/` porte `JetonDeCarte`, les règles du jeton Mapbox temporaire de `GET /v1/map-token`
-(`documents/setup/mapbox.md`, §3), gardé en mémoire seulement. Un pilote l'appelle à chaque image
-avec l'heure : il demande un jeton au premier appel, puis 4 minutes avant l'expiration, une demande
-à la fois ; un jeton expiré n'est plus rendu, et le premier appel au retour au premier plan le
-redemande. Un essai manqué — un échec, une exception, un jeton reçu déjà à renouveler — ne retire
+(`documents/setup/mapbox.md`, §3), gardé en mémoire seulement. `Carte/PiloteDuJetonDeCarte` l'appelle à
+chaque image avec l'heure : il demande un jeton au premier appel, puis 4 minutes avant l'expiration,
+une demande à la fois ; un jeton expiré n'est plus rendu, et le premier appel au retour au premier plan
+le redemande. Un essai manqué — un échec, une exception, un jeton reçu déjà à renouveler — ne retire
 pas un jeton encore valide ; le suivant attend 30 s, puis 1, 2, 4, 8 et 15 min, ou le délai d'un 429
-s'il est plus long, pour qu'une panne tienne sous les 10 demandes par heure et par compte de la
-route. L'expiration y est à l'heure du téléphone, où `Carte/ClientDuJetonDeCarte` la ramène (« Le
-compte ») : une horloge fausse ne raccourcit pas le jeton. Restent une horloge changée après la
-réponse, jusqu'au jeton suivant, et une réponse sans l'heure du serveur. Le pilote et la source de
-tuiles ne sont pas encore branchés.
+s'il est plus long, pour qu'une panne tienne sous les 10 demandes par heure et par compte de la route.
+L'expiration y est à l'heure du téléphone, où `Carte/ClientDuJetonDeCarte` la ramène (« Le compte ») :
+une horloge fausse ne raccourcit pas le jeton. Restent une horloge changée après la réponse, jusqu'au
+jeton suivant, et une réponse sans l'heure du serveur. La carte relit le jeton à chaque
+requête (« La carte »).
 
 `Compte/` porte la session vue du C# (« Le compte »), et `Pseudo`, le format du pseudo, seule règle
 que le client en vérifie : de 3 à 16
@@ -706,7 +720,7 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   domaine »), le jeton Mapbox et son expiration, ou l'issue. L'expiration est ramenée à l'heure du
   téléphone par l'écart avec celle du serveur, l'en-tête `Date` ; sans lui, elle est prise telle
   quelle. Un succès sans jeton, ou sans expiration lisible, lève une exception qui ne dit rien du
-  corps. Rien ne l'appelle encore ;
+  corps. `Carte/PiloteDuJetonDeCarte` la mène (« Le démarrage ») ;
 - `Reseau/TransportUnity`, la tentative par `UnityWebRequest` derrière `ITentativeHttp`, seul
   transport des requêtes REST — le flux SSE a le sien, sous `Flux/` — : un `GET` borné au délai que
   lui donne `ClientHttp` (10 s), sans suivre de redirection — elle emporterait ailleurs l'en-tête
@@ -729,8 +743,8 @@ directement.
 
 - `Demarrage/PiloteDuDemarrage` déroule la séquence sous l'écran d'attente et montre l'écran de son
   arrêt : l'échec et « Réessayer », Connexion, ou la mise à jour, qui s'ouvre aussi à tout moment sur une
-  426. Séquence finie, il retire ses écrans, et `Amorce` choisit la carte et l'affiche. Le réseau absent
-  pendant l'attente est le bandeau de priorité 6.
+  426. Séquence finie, il retire ses écrans, et `Amorce` lance le pilote du jeton de carte. Le réseau
+  absent pendant l'attente est le bandeau de priorité 6.
 - `Compte/PiloteDeConnexion` mène l'écran Connexion (spec UX §4) :
 
   | Issue de `SeConnecter` | Rendu |
@@ -749,8 +763,14 @@ directement.
   s'efface à la perte du réseau et ne revient pas avec lui ; le bandeau de la session perdue, lui,
   se tait hors ligne et revient avec le réseau.
 
+`Carte/PiloteDuJetonDeCarte` donne l'heure à `JetonDeCarte` à chaque image et ouvre la carte au premier
+jeton, une seule fois. D'ici là, l'écran est le fond uni de la caméra, sans message. Chaque échec va une
+fois au journal, par le nom de son issue (`jeton de carte : ErreurServeur`), ou par la réponse du relais quand
+il n'a pas rendu de jeton d'accès.
+
 Une exception est un échec comme un autre à l'écran, et le journal d'Unity n'en porte que la classe
-(`démarrage : …`, `connexion : …`) : son message pourrait porter un jeton ou une adresse.
+(`démarrage : …`, `connexion : …`, `jeton de carte : …`) : son message pourrait porter un
+jeton ou une adresse.
 
 ## Tests
 
