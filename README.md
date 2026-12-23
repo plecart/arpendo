@@ -37,7 +37,8 @@ sont dans le [cadrage](documents/reference/01-cadrage.md) (§4), l'interface dan
 
 ## Où en est le projet
 
-Le code est un socle : il n'y a encore ni carte, ni compte, ni partie, et rien n'est déployé.
+Le code est un socle : le joueur se connecte et la carte s'ouvre, mais il n'y a encore aucune
+partie, et rien n'est déployé.
 
 - **Fait** : le cadrage, la spécification d'interface, l'identité visuelle et le chiffrage, amendés
   sur la refonte de décembre 2026, close le 13 ; vingt et un ADR acceptés, dont neuf sous une
@@ -49,10 +50,9 @@ Le code est un socle : il n'y a encore ni carte, ni compte, ni partie, et rien n
 - **En cours** : la vague 1 — les prototypes du client SSE (#157) et de la saisie de texte en UI
   Toolkit (#158), sur téléphone, et l'authentification Google côté serveur (#154) ; de la vague
   2, le jeton Mapbox temporaire, côté api puis côté client (#80).
-- **Plus tard** : le client de jeu sur ces prototypes, la connexion Google côté client, les parties
-  et le premier déploiement. Le MVP est fini quand deux parties se terminent au timer, sur des
-  téléphones installés depuis la piste de test interne, dont un Xiaomi et un Samsung. Viennent
-  ensuite iOS, les notifications push et le flux d'activité complet.
+- **Plus tard** : le client de jeu sur ces prototypes, les parties et le premier déploiement.
+  Le MVP est fini quand deux parties se terminent au timer, sur des téléphones installés depuis la
+  piste de test interne, dont un Xiaomi et un Samsung. Viennent ensuite iOS, les notifications push et le flux d'activité complet.
 
 Le découpage vit dans les [issues](https://github.com/plecart/arpendo/issues) et le registre de la
 refonte, [`documents/refonte/00-plan.md`](documents/refonte/00-plan.md).
