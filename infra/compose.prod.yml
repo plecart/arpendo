@@ -79,7 +79,8 @@ x-durci: &durci
 # de l'environnement (doc de WAL-G, `STORAGES.md` et `README.md` « Encryption », lus le 13
 # décembre 2026) : le stockage SSH de la Storage Box, et le chiffrement côté client par libsodium.
 x-walg: &walg
-  # `ssh://<hôte>/<répertoire>` : l'hôte de la Storage Box et le répertoire des archives.
+  # `ssh://<hôte>/home/<répertoire>` : l'hôte de la Storage Box et le répertoire des archives, en
+  # chemin absolu (`infra/README.md`, table des variables de WAL-G).
   WALG_SSH_PREFIX: ${WALG_SSH_PREFIX:?WALG_SSH_PREFIX est requis}
   # 23 pour une Storage Box (décision 4 de #153).
   SSH_PORT: ${SSH_PORT:?SSH_PORT est requis}

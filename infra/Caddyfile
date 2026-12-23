@@ -19,7 +19,7 @@
 	skip_install_trust
 	# Let's Encrypt seul. Par défaut, Caddy essaie Let's Encrypt puis ZeroSSL (doc Caddy « Automatic
 	# HTTPS », « Issuer fallback ») : épinglé, l'émetteur est celui que nomme l'enregistrement CAA
-	# des domaines, `0 issue "letsencrypt.org"` (doc Let's Encrypt « CAA »), et aucun repli ne
+	# d'`arpendo.fr`, `0 issue "letsencrypt.org"` (doc Let's Encrypt « CAA »), et aucun repli ne
 	# vient le contredire. Sans effet sur `localhost`, que Caddy sert par sa CA interne.
 	acme_ca https://acme-v02.api.letsencrypt.org/directory
 	servers {
