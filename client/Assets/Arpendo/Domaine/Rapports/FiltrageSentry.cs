@@ -16,8 +16,9 @@ namespace Arpendo.Domaine.Rapports
     /// <para>
     /// La règle est celle de <c>scrub</c>, dans <c>api/src/arpendo_api/core/sentry.py</c>, qui fait
     /// foi (ADR client-07, « Conséquences ») : mêmes motifs, même marqueur, même règle de la paire,
-    /// mêmes bornes. Chaque code garde ses valeurs, et la table <c>contrats/filtrage-sentry.json</c>
-    /// les épingle des deux côtés.
+    /// mêmes bornes. Ce qu'est une position s'y lit dans <c>core/redaction.py</c>, commun aux journaux.
+    /// Chaque code garde ses valeurs, et la table <c>contrats/filtrage-sentry.json</c> les épingle des
+    /// deux côtés.
     /// </para>
     /// <para>
     /// L'événement est un arbre neutre, celui que le SDK Python passe à <c>before_send</c> après
@@ -48,7 +49,8 @@ namespace Arpendo.Domaine.Rapports
 
         // `PATTERNS`, recopiés caractère pour caractère, appliqués dans cet ordre. La position se
         // reconnaît à la paire, jamais à un nombre seul : un horodatage porte la même forme décimale.
-        // Le séparateur est large à dessein, tiret compris (docstring de `PATTERNS`).
+        // Le séparateur est large à dessein, tiret compris (docstring de `COORDINATE_PAIR`,
+        // `core/redaction.py`, comme les deux bornes qui suivent).
         static readonly Regex[] Motifs =
         {
             new Regex(@"-?\d{1,3}\.\d{4,}[^\d]{1,20}-?\d{1,3}\.\d{4,}"),
