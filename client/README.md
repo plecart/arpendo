@@ -125,6 +125,10 @@ la sienne (`Calques.Offrir`), celle du calque le plus haut l'emporte — la moda
 la repose chaque fois que le lecteur s'allume. `ZoneSure` : le cadre de tout ce qui se lit ou se touche
 (§2.3), dans chaque vue ; les fonds et le voile restent dehors, bord à bord.
 
+`FondDeLaCamera` : la caméra principale s'efface sur `surface-dim`, unie, et suit le mode à chaud. C'est
+ce qu'on voit avant la carte, et derrière elle tant que ses tuiles arrivent. Le C# ne lit une variable
+que sur l'élément qu'une règle USS vise : `Calques.uss` y reprend le jeton, seule source de la couleur.
+
 `Texte` et `Bouton` (`Typographie.uss`, `Boutons.uss`) : tout texte affiché, à son style et à l'échelle
 de police du système, et les boutons : celui d'action (56 dp, accent), le bouton texte (48 dp), le lien,
 son pendant en `type-caption`, et celui de Google. Un texte se replie, un bouton grandit avec lui.
@@ -764,9 +768,9 @@ directement.
   se tait hors ligne et revient avec le réseau.
 
 `Carte/PiloteDuJetonDeCarte` donne l'heure à `JetonDeCarte` à chaque image et ouvre la carte au premier
-jeton, une seule fois. D'ici là, l'écran est le fond uni de la caméra, sans message. Chaque échec va une
-fois au journal, par le nom de son issue (`jeton de carte : ErreurServeur`), ou par la réponse du relais quand
-il n'a pas rendu de jeton d'accès.
+jeton, une seule fois. D'ici là, l'écran est le fond uni de la caméra (`FondDeLaCamera`, « L'interface »),
+sans message. Chaque échec va une fois au journal, par le nom de son issue
+(`jeton de carte : ErreurServeur`), ou par la réponse du relais quand il n'a pas rendu de jeton d'accès.
 
 Une exception est un échec comme un autre à l'écran, et le journal d'Unity n'en porte que la classe
 (`démarrage : …`, `connexion : …`, `jeton de carte : …`) : son message pourrait porter un

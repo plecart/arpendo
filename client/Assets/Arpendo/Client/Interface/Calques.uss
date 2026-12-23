@@ -1,4 +1,5 @@
-/* La pile de calques et la zone sûre (Calques, ZoneSure) : spec UX §2.2 et §2.3. */
+/* La pile de calques, la zone sûre et le fond de la caméra (Calques, ZoneSure, FondDeLaCamera) : spec
+ * UX §2.2, §2.3 et §1.5. */
 .calque {
     position: absolute;
     top: 0;
@@ -9,4 +10,8 @@
 
 .zone-sure {
     flex-grow: 1;
+}
+
+.fond-de-la-camera {
+    --fond-de-la-camera: var(--surface-dim);
 }
