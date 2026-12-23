@@ -1,10 +1,12 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Arpendo.Client.Rendu.Tests;
 using Mapbox.BaseModule.Data.Platform;
 using Mapbox.BaseModule.Data.Platform.Cache;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityEngine.TestTools;
 
 namespace Arpendo.Carte.Tests
@@ -122,6 +124,37 @@ namespace Arpendo.Carte.Tests
 
             Assert.That(reponse.Result, Is.EqualTo(WebResponseResult.Cancelled));
             Assert.That(source.Parties, Is.Empty);
+        }
+
+        // Un 304 n'a pas d'image : Unity le dit illisible, mais le SDK le rend, il ne le redemande pas.
+        [UnityTest]
+        public IEnumerator Une_image_inchangee_est_rendue_meme_sans_jeton()
+        {
+            using var serveur = new FauxServeur("HTTP/1.1 304 Not Modified\r\nConnection: close\r\n\r\n");
+            WebRequestResponse reponse = null;
+            new SourceDeTuiles(() => jeton, () => "sku").MapboxImageRequest(serveur.Url, recue => reponse = recue, "etag");
+            jeton = null;
+
+            yield return Attendre(() => reponse != null);
+
+            Assert.That(reponse.Result, Is.EqualTo(WebResponseResult.Success));
+            Assert.That(reponse.StatusCode, Is.EqualTo(304));
+        }
+
+        // Le SDK redemande une image illisible sans pause : cette tentative attend aussi son jeton.
+        [UnityTest]
+        public IEnumerator Une_image_illisible_ne_se_redemande_pas_sans_jeton()
+        {
+            using var serveur = new FauxServeur("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
+            var requete = (ResilientWebRequest)new SourceDeTuiles(() => jeton, () => "sku").MapboxImageRequest(serveur.Url, _ => { });
+            jeton = null;
+
+            yield return Attendre(() => requete.Core.isDone);
+            Assert.That(requete.result, Is.EqualTo(UnityWebRequest.Result.DataProcessingError));
+            yield return QuelquesImages();
+
+            Assert.That(requete.TryCount, Is.EqualTo(1));
+            requete.Abort();
         }
 
         // La description du jeu de tuiles, que le SDK demande par l'interface. Le SDK ne lit son sku
