@@ -781,10 +781,9 @@ aucun de ces gestes ne se fait.
    - Le pare-feu de #157 nommé `arpendo` (« Le pare-feu »).
    - Les secrets `DEPLOY_SSH_KEY` et `HCLOUD_TOKEN` (« Les trois secrets »). `DEPLOY_KNOWN_HOSTS`
      attend l'étape 5 : la clé d'hôte qu'il épingle naît avec la reconstruction.
-3. **Juste avant l'amorçage : « Rescale » de la CPX02 en CX23, à Helsinki.** Le serveur
-   doit être éteint ; le nouveau type, du même type de stockage, avec un disque égal ou plus grand
-   (référence de l'API Cloud de Hetzner, action `change_type`, lue le
-   22 décembre 2026) : 20 Go pour la CPX02, 40 Go pour la CX23, toutes deux x86 (pages produits,
+3. **Juste avant l'amorçage : « Rescale » de la CPX02 en CX23, à Helsinki.** Le serveur doit être
+   éteint ; le nouveau type, du même type de stockage, avec un disque égal ou plus grand (référence
+   de l'API Cloud de Hetzner, action `change_type`, lue le 22 décembre 2026) : 20 Go pour la CPX02, 40 Go pour la CX23, toutes deux x86 (pages produits,
    lues le même jour). Agrandir le disque, qui resterait sinon à 20 Go (FAQ Hetzner, lue le
    23 décembre 2026) : c'est ce qui interdit de revenir à un type plus petit (référence de l'API,
    `upgrade_disk`). **CX23 indisponible, ou Rescale refusé : arrêt, et retour au mainteneur — aucun
