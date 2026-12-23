@@ -65,8 +65,8 @@ unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -exec
 Sur Android, notre code ne garde le jeton Mapbox temporaire (« Le domaine ») qu'en mémoire.
 `ICarte.Afficher` reçoit de quoi lire le jeton courant, et deux classes le donnent au SDK :
 
-- `ConfigurationEnMemoire` rend le premier à la place du fichier `MapboxConfiguration`, que le SDK ne
-  sait lire que par `Resources.Load` : un `ResourcesAPI.overrideAPI` posé au démarrage de la carte,
+- `ConfigurationEnMemoire` rend le premier jeton à la place du fichier `MapboxConfiguration`, que le SDK
+  ne sait lire que par `Resources.Load` : un `ResourcesAPI.overrideAPI` posé au démarrage de la carte,
   retiré dès cette lecture ou à la destruction de la carte. Le SDK y lit aussi `TelemetryEnabled` à
   faux. Sa validation du jeton et son comptage de l'utilisateur ne sont pas surchargés.
 - `SourceDeTuiles` remplace la source de tuiles du SDK, qui garderait le jeton de sa création. Chaque
@@ -418,16 +418,16 @@ jour requise, à son écran ; le jeton indisponible faute de réseau est repris 
 autre réponse rend le serveur injoignable.
 
 `Carte/` porte `JetonDeCarte`, les règles du jeton Mapbox temporaire de `GET /v1/map-token`
-(`documents/setup/mapbox.md`, §3), gardé en mémoire seulement. `Carte/PiloteDuJetonDeCarte` l'appelle à
-chaque image avec l'heure : il demande un jeton au premier appel, puis 4 minutes avant l'expiration,
-une demande à la fois ; un jeton expiré n'est plus rendu, et le premier appel au retour au premier plan
+(`documents/setup/mapbox.md`, §3), gardé en mémoire seulement. Il reçoit l'heure à chaque
+image (« Le démarrage ») : il demande un jeton à la première, puis 4 minutes avant l'expiration, une
+demande à la fois ; un jeton expiré n'est plus rendu, et la première image au retour au premier plan
 le redemande. Un essai manqué — un échec, une exception, un jeton reçu déjà à renouveler — ne retire
 pas un jeton encore valide ; le suivant attend 30 s, puis 1, 2, 4, 8 et 15 min, ou le délai d'un 429
 s'il est plus long, pour qu'une panne tienne sous les 10 demandes par heure et par compte de la route.
 L'expiration y est à l'heure du téléphone, où `Carte/ClientDuJetonDeCarte` la ramène (« Le compte ») :
-une horloge fausse ne raccourcit pas le jeton. Restent une horloge changée après la réponse, jusqu'au
-jeton suivant, et une réponse sans l'heure du serveur. La carte relit le jeton à chaque
-requête (« La carte »).
+une horloge fausse ne raccourcit pas le jeton. Deux cas y échappent : une horloge changée après la
+réponse, jusqu'au jeton suivant, et une réponse sans l'heure du serveur. La carte relit le jeton à
+chaque requête (« La carte »).
 
 `Compte/` porte la session vue du C# (« Le compte »), et `Pseudo`, le format du pseudo, seule règle
 que le client en vérifie : de 3 à 16
@@ -731,7 +731,8 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   `Authorization` —, avec la validation TLS par défaut de la plateforme, aucun `certificateHandler`.
   Une réponse HTTP, même d'erreur, est classée par `ClassificationDesEchanges` avec son corps et
   l'heure de son en-tête `Date` ; tout autre échec — pas de connexion, délai dépassé, corps coupé en
-  route — est une panne sans corps, avec `Application.internetReachability`. Ses tests parlent à un faux serveur TCP de la boucle locale ;
+  route — est une panne sans corps, avec `Application.internetReachability`. Ses tests parlent à un
+  faux serveur TCP de la boucle locale ;
 - `Demarrage/Configuration`, la racine de l'api, le client Web et les deux liens juridiques écrits par
   la build (« Build »), `null` dans l'éditeur. Aucune build ne part sans elle, et l'application refuse
   de démarrer sans elle (cadrage §14.1) : sur Android, `Amorce` lève, sans écran ni carte.
@@ -773,8 +774,8 @@ sans message. Chaque échec va une fois au journal, par le nom de son issue
 (`jeton de carte : ErreurServeur`), ou par la réponse du relais quand il n'a pas rendu de jeton d'accès.
 
 Une exception est un échec comme un autre à l'écran, et le journal d'Unity n'en porte que la classe
-(`démarrage : …`, `connexion : …`, `jeton de carte : …`) : son message pourrait porter un
-jeton ou une adresse.
+(`démarrage : …`, `connexion : …`, `jeton de carte : …`) : son message pourrait porter un jeton
+ou une adresse.
 
 ## Tests
 
