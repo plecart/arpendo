@@ -388,8 +388,8 @@ défaut privé d'un paquet poussé à la main.
 **La première poussée d'un paquet a échoué**, pour chacun des deux : le registre l'a créé, puis a
 refusé le manifeste — `error from registry: denied`. Ce n'est pas une course entre deux runs, leurs
 jobs `publication` ne se chevauchaient pas ; la cause n'est pas documentée. La poussée suivante est
-passée pour `arpendo-api` (relevé le 22 décembre 2026) : relancer le job en échec, ou attendre le
-prochain merge.
+passée, pour les deux (relevé les 22 et 23 décembre 2026) : au paquet suivant, relancer le job en
+échec.
 
 **Sur un tag `vX.Y.Z`, le déploiement** — `.github/workflows/deploy.yml`, dans cet ordre :
 
@@ -472,9 +472,10 @@ pendant un déploiement peut être perdue. Ne pas toucher au pare-feu pendant un
 
 ### Ce qui n'est pas vérifié avant la mise en service
 
-Rien de cette chaîne n'a encore tourné ; le lot 2 de #47 la joue sur la machine : la publication
-depuis `main` et le lien des paquets au dépôt ; l'écriture du tag par `deploy` dans des paquets
-qu'un autre workflow a créés ; `imagetools create --prefer-index=false` sur `ghcr.io` ; l'ajout et
+Seule la publication depuis `main` a tourné : les deux images sont sur `ghcr.io` sous l'empreinte
+de `a01c09e`, liées au dépôt, et se lisent sans identifiant (relevé le 23 décembre 2026). Le dernier
+lot de #47 joue le reste sur la machine : l'écriture du tag par `deploy` dans des paquets qu'un
+autre workflow a créés ; `imagetools create --prefer-index=false` sur `ghcr.io` ; l'ajout et
 le retrait de la règle sur le vrai pare-feu, et son délai d'application ; la connexion par la
 commande forcée ; `/health` et `/version` derrière Caddy ; un run en échec volontaire, qui doit
 laisser le pare-feu sans la règle.
@@ -620,8 +621,8 @@ ce que la répétition crée porte le préfixe `arpendo-repetition` et disparaî
 - de la place : un second exemplaire de la base doit tenir sur le disque (`df -h /`).
 
 **Les commandes** — non vérifiées : aucune n'a encore tourné. Elles tournent pour la première fois
-au lot 2 de #47 ou à l'exercice de #48, qui les corrige ici. Elles sont écrites pour `bash`, le
-shell de `sudo -i`. `docker run --env-file` lit chaque ligne telle quelle — un `#` hors début
+au dernier lot de #47 ou à l'exercice de #48, qui les corrige ici. Elles sont écrites pour `bash`,
+le shell de `sudo -i`. `docker run --env-file` lit chaque ligne telle quelle — un `#` hors début
 de ligne appartient à la valeur (doc Docker, `docker container run`, « Set environment
 variables », lue le 22 décembre 2026) : le `.env` du serveur s'écrit sans commentaire en fin de
 ligne, et sans guillemets — qu'ils soient retirés n'est pas décrit.
@@ -757,9 +758,16 @@ docker inspect <conteneur> --format \
 ## Mettre en service — les gestes du porteur, dans l'ordre
 
 Le code ne crée aucune ressource : le porteur fait ces gestes, dans cet ordre (#47, décisions 1, 3,
-4, 6, 7, 12 et 14). Ce qui n'a pas été vérifié à la source est marqué.
+4, 6, 7, 12, 14 et 18). Ce qui n'a pas été vérifié à la source est marqué.
 
-1. **Dès maintenant, dans la console Hetzner.**
+**La mise en service est reportée depuis le 23 décembre 2026** (#47, décision 18) : la CX23 est
+indisponible au Rescale, et aucune issue prête n'a besoin du serveur. Elle reprend avant la
+publication sur la piste interne de Google Play (#39), qui ne se lance pas sans elle ; d'ici là,
+aucun de ces gestes ne se fait.
+
+1. **À la reprise, dans la console Hetzner.**
+   - D'abord, la CX23 proposée au « Rescale » du serveur, à regarder sans rien valider ; sinon,
+     arrêt (étape 3).
    - La Storage Box BX11 à Falkenstein, son seul site allemand (ADR `backend-05`), puis « Change
      settings », « SSH support » activé (doc Hetzner « Access with SSH/rsync/BorgBackup ») ; son
      mot de passe dans KeePass, qui sert une fois, à l'étape 5.
@@ -767,20 +775,20 @@ Le code ne crée aucune ressource : le porteur fait ces gestes, dans cet ordre (
      (`documents/setup/rotation-des-secrets.md`).
    - Le DPA, conclu dans le compte : https://accounts.hetzner.com/account/dpa (doc Hetzner « Data
      protection at Hetzner », modifiée le 9 décembre 2026, lue le 22).
-2. **Après le merge du lot 1.**
-   - La première publication sur `main` : le job `publication` vert, les deux images sous
-     l'empreinte d'un même commit (« Le déploiement par la CI », « La première poussée »).
+2. **Dans la console Hetzner et sur GitHub.**
+   - Le job `publication` vert sur le commit à étiqueter : les deux images sous son empreinte
+     (« Le déploiement par la CI »).
    - Le pare-feu de #157 nommé `arpendo` (« Le pare-feu »).
    - Les secrets `DEPLOY_SSH_KEY` et `HCLOUD_TOKEN` (« Les trois secrets »). `DEPLOY_KNOWN_HOSTS`
      attend l'étape 5 : la clé d'hôte qu'il épingle naît avec la reconstruction.
-3. **Après la fin de la QA #195, juste avant l'amorçage : « Rescale » de la CPX02 en CX23, à
-   Helsinki.** Le serveur doit être éteint ; le nouveau type, du même type de stockage, avec un
-   disque égal ou plus grand (référence de l'API Cloud de Hetzner, action `change_type`, lue le
+3. **Juste avant l'amorçage : « Rescale » de la CPX02 en CX23, à Helsinki.** Le serveur
+   doit être éteint ; le nouveau type, du même type de stockage, avec un disque égal ou plus grand
+   (référence de l'API Cloud de Hetzner, action `change_type`, lue le
    22 décembre 2026) : 20 Go pour la CPX02, 40 Go pour la CX23, toutes deux x86 (pages produits,
-   lues le même jour). Agrandir le disque — sinon il reste à 20 Go, non vérifié —, ce qui
-   interdit de revenir à un type plus petit (même référence, `upgrade_disk`). **CX23
-   indisponible, ou Rescale refusé : arrêt, et retour au mainteneur — aucun autre type.** Non
-   vérifié : l'IPv4 gardée.
+   lues le même jour). Agrandir le disque, qui resterait sinon à 20 Go (FAQ Hetzner, lue le
+   23 décembre 2026) : c'est ce qui interdit de revenir à un type plus petit (référence de l'API,
+   `upgrade_disk`). **CX23 indisponible, ou Rescale refusé : arrêt, et retour au mainteneur — aucun
+   autre type.** Non vérifié : l'IPv4 gardée.
 4. **Reconstruire la VM**, Ubuntu 24.04 — **geste destructeur : il efface le serveur d'essai de
    #157**. Les clés que root reçoit : « Accès d'administration », « Après une reconstruction ». Non
    vérifié : l'IPv4 gardée.
@@ -816,12 +824,11 @@ Le code ne crée aucune ressource : le porteur fait ces gestes, dans cet ordre (
    Non vérifié : que l'interface DNS de Scaleway accepte chacun sous cette forme.
 7. **Le premier tag `v*`**, posé à la main (« Le déploiement par la CI »), puis le moniteur
    d'uptime Sentry sur `https://api.arpendo.fr/health` (#47, décision 7).
-8. **Les vérifications** de « Ce que #47 vérifie sur la machine », puis le run en échec volontaire
-   (lot 2 de #47).
+8. **Les vérifications** de « Ce que #47 vérifie sur la machine », puis le run en échec volontaire.
 
 ## Ce que #47 vérifie sur la machine — et que rien ici ne prouve
 
-Joué au lot 2 de #47, sur la VM amorcée, et relevé au plan de test :
+Joué au dernier lot de #47, sur la VM amorcée, et relevé au plan de test :
 
 - **TLS** : un certificat public émis par Let's Encrypt pour `API_DOMAIN` et pour `SITE_DOMAIN`,
   renouvelé sans intervention — donc le volume `caddy-data` conservé entre deux déploiements,
