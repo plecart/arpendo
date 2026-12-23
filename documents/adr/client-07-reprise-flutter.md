@@ -12,6 +12,11 @@ de propre à cet ADR ne reste dû.
 600 de la spec UX §1.2 ; le Roboto sous Apache, la v2, est archivé (#159, lot 1 ; cadrage §18.16).
 La décision ne change pas.
 
+**Corrigé le** 23 décembre 2026 : la source des bornes du filtrage (« Conséquences », « Une seule
+source par valeur »). Celles d'une position ont quitté `core/sentry.py` pour `core/redaction.py`,
+que les journaux partagent (#80, lot 2) ; celles du jeton `Bearer` et de l'adresse e-mail y restent.
+La table `contrats/filtrage-sentry.json` est inchangée. La décision ne change pas.
+
 ## Contexte
 
 - **Le socle Flutter** (`app/`) sera retiré par un autre chantier. La cartographie du 6 décembre
@@ -83,8 +88,9 @@ attend qu'il soit mergé. Après, le Dart reste lisible dans l'historique git.
   filtrage côté serveur de Sentry (règles de nettoyage du projet) devient obligatoire pour les
   coordonnées et les jetons. C'est une ligne de plus au formulaire Data safety et à la condition
   de l'étude 04, décision 6.
-- **Une seule source par valeur** : la spec UX §1 pour les jetons, `core/sentry.py` et sa table
-  pour les bornes du filtrage, l'ADR backend-11 pour les statuts.
+- **Une seule source par valeur** : la spec UX §1 pour les jetons, `core/redaction.py` (position),
+  `core/sentry.py` (jeton `Bearer`, adresse e-mail) et leur table pour les bornes du filtrage,
+  l'ADR backend-11 pour les statuts.
 - **Polices** : Roboto (SIL OFL 1.1) et Phosphor entrent comme fichiers binaires, sous la garde de
   taille de l'ADR client-01.
 - **Contradiction** : aucune nouvelle.
