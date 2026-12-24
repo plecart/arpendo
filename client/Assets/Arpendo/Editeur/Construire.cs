@@ -108,8 +108,7 @@ namespace Arpendo.Editeur
 
         /// <summary>
         /// <see cref="Aab"/> en build de développement (<see cref="Options"/>) : mêmes refus, même
-        /// chemin ; <c>Amorce</c> y monte le banc de saisie, et
-        /// <see cref="ConfigurationDeBuild"/> y permet une <c>API_BASE_URL</c> en <c>http://</c>.
+        /// chemin ; <see cref="ConfigurationDeBuild"/> y permet une <c>API_BASE_URL</c> en <c>http://</c>.
         /// Point d'entrée du mode batch :
         /// <c>-executeMethod Arpendo.Editeur.Construire.AabDeDeveloppement</c>.
         /// </summary>

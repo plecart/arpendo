@@ -64,7 +64,7 @@ namespace Arpendo.Client.Compte
         }
 
         // La touche d'action du clavier logiciel : aucun événement ne lui est dédié (doc 6000.3,
-        // TextInputBaseField). Sa forme se lit au journal du banc de saisie.
+        // TextInputBaseField).
         void SurLaTouche(KeyDownEvent touche)
         {
             if (touche.keyCode == KeyCode.Return || touche.keyCode == KeyCode.KeypadEnter || touche.character == '\n')
