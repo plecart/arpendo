@@ -53,6 +53,13 @@ namespace Arpendo.Client.Rendu.Tests
             yield return null;
         }
 
+        /// <summary>Laisse <see cref="ZoneSure"/> relire la hauteur du clavier, puis la mise en page la suivre.</summary>
+        protected static IEnumerator SuiviDuClavier()
+        {
+            yield return new WaitForSecondsRealtime(0.05f);
+            yield return MiseEnPage();
+        }
+
         /// <summary>Attend la fin d'une transition <c>motion-base</c>.</summary>
         protected static IEnumerator FinDeTransition()
         {

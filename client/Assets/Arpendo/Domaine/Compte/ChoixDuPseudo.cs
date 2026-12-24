@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Arpendo.Domaine.Interface;
 using Arpendo.Domaine.Reseau;
 
 namespace Arpendo.Domaine.Compte
@@ -28,22 +29,6 @@ namespace Arpendo.Domaine.Compte
         /// texte est vide ou mal formé ; le bandeau de priorité 6 est à la vue.
         /// </summary>
         HorsLigne,
-    }
-
-    /// <summary>L'icône devant le message du champ ; l'indicateur de la vérification n'en est pas une.</summary>
-    public enum IconeDuChoix
-    {
-        /// <summary>Pas d'icône.</summary>
-        Aucune,
-
-        /// <summary>✓, en <c>accent</c>.</summary>
-        Valide,
-
-        /// <summary>✕, en <c>danger</c>.</summary>
-        Erreur,
-
-        /// <summary>⚠, en <c>warning</c>.</summary>
-        Avertissement,
     }
 
     /// <summary>La boîte « Ce pseudo sera définitif » (spec UX §4.1, « Confirmation »).</summary>
@@ -130,13 +115,13 @@ namespace Arpendo.Domaine.Compte
         public BoiteDeConfirmation Boite { get; private set; }
 
         /// <summary>L'icône du message ; hors ligne, l'aide d'un champ vide n'en a pas.</summary>
-        public IconeDuChoix Icone => Etat switch
+        public IconeDeMessage Icone => Etat switch
         {
-            EtatDuChoix.Disponible => IconeDuChoix.Valide,
-            EtatDuChoix.Refus => IconeDuChoix.Erreur,
-            EtatDuChoix.ServeurInjoignable => IconeDuChoix.Avertissement,
-            EtatDuChoix.HorsLigne when Texte.Length > 0 => IconeDuChoix.Avertissement,
-            _ => IconeDuChoix.Aucune,
+            EtatDuChoix.Disponible => IconeDeMessage.Valide,
+            EtatDuChoix.Refus => IconeDeMessage.Erreur,
+            EtatDuChoix.ServeurInjoignable => IconeDeMessage.Avertissement,
+            EtatDuChoix.HorsLigne when Texte.Length > 0 => IconeDeMessage.Avertissement,
+            _ => IconeDeMessage.Aucune,
         };
 
         /// <summary>« Continuer » est actif : le pseudo est valide et disponible.</summary>

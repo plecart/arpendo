@@ -73,13 +73,6 @@ namespace Arpendo.Client.Rendu.Tests
             return contenu;
         }
 
-        // La hauteur se relit toutes les 16 ms au moins.
-        static IEnumerator SuiviDuClavier()
-        {
-            yield return new WaitForSecondsRealtime(0.05f);
-            yield return MiseEnPage();
-        }
-
         string Touche() => ((VisualElement)Calques.panel.Pick(Centre))?.name;
     }
 }

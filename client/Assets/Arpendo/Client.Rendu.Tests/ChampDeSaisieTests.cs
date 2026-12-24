@@ -2,7 +2,6 @@ using System.Collections;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Interface;
 using Arpendo.Client.Partie;
-using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
 using UnityEngine;
@@ -34,9 +33,9 @@ namespace Arpendo.Client.Rendu.Tests
         {
             foreach (var (sorte, glyphe, icone, message) in new[]
             {
-                (IconeDuChoix.Valide, Interface.Icone.Valide, Accent, Accent),
-                (IconeDuChoix.Erreur, Interface.Icone.Invalide, Danger, Danger),
-                (IconeDuChoix.Avertissement, Interface.Icone.Avertissement, Alerte, Discret),
+                (IconeDeMessage.Valide, Interface.Icone.Valide, Accent, Accent),
+                (IconeDeMessage.Erreur, Interface.Icone.Invalide, Danger, Danger),
+                (IconeDeMessage.Avertissement, Interface.Icone.Avertissement, Alerte, Discret),
             })
             {
                 _champ.AfficherLeMessage("Message", sorte);
@@ -52,11 +51,11 @@ namespace Arpendo.Client.Rendu.Tests
         {
             yield return MiseEnPage();
             var place = Message.worldBound;
-            _champ.AfficherLeMessage("Erreur", IconeDuChoix.Erreur);
+            _champ.AfficherLeMessage("Erreur", IconeDeMessage.Erreur);
             yield return MiseEnPage();
             Assert.That(Message.worldBound.xMin, Is.GreaterThan(place.xMin));
 
-            _champ.AfficherLeMessage("Aide", IconeDuChoix.Aucune);
+            _champ.AfficherLeMessage("Aide", IconeDeMessage.Aucune);
             yield return MiseEnPage();
             Assert.That(Icone.resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
             Assert.That((Message.worldBound.xMin, Couleur(Message)), Is.EqualTo((place.xMin, Discret)));
@@ -65,7 +64,7 @@ namespace Arpendo.Client.Rendu.Tests
         [UnityTest]
         public IEnumerator L_icone_et_le_compteur_sont_centres_sur_la_premiere_ligne_du_message([Values(1f, 2f)] float police)
         {
-            _champ.AfficherLeMessage(Textes.Fr["pseudoAide"], IconeDuChoix.Avertissement);
+            _champ.AfficherLeMessage(Textes.Fr["pseudoAide"], IconeDeMessage.Avertissement);
             yield return Regler(systeme => systeme.EchelleDePolice = police);
             var ligne = 24f * police;
             Assert.That(Message.layout.height, Is.GreaterThanOrEqualTo(2f * ligne - 0.5f), "plusieurs lignes");
@@ -77,7 +76,7 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Le_contour_s_epaissit_au_focus_sans_deplacer_ni_le_texte_ni_la_hauteur([Values] bool refus)
         {
             _champ.Saisie.value = "Alex";
-            _champ.AfficherLeMessage("Message", refus ? IconeDuChoix.Erreur : IconeDuChoix.Aucune);
+            _champ.AfficherLeMessage("Message", refus ? IconeDeMessage.Erreur : IconeDeMessage.Aucune);
             yield return MiseEnPage();
             var contour = _champ.Q(className: "champ__contour");
             var (saisie, texte) = (_champ.Saisie.worldBound, Texte.worldBound);

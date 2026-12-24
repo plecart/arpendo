@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Arpendo.Client.Interface;
-using Arpendo.Domaine.Compte;
+using Arpendo.Domaine.Interface;
 using UnityEngine.Accessibility;
 using UnityEngine.UIElements;
 
@@ -69,7 +69,7 @@ namespace Arpendo.Client.Compte
         /// <param name="enCours">Une vérification est en cours : l'indicateur.</param>
         /// <param name="peutContinuer">« Continuer » est actif.</param>
         /// <param name="peutReessayer">« Réessayer » est affiché.</param>
-        public void Afficher(string message, IconeDuChoix icone = IconeDuChoix.Aucune, bool enCours = false, bool peutContinuer = false, bool peutReessayer = false)
+        public void Afficher(string message, IconeDeMessage icone = IconeDeMessage.Aucune, bool enCours = false, bool peutContinuer = false, bool peutReessayer = false)
         {
             Champ.AfficherLeMessage(message, icone);
             Champ.EnCours = enCours;

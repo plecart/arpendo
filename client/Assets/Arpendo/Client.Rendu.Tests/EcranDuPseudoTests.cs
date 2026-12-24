@@ -2,7 +2,6 @@ using System.Collections;
 using System.Linq;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Interface;
-using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
 using UnityEngine;
@@ -37,7 +36,7 @@ namespace Arpendo.Client.Rendu.Tests
         [UnityTest]
         public IEnumerator Le_titre_est_a_la_hauteur_de_la_marque_et_continuer_en_bas()
         {
-            _ecran.Afficher(Textes.Fr["attenteServeurInjoignable"], IconeDuChoix.Avertissement, peutReessayer: true);
+            _ecran.Afficher(Textes.Fr["attenteServeurInjoignable"], IconeDeMessage.Avertissement, peutReessayer: true);
             yield return MiseEnPage();
             var sousTitre = _ecran.Q<Texte>(className: Texte.Corps).worldBound;
             Assert.That(Titre.worldBound.min, Is.EqualTo(new Vector2(16f, 104f)));
@@ -52,7 +51,7 @@ namespace Arpendo.Client.Rendu.Tests
         [UnityTest]
         public IEnumerator Clavier_ouvert_le_champ_son_message_et_les_actions_se_voient_ensemble([Values(1f, 2f)] float police, [Values] bool injoignable)
         {
-            _ecran.Afficher(Textes.Fr[injoignable ? "attenteServeurInjoignable" : "pseudoAide"], IconeDuChoix.Avertissement, peutReessayer: injoignable);
+            _ecran.Afficher(Textes.Fr[injoignable ? "attenteServeurInjoignable" : "pseudoAide"], IconeDeMessage.Avertissement, peutReessayer: injoignable);
             yield return OuvrirLeClavier(police);
             Assert.That(Continuer.worldBound.yMax, Is.EqualTo(PanneauDeRendu.Hauteur - Clavier - 16f).Within(0.5f));
             foreach (var element in new[] { Saisie, Message }.Concat(injoignable ? new[] { Reessayer } : new VisualElement[0]))
@@ -132,12 +131,10 @@ namespace Arpendo.Client.Rendu.Tests
 
         bool AuChamp => Calques.panel.focusController.focusedElement == Saisie;
 
-        // La hauteur du clavier se relit toutes les 16 ms au moins, et le défilement suit la mise en page.
         IEnumerator OuvrirLeClavier(float police)
         {
             yield return Regler(systeme => (systeme.EchelleDePolice, systeme.HauteurDuClavier) = (police, Clavier));
-            yield return new WaitForSecondsRealtime(0.05f);
-            yield return MiseEnPage();
+            yield return SuiviDuClavier();
         }
 
         void Envoyer(EventBase evenement)

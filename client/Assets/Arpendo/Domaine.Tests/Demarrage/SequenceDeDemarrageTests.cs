@@ -11,7 +11,7 @@ namespace Arpendo.Domaine.Tests.Demarrage
 {
     /// <summary>
     /// La séquence de démarrage, une table d'étapes (spec UX §2.1 ; cadrage §8.3), sur des étapes
-    /// factices, puis celle du jeu sur un faux serveur et un faux relais. Ce fichier tourne par
+    /// factices, puis celle du jeu sur un faux serveur, un faux relais et un faux compte. Ce fichier tourne par
     /// <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de NUnit 3.5 (ADR client-03,
     /// décision 2).
     /// </summary>
