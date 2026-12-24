@@ -46,6 +46,22 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         [UnityTest]
+        public IEnumerator L_annulation_est_a_48_dp_sous_l_action_et_la_boite_garde_le_focus()
+        {
+            var (action, annulation) = (Bouton.DAction("Garder"), Bouton.Texte("Modifier"));
+            var modale = new Modale("Titre", "Corps", action, annulation);
+            modale.Ouvrir(Calques);
+            Assert.That(Calques.panel.focusController.focusedElement, Is.SameAs(modale));
+            yield return FinDeTransition();
+            Assert.That(annulation.worldBound.yMin - action.worldBound.yMax, Is.EqualTo(48f));
+
+            action.Focus();
+            modale.EnCours = true;
+            yield return MiseEnPage();
+            Assert.That(Calques.panel.focusController.focusedElement, Is.SameAs(modale), "l'action appuyée le perd, désactivée");
+        }
+
+        [UnityTest]
         public IEnumerator Ouverte_elle_est_seule_offerte_au_lecteur_d_ecran()
         {
             var ecran = new AccessibilityHierarchy();

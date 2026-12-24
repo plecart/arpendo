@@ -144,8 +144,9 @@ son pendant en `type-caption`, et celui de Google. Un texte se replie, un bouton
 
 `VueDuBandeau` et `Modale` (`Bandeau.uss`, `Modale.uss`), dans leur calque : le bandeau unique, à qui
 l'écran donne toutes les conditions vraies et leurs textes, et qui montre celle que `Bandeau.Resoudre`
-retient ; la boîte modale, un titre s'il en faut un, un corps et des actions empilées. `OuvertureAnimee`
-porte leur entrée et leur sortie, en `motion-base`. Deux choses restent à l'écran : la disparition seule
+retient ; la boîte modale, un titre s'il en faut un, un corps, une action et son annulation. Celle-ci
+se désigne au constructeur : elle descend de `space-12`, et le retour Android l'appuie ; sans elle, il ne
+ferme rien. `Modale.EnCours` montre l'indicateur dans l'action et tait le reste. `OuvertureAnimee` porte leur entrée et leur sortie, en `motion-base`. Deux choses restent à l'écran : la disparition seule
 du bandeau (`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son « Réessayer ».
 
 `BlocDeMarque` : le signe, le logotype et l'accroche de la spec UX §4, à l'identique sur l'attente, la
