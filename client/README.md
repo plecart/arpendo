@@ -75,6 +75,11 @@ Sur Android, notre code ne garde le jeton Mapbox temporaire (« Le domaine ») q
   ses six tentatives ne porte pas le jeton. Le cache de tuiles non plus : un nouveau jeton ne le vide
   pas.
 
+La bibliothèque native de Mapbox, elle, écrit ce jeton : dans une base de `files/.mapbox/deferred_delivery`,
+le dossier privé de l'application, avec l'événement qui compte l'utilisateur actif (relevé sur le
+Nothing Phone le 24 décembre 2026, SDK 3.2.0). Une fois la ligne effacée, ses octets y restent. On
+le laisse faire : ce comptage est la base de la facturation, et le jeton expire en une heure au plus.
+
 Dans l'éditeur, `Afficher` reçoit `null` : le SDK lit le fichier de jeton du poste et garde sa source.
 Sans ce fichier, il journalise deux erreurs au démarrage de la carte, « Need Mapbox Access Token »
 puis une `Exception` sans message (`MapboxContext.LoadAndParseConfig`), et la carte reste sans tuiles.
