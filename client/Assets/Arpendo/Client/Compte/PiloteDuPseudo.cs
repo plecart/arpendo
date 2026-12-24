@@ -131,7 +131,7 @@ namespace Arpendo.Client.Compte
             if (_choix.Etat == _etatAffiche)
                 return;
             _etatAffiche = _choix.Etat;
-            if (_etatAffiche is EtatDuChoix.Disponible or EtatDuChoix.Refus or EtatDuChoix.ServeurInjoignable)
+            if (_etatAffiche is EtatDuChoix.Disponible or EtatDuChoix.Refus or EtatDuChoix.ServeurInjoignable or EtatDuChoix.HorsLigne)
                 _annoncer(_choix.Message);
         }
 

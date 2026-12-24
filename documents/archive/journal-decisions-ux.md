@@ -1004,7 +1004,7 @@ persistant, session perdue comprise.
 
 **§§ répercutés :** `02-specification-ux.md` §2.4, §4.
 
-## 18.18 Amendement des §1.3, §2.6 et §4.1 du 24 décembre 2026 — les finitions de l'écran du pseudo
+## 18.18 Amendement des §1.3, §1.8, §1.9, §2.6 et §4.1 du 24 décembre 2026 — les finitions de l'écran du pseudo
 
 **Le constat.** À l'arrêt visuel de #189, sur téléphone, le mainteneur a refusé les finitions de
 l'écran : message collé au champ, « Modifier » isolé dans du vide, « Réessayer » réduit à un texte,
@@ -1024,4 +1024,4 @@ désactivé ni le contour du champ. Tranché par le mainteneur le 24 décembre 2
 **Options écartées.** Garder `space-12` partout : c'est l'effet que le mainteneur a refusé à
 l'écran. Donner à la confirmation du pseudo une boîte à part : le §2.6 veut un composant unique.
 
-**§§ répercutés :** `02-specification-ux.md` §1.3, §1.9 (ajouté), §2.6, §4.1.
+**§§ répercutés :** `02-specification-ux.md` §1.3, §1.8, §1.9 (ajouté), §2.6, §4.1.
