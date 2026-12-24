@@ -113,6 +113,23 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Lus(hierarchie).Skip(3), Is.EqualTo(new[] { "message", "4 / 16", "Réessayer", "Continuer" }));
         }
 
+        // Un autre compte peut arriver sur l'écran : le pseudo tapé avant lui n'y est plus.
+        [UnityTest]
+        public IEnumerator Repose_l_ecran_fait_lire_le_champ_remis_a_vide()
+        {
+            var hierarchie = new AccessibilityHierarchy();
+            _ecran.AjouterA(hierarchie);
+            _ecran.Champ.Saisie.value = "Alex";
+            yield return MiseEnPage();
+            _ecran.RemoveFromHierarchy();
+            yield return MiseEnPage();
+
+            Calques[Calque.Ecran].Add(_ecran);
+            _ecran.Champ.Valeur = "";
+            yield return MiseEnPage();
+            Assert.That(hierarchie.rootNodes[2].value, Is.Empty);
+        }
+
         bool AuChamp => Calques.panel.focusController.focusedElement == Saisie;
 
         // La hauteur du clavier se relit toutes les 16 ms au moins, et le défilement suit la mise en page.
