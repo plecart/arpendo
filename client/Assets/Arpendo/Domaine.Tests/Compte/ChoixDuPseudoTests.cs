@@ -178,6 +178,8 @@ namespace Arpendo.Domaine.Tests.Compte
             Assert.That(banc.Compte.Appels, Is.Empty);
 
             banc.Passer(1);
+            Assert.That(banc.Compte.Appels, Is.EqualTo(new[] { "disponibilite:Alexi" }));
+
             banc.Passer(1000);
             Assert.That(banc.Compte.Appels, Is.EqualTo(new[] { "disponibilite:Alexi" }));
         }
@@ -607,14 +609,14 @@ namespace Arpendo.Domaine.Tests.Compte
         }
 
         // Le succès, et le compte qui a déjà un pseudo : la séquence le relit (décision 5 de #189).
-        static readonly IssueAuthentifiee[] Enregistres =
+        static readonly object[][] Enregistres =
         {
-            Issues.De(IssueDEchange.Succes),
-            Issues.Refus(409, "pseudo_deja_choisi"),
+            new object[] { "succes", Issues.De(IssueDEchange.Succes) },
+            new object[] { "deja-choisi", Issues.Refus(409, "pseudo_deja_choisi") },
         };
 
         [TestCaseSource(nameof(Enregistres))]
-        public void Un_pseudo_enregistre_ferme_la_boite_et_reprend_la_sequence(IssueAuthentifiee issue)
+        public void Un_pseudo_enregistre_ferme_la_boite_et_reprend_la_sequence(string cas, IssueAuthentifiee issue)
         {
             var banc = new Banc();
             banc.OuvrirLaBoite();
@@ -627,7 +629,8 @@ namespace Arpendo.Domaine.Tests.Compte
             Assert.That(banc.Choix.Message, Is.EqualTo("Alex est disponible."));
         }
 
-        // Un refus est une réponse : le compte n'est pas à relire, la frappe suivante vérifie aussitôt.
+        // Un refus est une réponse : le compte n'est à relire ni avant la vérification suivante, ni sur un
+        // pseudo déjà pris.
         [TestCase(409, "pseudo_indisponible", "Alex est déjà pris.")]
         [TestCase(422, "pseudo_refuse", "Ce pseudo n'est pas autorisé.")]
         [TestCase(422, "pseudo_format", Aide)]
@@ -646,6 +649,8 @@ namespace Arpendo.Domaine.Tests.Compte
 
             banc.Taper("Alexi");
             Assert.That(banc.Compte.Appels.Last(), Is.EqualTo("disponibilite:Alexi"));
+            banc.Repondre(false, "pseudo_indisponible");
+            Assert.That(banc.Choix.Message, Is.EqualTo("Alexi est déjà pris."));
         }
 
         // ─── Les issues sans réponse exploitable, de chaque appel ───────────────────────────────
@@ -835,6 +840,100 @@ namespace Arpendo.Domaine.Tests.Compte
 
             banc.Taper("Alexia");
             Assert.That(banc.Compte.Appels.Skip(4), Is.EqualTo(new[] { "disponibilite:Alexia" }));
+        }
+
+        // Les trois appels qui suivent un envoi sans réponse — la relecture du compte, la disponibilité, un
+        // second envoi —, et ce que l'écran en conclut : l'envoi peut encore aboutir entre deux. Chaque mot
+        // est la réponse au dernier appel parti ; sans message, la séquence reprend.
+        [TestCase("compte:Alex", "compte", null)]
+        [TestCase("compte: disponible envoi:pseudo_deja_choisi", "compte disponibilite:Alex pseudo:Alex", null)]
+        [TestCase("compte: pseudo_indisponible compte:Alex", "compte disponibilite:Alex compte", null)]
+        [TestCase("compte: pseudo_indisponible compte:", "compte disponibilite:Alex compte", "Alex est déjà pris.")]
+        [TestCase("compte: pseudo_indisponible panne", "compte disponibilite:Alex compte", Injoignable)]
+        [TestCase("compte: pseudo_refuse", "compte disponibilite:Alex", "Ce pseudo n'est pas autorisé.")]
+        [TestCase("compte: disponible envoi:pseudo_indisponible", "compte disponibilite:Alex pseudo:Alex", "Alex est déjà pris.")]
+        public void Apres_un_envoi_sans_reponse_un_pseudo_n_est_dit_deja_pris_que_par_un_autre(string reponses, string appels, string message)
+        {
+            var banc = new Banc();
+            banc.PerdreLaReponse();
+            var avant = banc.Compte.Appels.Count;
+            banc.Choix.Reessayer();
+
+            foreach (var reponse in reponses.Split(' '))
+                RepondreAuDernierAppel(banc, reponse);
+
+            Assert.That(banc.Compte.Appels.Skip(avant), Is.EqualTo(appels.Split(' ')));
+            if (message == null)
+                VerifierLaReprise(banc);
+            else
+                Assert.That(banc.Choix.Message, Is.EqualTo(message));
+        }
+
+        static void RepondreAuDernierAppel(Banc banc, string reponse)
+        {
+            switch (reponse)
+            {
+                case "compte:": banc.LireLeCompte(null, banc.Compte.Comptes.Count - 1); break;
+                case "compte:Alex": banc.LireLeCompte("Alex", banc.Compte.Comptes.Count - 1); break;
+                case "panne": banc.Compte.Comptes.Last().SetResult(new ReponseDuCompte(Issues.De(IssueDEchange.ErreurServeur))); break;
+                case "disponible": banc.RepondreDisponible(); break;
+                case "envoi:pseudo_deja_choisi":
+                case "envoi:pseudo_indisponible":
+                    banc.Choix.Continuer();
+                    banc.Choix.Garder();
+                    banc.Compte.Envois.Last().SetResult(Issues.Refus(409, reponse.Substring("envoi:".Length)));
+                    break;
+                default: banc.Repondre(false, reponse); break;
+            }
+        }
+
+        // Le premier envoi peut encore aboutir après le refus du second, et après une exception.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Un_envoi_sans_reponse_se_retient_jusqu_a_la_fin(bool exception)
+        {
+            var banc = new Banc();
+            if (exception)
+            {
+                banc.OuvrirLaBoite();
+                banc.Choix.Garder();
+                banc.Compte.Envois.Last().SetException(Panne);
+            }
+            else
+            {
+                banc.PerdreLaReponse();
+            }
+            banc.Taper("Alexi");
+            banc.LireLeCompte(null);
+            banc.RepondreDisponible();
+            banc.Choix.Continuer();
+            banc.Choix.Garder();
+            banc.Compte.Envois.Last().SetResult(Issues.Refus(409, "pseudo_indisponible"));
+
+            banc.Taper("Alex");
+            banc.Repondre(false, "pseudo_indisponible");
+            Assert.That(banc.Choix.Etat, Is.EqualTo(EtatDuChoix.Verification));
+            banc.LireLeCompte("Alex", appel: 1);
+
+            VerifierLaReprise(banc);
+        }
+
+        // Une frappe pendant la relecture qui suit « déjà pris » : sans pseudo, elle est périmée.
+        [Test]
+        public void Un_compte_sans_pseudo_relu_apres_deja_pris_ne_dit_rien_d_un_autre_texte()
+        {
+            var banc = new Banc();
+            banc.PerdreLaReponse();
+            banc.Choix.Reessayer();
+            banc.LireLeCompte(null);
+            banc.Repondre(false, "pseudo_indisponible");
+            banc.Frapper("Alexi");
+            var changements = banc.Changements;
+
+            banc.LireLeCompte(null, appel: 1);
+
+            Assert.That(banc.Choix.Etat, Is.EqualTo(EtatDuChoix.Aide));
+            Assert.That(banc.Changements, Is.EqualTo(changements));
         }
 
         // Une frappe pendant la relecture, même d'un format invalide : le pseudo lu, lui, ne se périme pas.

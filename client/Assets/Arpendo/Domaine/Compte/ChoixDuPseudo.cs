@@ -69,10 +69,11 @@ namespace Arpendo.Domaine.Compte
     /// réseau la périme, le même texte retapé compris.
     /// </para>
     /// <para>
-    /// Un envoi sans réponse exploitable a pu être enregistré : la disponibilité dirait alors le pseudo
-    /// déjà pris, par le joueur lui-même. La vérification suivante, d'où qu'elle vienne, relit donc
-    /// d'abord le compte (décision 5 de l'issue #189), et un pseudo lu y reprend la séquence, même
-    /// périmé : il est définitif.
+    /// Un envoi sans réponse exploitable a pu être enregistré, ou peut l'être encore : la disponibilité
+    /// dirait alors le pseudo déjà pris, par le joueur lui-même. Le compte est donc relu
+    /// (décision 5 de l'issue #189) avant la vérification suivante, d'où qu'elle vienne, puis à chaque
+    /// pseudo dit déjà pris, avant de l'afficher. Un pseudo lu reprend la séquence, même périmé : il est
+    /// définitif.
     /// </para>
     /// <para>
     /// Une exception d'un appel laisse l'écran comme un serveur injoignable, et remonte par la tâche de
@@ -96,6 +97,11 @@ namespace Arpendo.Domaine.Compte
 
         bool horsLigne;
         bool relectureDue;
+
+        // Les envois dont aucune réponse n'a dit que rien n'a été enregistré. Un compte lu sans pseudo ne
+        // le prouve pas : l'envoi peut encore aboutir.
+        int envoisSansReponse;
+
         bool fini;
 
         /// <summary>Un champ vide, avec son message d'aide.</summary>
@@ -264,6 +270,8 @@ namespace Arpendo.Domaine.Compte
                 var reponse = await compte.Disponibilite(pseudo);
                 if (demandee != version)
                     return;
+                if (envoisSansReponse > 0 && reponse.Motif == "pseudo_indisponible" && !await RelireLeCompte())
+                    return;
                 if (reponse.Disponible && reponse.Motif == null)
                     Montrer(EtatDuChoix.Disponible, string.Format(textes["pseudoDisponible"], pseudo));
                 else
@@ -277,7 +285,7 @@ namespace Arpendo.Domaine.Compte
             }
         }
 
-        // Vrai si le compte n'a pas de pseudo : la disponibilité peut partir.
+        // Vrai si le compte n'a pas de pseudo, et que rien n'a changé depuis : la vérification continue.
         async Task<bool> RelireLeCompte()
         {
             var demandee = version;
@@ -298,8 +306,8 @@ namespace Arpendo.Domaine.Compte
         async Task Enregistrer()
         {
             var demandee = version;
-            // Due tant qu'aucune réponse ne dit que rien n'a été enregistré.
             relectureDue = true;
+            envoisSansReponse++;
             Mettre(BoiteDeConfirmation.Envoi);
             try
             {
@@ -313,7 +321,11 @@ namespace Arpendo.Domaine.Compte
                     return;
                 }
                 var refus = RefusDuServeur(Texte, raison);
-                relectureDue = refus == null;
+                if (refus != null)
+                {
+                    relectureDue = false;
+                    envoisSansReponse--;
+                }
                 Conclure(issue, refus);
             }
             catch
