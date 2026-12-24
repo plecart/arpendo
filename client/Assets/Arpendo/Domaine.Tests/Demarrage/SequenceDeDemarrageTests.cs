@@ -170,6 +170,35 @@ namespace Arpendo.Domaine.Tests.Demarrage
             Assert.That(jeu.Relais.Forces, Is.Empty);
         }
 
+        // Critère de #189 : l'ordre version → session → pseudo.
+        [Test]
+        public void L_etape_du_pseudo_suit_la_version_et_la_session()
+        {
+            var jeu = new Jeu("200", new Jeton("jeton", 1));
+            var compte = new FauxCompte();
+
+            var deroulee = new SequenceDeDemarrage(jeu.Version, jeu.Session, new EtapeDuPseudo(compte, jeu.Reprises)).Derouler();
+
+            Assert.That(jeu.TentativesAvantSession, Is.EqualTo(1));
+            Assert.That(jeu.Relais.Forces, Is.EqualTo(new[] { false }));
+            Assert.That(compte.Appels, Is.EqualTo(new[] { "compte" }));
+            compte.Comptes[0].SetResult(new ReponseDuCompte(Issues.De(IssueDEchange.Succes), "compte-1"));
+            Assert.That(deroulee.Result, Is.SameAs(ArretDuDemarrage.ChoixDuPseudo));
+        }
+
+        [TestCase("426", EcranDeDemarrage.MiseAJour)]
+        [TestCase("200", EcranDeDemarrage.Connexion)]
+        public void Sans_version_ni_session_le_compte_n_est_jamais_lu(string version, EcranDeDemarrage ecran)
+        {
+            var jeu = new Jeu(version, new AucuneSession());
+            var compte = new FauxCompte();
+
+            var arret = Derouler(new SequenceDeDemarrage(jeu.Version, jeu.Session, new EtapeDuPseudo(compte, jeu.Reprises)));
+
+            Assert.That(arret.Ecran, Is.EqualTo(ecran));
+            Assert.That(compte.Appels, Is.Empty);
+        }
+
         // Critère de #188 : une étape factice s'ajoute d'une ligne, sans toucher aux deux autres —
         // ce que feront « partie active » (#190) et « permissions ».
         [Test]

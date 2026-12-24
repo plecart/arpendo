@@ -10,10 +10,6 @@ namespace Arpendo.Domaine.Demarrage
     /// </summary>
     public sealed class EtapeDeSession : IEtapeDeDemarrage
     {
-        // Ce que les reprises lisent d'un jeton indisponible faute de réseau. Un 429 n'y est pas :
-        // :capture attend déjà son Retry-After (ADR backend-11, « Décision », point 4).
-        static readonly EchangeClasse SansReseau = ClassificationDesEchanges.ClasserLaPanne(delaiDepasse: false, reseauPresent: false);
-
         readonly IRelaisDeSession relais;
         readonly Reprises reprises;
 
@@ -27,35 +23,13 @@ namespace Arpendo.Domaine.Demarrage
         }
 
         /// <inheritdoc/>
-        /// <returns>
-        /// <list type="bullet">
-        /// <item><description><see cref="Jeton"/> : <c>null</c>, l'étape suivante ;</description></item>
-        /// <item><description><see cref="AucuneSession"/> : l'écran Connexion, sans bandeau — la
-        /// déconnexion volontaire en est une ;</description></item>
-        /// <item><description><see cref="SessionPerdue"/> : l'écran Connexion, avec la modale du
-        /// compte banni ou le bandeau de priorité 4 de sa cause
-        /// (<see cref="ArretDuDemarrage.ApresUnePerte"/>) ;</description></item>
-        /// <item><description><see cref="MiseAJourRequise"/> : l'écran de mise à jour ;</description></item>
-        /// <item><description><see cref="JetonIndisponible"/> faute de réseau : repris par
-        /// <see cref="Reprises"/>, jusqu'à une autre réponse ;</description></item>
-        /// <item><description>toute autre réponse — <see cref="JetonIndisponible"/> d'une autre
-        /// issue, <see cref="Echec"/>, une réponse hors du contrat de <c>JetonAcces</c> — : le
-        /// serveur injoignable et « Réessayer » (décision 4 de l'issue #188).</description></item>
-        /// </list>
-        /// </returns>
+        /// <returns><c>null</c> avec un <see cref="Jeton"/> : l'étape suivante ; l'arrêt d'une réponse sans
+        /// jeton sinon (<see cref="JetonManquant.Arret"/>). Un jeton indisponible faute de réseau est
+        /// repris par <see cref="Reprises"/>, jusqu'à une autre réponse.</returns>
         public async Task<ArretDuDemarrage> Executer()
         {
-            var reponse = await reprises.Mener(
-                () => relais.JetonAcces(forcer: false),
-                rendue => rendue is JetonIndisponible { Issue: IssueDEchange.PasDeReseau } ? SansReseau : null);
-            return reponse switch
-            {
-                Jeton _ => null,
-                AucuneSession _ => ArretDuDemarrage.Connexion,
-                SessionPerdue perdue => ArretDuDemarrage.ApresUnePerte(perdue.Cause),
-                MiseAJourRequise _ => ArretDuDemarrage.MiseAJour,
-                _ => ArretDuDemarrage.ServeurInjoignable,
-            };
+            var reponse = await reprises.Mener(() => relais.JetonAcces(forcer: false), JetonManquant.AReprendre);
+            return reponse is Jeton ? null : JetonManquant.Arret(reponse);
         }
     }
 }

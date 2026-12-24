@@ -410,8 +410,8 @@ seul projet, saute les projets qu'il référence : d'où la solution.
 
 Les dossiers suivent les fonctions (ADR `client-08`, décision 4). `Demarrage/` porte la séquence de
 démarrage (spec UX §2.1) : `SequenceDeDemarrage`, une table d'étapes menées dans l'ordre jusqu'à la
-première qui s'arrête sur un écran — mise à jour, serveur injoignable ou Connexion —, toutes
-passées, la séquence est terminée ; ajouter une étape, c'est ajouter une ligne à `DuJeu`, la table
+première qui s'arrête sur un écran — mise à jour, serveur injoignable, Connexion ou choix du
+pseudo —, toutes passées, la séquence est terminée ; ajouter une étape, c'est ajouter une ligne à `DuJeu`, la table
 du jeu : version, puis session. « Réessayer » la redéroule depuis la première étape ; un second
 appel pendant un déroulé rend le même, et l'arrêt sur la mise à jour ne se quitte pas.
 `EtapeDeVersion` lit `GET /version` à la racine de l'api par le client HTTP, puis le contrôle de
@@ -420,7 +420,9 @@ que soit son corps, toute autre issue rend le serveur injoignable. `EtapeDeSessi
 jeton d'accès au relais : un jeton passe ; aucune session mène à Connexion ; une session perdue
 aussi, avec la modale pour un compte banni, le bandeau de priorité 4 de sa cause sinon ; la mise à
 jour requise, à son écran ; le jeton indisponible faute de réseau est repris par `Reprises`, toute
-autre réponse rend le serveur injoignable.
+autre réponse rend le serveur injoignable. `EtapeDuPseudo` lit le compte : un pseudo passe, un compte
+sans pseudo mène à l'écran de son choix, et tout échec est traité comme à l'étape de session
+(`JetonManquant`). `DuJeu` ne l'a pas encore : son écran n'existe pas.
 
 `Carte/` porte `JetonDeCarte`, les règles du jeton Mapbox temporaire de `GET /v1/map-token`
 (`documents/setup/mapbox.md`, §3), gardé en mémoire seulement. Il reçoit l'heure à chaque
@@ -733,12 +735,13 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   compris, passe ses arguments par `NomsDuPont.Methodes.Arguments` ;
 - `Compte/RelaisAvecAdresse`, qui garde l'adresse du compte Google dans les `PlayerPrefs` à la
   session ouverte, et l'efface au `Fait` de la déconnexion et de la suppression (story 31) ;
-- `Reseau/ClientAuthentifie`, un `GET` sur une route à jeton, par `EchangeAuthentifie` et le
-  `ClientHttp` du domaine, avec `Authorization: Bearer` — `X-Client-Build`, c'est `ClientHttp` qui le
-  pose : l'issue, le corps JSON d'un succès et l'avance du téléphone sur le serveur. Un client par
-  route l'emploie ;
-- `Compte/ClientDuCompte`, `GET /v1/compte` : l'identifiant et le pseudo, ou l'issue. Rien ne
-  l'appelle encore : le choix du pseudo (#189) le reprendra ;
+- `Reseau/ClientAuthentifie`, un `GET` ou un `PUT` sur une route à jeton, par `EchangeAuthentifie` et
+  le `ClientHttp` du domaine, avec `Authorization: Bearer` — `X-Client-Build`, c'est `ClientHttp` qui le
+  pose. Le `GET` rend l'issue, le corps JSON d'un succès et l'avance du téléphone sur le serveur ; le
+  `PUT`, d'un corps JSON, l'issue seule. Un client par domaine l'emploie ;
+- `Compte/ClientDuCompte`, l'`ICompteDuJoueur` du domaine : `GET /v1/compte`, l'identifiant et le
+  pseudo ; `GET /v1/compte/pseudo/disponibilite` ; `PUT /v1/compte/pseudo`. `Amorce` ne le compose pas
+  encore : l'écran du choix du pseudo (#189) le fera ;
 - `Carte/ClientDuJetonDeCarte`, `GET /v1/map-token` : la demande qu'attend `JetonDeCarte` (« Le
   domaine »), le jeton Mapbox et son expiration, ou l'issue. L'expiration est ramenée à l'heure du
   téléphone par l'avance que mesure `Reseau/TransportUnity` ; sans en-tête `Date`, elle est prise

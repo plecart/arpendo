@@ -61,7 +61,8 @@ namespace Arpendo.Domaine.Tests.Demarrage
         // Chaque réponse sans jeton, et l'écran où elle arrête : l'écran, la clé du texte du bandeau
         // de priorité 4, la modale du compte banni. Toutes les raisons de NomsDuPont.Raisons, et une
         // inconnue ; toutes les réponses du relais, y compris celles que JetonAcces ne rend pas.
-        static readonly object[] Arrets =
+        // L'étape du pseudo s'éprouve sur la même table.
+        internal static readonly object[] Arrets =
         {
             // La déconnexion volontaire rend aucuneSession : aucun bandeau (ADR backend-11, point 7).
             new object[] { new AucuneSession(), EcranDeDemarrage.Connexion, null, false },

@@ -40,17 +40,34 @@ namespace Arpendo.Client.Reseau
         /// <c>null</c> aussi si aucune n'est partie.</returns>
         public async Task<(IssueAuthentifiee Issue, T Corps, TimeSpan? AvanceDuTelephone)> Obtenir<T>(string chemin) where T : class
         {
+            var (issue, recu) = await Echanger(entetes => client.Obtenir(racine + chemin, entetes));
+            var corps = issue.Echange?.Issue == IssueDEchange.Succes ? Lire<T>(recu.Corps) : null;
+            return (issue, corps, recu?.AvanceDuTelephone);
+        }
+
+        /// <summary>Envoie un corps à une route par <c>PUT</c>, sans reprise
+        /// (<see cref="ClientHttp.Envoyer"/>).</summary>
+        /// <param name="chemin">Le chemin de la route, <c>/</c> initial compris.</param>
+        /// <param name="corps">Le corps, que <see cref="JsonUtility"/> écrit en JSON : une classe
+        /// <c>[Serializable]</c> dont les champs portent les noms du JSON.</param>
+        /// <returns>L'issue de l'échange.</returns>
+        public async Task<IssueAuthentifiee> Envoyer(string chemin, object corps)
+        {
+            var octets = Encoding.UTF8.GetBytes(JsonUtility.ToJson(corps));
+            return (await Echanger(entetes => client.Envoyer(racine + chemin, octets, entetes))).Issue;
+        }
+
+        // Mène une requête avec le jeton d'accès, et la rejoue une fois sur un 401 : l'issue, et l'échange
+        // de la dernière tentative, null si aucune n'est partie.
+        async Task<(IssueAuthentifiee Issue, EchangeHttp Recu)> Echanger(Func<Dictionary<string, string>, Task<EchangeHttp>> requete)
+        {
             EchangeHttp recu = null;
             var issue = await EchangeAuthentifie.Echanger(relais, async jeton =>
             {
-                recu = await client.Obtenir(racine + chemin, new Dictionary<string, string>
-                {
-                    ["Authorization"] = "Bearer " + jeton,
-                });
+                recu = await requete(new Dictionary<string, string> { ["Authorization"] = "Bearer " + jeton });
                 return recu.Echange;
             });
-            var corps = issue.Echange?.Issue == IssueDEchange.Succes ? Lire<T>(recu.Corps) : null;
-            return (issue, corps, recu?.AvanceDuTelephone);
+            return (issue, recu);
         }
 
         // La classification a lu le corps d'un succès en objet JSON ; null s'il n'a pas la forme de T.

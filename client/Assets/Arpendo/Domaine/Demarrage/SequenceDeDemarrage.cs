@@ -27,6 +27,9 @@ namespace Arpendo.Domaine.Demarrage
         /// bandeau de priorité 4 ou la modale du compte banni.
         /// </summary>
         Connexion,
+
+        /// <summary>L'écran du choix du pseudo, à la première connexion seulement (spec UX §4.1).</summary>
+        ChoixDuPseudo,
     }
 
     /// <summary>
@@ -53,6 +56,9 @@ namespace Arpendo.Domaine.Demarrage
         /// déconnexion volontaire (ADR backend-11, « Décision », point 7).
         /// </summary>
         public static readonly ArretDuDemarrage Connexion = new ArretDuDemarrage(EcranDeDemarrage.Connexion);
+
+        /// <summary>L'arrêt sur l'écran du choix du pseudo : le compte n'en a pas.</summary>
+        public static readonly ArretDuDemarrage ChoixDuPseudo = new ArretDuDemarrage(EcranDeDemarrage.ChoixDuPseudo);
 
         /// <summary>L'écran où mène l'arrêt.</summary>
         public EcranDeDemarrage Ecran { get; }
