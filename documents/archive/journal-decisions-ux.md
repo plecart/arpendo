@@ -1025,3 +1025,21 @@ désactivé ni le contour du champ. Tranché par le mainteneur le 24 décembre 2
 l'écran. Donner à la confirmation du pseudo une boîte à part : le §2.6 veut un composant unique.
 
 **§§ répercutés :** `02-specification-ux.md` §1.3, §1.8, §1.9 (ajouté), §2.6, §4.1.
+
+## 18.19 Amendement des §1.8 et §4.1 du 25 décembre 2026 — le relief de l'écran du pseudo
+
+**Le constat.** Le mainteneur trouvait l'écran du pseudo de #189 plat : rien n'y évoquait Arpendo.
+Parmi trois esquisses, il a retenu les courbes de niveau du signe et leur sommet, en décor au-dessus du
+titre. Le §4.1 n'en disait rien ; le §1.8 le contredisait : « Les seuls dessins hors Phosphor sont
+ceux de l'identité — le signe, l'icône d'app, la silhouette de notification ». Tranché par le
+mainteneur le 25 décembre 2026.
+
+| Décision | Motif |
+|---|---|
+| Le relief entre dans la table du §4.1 | L'écran prend un élément propre à Arpendo, sans jeton ni couleur de plus |
+| Le §1.8 le nomme parmi les dessins hors Phosphor | Il est tiré du signe et n'est pas une icône : l'exception reste limitée à cet écran |
+
+**Options écartées.** Retirer le relief : c'est rendre l'écran plat. Le ranger parmi les dessins de
+`03-identite-visuelle.md` : la liste du §1.8 restait à compléter.
+
+**§§ répercutés :** `02-specification-ux.md` §1.8, §4.1.
