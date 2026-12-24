@@ -260,12 +260,14 @@ Les PR Dependabot gardent leurs labels `dependencies` / écosystème et n'entren
     normative, `engineering:documentation` couvre le reste ; rangé en amont sous `Skills_disabled`
     (01/12/2026)
   - `emilkowalski/skills` (`prototype`) — variantes d'interface en DOM/CSS, inertes sur le client
-    mobile ; l'exploration visuelle vit dans le studio (01/12/2026). `emil-design-eng` et
+    mobile ; l'exploration d'une composition passe par `interface-design`. `emil-design-eng` et
     `review-animations` — `design-motion-principles` porte déjà la grille d'Emil Kowalski, et leurs
-    valeurs contredisent la spec UX §1.6 (appui à 0,97 contre 0,98, `ease-in` interdit) (24/12/2026)
+    valeurs contredisent la spec UX §1.6 (appui à 0,97 contre 0,98, `ease-in` interdit). Les autres
+    visent le web, React Native ou Swift, ou le mouvement, clos par le §1.6 (24/12/2026)
   - `jakubkrehel/skills`, les autres `better-*` — `better-colors`, `better-typography`,
     `better-motion` et `better-writing` portent sur ce que la spec a clos ; `better-accessibility`
-    est écrit pour ARIA et le DOM (24/12/2026)
+    est écrit pour ARIA et le DOM. `interface-review` : la relecture d'un diff suit `cycle-pr` 4.2
+    (24/12/2026)
   - `ibelick/skills` (`baseline-ui`) — impose Tailwind, `motion/react` et des composants React
     (24/12/2026)
   - `Jakubantalik/transitions.dev` — recettes CSS et HTML à coller dans une page web ; durées et
