@@ -10,8 +10,8 @@ namespace Arpendo.Domaine.Tests.Interface
     /// l'ARB du socle Flutter, recopiées en littéraux (ADR client-07, « Les 9 textes ») : l'ARB est
     /// parti avec le socle, lisible dans l'historique git, et ce fichier reste la trace de chaque
     /// valeur. Les suivantes sont celles de la spec UX, §2.4, §4, §4.1 et §5.2, mot pour mot, leurs
-    /// paramètres à la place des exemples de la spec — sauf <c>pseudoEspace</c>, retenu par le
-    /// mainteneur. Il tourne par <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de
+    /// paramètres à la place des exemples de la spec — sauf <c>pseudoEspace</c> et
+    /// <c>pseudoHorsLigne</c>, qu'elle n'a pas. Il tourne par <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de
     /// NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
     public class TextesTests
@@ -36,6 +36,7 @@ namespace Arpendo.Domaine.Tests.Interface
         [TestCase("pseudoRefuse", "Ce pseudo n'est pas autorisé.")]
         [TestCase("pseudoPris", "{0} est déjà pris.")]
         [TestCase("pseudoDisponible", "{0} est disponible.")]
+        [TestCase("pseudoHorsLigne", "Ton pseudo sera vérifié au retour du réseau.")]
         [TestCase("pseudoContinuer", "Continuer")]
         [TestCase("pseudoConfirmationTitre", "Ce pseudo sera définitif")]
         [TestCase("pseudoConfirmationCorps", "Tu ne pourras plus changer {0}. Vérifie l'orthographe.")]
@@ -59,9 +60,9 @@ namespace Arpendo.Domaine.Tests.Interface
         // Une clé retirée de la table fait rougir son cas ci-dessus et ce compte ; une clé ajoutée
         // sans son cas ne se voit qu'ici.
         [Test]
-        public void La_table_fr_compte_35_textes()
+        public void La_table_fr_compte_36_textes()
         {
-            Assert.That(Textes.Fr.Count, Is.EqualTo(35));
+            Assert.That(Textes.Fr.Count, Is.EqualTo(36));
         }
 
         // La table est partagée par tout le client : un transtypage ne doit pas suffire à l'écrire.

@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
+using Arpendo.Client.Reseau;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Demarrage;
 using Arpendo.Domaine.Interface;
-using UnityEngine;
 
 namespace Arpendo.Client.Compte
 {
@@ -34,11 +34,11 @@ namespace Arpendo.Client.Compte
         /// <param name="configuration">La configuration de la build : les adresses des deux liens.</param>
         /// <param name="relais">Le relais de la session.</param>
         /// <param name="reseauPresent">Vrai si le téléphone a un réseau ; par défaut,
-        /// <see cref="Application.internetReachability"/>.</param>
+        /// <see cref="TransportUnity.ReseauPresent"/>.</param>
         public PiloteDeConnexion(Calques calques, IReadOnlyDictionary<string, string> textes, Configuration configuration, IRelaisDeSession relais, Func<bool> reseauPresent = null)
         {
             (_calques, _textes, _relais) = (calques, textes, relais);
-            _reseauPresent = reseauPresent ?? (() => Application.internetReachability != NetworkReachability.NotReachable);
+            _reseauPresent = reseauPresent ?? (() => TransportUnity.ReseauPresent);
             Ecran = new EcranDeConnexion(textes, configuration.AdresseDeConfidentialite, configuration.AdresseDesCgu);
             Ecran.ConnexionDemandee += SeConnecter;
             // Unity ne signale pas un réseau qui change. Hors d'un panneau, l'écran ne le relit pas.

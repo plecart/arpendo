@@ -39,7 +39,9 @@ namespace Arpendo.Client.Tests.Demarrage
         ClientHttp _client;
         Calques _calques;
         PanneauDeTest _panneau;
+        PiloteDuPseudo _pseudo;
         PiloteDuDemarrage _pilote;
+        TimeSpan _maintenant;
         bool _reseauPresent;
         int _fins;
 
@@ -47,7 +49,7 @@ namespace Arpendo.Client.Tests.Demarrage
         public void Preparer()
         {
             _relais = new FauxRelais { Reponse = new AucuneSession() };
-            _serveur = new FausseTentative();
+            _serveur = new FausseTentative { Corps = @"{""id"":""compte-1"",""pseudo"":""Alex""}" };
             _espacement = new TaskCompletionSource<bool>();
             _calques = new Calques();
             _panneau = new PanneauDeTest(_calques);
@@ -56,7 +58,10 @@ namespace Arpendo.Client.Tests.Demarrage
             var reprises = new Reprises(_ => _espacement.Task);
             _client = new ClientHttp(_serveur, reprises, 42);
             var connexion = new PiloteDeConnexion(_calques, Textes.Fr, new Configuration(), _relais, () => _reseauPresent);
-            _pilote = new PiloteDuDemarrage(_calques, Textes.Fr, SequenceDeDemarrage.DuJeu(_client, "https://api.example", _relais, reprises), reprises, _client, connexion);
+            var compte = new ClientDuCompte(_relais, _client, "https://api.example");
+            _pseudo = new PiloteDuPseudo(_calques, Textes.Fr, compte, () => _reseauPresent, () => _maintenant);
+            var sequence = SequenceDeDemarrage.DuJeu(_client, "https://api.example", _relais, compte, reprises);
+            _pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, _client, connexion, _pseudo);
             _pilote.Termine += () => _fins++;
         }
 
@@ -166,6 +171,35 @@ namespace Arpendo.Client.Tests.Demarrage
             Toucher(SeConnecter);
             _relais.Connexion.SetResult(new SessionOuverte("jeton", 1, "compte", null, null));
             Assert.That((Ecrans(), _fins), Is.EqualTo(("", 1)));
+        }
+
+        [Test]
+        public void Un_compte_sans_pseudo_le_choisit_puis_la_sequence_finit()
+        {
+            _relais.Reponse = new Jeton("jeton", 1);
+            _serveur.Corps = @"{""id"":""compte-1"",""disponible"":true}";
+            _pilote.Derouler();
+            Assert.That((Ecrans(), LeBandeau(), _fins), Is.EqualTo(("EcranDuPseudo", (string)null, 0)));
+            Assert.That(Lus(), Does.Contain(Textes.Fr["pseudoSousTitre"]));
+
+            _pseudo.Ecran.Champ.Saisie.value = "Alex";
+            _maintenant += TimeSpan.FromSeconds(1);
+            _pseudo.Tic();
+            Toucher("Continuer");
+            _serveur.Corps = @"{""id"":""compte-1"",""pseudo"":""Alex""}";
+            Toucher("Garder ce pseudo");
+            Assert.That((_calques[Calque.Ecran].childCount, _fins), Is.EqualTo((0, 1)));
+        }
+
+        [Test]
+        public void Le_choix_du_pseudo_dit_le_reseau_absent()
+        {
+            _relais.Reponse = new Jeton("jeton", 1);
+            _serveur.Corps = @"{""id"":""compte-1""}";
+            _pilote.Derouler();
+            _reseauPresent = false;
+            _pseudo.Tic();
+            Assert.That((Ecrans(), LeBandeau()), Is.EqualTo(("EcranDuPseudo", PasDeReseau)));
         }
 
         [Test]

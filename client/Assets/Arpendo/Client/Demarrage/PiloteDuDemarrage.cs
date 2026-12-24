@@ -25,11 +25,15 @@ namespace Arpendo.Client.Demarrage
         readonly SequenceDeDemarrage _sequence;
         readonly Reprises _reprises;
         readonly PiloteDeConnexion _connexion;
+        readonly PiloteDuPseudo _pseudo;
         readonly EcranDAttente _attente;
         // Aucune des conditions du démarrage n'a d'action.
         readonly VueDuBandeau _bandeau = new VueDuBandeau(new Dictionary<ActionDuBandeau, string>());
         readonly AccessibilityHierarchy _hierarchieDeLAttente;
         readonly AccessibilityHierarchy _hierarchieDeConnexion;
+        readonly AccessibilityHierarchy _hierarchieDuPseudo;
+        // Celles de l'écran affiché.
+        Func<IReadOnlyDictionary<ConditionDuBandeau, string>> _conditions;
         bool _enCours;
 
         /// <param name="calques">La pile où les écrans se posent.</param>
@@ -38,18 +42,23 @@ namespace Arpendo.Client.Demarrage
         /// <param name="reprises">Les reprises du processus : le réseau absent s'y voit.</param>
         /// <param name="client">Le client HTTP du processus : la mise à jour requise s'y voit.</param>
         /// <param name="connexion">Ce qui mène l'écran Connexion.</param>
-        public PiloteDuDemarrage(Calques calques, IReadOnlyDictionary<string, string> textes, SequenceDeDemarrage sequence, Reprises reprises, ClientHttp client, PiloteDeConnexion connexion)
+        /// <param name="pseudo">Ce qui mène l'écran du choix du pseudo.</param>
+        public PiloteDuDemarrage(Calques calques, IReadOnlyDictionary<string, string> textes, SequenceDeDemarrage sequence, Reprises reprises, ClientHttp client, PiloteDeConnexion connexion, PiloteDuPseudo pseudo)
         {
-            (_calques, _textes, _sequence, _reprises, _connexion) = (calques, textes, sequence, reprises, connexion);
+            (_calques, _textes, _sequence, _reprises, _connexion, _pseudo) = (calques, textes, sequence, reprises, connexion, pseudo);
             _attente = new EcranDAttente(textes);
             _hierarchieDeLAttente = Hierarchie(_attente.AjouterA);
             _hierarchieDeConnexion = Hierarchie(connexion.Ecran.AjouterA);
+            _hierarchieDuPseudo = Hierarchie(pseudo.Ecran.AjouterA);
+            _conditions = ConditionsDeLAttente;
             calques[Calque.Bandeau].Add(_bandeau);
 
             _attente.ReessayerDemande += Derouler;
             connexion.SessionOuverte += Derouler;
             connexion.MiseAJourRequise += Bloquer;
             connexion.ConditionsChangees += ActualiserLeBandeau;
+            pseudo.SequenceAReprendre += Derouler;
+            pseudo.ConditionsChangees += ActualiserLeBandeau;
             client.MiseAJourRequiseConstatee += Bloquer;
             reprises.ReseauAbsentChange += ActualiserLeBandeau;
         }
@@ -64,7 +73,7 @@ namespace Arpendo.Client.Demarrage
                 return;
             _enCours = true;
             _attente.AfficherLEchec(false);
-            Montrer(_attente, _hierarchieDeLAttente);
+            Montrer(_attente, _hierarchieDeLAttente, ConditionsDeLAttente);
             var arret = await Arret();
             _enCours = false;
             switch (arret?.Ecran)
@@ -79,8 +88,12 @@ namespace Arpendo.Client.Demarrage
                     _attente.AfficherLEchec(true);
                     break;
                 case EcranDeDemarrage.Connexion:
-                    Montrer(_connexion.Ecran, _hierarchieDeConnexion);
+                    Montrer(_connexion.Ecran, _hierarchieDeConnexion, () => _connexion.Conditions);
                     _connexion.Arriver(arret);
+                    break;
+                case EcranDeDemarrage.ChoixDuPseudo:
+                    Montrer(_pseudo.Ecran, _hierarchieDuPseudo, () => _pseudo.Conditions);
+                    _pseudo.Arriver();
                     break;
             }
         }
@@ -98,23 +111,21 @@ namespace Arpendo.Client.Demarrage
             }
         }
 
-        void Montrer(VisualElement ecran, AccessibilityHierarchy hierarchie)
+        void Montrer(VisualElement ecran, AccessibilityHierarchy hierarchie, Func<IReadOnlyDictionary<ConditionDuBandeau, string>> conditions)
         {
+            _conditions = conditions;
             _calques[Calque.Ecran].Clear();
             _calques[Calque.Ecran].Add(ecran);
             _calques.Offrir(Calque.Ecran, hierarchie);
             ActualiserLeBandeau();
         }
 
-        void ActualiserLeBandeau()
-        {
-            if (_connexion.Ecran.parent != null)
-                _bandeau.Afficher(_connexion.Conditions);
-            else if (_reprises.ReseauAbsent)
-                _bandeau.Afficher(new Dictionary<ConditionDuBandeau, string> { [ConditionDuBandeau.PasDeReseau] = _textes["bandeauPasDeReseau"] });
-            else
-                _bandeau.Afficher(Aucune);
-        }
+        void ActualiserLeBandeau() => _bandeau.Afficher(_conditions());
+
+        // Sous l'attente, seules les reprises savent que le réseau manque.
+        IReadOnlyDictionary<ConditionDuBandeau, string> ConditionsDeLAttente() => _reprises.ReseauAbsent
+            ? new Dictionary<ConditionDuBandeau, string> { [ConditionDuBandeau.PasDeReseau] = _textes["bandeauPasDeReseau"] }
+            : Aucune;
 
         void Finir()
         {

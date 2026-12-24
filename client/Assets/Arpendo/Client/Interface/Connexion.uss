@@ -65,6 +65,15 @@
     background-color: #FFFFFF;
 }
 
+/* Désactivé, ses couleurs restent celles de la marque : l'opacité de Material, 38 %. */
+.bouton--google:disabled {
+    opacity: 0.38;
+}
+
+.bouton--google.bouton--en-cours:disabled {
+    opacity: 1;
+}
+
 .bouton--google > .bouton__libelle,
 .bouton--google > .indicateur {
     color: #1F1F1F;

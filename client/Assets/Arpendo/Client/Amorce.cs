@@ -53,9 +53,11 @@ namespace Arpendo.Client
             var relais = new RelaisAvecAdresse(android);
             var reprises = new Reprises(Task.Delay);
             var client = new ClientHttp(new TransportUnity(), reprises, android.NumeroDeBuild());
-            var sequence = SequenceDeDemarrage.DuJeu(client, configuration.RacineApi, relais, reprises);
+            var compte = new ClientDuCompte(relais, client, configuration.RacineApi);
+            var sequence = SequenceDeDemarrage.DuJeu(client, configuration.RacineApi, relais, compte, reprises);
             var connexion = new PiloteDeConnexion(_calques, Textes.Fr, configuration, relais);
-            var pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, client, connexion);
+            var pseudo = new PiloteDuPseudo(_calques, Textes.Fr, compte);
+            var pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, client, connexion, pseudo);
             pilote.Termine += () => AttendreLeJeton(new ClientDuJetonDeCarte(relais, client, configuration.RacineApi));
             pilote.Derouler();
         }

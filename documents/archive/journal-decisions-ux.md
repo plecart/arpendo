@@ -1003,3 +1003,25 @@ texte sur l'écran Connexion : le §2.4 fait du bandeau le porteur de tout messa
 persistant, session perdue comprise.
 
 **§§ répercutés :** `02-specification-ux.md` §2.4, §4.
+
+## 18.18 Amendement des §1.3, §2.6 et §4.1 du 24 décembre 2026 — les finitions de l'écran du pseudo
+
+**Le constat.** À l'arrêt visuel de #189, sur téléphone, le mainteneur a refusé les finitions de
+l'écran : message collé au champ, « Modifier » isolé dans du vide, « Réessayer » réduit à un texte,
+angles et contours disparates. Le §2.6 imposait `space-12` entre l'action et l'annulation de toute
+boîte, le §4.1 donnait ⚠ sans message hors ligne, et rien ne fixait le bouton secondaire, le bouton
+désactivé ni le contour du champ. Tranché par le mainteneur le 24 décembre 2026.
+
+| Décision | Motif |
+|---|---|
+| `space-12` est réservé aux actions destructives, `space-3` sinon (§2.6) | L'écart protège d'un tap destructeur ; garder un pseudo ne détruit rien, et le vide isolait « Modifier » |
+| Un bouton secondaire, à contour (§1.9), pour « Modifier » et « Réessayer » | Un libellé seul ne se lisait pas comme un bouton |
+| Tous les boutons en `radius-sm` (§1.3) | Le même angle que le champ qu'ils côtoient ; la boîte et le bandeau gardent `radius-md` |
+| Le bouton désactivé prend `outline` et `on-surface-muted` (§1.9) | À 38 % d'opacité, le contraste de son libellé tombait à 1,45:1 en clair ; il est de 3,6:1 |
+| Le contour du champ dit le focus et le refus (§1.9) | Sans règle, Unity y mettait son bleu |
+| Hors ligne, un message propre ; pas de ⚠ sur un champ vide (§4.1) | Un ⚠ devant la règle de format ne disait pas ce qui se passe |
+
+**Options écartées.** Garder `space-12` partout : c'est l'effet que le mainteneur a refusé à
+l'écran. Donner à la confirmation du pseudo une boîte à part : le §2.6 veut un composant unique.
+
+**§§ répercutés :** `02-specification-ux.md` §1.3, §1.9 (ajouté), §2.6, §4.1.

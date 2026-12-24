@@ -1,7 +1,7 @@
 /*
  * Les champs de saisie (ChampDeSaisie, ChampDuPseudo, ChampDuCode) : spec UX §4.1, §5.2 et §1.7.
- * Chaque valeur est une variable de Jetons/, hors les marges que le thème par défaut donne à la
- * saisie et à ses textes, remises à zéro ; ce qu'USS ne porte pas est dit en commentaire.
+ * Chaque valeur est une variable de Jetons/, hors l'épaisseur du contour, et les marges et le trait
+ * que le thème par défaut donne à la saisie, remis à zéro ; ce qu'USS ne porte pas est dit en commentaire.
  */
 .champ__saisie {
     margin: 0;
@@ -13,11 +13,36 @@
     min-height: var(--touch-target-fab);
     /* La place de l'indicateur, gardée en permanence : le texte ne bouge pas quand il paraît. */
     padding-right: var(--space-12);
+    /* Le trait est à champ__contour : ni celui d'Unity, ni son bleu au focus et au survol. */
+    border-width: 0;
     border-radius: var(--radius-sm);
-    border-color: var(--outline);
     background-color: var(--surface);
     color: var(--on-surface);
+    /* Le curseur est noir par défaut, invisible en mode sombre. */
+    --unity-cursor-color: var(--on-surface);
     font-size: var(--type-body-size);
+}
+
+/* À part, pour que le trait qui s'épaissit ne déplace ni le texte ni la hauteur. */
+.champ__contour {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-width: 1px;
+    border-radius: var(--radius-sm);
+    border-color: var(--outline);
+}
+
+.champ__saisie:focus > .champ__contour {
+    border-width: 2px;
+    border-color: var(--accent);
+}
+
+/* Après le focus : à égalité, la dernière règle gagne. */
+.champ--erreur > .champ__saisie > .champ__contour {
+    border-color: var(--danger);
 }
 
 /* La vérification en cours (§4.1), à égale distance du bord et du texte. */
@@ -39,9 +64,11 @@
     font-size: var(--type-mono-size);
 }
 
+/* L'icône et le compteur se centrent sur la première ligne du message (Texte). */
 .champ__pied {
     flex-direction: row;
-    margin-top: var(--space-1);
+    align-items: flex-start;
+    margin-top: var(--space-2);
 }
 
 .champ__pied > .icone {
@@ -60,14 +87,9 @@
     color: var(--warning);
 }
 
-/* Le message : texte lisible, donc type-body au moins (§1.2), sur plusieurs lignes s'il le faut. */
 .champ__message {
     flex-grow: 1;
     flex-shrink: 1;
-    margin: 0;
-    padding: 0;
-    white-space: normal;
-    font-size: var(--type-body-size);
     color: var(--on-surface-muted);
 }
 
@@ -82,9 +104,6 @@
 /* « 7 / 16 », aligné à droite (§4.1). */
 .champ__compteur {
     flex-shrink: 0;
-    margin: 0 0 0 var(--space-2);
-    padding: 0;
-    -unity-text-align: upper-right;
-    font-size: var(--type-caption-size);
+    margin-left: var(--space-2);
     color: var(--on-surface-muted);
 }

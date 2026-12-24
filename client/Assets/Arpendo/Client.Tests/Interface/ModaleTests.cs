@@ -9,7 +9,7 @@ namespace Arpendo.Client.Tests.Interface
     public class ModaleTests
     {
         readonly Bouton _action = Bouton.DAction("Garder ce pseudo");
-        readonly Bouton _annulation = Bouton.Texte("Modifier");
+        readonly Bouton _annulation = Bouton.Secondaire("Modifier");
         PanneauDeTest _panneau;
         Calques _calques;
         int _actions;

@@ -26,7 +26,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
@@ -138,8 +138,12 @@ ce qu'on voit avant la carte, et derrière elle tant que ses tuiles arrivent. Le
 que sur l'élément qu'une règle USS vise : `Calques.uss` y reprend le jeton, seule source de la couleur.
 
 `Texte` et `Bouton` (`Typographie.uss`, `Boutons.uss`) : tout texte affiché, à son style et à l'échelle
-de police du système, et les boutons : celui d'action (56 dp, accent), le bouton texte (48 dp), le lien,
-son pendant en `type-caption`, et celui de Google. Un texte se replie, un bouton grandit avec lui.
+de police du système, et les boutons : celui d'action (56 dp, accent), le secondaire (48 dp, contour
+et libellé en accent), le bouton texte (48 dp), le lien, son pendant en `type-caption`, et celui de
+Google. Un texte se replie, un bouton grandit avec lui. Désactivé (§1.9), un bouton prend des couleurs en
+retrait, sans l'opacité du thème d'Unity ; celui de Google garde les siennes, à 38 % d'opacité.
+`Texte.CentrerSurLaPremiereLigne` tient une icône ou un compteur au milieu de la première ligne du texte
+qu'il accompagne, à toute échelle de police.
 `Bouton.EnCours` y remplace le libellé par un `Indicateur` (§13.2), qui tourne même animations coupées.
 
 `Icone` : un dessin de Phosphor à 24 dp (§1.8), sa couleur à la feuille de qui le porte. Une icône de
@@ -148,9 +152,11 @@ plus est une constante, ajoutée à `Icone.Glyphes`, que l'atlas de la police po
 `VueDuBandeau` et `Modale` (`Bandeau.uss`, `Modale.uss`), dans leur calque : le bandeau unique, à qui
 l'écran donne toutes les conditions vraies et leurs textes, et qui montre celle que `Bandeau.Resoudre`
 retient ; la boîte modale, un titre s'il en faut un, un corps, une action et son annulation. Celle-ci
-se désigne au constructeur : elle descend de `space-12`, et le retour Android l'appuie ; sans elle, il ne
-ferme rien. `Modale.EnCours` montre l'indicateur dans l'action et tait le reste. `OuvertureAnimee` porte leur entrée et leur sortie, en `motion-base`. Deux choses restent à l'écran : la disparition seule
-du bandeau (`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son « Réessayer ».
+se désigne au constructeur : elle est sous l'action, à `space-3`, et le retour Android l'appuie ;
+sans elle, il ne ferme rien. `Modale.EnCours` montre l'indicateur dans l'action et tait le reste.
+`OuvertureAnimee` porte leur entrée et leur sortie, en `motion-base`. Deux choses restent à
+l'écran : la disparition seule du bandeau (`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son
+« Réessayer ».
 
 `BlocDeMarque` : le signe, le logotype et l'accroche de la spec UX §4, à l'identique sur l'attente, la
 mise à jour, Connexion et l'Accueil. `EcranDeMarque` le centre dans la zone utile, au-dessus d'une bande
@@ -165,43 +171,50 @@ prend ses couleurs, son contour et ses écarts aux règles de marque de Google, 
 `Images/logo-google.png`, à la page qui les porte, tel quel ; sa police reste Roboto, quand ces règles
 demandent Google Sans.
 
-`Arpendo.Client.Rendu.Tests` vérifie chaque écran en `fr-XA`, la police du système à 200 %, dans les deux
-modes, à 360 × 800 : tout texte entier, rien hors de son parent, aucun recouvrement — sauf le bloc de
-marque sous le bandeau —, et chaque bouton atteignable. Un écran de plus est une ligne de la table
-`Ecrans` de `LocaleAllongeeTests`.
+`Compte/EcranDuPseudo` (`Pseudo.uss`) : l'écran du choix du pseudo (§4.1), une vue sans logique, que
+`PiloteDuPseudo` mène. « Continuer » est collé au clavier ; le titre, le champ et son message
+défilent au-dessus. Trop hauts, à 200 % clavier ouvert, ils réduisent d'abord le blanc du haut, puis
+chaque mise en page défile jusqu'au champ et son message : le titre sort de l'écran, le joueur peut
+l'y ramener. Toucher « Continuer » ou « Réessayer » laisse le focus au champ : le clavier, en se
+fermant, ôterait le bouton de sous le doigt, et Unity perdrait l'appui.
 
-Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
+`Arpendo.Client.Rendu.Tests` vérifie chaque écran en `fr-XA`, la police du système à 200 %, dans les deux
+modes, à 360 × 800 : tout texte entier, rien hors de son parent, aucun recouvrement — sauf, sous le
+bandeau, le bloc de marque, ou le titre et le sous-titre du choix du pseudo —, et chaque bouton
+atteignable. Un écran de plus est une ligne de la table `Ecrans` de `LocaleAllongeeTests`.
+
+Les champs de saisie, celui du choix du pseudo (spec UX §4.1), et celui que l'Accueil reprendra (§5.2) :
 
 - `ChampDeSaisie`, leur base : un `TextField` sans autocorrection, son clavier logiciel et sa longueur
   maximale, puis une ligne sous lui qui porte le message. Il expose la saisie — sa valeur, ses
   événements, `hideMobileInput`, vrai par défaut, la valeur retenue au banc (#158, décision 7) —,
-  le message, et `AjouterA`, qui donne au champ son nœud dans la
+  le message, et `AjouterA`, qui donne à la saisie et à ce qui est sous elle leurs nœuds dans la
   hiérarchie d'accessibilité de l'écran. `AfficherLeMessage` pose d'un coup le message et l'icône
-  devant lui, celle d'`IconeDuChoix` : ✓ et ✕ colorent aussi le message, ⚠ non. `EnCours` montre un
+  devant lui, celle d'`IconeDuChoix` : ✓ et ✕ colorent aussi le message, ⚠ non, et ✕ le contour de la
+  saisie. Ce contour, un élément à part, passe de 1 à 2 dp au focus sans rien déplacer. `EnCours` montre un
   `Indicateur` au bord droit de la saisie, dans une place toujours gardée : le texte ne bouge pas ;
 - `Compte/ChampDuPseudo`, sous `Assets/Arpendo/Client/` : clavier `Default`, 16 caractères, le
-  compteur « 7 / 16 ». Le message est l'aide pendant la frappe, le verdict de format de `Pseudo`
-  après 400 ms sans frappe ou à la validation — touche d'action, soumission de navigation, perte du
-  focus ; un élément fautif sans glyphe s'y dit « Pas d'espace dans un pseudo. », texte retenu par
-  le mainteneur (PR #181) ;
+  compteur « 7 / 16 ». Il ne juge rien : il signale la frappe et la validation — touche d'action,
+  soumission de navigation, perte du focus —, et `ChoixDuPseudo` (« Le domaine ») lui donne son
+  message ;
 - `Partie/ChampDuCode`, à côté : clavier `ASCIICapable`, `CodeDePartie.Saisir` à chaque
   changement — `Normaliser`, qui coupe à 6 caractères, sauf qu'un code complet refuse la frappe qui
   l'allongerait au lieu de perdre son dernier caractère ; la saisie brute n'est pas bornée, pour
   qu'un collage « K7M P2Q » garde son dernier caractère —, curseur recalé sur les caractères gardés,
   reposé aussi à la mise à jour suivante du panneau ; l'aide, champ vide seulement.
 
-`Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors les marges du thème par
-défaut, remises à zéro. La saisie du code est en `type-mono-size` dans la police du thème : aucune
+`Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors l'épaisseur du contour, et
+les marges et le trait du thème par défaut, remis à zéro. La saisie du code est en `type-mono-size` dans la police du thème : aucune
 police à chasse fixe n'est dans le dépôt, et l'interlettrage attend le premier écran.
 
 Trois outils, réutilisables par les vues :
 
 - `Accessibilite.AjouterLeChamp` : le nœud `AccessibilityRole.TextField` d'un champ, son libellé et
-  son indication, son cadre suivi à chaque mise en page, le focus donné au champ quand le lecteur
-  d'écran l'active. UI Toolkit n'a pas de pont vers TalkBack : la hiérarchie se construit à la main
-  (ADR `client-05`, « Contexte »), par le module intégré `com.unity.modules.accessibility` du
-  manifeste. `Accessibilite.AjouterLeTexte` et `Bouton.AjouterA` donnent le leur à un texte et à un
-  bouton ; celui d'un élément masqué est inactif, et le lecteur d'écran passe outre.
+  son indication, sa valeur, son cadre suivi à chaque mise en page, le focus donné au champ quand le
+  lecteur d'écran l'active. UI Toolkit n'a pas de pont vers TalkBack : la hiérarchie se construit à
+  la main (ADR `client-05`, « Contexte »), par le module intégré `com.unity.modules.accessibility`
+  du manifeste. `Accessibilite.AjouterLeTexte` et `Bouton.AjouterA` donnent le leur à un texte et à
+  un bouton ; celui d'un élément masqué est inactif, et le lecteur d'écran passe outre.
   `Accessibilite.Annoncer` lui fait lire un texte apparu, sans déplacer son focus ;
 - `EchelleDePolice.Suivre` : la taille que l'USS donne à un texte, multipliée par l'échelle de police
   de `Systeme`, à chaud. UI Toolkit ne suit pas celle d'Android, que la spec UX §1.2 veut suivie
@@ -416,7 +429,7 @@ Les dossiers suivent les fonctions (ADR `client-08`, décision 4). `Demarrage/` 
 démarrage (spec UX §2.1) : `SequenceDeDemarrage`, une table d'étapes menées dans l'ordre jusqu'à la
 première qui s'arrête sur un écran — mise à jour, serveur injoignable, Connexion ou choix du
 pseudo —, toutes passées, la séquence est terminée ; ajouter une étape, c'est ajouter une ligne à `DuJeu`, la table
-du jeu : version, puis session. « Réessayer » la redéroule depuis la première étape ; un second
+du jeu : version, session, puis pseudo. « Réessayer » la redéroule depuis la première étape ; un second
 appel pendant un déroulé rend le même, et l'arrêt sur la mise à jour ne se quitte pas.
 `EtapeDeVersion` lit `GET /version` à la racine de l'api par le client HTTP, puis le contrôle de
 version, `ControleDeVersion` : la réponse 426 exige la mise à jour, un 2xx accepte la version, quel
@@ -426,7 +439,7 @@ aussi, avec la modale pour un compte banni, le bandeau de priorité 4 de sa caus
 jour requise, à son écran ; le jeton indisponible faute de réseau est repris par `Reprises`, toute
 autre réponse rend le serveur injoignable. `EtapeDuPseudo` lit le compte : un pseudo passe, un compte
 sans pseudo mène à l'écran de son choix, et tout échec est traité comme à l'étape de session
-(`JetonManquant`). `DuJeu` ne l'a pas encore : son écran n'existe pas.
+(`JetonManquant`).
 
 `Carte/` porte `JetonDeCarte`, les règles du jeton Mapbox temporaire de `GET /v1/map-token`
 (`documents/setup/mapbox.md`, §3), gardé en mémoire seulement. Il reçoit l'heure à chaque
@@ -441,26 +454,27 @@ l'envoi de la demande, jusqu'au jeton suivant, et une réponse sans l'heure du s
 le jeton à chaque requête (« La carte »).
 
 `Compte/` porte la session vue du C# (« Le compte »), et `Pseudo`, le format du pseudo, seule règle
-que le client en vérifie : de 3 à 16
-caractères, `A-Z`, `a-z`, `0-9`, tiret et souligné, ASCII seul — la contrainte `CHECK` de l'ADR
-`backend-10`. Son verdict : valide, trop court, trop long, ou hors du jeu avec le premier élément
-textuel fautif, entier, que le message « Pas de é dans un pseudo. » affiche s'il a un glyphe — un
-espace, un contrôle ou un caractère de format n'en ont pas ; un caractère hors du jeu l'emporte sur
-la longueur. Le champ rend ce verdict après 400 ms sans frappe (`InactiviteDeFrappeMs`, spec UX
-§4.1), ou à sa validation. Le filtre de grossièretés et la disponibilité restent au serveur. La
-table `contrats/pseudo.json` en épingle les cas, que lira aussi le serveur (#154).
+que le client en vérifie : de 3 à 16 caractères, `A-Z`, `a-z`, `0-9`, tiret et souligné, ASCII seul
+— la contrainte `CHECK` de l'ADR `backend-10`. Son verdict : valide, trop court, trop long, ou hors
+du jeu avec le premier élément textuel fautif, entier, que le message « Pas de é dans un pseudo. »
+affiche s'il a un glyphe — un espace, un contrôle ou un caractère de format n'en ont pas, et le
+message est « Pas d'espace dans un pseudo. », texte retenu par le mainteneur (PR #181) ; un
+caractère hors du jeu l'emporte sur la longueur. `ChoixDuPseudo` rend ce verdict après 400 ms sans
+frappe (`InactiviteDeFrappeMs`, spec UX §4.1), ou à sa validation. Le filtre de grossièretés et la
+disponibilité restent au serveur. La table `contrats/pseudo.json` en épingle les cas, que lira aussi
+le serveur (#154).
 
 `ChoixDuPseudo` est la logique de l'écran du choix du pseudo (spec UX §4.1), sans vue ni minuterie ;
-aucun écran ne l'affiche encore. Elle reçoit la saisie, les gestes et, à chaque image, l'heure et
-l'état du réseau ; elle rend l'état du champ, son icône, son message composé et la boîte de
-confirmation. Une vérification de disponibilité part 400 ms après la dernière frappe, si le format est
-valide, et sans frappe au retour du réseau ; une frappe ou une coupure périme la précédente. « Garder
-ce pseudo » n'envoie qu'une fois. Après un envoi sans réponse exploitable, le compte est relu avant
-la vérification suivante, puis avant tout « déjà pris » : l'envoi a pu être enregistré, ou peut l'être
-encore, et la disponibilité dirait pris le pseudo du joueur lui-même. Un
-compte qui a son pseudo, une session perdue, un compte banni ou une mise à jour requise rendent la main
-à la séquence de démarrage. Le serveur lui arrive par `ICompteDuJoueur` : le compte, la disponibilité,
-l'enregistrement.
+`Compte/PiloteDuPseudo` la mène (« Le démarrage »). Elle reçoit la saisie, les gestes et, à chaque
+image, l'heure et l'état du réseau ; elle rend l'état du champ, son icône, son message composé et la
+boîte de confirmation. Une vérification de disponibilité part 400 ms après la dernière frappe, si le
+format est valide, et sans frappe au retour du réseau, que le message annonce d'ici là ; une frappe ou une coupure périme la
+précédente. « Garder ce pseudo » n'envoie qu'une fois. Après un envoi sans réponse exploitable, le
+compte est relu avant la vérification suivante, puis avant tout « déjà pris » : l'envoi a pu être
+enregistré, ou peut l'être encore, et la disponibilité dirait pris le pseudo du joueur lui-même. Un
+compte qui a son pseudo, une session perdue, un compte banni ou une mise à jour requise rendent la
+main à la séquence de démarrage. Le serveur lui arrive par `ICompteDuJoueur` : le compte, la
+disponibilité, l'enregistrement.
 
 `Partie/` porte `CodeDePartie`, l'alphabet du code de partie — 28 caractères, sans paire de
 glyphes confondables (spec UX §1.7) —, sa longueur, 6, et la normalisation d'une saisie, que le
@@ -745,8 +759,8 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   pose. Le `GET` rend l'issue, le corps JSON d'un succès et l'avance du téléphone sur le serveur ; le
   `PUT`, d'un corps JSON, l'issue seule. Un client par domaine l'emploie ;
 - `Compte/ClientDuCompte`, l'`ICompteDuJoueur` du domaine : `GET /v1/compte`, l'identifiant et le
-  pseudo ; `GET /v1/compte/pseudo/disponibilite` ; `PUT /v1/compte/pseudo`. `Amorce` ne le compose pas
-  encore : l'écran du choix du pseudo (#189) le fera ;
+  pseudo ; `GET /v1/compte/pseudo/disponibilite` ; `PUT /v1/compte/pseudo`. La séquence de
+  démarrage et l'écran du choix du pseudo (« Le démarrage ») le partagent ;
 - `Carte/ClientDuJetonDeCarte`, `GET /v1/map-token` : la demande qu'attend `JetonDeCarte` (« Le
   domaine »), le jeton Mapbox et son expiration, ou l'issue. L'expiration est ramenée à l'heure du
   téléphone par l'avance que mesure `Reseau/TransportUnity` ; sans en-tête `Date`, elle est prise
@@ -771,13 +785,13 @@ sur un téléphone, effacer les données de l'application : `adb shell pm clear 
 ## Le démarrage
 
 `Amorce` compose, sur Android, la séquence de démarrage du domaine (`SequenceDeDemarrage.DuJeu` : la
-version, puis la session) et ce qui la mène. Hors d'Android, dans l'éditeur, elle ouvre la carte
-directement.
+version, la session, puis le pseudo) et ce qui la mène. Hors d'Android, dans l'éditeur, elle ouvre
+la carte directement.
 
 - `Demarrage/PiloteDuDemarrage` déroule la séquence sous l'écran d'attente et montre l'écran de son
-  arrêt : l'échec et « Réessayer », Connexion, ou la mise à jour, qui s'ouvre aussi à tout moment sur une
-  426. Séquence finie, il retire ses écrans, et `Amorce` lance le pilote du jeton de carte. Le réseau
-  absent pendant l'attente est le bandeau de priorité 6.
+  arrêt : l'échec et « Réessayer », Connexion, le choix du pseudo, ou la mise à jour, qui s'ouvre
+  aussi à tout moment sur une 426. Séquence finie, il retire ses écrans, et `Amorce` lance le pilote
+  du jeton de carte. Le réseau absent pendant l'attente est le bandeau de priorité 6.
 - `Compte/PiloteDeConnexion` mène l'écran Connexion (spec UX §4) :
 
   | Issue de `SeConnecter` | Rendu |
@@ -795,6 +809,14 @@ directement.
   relu chaque seconde tant que l'écran est affiché, Unity ne signalant pas le changement. Le message
   s'efface à la perte du réseau et ne revient pas avec lui ; le bandeau de la session perdue, lui,
   se tait hors ligne et revient avec le réseau.
+- `Compte/PiloteDuPseudo` mène l'écran du choix du pseudo (spec UX §4.1) : une `ChoixDuPseudo` neuve
+  par arrivée, à qui il donne la frappe, les gestes et, à chaque image, l'heure et le réseau. Il
+  ouvre une `Modale` neuve par confirmation, son action en `accent`, et annonce chaque verdict une
+  fois au lecteur d'écran. Le champ a le focus à l'arrivée, puis chaque fois que la boîte se ferme
+  sans que la séquence reprenne : le clavier se rouvre, le curseur en fin de texte. Hors ligne,
+  boîte ouverte comprise, le bandeau de priorité 6 vient du réseau qu'il lit lui-même, l'écran ne
+  lançant aucune requête. Le compte ayant son pseudo, la séquence se redéroule depuis la première
+  étape.
 
 `Carte/PiloteDuJetonDeCarte` donne l'heure à `JetonDeCarte` à chaque image et ouvre la carte au premier
 jeton, une seule fois. D'ici là, l'écran est le fond uni de la caméra (`FondDeLaCamera`, « L'interface »),
@@ -802,8 +824,8 @@ sans message. Chaque échec va une fois au journal, par le nom de son issue
 (`jeton de carte : ErreurServeur`), ou par la réponse du relais quand il n'a pas rendu de jeton d'accès.
 
 Une exception est un échec comme un autre à l'écran, et le journal d'Unity n'en porte que la classe
-(`démarrage : …`, `connexion : …`, `jeton de carte : …`) : son message pourrait porter un jeton
-ou une adresse.
+(`démarrage : …`, `connexion : …`, `choix du pseudo : …`, `jeton de carte : …`) : son message
+pourrait porter un jeton ou une adresse.
 
 ## Tests
 

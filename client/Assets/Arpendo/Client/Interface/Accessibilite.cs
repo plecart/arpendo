@@ -18,8 +18,8 @@ namespace Arpendo.Client.Interface
     {
         /// <summary>
         /// Ajoute à <paramref name="hierarchie"/> le nœud de <paramref name="champ"/> : rôle
-        /// <see cref="AccessibilityRole.TextField"/>, que TalkBack annonce « edit box », et le focus
-        /// donné au champ quand le lecteur d'écran l'active.
+        /// <see cref="AccessibilityRole.TextField"/>, que TalkBack annonce « edit box », sa valeur, le texte
+        /// saisi, et le focus donné au champ quand le lecteur d'écran l'active.
         /// </summary>
         /// <param name="hierarchie">La hiérarchie de l'écran qui porte le champ.</param>
         /// <param name="champ">Le champ.</param>
@@ -30,6 +30,8 @@ namespace Arpendo.Client.Interface
         {
             var noeud = Ajouter(hierarchie, champ, AccessibilityRole.TextField, () => libelle);
             noeud.hint = indication;
+            noeud.value = champ.value;
+            champ.RegisterValueChangedCallback(changement => noeud.value = changement.newValue);
             noeud.invoked += () =>
             {
                 champ.Focus();

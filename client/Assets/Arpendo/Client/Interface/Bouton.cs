@@ -35,7 +35,7 @@ namespace Arpendo.Client.Interface
             set => _libelle.text = value;
         }
 
-        /// <summary>Vrai si le bouton se touche ; désactivé, il reste affiché, estompé.</summary>
+        /// <summary>Vrai si le bouton se touche ; désactivé, il reste affiché, en retrait.</summary>
         public bool Actif
         {
             get => enabledSelf;
@@ -49,7 +49,7 @@ namespace Arpendo.Client.Interface
         /// <summary>
         /// Vrai le temps de l'action que l'appui a lancée : un <see cref="Indicateur"/> remplace le libellé
         /// (spec UX §13.2) et le bouton ne se touche plus, quel que soit <see cref="Actif"/>, sans
-        /// s'estomper. Ses dimensions ne changent pas, et le lecteur d'écran lit toujours son libellé.
+        /// prendre l'aspect désactivé. Ses dimensions ne changent pas, et le lecteur d'écran lit toujours son libellé.
         /// </summary>
         public bool EnCours
         {
@@ -72,6 +72,9 @@ namespace Arpendo.Client.Interface
 
         /// <summary>Le bouton de l'action principale : 56 dp de haut, sur l'accent.</summary>
         public static Bouton DAction(string libelle) => new Bouton(libelle, "bouton--action");
+
+        /// <summary>L'action secondaire, sans fond : 48 dp de haut, son contour et son libellé en accent.</summary>
+        public static Bouton Secondaire(string libelle) => new Bouton(libelle, "bouton--secondaire");
 
         /// <summary>Un bouton texte, sans fond : 48 dp au moins de côté.</summary>
         public static Bouton Texte(string libelle) => new Bouton(libelle, "bouton--texte");

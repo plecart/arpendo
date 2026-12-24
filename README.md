@@ -48,9 +48,8 @@ partie, et rien n'est déployé.
   Kotlin et job CI `client`. Le domaine C# a repris le 15 décembre les règles du socle Flutter,
   retiré depuis. La vague 1 a ajouté les prototypes du client SSE et de la saisie de texte en UI
   Toolkit, essayés sur téléphone, et l'authentification Google ; la vague 2, le démarrage de l'app
-  jusqu'à une session ouverte et le jeton Mapbox temporaire.
-- **En cours** : la suite de la vague 2 — le déploiement par la CI (#47) et le choix du pseudo à la
-  première connexion (#189).
+  jusqu'à une session ouverte, le choix du pseudo à la première connexion et le jeton Mapbox temporaire.
+- **En cours** : la suite de la vague 2, le déploiement par la CI (#47).
 - **Plus tard** : le client de jeu sur ces prototypes, les parties et le premier déploiement.
   Le MVP est fini quand deux parties se terminent au timer, sur des téléphones installés depuis la
   piste de test interne, dont un Xiaomi et un Samsung. Viennent ensuite iOS, les notifications push

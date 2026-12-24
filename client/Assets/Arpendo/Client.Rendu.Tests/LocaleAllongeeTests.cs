@@ -5,6 +5,7 @@ using System.Linq;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
+using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
 using UnityEngine;
@@ -33,6 +34,18 @@ namespace Arpendo.Client.Rendu.Tests
                     Connexion(calques, textes);
                     Bandeau(calques, ConditionDuBandeau.SessionPerdueAuDemarrage, textes["bandeauSessionRemplacee"]);
                 },
+                ["pseudo"] = (calques, textes) => Pseudo(calques, textes),
+                ["pseudo, vérification"] = (calques, textes) => Pseudo(calques, textes).Afficher(textes["pseudoVerification"], enCours: true),
+                ["pseudo, disponible"] = (calques, textes) =>
+                    Pseudo(calques, textes).Afficher(string.Format(textes["pseudoDisponible"], "Alexandre-le-1er"), IconeDuChoix.Valide, peutContinuer: true),
+                ["pseudo, hors du jeu"] = (calques, textes) => Pseudo(calques, textes).Afficher(string.Format(textes["pseudoHorsDuJeu"], "é"), IconeDuChoix.Erreur),
+                ["pseudo, serveur injoignable"] = (calques, textes) =>
+                    Pseudo(calques, textes).Afficher(textes["attenteServeurInjoignable"], IconeDuChoix.Avertissement, peutReessayer: true),
+                ["pseudo, hors ligne"] = (calques, textes) =>
+                {
+                    Pseudo(calques, textes).Afficher(textes["pseudoHorsLigne"], IconeDuChoix.Avertissement);
+                    Bandeau(calques, ConditionDuBandeau.PasDeReseau, textes["bandeauPasDeReseau"]);
+                },
                 ["bandeau, pas de réseau"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.PasDeReseau, textes["bandeauPasDeReseau"]),
                 ["bandeau, session remplacée"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.SessionPerdueAuDemarrage, textes["bandeauSessionRemplacee"]),
                 ["bandeau, une action"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.CoupureDeCinqMinutesOuPlus, textes["bandeauPasDeReseau"], textes["attenteActionReessayer"]),
@@ -41,7 +54,7 @@ namespace Arpendo.Client.Rendu.Tests
                     textes["pseudoConfirmationTitre"],
                     string.Format(textes["pseudoConfirmationCorps"], "Alexandre-le-1er"),
                     Bouton.DAction(textes["pseudoConfirmationAction"]),
-                    Bouton.Texte(textes["pseudoConfirmationAnnuler"])).Ouvrir(calques),
+                    Bouton.Secondaire(textes["pseudoConfirmationAnnuler"])).Ouvrir(calques),
             };
 
         // Mesures en unités entières après arrondi au pixel : un demi-pixel n'est pas un débordement.
@@ -79,9 +92,9 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         // Le bandeau passe au-dessus de l'écran (spec UX §2.2) : à 200 %, il peut couvrir le bloc de marque,
-        // qui n'informe de rien, et lui seul.
-        static bool SousLeBandeau(VisualElement marque, VisualElement message) =>
-            marque.GetFirstAncestorOfType<BlocDeMarque>() != null && message.GetFirstAncestorOfType<VueDuBandeau>() != null;
+        // qui n'informe de rien, ou le titre et le sous-titre du choix du pseudo, et eux seuls.
+        static bool SousLeBandeau(VisualElement haut, VisualElement message) =>
+            (haut.GetFirstAncestorOfType<BlocDeMarque>() != null || haut.parent.ClassListContains("pseudo__contenu")) && message.GetFirstAncestorOfType<VueDuBandeau>() != null;
 
         // Du bord haut au bord bas, le toucher arrive au bouton : aucun calque ne le couvre.
         void VerifierAtteignable(Bouton bouton)
@@ -133,6 +146,13 @@ namespace Arpendo.Client.Rendu.Tests
         static EcranDeConnexion Connexion(Calques calques, IReadOnlyDictionary<string, string> textes)
         {
             var ecran = new EcranDeConnexion(textes, "", "");
+            calques[Calque.Ecran].Add(ecran);
+            return ecran;
+        }
+
+        static EcranDuPseudo Pseudo(Calques calques, IReadOnlyDictionary<string, string> textes)
+        {
+            var ecran = new EcranDuPseudo(textes);
             calques[Calque.Ecran].Add(ecran);
             return ecran;
         }

@@ -26,7 +26,7 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Presse_il_retrecit_a_0_98_et_prend_son_etat_presse()
         {
             var action = Poser(Bouton.DAction("Action"));
-            var sansAccent = new[] { Poser(Bouton.Texte("Texte")), Poser(Bouton.Google("Google")) };
+            var sansAccent = new[] { Poser(Bouton.Secondaire("Secondaire")), Poser(Bouton.Texte("Texte")), Poser(Bouton.Google("Google")) };
             yield return Regler(systeme => systeme.EchelleDesAnimations = 0f);
             foreach (var bouton in sansAccent.Append(action))
                 bouton.Appuyer();
@@ -34,6 +34,29 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(action.resolvedStyle.scale.value.x, Is.EqualTo(0.98f));
             Assert.That(ColorUtility.ToHtmlStringRGB(action.resolvedStyle.backgroundColor), Is.EqualTo("052D11"));
             Assert.That(sansAccent.Select(bouton => bouton.Q(className: "bouton__couche").resolvedStyle.opacity), Is.All.EqualTo(0.1f));
+        }
+
+        // Le thème d'Unity estompe tout élément désactivé : le libellé n'y serait plus lisible.
+        [UnityTest]
+        public IEnumerator Desactive_il_ne_s_estompe_pas()
+        {
+            var boutons = new[] { Poser(Bouton.DAction("Action")), Poser(Bouton.Secondaire("Secondaire")), Poser(Bouton.Texte("Texte")) };
+            foreach (var bouton in boutons)
+                bouton.Actif = false;
+            yield return MiseEnPage();
+            Assert.That(boutons.Select(bouton => bouton.resolvedStyle.opacity), Is.All.EqualTo(1f));
+        }
+
+        [UnityTest]
+        public IEnumerator Le_bouton_secondaire_a_48_dp_de_haut_et_grandit_avec_son_libelle()
+        {
+            var bouton = Poser(Bouton.Secondaire("Vérifier de nouveau la disponibilité"));
+            yield return MiseEnPage();
+            Assert.That(bouton.layout.height, Is.EqualTo(48f));
+
+            yield return Regler(systeme => systeme.EchelleDePolice = 2f);
+            // Deux lignes de type-label à 200 %, space-2 de part et d'autre, et le contour.
+            Assert.That(bouton.layout.height, Is.EqualTo(2f * 40f + 16f + 2f).Within(0.5f));
         }
 
         [UnityTest]

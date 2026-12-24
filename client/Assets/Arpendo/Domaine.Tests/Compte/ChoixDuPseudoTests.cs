@@ -20,6 +20,7 @@ namespace Arpendo.Domaine.Tests.Compte
     {
         const string Aide = "3 à 16 caractères, lettres, chiffres, tiret et souligné.";
         const string Injoignable = "Le serveur ne répond pas.";
+        const string AVerifier = "Ton pseudo sera vérifié au retour du réseau.";
 
         static readonly InvalidOperationException Panne = new InvalidOperationException("panne");
 
@@ -119,6 +120,8 @@ namespace Arpendo.Domaine.Tests.Compte
                         Compte.Disponibilites.Last().SetResult(new ReponseDeDisponibilite(Issues.De(IssueDEchange.ErreurServeur)));
                         break;
                     case "hors-ligne": Taper("Alex"); Couper(); break;
+                    case "hors-ligne-vide": Couper(); break;
+                    case "hors-ligne-trop-court": Taper("Al"); Couper(); break;
                     default: throw new ArgumentOutOfRangeException(nameof(etat), etat, "Cet état n'a pas de scénario.");
                 }
             }
@@ -134,7 +137,9 @@ namespace Arpendo.Domaine.Tests.Compte
         // ─── Les états du champ ─────────────────────────────────────────────────────────────────
 
         // Les lignes de la table « États du champ » de la spec UX §4.1, mot pour mot. Un pseudo trop
-        // long, et un format que le serveur refuse seul, n'y ont pas de message : l'aide dit la règle.
+        // long, et un format que le serveur refuse seul, n'y ont pas de message : l'aide dit la règle. Hors
+        // ligne non plus : l'aide y reste tant qu'aucune vérification n'attend le réseau, sans icône si le
+        // champ est vide.
         [TestCase("depart", EtatDuChoix.Aide, IconeDuChoix.Aucune, Aide)]
         [TestCase("saisie", EtatDuChoix.Aide, IconeDuChoix.Aucune, Aide)]
         [TestCase("vide", EtatDuChoix.Aide, IconeDuChoix.Aucune, Aide)]
@@ -148,7 +153,9 @@ namespace Arpendo.Domaine.Tests.Compte
         [TestCase("pris", EtatDuChoix.Refus, IconeDuChoix.Erreur, "Alex est déjà pris.")]
         [TestCase("disponible", EtatDuChoix.Disponible, IconeDuChoix.Valide, "Alex est disponible.")]
         [TestCase("injoignable", EtatDuChoix.ServeurInjoignable, IconeDuChoix.Avertissement, Injoignable)]
-        [TestCase("hors-ligne", EtatDuChoix.HorsLigne, IconeDuChoix.Avertissement, Aide)]
+        [TestCase("hors-ligne", EtatDuChoix.HorsLigne, IconeDuChoix.Avertissement, AVerifier)]
+        [TestCase("hors-ligne-vide", EtatDuChoix.HorsLigne, IconeDuChoix.Aucune, Aide)]
+        [TestCase("hors-ligne-trop-court", EtatDuChoix.HorsLigne, IconeDuChoix.Avertissement, Aide)]
         public void Chaque_etat_a_son_icone_son_message_et_ses_boutons(string scenario, EtatDuChoix etat, IconeDuChoix icone, string message)
         {
             var choix = A(scenario).Choix;
@@ -397,14 +404,14 @@ namespace Arpendo.Domaine.Tests.Compte
 
         // ─── Le réseau absent ───────────────────────────────────────────────────────────────────
 
-        [TestCase("depart")]
-        [TestCase("saisie")]
-        [TestCase("verification")]
-        [TestCase("trop-court")]
-        [TestCase("pris")]
-        [TestCase("disponible")]
-        [TestCase("injoignable")]
-        public void Hors_ligne_l_emporte_sur_tout_autre_etat_et_n_envoie_rien(string etat)
+        [TestCase("depart", Aide)]
+        [TestCase("saisie", AVerifier)]
+        [TestCase("verification", AVerifier)]
+        [TestCase("trop-court", Aide)]
+        [TestCase("pris", AVerifier)]
+        [TestCase("disponible", AVerifier)]
+        [TestCase("injoignable", AVerifier)]
+        public void Hors_ligne_l_emporte_sur_tout_autre_etat_et_n_envoie_rien(string etat, string message)
         {
             var banc = A(etat);
             var (changements, appels) = (banc.Changements, banc.Compte.Appels.Count);
@@ -413,7 +420,7 @@ namespace Arpendo.Domaine.Tests.Compte
             banc.Passer(1000);
 
             Assert.That(banc.Choix.Etat, Is.EqualTo(EtatDuChoix.HorsLigne));
-            Assert.That(banc.Choix.Message, Is.EqualTo(Aide));
+            Assert.That(banc.Choix.Message, Is.EqualTo(message));
             Assert.That(banc.Choix.PeutContinuer, Is.False);
             Assert.That(banc.Changements, Is.EqualTo(changements + 1));
             Assert.That(banc.Compte.Appels.Count, Is.EqualTo(appels));
@@ -464,18 +471,26 @@ namespace Arpendo.Domaine.Tests.Compte
             Assert.That(banc.Choix.Etat, Is.EqualTo(EtatDuChoix.Verification));
         }
 
-        [Test]
-        public void Une_frappe_hors_ligne_garde_l_etat_hors_ligne_et_change_le_texte()
+        // Le message suit chaque frappe, sans attendre l'inactivité : aucune requête n'en dépend.
+        [TestCase("hors-ligne", "Alexi", AVerifier, IconeDuChoix.Avertissement)]
+        [TestCase("hors-ligne", "Al", Aide, IconeDuChoix.Avertissement)]
+        [TestCase("hors-ligne", "", Aide, IconeDuChoix.Aucune)]
+        [TestCase("hors-ligne-vide", "Alex", AVerifier, IconeDuChoix.Avertissement)]
+        public void Une_frappe_hors_ligne_garde_l_etat_hors_ligne_et_change_le_texte_et_son_message(string etat, string texte, string message, IconeDuChoix icone)
         {
-            var banc = A("hors-ligne");
-            var changements = banc.Changements;
+            var banc = A(etat);
+            var (changements, appels) = (banc.Changements, banc.Compte.Appels.Count);
 
-            banc.Taper("Alexi");
+            banc.Frapper(texte);
+            Assert.That(banc.Choix.Message, Is.EqualTo(message));
+            banc.Passer(400);
 
             Assert.That(banc.Choix.Etat, Is.EqualTo(EtatDuChoix.HorsLigne));
-            Assert.That(banc.Choix.Texte, Is.EqualTo("Alexi"));
+            Assert.That(banc.Choix.Texte, Is.EqualTo(texte));
+            Assert.That(banc.Choix.Message, Is.EqualTo(message));
+            Assert.That(banc.Choix.Icone, Is.EqualTo(icone));
             Assert.That(banc.Changements, Is.EqualTo(changements + 1));
-            Assert.That(banc.Compte.Appels.Count, Is.EqualTo(1));
+            Assert.That(banc.Compte.Appels.Count, Is.EqualTo(appels));
         }
 
         // Le réseau revenu pendant la frappe : l'aide, et la requête attend l'inactivité.

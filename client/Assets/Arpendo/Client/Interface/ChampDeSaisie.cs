@@ -21,8 +21,9 @@ namespace Arpendo.Client.Interface
         public const int SansLimite = -1;
 
         readonly Icone _icone = new Icone();
-        readonly Label _message = new Label();
+        readonly Texte _message = new Texte(Texte.Corps);
         readonly Indicateur _indicateur = new Indicateur();
+        readonly VisualElement _pied;
         readonly string _libelle;
         readonly string _aide;
 
@@ -46,16 +47,14 @@ namespace Arpendo.Client.Interface
             // décision 7 ; mesure du 18 décembre 2026, PR #181).
             Saisie = new TextField { keyboardType = clavier, autoCorrection = false, maxLength = longueurMaximale, hideMobileInput = true };
             Saisie.AddToClassList(ClasseUss + "__saisie");
-            Pied = new VisualElement();
-            Pied.AddToClassList(ClasseUss + "__pied");
+            Saisie.Add(new Bloc(ClasseUss + "__contour"));
             _message.AddToClassList(ClasseUss + "__message");
-            Pied.Add(_icone);
-            Pied.Add(_message);
+            _message.CentrerSurLaPremiereLigne(_icone);
+            _pied = new Bloc(ClasseUss + "__pied", _icone, _message);
             Add(Saisie);
-            Add(Pied);
+            Add(_pied);
 
             EchelleDePolice.Suivre(Saisie.Q(className: TextField.inputUssClassName));
-            EchelleDePolice.Suivre(_message);
             AfficherLAide();
         }
 
@@ -84,26 +83,34 @@ namespace Arpendo.Client.Interface
             }
         }
 
-        /// <summary>La ligne sous la saisie, où un champ ajoute ce qui suit le message.</summary>
-        protected VisualElement Pied { get; }
+        /// <summary>Ajoute à droite du message un texte d'une ligne, centré sur sa première ligne.</summary>
+        protected void AjouterAuPied(Texte texte)
+        {
+            _pied.Add(texte);
+            _message.CentrerSurLaPremiereLigne(texte);
+        }
 
         /// <summary>
-        /// Ajoute le nœud du champ à la hiérarchie d'accessibilité de l'écran qui le porte
-        /// (<see cref="Accessibilite.AjouterLeChamp"/>).
+        /// Ajoute à la hiérarchie d'accessibilité de l'écran la saisie
+        /// (<see cref="Accessibilite.AjouterLeChamp"/>), puis ce qui est affiché sous elle.
         /// </summary>
-        public AccessibilityNode AjouterA(AccessibilityHierarchy hierarchie) =>
+        public virtual void AjouterA(AccessibilityHierarchy hierarchie)
+        {
             Accessibilite.AjouterLeChamp(hierarchie, Saisie, _libelle, _aide);
+            Accessibilite.AjouterLeTexte(hierarchie, _message);
+        }
 
         /// <summary>Affiche le message d'aide sous la saisie.</summary>
         protected void AfficherLAide() => AfficherLeMessage(_aide);
 
         /// <summary>
         /// Remplace le message sous la saisie et son icône. Le message prend la couleur de ✓ et de ✕ ; à côté
-        /// de ⚠, il garde la sienne.
+        /// de ⚠, il garde la sienne. Le contour de la saisie prend celle de ✕.
         /// </summary>
         public void AfficherLeMessage(string texte, IconeDuChoix icone = IconeDuChoix.Aucune)
         {
             _message.text = texte;
+            EnableInClassList(ClasseUss + "--erreur", icone == IconeDuChoix.Erreur);
             _message.EnableInClassList(ClasseUss + "__message--valide", icone == IconeDuChoix.Valide);
             _message.EnableInClassList(ClasseUss + "__message--erreur", icone == IconeDuChoix.Erreur);
             var (glyphe, couleur) = Dessin(icone);
