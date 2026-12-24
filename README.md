@@ -146,4 +146,4 @@ Code, contenu et visuels : tous droits réservés. Le dépôt est public pour ê
 réutilisé.
 
 Les skills de tiers copiés dans `.claude/skills/` restent sous leur propre licence ;
-[`skills-lock.json`](skills-lock.json) donne l'origine de dix-huit d'entre eux.
+[`skills-lock.json`](skills-lock.json) donne l'origine de douze d'entre eux.

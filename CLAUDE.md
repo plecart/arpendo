@@ -90,13 +90,15 @@ spec. Ne jamais re-dériver la contrainte ΔE (§16) — elle a déjà été cal
 
 L'interface du client est en UI Toolkit : UXML et USS écrits comme du texte, les jetons en
 variables USS, le mouvement en constantes C# du domaine (ADR `client-02`, « Décision », point 4 ;
-ADR `client-07`, « Décision »). Quatre skills design sont installés et se chevauchent. Un seul par
-situation :
+ADR `client-07`, « Décision »). Huit skills design sont installés et se chevauchent. Un seul par
+situation — `better-layout` et `better-ui` ne se lancent pas seuls, `better-interface` les charge :
 
 | Situation | Skill | Ce qu'il fait ici — et pas plus |
 |---|---|---|
 | Structure de l'écran Jeu : contrôles flottants, pile d'activité, feuille, empilement Connexion → Accueil → Avertissement → Jeu → Paramètres | `game-ui-ux` | Ancrage aux safe areas (§2.3), pile d'écrans, **HUD piloté par événements SSE, jamais par sondage**. Ses exemples Unity sont en UGUI (`Canvas`, `CanvasScaler`) et ses textes passent par le paquet Localization : ici, des vues UI Toolkit et la table `Textes` (ADR `client-07`) |
 | Étendre les jetons en variables USS — une feuille par thème, plus une feuille commune (ADR `client-07`, « Jetons d'interface ») | `design-system` | Architecture primitif → sémantique → composant, **valeurs recopiées de la spec §1**. Il n'y a **pas** de `tokens.json` : les feuilles USS sont le fichier de jetons machine. Ni Tailwind, ni diapositives |
+| Chercher la composition d'un écran avant de le coder, ou reprendre un écran jugé plat ou générique | `interface-design` | Point focal, hiérarchie, rythme, élément propre à Arpendo, puis ses quatre contrôles (« The checks »). Il propose deux ou trois esquisses au mainteneur, **avec les jetons de la spec** : ses étapes de palette, de police, de profondeur et de mouvement ne s'appliquent pas, et il n'écrit pas de `.interface-design/system.md` — la spec en tient lieu. Une esquisse retenue qui change un § de la spec passe par `decisions-vs-doc` |
+| Relire un écran assemblé, avant l'arrêt visuel | `better-interface` | Relecture sur **captures** — chaque état, clair et sombre, police à 200 % —, constats classés, sans rien modifier. Deux domaines installés : `better-layout` et `better-ui`. Les cinq autres sortent « Not reviewed », c'est voulu : la spec, `design-motion-principles` et TalkBack les couvrent. Ses recettes sont en CSS web : garder le constat, écrire le correctif en USS avec les jetons |
 | Relire une animation implémentée | `design-motion-principles` | **Mode audit uniquement**, contre les jetons `motion-*` de la spec, et en réponse écrite — pas son rapport HTML, pensé pour le web. Jamais en mode construction : il est pensé CSS/Framer et choisirait des durées déjà fixées |
 | Ergonomie tactile (`touch-psychology.md`), Material 3 Android (`platform-android.md`), perf/batterie (`mobile-performance.md`, §1 et §4 à §8 — ses §2 et §3 visent d'autres frameworks), push et sync hors-ligne (`mobile-backend.md`), checklist de sortie (§10) | `mobile-design` | Sur invocation explicite `/mobile-design`, en ignorant son « Mandatory Reference Reading » : lire **uniquement** le fichier utile. **Ne jamais ouvrir** `mobile-color-system.md` (impose `#000000` en fond) ni `mobile-typography.md` (impose une échelle) — la palette et la typo sont closes |
 

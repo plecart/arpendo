@@ -237,8 +237,10 @@ Les PR Dependabot gardent leurs labels `dependencies` / écosystème et n'entren
     `CLAUDE.md` ; `task-observer`, invoqué sur demande (`CLAUDE.md`, « Observation continue »)
 - Mapbox (1) : `mapbox-token-security` — la route du jeton ; l'ADR `client-08` (« Décision »,
   point 6) a sorti les dix autres skills de la carte et de l'ancien client
-- Design / UI (4) : `design-system`, `mobile-design`, `game-ui-ux`, `design-motion-principles` —
-  un seul par situation, table d'arbitrage dans `CLAUDE.md` (« Design et UI »)
+- Design / UI (8) : `design-system`, `mobile-design`, `game-ui-ux`, `design-motion-principles`,
+  `interface-design`, `better-interface` et les deux domaines qu'il charge, `better-layout` et
+  `better-ui` (les quatre derniers retenus le 24/12/2026) — un seul par situation, table d'arbitrage
+  dans `CLAUDE.md` (« Design et UI »)
 - Transverses : `find-skills`, `i-have-adhd`, `no-ai-slop` (prose des documents : PRD, cadrage,
   README, fiche Play Store ; retenu le 01/12/2026)
 - Plugin de l'utilisateur, hors dépôt : `engineering` — un skill par besoin, table dans
@@ -258,6 +260,15 @@ Les PR Dependabot gardent leurs labels `dependencies` / écosystème et n'entren
     normative, `engineering:documentation` couvre le reste ; rangé en amont sous `Skills_disabled`
     (01/12/2026)
   - `emilkowalski/skills` (`prototype`) — variantes d'interface en DOM/CSS, inertes sur le client
-    mobile ; l'exploration visuelle vit dans le studio (01/12/2026)
+    mobile ; l'exploration visuelle vit dans le studio (01/12/2026). `emil-design-eng` et
+    `review-animations` — `design-motion-principles` porte déjà la grille d'Emil Kowalski, et leurs
+    valeurs contredisent la spec UX §1.6 (appui à 0,97 contre 0,98, `ease-in` interdit) (24/12/2026)
+  - `jakubkrehel/skills`, les autres `better-*` — `better-colors`, `better-typography`,
+    `better-motion` et `better-writing` portent sur ce que la spec a clos ; `better-accessibility`
+    est écrit pour ARIA et le DOM (24/12/2026)
+  - `ibelick/skills` (`baseline-ui`) — impose Tailwind, `motion/react` et des composants React
+    (24/12/2026)
+  - `Jakubantalik/transitions.dev` — recettes CSS et HTML à coller dans une page web ; durées et
+    courbes closes par la spec UX §1.6 (24/12/2026)
   - `mattpocock/skills` (`improve-codebase-architecture`) — dépend d'un skill `codebase-design`,
     d'un `CONTEXT.md` et de `docs/adr/` absents ; socle appelé à être réécrit (01/12/2026)
