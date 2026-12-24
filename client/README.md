@@ -812,8 +812,9 @@ la carte directement.
   se tait hors ligne et revient avec le réseau.
 - `Compte/PiloteDuPseudo` mène l'écran du choix du pseudo (spec UX §4.1) : une `ChoixDuPseudo` neuve
   par arrivée, à qui il donne la frappe, les gestes et, à chaque image, l'heure et le réseau. Il
-  ouvre une `Modale` neuve par confirmation, son action en `accent`, et annonce chaque verdict, et le hors ligne, une
-  fois au lecteur d'écran. Le champ a le focus à l'arrivée, puis chaque fois que la boîte se ferme
+  ouvre une `Modale` neuve par confirmation, son action en `accent`, et annonce chaque verdict, et
+  le hors ligne, une fois au lecteur d'écran.
+  Le champ a le focus à l'arrivée, puis chaque fois que la boîte se ferme
   sans que la séquence reprenne : le clavier se rouvre, le curseur en fin de texte. Hors ligne,
   boîte ouverte comprise, le bandeau de priorité 6 vient du réseau qu'il lit lui-même, l'écran ne
   lançant aucune requête. Le compte ayant son pseudo, la séquence se redéroule depuis la première
