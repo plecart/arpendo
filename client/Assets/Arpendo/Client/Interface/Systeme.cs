@@ -28,6 +28,12 @@ namespace Arpendo.Client.Interface
         /// gauche.
         /// </summary>
         Rect ZoneSure { get; }
+
+        /// <summary>
+        /// Les pixels que le clavier logiciel couvre en bas de l'écran, barre de navigation comprise ; 0
+        /// clavier fermé. Unity ne signale pas son changement : qui la suit la relit.
+        /// </summary>
+        float HauteurDuClavier { get; }
     }
 
     /// <summary>
@@ -86,11 +92,13 @@ namespace Arpendo.Client.Interface
     }
 
     /// <summary>
-    /// Le système du téléphone. Unity 6000.3 n'expose pas le réglage des animations : il se lit par JNI.
-    /// Hors d'Android, le mode clair et les animations.
+    /// Le système du téléphone. Unity 6000.3 n'expose ni le réglage des animations ni la hauteur du
+    /// clavier : ils se lisent par JNI. Hors d'Android, le mode clair, les animations, et aucun clavier.
     /// </summary>
     public sealed class SystemeDuTelephone : ISysteme
     {
+        ClavierDAndroid _clavier;
+
         /// <inheritdoc/>
         public bool ModeSombre => AndroidApplication.currentConfiguration?.uiModeNight == AndroidUIModeNight.Yes;
 
@@ -117,5 +125,9 @@ namespace Arpendo.Client.Interface
 
         /// <inheritdoc/>
         public Rect ZoneSure => Screen.safeArea;
+
+        /// <inheritdoc/>
+        public float HauteurDuClavier =>
+            Application.platform == RuntimePlatform.Android ? (_clavier ??= new ClavierDAndroid()).Hauteur : 0f;
     }
 }
