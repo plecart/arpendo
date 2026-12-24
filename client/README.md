@@ -461,8 +461,9 @@ aucun écran ne l'affiche encore. Elle reçoit la saisie, les gestes et, à chaq
 l'état du réseau ; elle rend l'état du champ, son icône, son message composé et la boîte de
 confirmation. Une vérification de disponibilité part 400 ms après la dernière frappe, si le format est
 valide, et sans frappe au retour du réseau ; une frappe ou une coupure périme la précédente. « Garder
-ce pseudo » n'envoie qu'une fois. Après un envoi sans réponse exploitable, la vérification suivante
-relit d'abord le compte : le pseudo a pu être enregistré, et la disponibilité le dirait déjà pris. Un
+ce pseudo » n'envoie qu'une fois. Après un envoi sans réponse exploitable, le compte est relu avant
+la vérification suivante, puis avant tout « déjà pris » : l'envoi a pu être enregistré, ou peut l'être
+encore, et la disponibilité dirait pris le pseudo du joueur lui-même. Un
 compte qui a son pseudo, une session perdue, un compte banni ou une mise à jour requise rendent la main
 à la séquence de démarrage. Le serveur lui arrive par `ICompteDuJoueur` : le compte, la disponibilité,
 l'enregistrement.
