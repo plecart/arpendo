@@ -383,7 +383,7 @@ l'accompagne, ou elle est seule là où la convention Android l'autorise (Param�
 | Recentrer | `CrosshairSimple` | 7.2 |
 | Bouton d'action « Partie » | `UsersThree` | 7.4 |
 | Delta à la hausse / à la baisse | `ArrowUp` / `ArrowDown` | 7.1 |
-| Pseudo — disponible / invalide | `CheckCircle` / `XCircle` | 4.1 |
+| Pseudo — disponible / invalide / sans réponse ou hors ligne | `CheckCircle` / `XCircle` / `Warning` | 4.1 |
 | Copier le code | `Copy` | 7.4 |
 | Partager | `ShareNetwork` | 7.4 |
 | Ligne « Permissions » | `ShieldCheck` | 8.1 |
@@ -404,7 +404,7 @@ livrés avec `03-identite-visuelle.md` ; le logotype, lui, est du texte Roboto (
 |---|---|---|
 | **Action** | 56 dp, fond `accent`, libellé `on-accent` | Fond `outline`, libellé `on-surface-muted` |
 | **Secondaire** | 48 dp minimum, sans fond, contour de 1 dp et libellé en `accent` | Contour `outline`, libellé `on-surface-muted` |
-| **Texte** | 48 × 48 dp minimum, sans fond ni contour, libellé `accent` | Libellé `on-surface-muted` |
+| **Texte** | 48 × 48 dp minimum, sans fond ni contour, libellé `accent`, sauf couleur nommée par son écran (§8) | Libellé `on-surface-muted` |
 
 Tous sont en `radius-sm`. Le bouton Google garde les couleurs de sa marque ; désactivé, il passe à
 38 % d'opacité.
