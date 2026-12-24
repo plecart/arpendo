@@ -1114,10 +1114,11 @@ l'encart d'information ci-dessus lui donne la date de fin en toutes lettres.
 **États.** Normal : un palier présélectionné — **« 24 h »**, la valeur médiane et le cas d'usage
 décrit au §2 du cadrage (des joueurs à distance qui ne se croisent pas). Chargement : après le tap
 sur « Créer une partie », le bouton passe en indicateur et l'écran reste en place — on ne quitte
-pas un écran sur une action non confirmée. Erreur réseau : bandeau, bouton réactivé.
-Hors ligne : le bouton **reste actif** ; au tap, il passe en indicateur, échoue, et le message
-« Pas de réseau. La partie n'est pas créée. » s'affiche sous le bouton, qui redevient
-actif. La durée choisie est conservée. Vide : sans objet.
+pas un écran sur une action non confirmée. Erreur réseau : « Le serveur ne répond pas. » sous le
+bouton, qui redevient actif. La durée choisie est conservée. Hors ligne : le bouton **reste
+actif** ; au tap, il passe en indicateur, échoue, et le message « Pas de réseau. La partie n'est
+pas créée. » s'affiche sous le bouton, qui redevient actif. La durée choisie est conservée. Vide :
+sans objet.
 
 ### 5.2 Bloc « Rejoindre une partie »
 
@@ -1138,7 +1139,7 @@ n'a rien à chercher.
 | Partie terminée | « Cette partie est terminée. » |
 | Partie complète (10 joueurs) | « Cette partie a déjà 10 joueurs. » |
 | Déjà dans une partie | « Tu es déjà dans une partie. » — cas de course : ne peut se produire que sur deux appareils |
-| Erreur réseau | Bandeau priorité 5, bouton réactivé |
+| Erreur réseau | « Le serveur ne répond pas. » sous le bouton, qui redevient actif. Le code saisi est conservé |
 | Hors ligne | Bouton **actif**. Au tap : indicateur, échec, puis « Pas de réseau. Le code n'est pas vérifié. » sous le champ. Le code saisi est conservé |
 
 Quatre messages d'échec distincts, pas un seul générique. Un code refusé sans motif conduit le
@@ -1168,6 +1169,9 @@ trois hexagones dans la couleur choisie. Il montre ce que le joueur va réelleme
 pastille isolée ne fait pas — deux couleurs proches se distinguent mieux en aplat qu'en disque.
 
 **Textes.** Titre « Choisis ta couleur » · bouton « Entrer dans la partie ».
+
+**Serveur injoignable à la validation.** « Le serveur ne répond pas. » s'affiche sous « Entrer dans
+la partie », qui redevient actif. La feuille reste ouverte, la couleur choisie est conservée.
 
 **Deux cas de course, et ce sont deux cas distincts.** Le serveur est autoritaire, le client ne
 réserve rien : entre l'affichage de la grille et la validation, l'état peut avoir changé.
