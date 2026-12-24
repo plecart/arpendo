@@ -1043,3 +1043,23 @@ mainteneur le 25 décembre 2026.
 `03-identite-visuelle.md` : la liste du §1.8 restait à compléter.
 
 **§§ répercutés :** `02-specification-ux.md` §1.8, §4.1.
+
+## 18.20 Amendement des §5.1, §5.2 et §5.3 du 25 décembre 2026 — la panne du serveur sur l'Accueil
+
+**Le constat.** À l'interrogatoire de #190, une contradiction interne : les §5.1 et §5.2 donnaient à
+l'erreur réseau le bandeau de priorité 5, dont le texte promet « la reprise est automatique »
+(§2.4). C'est vrai de la capture en partie, pas d'un bouton de l'Accueil, que le joueur doit toucher
+de nouveau. Le §13.3 range déjà l'échec local à un bouton parmi les messages en ligne. Tranché par le
+mainteneur le 25 décembre 2026.
+
+| Décision | Motif |
+|---|---|
+| « Le serveur ne répond pas. » sous le bouton touché, qui redevient actif (§5.1, §5.2) | Le message dit ce qui a échoué là où le joueur a agi, comme au choix du pseudo (§4.1), et ne promet aucune reprise |
+| La durée choisie et le code saisi sont conservés | Réessayer, c'est toucher de nouveau le bouton : rien n'est à ressaisir |
+| Le §5.3 dit la même chose de « Entrer dans la partie » | Il était muet sur la panne à la validation |
+
+**Options écartées.** Garder le bandeau : sa promesse serait fausse sur cet écran. Lui donner un autre
+texte hors partie : le §2.4 veut un texte par condition.
+
+**§§ répercutés :** `02-specification-ux.md` §5.1, §5.2, §5.3. Le cadrage §10.3, qui parle de la
+capture en partie, est inchangé.
