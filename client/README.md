@@ -142,6 +142,9 @@ de police du système, et les boutons : celui d'action (56 dp, accent), le bouto
 son pendant en `type-caption`, et celui de Google. Un texte se replie, un bouton grandit avec lui.
 `Bouton.EnCours` y remplace le libellé par un `Indicateur` (§13.2), qui tourne même animations coupées.
 
+`Icone` : un dessin de Phosphor à 24 dp (§1.8), sa couleur à la feuille de qui le porte. Une icône de
+plus est une constante, ajoutée à `Icone.Glyphes`, que l'atlas de la police porte (« `Polices/` »).
+
 `VueDuBandeau` et `Modale` (`Bandeau.uss`, `Modale.uss`), dans leur calque : le bandeau unique, à qui
 l'écran donne toutes les conditions vraies et leurs textes, et qui montre celle que `Bandeau.Resoudre`
 retient ; la boîte modale, un titre s'il en faut un, un corps, une action et son annulation. Celle-ci
@@ -173,7 +176,9 @@ Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
   maximale, puis une ligne sous lui qui porte le message. Il expose la saisie — sa valeur, ses
   événements, `hideMobileInput`, vrai par défaut, la valeur retenue au banc (#158, décision 7) —,
   le message, et `AjouterA`, qui donne au champ son nœud dans la
-  hiérarchie d'accessibilité de l'écran ;
+  hiérarchie d'accessibilité de l'écran. `AfficherLeMessage` pose d'un coup le message et l'icône
+  devant lui, celle d'`IconeDuChoix` : ✓ et ✕ colorent aussi le message, ⚠ non. `EnCours` montre un
+  `Indicateur` au bord droit de la saisie, dans une place toujours gardée : le texte ne bouge pas ;
 - `Compte/ChampDuPseudo`, sous `Assets/Arpendo/Client/` : clavier `Default`, 16 caractères, le
   compteur « 7 / 16 ». Le message est l'aide pendant la frappe, le verdict de format de `Pseudo`
   après 400 ms sans frappe ou à la validation — touche d'action, soumission de navigation, perte du
@@ -185,8 +190,8 @@ Les champs de saisie, que les écrans de la spec UX §4.1 et §5.2 reprendront :
   qu'un collage « K7M P2Q » garde son dernier caractère —, curseur recalé sur les caractères gardés,
   reposé aussi à la mise à jour suivante du panneau ; l'aide, champ vide seulement.
 
-`Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors la marge du thème par
-défaut, remise à zéro. La saisie du code est en `type-mono-size` dans la police du thème : aucune
+`Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors les marges du thème par
+défaut, remises à zéro. La saisie du code est en `type-mono-size` dans la police du thème : aucune
 police à chasse fixe n'est dans le dépôt, et l'interlettrage attend le premier écran.
 
 Trois outils, réutilisables par les vues :
@@ -196,7 +201,8 @@ Trois outils, réutilisables par les vues :
   d'écran l'active. UI Toolkit n'a pas de pont vers TalkBack : la hiérarchie se construit à la main
   (ADR `client-05`, « Contexte »), par le module intégré `com.unity.modules.accessibility` du
   manifeste. `Accessibilite.AjouterLeTexte` et `Bouton.AjouterA` donnent le leur à un texte et à un
-  bouton ; celui d'un élément masqué est inactif, et le lecteur d'écran passe outre ;
+  bouton ; celui d'un élément masqué est inactif, et le lecteur d'écran passe outre.
+  `Accessibilite.Annoncer` lui fait lire un texte apparu, sans déplacer son focus ;
 - `EchelleDePolice.Suivre` : la taille que l'USS donne à un texte, multipliée par l'échelle de police
   de `Systeme`, à chaud. UI Toolkit ne suit pas celle d'Android, que la spec UX §1.2 veut suivie
   jusqu'à 200 % ;
@@ -231,8 +237,8 @@ passage de plus garde leurs GUID :
 unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Editeur.PolicesDInterface.Produire
 ```
 
-Ils sont statiques : leur atlas, le français complet pour Roboto et les glyphes employés pour
-Phosphor, est dessiné par ce script. Dynamiques, ils se rempliraient dans l'asset du projet, qu'un
+Ils sont statiques : leur atlas, le français complet pour Roboto et `Icone.Glyphes` pour Phosphor,
+est dessiné par ce script. Dynamiques, ils se rempliraient dans l'asset du projet, qu'un
 Play Mode suivi d'un enregistrement salirait. Un caractère hors de l'atlas se dessine dans une police
 du système. Le crénage n'y est pas : ses paires porteraient chaque asset au-delà de `garde-taille`.
 Chacun porte aussi l'interligne de la spec UX §1.2, qu'USS n'a pas : un seul par graisse,

@@ -1,7 +1,7 @@
 /*
  * Les champs de saisie (ChampDeSaisie, ChampDuPseudo, ChampDuCode) : spec UX §4.1, §5.2 et §1.7.
- * Chaque valeur est une variable de Jetons/, hors la marge que le thème par défaut donne à la saisie,
- * remise à zéro ; ce qu'USS ne porte pas est dit en commentaire.
+ * Chaque valeur est une variable de Jetons/, hors les marges que le thème par défaut donne à la
+ * saisie et à ses textes, remises à zéro ; ce qu'USS ne porte pas est dit en commentaire.
  */
 .champ__saisie {
     margin: 0;
@@ -11,11 +11,24 @@
     /* 56 dp (§4.1) : la valeur de ce jeton, faute d'un jeton propre au champ ; une hauteur
        minimale, pour que le texte à 200 % ne soit pas tronqué. */
     min-height: var(--touch-target-fab);
+    /* La place de l'indicateur, gardée en permanence : le texte ne bouge pas quand il paraît. */
+    padding-right: var(--space-12);
     border-radius: var(--radius-sm);
     border-color: var(--outline);
     background-color: var(--surface);
     color: var(--on-surface);
     font-size: var(--type-body-size);
+}
+
+/* La vérification en cours (§4.1), à égale distance du bord et du texte. */
+.champ__saisie > .indicateur {
+    position: absolute;
+    top: 50%;
+    right: var(--space-3);
+    width: var(--space-6);
+    height: var(--space-6);
+    translate: 0 -50%;
+    color: var(--on-surface-muted);
 }
 
 /*
@@ -31,13 +44,35 @@
     margin-top: var(--space-1);
 }
 
+.champ__pied > .icone {
+    margin-right: var(--space-1);
+}
+
+.champ__icone--valide {
+    color: var(--accent);
+}
+
+.champ__icone--erreur {
+    color: var(--danger);
+}
+
+.champ__icone--avertissement {
+    color: var(--warning);
+}
+
 /* Le message : texte lisible, donc type-body au moins (§1.2), sur plusieurs lignes s'il le faut. */
 .champ__message {
     flex-grow: 1;
     flex-shrink: 1;
+    margin: 0;
+    padding: 0;
     white-space: normal;
     font-size: var(--type-body-size);
     color: var(--on-surface-muted);
+}
+
+.champ__message--valide {
+    color: var(--accent);
 }
 
 .champ__message--erreur {
@@ -47,7 +82,8 @@
 /* « 7 / 16 », aligné à droite (§4.1). */
 .champ__compteur {
     flex-shrink: 0;
-    margin-left: var(--space-2);
+    margin: 0 0 0 var(--space-2);
+    padding: 0;
     -unity-text-align: upper-right;
     font-size: var(--type-caption-size);
     color: var(--on-surface-muted);

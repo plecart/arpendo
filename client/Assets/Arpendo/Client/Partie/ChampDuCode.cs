@@ -80,7 +80,7 @@ namespace Arpendo.Client.Partie
             if (code.Length == 0)
                 AfficherLAide();
             else
-                AfficherLeMessage(string.Empty, erreur: false);
+                AfficherLeMessage(string.Empty);
         }
     }
 }

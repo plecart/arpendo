@@ -51,7 +51,7 @@ namespace Arpendo.Client.Compte
             if (message == null)
                 AfficherLAide();
             else
-                AfficherLeMessage(message, erreur: true);
+                AfficherLeMessage(message, IconeDuChoix.Erreur);
         }
 
         void SurLaFrappe()

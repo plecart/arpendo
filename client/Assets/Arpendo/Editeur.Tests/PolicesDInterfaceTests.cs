@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Arpendo.Client.Interface;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
 using UnityEditor;
@@ -44,6 +45,12 @@ namespace Arpendo.Editeur.Tests
         {
             var caracteres = Francais + string.Concat(Textes.Fr.Values);
             Assert.That(caracteres.Distinct().Where(caractere => !Charger(graisse).HasCharacter(caractere)), Is.Empty);
+        }
+
+        [Test]
+        public void Phosphor_porte_chaque_icone_de_l_interface()
+        {
+            Assert.That(Icone.Glyphes.Where(glyphe => !Charger("Phosphor").HasCharacter(glyphe)), Is.Empty);
         }
 
         [TestCaseSource(nameof(Polices))]

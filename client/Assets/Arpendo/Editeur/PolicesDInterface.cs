@@ -1,4 +1,5 @@
 using System;
+using Arpendo.Client.Interface;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TextCore;
@@ -35,10 +36,6 @@ namespace Arpendo.Editeur
             "ÀÂÄÆÇÈÉÊËÎÏÔŒÙÛÜŸàâäæçèéêëîïôœùûüÿ" +
             "°·×€«»“”‘’…–—\u00A0";
 
-        // Les glyphes de Phosphor que l'interface affiche, leurs points de code dans la v2.1.2 : Info,
-        // Warning et WarningOctagon, les trois sévérités du bandeau (spec UX §1.8).
-        const string Glyphes = "\uE2CE\uE4E0\uE4E4";
-
         /// <summary>
         /// Chaque police, et son interligne en em : celui du jeton de la spec UX §1.2 que sa graisse
         /// sert d'abord.
@@ -71,7 +68,7 @@ namespace Arpendo.Editeur
         {
             var source = AssetDatabase.LoadAssetAtPath<Font>(Dossier + police + ".ttf")
                 ?? throw new InvalidOperationException(Dossier + police + ".ttf est introuvable.");
-            var (caracteres, largeur, hauteur) = police == Phosphor ? (Glyphes, 256, 128) : (Francais, 512, 1024);
+            var (caracteres, largeur, hauteur) = police == Phosphor ? (Icone.Glyphes, 256, 256) : (Francais, 512, 1024);
             var asset = FontAsset.CreateFontAsset(source, CorpsDEchantillonnage, MargeDeGlyphe, GlyphRenderMode.SDF32, largeur, hauteur, enableMultiAtlasSupport: false);
             // Sans le crénage : ses 9 742 paires porteraient chaque asset à 5 Mio, au-delà de la garde de taille.
             if (!asset.TryAddCharacters(caracteres, out var absents))

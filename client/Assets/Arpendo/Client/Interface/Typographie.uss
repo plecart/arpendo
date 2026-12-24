@@ -34,3 +34,15 @@
     font-size: var(--type-caption-size);
     letter-spacing: 1px;
 }
+
+/* Une icône (Icone) : 24 dp (§1.8), jamais à l'échelle de police, un dessin et non un texte. */
+.icone {
+    flex-shrink: 0;
+    width: var(--space-6);
+    height: var(--space-6);
+    margin: 0;
+    padding: 0;
+    font-size: var(--space-6);
+    -unity-font-definition: url("Polices/Phosphor.asset");
+    -unity-text-align: middle-center;
+}

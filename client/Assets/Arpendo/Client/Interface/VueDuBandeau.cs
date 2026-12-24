@@ -17,7 +17,7 @@ namespace Arpendo.Client.Interface
         readonly IReadOnlyDictionary<ActionDuBandeau, string> _libelles;
         readonly VisualElement _rangee = new Bloc("bandeau__rangee");
         readonly VisualElement _rangeeDActions = new Bloc("bandeau__actions");
-        readonly Label _icone = new Label { pickingMode = PickingMode.Ignore };
+        readonly Icone _icone = new Icone();
         readonly Texte _message = new Texte(Texte.Corps);
         readonly Bouton[] _boutons = { Bouton.Texte(""), Bouton.Texte("") };
         readonly OuvertureAnimee _ouverture;
@@ -79,11 +79,8 @@ namespace Arpendo.Client.Interface
         void Composer(EntreeDuBandeau entree)
         {
             _entree = entree;
-            var (glyphe, severite) = Glyphe(entree.Severite);
-            _icone.text = glyphe;
-            _icone.ClearClassList();
-            _icone.AddToClassList("bandeau__icone");
-            _icone.AddToClassList("bandeau__icone--" + severite);
+            var (glyphe, couleur) = Dessin(entree.Severite);
+            _icone.Montrer(glyphe, couleur);
 
             // Seule, l'action partage la rangée du message ; à deux, elles descendent (spec UX §2.4).
             var seule = entree.Actions.Count == 1;
@@ -95,12 +92,11 @@ namespace Arpendo.Client.Interface
                 bouton.Libelle = _libelles[action];
         }
 
-        // Les glyphes de Phosphor : Info, Warning, WarningOctagon (spec UX §1.8).
-        static (string Glyphe, string Classe) Glyphe(Severite severite) => severite switch
+        static (string Glyphe, string Couleur) Dessin(Severite severite) => severite switch
         {
-            Severite.Info => ("\uE2CE", "info"),
-            Severite.Avertissement => ("\uE4E0", "avertissement"),
-            Severite.Bloquant => ("\uE4E4", "bloquant"),
+            Severite.Info => (Icone.Info, "bandeau__icone--info"),
+            Severite.Avertissement => (Icone.Avertissement, "bandeau__icone--avertissement"),
+            Severite.Bloquant => (Icone.Bloquant, "bandeau__icone--bloquant"),
             _ => throw new ArgumentOutOfRangeException(nameof(severite), severite, null),
         };
     }
