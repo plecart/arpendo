@@ -6,26 +6,6 @@ using Arpendo.Domaine.Reseau;
 
 namespace Arpendo.Client.Compte
 {
-    /// <summary>La réponse de <c>GET /v1/compte</c> : le compte, et l'issue de l'échange.</summary>
-    public sealed class ReponseDuCompte
-    {
-        internal ReponseDuCompte(IssueAuthentifiee issue, string id = null, string pseudo = null)
-        {
-            Issue = issue;
-            Id = id;
-            Pseudo = pseudo;
-        }
-
-        /// <summary>L'issue de l'échange authentifié.</summary>
-        public IssueAuthentifiee Issue { get; }
-
-        /// <summary>L'identifiant du compte, sur un succès dont le corps le porte ; <c>null</c> sinon.</summary>
-        public string Id { get; }
-
-        /// <summary>Le pseudo du compte, <c>null</c> tant que le joueur n'en a pas choisi, ou sans compte lu.</summary>
-        public string Pseudo { get; }
-    }
-
     /// <summary>
     /// Le compte du joueur vu du serveur : <c>GET /v1/compte</c>, la première requête REST du C#
     /// (<c>api/README.md</c>, « Authentification »), par <see cref="ClientAuthentifie"/>.

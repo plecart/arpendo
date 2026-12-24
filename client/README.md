@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Compte/Pseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Le démarrage fini (« Le démarrage »), `Amorce` attend le premier jeton de carte ; dans l'éditeur, elle
 n'attend rien. Elle choisit alors la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
@@ -444,6 +444,17 @@ la longueur. Le champ rend ce verdict après 400 ms sans frappe (`InactiviteDeFr
 §4.1), ou à sa validation. Le filtre de grossièretés et la disponibilité restent au serveur. La
 table `contrats/pseudo.json` en épingle les cas, que lira aussi le serveur (#154).
 
+`ChoixDuPseudo` est la logique de l'écran du choix du pseudo (spec UX §4.1), sans vue ni minuterie ;
+aucun écran ne l'affiche encore. Elle reçoit la saisie, les gestes et, à chaque image, l'heure et
+l'état du réseau ; elle rend l'état du champ, son icône, son message composé et la boîte de
+confirmation. Une vérification de disponibilité part 400 ms après la dernière frappe, si le format est
+valide, et sans frappe au retour du réseau ; une frappe ou une coupure périme la précédente. « Garder
+ce pseudo » n'envoie qu'une fois. Après un envoi sans réponse exploitable, la vérification suivante
+relit d'abord le compte : le pseudo a pu être enregistré, et la disponibilité le dirait déjà pris. Un
+compte qui a son pseudo, une session perdue, un compte banni ou une mise à jour requise rendent la main
+à la séquence de démarrage. Le serveur lui arrive par `ICompteDuJoueur` : le compte, la disponibilité,
+l'enregistrement.
+
 `Partie/` porte `CodeDePartie`, l'alphabet du code de partie — 28 caractères, sans paire de
 glyphes confondables (spec UX §1.7) —, sa longueur, 6, et la normalisation d'une saisie, que le
 champ applique à la frappe : majuscules, tout caractère hors de l'alphabet ignoré sans message
@@ -473,8 +484,8 @@ en-tête : l'heure du serveur, dans `Date`. L'échange porte, avec son corps, l'
 elle.
 
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
-textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles des champs du
-pseudo et du code de partie (spec UX §4.1 et §5.2), dont deux à paramètres, du bandeau de
+textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles de l'écran du choix
+du pseudo et du champ du code de partie (spec UX §4.1 et §5.2), dont cinq à paramètres, du bandeau de
 priorité 4, de l'écran Connexion et de la modale du compte banni (spec UX §2.4 et §4) ;
 `Mouvement`, les durées en millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ;
 `Bandeau`, les 14 entrées des 13 lignes de la table de la spec UX §2.4 — sévérité, actions,

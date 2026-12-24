@@ -12,10 +12,10 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 25 textes, sans pluriel. Deux ont
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 35 textes, sans pluriel. Cinq ont
         /// des paramètres, que <see cref="string.Format(string, object[])"/> compose :
-        /// <c>pseudoHorsDuJeu</c> et <c>pseudoCompteur</c>. Une langue de plus serait une table de
-        /// plus, aux mêmes clés.
+        /// <c>pseudoHorsDuJeu</c>, <c>pseudoCompteur</c>, <c>pseudoPris</c>, <c>pseudoDisponible</c> et
+        /// <c>pseudoConfirmationCorps</c>. Une langue de plus serait une table de plus, aux mêmes clés.
         /// </summary>
         /// <remarks>
         /// Une clé absente lève <see cref="KeyNotFoundException"/> à la lecture. Une clé doublée
@@ -124,6 +124,44 @@ namespace Arpendo.Domaine.Interface
             // Compteur sous le champ du pseudo, « 7 / 16 » dans la spec UX §4.1 : {0}, le nombre de
             // caractères saisis ; {1}, le maximum (`Pseudo.LongueurMaximale`).
             { "pseudoCompteur", "{0} / {1}" },
+
+            // Cité — spec UX §4.1, ne pas modifier. Sous-titre de l'écran du choix du pseudo.
+            { "pseudoSousTitre", "Il sera visible par les autres joueurs." },
+
+            // Cité — spec UX §4.1, ne pas modifier. Message du champ pendant qu'une vérification de
+            // disponibilité est en route.
+            { "pseudoVerification", "Vérification…" },
+
+            // Cité — spec UX §4.1, ne pas modifier. Le filtre de grossièretés du serveur refuse le
+            // pseudo (`pseudo_refuse`) : jamais de détail.
+            { "pseudoRefuse", "Ce pseudo n'est pas autorisé." },
+
+            // Cité — spec UX §4.1, ne pas modifier. Un autre compte a ce pseudo
+            // (`pseudo_indisponible`) : {0}, le pseudo saisi, en italique dans la spec.
+            { "pseudoPris", "{0} est déjà pris." },
+
+            // Cité — spec UX §4.1, ne pas modifier. Le pseudo est valide et disponible : {0}, comme
+            // dans `pseudoPris`.
+            { "pseudoDisponible", "{0} est disponible." },
+
+            // Cité — spec UX §4.1, ne pas modifier. Bouton de l'écran du choix du pseudo : ouvre la
+            // boîte de confirmation.
+            { "pseudoContinuer", "Continuer" },
+
+            // Cité — spec UX §4.1, ne pas modifier. Titre de la boîte de confirmation du pseudo.
+            { "pseudoConfirmationTitre", "Ce pseudo sera définitif" },
+
+            // Cité — spec UX §4.1, ne pas modifier. Corps de la boîte de confirmation : {0}, comme dans
+            // `pseudoPris`.
+            { "pseudoConfirmationCorps", "Tu ne pourras plus changer {0}. Vérifie l'orthographe." },
+
+            // Cité — spec UX §4.1, ne pas modifier. Action de la boîte de confirmation : enregistre le
+            // pseudo.
+            { "pseudoConfirmationAction", "Garder ce pseudo" },
+
+            // Cité — spec UX §4.1, ne pas modifier. Annuler, dans la boîte de confirmation : la ferme,
+            // la saisie gardée.
+            { "pseudoConfirmationAnnuler", "Modifier" },
 
             // Cité — spec UX §5.2, ne pas modifier. Intitulé du bloc « Rejoindre une partie » de
             // l'Accueil, et libellé TalkBack du champ du code de partie.
