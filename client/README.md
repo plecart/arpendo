@@ -175,8 +175,9 @@ demandent Google Sans.
 `PiloteDuPseudo` mène. « Continuer » est collé au clavier ; le titre, le champ et son message
 défilent au-dessus. Trop hauts, à 200 % clavier ouvert, ils réduisent d'abord le blanc du haut, puis
 chaque mise en page défile jusqu'au champ et son message : le titre sort de l'écran, le joueur peut
-l'y ramener. Dans ce blanc, le relief (`Images/`), un décor. Toucher « Continuer » ou « Réessayer » laisse le focus au champ : le clavier, en se
-fermant, ôterait le bouton de sous le doigt, et Unity perdrait l'appui.
+l'y ramener. Dans ce blanc, le relief (`Images/`), un décor. Toucher « Continuer » ou « Réessayer »
+laisse le focus au champ : le clavier, en se fermant, ôterait le bouton de sous le doigt, et Unity
+perdrait l'appui.
 
 `Arpendo.Client.Rendu.Tests` vérifie chaque écran en `fr-XA`, la police du système à 200 %, dans les deux
 modes, à 360 × 800 : tout texte entier, rien hors de son parent, aucun recouvrement — sauf, sous le

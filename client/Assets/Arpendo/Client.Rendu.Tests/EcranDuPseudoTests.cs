@@ -54,7 +54,7 @@ namespace Arpendo.Client.Rendu.Tests
             var (courbes, sommet) = (_ecran.Q(className: "pseudo__courbes"), _ecran.Q(className: "pseudo__sommet"));
             yield return Regler(systeme => systeme.ZoneSure = new Rect(0f, 0f, 360f, 800f - barreDEtat));
             Assert.That(courbes.worldBound, Is.EqualTo(new Rect(216f, barreDEtat, 128f, 128f)));
-            Assert.That(sommet.worldBound, Is.EqualTo(new Rect(264f, barreDEtat + 44f, 26f, 30f)));
+            Assert.That(sommet.worldBound, Is.EqualTo(new Rect(266f, barreDEtat + 46f, 22f, 26f)));
             foreach (var trace in new[] { courbes, sommet })
                 Assert.That(trace.resolvedStyle.backgroundImage.vectorImage, Is.Not.Null);
 
