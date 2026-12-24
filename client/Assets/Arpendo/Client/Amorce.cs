@@ -18,8 +18,8 @@ namespace Arpendo.Client
     /// La seule racine de composition (ADR client-02, décision 4.2) : elle construit le graphe en
     /// code au démarrage de <c>Jeu.unity</c>, sans <c>UnityEvent</c> câblé dans l'inspecteur. Elle
     /// lance la séquence de démarrage, puis le pilote du jeton de carte : au premier jeton, elle choisit
-    /// la carte et l'affiche sur la vue de départ. Dans une build de développement, le banc de saisie se
-    /// monte dès la fin de la séquence. Dans l'éditeur, la carte s'ouvre tout de suite.
+    /// la carte et l'affiche sur la vue de départ. Dans l'éditeur, la carte s'ouvre
+    /// tout de suite.
     /// </summary>
     public sealed class Amorce : MonoBehaviour
     {
@@ -56,11 +56,7 @@ namespace Arpendo.Client
             var sequence = SequenceDeDemarrage.DuJeu(client, configuration.RacineApi, relais, reprises);
             var connexion = new PiloteDeConnexion(_calques, Textes.Fr, configuration, relais);
             var pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, client, connexion);
-            pilote.Termine += () =>
-            {
-                AttendreLeJeton(new ClientDuJetonDeCarte(relais, client, configuration.RacineApi));
-                MonterLeBanc();
-            };
+            pilote.Termine += () => AttendreLeJeton(new ClientDuJetonDeCarte(relais, client, configuration.RacineApi));
             pilote.Derouler();
         }
 
@@ -75,16 +71,6 @@ namespace Arpendo.Client
         {
             Carte = Cartes.Choisir(Cartes.Fabrique);
             Carte.Afficher(VueDeDepart, jetonCourant);
-        }
-
-        void MonterLeBanc()
-        {
-#if DEVELOPMENT_BUILD && !UNITY_EDITOR
-            // Le banc de saisie de #158, dans les seules builds de développement : ni en release, ni
-            // en Play Mode, quel que soit le réglage de build de l'éditeur. Sous la pile de calques :
-            // l'écran de mise à jour passe par-dessus.
-            _calques.parent.Insert(0, new Banc.BancDeSaisie(_calques));
-#endif
         }
     }
 }

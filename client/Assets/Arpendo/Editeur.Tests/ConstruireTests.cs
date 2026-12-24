@@ -35,8 +35,8 @@ namespace Arpendo.Editeur.Tests
             Assert.That(Construire.MotifDeRefus(symboleMapboxDefini: true, jeton: null), Is.Null);
         }
 
-        // La build de développement monte le banc de saisie (DEVELOPMENT_BUILD) ; celle de release
-        // ne porte aucune option.
+        // La build de développement permet l'API_BASE_URL en http:// ; celle de release ne porte aucune
+        // option.
         [Test]
         public void La_build_de_developpement_porte_l_option_Development()
         {

@@ -26,7 +26,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; le banc de saisie (« Build ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
@@ -298,7 +298,7 @@ puis construit l'AAB IL2CPP ARM64 des scènes de la liste de build vers `Build/A
 par git. `just build-client` la lance en batch, éditeur fermé sur ce dossier, journal sous
 `Logs/build-client.log`. C'est une build de release : sans `--developpement`, `just build-client` et
 `just run-client` exigent une `API_BASE_URL` en `https://`. `just run-client --developpement` est la
-build où vivent le banc de saisie et le clair (plus bas).
+build où le clair est permis (plus bas).
 
 `just run-client` construit l'AAB, puis l'installe sur l'appareil branché par le bundletool que livre
 l'éditeur : `build-apks --connected-device` en tire les APK de cet appareil, signés par la clé de
@@ -310,13 +310,7 @@ recette dans le `justfile`) ; `just test-android-appareil` prend la même option
 
 `Arpendo.Editeur.Construire.AabDeDeveloppement()` est la même build, mêmes refus et même chemin, en
 build de développement (`BuildOptions.Development`) ; `--developpement` la choisit, à
-`just build-client` comme à `just run-client`. Elle seule monte le banc de saisie,
-`Assets/Arpendo/Client/Banc/BancDeSaisie.cs`, prototype 2 de l'ADR `client-05` (issue #158) : les deux
-champs, une fois le démarrage fini et sans attendre la carte, qui s'ouvre dessous, une liste fixe de 20
-saisies à taper, la courante en gras, un bouton qui compte les saisies identiques, une bascule de
-`hideMobileInput`, et un journal à l'écran des événements reçus par les champs, doublé dans le journal
-du joueur sous le préfixe `[Banc]`. Il est compilé sous `DEVELOPMENT_BUILD` ou dans l'éditeur, et
-`Amorce` ne le monte que sous `DEVELOPMENT_BUILD` hors de l'éditeur : ni en release, ni en Play Mode.
+`just build-client` comme à `just run-client`. Elle seule permet une `API_BASE_URL` en `http://`.
 
 Toute build du joueur refuse de partir dans trois cas ; `Aab()` sort alors avec le code 1 :
 
