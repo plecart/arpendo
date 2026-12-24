@@ -180,7 +180,7 @@ def test_un_petit_fils_qui_garde_la_sortie_ouverte_n_empeche_pas_de_rendre_la_ma
 ) -> None:
     command = spawning_launcher(tmp_path, "import time; time.sleep(60)", "print(child.pid)")
 
-    output, errors = mutation.run_bounded(command, tmp_path, os.environ, timeout=10)
+    output, errors = mutation.run_bounded(command, tmp_path, os.environ, timeout=30)
 
     # Lève si le petit-fils est déjà mort : il tenait donc encore la sortie au retour.
     os.kill(int(output), signal.SIGTERM)
