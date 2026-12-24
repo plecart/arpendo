@@ -1,0 +1,36 @@
+/*
+ * L'écran du choix du pseudo (EcranDuPseudo) : spec UX §4.1. Le blanc du haut est celui de Connexion.
+ */
+.pseudo {
+    background-color: var(--surface-dim);
+}
+
+/* La place d'un bandeau de deux lignes au-dessus du titre, rendue au contenu trop haut avant qu'il défile. */
+.pseudo__haut {
+    flex-grow: 1;
+    flex-basis: 0;
+    max-height: 104px;
+}
+
+.pseudo__contenu {
+    flex-shrink: 1;
+    margin: 0 var(--space-4) var(--space-4) var(--space-4);
+}
+
+.pseudo__contenu .pseudo__sous-titre {
+    margin-top: var(--space-2);
+    color: var(--on-surface-muted);
+}
+
+.pseudo__saisie {
+    margin-top: var(--space-6);
+}
+
+.pseudo__saisie > .bouton {
+    margin-top: var(--space-3);
+}
+
+/* Au bas de la zone, l'espace libre au-dessus. */
+.pseudo > .zone-sure > .bouton {
+    margin: auto var(--space-4) var(--space-4) var(--space-4);
+}

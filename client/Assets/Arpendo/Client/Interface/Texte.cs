@@ -4,7 +4,8 @@ namespace Arpendo.Client.Interface
 {
     /// <summary>
     /// Un texte affiché : le style d'un jeton de la spec UX §1.2 (<c>Typographie.uss</c>), l'échelle de
-    /// police du système, et autant de lignes qu'il faut, jamais de troncature.
+    /// police du système, et autant de lignes qu'il faut, jamais de troncature. Il s'affiche tel quel : une
+    /// balise tapée par le joueur n'y a aucun effet.
     /// </summary>
     public sealed class Texte : Label
     {
@@ -25,9 +26,27 @@ namespace Arpendo.Client.Interface
         public Texte(string style, string contenu = "") : base(contenu)
         {
             pickingMode = PickingMode.Ignore;
+            enableRichText = false;
             AddToClassList("texte");
             AddToClassList(style);
             EchelleDePolice.Suivre(this);
+        }
+
+        /// <summary>
+        /// Garde un voisin de rangée, aligné en haut comme ce texte, centré sur sa première ligne, à toute
+        /// échelle de police.
+        /// </summary>
+        /// <param name="voisin">Une icône, un compteur : un élément d'une seule ligne.</param>
+        public void CentrerSurLaPremiereLigne(VisualElement voisin)
+        {
+            void Centrer(GeometryChangedEvent _)
+            {
+                var ligne = MeasureTextSize("0", 0f, MeasureMode.Undefined, 0f, MeasureMode.Undefined).y;
+                voisin.style.top = (ligne - voisin.layout.height) / 2f;
+            }
+
+            RegisterCallback<GeometryChangedEvent>(Centrer);
+            voisin.RegisterCallback<GeometryChangedEvent>(Centrer);
         }
     }
 }

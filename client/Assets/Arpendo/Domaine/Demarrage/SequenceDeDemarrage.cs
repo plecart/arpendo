@@ -114,18 +114,20 @@ namespace Arpendo.Domaine.Demarrage
         }
 
         /// <summary>
-        /// La séquence du jeu, dans l'ordre de la spec UX §2.1 : la version, puis la session. Une
-        /// étape de plus — « partie active » (#190), « permissions » — s'ajoute ici d'une ligne.
+        /// La séquence du jeu, dans l'ordre de la spec UX §2.1 : la version, la session, puis le pseudo.
+        /// Une étape de plus — « partie active » (#190), « permissions » — s'ajoute ici d'une ligne.
         /// </summary>
         /// <param name="client">Le client HTTP du processus.</param>
         /// <param name="racineApi">La racine de l'api.</param>
         /// <param name="relais">Le relais de la session.</param>
+        /// <param name="compte">Le compte du joueur.</param>
         /// <param name="reprises">Les reprises du processus, celles du client.</param>
         /// <returns>La séquence, pas encore déroulée.</returns>
-        public static SequenceDeDemarrage DuJeu(ClientHttp client, string racineApi, IRelaisDeSession relais, Reprises reprises) =>
+        public static SequenceDeDemarrage DuJeu(ClientHttp client, string racineApi, IRelaisDeSession relais, ICompteDuJoueur compte, Reprises reprises) =>
             new SequenceDeDemarrage(
                 new EtapeDeVersion(client, racineApi),
-                new EtapeDeSession(relais, reprises));
+                new EtapeDeSession(relais, reprises),
+                new EtapeDuPseudo(compte, reprises));
 
         /// <summary>
         /// Déroule la séquence depuis sa première étape : au lancement, puis à chaque « Réessayer ».

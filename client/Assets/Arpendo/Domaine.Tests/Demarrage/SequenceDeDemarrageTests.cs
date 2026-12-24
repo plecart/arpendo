@@ -118,8 +118,9 @@ namespace Arpendo.Domaine.Tests.Demarrage
 
         // ─── La séquence du jeu ─────────────────────────────────────────────────────────────────
 
-        // La version, puis la session, sur un faux serveur et un faux relais ; TentativesAvantSession
-        // compte les tentatives du serveur au premier appel du relais, -1 s'il n'est pas appelé.
+        // La version, puis la session, puis le pseudo, sur un faux serveur, un faux relais et un faux
+        // compte ; TentativesAvantSession compte les tentatives du serveur au premier appel du relais, -1
+        // s'il n'est pas appelé.
         sealed class Jeu
         {
             public Jeu(string version, ReponseDuRelais session)
@@ -134,6 +135,8 @@ namespace Arpendo.Domaine.Tests.Demarrage
 
             public FauxRelais Relais { get; }
 
+            public FauxCompte Compte { get; } = new FauxCompte();
+
             public Reprises Reprises { get; }
 
             public ClientHttp Client { get; }
@@ -143,17 +146,34 @@ namespace Arpendo.Domaine.Tests.Demarrage
             public IEtapeDeDemarrage Version => new EtapeDeVersion(Client, "https://api");
 
             public IEtapeDeDemarrage Session => new EtapeDeSession(Relais, Reprises);
+
+            public SequenceDeDemarrage Sequence => SequenceDeDemarrage.DuJeu(Client, "https://api", Relais, Compte, Reprises);
         }
 
-        // Critère de #188 : l'ordre version → session.
+        // Critères de #188 et de #189 : l'ordre version → session → pseudo.
         [Test]
-        public void La_sequence_du_jeu_controle_la_version_puis_la_session()
+        public void La_sequence_du_jeu_controle_la_version_puis_la_session_puis_le_pseudo()
         {
             var jeu = new Jeu("200", new Jeton("jeton", 1));
 
-            Assert.That(Derouler(SequenceDeDemarrage.DuJeu(jeu.Client, "https://api", jeu.Relais, jeu.Reprises)), Is.Null);
+            var deroulee = jeu.Sequence.Derouler();
+
             Assert.That(jeu.TentativesAvantSession, Is.EqualTo(1));
             Assert.That(jeu.Relais.Forces, Is.EqualTo(new[] { false }));
+            Assert.That(jeu.Compte.Appels, Is.EqualTo(new[] { "compte" }));
+            jeu.Compte.Comptes[0].SetResult(new ReponseDuCompte(Issues.De(IssueDEchange.Succes), "compte-1", "Alex"));
+            Assert.That(deroulee.Result, Is.Null);
+        }
+
+        [Test]
+        public void Un_compte_sans_pseudo_arrete_la_sequence_du_jeu_sur_son_choix()
+        {
+            var jeu = new Jeu("200", new Jeton("jeton", 1));
+
+            var deroulee = jeu.Sequence.Derouler();
+            jeu.Compte.Comptes[0].SetResult(new ReponseDuCompte(Issues.De(IssueDEchange.Succes), "compte-1"));
+
+            Assert.That(deroulee.Result, Is.SameAs(ArretDuDemarrage.ChoixDuPseudo));
         }
 
         // La version refusée ou injoignable, la session n'est jamais appelée : aucun appel
@@ -164,26 +184,10 @@ namespace Arpendo.Domaine.Tests.Demarrage
         {
             var jeu = new Jeu(version, new Jeton("jeton", 1));
 
-            var arret = Derouler(SequenceDeDemarrage.DuJeu(jeu.Client, "https://api", jeu.Relais, jeu.Reprises));
+            var arret = Derouler(jeu.Sequence);
 
             Assert.That(arret.Ecran, Is.EqualTo(ecran));
             Assert.That(jeu.Relais.Forces, Is.Empty);
-        }
-
-        // Critère de #189 : l'ordre version → session → pseudo.
-        [Test]
-        public void L_etape_du_pseudo_suit_la_version_et_la_session()
-        {
-            var jeu = new Jeu("200", new Jeton("jeton", 1));
-            var compte = new FauxCompte();
-
-            var deroulee = new SequenceDeDemarrage(jeu.Version, jeu.Session, new EtapeDuPseudo(compte, jeu.Reprises)).Derouler();
-
-            Assert.That(jeu.TentativesAvantSession, Is.EqualTo(1));
-            Assert.That(jeu.Relais.Forces, Is.EqualTo(new[] { false }));
-            Assert.That(compte.Appels, Is.EqualTo(new[] { "compte" }));
-            compte.Comptes[0].SetResult(new ReponseDuCompte(Issues.De(IssueDEchange.Succes), "compte-1"));
-            Assert.That(deroulee.Result, Is.SameAs(ArretDuDemarrage.ChoixDuPseudo));
         }
 
         [TestCase("426", EcranDeDemarrage.MiseAJour)]
@@ -191,12 +195,11 @@ namespace Arpendo.Domaine.Tests.Demarrage
         public void Sans_version_ni_session_le_compte_n_est_jamais_lu(string version, EcranDeDemarrage ecran)
         {
             var jeu = new Jeu(version, new AucuneSession());
-            var compte = new FauxCompte();
 
-            var arret = Derouler(new SequenceDeDemarrage(jeu.Version, jeu.Session, new EtapeDuPseudo(compte, jeu.Reprises)));
+            var arret = Derouler(jeu.Sequence);
 
             Assert.That(arret.Ecran, Is.EqualTo(ecran));
-            Assert.That(compte.Appels, Is.Empty);
+            Assert.That(jeu.Compte.Appels, Is.Empty);
         }
 
         // Critère de #188 : une étape factice s'ajoute d'une ligne, sans toucher aux deux autres —

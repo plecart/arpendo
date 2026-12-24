@@ -5,9 +5,8 @@ using NUnit.Framework;
 namespace Arpendo.Client.Tests.Compte
 {
     /// <summary>
-    /// Le message du champ du pseudo (spec UX §4.1, « États du champ ») : l'aide pendant la frappe,
-    /// le verdict de format une fois la frappe arrêtée. <see cref="ChampDuPseudo.RendreLeVerdict"/>
-    /// tient lieu des 400 ms sans frappe, que le planificateur du panneau compte.
+    /// Le champ du pseudo (spec UX §4.1) : ce qu'il signale de la saisie. Le verdict est à
+    /// <c>ChoixDuPseudo</c>.
     /// </summary>
     public class ChampDuPseudoTests
     {
@@ -15,38 +14,23 @@ namespace Arpendo.Client.Tests.Compte
         [Test]
         public void Le_champ_masque_la_barre_de_saisie_native()
         {
-            Assert.That(new ChampDuPseudo().Saisie.hideMobileInput, Is.True);
+            Assert.That(new ChampDuPseudo(Textes.Fr).Saisie.hideMobileInput, Is.True);
         }
 
         [Test]
-        public void Vide_le_champ_du_pseudo_affiche_l_aide()
+        public void Une_frappe_se_signale_un_texte_remis_non()
         {
-            Assert.That(new ChampDuPseudo().Message, Is.EqualTo(Textes.Fr["pseudoAide"]));
-        }
-
-        [Test]
-        public void Un_element_hors_du_jeu_ne_s_affiche_qu_une_fois_la_frappe_arretee()
-        {
-            var champ = new ChampDuPseudo();
+            var champ = new ChampDuPseudo(Textes.Fr);
+            var frappes = 0;
+            champ.Frappe += () => frappes++;
             using (new PanneauDeTest(champ))
             {
-                champ.Saisie.value = "aé";
-                Assert.That(champ.Message, Is.EqualTo(Textes.Fr["pseudoAide"]), "pendant la frappe");
+                champ.Saisie.value = "Alexandre";
+                Assert.That((frappes, champ.Valeur), Is.EqualTo((1, "Alexandre")));
 
-                champ.RendreLeVerdict();
-                Assert.That(champ.Message, Is.EqualTo("Pas de é dans un pseudo."), "frappe arrêtée");
+                champ.Valeur = "Alex";
+                Assert.That((frappes, champ.Saisie.value), Is.EqualTo((1, "Alex")));
             }
-        }
-
-        [Test]
-        public void Un_espace_fautif_se_dit_sans_s_afficher()
-        {
-            var champ = new ChampDuPseudo();
-            champ.Saisie.value = "Jean Pierre";
-
-            champ.RendreLeVerdict();
-
-            Assert.That(champ.Message, Is.EqualTo(Textes.Fr["pseudoEspace"]));
         }
     }
 }

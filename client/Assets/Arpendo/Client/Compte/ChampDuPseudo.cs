@@ -1,66 +1,84 @@
+using System;
+using System.Collections.Generic;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Compte;
-using Arpendo.Domaine.Interface;
 using UnityEngine;
+using UnityEngine.Accessibility;
 using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Compte
 {
     /// <summary>
-    /// Le champ du pseudo (spec UX §4.1), que l'écran du choix du pseudo reprendra : clavier texte
-    /// sans autocorrection, <see cref="Pseudo.LongueurMaximale"/> caractères au plus, et sous la
-    /// saisie le message et le compteur. Il dit le format du pseudo ; la disponibilité, son délai et
-    /// le bouton sont à l'écran.
+    /// Le champ du pseudo (spec UX §4.1) : clavier texte sans autocorrection,
+    /// <see cref="Pseudo.LongueurMaximale"/> caractères au plus, et le compteur à droite du message. Il
+    /// signale la frappe et la validation ; ce qu'il en dit lui est donné
+    /// (<see cref="ChampDeSaisie.AfficherLeMessage"/>).
     /// </summary>
     /// <remarks>
-    /// Le message suit les « États du champ » : l'aide pendant la frappe ; le verdict de format
-    /// (<see cref="Pseudo.Valider"/>) après <see cref="Pseudo.InactiviteDeFrappeMs"/> sans frappe,
-    /// ou à la validation — touche d'action, soumission de navigation, perte du focus. Un champ vide
-    /// garde l'aide. <see cref="TouchScreenKeyboard"/> n'a aucun réglage d'autocapitalisation
-    /// (doc 6000.3, lue le 15 décembre 2026) : « sans majuscule automatique » se mesure sur le
-    /// téléphone, avec le clavier <see cref="TouchScreenKeyboardType.Default"/>.
+    /// <see cref="TouchScreenKeyboard"/> n'a aucun réglage d'autocapitalisation (doc 6000.3, lue le
+    /// 15 décembre 2026) : « sans majuscule automatique » se mesure sur le téléphone, avec le clavier
+    /// <see cref="TouchScreenKeyboardType.Default"/>.
     /// </remarks>
     public sealed class ChampDuPseudo : ChampDeSaisie
     {
-        readonly Label _compteur = new Label();
-        IVisualElementScheduledItem _verdictApresLaFrappe;
+        readonly Texte _compteur = new Texte(Texte.Legende);
+        readonly string _formatDuCompteur;
 
         /// <summary>Le champ, vide, avec son message d'aide.</summary>
-        public ChampDuPseudo()
-            : base(Textes.Fr["pseudoTitre"], Textes.Fr["pseudoAide"], TouchScreenKeyboardType.Default, Pseudo.LongueurMaximale)
+        /// <param name="textes">La table des textes.</param>
+        public ChampDuPseudo(IReadOnlyDictionary<string, string> textes)
+            : base(textes["pseudoTitre"], textes["pseudoAide"], TouchScreenKeyboardType.Default, Pseudo.LongueurMaximale)
         {
+            _formatDuCompteur = textes["pseudoCompteur"];
             _compteur.AddToClassList(ClasseUss + "__compteur");
-            Pied.Add(_compteur);
-            EchelleDePolice.Suivre(_compteur);
+            AjouterAuPied(_compteur);
+            Compter();
 
+            // Le focus rendu garde le curseur, au lieu de tout sélectionner.
+            Saisie.selectAllOnFocus = false;
             Saisie.RegisterValueChangedCallback(_ => SurLaFrappe());
             Saisie.RegisterCallback<KeyDownEvent>(SurLaTouche, TrickleDown.TrickleDown);
-            Saisie.RegisterCallback<NavigationSubmitEvent>(_ => RendreLeVerdict());
-            Saisie.RegisterCallback<FocusOutEvent>(_ => RendreLeVerdict());
-            AfficherLaSaisie();
+            Saisie.RegisterCallback<NavigationSubmitEvent>(_ => Validation?.Invoke());
+            Saisie.RegisterCallback<FocusOutEvent>(_ => Validation?.Invoke());
         }
 
-        /// <summary>
-        /// Affiche le verdict de format maintenant : ce que font l'inactivité de frappe et la
-        /// validation. Un champ vide garde l'aide.
-        /// </summary>
-        public void RendreLeVerdict()
+        /// <summary>Le joueur a changé <see cref="Valeur"/>.</summary>
+        public event Action Frappe;
+
+        /// <summary>La touche d'action du clavier, la soumission de navigation, ou la perte du focus.</summary>
+        public event Action Validation;
+
+        /// <summary>Le texte saisi ; l'écrire ne lève pas <see cref="Frappe"/>.</summary>
+        public string Valeur
         {
-            _verdictApresLaFrappe?.Pause();
-            var message = Saisie.value.Length == 0 ? null : MessageDErreur(Pseudo.Valider(Saisie.value));
-            if (message == null)
-                AfficherLAide();
-            else
-                AfficherLeMessage(message, IconeDuChoix.Erreur);
+            get => Saisie.value;
+            set
+            {
+                Saisie.SetValueWithoutNotify(value);
+                Compter();
+            }
+        }
+
+        /// <summary>Donne le focus à la saisie, le curseur en fin de texte : le clavier s'ouvre.</summary>
+        public void PrendreLeFocus()
+        {
+            Saisie.Focus();
+            CurseurEnFin();
+            // Le clavier logiciel peut replacer le curseur en s'ouvrant (ChampDuCode).
+            Saisie.schedule.Execute(CurseurEnFin);
+        }
+
+        /// <inheritdoc/>
+        public override void AjouterA(AccessibilityHierarchy hierarchie)
+        {
+            base.AjouterA(hierarchie);
+            Accessibilite.AjouterLeTexte(hierarchie, _compteur);
         }
 
         void SurLaFrappe()
         {
-            AfficherLaSaisie();
-            if (_verdictApresLaFrappe == null)
-                _verdictApresLaFrappe = schedule.Execute(RendreLeVerdict).StartingIn(Pseudo.InactiviteDeFrappeMs);
-            else
-                _verdictApresLaFrappe.ExecuteLater(Pseudo.InactiviteDeFrappeMs);
+            Compter();
+            Frappe?.Invoke();
         }
 
         // La touche d'action du clavier logiciel : aucun événement ne lui est dédié (doc 6000.3,
@@ -68,25 +86,12 @@ namespace Arpendo.Client.Compte
         void SurLaTouche(KeyDownEvent touche)
         {
             if (touche.keyCode == KeyCode.Return || touche.keyCode == KeyCode.KeypadEnter || touche.character == '\n')
-                RendreLeVerdict();
+                Validation?.Invoke();
         }
 
-        // Pendant la frappe : l'aide, et le compteur, « 7 / 16 ».
-        void AfficherLaSaisie()
-        {
-            AfficherLAide();
-            _compteur.text = string.Format(Textes.Fr["pseudoCompteur"], Saisie.value.Length, Pseudo.LongueurMaximale);
-        }
+        void CurseurEnFin() => Saisie.SelectRange(Saisie.value.Length, Saisie.value.Length);
 
-        // L'erreur de format que dit un verdict, ou null s'il n'en dit aucune : la spec UX §4.1
-        // n'a pas de message « trop long ». Un élément fautif sans glyphe ne peut pas s'afficher dans
-        // « Pas de … dans un pseudo. ».
-        static string MessageDErreur(VerdictDuPseudo verdict) => verdict.Nature switch
-        {
-            NatureDuVerdict.HorsDuJeu when verdict.ElementFautifVisible => string.Format(Textes.Fr["pseudoHorsDuJeu"], verdict.ElementFautif),
-            NatureDuVerdict.HorsDuJeu => Textes.Fr["pseudoEspace"],
-            NatureDuVerdict.TropCourt => Textes.Fr["pseudoTropCourt"],
-            _ => null,
-        };
+        // « 7 / 16 ».
+        void Compter() => _compteur.text = string.Format(_formatDuCompteur, Saisie.value.Length, Pseudo.LongueurMaximale);
     }
 }

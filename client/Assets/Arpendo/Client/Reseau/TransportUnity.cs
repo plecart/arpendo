@@ -12,7 +12,7 @@ namespace Arpendo.Client.Reseau
     /// flux SSE a le sien, sous <c>Flux/</c> —, derrière le <see cref="ClientHttp"/> du domaine, qui
     /// décide des reprises : un <c>GET</c> ou un <c>PUT</c>, classé par
     /// <see cref="ClassificationDesEchanges"/> — la réponse, ou la panne et l'état du réseau au moment de
-    /// l'échec (<c>Application.internetReachability</c>). À appeler depuis le fil d'Unity.
+    /// l'échec (<see cref="ReseauPresent"/>). À appeler depuis le fil d'Unity.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -48,6 +48,9 @@ namespace Arpendo.Client.Reseau
             this.maintenant = maintenant ?? (() => DateTimeOffset.UtcNow);
         }
 
+        /// <summary>Vrai si le téléphone a un réseau, joignable ou non au-delà.</summary>
+        public static bool ReseauPresent => Application.internetReachability != NetworkReachability.NotReachable;
+
         /// <inheritdoc/>
         public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes) =>
             Tenter(UnityWebRequest.Get(url), entetes, delaiSecondes);
@@ -69,10 +72,7 @@ namespace Arpendo.Client.Reseau
             await Fin(requete.SendWebRequest());
 
             if (requete.result != UnityWebRequest.Result.Success && requete.result != UnityWebRequest.Result.ProtocolError)
-            {
-                var reseauPresent = Application.internetReachability != NetworkReachability.NotReachable;
-                return new EchangeHttp(ClassificationDesEchanges.ClasserLaPanne(requete.error == ErreurDeDelai, reseauPresent), null);
-            }
+                return new EchangeHttp(ClassificationDesEchanges.ClasserLaPanne(requete.error == ErreurDeDelai, ReseauPresent), null);
             var corps = requete.downloadHandler.data;
             var echange = ClassificationDesEchanges.ClasserLaReponse((int)requete.responseCode, requete.GetResponseHeader("Retry-After"), corps);
             return new EchangeHttp(echange, corps, envoi - DateHttp.Lire(requete.GetResponseHeader("Date")));

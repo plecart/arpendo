@@ -46,14 +46,15 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         [UnityTest]
-        public IEnumerator L_annulation_est_a_48_dp_sous_l_action_et_la_boite_garde_le_focus()
+        public IEnumerator L_annulation_est_a_12_dp_sous_l_action_de_sa_largeur_et_la_boite_garde_le_focus()
         {
-            var (action, annulation) = (Bouton.DAction("Garder"), Bouton.Texte("Modifier"));
+            var (action, annulation) = (Bouton.DAction("Garder"), Bouton.Secondaire("Modifier"));
             var modale = new Modale("Titre", "Corps", action, annulation);
             modale.Ouvrir(Calques);
             Assert.That(Calques.panel.focusController.focusedElement, Is.SameAs(modale));
             yield return FinDeTransition();
-            Assert.That(annulation.worldBound.yMin - action.worldBound.yMax, Is.EqualTo(48f));
+            Assert.That(annulation.worldBound.yMin - action.worldBound.yMax, Is.EqualTo(12f));
+            Assert.That((annulation.worldBound.x, annulation.worldBound.width), Is.EqualTo((action.worldBound.x, 320f - 2f * 24f)));
 
             action.Focus();
             modale.EnCours = true;

@@ -111,7 +111,7 @@ hauteur. Son texte entier reste annoncé par le lecteur d'écran et affiché dan
 
 | Token | Valeur | Emploi |
 |---|---|---|
-| `radius-sm` | 8 | Champ de saisie, pastille de couleur |
+| `radius-sm` | 8 | Champ de saisie, bouton, pastille de couleur |
 | `radius-md` | 16 | Carte, bandeau |
 | `radius-lg` | 28 | Feuille modale (coins hauts uniquement) |
 | `radius-full` | ∞ | Pastille de delta, FAB, pastille d'alerte |
@@ -398,6 +398,22 @@ Remplacer l'un des trois par une variante de même contour annulerait la règle 
 Phosphor sont ceux de l'identité — le signe, l'icône d'app, la silhouette de notification —
 livrés avec `03-identite-visuelle.md` ; le logotype, lui, est du texte Roboto (§1.2).
 
+### 1.9 Boutons et champ de saisie
+
+| Bouton | Normal | Désactivé |
+|---|---|---|
+| **Action** | 56 dp, fond `accent`, libellé `on-accent` | Fond `outline`, libellé `on-surface-muted` |
+| **Secondaire** | 48 dp minimum, sans fond, contour de 1 dp et libellé en `accent` | Contour `outline`, libellé `on-surface-muted` |
+| **Texte** | 48 × 48 dp minimum, sans fond ni contour, libellé `accent` | Libellé `on-surface-muted` |
+
+Tous sont en `radius-sm`. Le bouton Google garde les couleurs de sa marque ; désactivé, il passe à
+38 % d'opacité.
+
+**Contour du champ de saisie**, `radius-sm` : 1 dp en `outline` au repos, 2 dp en `accent` au focus,
+`danger` quand la saisie est refusée, focus ou non. Le trait qui s'épaissit ne déplace ni le texte ni la
+hauteur. Le message est à `space-2` sous le champ ; son icône et le compteur se centrent sur sa
+première ligne.
+
 ---
 
 ## 2. Architecture d'écran
@@ -650,7 +666,9 @@ Titre `type-title`, corps `type-body`, actions **empilées verticalement** — j
 deux boutons côte à côte de 48 dp sur 360 dp de large produisent des cibles étroites, et
 l'alignement horizontal met l'action destructive à un pouce de l'annulation.
 
-Ordre imposé, du haut vers le bas : **action destructive**, puis `space-12`, puis **« Annuler »**.
+Ordre imposé, du haut vers le bas : **l'action**, puis **« Annuler »**. L'écart entre les deux est de
+`space-12` quand l'action est **destructive** — départ définitif, suppression de compte —, de `space-3`
+sinon, l'annulation étant alors un bouton secondaire (§1.9) : confirmer un pseudo ne détruit rien.
 L'annulation est en bas parce qu'elle est dans la zone du pouce — c'est l'action qu'on veut rendre
 facile.
 
@@ -968,8 +986,8 @@ visible clavier ouvert ; bouton d'action collé au-dessus du clavier.
 | Refusé par le filtre | ✕ `danger` | « Ce pseudo n'est pas autorisé. » — **jamais de détail**, sinon le filtre devient un jeu |
 | Déjà pris | ✕ `danger` | « *Alex* est déjà pris. » |
 | Disponible | ✓ `accent` | « *Alex* est disponible. » — `accent`, jamais `#007559` : c'est la couleur joueur n° 5 (§1.5) |
-| Erreur réseau | ⚠ `warning` | « Le serveur ne répond pas. » + « Réessayer » |
-| Hors ligne | ⚠ | Bouton « Continuer » désactivé — on ne peut pas réserver un pseudo unique hors ligne |
+| Erreur réseau | ⚠ `warning` | « Le serveur ne répond pas. » + « Réessayer », bouton secondaire (§1.9) de la largeur du champ, à `space-3` sous le message |
+| Hors ligne | ⚠ `warning`, sauf champ vide | « Ton pseudo sera vérifié au retour du réseau. » si le format est valide, sinon le message d'aide. Bouton « Continuer » désactivé — on ne peut pas réserver un pseudo unique hors ligne |
 
 La vérification de disponibilité (§5.1) est déclenchée **400 ms après la dernière frappe**, jamais
 à chaque caractère.

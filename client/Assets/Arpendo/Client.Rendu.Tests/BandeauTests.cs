@@ -71,6 +71,19 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Cadre.resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
         }
 
+        [UnityTest]
+        public IEnumerator L_icone_est_centree_sur_la_premiere_ligne_du_message(
+            [Values(1f, 2f)] float echelle,
+            [Values(ConditionDuBandeau.PasDeReseau, ConditionDuBandeau.CoupureDeCinqMinutesOuPlus)] ConditionDuBandeau condition)
+        {
+            Calques[Calque.Bandeau].Add(_vue);
+            Montrer((condition, DeuxLignes));
+            yield return Regler(systeme => systeme.EchelleDePolice = echelle);
+            var message = _vue.Q<Texte>().worldBound;
+            Assert.That(message.height, Is.GreaterThanOrEqualTo(48f * echelle - 0.5f), "plusieurs lignes");
+            Assert.That(_vue.Q<Icone>().worldBound.center.y, Is.EqualTo(message.yMin + 12f * echelle).Within(0.5f));
+        }
+
         // L'écran a la place d'une ligne : le message se replie, le mot de l'action reste entier.
         [UnityTest]
         public IEnumerator Le_libelle_d_une_action_ne_se_coupe_pas_dans_un_mot(

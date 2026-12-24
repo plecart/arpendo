@@ -12,7 +12,7 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 35 textes, sans pluriel. Cinq ont
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 36 textes, sans pluriel. Cinq ont
         /// des paramètres, que <see cref="string.Format(string, object[])"/> compose :
         /// <c>pseudoHorsDuJeu</c>, <c>pseudoCompteur</c>, <c>pseudoPris</c>, <c>pseudoDisponible</c> et
         /// <c>pseudoConfirmationCorps</c>. Une langue de plus serait une table de plus, aux mêmes clés.
@@ -143,6 +143,10 @@ namespace Arpendo.Domaine.Interface
             // Cité — spec UX §4.1, ne pas modifier. Le pseudo est valide et disponible : {0}, comme
             // dans `pseudoPris`.
             { "pseudoDisponible", "{0} est disponible." },
+
+            // Cité — spec UX §4.1, ne pas modifier. Message du champ quand un pseudo bien formé attend
+            // le réseau pour être vérifié.
+            { "pseudoHorsLigne", "Ton pseudo sera vérifié au retour du réseau." },
 
             // Cité — spec UX §4.1, ne pas modifier. Bouton de l'écran du choix du pseudo : ouvre la
             // boîte de confirmation.

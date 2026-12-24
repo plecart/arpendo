@@ -45,6 +45,14 @@
     align-items: center;
 }
 
+/* L'icône et le message, d'un bloc : une action les centre ensemble. */
+.bandeau__texte {
+    flex-direction: row;
+    align-items: flex-start;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
 .bandeau__icone--info {
     color: var(--on-surface-muted);
 }

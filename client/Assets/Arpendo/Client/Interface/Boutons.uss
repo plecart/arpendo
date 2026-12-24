@@ -6,7 +6,7 @@
     flex-shrink: 0;
     margin: 0;
     border-width: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     background-color: rgba(0, 0, 0, 0);
     align-items: center;
     justify-content: center;
@@ -21,16 +21,7 @@
     transition-timing-function: var(--ease-entree);
 }
 
-/* La spec ne dit pas le rendu d'un bouton désactivé : l'opacité de Material, 38 %. */
-.bouton:disabled {
-    opacity: 0.38;
-}
-
 /* L'action est lancée (§13.2) : l'indicateur, au centre, à la place du libellé, dont l'espace reste. */
-.bouton--en-cours:disabled {
-    opacity: 1;
-}
-
 .bouton--en-cours > .bouton__libelle {
     visibility: hidden;
 }
@@ -50,12 +41,21 @@
     background-color: var(--accent);
 }
 
-.bouton--action > .bouton__libelle {
+.bouton--action > .bouton__libelle,
+.bouton--action > .indicateur {
     color: var(--on-accent);
 }
 
 .bouton--action:active {
     background-color: var(--accent-pressed);
+}
+
+/* Sans fond, son contour le dit bouton. */
+.bouton--secondaire {
+    min-height: var(--touch-target-min);
+    padding: var(--space-2) var(--space-4);
+    border-width: 1px;
+    border-color: var(--accent);
 }
 
 .bouton--texte {
@@ -64,12 +64,39 @@
     padding: var(--space-1) var(--space-2);
 }
 
+.bouton--secondaire > .bouton__libelle,
 .bouton--texte > .bouton__libelle {
     color: var(--accent);
 }
 
 /* Un lien discret (§4). */
 .bouton--lien > .bouton__libelle {
+    color: var(--on-surface-muted);
+}
+
+/*
+ * Désactivé (spec UX §1.9) : des jetons, et non l'opacité du thème d'Unity, qui rend le
+ * libellé illisible ; celui de Google a la sienne (Connexion.uss). L'action lancée garde son accent.
+ */
+.bouton:disabled {
+    opacity: 1;
+}
+
+.bouton--action:disabled {
+    background-color: var(--outline);
+}
+
+.bouton--action.bouton--en-cours:disabled {
+    background-color: var(--accent);
+}
+
+.bouton--secondaire:disabled {
+    border-color: var(--outline);
+}
+
+.bouton--action:disabled > .bouton__libelle,
+.bouton--secondaire:disabled > .bouton__libelle,
+.bouton--texte:disabled > .bouton__libelle {
     color: var(--on-surface-muted);
 }
 
@@ -84,7 +111,7 @@
     right: 0;
     bottom: 0;
     left: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     background-color: var(--accent);
     opacity: 0;
     transition-property: opacity;
@@ -92,6 +119,7 @@
     transition-timing-function: var(--ease-sortie);
 }
 
+.bouton--secondaire:active > .bouton__couche,
 .bouton--texte:active > .bouton__couche,
 .bouton--google:active > .bouton__couche {
     opacity: 0.1;

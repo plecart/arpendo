@@ -2,6 +2,7 @@ using System.Collections;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Compte;
+using Arpendo.Domaine.Interface;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -9,7 +10,7 @@ using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Rendu.Tests
 {
-    /// <summary>L'icône du message et l'indicateur d'un champ de saisie, mis en page (spec UX §4.1).</summary>
+    /// <summary>Le contour, l'indicateur et le message d'un champ de saisie, mis en page (spec UX §4.1).</summary>
     public class ChampDeSaisieTests : TestsDeRendu
     {
         // Les couleurs du mode clair (spec UX §1.5) : on-surface-muted, accent, danger, warning.
@@ -18,9 +19,11 @@ namespace Arpendo.Client.Rendu.Tests
         ChampDuPseudo _champ;
 
         [SetUp]
-        public void Poser() => Calques[Calque.Ecran].Add(_champ = new ChampDuPseudo());
+        public void Poser() => Calques[Calque.Ecran].Add(_champ = new ChampDuPseudo(Textes.Fr));
 
         Icone Icone => _champ.Q<Icone>();
+
+        TextElement Texte => _champ.Saisie.Q<TextElement>(className: "unity-text-element--inner-input-field-component");
 
         Label Message => _champ.Q<Label>(className: "champ__message");
 
@@ -58,17 +61,43 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         [UnityTest]
+        public IEnumerator L_icone_et_le_compteur_sont_centres_sur_la_premiere_ligne_du_message([Values(1f, 2f)] float police)
+        {
+            _champ.AfficherLeMessage(Textes.Fr["pseudoAide"], IconeDuChoix.Avertissement);
+            yield return Regler(systeme => systeme.EchelleDePolice = police);
+            var ligne = 24f * police;
+            Assert.That(Message.layout.height, Is.GreaterThanOrEqualTo(2f * ligne - 0.5f), "plusieurs lignes");
+            foreach (var voisin in new[] { Icone, _champ.Q<Label>(className: "champ__compteur") })
+                Assert.That(voisin.worldBound.center.y, Is.EqualTo(Message.worldBound.yMin + ligne / 2f).Within(0.5f), voisin.text);
+        }
+
+        [UnityTest]
+        public IEnumerator Le_contour_s_epaissit_au_focus_sans_deplacer_ni_le_texte_ni_la_hauteur([Values] bool refus)
+        {
+            _champ.Saisie.value = "Alex";
+            _champ.AfficherLeMessage("Message", refus ? IconeDuChoix.Erreur : IconeDuChoix.Aucune);
+            yield return MiseEnPage();
+            var contour = _champ.Q(className: "champ__contour");
+            var (saisie, texte) = (_champ.Saisie.worldBound, Texte.worldBound);
+            Assert.That((contour.resolvedStyle.borderTopWidth, contour.worldBound), Is.EqualTo((1f, saisie)));
+
+            _champ.PrendreLeFocus();
+            yield return MiseEnPage();
+            Assert.That((contour.resolvedStyle.borderTopWidth, contour.worldBound), Is.EqualTo((2f, saisie)));
+            Assert.That((_champ.Saisie.worldBound, Texte.worldBound), Is.EqualTo((saisie, texte)));
+        }
+
+        [UnityTest]
         public IEnumerator Le_texte_saisi_garde_sa_place_quand_l_indicateur_parait_au_bord_droit()
         {
             _champ.Saisie.value = "Alexandre-le-1er";
             yield return MiseEnPage();
-            var texte = _champ.Saisie.Q<TextElement>(className: "unity-text-element--inner-input-field-component");
-            var place = texte.worldBound;
+            var place = Texte.worldBound;
 
             _champ.EnCours = true;
             yield return MiseEnPage();
             var (saisie, indicateur) = (_champ.Saisie.worldBound, _champ.Q<Indicateur>());
-            Assert.That(texte.worldBound, Is.EqualTo(place));
+            Assert.That(Texte.worldBound, Is.EqualTo(place));
             Assert.That(indicateur.layout.size, Is.EqualTo(new Vector2(24f, 24f)));
             Assert.That(Vector2.Distance(indicateur.worldBound.center, new Vector2(saisie.xMax - 24f, saisie.center.y)), Is.LessThan(1f));
             Assert.That(place.xMax, Is.LessThanOrEqualTo(saisie.xMax - 36f), "le texte s'arrête avant l'indicateur");
@@ -76,7 +105,7 @@ namespace Arpendo.Client.Rendu.Tests
             _champ.EnCours = false;
             yield return MiseEnPage();
             Assert.That(_champ.Q<Indicateur>(), Is.Null);
-            Assert.That(texte.worldBound, Is.EqualTo(place));
+            Assert.That(Texte.worldBound, Is.EqualTo(place));
         }
 
         static string Couleur(VisualElement element) => ColorUtility.ToHtmlStringRGB(element.resolvedStyle.color);

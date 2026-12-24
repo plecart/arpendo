@@ -23,7 +23,10 @@ namespace Arpendo.Domaine.Compte
         /// <summary>Aucune réponse exploitable : « Le serveur ne répond pas. » et « Réessayer ».</summary>
         ServeurInjoignable,
 
-        /// <summary>Le téléphone n'a pas de réseau : l'aide, et le bandeau de priorité 6 est à la vue.</summary>
+        /// <summary>
+        /// Le téléphone n'a pas de réseau : « Ton pseudo sera vérifié au retour du réseau. », ou l'aide si le
+        /// texte est vide ou mal formé ; le bandeau de priorité 6 est à la vue.
+        /// </summary>
         HorsLigne,
     }
 
@@ -126,13 +129,13 @@ namespace Arpendo.Domaine.Compte
         /// <summary>La boîte de confirmation.</summary>
         public BoiteDeConfirmation Boite { get; private set; }
 
-        /// <summary>L'icône du message.</summary>
+        /// <summary>L'icône du message ; hors ligne, l'aide d'un champ vide n'en a pas.</summary>
         public IconeDuChoix Icone => Etat switch
         {
             EtatDuChoix.Disponible => IconeDuChoix.Valide,
             EtatDuChoix.Refus => IconeDuChoix.Erreur,
             EtatDuChoix.ServeurInjoignable => IconeDuChoix.Avertissement,
-            EtatDuChoix.HorsLigne => IconeDuChoix.Avertissement,
+            EtatDuChoix.HorsLigne when Texte.Length > 0 => IconeDuChoix.Avertissement,
             _ => IconeDuChoix.Aucune,
         };
 
@@ -156,9 +159,9 @@ namespace Arpendo.Domaine.Compte
         bool ChampActif => !fini && Boite == BoiteDeConfirmation.Fermee;
 
         /// <summary>
-        /// Une frappe : elle périme tout résultat, ferme la boîte ouverte et remet l'aide, sauf hors
-        /// ligne. Sans effet si le texte est le même ; ignorée pendant l'envoi, où
-        /// <see cref="Texte"/> reste le pseudo envoyé.
+        /// Une frappe : elle périme tout résultat, ferme la boîte ouverte et remet l'aide ; hors
+        /// ligne, l'état reste, et le message suit le texte. Sans effet si le texte est le même ; ignorée
+        /// pendant l'envoi, où <see cref="Texte"/> reste le pseudo envoyé.
         /// </summary>
         /// <param name="texte">Le texte du champ.</param>
         /// <param name="maintenant">L'heure, de la même horloge que <see cref="Tic"/>.</param>
@@ -171,8 +174,7 @@ namespace Arpendo.Domaine.Compte
             verdictDu = true;
             version++;
             Boite = BoiteDeConfirmation.Fermee;
-            if (!horsLigne)
-                (Etat, Message) = (EtatDuChoix.Aide, textes["pseudoAide"]);
+            (Etat, Message) = horsLigne ? (EtatDuChoix.HorsLigne, MessageHorsLigne()) : (EtatDuChoix.Aide, textes["pseudoAide"]);
             Change?.Invoke();
         }
 
@@ -202,7 +204,7 @@ namespace Arpendo.Domaine.Compte
             {
                 horsLigne = true;
                 version++;
-                Montrer(EtatDuChoix.HorsLigne, textes["pseudoAide"]);
+                Montrer(EtatDuChoix.HorsLigne, MessageHorsLigne());
                 return Task.CompletedTask;
             }
             var inactif = maintenant - derniereFrappe >= Inactivite;
@@ -380,6 +382,9 @@ namespace Arpendo.Domaine.Compte
                 _ => null,
             };
         }
+
+        // Hors ligne, un format valide attend sa vérification ; l'aide dit la règle au reste.
+        string MessageHorsLigne() => textes[Texte.Length > 0 && RefusDuFormat() == null ? "pseudoHorsLigne" : "pseudoAide"];
 
         // Le champ, la boîte fermée. Un état garde son message : une frappe remet l'aide entre deux refus.
         void Montrer(EtatDuChoix etat, string message)

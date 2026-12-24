@@ -31,8 +31,8 @@ namespace Arpendo.Client.Interface
             AddToClassList("calque");
 
             _message.AddToClassList("bandeau__message");
-            _rangee.Add(_icone);
-            _rangee.Add(_message);
+            _message.CentrerSurLaPremiereLigne(_icone);
+            _rangee.Add(new Bloc("bandeau__texte", _icone, _message));
             var boite = new Bloc("bandeau__boite", _rangee, _rangeeDActions, new Bloc("bandeau__contour"));
             // Le toucher ne traverse pas le bandeau vers l'écran.
             var cadre = new Bloc("bandeau", boite) { pickingMode = PickingMode.Position };
