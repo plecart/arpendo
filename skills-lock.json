@@ -5,19 +5,19 @@
       "source": "jakubkrehel/skills",
       "sourceType": "github",
       "skillPath": "skills/better-interface/SKILL.md",
-      "computedHash": "d2b23792726b6dca483cb51066507c00c89f98540105905691e9c959f6fb5c7e"
+      "computedHash": "0941d235522a126fabedbb50d7dcda821690b308541b64d7b130a8c47cc4d233"
     },
     "better-layout": {
       "source": "jakubkrehel/skills",
       "sourceType": "github",
       "skillPath": "skills/better-layout/SKILL.md",
-      "computedHash": "2bcdf0641323b0660b1e2b0691b764ae5e8cd98f44c6ccfa05fa1d21e48bdff4"
+      "computedHash": "7e70c7891dfcc0b3eef9840b140cf4d19c72de0b55f9c4c5ced34f788a36971d"
     },
     "better-ui": {
       "source": "jakubkrehel/skills",
       "sourceType": "github",
       "skillPath": "skills/better-ui/SKILL.md",
-      "computedHash": "29a8d6b6a3a50c28caa0caabbf94cbd1b542566a275567a219cdd29d1e36a818"
+      "computedHash": "30e95ca9dd7cc6c97455c324d20b6df744fd68d782d6a3ecbcf53278d2c74af3"
     },
     "design-motion-principles": {
       "source": "kylezantos/design-motion-principles",
@@ -53,7 +53,7 @@
       "source": "Dammyjay93/interface-design",
       "sourceType": "github",
       "skillPath": ".claude/skills/interface-design/SKILL.md",
-      "computedHash": "1491bb966a2c289550e0d6eb25c19b0570ead479240f6b2ba5766d94599ea744"
+      "computedHash": "55a83a96d1e3d161b8c3630dab8ae2dd4547d92636d3d9b4b447d7d59163e084"
     },
     "mapbox-token-security": {
       "source": "mapbox/mapbox-agent-skills",
