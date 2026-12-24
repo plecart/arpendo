@@ -113,6 +113,7 @@ namespace Arpendo.Client.Tests.Compte
             _reseauPresent = true;
             _pilote.Tic();
             Assert.That((Message, _pilote.Conditions.Count), Is.EqualTo((Disponible, 0)));
+            Assert.That(_annonces, Is.EqualTo(new[] { "Ton pseudo sera vérifié au retour du réseau.", Disponible }));
 
             Toucher(Continuer);
             _reseauPresent = false;
