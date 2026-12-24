@@ -22,7 +22,11 @@ namespace Arpendo.Client.Tests.Reseau
         public List<(string Url, IReadOnlyDictionary<string, string> Entetes)> Requetes { get; } =
             new List<(string, IReadOnlyDictionary<string, string>)>();
 
-        public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes)
+        public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes) => Repondre(url, entetes);
+
+        public Task<EchangeHttp> Envoyer(string url, IReadOnlyDictionary<string, string> entetes, byte[] corps, int delaiSecondes) => Repondre(url, entetes);
+
+        Task<EchangeHttp> Repondre(string url, IReadOnlyDictionary<string, string> entetes)
         {
             Requetes.Add((url, entetes));
             var corps = Encoding.UTF8.GetBytes(Corps);

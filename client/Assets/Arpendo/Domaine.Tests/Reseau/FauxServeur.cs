@@ -15,8 +15,10 @@ namespace Arpendo.Domaine.Tests.Reseau
         /// <summary>Une tentative reçue.</summary>
         public sealed class Tentative
         {
+            public string Methode;
             public string Url;
             public Dictionary<string, string> Entetes;
+            public byte[] Corps;
             public int DelaiSecondes;
         }
 
@@ -30,9 +32,22 @@ namespace Arpendo.Domaine.Tests.Reseau
         /// <summary>Les tentatives reçues, dans l'ordre.</summary>
         public List<Tentative> Tentatives { get; } = new List<Tentative>();
 
-        public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes)
+        public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes) =>
+            Repondre("GET", url, entetes, null, delaiSecondes);
+
+        public Task<EchangeHttp> Envoyer(string url, IReadOnlyDictionary<string, string> entetes, byte[] corps, int delaiSecondes) =>
+            Repondre("PUT", url, entetes, corps, delaiSecondes);
+
+        Task<EchangeHttp> Repondre(string methode, string url, IReadOnlyDictionary<string, string> entetes, byte[] corps, int delaiSecondes)
         {
-            Tentatives.Add(new Tentative { Url = url, Entetes = entetes.ToDictionary(e => e.Key, e => e.Value), DelaiSecondes = delaiSecondes });
+            Tentatives.Add(new Tentative
+            {
+                Methode = methode,
+                Url = url,
+                Entetes = entetes.ToDictionary(e => e.Key, e => e.Value),
+                Corps = corps,
+                DelaiSecondes = delaiSecondes,
+            });
             return Task.FromResult(echanges.Dequeue());
         }
     }
