@@ -1,15 +1,18 @@
 """Tests du harnais de mutation (`.claude/skills/cycle-pr/scripts/mutation.py`).
 
 Niveau léger (décision 1 de #160) : un cas nominal et un cas d'échec du lecteur de libellé et de
-chaque lecteur de rapport. Plus le critère de la décision 6 : une mutation par pile du niveau
-strict (ADR client-09) — `api`, domaine C#, Kotlin —, jouée par la ligne réelle de « Commandes du
-projet », doit rendre `ROUGE`. Ce test-là lance les trois exécuteurs : un exécuteur absent du
-poste le fait rougir, ses deux sorties au message — jamais vert à vide.
+chaque lecteur de rapport, et du lancement borné. Plus le critère de la décision 6 : une mutation
+par pile du niveau strict (ADR client-09) — `api`, domaine C#, Kotlin —, jouée par la ligne
+réelle de « Commandes du projet », doit rendre `ROUGE`. Ce test-là lance les trois exécuteurs : un
+exécuteur absent du poste le fait rougir, ses deux sorties au message — jamais vert à vide.
 """
 
 import codecs
 import importlib.util
+import os
+import signal
 import sys
+import time
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -154,6 +157,52 @@ def test_un_lanceur_sans_rapport_montre_sa_sortie_standard(tmp_path: Path) -> No
     output, errors = str(failure.value).split("Fin de sa sortie d'erreur : ")
     assert "la cause" in output.split("Fin de sa sortie standard : ")[1]
     assert errors == "(vide)"
+
+
+# Un lanceur qui démarre un petit-fils sur ses propres sorties, comme Gradle son démon.
+SPAWN = """\
+import subprocess, sys
+child = subprocess.Popen(
+    [sys.executable, "-c", {code!r}], stdout=sys.stdout, stderr=sys.stderr
+)
+"""
+
+
+def spawning_launcher(folder: Path, grandchild: str, then: str) -> str:
+    """La commande d'un lanceur qui démarre `grandchild`, puis exécute `then` (`child` : lui)."""
+    launcher = folder / "lanceur.py"
+    launcher.write_text(SPAWN.format(code=grandchild) + then, encoding="utf-8")
+    return f'"{sys.executable}" "{launcher}"'
+
+
+def test_un_petit_fils_qui_garde_la_sortie_ouverte_n_empeche_pas_de_rendre_la_main(
+    tmp_path: Path,
+) -> None:
+    command = spawning_launcher(tmp_path, "import time; time.sleep(60)", "print(child.pid)")
+
+    output, errors = mutation.run_bounded(command, tmp_path, os.environ, timeout=10)
+
+    # Lève si le petit-fils est déjà mort : il tenait donc encore la sortie au retour.
+    os.kill(int(output), signal.SIGTERM)
+    assert errors == ""
+
+
+def test_le_delai_tue_aussi_le_petit_fils(tmp_path: Path) -> None:
+    pulse = tmp_path / "pouls"
+    beat = (
+        "import time\n"
+        f"with open({str(pulse)!r}, 'ab', 0) as pulse:\n"
+        "    for _ in range(600): pulse.write(b'.'); time.sleep(0.1)"
+    )
+    command = spawning_launcher(tmp_path, beat, "child.wait()")
+
+    with pytest.raises(mutation.Unusable, match="délai de 3 s dépassé"):
+        mutation.run_bounded(command, tmp_path, os.environ, timeout=3)
+
+    time.sleep(0.5)
+    beats = pulse.stat().st_size
+    time.sleep(0.5)
+    assert 0 < beats == pulse.stat().st_size
 
 
 # Une mutation par pile du niveau strict. Côté `api`, tout test d'`api/tests/` monte le schéma

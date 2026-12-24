@@ -308,7 +308,7 @@ SKIPPED = "skipped"
 CONFIG = Path(".claude") / "pipeline.config.md"
 # Une mutation fabrique des boucles sans fin : la condition d'arrêt est ce qu'on vient de casser.
 DEFAULT_TIMEOUT = 900
-# Le temps laissé aux tubes après que la descendance a été tuée, borné lui aussi.
+# Le temps laissé au processus pour finir une fois tué, borné lui aussi.
 GRACE_SECONDS = 10
 
 
@@ -333,7 +333,7 @@ class Verdict:
         return f"{self.verdict:<6} {self.name} : {self.detail}"
 
 
-def terminate_tree(process: "subprocess.Popen[str]") -> None:
+def terminate_tree(process: "subprocess.Popen[bytes]") -> None:
     """Tue le processus **et toute sa descendance**, sans lever.
 
     `shell=True` fait de l'enfant direct un interpréteur de commandes : le lanceur — pytest,
@@ -369,48 +369,47 @@ def run_bounded(
 
     Les deux, parce qu'un lanceur écrit la cause de son échec sur l'une ou sur l'autre.
 
-    Le délai porte sur **l'arbre entier** : à l'expiration, la descendance est tuée avant toute
-    lecture des tubes. `subprocess.run(timeout=…)` ne suffit pas — il ne tue que l'enfant
-    direct, puis attend que les tubes hérités se ferment, ce qu'un petit-fils survivant empêche.
+    Seul le processus lancé est attendu, jamais la fermeture de ses sorties : un démon qu'il
+    laisse derrière lui en hérite et les garde ouvertes tant qu'il vit. D'où deux fichiers
+    temporaires plutôt que des tubes, dont `communicate` attend la fin. Mesuré le 24 décembre
+    2026 sous Windows, recette Kotlin sans démon Gradle au départ : lanceur fini à 12 s, tubes
+    encore ouverts à 27 s, et le harnais allait jusqu'à son délai.
 
-    Aucune attente n'est laissée sans borne, et c'est pourquoi **rien n'est fermé à la main en
-    sortie**. Ce qui bloque n'est pas le `wait()` : c'est la **fermeture des tubes**, qui réclame
-    le verrou du tampon que le fil lecteur de `communicate` détient tant que la descendance
-    écrit. `with Popen(…)` ferme les deux tubes avant d'attendre, donc son bloc `__exit__` paie
-    ce verrou ; un `finally` qui les ferme le paie aussi. Mesuré le 2026-10-10, tueur d'arbre
-    rendu indisponible, délai de 2 s : la fermeture rend la main à **30 s**, c'est-à-dire la fin
-    du petit-fils, contre **12 s** — le délai plus la grâce — quand on ne ferme rien. Le `wait()`
-    seul, lui, a été mesuré **inoffensif** : `terminate_tree` ayant tué l'enfant direct, il rend
-    la main aussitôt. Et ne rien faire ne fuit pas : le fil lecteur est démon et referme les
-    tubes quand la descendance meurt.
+    Le délai porte sur **l'arbre entier** : à l'expiration, la descendance du processus encore en
+    vie est tuée avec lui. `subprocess.run(timeout=…)` ne suffit pas, il ne tue que l'enfant
+    direct. Aucune attente n'est laissée sans borne, celle qui suit le meurtre comprise.
 
     Raises:
         Unusable: le délai est dépassé. L'appelant restaure alors le fichier muté, ce que seul
             un retour — jamais un blocage — lui permet de faire.
     """
-    process = subprocess.Popen(
-        command,
-        cwd=root,
-        shell=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        errors="replace",
-        env=dict(environment),
-        start_new_session=os.name != "nt",
-    )
-    try:
-        output, errors = process.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired as expired:
-        terminate_tree(process)
-        # Second recours borné : les tubes peuvent rester ouverts le temps que la descendance
-        # meure, et une attente non bornée ici annulerait tout le propos.
-        with contextlib.suppress(subprocess.TimeoutExpired):
-            process.communicate(timeout=GRACE_SECONDS)
-        raise Unusable(
-            f"délai de {timeout:g} s dépassé par « {command} » — processus et descendance tués"
-        ) from expired
-    return output, errors
+    # ponytail: la position de lecture est partagée avec un survivant, qui brouillerait la sortie
+    # s'il écrivait pendant qu'on la lit ; elle ne sert qu'au message d'une PANNE.
+    with (
+        tempfile.TemporaryFile("w+", errors="replace") as output,
+        tempfile.TemporaryFile("w+", errors="replace") as errors,
+    ):
+        process = subprocess.Popen(
+            command,
+            cwd=root,
+            shell=True,
+            stdout=output,
+            stderr=errors,
+            env=dict(environment),
+            start_new_session=os.name != "nt",
+        )
+        try:
+            process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired as expired:
+            terminate_tree(process)
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                process.wait(timeout=GRACE_SECONDS)
+            raise Unusable(
+                f"délai de {timeout:g} s dépassé par « {command} » — processus et descendance tués"
+            ) from expired
+        output.seek(0)
+        errors.seek(0)
+        return output.read(), errors.read()
 
 
 def rewrite(path: Path, data: bytes, after: float) -> float:
