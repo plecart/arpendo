@@ -513,6 +513,19 @@ def test_toute_variable_exigee_a_une_valeur_de_poste() -> None:
     assert exigees <= pourvues, f"sans valeur de poste dans .env.example : {exigees - pourvues}"
 
 
+def test_le_modele_range_les_archives_sous_home() -> None:
+    """Le `WALG_SSH_PREFIX` de `.env.example` désigne un répertoire sous `/home/`.
+
+    WAL-G prend le chemin de l'URL comme absolu, et une Storage Box n'est inscriptible que sous
+    `/home/` (`infra/README.md`, table des variables de WAL-G) : un `.env` de serveur rempli sur un
+    modèle sans `/home/` n'archiverait rien.
+    """
+    prefixe = _valeurs_de_poste()["WALG_SSH_PREFIX"]
+    assert re.fullmatch(r"ssh://[^/]+/home/.+", prefixe), (
+        f"`.env.example` propose {prefixe!r} ; attendu `ssh://<hôte>/home/<répertoire>`"
+    )
+
+
 @pytest.mark.parametrize("nom", ["api", "worker", "pg-backup"])
 def test_chaque_client_de_la_base_attend_qu_elle_soit_saine(nom: str) -> None:
     """Chacun se connecte au démarrage : une base encore en initialisation le ferait échouer."""
