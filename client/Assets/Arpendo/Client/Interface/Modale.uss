@@ -42,15 +42,20 @@
     transition-timing-function: var(--ease-entree);
 }
 
-.modale__boite > .type-title {
-    margin-bottom: var(--space-3);
-}
-
-.modale__boite > .type-body {
+.modale__textes {
+    flex-shrink: 1;
     margin-bottom: var(--space-4);
 }
 
-/* Entre deux actions, l'écart minimal de deux cibles (§1.4). */
+.modale__textes .type-title {
+    margin-bottom: var(--space-3);
+}
+
 .modale__boite > .bouton {
     margin-top: var(--space-2);
+}
+
+/* Loin de l'action, dans la zone du pouce (§2.6). */
+.modale__boite > .modale__annulation {
+    margin-top: var(--space-12);
 }

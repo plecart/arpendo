@@ -37,6 +37,11 @@ namespace Arpendo.Client.Rendu.Tests
                 ["bandeau, session remplacée"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.SessionPerdueAuDemarrage, textes["bandeauSessionRemplacee"]),
                 ["bandeau, une action"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.CoupureDeCinqMinutesOuPlus, textes["bandeauPasDeReseau"], textes["attenteActionReessayer"]),
                 ["modale, compte banni"] = (calques, textes) => new Modale(null, textes["compteBanniMessage"], Bouton.DAction(textes["compteBanniActionFermer"])).Ouvrir(calques),
+                ["modale, confirmation du pseudo"] = (calques, textes) => new Modale(
+                    textes["pseudoConfirmationTitre"],
+                    string.Format(textes["pseudoConfirmationCorps"], "Alexandre-le-1er"),
+                    Bouton.DAction(textes["pseudoConfirmationAction"]),
+                    Bouton.Texte(textes["pseudoConfirmationAnnuler"])).Ouvrir(calques),
             };
 
         // Mesures en unités entières après arrondi au pixel : un demi-pixel n'est pas un débordement.
