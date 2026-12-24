@@ -417,7 +417,7 @@ participants, flux, invitation, scores, confirmations — s'ouvre **par-dessus**
 
 1. Contrôle de version (§11) → écran bloquant si version minimale non atteinte, **avant tout appel
    authentifié**. Un client obsolète ne doit pas taper une API qu'il ne comprend plus.
-2. Session → Connexion, ou suite.
+2. Session → Connexion, ou suite ; puis, si le compte n'a pas de pseudo, choix du pseudo (§4.1).
 3. Requête « ai-je une partie active ? » → Jeu, ou Menu.
 4. Évaluation des permissions (§13), **à chaque passage au premier plan**, pas seulement ici.
 
