@@ -115,8 +115,9 @@ composants.
 `Systeme` : ce que l'interface lit du système — le mode clair ou sombre, l'échelle des animations,
 celle de la police —, au rattachement d'une vue, à chaque retour au premier plan, et application
 ouverte quand le mode (`AndroidApplication.onConfigurationChanged`) ou l'échelle de police change.
-Les animations se lisent par JNI (`animator_duration_scale`), et rien ne signale leur changement. Un
-test y met le sien (`FauxSysteme`), à chaud.
+Les animations se lisent par JNI (`animator_duration_scale`), et rien ne signale leur changement. La
+hauteur du clavier logiciel aussi (`ClavierDAndroid`) : `TouchScreenKeyboard.area` est nul sur Android.
+Un test y met le sien (`FauxSysteme`), à chaud.
 
 `Apparence` en tire deux classes, sur la racine de l'interface : `sombre`, que `Jetons/Sombre.uss`
 attend pour redéclarer les couleurs, et `sans-animation`, que `Jetons/SansAnimation.uss` attend pour
@@ -128,7 +129,9 @@ Un calque par rang z, plein écran, qui ne capte aucun toucher par lui-même ; u
 de l'énumération `Calque`. Elle est seule à poser la hiérarchie du lecteur d'écran : une vue lui offre
 la sienne (`Calques.Offrir`), celle du calque le plus haut l'emporte — la modale sur l'écran —, et elle
 la repose chaque fois que le lecteur s'allume. `ZoneSure` : le cadre de tout ce qui se lit ou se touche
-(§2.3), dans chaque vue ; les fonds et le voile restent dehors, bord à bord.
+(§2.3), dans chaque vue ; les fonds et le voile restent dehors, bord à bord. Sur un écran de saisie,
+`new ZoneSure(suitLeClavier: true)` garde aussi son contenu au-dessus du clavier logiciel, dont la
+hauteur se relit à chaque image.
 
 `FondDeLaCamera` : la caméra principale s'efface sur `surface-dim`, unie, et suit le mode à chaud. C'est
 ce qu'on voit avant la carte, et derrière elle tant que ses tuiles arrivent. Le C# ne lit une variable

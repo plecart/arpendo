@@ -37,15 +37,47 @@ namespace Arpendo.Client.Rendu.Tests
         [UnityTest]
         public IEnumerator La_zone_sure_ecarte_le_contenu_des_barres_du_systeme_et_les_suit()
         {
-            var contenu = new VisualElement { style = { flexGrow = 1f } };
-            var zone = new ZoneSure();
-            zone.Add(contenu);
-            Calques[Calque.Ecran].Add(zone);
+            var contenu = Remplir(new ZoneSure());
             yield return null;
             Assert.That(contenu.worldBound, Is.EqualTo(new Rect(0f, 0f, 360f, 800f)));
 
             yield return Regler(systeme => systeme.ZoneSure = new Rect(0f, 24f, 360f, 736f));
             Assert.That(contenu.worldBound, Is.EqualTo(new Rect(0f, 40f, 360f, 736f)));
+        }
+
+        // Rien ne signale le clavier : la hauteur change sans que le système soit relu (Regler).
+        [UnityTest]
+        public IEnumerator Le_clavier_remonte_le_contenu_de_la_zone_qui_le_suit_puis_le_rend()
+        {
+            var (suiveur, autre) = (Remplir(new ZoneSure(suitLeClavier: true)), Remplir(new ZoneSure()));
+            yield return Regler(systeme => systeme.ZoneSure = new Rect(0f, 24f, 360f, 736f));
+
+            Reglages.HauteurDuClavier = 300f;
+            yield return SuiviDuClavier();
+            Assert.That(suiveur.worldBound, Is.EqualTo(new Rect(0f, 40f, 360f, 460f)));
+            Assert.That(autre.worldBound, Is.EqualTo(new Rect(0f, 40f, 360f, 736f)));
+
+            Reglages.HauteurDuClavier = 0f;
+            yield return SuiviDuClavier();
+            Assert.That(suiveur.worldBound, Is.EqualTo(new Rect(0f, 40f, 360f, 736f)));
+        }
+
+        VisualElement Remplir(ZoneSure zone)
+        {
+            var contenu = new VisualElement { style = { flexGrow = 1f } };
+            zone.Add(contenu);
+            var plan = new VisualElement();
+            plan.AddToClassList("calque");
+            plan.Add(zone);
+            Calques[Calque.Ecran].Add(plan);
+            return contenu;
+        }
+
+        // La hauteur se relit toutes les 16 ms au moins.
+        static IEnumerator SuiviDuClavier()
+        {
+            yield return new WaitForSecondsRealtime(0.05f);
+            yield return MiseEnPage();
         }
 
         string Touche() => ((VisualElement)Calques.panel.Pick(Centre))?.name;

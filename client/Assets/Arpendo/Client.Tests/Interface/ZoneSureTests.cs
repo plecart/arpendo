@@ -11,8 +11,17 @@ namespace Arpendo.Client.Tests.Interface
         [Test]
         public void Les_marges_sont_en_unites_du_panneau_et_l_origine_du_systeme_en_bas()
         {
-            Assert.That(ZoneSure.Marges(new Rect(30f, 60f, 1035f, 2220f), new Vector2(1080f, 2400f), pixelsParUnite: 3f),
+            Assert.That(ZoneSure.Marges(new Rect(30f, 60f, 1035f, 2220f), new Vector2(1080f, 2400f), clavier: 0f, pixelsParUnite: 3f),
                 Is.EqualTo((40f, 5f, 20f, 10f)));
+        }
+
+        // Le clavier couvre la barre de gestes : sa hauteur la comprend, et remplace sa marge.
+        [TestCase(0f, 20f, TestName = "Clavier_ferme_la_marge_basse_est_celle_de_la_zone_sure")]
+        [TestCase(788f, 197f, TestName = "Clavier_ouvert_la_marge_basse_est_sa_hauteur")]
+        [TestCase(40f, 20f, TestName = "Clavier_plus_bas_que_la_zone_sure_la_marge_basse_ne_descend_pas")]
+        public void La_marge_basse_est_la_plus_haute_des_deux(float clavier, float bas)
+        {
+            Assert.That(ZoneSure.Marges(new Rect(0f, 80f, 1080f, 2320f), new Vector2(1080f, 2400f), clavier, pixelsParUnite: 4f).Bas, Is.EqualTo(bas));
         }
 
         // Pas encore mis en page, le panneau n'a pas d'échelle : aucune marge ne se calcule sur elle.
