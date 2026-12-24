@@ -13,14 +13,23 @@
 }
 
 /*
- * Le relief (§4.1) : les courbes de niveau du signe, au trait de 1 dp, et leur sommet. Il tient au titre,
- * pas au haut de l'écran : le contenu qui prend la place du blanc le pousse dehors. Dessins blancs, que
- * les jetons teintent dans les deux modes.
+ * Le relief (§4.1) : des courbes de niveau tirées du signe, au trait de 1 dp, et leur sommet. Il tient au
+ * titre, pas au haut de l'écran : le contenu qui prend la place du blanc le pousse vers le haut, et ce cadre
+ * le coupe au bord de la zone sûre, pour qu'il ne passe pas sous la barre d'état.
  */
+.pseudo__relief {
+    position: absolute;
+    top: 0;
+    right: var(--space-4);
+    bottom: -24px;
+    width: 128px;
+    overflow: hidden;
+}
+
+/* Dessins blancs, que les jetons teintent dans les deux modes. */
 .pseudo__courbes {
     position: absolute;
-    right: var(--space-1);
-    bottom: -20px;
+    bottom: 0;
     width: 128px;
     height: 128px;
     background-image: url("Images/relief-courbes.svg");
