@@ -10,8 +10,9 @@ namespace Arpendo.Domaine.Tests.Reseau
     /// <summary>
     /// Le client HTTP unique du processus, sur un faux serveur et une fausse horloge (story 21 ;
     /// ADR backend-11, « Décision », points 3 et 4) : l'en-tête <c>X-Client-Build</c>, la tentative
-    /// de 10 s, les reprises sur réseau absent seulement, et la 426 définitive. Les échanges se lisent
-    /// d'un mot (<see cref="Echanges.De"/>). Ce fichier tourne par <c>dotnet test</c> et en
+    /// de 10 s, les reprises d'un <c>GET</c> sur réseau absent et sur un 429 à court délai, la tentative
+    /// unique d'un <c>PUT</c>, et la 426 définitive. Les échanges se lisent d'un mot
+    /// (<see cref="Echanges.De"/>). Ce fichier tourne par <c>dotnet test</c> et en
     /// EditMode : il s'en tient au sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
     public class ClientHttpTests
@@ -51,6 +52,13 @@ namespace Arpendo.Domaine.Tests.Reseau
                 var obtenu = Client.Obtenir(url, entetes);
                 Assert.That(obtenu.IsCompleted, Is.True);
                 return obtenu.Result;
+            }
+
+            public EchangeHttp Envoyer(string url = "https://api/v1/compte/pseudo", byte[] corps = null, IReadOnlyDictionary<string, string> entetes = null)
+            {
+                var envoye = Client.Envoyer(url, corps ?? new byte[] { 2 }, entetes);
+                Assert.That(envoye.IsCompleted, Is.True);
+                return envoye.Result;
             }
         }
 
@@ -98,6 +106,39 @@ namespace Arpendo.Domaine.Tests.Reseau
             Assert.That(banc.Serveur.Tentatives.Single().Entetes, Is.EquivalentTo(new Dictionary<string, string> { ["X-Client-Build"] = "42" }));
         }
 
+        [Test]
+        public void Un_envoi_est_un_PUT_qui_porte_l_url_le_corps_le_type_JSON_le_numero_de_build_et_le_delai_de_10_s()
+        {
+            var banc = new Banc("200");
+            var corps = new byte[] { 3, 4 };
+
+            banc.Envoyer("https://api/v1/compte/pseudo", corps, new Dictionary<string, string> { ["Authorization"] = "Bearer jeton" });
+
+            var tentative = banc.Serveur.Tentatives.Single();
+            Assert.That(tentative.Methode, Is.EqualTo("PUT"));
+            Assert.That(tentative.Url, Is.EqualTo("https://api/v1/compte/pseudo"));
+            Assert.That(tentative.Corps, Is.EqualTo(corps));
+            Assert.That(tentative.Entetes, Is.EquivalentTo(new Dictionary<string, string>
+            {
+                ["Authorization"] = "Bearer jeton",
+                ["Content-Type"] = "application/json",
+                ["X-Client-Build"] = "42",
+            }));
+            Assert.That(tentative.DelaiSecondes, Is.EqualTo(10));
+        }
+
+        // Sans tenir compte de la casse du nom, comme pour le numéro de build.
+        [TestCase("Content-Type")]
+        [TestCase("content-type")]
+        public void Le_type_JSON_d_un_envoi_remplace_celui_de_l_appelant(string nom)
+        {
+            var banc = new Banc("200");
+
+            banc.Envoyer(entetes: new Dictionary<string, string> { [nom] = "text/plain" });
+
+            Assert.That(banc.Serveur.Tentatives.Single().Entetes.Values, Is.EquivalentTo(new[] { "application/json", "42" }));
+        }
+
         // ─── Les reprises ───────────────────────────────────────────────────────────────────────
 
         // « Réseau absent » est repris jusqu'à ce qu'une tentative passe ; « serveur injoignable »
@@ -119,6 +160,28 @@ namespace Arpendo.Domaine.Tests.Reseau
             Assert.That(echange.Echange.Issue, Is.EqualTo(issue));
             Assert.That(banc.Attentes, Is.EqualTo(attentes));
             Assert.That(banc.Serveur.Tentatives.Count, Is.EqualTo(mots.Length));
+        }
+
+        // Une écriture irréversible ne repart pas d'elle-même (décision 4 de #189) : chaque mot que
+        // reprendrait un GET, et les autres pannes, rendus dès la première tentative.
+        [TestCase("sans-reseau", IssueDEchange.PasDeReseau)]
+        [TestCase("429:3", IssueDEchange.TropDeRequetes)]
+        [TestCase("429:11", IssueDEchange.TropDeRequetes)]
+        [TestCase("500", IssueDEchange.ErreurServeur)]
+        [TestCase("injoignable", IssueDEchange.ServeurInjoignable)]
+        [TestCase("delai", IssueDEchange.DelaiDepasse)]
+        public void Un_envoi_n_est_jamais_repris(string mot, IssueDEchange issue)
+        {
+            var banc = new Banc(mot, "200");
+            var bascules = 0;
+            banc.Reprises.ReseauAbsentChange += () => bascules++;
+
+            var echange = banc.Envoyer();
+
+            Assert.That(echange.Echange.Issue, Is.EqualTo(issue));
+            Assert.That(banc.Serveur.Tentatives.Count, Is.EqualTo(1));
+            Assert.That(banc.Attentes, Is.Empty);
+            Assert.That(bascules, Is.EqualTo(0));
         }
 
         [Test]
@@ -172,6 +235,23 @@ namespace Arpendo.Domaine.Tests.Reseau
             Assert.That(banc.Constats, Is.EqualTo(1));
         }
 
+        // La 426 vaut pour le processus : celle d'un PUT arrête les GET, celle d'un GET les PUT.
+        [TestCase("PUT", "GET")]
+        [TestCase("GET", "PUT")]
+        public void Une_426_arrete_aussi_l_autre_methode(string refusee, string suivante)
+        {
+            var banc = new Banc("426");
+            EchangeHttp Demander(string methode) => methode == "PUT" ? banc.Envoyer() : banc.Obtenir();
+
+            var refus = Demander(refusee);
+            var suivant = Demander(suivante);
+
+            Assert.That(refus.Echange.Issue, Is.EqualTo(IssueDEchange.MiseAJourRequise));
+            Assert.That(suivant.Echange.Issue, Is.EqualTo(IssueDEchange.MiseAJourRequise));
+            Assert.That(banc.Serveur.Tentatives.Select(t => t.Methode), Is.EqualTo(new[] { refusee }));
+            Assert.That(banc.Constats, Is.EqualTo(1));
+        }
+
         // Une requête qui attend sa reprise ne repart pas si une autre a reçu la 426 entre-temps.
         [Test]
         public void Une_426_recue_pendant_une_reprise_arrete_cette_reprise()
@@ -194,7 +274,11 @@ namespace Arpendo.Domaine.Tests.Reseau
         {
             public List<TaskCompletionSource<EchangeHttp>> EnVol { get; } = new List<TaskCompletionSource<EchangeHttp>>();
 
-            public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes)
+            public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes) => Retenir();
+
+            public Task<EchangeHttp> Envoyer(string url, IReadOnlyDictionary<string, string> entetes, byte[] corps, int delaiSecondes) => Retenir();
+
+            Task<EchangeHttp> Retenir()
             {
                 var reponse = new TaskCompletionSource<EchangeHttp>();
                 EnVol.Add(reponse);

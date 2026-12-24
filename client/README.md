@@ -463,8 +463,9 @@ après son `Retry-After`, sans le compter comme une coupure, tant que ces attent
 en 10 s — au-delà, ou sans `Retry-After`, il est rendu, et mène au démarrage à « Réessayer » (spec
 UX §2.1) ; la vue y lit le réseau absent, pour le bandeau de priorité 6, qu'une reprise finie,
 même sur une exception, éteint. `ClientHttp` est le client HTTP unique
-du processus : derrière `ITentativeHttp`, l'interface d'une tentative de `GET` bornée à 10 s et
-classée par le moteur, il pose `X-Client-Build` sur chaque requête, rend le serveur injoignable dès
+du processus : derrière `ITentativeHttp`, l'interface d'une tentative de `GET` ou de `PUT` bornée à 10 s
+et classée par le moteur, il pose `X-Client-Build` sur chaque requête, n'envoie un `PUT` qu'une fois,
+sans `Reprises` — une écriture irréversible ne repart pas d'elle-même —, rend le serveur injoignable dès
 la première tentative — au démarrage, « Réessayer » (spec UX §2.1) —, et, à la première 426, passe
 en mise à jour requise pour la vie du processus : plus aucune route n'est appelée. Il ne détient
 aucun jeton : une route à jeton passe par `Compte/EchangeAuthentifie`. `DateHttp` lit la date d'un
@@ -733,9 +734,9 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   telle quelle. Un succès sans jeton, ou sans expiration lisible, lève une exception qui ne dit rien
   du corps. `Carte/PiloteDuJetonDeCarte` la mène (« Le démarrage ») ;
 - `Reseau/TransportUnity`, la tentative par `UnityWebRequest` derrière `ITentativeHttp`, seul
-  transport des requêtes REST — le flux SSE a le sien, sous `Flux/` — : un `GET` borné au délai que
-  lui donne `ClientHttp` (10 s), sans suivre de redirection — elle emporterait ailleurs l'en-tête
-  `Authorization` —, avec la validation TLS par défaut de la plateforme, aucun `certificateHandler`.
+  transport des requêtes REST — le flux SSE a le sien, sous `Flux/` — : un `GET` ou un `PUT` borné
+  au délai que lui donne `ClientHttp` (10 s), sans suivre de redirection — elle emporterait ailleurs
+  l'en-tête `Authorization` —, avec la validation TLS par défaut de la plateforme, aucun `certificateHandler`.
   Une réponse HTTP, même d'erreur, est classée par `ClassificationDesEchanges` avec son corps et
   l'avance du téléphone : son heure, lue juste avant l'envoi de chaque tentative, moins l'en-tête
   `Date`. Lue après la réponse, elle compterait comme avance le temps passé en arrière-plan. Tout

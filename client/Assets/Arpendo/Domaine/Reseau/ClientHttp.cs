@@ -62,13 +62,22 @@ namespace Arpendo.Domaine.Reseau
         /// si le réseau est alors absent.</param>
         /// <returns>L'échange classé et son corps ; une panne est un échange, jamais une exception.</returns>
         Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes);
+
+        /// <summary>Envoie un corps par <c>PUT</c>, puis classe son échange comme <see cref="Obtenir"/>.</summary>
+        /// <param name="url">L'URL complète.</param>
+        /// <param name="entetes">Les en-têtes de la requête, par nom, <c>Content-Type</c> compris.</param>
+        /// <param name="corps">Les octets du corps.</param>
+        /// <param name="delaiSecondes">Le délai, comme pour <see cref="Obtenir"/>.</param>
+        /// <returns>L'échange classé et son corps ; une panne est un échange, jamais une exception.</returns>
+        Task<EchangeHttp> Envoyer(string url, IReadOnlyDictionary<string, string> entetes, byte[] corps, int delaiSecondes);
     }
 
     /// <summary>
     /// Le client HTTP unique du processus Unity (story 21 ; ADR client-03, « Décision » : le contrat
     /// REST est dans le domaine). Chaque requête porte <c>X-Client-Build</c>, chaque tentative est
-    /// bornée à 10 s, le réseau absent et un 429 à court délai sont repris par
-    /// <see cref="Reprises"/>, et une 426 arrête tout échange pour la vie du processus.
+    /// bornée à 10 s, un <c>GET</c> reprend le réseau absent et un 429 à court délai par
+    /// <see cref="Reprises"/>, un <c>PUT</c> ne reprend rien, et une 426 arrête tout échange pour la vie
+    /// du processus.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -143,7 +152,27 @@ namespace Arpendo.Domaine.Reseau
         public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes = null)
         {
             var avecBuild = AvecBuild(entetes);
-            return reprises.Mener(() => Tenter(url, avecBuild), echange => echange.Echange);
+            return reprises.Mener(() => Tenter(() => tentative.Obtenir(url, avecBuild, DelaiDeTentativeSecondes)), echange => echange.Echange);
+        }
+
+        /// <summary>
+        /// Envoie un corps JSON par <c>PUT</c> : une seule tentative, sans <see cref="Reprises"/>. Une
+        /// écriture irréversible ne repart pas d'elle-même, ni sur le réseau absent ni sur un 429
+        /// (décision 4 de l'issue #189) : l'appelant reçoit l'échange, quel qu'il soit, et
+        /// <see cref="Reprises.ReseauAbsent"/> n'en dit rien.
+        /// </summary>
+        /// <param name="url">L'URL complète.</param>
+        /// <param name="corps">Les octets du corps, du JSON : <c>Content-Type</c> le dit, à la place de
+        /// celui de l'appelant.</param>
+        /// <param name="entetes">Les en-têtes de l'appelant, ou <c>null</c>, portés comme par
+        /// <see cref="Obtenir"/>.</param>
+        /// <returns>L'échange de la tentative ; après une 426, celui que rend <see cref="Obtenir"/>, sans
+        /// tentative.</returns>
+        public Task<EchangeHttp> Envoyer(string url, byte[] corps, IReadOnlyDictionary<string, string> entetes = null)
+        {
+            var completes = AvecBuild(entetes);
+            completes["Content-Type"] = "application/json";
+            return Tenter(() => tentative.Envoyer(url, completes, corps, DelaiDeTentativeSecondes));
         }
 
         // Une copie des en-têtes de l'appelant, sans casse dans les noms, et le numéro de build. Le
@@ -158,11 +187,12 @@ namespace Arpendo.Domaine.Reseau
             return copie;
         }
 
-        async Task<EchangeHttp> Tenter(string url, IReadOnlyDictionary<string, string> entetes)
+        // Une tentative, sauf après une 426, et le constat de celle qu'elle reçoit.
+        async Task<EchangeHttp> Tenter(Func<Task<EchangeHttp>> envoi)
         {
             if (MiseAJourRequise)
                 return new EchangeHttp(new EchangeClasse(IssueDEchange.MiseAJourRequise), null);
-            var echange = await tentative.Obtenir(url, entetes, DelaiDeTentativeSecondes);
+            var echange = await envoi();
             // Une autre requête en vol a pu constater la 426 pendant cette tentative.
             if (echange.Echange.Issue == IssueDEchange.MiseAJourRequise && !MiseAJourRequise)
             {

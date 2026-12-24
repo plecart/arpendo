@@ -3,14 +3,15 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace Arpendo.Client.Rendu.Tests
 {
     /// <summary>
-    /// Un serveur TCP sur la boucle locale, d'une seule connexion : il lit la requête jusqu'à la ligne
-    /// vide qui clôt ses en-têtes, puis écrit la réponse donnée et ferme ; sans réponse, il garde la
-    /// connexion ouverte jusqu'à sa fin. Ses attentes ne reviennent pas sur le fil d'Unity.
+    /// Un serveur TCP sur la boucle locale, d'une seule connexion : il lit la requête, le corps
+    /// que dit <c>Content-Length</c> compris, puis écrit la réponse donnée et ferme ; sans réponse, il
+    /// garde la connexion ouverte jusqu'à sa fin. Ses attentes ne reviennent pas sur le fil d'Unity.
     /// </summary>
     public sealed class FauxServeur : IDisposable
     {
@@ -25,7 +26,7 @@ namespace Arpendo.Client.Rendu.Tests
 
         public string Url => "http://127.0.0.1:" + ((IPEndPoint)ecoute.LocalEndpoint).Port + "/version";
 
-        /// <summary>La requête reçue, en-têtes compris, une fois la réponse écrite.</summary>
+        /// <summary>La requête reçue, en-têtes et corps compris, une fois la réponse écrite.</summary>
         public Task<string> Requete { get; }
 
         // null si le serveur est fermé avant la fin de la requête : une tentative qui ne l'a
@@ -49,7 +50,7 @@ namespace Arpendo.Client.Rendu.Tests
             var requete = new StringBuilder();
             var tampon = new byte[1024];
             int lus;
-            while (!requete.ToString().Contains("\r\n\r\n") && (lus = await flux.ReadAsync(tampon, 0, tampon.Length).ConfigureAwait(false)) > 0)
+            while (!Complete(requete.ToString()) && (lus = await flux.ReadAsync(tampon, 0, tampon.Length).ConfigureAwait(false)) > 0)
                 requete.Append(Encoding.ASCII.GetString(tampon, 0, lus));
             if (reponse != null)
             {
@@ -58,6 +59,15 @@ namespace Arpendo.Client.Rendu.Tests
                 connexion.Close();
             }
             return requete.ToString();
+        }
+
+        static bool Complete(string requete)
+        {
+            var finDesEnTetes = requete.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+            if (finDesEnTetes < 0)
+                return false;
+            var longueur = Regex.Match(requete, @"^Content-Length: *(\d+)", RegexOptions.Multiline | RegexOptions.IgnoreCase);
+            return !longueur.Success || requete.Length - (finDesEnTetes + 4) >= int.Parse(longueur.Groups[1].Value);
         }
 
         public void Dispose()
