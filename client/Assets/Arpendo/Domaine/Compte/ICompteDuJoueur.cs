@@ -74,7 +74,8 @@ namespace Arpendo.Domaine.Compte
 
         /// <summary>
         /// Enregistre le pseudo du compte, <c>PUT /v1/compte/pseudo</c> : une seule fois dans la vie du
-        /// compte, et une seule tentative.
+        /// compte, et sans reprise. Seul un 401, qui précède l'écriture, rejoue l'envoi, une fois
+        /// (<see cref="EchangeAuthentifie"/>).
         /// </summary>
         /// <param name="pseudo">Le pseudo choisi.</param>
         /// <returns>L'issue ; sur un refus, son code est dans <c>Echange.Raison</c>.</returns>

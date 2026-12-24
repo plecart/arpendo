@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Arpendo.Client.Compte;
@@ -10,10 +11,10 @@ using NUnit.Framework;
 namespace Arpendo.Client.Tests.Compte
 {
     /// <summary>
-    /// <c>GET /v1/compte</c>, la première requête REST du C#, sur un faux relais et une fausse
-    /// tentative derrière le client HTTP du domaine : l'URL, les en-têtes <c>Authorization: Bearer</c>
-    /// et <c>X-Client-Build</c>, et le compte lu dans le corps (<c>api/README.md</c>,
-    /// « Authentification »).
+    /// Les routes du compte, sur un faux relais et une fausse tentative derrière le client HTTP du
+    /// domaine : l'URL, les en-têtes <c>Authorization: Bearer</c> et <c>X-Client-Build</c>, le corps
+    /// envoyé, et ce qui se lit de la réponse (<c>api/README.md</c>, « Authentification » ; ADR
+    /// backend-09, « Décision », point 4).
     /// </summary>
     public class ClientDuCompteTests
     {
@@ -29,13 +30,15 @@ namespace Arpendo.Client.Tests.Compte
             tentative = new FausseTentative();
         }
 
-        ReponseDuCompte MonCompte()
+        T Demander<T>(Func<ICompteDuJoueur, Task<T>> demande)
         {
             var client = new ClientHttp(tentative, new Reprises(_ => Task.CompletedTask), 42);
-            var reponse = new ClientDuCompte(relais, client, "https://api.example/").MonCompte();
+            var reponse = demande(new ClientDuCompte(relais, client, "https://api.example/"));
             Assert.That(reponse.IsCompleted, Is.True);
             return reponse.Result;
         }
+
+        ReponseDuCompte MonCompte() => Demander(compte => compte.MonCompte());
 
         [Test]
         public void Le_compte_se_demande_avec_le_jeton_et_le_numero_de_build()
@@ -88,6 +91,69 @@ namespace Arpendo.Client.Tests.Compte
             Assert.That(reponse.Id, Is.Null);
             Assert.That(reponse.Issue.SansJeton, Is.SameAs(aucune));
             Assert.That(tentative.Requetes, Is.Empty);
+        }
+
+        // Le client ne demande que des pseudos au format ; l'échappement garde l'URL juste pour tout texte.
+        [Test]
+        public void La_disponibilite_se_demande_pour_un_pseudo_echappe()
+        {
+            Demander(compte => compte.Disponibilite("a&b c"));
+
+            Assert.That(tentative.Requetes[0].Url, Is.EqualTo("https://api.example/v1/compte/pseudo/disponibilite?pseudo=a%26b%20c"));
+            Assert.That(tentative.Requetes[0].Entetes["Authorization"], Is.EqualTo("Bearer jeton-a"));
+        }
+
+        [TestCase(200, @"{""disponible"":true,""motif"":null}", true, null)]
+        [TestCase(200, @"{""disponible"":false,""motif"":""pseudo_refuse""}", false, "pseudo_refuse")]
+        [TestCase(500, @"{""disponible"":true}", false, null)]
+        public void La_disponibilite_et_son_motif_se_lisent_dans_un_succes(int statut, string corps, bool disponible, string motif)
+        {
+            tentative.Statut = statut;
+            tentative.Corps = corps;
+
+            var reponse = Demander(compte => compte.Disponibilite("Alex"));
+
+            Assert.That(reponse.Disponible, Is.EqualTo(disponible));
+            Assert.That(reponse.Motif, Is.EqualTo(motif));
+            Assert.That(reponse.Issue.Echange.Issue, Is.EqualTo(statut == 200 ? IssueDEchange.Succes : IssueDEchange.ErreurServeur));
+        }
+
+        [Test]
+        public void Le_pseudo_s_enregistre_par_un_PUT_avec_le_jeton()
+        {
+            tentative.Corps = @"{""pseudo"":""Alex""}";
+
+            var issue = Demander(compte => compte.ChoisirLePseudo("Alex"));
+
+            Assert.That(issue.Echange.Issue, Is.EqualTo(IssueDEchange.Succes));
+            Assert.That(tentative.Envoyes, Is.EqualTo(new[] { @"{""pseudo"":""Alex""}" }));
+            Assert.That(tentative.Requetes[0].Url, Is.EqualTo("https://api.example/v1/compte/pseudo"));
+            Assert.That(tentative.Requetes[0].Entetes["Authorization"], Is.EqualTo("Bearer jeton-a"));
+        }
+
+        [Test]
+        public void Un_enregistrement_refuse_rend_son_code_sans_se_rejouer()
+        {
+            tentative.Statut = 409;
+            tentative.Corps = @"{""detail"":{""code"":""pseudo_indisponible""}}";
+
+            var issue = Demander(compte => compte.ChoisirLePseudo("Alex"));
+
+            Assert.That(issue.Echange.Raison, Is.EqualTo("pseudo_indisponible"));
+            Assert.That(tentative.Envoyes.Count, Is.EqualTo(1));
+        }
+
+        // Le 401 précède l'écriture : il se rejoue une fois avec un jeton forcé, comme sur toute route à
+        // jeton (ADR backend-11, « Décision », point 3).
+        [Test]
+        public void Un_enregistrement_non_authentifie_se_rejoue_une_seule_fois()
+        {
+            tentative.Statut = 401;
+
+            var issue = Demander(compte => compte.ChoisirLePseudo("Alex"));
+
+            Assert.That(issue.SansJeton, Is.InstanceOf<SessionPerdue>());
+            Assert.That(tentative.Envoyes.Count, Is.EqualTo(2));
         }
     }
 }

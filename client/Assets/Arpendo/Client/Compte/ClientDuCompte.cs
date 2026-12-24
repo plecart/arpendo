@@ -7,12 +7,13 @@ using Arpendo.Domaine.Reseau;
 namespace Arpendo.Client.Compte
 {
     /// <summary>
-    /// Le compte du joueur vu du serveur : <c>GET /v1/compte</c>, la première requête REST du C#
+    /// Le compte du joueur vu du serveur, et le choix de son pseudo : les routes <c>/v1/compte</c>
     /// (<c>api/README.md</c>, « Authentification »), par <see cref="ClientAuthentifie"/>.
     /// </summary>
-    public sealed class ClientDuCompte
+    public sealed class ClientDuCompte : ICompteDuJoueur
     {
         const string Chemin = "/v1/compte";
+        const string CheminDuPseudo = Chemin + "/pseudo";
 
         readonly ClientAuthentifie client;
 
@@ -25,8 +26,7 @@ namespace Arpendo.Client.Compte
             this.client = new ClientAuthentifie(relais, client, racineApi);
         }
 
-        /// <summary>Le compte du joueur.</summary>
-        /// <returns>L'identifiant et le pseudo sur un succès, et l'issue dans tous les cas.</returns>
+        /// <inheritdoc/>
         public async Task<ReponseDuCompte> MonCompte()
         {
             var (issue, compte, _) = await client.Obtenir<Corps>(Chemin);
@@ -36,10 +36,35 @@ namespace Arpendo.Client.Compte
                 : new ReponseDuCompte(issue);
         }
 
+        /// <inheritdoc/>
+        public async Task<ReponseDeDisponibilite> Disponibilite(string pseudo)
+        {
+            var (issue, corps, _) = await client.Obtenir<CorpsDeDisponibilite>(CheminDuPseudo + "/disponibilite?pseudo=" + Uri.EscapeDataString(pseudo));
+            return corps == null
+                ? new ReponseDeDisponibilite(issue)
+                : new ReponseDeDisponibilite(issue, corps.disponible, string.IsNullOrEmpty(corps.motif) ? null : corps.motif);
+        }
+
+        /// <inheritdoc/>
+        public Task<IssueAuthentifiee> ChoisirLePseudo(string pseudo) => client.Envoyer(CheminDuPseudo, new CorpsDuPseudo { pseudo = pseudo });
+
         [Serializable]
         sealed class Corps
         {
             public string id;
+            public string pseudo;
+        }
+
+        [Serializable]
+        sealed class CorpsDeDisponibilite
+        {
+            public bool disponible;
+            public string motif;
+        }
+
+        [Serializable]
+        sealed class CorpsDuPseudo
+        {
             public string pseudo;
         }
     }
