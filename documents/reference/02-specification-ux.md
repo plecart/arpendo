@@ -969,6 +969,7 @@ visible clavier ouvert ; bouton d'action collé au-dessus du clavier.
 
 | Élément | Spécification |
 |---|---|
+| Relief | Les courbes de niveau du signe, 128 dp, trait de 1 dp en `outline`, autour de leur sommet, un hexagone plein de 30 dp de haut en `accent`. En haut à droite, au-dessus du titre, à `space-1` du bord. Décor : ni touché, ni lu par le lecteur d'écran, ni animé. Un bandeau (§2.4) le recouvre, et il sort par le haut quand le contenu a besoin de la place |
 | Titre | « Choisis ton pseudo » — `type-title` |
 | Sous-titre | « Il sera visible par les autres joueurs. » — `type-body`, `on-surface-muted` |
 | Champ | 56 dp de haut, `radius-sm`, autofocus, sans majuscule automatique |

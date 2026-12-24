@@ -10,7 +10,8 @@ namespace Arpendo.Client.Compte
     /// <summary>
     /// L'écran du choix du pseudo (spec UX §4.1), dans le calque <see cref="Calque.Ecran"/> : le titre, le
     /// sous-titre et le champ, qui défilent s'ils sont trop hauts, et « Continuer » en bas, au-dessus du
-    /// clavier. Il affiche l'état qu'on lui donne et n'en change pas de lui-même.
+    /// clavier ; au-dessus du titre, le relief, un décor. Il affiche l'état qu'on lui donne et n'en change pas de
+    /// lui-même.
     /// </summary>
     /// <remarks>
     /// Une mise en page qui cache le champ, son message ou « Réessayer » — le clavier qui s'ouvre, un
@@ -42,7 +43,7 @@ namespace Arpendo.Client.Compte
             var saisie = new Bloc("pseudo__saisie", Champ, _reessayer);
             _defilement.Add(saisie);
             var zone = new ZoneSure(suitLeClavier: true);
-            zone.Add(new Bloc("pseudo__haut"));
+            zone.Add(new Bloc("pseudo__haut", new Bloc("pseudo__courbes", new Bloc("pseudo__sommet"))));
             zone.Add(_defilement);
             zone.Add(_continuer);
             Add(zone);

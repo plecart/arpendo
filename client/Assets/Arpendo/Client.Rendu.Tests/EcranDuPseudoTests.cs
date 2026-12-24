@@ -47,6 +47,20 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Continuer.worldBound, Is.EqualTo(new Rect(16f, 728f, 328f, 56f)));
         }
 
+        [UnityTest]
+        public IEnumerator Le_relief_tient_au_dessus_du_titre_et_sort_par_le_haut_quand_la_place_manque()
+        {
+            var (courbes, sommet) = (_ecran.Q(className: "pseudo__courbes"), _ecran.Q(className: "pseudo__sommet"));
+            yield return MiseEnPage();
+            Assert.That(courbes.worldBound, Is.EqualTo(new Rect(228f, -4f, 128f, 128f)));
+            Assert.That(sommet.worldBound, Is.EqualTo(new Rect(276f, 40f, 26f, 30f)));
+            foreach (var trace in new[] { courbes, sommet })
+                Assert.That(trace.resolvedStyle.backgroundImage.vectorImage, Is.Not.Null);
+
+            yield return OuvrirLeClavier(police: 2f);
+            Assert.That(sommet.worldBound.yMax, Is.LessThan(0f));
+        }
+
         // L'aide derrière son icône, hors ligne et le texte mal formé, est le message le plus haut.
         [UnityTest]
         public IEnumerator Clavier_ouvert_le_champ_son_message_et_les_actions_se_voient_ensemble([Values(1f, 2f)] float police, [Values] bool injoignable)
