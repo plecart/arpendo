@@ -30,8 +30,14 @@ namespace Arpendo.Client.Interface
         {
             var noeud = Ajouter(hierarchie, champ, AccessibilityRole.TextField, () => libelle);
             noeud.hint = indication;
-            noeud.value = champ.value;
-            champ.RegisterValueChangedCallback(changement => noeud.value = changement.newValue);
+
+            // La valeur affichée, et non celle du changement : un champ réécrit la frappe, ou se vide, sans en
+            // lever un (SetValueWithoutNotify).
+            void SuivreLaValeur() => noeud.value = champ.value;
+
+            SuivreLaValeur();
+            champ.RegisterValueChangedCallback(_ => SuivreLaValeur());
+            champ.RegisterCallback<GeometryChangedEvent>(_ => SuivreLaValeur());
             noeud.invoked += () =>
             {
                 champ.Focus();

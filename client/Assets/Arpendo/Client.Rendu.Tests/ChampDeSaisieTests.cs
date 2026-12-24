@@ -1,10 +1,12 @@
 using System.Collections;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Interface;
+using Arpendo.Client.Partie;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Accessibility;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
@@ -106,6 +108,18 @@ namespace Arpendo.Client.Rendu.Tests
             yield return MiseEnPage();
             Assert.That(_champ.Q<Indicateur>(), Is.Null);
             Assert.That(Texte.worldBound, Is.EqualTo(place));
+        }
+
+        // Le champ du code réécrit la frappe sans lever de second changement.
+        [UnityTest]
+        public IEnumerator Le_lecteur_d_ecran_lit_la_valeur_affichee_et_non_la_frappe_brute()
+        {
+            var (hierarchie, code) = (new AccessibilityHierarchy(), new ChampDuCode());
+            Calques[Calque.Ecran].Add(code);
+            code.AjouterA(hierarchie);
+            code.Saisie.value = "k7m";
+            yield return null;
+            Assert.That((code.Saisie.value, hierarchie.rootNodes[0].value), Is.EqualTo(("K7M", "K7M")));
         }
 
         static string Couleur(VisualElement element) => ColorUtility.ToHtmlStringRGB(element.resolvedStyle.color);
