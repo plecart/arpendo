@@ -60,7 +60,7 @@ namespace Arpendo.Client.Rendu.Tests
             yield return Regler(systeme => (systeme.ModeSombre, systeme.EchelleDePolice) = (sombre, 2f));
             yield return FinDeTransition();
 
-            var textes = Calques.Query<Label>().Where(texte => texte.worldBound.height > 0f && !texte.ClassListContains("bandeau__icone")).ToList();
+            var textes = Calques.Query<Label>().Where(texte => texte.worldBound.height > 0f && !(texte is Icone)).ToList();
             var boutons = Calques.Query<Bouton>().Where(bouton => bouton.worldBound.height > 0f).ToList();
             Assert.That(textes, Is.Not.Empty);
             foreach (var texte in textes)

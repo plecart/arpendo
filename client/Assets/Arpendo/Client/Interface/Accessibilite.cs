@@ -47,6 +47,16 @@ namespace Arpendo.Client.Interface
             AjouterLeContenu(hierarchie, texte, AccessibilityRole.StaticText, texte);
 
         /// <summary>
+        /// Fait lire <paramref name="texte"/> au lecteur d'écran, sans y déplacer son focus ; sans effet
+        /// lecteur éteint.
+        /// </summary>
+        public static void Annoncer(string texte)
+        {
+            if (AssistiveSupport.isScreenReaderEnabled)
+                AssistiveSupport.notificationDispatcher.SendAnnouncement(texte);
+        }
+
+        /// <summary>
         /// Le nœud de <paramref name="bouton"/>, dont il suit <paramref name="libelle"/> : l'activer au
         /// lecteur d'écran appuie le bouton. Pour une vue, c'est <see cref="Bouton.AjouterA"/>, qui suit
         /// aussi son activité.

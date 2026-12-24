@@ -1,3 +1,5 @@
+using System;
+using Arpendo.Domaine.Compte;
 using UnityEngine;
 using UnityEngine.Accessibility;
 using UnityEngine.UIElements;
@@ -6,8 +8,9 @@ namespace Arpendo.Client.Interface
 {
     /// <summary>
     /// Un champ de saisie des écrans : la saisie, réglée pour le clavier logiciel, et sous elle une
-    /// ligne qui porte le message. Ses styles sont les classes de <c>Champs.uss</c> ; ses textes
-    /// suivent l'échelle de police du système (<see cref="EchelleDePolice"/>).
+    /// ligne qui porte le message, son icône devant lui s'il en a une. Ses styles sont les classes de
+    /// <c>Champs.uss</c> ; ses textes suivent l'échelle de police du système
+    /// (<see cref="EchelleDePolice"/>).
     /// </summary>
     public abstract class ChampDeSaisie : VisualElement
     {
@@ -17,7 +20,9 @@ namespace Arpendo.Client.Interface
         /// <summary>La valeur de <see cref="TextInputBaseField{T}.maxLength"/> qui ne borne rien.</summary>
         public const int SansLimite = -1;
 
+        readonly Icone _icone = new Icone();
         readonly Label _message = new Label();
+        readonly Indicateur _indicateur = new Indicateur();
         readonly string _libelle;
         readonly string _aide;
 
@@ -44,6 +49,7 @@ namespace Arpendo.Client.Interface
             Pied = new VisualElement();
             Pied.AddToClassList(ClasseUss + "__pied");
             _message.AddToClassList(ClasseUss + "__message");
+            Pied.Add(_icone);
             Pied.Add(_message);
             Add(Saisie);
             Add(Pied);
@@ -62,6 +68,22 @@ namespace Arpendo.Client.Interface
         /// <summary>Le message affiché sous la saisie.</summary>
         public string Message => _message.text;
 
+        /// <summary>
+        /// Vrai le temps d'une vérification : un <see cref="Indicateur"/> au bord droit de la saisie, dans une
+        /// place qui lui est toujours gardée.
+        /// </summary>
+        public bool EnCours
+        {
+            get => _indicateur.parent != null;
+            set
+            {
+                if (value)
+                    Saisie.Add(_indicateur);
+                else
+                    _indicateur.RemoveFromHierarchy();
+            }
+        }
+
         /// <summary>La ligne sous la saisie, où un champ ajoute ce qui suit le message.</summary>
         protected VisualElement Pied { get; }
 
@@ -73,13 +95,28 @@ namespace Arpendo.Client.Interface
             Accessibilite.AjouterLeChamp(hierarchie, Saisie, _libelle, _aide);
 
         /// <summary>Affiche le message d'aide sous la saisie.</summary>
-        protected void AfficherLAide() => AfficherLeMessage(_aide, erreur: false);
+        protected void AfficherLAide() => AfficherLeMessage(_aide);
 
-        /// <summary>Affiche <paramref name="texte"/> sous la saisie, en couleur d'erreur si <paramref name="erreur"/>.</summary>
-        protected void AfficherLeMessage(string texte, bool erreur)
+        /// <summary>
+        /// Remplace le message sous la saisie et son icône. Le message prend la couleur de ✓ et de ✕ ; à côté
+        /// de ⚠, il garde la sienne.
+        /// </summary>
+        public void AfficherLeMessage(string texte, IconeDuChoix icone = IconeDuChoix.Aucune)
         {
             _message.text = texte;
-            _message.EnableInClassList(ClasseUss + "__message--erreur", erreur);
+            _message.EnableInClassList(ClasseUss + "__message--valide", icone == IconeDuChoix.Valide);
+            _message.EnableInClassList(ClasseUss + "__message--erreur", icone == IconeDuChoix.Erreur);
+            var (glyphe, couleur) = Dessin(icone);
+            _icone.Montrer(glyphe, couleur);
         }
+
+        static (string Glyphe, string Couleur) Dessin(IconeDuChoix icone) => icone switch
+        {
+            IconeDuChoix.Aucune => (null, null),
+            IconeDuChoix.Valide => (Icone.Valide, ClasseUss + "__icone--valide"),
+            IconeDuChoix.Erreur => (Icone.Invalide, ClasseUss + "__icone--erreur"),
+            IconeDuChoix.Avertissement => (Icone.Avertissement, ClasseUss + "__icone--avertissement"),
+            _ => throw new ArgumentOutOfRangeException(nameof(icone), icone, null),
+        };
     }
 }
