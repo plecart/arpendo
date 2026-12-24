@@ -36,12 +36,13 @@
     -unity-background-image-tint-color: var(--outline);
 }
 
+/* Au centre des courbes, et assez haut pour qu'un bandeau d'une ligne (space-4 et 56 dp, §2.4) le couvre. */
 .pseudo__sommet {
     position: absolute;
-    left: 48px;
-    top: 44px;
-    width: 26px;
-    height: 30px;
+    left: 50px;
+    top: 46px;
+    width: 22px;
+    height: 26px;
     background-image: url("Images/relief-sommet.svg");
     -unity-background-image-tint-color: var(--accent);
 }

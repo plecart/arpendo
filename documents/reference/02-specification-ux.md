@@ -969,7 +969,7 @@ visible clavier ouvert ; bouton d'action collé au-dessus du clavier.
 
 | Élément | Spécification |
 |---|---|
-| Relief | Des courbes de niveau tirées du signe — son œuf à trois échelles, puis un cercle —, 128 dp, trait de 1 dp en `outline`, autour de leur sommet, un hexagone plein de 30 dp de haut en `accent`. En haut à droite, à la marge d'écran (§1.1) ; le sommet est au-dessus du titre, le bas des courbes descend derrière lui, 24 dp sous son haut. Décor : ni touché, ni lu par le lecteur d'écran, ni animé. Un bandeau (§2.4) en couvre le sommet, les courbes en dépassent. Quand le contenu a besoin de la place, il remonte, coupé au bord de la zone sûre (§2.3) : jamais sous la barre d'état |
+| Relief | Des courbes de niveau tirées du signe — son œuf à trois échelles, puis un cercle —, 128 dp, trait de 1 dp en `outline`, autour de leur sommet, un hexagone plein de 26 dp de haut en `accent`. En haut à droite, à la marge d'écran (§1.1) ; le sommet est au-dessus du titre, le bas des courbes descend derrière lui, 24 dp sous son haut. Décor : ni touché, ni lu par le lecteur d'écran, ni animé. Un bandeau (§2.4) en couvre le sommet, les courbes en dépassent. Quand le contenu a besoin de la place, il remonte, coupé au bord de la zone sûre (§2.3) : jamais sous la barre d'état |
 | Titre | « Choisis ton pseudo » — `type-title` |
 | Sous-titre | « Il sera visible par les autres joueurs. » — `type-body`, `on-surface-muted` |
 | Champ | 56 dp de haut, `radius-sm`, autofocus, sans majuscule automatique |
