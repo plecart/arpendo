@@ -8,8 +8,7 @@ namespace Arpendo.Client.Tests.Reseau
 {
     /// <summary>
     /// Une tentative HTTP dont chaque appel rend aussitôt la réponse que le test lui donne, et note la
-    /// requête reçue. Par défaut, un 200 au corps <c>{}</c>, et une avance
-    /// du téléphone inconnue.
+    /// requête reçue. Par défaut, un 200 au corps <c>{}</c>, et une avance du téléphone inconnue.
     /// </summary>
     sealed class FausseTentative : ITentativeHttp
     {
