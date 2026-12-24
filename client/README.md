@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Le démarrage fini (« Le démarrage »), `Amorce` attend le premier jeton de carte ; dans l'éditeur, elle
 n'attend rien. Elle choisit alors la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
@@ -186,13 +186,12 @@ atteignable. Un écran de plus est une ligne de la table `Ecrans` de `LocaleAllo
 Les champs de saisie, celui du choix du pseudo (spec UX §4.1), et celui que l'Accueil reprendra (§5.2) :
 
 - `ChampDeSaisie`, leur base : un `TextField` sans autocorrection, son clavier logiciel et sa longueur
-  maximale, puis une ligne sous lui qui porte le message. Il expose la saisie — sa valeur, ses
-  événements, `hideMobileInput`, vrai par défaut, la valeur retenue au banc (#158, décision 7) —,
-  le message, et `AjouterA`, qui donne à la saisie et à ce qui est sous elle leurs nœuds dans la
+  maximale, `hideMobileInput` vrai, la valeur retenue au banc (#158, décision 7), puis une ligne sous
+  lui qui porte le message. Il expose la saisie, le message, et `AjouterA`, qui donne à la saisie et à ce qui est sous elle leurs nœuds dans la
   hiérarchie d'accessibilité de l'écran. `AfficherLeMessage` pose d'un coup le message et l'icône
-  devant lui, celle d'`IconeDuChoix` : ✓ et ✕ colorent aussi le message, ⚠ non, et ✕ le contour de la
-  saisie. Ce contour, un élément à part, passe de 1 à 2 dp au focus sans rien déplacer. `EnCours` montre un
-  `Indicateur` au bord droit de la saisie, dans une place toujours gardée : le texte ne bouge pas ;
+  devant lui, celle d'`IconeDeMessage` : ✓ et ✕ colorent aussi le message, ⚠ non, et ✕ le contour de la
+  saisie. Ce contour, un élément à part, passe de 1 à 2 dp au focus sans rien déplacer. `EnCours`
+  montre un `Indicateur` au bord droit de la saisie, dans une place toujours gardée : le texte ne bouge pas ;
 - `Compte/ChampDuPseudo`, sous `Assets/Arpendo/Client/` : clavier `Default`, 16 caractères, le
   compteur « 7 / 16 ». Il ne juge rien : il signale la frappe et la validation — touche d'action,
   soumission de navigation, perte du focus —, et `ChoixDuPseudo` (« Le domaine ») lui donne son
@@ -204,8 +203,9 @@ Les champs de saisie, celui du choix du pseudo (spec UX §4.1), et celui que l'A
   reposé aussi à la mise à jour suivante du panneau ; l'aide, champ vide seulement.
 
 `Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors l'épaisseur du contour, et
-les marges et le trait du thème par défaut, remis à zéro. La saisie du code est en `type-mono-size` dans la police du thème : aucune
-police à chasse fixe n'est dans le dépôt, et l'interlettrage attend le premier écran.
+les marges et le trait du thème par défaut, remis à zéro. La saisie du code est en `type-mono-size`
+dans la police du thème : aucune police à chasse fixe n'est dans le dépôt, et l'interlettrage attend
+le premier écran.
 
 Trois outils, réutilisables par les vues :
 
@@ -461,15 +461,15 @@ affiche s'il a un glyphe — un espace, un contrôle ou un caractère de format 
 message est « Pas d'espace dans un pseudo. », texte retenu par le mainteneur (PR #181) ; un
 caractère hors du jeu l'emporte sur la longueur. `ChoixDuPseudo` rend ce verdict après 400 ms sans
 frappe (`InactiviteDeFrappeMs`, spec UX §4.1), ou à sa validation. Le filtre de grossièretés et la
-disponibilité restent au serveur. La table `contrats/pseudo.json` en épingle les cas, que lira aussi
-le serveur (#154).
+disponibilité restent au serveur. La table `contrats/pseudo.json` en épingle les cas, que lit aussi
+le serveur.
 
 `ChoixDuPseudo` est la logique de l'écran du choix du pseudo (spec UX §4.1), sans vue ni minuterie ;
 `Compte/PiloteDuPseudo` la mène (« Le démarrage »). Elle reçoit la saisie, les gestes et, à chaque
 image, l'heure et l'état du réseau ; elle rend l'état du champ, son icône, son message composé et la
 boîte de confirmation. Une vérification de disponibilité part 400 ms après la dernière frappe, si le
-format est valide, et sans frappe au retour du réseau, que le message annonce d'ici là ; une frappe ou une coupure périme la
-précédente. « Garder ce pseudo » n'envoie qu'une fois. Après un envoi sans réponse exploitable, le
+format est valide, et sans frappe au retour du réseau, que le message annonce d'ici là ; une frappe ou
+une coupure périme la précédente. « Garder ce pseudo » n'envoie qu'une fois. Après un envoi sans réponse exploitable, le
 compte est relu avant la vérification suivante, puis avant tout « déjà pris » : l'envoi a pu être
 enregistré, ou peut l'être encore, et la disponibilité dirait pris le pseudo du joueur lui-même. Un
 compte qui a son pseudo, une session perdue, un compte banni ou une mise à jour requise rendent la
@@ -515,7 +515,8 @@ la 1 quand la 2, qui la précise, est vraie aussi, l'exception écrite de la spe
 vraie, pas de bandeau. La ligne 4 a deux entrées, la session perdue en partie, avec « Se
 connecter », et constatée au démarrage, sur l'écran Connexion, sans action ; `TexteDeSessionPerdue`
 choisit leur texte selon la cause, le compte banni n'en ayant pas — il reçoit la modale. Les
-conditions lui sont données, les textes sont lus par la vue. Et, pour les tests,
+conditions lui sont données, les textes sont lus par la vue. `IconeDeMessage` est l'icône devant le
+message d'un champ, que la vue dessine. Et, pour les tests,
 `LocaleAllongee`, la locale `fr-XA`, qui dérive d'une table la même table allongée de 30 % (spec UX
 §0), sans fichier.
 

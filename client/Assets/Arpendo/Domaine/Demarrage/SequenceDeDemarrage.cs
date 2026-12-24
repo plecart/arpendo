@@ -130,7 +130,8 @@ namespace Arpendo.Domaine.Demarrage
                 new EtapeDuPseudo(compte, reprises));
 
         /// <summary>
-        /// Déroule la séquence depuis sa première étape : au lancement, puis à chaque « Réessayer ».
+        /// Déroule la séquence depuis sa première étape : au lancement, puis chaque fois que le joueur
+        /// a levé son arrêt — « Réessayer », la session ouverte, le pseudo choisi.
         /// Le déroulé en cours est l'attente, sous l'écran d'attente : un second appel rend le
         /// même, sans en lancer un second ; après l'arrêt sur la mise à jour requise, il rend cet
         /// arrêt, sans rien relancer — elle ne se quitte pas (spec UX §11.2).

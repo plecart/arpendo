@@ -1,5 +1,5 @@
 /*
- * Les champs de saisie (ChampDeSaisie, ChampDuPseudo, ChampDuCode) : spec UX §4.1, §5.2 et §1.7.
+ * Les champs de saisie (ChampDeSaisie, ChampDuPseudo, ChampDuCode) : spec UX §1.7, §1.9, §4.1 et §5.2.
  * Chaque valeur est une variable de Jetons/, hors l'épaisseur du contour, et les marges et le trait
  * que le thème par défaut donne à la saisie, remis à zéro ; ce qu'USS ne porte pas est dit en commentaire.
  */

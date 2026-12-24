@@ -5,7 +5,6 @@ using System.Linq;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
-using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
 using UnityEngine;
@@ -37,13 +36,13 @@ namespace Arpendo.Client.Rendu.Tests
                 ["pseudo"] = (calques, textes) => Pseudo(calques, textes),
                 ["pseudo, vérification"] = (calques, textes) => Pseudo(calques, textes).Afficher(textes["pseudoVerification"], enCours: true),
                 ["pseudo, disponible"] = (calques, textes) =>
-                    Pseudo(calques, textes).Afficher(string.Format(textes["pseudoDisponible"], "Alexandre-le-1er"), IconeDuChoix.Valide, peutContinuer: true),
-                ["pseudo, hors du jeu"] = (calques, textes) => Pseudo(calques, textes).Afficher(string.Format(textes["pseudoHorsDuJeu"], "é"), IconeDuChoix.Erreur),
+                    Pseudo(calques, textes).Afficher(string.Format(textes["pseudoDisponible"], "Alexandre-le-1er"), IconeDeMessage.Valide, peutContinuer: true),
+                ["pseudo, hors du jeu"] = (calques, textes) => Pseudo(calques, textes).Afficher(string.Format(textes["pseudoHorsDuJeu"], "é"), IconeDeMessage.Erreur),
                 ["pseudo, serveur injoignable"] = (calques, textes) =>
-                    Pseudo(calques, textes).Afficher(textes["attenteServeurInjoignable"], IconeDuChoix.Avertissement, peutReessayer: true),
+                    Pseudo(calques, textes).Afficher(textes["attenteServeurInjoignable"], IconeDeMessage.Avertissement, peutReessayer: true),
                 ["pseudo, hors ligne"] = (calques, textes) =>
                 {
-                    Pseudo(calques, textes).Afficher(textes["pseudoHorsLigne"], IconeDuChoix.Avertissement);
+                    Pseudo(calques, textes).Afficher(textes["pseudoHorsLigne"], IconeDeMessage.Avertissement);
                     Bandeau(calques, ConditionDuBandeau.PasDeReseau, textes["bandeauPasDeReseau"]);
                 },
                 ["bandeau, pas de réseau"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.PasDeReseau, textes["bandeauPasDeReseau"]),

@@ -1,5 +1,5 @@
 using System;
-using Arpendo.Domaine.Compte;
+using Arpendo.Domaine.Interface;
 using UnityEngine;
 using UnityEngine.Accessibility;
 using UnityEngine.UIElements;
@@ -59,8 +59,7 @@ namespace Arpendo.Client.Interface
         }
 
         /// <summary>
-        /// La saisie : sa valeur, ses événements, et <see cref="TextInputBaseField{T}.hideMobileInput"/>,
-        /// la barre de saisie native au-dessus du clavier, réglable de l'extérieur.
+        /// La saisie : sa valeur, ses événements et son focus.
         /// </summary>
         public TextField Saisie { get; }
 
@@ -107,22 +106,22 @@ namespace Arpendo.Client.Interface
         /// Remplace le message sous la saisie et son icône. Le message prend la couleur de ✓ et de ✕ ; à côté
         /// de ⚠, il garde la sienne. Le contour de la saisie prend celle de ✕.
         /// </summary>
-        public void AfficherLeMessage(string texte, IconeDuChoix icone = IconeDuChoix.Aucune)
+        public void AfficherLeMessage(string texte, IconeDeMessage icone = IconeDeMessage.Aucune)
         {
             _message.text = texte;
-            EnableInClassList(ClasseUss + "--erreur", icone == IconeDuChoix.Erreur);
-            _message.EnableInClassList(ClasseUss + "__message--valide", icone == IconeDuChoix.Valide);
-            _message.EnableInClassList(ClasseUss + "__message--erreur", icone == IconeDuChoix.Erreur);
+            EnableInClassList(ClasseUss + "--erreur", icone == IconeDeMessage.Erreur);
+            _message.EnableInClassList(ClasseUss + "__message--valide", icone == IconeDeMessage.Valide);
+            _message.EnableInClassList(ClasseUss + "__message--erreur", icone == IconeDeMessage.Erreur);
             var (glyphe, couleur) = Dessin(icone);
             _icone.Montrer(glyphe, couleur);
         }
 
-        static (string Glyphe, string Couleur) Dessin(IconeDuChoix icone) => icone switch
+        static (string Glyphe, string Couleur) Dessin(IconeDeMessage icone) => icone switch
         {
-            IconeDuChoix.Aucune => (null, null),
-            IconeDuChoix.Valide => (Icone.Valide, ClasseUss + "__icone--valide"),
-            IconeDuChoix.Erreur => (Icone.Invalide, ClasseUss + "__icone--erreur"),
-            IconeDuChoix.Avertissement => (Icone.Avertissement, ClasseUss + "__icone--avertissement"),
+            IconeDeMessage.Aucune => (null, null),
+            IconeDeMessage.Valide => (Icone.Valide, ClasseUss + "__icone--valide"),
+            IconeDeMessage.Erreur => (Icone.Invalide, ClasseUss + "__icone--erreur"),
+            IconeDeMessage.Avertissement => (Icone.Avertissement, ClasseUss + "__icone--avertissement"),
             _ => throw new ArgumentOutOfRangeException(nameof(icone), icone, null),
         };
     }

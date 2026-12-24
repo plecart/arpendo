@@ -136,27 +136,26 @@ namespace Arpendo.Domaine.Tests.Compte
 
         // ─── Les états du champ ─────────────────────────────────────────────────────────────────
 
-        // Les lignes de la table « États du champ » de la spec UX §4.1, mot pour mot. Un pseudo trop
-        // long, et un format que le serveur refuse seul, n'y ont pas de message : l'aide dit la règle. Hors
-        // ligne non plus : l'aide y reste tant qu'aucune vérification n'attend le réseau, sans icône si le
-        // champ est vide.
-        [TestCase("depart", EtatDuChoix.Aide, IconeDuChoix.Aucune, Aide)]
-        [TestCase("saisie", EtatDuChoix.Aide, IconeDuChoix.Aucune, Aide)]
-        [TestCase("vide", EtatDuChoix.Aide, IconeDuChoix.Aucune, Aide)]
-        [TestCase("verification", EtatDuChoix.Verification, IconeDuChoix.Aucune, "Vérification…")]
-        [TestCase("hors-du-jeu", EtatDuChoix.Refus, IconeDuChoix.Erreur, "Pas de \u00E9 dans un pseudo.")]
-        [TestCase("espace", EtatDuChoix.Refus, IconeDuChoix.Erreur, "Pas d'espace dans un pseudo.")]
-        [TestCase("trop-court", EtatDuChoix.Refus, IconeDuChoix.Erreur, "Il faut au moins 3 caractères.")]
-        [TestCase("trop-long", EtatDuChoix.Refus, IconeDuChoix.Erreur, Aide)]
-        [TestCase("format-du-serveur", EtatDuChoix.Refus, IconeDuChoix.Erreur, Aide)]
-        [TestCase("refuse", EtatDuChoix.Refus, IconeDuChoix.Erreur, "Ce pseudo n'est pas autorisé.")]
-        [TestCase("pris", EtatDuChoix.Refus, IconeDuChoix.Erreur, "Alex est déjà pris.")]
-        [TestCase("disponible", EtatDuChoix.Disponible, IconeDuChoix.Valide, "Alex est disponible.")]
-        [TestCase("injoignable", EtatDuChoix.ServeurInjoignable, IconeDuChoix.Avertissement, Injoignable)]
-        [TestCase("hors-ligne", EtatDuChoix.HorsLigne, IconeDuChoix.Avertissement, AVerifier)]
-        [TestCase("hors-ligne-vide", EtatDuChoix.HorsLigne, IconeDuChoix.Aucune, Aide)]
-        [TestCase("hors-ligne-trop-court", EtatDuChoix.HorsLigne, IconeDuChoix.Avertissement, Aide)]
-        public void Chaque_etat_a_son_icone_son_message_et_ses_boutons(string scenario, EtatDuChoix etat, IconeDuChoix icone, string message)
+        // Les lignes de la table « États du champ » de la spec UX §4.1, mot pour mot. Trois refus n'y ont
+        // pas de message : un élément sans glyphe a le sien (Textes, pseudoEspace) ; à un pseudo trop long
+        // et à un format que le serveur refuse seul, l'aide dit la règle.
+        [TestCase("depart", EtatDuChoix.Aide, IconeDeMessage.Aucune, Aide)]
+        [TestCase("saisie", EtatDuChoix.Aide, IconeDeMessage.Aucune, Aide)]
+        [TestCase("vide", EtatDuChoix.Aide, IconeDeMessage.Aucune, Aide)]
+        [TestCase("verification", EtatDuChoix.Verification, IconeDeMessage.Aucune, "Vérification…")]
+        [TestCase("hors-du-jeu", EtatDuChoix.Refus, IconeDeMessage.Erreur, "Pas de \u00E9 dans un pseudo.")]
+        [TestCase("espace", EtatDuChoix.Refus, IconeDeMessage.Erreur, "Pas d'espace dans un pseudo.")]
+        [TestCase("trop-court", EtatDuChoix.Refus, IconeDeMessage.Erreur, "Il faut au moins 3 caractères.")]
+        [TestCase("trop-long", EtatDuChoix.Refus, IconeDeMessage.Erreur, Aide)]
+        [TestCase("format-du-serveur", EtatDuChoix.Refus, IconeDeMessage.Erreur, Aide)]
+        [TestCase("refuse", EtatDuChoix.Refus, IconeDeMessage.Erreur, "Ce pseudo n'est pas autorisé.")]
+        [TestCase("pris", EtatDuChoix.Refus, IconeDeMessage.Erreur, "Alex est déjà pris.")]
+        [TestCase("disponible", EtatDuChoix.Disponible, IconeDeMessage.Valide, "Alex est disponible.")]
+        [TestCase("injoignable", EtatDuChoix.ServeurInjoignable, IconeDeMessage.Avertissement, Injoignable)]
+        [TestCase("hors-ligne", EtatDuChoix.HorsLigne, IconeDeMessage.Avertissement, AVerifier)]
+        [TestCase("hors-ligne-vide", EtatDuChoix.HorsLigne, IconeDeMessage.Aucune, Aide)]
+        [TestCase("hors-ligne-trop-court", EtatDuChoix.HorsLigne, IconeDeMessage.Avertissement, Aide)]
+        public void Chaque_etat_a_son_icone_son_message_et_ses_boutons(string scenario, EtatDuChoix etat, IconeDeMessage icone, string message)
         {
             var choix = A(scenario).Choix;
 
@@ -472,11 +471,11 @@ namespace Arpendo.Domaine.Tests.Compte
         }
 
         // Le message suit chaque frappe, sans attendre l'inactivité : aucune requête n'en dépend.
-        [TestCase("hors-ligne", "Alexi", AVerifier, IconeDuChoix.Avertissement)]
-        [TestCase("hors-ligne", "Al", Aide, IconeDuChoix.Avertissement)]
-        [TestCase("hors-ligne", "", Aide, IconeDuChoix.Aucune)]
-        [TestCase("hors-ligne-vide", "Alex", AVerifier, IconeDuChoix.Avertissement)]
-        public void Une_frappe_hors_ligne_garde_l_etat_hors_ligne_et_change_le_texte_et_son_message(string etat, string texte, string message, IconeDuChoix icone)
+        [TestCase("hors-ligne", "Alexi", AVerifier, IconeDeMessage.Avertissement)]
+        [TestCase("hors-ligne", "Al", Aide, IconeDeMessage.Avertissement)]
+        [TestCase("hors-ligne", "", Aide, IconeDeMessage.Aucune)]
+        [TestCase("hors-ligne-vide", "Alex", AVerifier, IconeDeMessage.Avertissement)]
+        public void Une_frappe_hors_ligne_garde_l_etat_hors_ligne_et_change_le_texte_et_son_message(string etat, string texte, string message, IconeDeMessage icone)
         {
             var banc = A(etat);
             var (changements, appels) = (banc.Changements, banc.Compte.Appels.Count);

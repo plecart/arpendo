@@ -6,7 +6,7 @@ namespace Arpendo.Client.Interface
 {
     /// <summary>
     /// Un bouton de l'interface, son libellé en <c>type-label</c> à l'échelle de police du système et son
-    /// retour d'appui <c>motion-press</c> (spec UX §1.4, §1.6). Un appui lève <see cref="Button.clicked"/>.
+    /// retour d'appui <c>motion-press</c> (spec UX §1.4, §1.6, §1.9). Un appui lève <see cref="Button.clicked"/>.
     /// </summary>
     public sealed class Bouton : Button
     {
@@ -49,7 +49,8 @@ namespace Arpendo.Client.Interface
         /// <summary>
         /// Vrai le temps de l'action que l'appui a lancée : un <see cref="Indicateur"/> remplace le libellé
         /// (spec UX §13.2) et le bouton ne se touche plus, quel que soit <see cref="Actif"/>, sans
-        /// prendre l'aspect désactivé. Ses dimensions ne changent pas, et le lecteur d'écran lit toujours son libellé.
+        /// prendre l'aspect désactivé. Ses dimensions ne changent pas, et le lecteur d'écran lit toujours
+        /// son libellé.
         /// </summary>
         public bool EnCours
         {

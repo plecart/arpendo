@@ -1,6 +1,6 @@
 /*
- * Les boutons (Bouton) : spec UX §1.4 (cibles tactiles) et §1.6 (retour d'appui). Une hauteur est
- * toujours un minimum : à 200 %, le libellé se replie et le bouton grandit.
+ * Les boutons (Bouton) : spec UX §1.4 (cibles tactiles), §1.6 (retour d'appui) et §1.9 (aspects). Une
+ * hauteur est toujours un minimum : à 200 %, le libellé se replie et le bouton grandit.
  */
 .bouton {
     flex-shrink: 0;
