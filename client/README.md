@@ -175,7 +175,7 @@ demandent Google Sans.
 `PiloteDuPseudo` mène. « Continuer » est collé au clavier ; le titre, le champ et son message
 défilent au-dessus. Trop hauts, à 200 % clavier ouvert, ils réduisent d'abord le blanc du haut, puis
 chaque mise en page défile jusqu'au champ et son message : le titre sort de l'écran, le joueur peut
-l'y ramener. Toucher « Continuer » ou « Réessayer » laisse le focus au champ : le clavier, en se
+l'y ramener. Dans ce blanc, le relief (`Images/`), un décor. Toucher « Continuer » ou « Réessayer » laisse le focus au champ : le clavier, en se
 fermant, ôterait le bouton de sous le doigt, et Unity perdrait l'appui.
 
 `Arpendo.Client.Rendu.Tests` vérifie chaque écran en `fr-XA`, la police du système à 200 %, dans les deux
@@ -235,7 +235,9 @@ en commentaire, au jeton. `letter-spacing` s'y écrit en px mais se compte en ce
 `client-07`, « Signe »). L'importeur SVG intégré à l'éditeur en fait une image vectorielle d'UI
 Toolkit sans paquet ajouté : son `.meta` porte `svgType: 3`, la valeur de `SVGType.VectorImage`.
 `signe-arpendo-blanc.svg` est le même dessin en blanc : le mode sombre le teinte de son accent, une
-teinte d'UI Toolkit multipliant la couleur du dessin.
+teinte d'UI Toolkit multipliant la couleur du dessin. `relief-courbes.svg` et `relief-sommet.svg` : le
+relief du choix du pseudo (spec UX §4.1), l'œuf du signe à trois échelles et un cercle d'un côté, son
+hexagone de l'autre, blancs parce que chacun a sa teinte, `outline` et `accent`.
 
 `Polices/` : Roboto en quatre graisses — `Regular`, `Medium`, `SemiBold`, `Bold`, soit 400, 500, 600
 et 700 — et Phosphor, graisse Regular (v2.1.2), avec leurs licences : `Roboto-OFL.txt`, la SIL Open

@@ -43,7 +43,8 @@ namespace Arpendo.Client.Compte
             var saisie = new Bloc("pseudo__saisie", Champ, _reessayer);
             _defilement.Add(saisie);
             var zone = new ZoneSure(suitLeClavier: true);
-            zone.Add(new Bloc("pseudo__haut", new Bloc("pseudo__courbes", new Bloc("pseudo__sommet"))));
+            var relief = new Bloc("pseudo__relief", new Bloc("pseudo__courbes", new Bloc("pseudo__sommet")));
+            zone.Add(new Bloc("pseudo__haut", relief));
             zone.Add(_defilement);
             zone.Add(_continuer);
             Add(zone);

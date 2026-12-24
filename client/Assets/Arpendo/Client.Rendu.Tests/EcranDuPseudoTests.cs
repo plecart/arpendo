@@ -48,17 +48,20 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         [UnityTest]
-        public IEnumerator Le_relief_tient_au_dessus_du_titre_et_sort_par_le_haut_quand_la_place_manque()
+        public IEnumerator Le_relief_part_du_titre_et_son_sommet_sort_par_le_haut_quand_la_place_manque([Values(0f, 48f)] float barreDEtat)
         {
+            var relief = _ecran.Q(className: "pseudo__relief");
             var (courbes, sommet) = (_ecran.Q(className: "pseudo__courbes"), _ecran.Q(className: "pseudo__sommet"));
-            yield return MiseEnPage();
-            Assert.That(courbes.worldBound, Is.EqualTo(new Rect(228f, -4f, 128f, 128f)));
-            Assert.That(sommet.worldBound, Is.EqualTo(new Rect(276f, 40f, 26f, 30f)));
+            yield return Regler(systeme => systeme.ZoneSure = new Rect(0f, 0f, 360f, 800f - barreDEtat));
+            Assert.That(courbes.worldBound, Is.EqualTo(new Rect(216f, barreDEtat, 128f, 128f)));
+            Assert.That(sommet.worldBound, Is.EqualTo(new Rect(264f, barreDEtat + 44f, 26f, 30f)));
             foreach (var trace in new[] { courbes, sommet })
                 Assert.That(trace.resolvedStyle.backgroundImage.vectorImage, Is.Not.Null);
 
             yield return OuvrirLeClavier(police: 2f);
-            Assert.That(sommet.worldBound.yMax, Is.LessThan(0f));
+            // Le cadre du relief coupe ce qui en sort (overflow, Pseudo.uss) : rien sous la barre d'état.
+            Assert.That(relief.worldBound.yMin, Is.EqualTo(barreDEtat));
+            Assert.That(sommet.worldBound.yMax, Is.LessThan(relief.worldBound.yMin));
         }
 
         // L'aide derrière son icône, hors ligne et le texte mal formé, est le message le plus haut.
