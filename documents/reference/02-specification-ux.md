@@ -396,7 +396,8 @@ Remplacer l'un des trois par une variante de même contour annulerait la règle 
 
 **Pas de jeu d'icônes secondaire.** Une seule famille, une seule graisse. Les seuls dessins hors
 Phosphor sont ceux de l'identité — le signe, l'icône d'app, la silhouette de notification —
-livrés avec `03-identite-visuelle.md` ; le logotype, lui, est du texte Roboto (§1.2).
+livrés avec `03-identite-visuelle.md`, et le relief du choix du pseudo (§4.1), tiré du signe ; le
+logotype, lui, est du texte Roboto (§1.2).
 
 ### 1.9 Boutons et champ de saisie
 
