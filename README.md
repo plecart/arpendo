@@ -46,10 +46,11 @@ partie, et rien n'est déployé.
   d'API (FastAPI, `/health` et `/version`, journal d'événements, worker réduit à son battement,
   CI), et le projet Unity amorcé le 13 décembre : SDK Mapbox par URL git, assemblies, plugin
   Kotlin et job CI `client`. Le domaine C# a repris le 15 décembre les règles du socle Flutter,
-  retiré depuis.
-- **En cours** : la vague 1 — les prototypes du client SSE (#157) et de la saisie de texte en UI
-  Toolkit (#158), sur téléphone, et l'authentification Google côté serveur (#154) ; de la vague
-  2, le jeton Mapbox temporaire, côté api puis côté client (#80).
+  retiré depuis. La vague 1 a ajouté les prototypes du client SSE et de la saisie de texte en UI
+  Toolkit, essayés sur téléphone, et l'authentification Google ; la vague 2, le démarrage de l'app
+  jusqu'à une session ouverte et le jeton Mapbox temporaire.
+- **En cours** : la suite de la vague 2 — le déploiement par la CI (#47) et le choix du pseudo à la
+  première connexion (#189).
 - **Plus tard** : le client de jeu sur ces prototypes, les parties et le premier déploiement.
   Le MVP est fini quand deux parties se terminent au timer, sur des téléphones installés depuis la
   piste de test interne, dont un Xiaomi et un Samsung. Viennent ensuite iOS, les notifications push
