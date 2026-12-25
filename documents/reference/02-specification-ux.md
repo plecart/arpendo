@@ -128,9 +128,12 @@ neutre sombre (§1.5), sans quoi un bouton blanc devient invisible sur un hexago
 
 Règles dures (`mobile-design`, plateforme Android) :
 
-- **Cible minimale : 48 × 48 dp.** Aucune exception, y compris pour une icône dessinée en 24 dp —
-  la zone tactile est étendue autour du dessin.
+- **Cible minimale : 48 × 48 dp.** Une seule exception, nommée ci-dessous ; aucune autre, y compris
+  pour une icône dessinée en 24 dp — la zone tactile est étendue autour du dessin.
 - **Écart minimal entre deux cibles : 8 dp.**
+- **L'exception : les trois liens de l'attribution Mapbox (§7.0).** Imposés par Mapbox et rarement
+  touchés, ils font **32 dp de haut**, sans écart avec les contrôles posés au-dessus d'eux ; entre
+  eux, l'écart de 8 dp tient. Aucun autre élément ne s'en réclame.
 - **FAB principal : 56 dp.**
 - **Marge de bord : 16 dp minimum** — un contrôle collé au bord entre en conflit avec les gestes
   système de retour arrière (balayage depuis le bord, Android 10+).
@@ -479,6 +482,7 @@ document entre header, bandeaux d'état et bandeau de mise à jour.
 ├─ z 100 · Puces de header (écran Jeu, §7.1) / barre de titre (autres écrans)
 ├─ z  50 · Contrôles flottants sur la carte : bouton d'action « Partie » et Recentrer
 ├─ z  40 · Pile d'activité (§7.2.1) — sous les contrôles ; sa ligne unique est une cible de tap
+├─ z  40 · Attribution Mapbox (§7.0) — tout en bas, sous la pile et les contrôles
 └─ z   0 · Carte Mapbox
 ```
 
@@ -492,13 +496,14 @@ document entre header, bandeaux d'état et bandeau de mise à jour.
 | Barre de gestes (safe area basse) | 24–48 |
 | **Carte réellement visible** | **≈ 648 à 696 dp (81 à 87 %)** avec un bandeau d'une ligne sans action ; **≈ 568 à 616 dp (71 à 77 %)** dans le cas le plus chargé — deux lignes et une action |
 
-**Deux surfaces occultent la carte sans la réduire, et il faut les compter à part** — le
+**Trois surfaces occultent la carte sans la réduire, et il faut les compter à part** — le
 pourcentage ci-dessus ne les déduit pas, exactement comme au §7.2.1 :
 
 | Surface | Occultation |
 |---|---|
 | Puces de header (§7.1) | ≈ **300 × 40 = 12 000 dp²**, en haut |
 | Pile d'activité (§7.2.1) | ≈ **240 × 30 = 7 200 dp²**, en bas à gauche |
+| Attribution Mapbox (§7.0) | Au plus **328 × 32 ≈ 10 500 dp²**, tout en bas |
 
 C'est ce budget qui impose la règle du §2.4 : **empiler trois bandeaux ramènerait la carte sous
 60 % de l'écran**, et la carte est le jeu.
@@ -525,7 +530,7 @@ familles, parce qu'elles ont la même anatomie et le même emplacement.
 interne `space-4`. Icône 24 dp à gauche, **`space-3`** d'écart — et non `space-1`, qui vaut pour une
 icône accolée à son libellé dans un même contrôle (§1.1), là où l'icône et le message du bandeau
 sont deux éléments distincts —, puis le texte `type-body`. Les actions sont des boutons texte de
-**48 × 48 dp minimum** (§1.4, « aucune exception »), et **c'est leur nombre qui décide de leur
+**48 × 48 dp minimum** (§1.4), et **c'est leur nombre qui décide de leur
 place** : une action **seule** partage la rangée du message, à sa droite, séparée de lui par
 `space-2` ; **deux** actions descendent sur une **seconde rangée**, alignées à droite et séparées
 du message par `space-2`.
@@ -1259,13 +1264,16 @@ qui suit découle de là : chaque contrôle posé sur la carte vole des pixels e
 | **Pile d'activité** | Bas gauche, 32 dp du bas | Oui — **surface d'affichage, pas un contrôle** (§7.2.1) |
 | Bouton « Recentrer » | Bas droite, 96 dp du bas | **Conditionnel** — visible ⇔ caméra libre ou carte tournée (§7.3) |
 | **Bouton d'action « Partie »** | Bas droite, 32 dp du bas | Oui — ouvre la feuille Partie (§7.4) |
+| **Attribution Mapbox** — logo, « © Mapbox », « © OpenStreetMap », « Improve this map » | Tout en bas, dans les 32 dp sous la pile et « Partie » | Oui, dès que la carte est ouverte — **mention légale, pas un contrôle du jeu** |
 | Carte | Tout le reste | Oui |
 
 **Deux contrôles permanents au-dessus de la carte, et un troisième conditionnel. C'est un
 plafond, pas un état de fait.** Les puces de header et la pile d'activité n'entrent pas dans ce
-compte : elles ne consomment aucun geste. Sur 360 dp de large, six boutons de 56 dp occupent une colonne
-entière et interceptent les gestes de déplacement de la carte — exactement le geste dont dépend le
-mode caméra libre (§7.3). Tout ce qui pourrait vouloir un bouton flottant est donc logé ailleurs :
+compte : elles ne consomment aucun geste. L'attribution Mapbox non plus : ses trois liens sont une
+obligation légale, pas une fonction du jeu. Sur 360 dp de large, six boutons de 56 dp occupent une
+colonne entière et interceptent les gestes de déplacement de la carte — exactement le geste dont
+dépend le mode caméra libre (§7.3). Tout ce qui pourrait vouloir un bouton flottant est donc logé
+ailleurs :
 
 | Fonction | Où elle vit |
 |---|---|
@@ -1279,6 +1287,15 @@ mode caméra libre (§7.3). Tout ce qui pourrait vouloir un bouton flottant est 
 | Indicateur de vitesse | **Même bandeau réactif** (§7.3) |
 
 **Toute fonction ajoutée plus tard passe par ce tableau, jamais par un bouton de plus.**
+
+**L'attribution Mapbox.** Mapbox exige son logo et ces trois liens sur toute carte de son SDK. Ils
+tiennent en `type-caption` sur une plaque `surface` **opaque**, `radius-sm`, avec le contour de 1 dp
+du §1.3 : tout texte posé sur la carte l'exige (§1.5). Chaque lien est un nœud distinct pour le
+lecteur d'écran ; sa zone tactile est l'exception du §1.4.
+
+**Les positions comptées depuis le bas** — 32 dp pour la pile et « Partie », 96 dp pour
+« Recentrer » — valent à la taille de police normale. Quand l'attribution passe sur plusieurs
+lignes, la pile et les deux boutons remontent d'autant : elle ne les recouvre jamais.
 
 ### 7.1 Header — deux puces flottantes
 
@@ -1476,7 +1493,7 @@ jamais gris, il n'y a rien de faux dedans, juste du périmé. Vide, désactivé 
 | Aspect | Décision |
 |---|---|
 | Rôle | Repasser en suivi **et remettre le nord en haut**. **Sert aussi d'indicateur d'état** : visible = caméra libre **ou carte tournée**. Un élément, deux fonctions |
-| Position | **Bas droite**, 16 dp du bord droit, **au-dessus du bouton d'action « Partie »** (32 + 56 + 8 = 96 dp du bas) |
+| Position | **Bas droite**, 16 dp du bord droit, **au-dessus du bouton d'action « Partie »** (32 + 56 + 8 = 96 dp du bas, plus si l'attribution Mapbox grandit, §7.0) |
 | Pourquoi là | Zone du pouce, côté dominant de la majorité, et il ne recouvre pas le marqueur du joueur qui est au centre |
 | Taille | 56 dp, `elev-3`, **plus contour 1 dp** (§1.3) |
 | Apparition | Fondu + translation de 8 dp, `motion-base`. **Jamais un surgissement** : il apparaît pendant que le doigt est sur la carte |
@@ -1536,10 +1553,12 @@ aujourd'hui, elle doit se payer aujourd'hui.
 **Le geste — la décision qui rend la chose possible.**
 
 - **La ligne est une cible de tap uniquement**, hauteur tactile 48 dp (§1.4 autorise
-  explicitement l'extension de la zone autour du dessin). Elle ne reconnaît que le tap, et **rien d'autre** :
-  un glissement qui démarre dessus est gagné par le reconnaisseur de la carte, exactement comme
-  entre le bouton d'action « Partie » et la carte. C'est ce qui permet à une surcouche permanente
-  de coexister avec la règle du §7.2, là où un contrôle ordinaire l'aurait cassée.
+  explicitement l'extension de la zone autour du dessin), étendue **vers le haut seulement** : en
+  dessous vivent les liens de l'attribution Mapbox (§7.0). Elle ne reconnaît que le tap, et
+  **rien d'autre** : un glissement qui démarre dessus est gagné par le reconnaisseur de la carte,
+  exactement comme entre le bouton d'action « Partie » et la carte. C'est ce qui permet à une
+  surcouche permanente de coexister avec la règle du §7.2, là où un contrôle ordinaire l'aurait
+  cassée.
 - **La pile est un seul nœud d'accessibilité.** Elle est **la seule surface d'activité permanente
   du jeu**, et un joueur utilisant un lecteur d'écran doit l'entendre. **La règle est explicite et
   vérifiable :** la ligne est annoncée comme un seul nœud,
@@ -1696,8 +1715,9 @@ consulte à froid** — qui joue, et comment inviter.
 en bas à droite, à 32 dp du bas, rempli en `accent`, avec le contour de 1 dp du §1.3. Le bouton
 « Recentrer » se place au-dessus de lui, à 96 dp du bas.
 
-**Rien d'autre ne vit en bas de l'écran** — pas de bande, pas de poignée, pas de classement
-permanent : la carte descend jusqu'à la safe area, et c'est ce qui donne les 74-80 % du §2.2.
+**Rien d'autre ne vit en bas de l'écran que l'attribution Mapbox (§7.0)** — pas de poignée, pas de
+classement permanent : la carte descend jusqu'à la safe area, et c'est ce qui donne les 74-80 % du
+§2.2.
 
 **Ce que ça coûte, et il faut le dire :** le classement n'est pas lisible sans geste. Le §7.5 du
 cadrage réclame un classement vivant ; il l'est, mais il se consulte. **Compensation :** l'onglet

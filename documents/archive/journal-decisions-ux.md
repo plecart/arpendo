@@ -1063,3 +1063,26 @@ texte hors partie : le §2.4 veut un texte par condition.
 
 **§§ répercutés :** `02-specification-ux.md` §5.1, §5.2, §5.3. Le cadrage §10.3, qui parle de la
 capture en partie, est inchangé.
+
+## 18.21 Amendement des §1.4, §2.2, §2.4, §7.0, §7.2, §7.2.1 et §7.4 du 25 décembre 2026 — l'attribution Mapbox
+
+**Le constat.** Au tri de #212 : Mapbox exige sur toute carte de son SDK Unity son logo et trois liens
+(docs.mapbox.com, « Attribution », section Unity, lue le 25 décembre 2026), et la spec ne leur donnait
+aucune place. Le §1.4 voulait 48 dp, « Aucune exception », le §7.0 plafonnait les contrôles posés sur la
+carte, le §7.4 ne voulait « pas de bande » en bas de l'écran. Tranché par le mainteneur le
+25 décembre 2026.
+
+| Décision | Motif |
+|---|---|
+| Tout en bas, dans les 32 dp sous la pile et « Partie » (§7.0) | Rien d'autre ne bouge à l'écran, et ces liens se touchent rarement |
+| Une exception au §1.4, pour ces trois liens seulement : 32 dp de haut, sans écart avec ce qui est au-dessus | La place libre ne fait que 32 dp ; ils restent au-dessus des 24 px du critère 2.5.8 des WCAG 2.2 |
+| La zone tactile de la pile s'étend vers le haut seulement (§7.2.1) | Centrée sur sa ligne d'environ 30 dp, elle recouvrait les liens d'environ 9 dp |
+| À grande police, la pile et les boutons remontent (§7.0, §7.2) | L'attribution passe sur plusieurs lignes, vu à l'essai sur téléphone à 200 % |
+| Une plaque opaque (§7.0) | Règle du §1.5 pour tout texte posé sur la carte |
+
+**Options écartées.** Remonter la pile et les boutons d'environ 24 dp, pour garder 48 dp : les
+contrôles couvraient la carte plus haut. Poser l'attribution au-dessus de la pile, à gauche : elle
+flottait seule au milieu du bord quand il n'y a pas d'activité. Des liens de 24 dp avec 8 dp d'écart :
+plus difficiles à toucher.
+
+**§§ répercutés :** `02-specification-ux.md` §1.4, §2.2, §2.4, §7.0, §7.2, §7.2.1, §7.4.
