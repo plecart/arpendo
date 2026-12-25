@@ -465,7 +465,7 @@ d'activité.
 | `seq` | la position dans le journal entier, tirée de la séquence `journal_seq` (`bigint`) que partagera `capture_event` : le curseur du flux est une position dans le journal, pas dans une table |
 | `game_id` | la partie, clé étrangère vers `game` |
 | `type` | l'un des cinq de `GAME_EVENT_TYPES` — `player_joined`, `player_left`, `tiles_neutralized`, `game_ending`, `game_ended` —, contrôlé par la contrainte `ck_game_event_type`, et par elle seule |
-| `payload` | le détail propre au type, `{}` par défaut |
+| `payload` | le détail propre au type, `{}` par défaut ; pour `player_joined`, `{"player_game_id": "…"}`, sans pseudo ni compte |
 | `created_at` | l'instant de l'écriture, `now()` par défaut |
 
 L'application n'envoie ni `seq` ni, quand elle n'a rien à dire, `payload` et `created_at` : la
@@ -593,8 +593,10 @@ du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge hora
   qui tournerait encore reçoit `401 session_inconnue` à sa requête suivante — et dès la requête
   en cours si elle attendait un verrou de la suppression, au rafraîchissement et au choix du
   pseudo ; la connexion crée alors un compte neuf, la déconnexion et les deux suppressions rendent
-  204 (`tests/test_suppression.py`, route par route). Les étapes sur une participation, ses lots
-  de positions et ses instantanés s'ajouteront au service avec leurs tables.
+  204 (`tests/test_suppression.py`, route par route). La participation d'un compte supprimé reste,
+  `player_game.account_id` vidé par la clé étrangère, et garde sa couleur tant que le départ
+  définitif (#193) n'est pas une étape du service ; les lots de positions et les instantanés
+  s'y ajouteront avec leurs tables.
 
 **Révoquer les sessions d'un compte** — pas de back-office (cadrage §12.6), une commande, dans un
 conteneur éphémère de l'`api`, depuis la racine :
@@ -976,8 +978,11 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `models.py` les tables `game` et `player_game`, dont les règles sont des contraintes de la base
   — une couleur, une seule participation active par partie : un index unique partiel —,
   `invitation.py` le code de partie — le tirer, normaliser une saisie —, `durees.py` les huit
-  durées et leur verrou de vol ; les tables `code-partie.json` et `durees-partie.json` de
-  `contrats/` les épinglent.
+  durées et leur verrou de vol — les tables `code-partie.json` et `durees-partie.json` de
+  `contrats/` les épinglent —, `participation.py` les gestes : lire sa partie active, lire les
+  couleurs prises d'un code, créer, rejoindre. Une partie dont `ends_at` est atteint n'est plus
+  active, même au statut `active`. Créer et rejoindre verrouillent le compte, puis la partie,
+  toujours dans cet ordre.
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, la clé des jetons d'accès et le secret Mapbox d'émission. Les afficher, les

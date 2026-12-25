@@ -18,9 +18,9 @@ async def delete_account(session: AsyncSession, account_id: uuid.UUID) -> None:
        ``pseudo_claim`` reste — une empreinte sans texte ni compte, qui empêche de reprendre le
        pseudo.
 
-    Les étapes de la décision 5 sur une participation active (départ définitif), ses lots de
-    positions et ses lignes d'instantané n'existent pas encore, leurs tables non plus : l'issue qui
-    crée chacune y ajoute son étape, entre le verrou et le ``DELETE``.
+    La participation du compte reste : sa clé étrangère vide ``player_game.account_id``. Son départ
+    définitif est à #193. Les lots de positions et les lignes d'instantané n'ont pas encore de
+    table. Chacune de ces étapes de la décision 5 se place entre le verrou et le ``DELETE``.
     """
     await session.execute(select(Account.id).where(Account.id == account_id).with_for_update())
     await session.execute(delete(Account).where(Account.id == account_id))

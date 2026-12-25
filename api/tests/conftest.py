@@ -47,10 +47,12 @@ from arpendo_api.core.logs import UVICORN_LOGGERS, JsonHandler
 from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.google import GoogleKeys
 from arpendo_api.domains.compte.models import Account, AuthIdentity, AuthSession
+from arpendo_api.domains.compte.pseudo import choose_pseudo
 from arpendo_api.domains.compte.sessions import OpenedSession, open_session
 from arpendo_api.domains.compte.tokens import issue_access_token, new_refresh_token
 from arpendo_api.domains.partie.invitation import new_code
 from arpendo_api.domains.partie.models import Game, PlayerGame
+from arpendo_api.domains.partie.participation import ActiveGame, create_game, join_game
 from arpendo_api.main import create_app
 
 Lignes = Callable[[], list[dict[str, object]]]
@@ -656,6 +658,53 @@ async def choisir(
 def refus(code: str) -> dict[str, dict[str, str]]:
     """Le corps d'un refus de l'api (ADR `backend-09`, décision 4)."""
     return {"detail": {"code": code}}
+
+
+Inscrire = Callable[[], Awaitable[OpenedSession]]
+"""Inscrit un joueur neuf : son compte, son pseudo et sa session."""
+
+
+@pytest.fixture
+def inscrire(app: FastAPI, ouvrir: Ouvrir, parties_nettoyees: None) -> Inscrire:
+    """Inscrit des joueurs, prêts à jouer ; leurs parties, puis leurs comptes, sont retirés après
+    le test."""
+
+    async def inscrire_un() -> OpenedSession:
+        ouverte, pseudo = await ouvrir(), pseudo_neuf()
+        async with fabrique_de(app)() as session:
+            await choose_pseudo(session, ouverte.account_id, pseudo, ())
+            await session.commit()
+        return ouverte._replace(pseudo=pseudo)
+
+    return inscrire_un
+
+
+async def creer_partie(
+    app: FastAPI, joueur: OpenedSession, duree: int = 86_400, couleur: int = 1
+) -> ActiveGame:
+    """Crée une partie au nom de ce joueur, à l'instant de l'horloge de l'application, et commet."""
+    async with fabrique_de(app)() as session:
+        partie = await create_game(session, joueur.account_id, duree, couleur, app.state.clock())
+        await session.commit()
+    return partie
+
+
+async def rejoindre_partie(
+    app: FastAPI, joueur: OpenedSession, code: str, couleur: int
+) -> ActiveGame:
+    """Fait entrer ce joueur dans la partie de ce code, à la même horloge, et commet."""
+    async with fabrique_de(app)() as session:
+        partie = await join_game(session, joueur.account_id, code, couleur, app.state.clock())
+        await session.commit()
+    return partie
+
+
+async def remplir_partie(
+    app: FastAPI, inscrire: Inscrire, code: str, couleurs: Iterable[int]
+) -> None:
+    """Fait entrer dans la partie de ce code un joueur neuf par couleur."""
+    for couleur in couleurs:
+        await rejoindre_partie(app, await inscrire(), code, couleur)
 
 
 async def attendre_un_verrou(app: FastAPI, tache: asyncio.Task[Any]) -> None:
