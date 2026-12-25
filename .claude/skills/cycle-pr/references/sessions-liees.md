@@ -46,7 +46,8 @@ de l'application ci-dessous porte sa date de mesure (relevé d'origine non joint
 Le titre d'une session porte son ascendance, `<préfixe> › <suffixe>`, le séparateur ` › ` étant
 espace, U+203A, espace. Chaque appel ne donne que son suffixe et renvoie ici.
 
-- **Au démarrage**, tout `start_session` passe `title: <préfixe> › <suffixe>`, sous 60
+- **Au démarrage**, tout `start_session` passe `model` et `effort` (« Héritage »),
+  et `title: <préfixe> › <suffixe>`, sous 60
   caractères, et **pas de `name`** : ce handle, `[a-z0-9-]` et 24 caractères au plus, ne peut
   donc porter ni ` › ` ni `#`, et l'outil le dérive du titre quand on l'omet (description de
   l'outil, lue le 2026-10-28). Mesuré le 2026-10-28 : le titre que le lead a passé au
