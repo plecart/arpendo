@@ -1,6 +1,8 @@
 """Le code de partie (spec UX §1.7) : sa normalisation et sa génération, contre la table partagée
 avec le client."""
 
+import secrets
+
 import pytest
 from conftest import table_de_contrat
 
@@ -40,3 +42,11 @@ def test_un_code_tire_a_la_longueur_de_la_table_et_puise_dans_tout_son_alphabet(
 
     assert {len(code) for code in codes} == {CODE["longueur"]}
     assert set("".join(codes)) == set(CODE["alphabet"])
+
+
+def test_un_code_se_tire_au_hasard_de_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Un tirage prévisible laisserait deviner le code d'une partie."""
+    tirages = iter("K7MP2Q")
+    monkeypatch.setattr(secrets, "choice", lambda _: next(tirages))
+
+    assert new_code() == "K7MP2Q"

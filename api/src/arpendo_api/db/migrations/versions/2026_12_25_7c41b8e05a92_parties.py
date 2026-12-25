@@ -86,5 +86,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_column("account", "safety_warning_read_at")
     op.drop_constraint(op.f("fk_game_event_game_id_game"), "game_event", type_="foreignkey")
+    # Un événement sans sa partie empêcherait de reposer la clé en remontant.
+    op.execute("DELETE FROM game_event")
     op.drop_table("player_game")
     op.drop_table("game")
