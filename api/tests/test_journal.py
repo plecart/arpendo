@@ -52,9 +52,16 @@ def test_la_constante_des_types_est_celle_de_l_adr() -> None:
     assert GAME_EVENT_TYPES == TYPES_DE_L_ADR
 
 
-def test_aucune_cle_etrangere_tant_que_game_n_existe_pas() -> None:
-    """`game` naît avec le thème Partie ; la migration qui la crée ajoutera la contrainte."""
-    assert "REFERENCES" not in ddl(CreateTable(table_de(GameEvent)))
+def test_un_evenement_reference_sa_partie() -> None:
+    assert (
+        "CONSTRAINT fk_game_event_game_id_game FOREIGN KEY(game_id) REFERENCES game (id)"
+    ) in ddl(CreateTable(table_de(GameEvent)))
+
+
+async def test_un_evenement_d_une_partie_inconnue_est_refuse_par_la_base(app: FastAPI) -> None:
+    async with fabrique_de(app)() as session:
+        with pytest.raises(IntegrityError, match="fk_game_event_game_id_game"):
+            await inserer(session, uuid.uuid4(), "player_joined")
 
 
 def test_un_seul_index_par_partie_puis_dans_l_ordre_du_journal() -> None:

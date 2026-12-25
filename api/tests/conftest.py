@@ -16,8 +16,9 @@ from collections.abc import (
     Iterator,
     Mapping,
 )
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -33,8 +34,9 @@ from fastapi.dependencies.models import Dependant
 from fastapi.routing import iter_route_contexts
 from httpx import ASGITransport, AsyncClient, Response
 from magasins import magasins_de_la_suite
-from sqlalchemy import Table, delete, select, text, update
+from sqlalchemy import Table, delete, insert, select, text, update
 from sqlalchemy.dialects import postgresql
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.schema import CreateIndex, CreateSequence, CreateTable
@@ -47,6 +49,8 @@ from arpendo_api.domains.compte.google import GoogleKeys
 from arpendo_api.domains.compte.models import Account, AuthIdentity, AuthSession
 from arpendo_api.domains.compte.sessions import OpenedSession, open_session
 from arpendo_api.domains.compte.tokens import issue_access_token, new_refresh_token
+from arpendo_api.domains.partie.invitation import new_code
+from arpendo_api.domains.partie.models import Game, PlayerGame
 from arpendo_api.main import create_app
 
 Lignes = Callable[[], list[dict[str, object]]]
@@ -456,12 +460,65 @@ def schema(alembic_config: Config, magasins: None) -> None:
 
 
 @pytest.fixture
-def partie() -> uuid.UUID:
-    """Une partie propre à chaque test — aucun test ne voit ce qu'un autre a écrit.
+async def transaction(app: FastAPI) -> AsyncIterator[AsyncSession]:
+    """Une session jamais commise : en se fermant, elle annule tout ce que le test a écrit.
 
-    Sans elle, l'isolation reposerait sur l'ordre d'exécution et sur le nettoyage d'un voisin.
+    La base est partagée par toute la suite : rien de ce qu'un test écrit n'y reste, ni n'est vu
+    d'un autre test pendant qu'il tourne.
     """
-    return uuid.uuid4()
+    async with fabrique_de(app)() as session:
+        yield session
+
+
+def attendu(
+    refus: str | None, erreur: type[DBAPIError] = IntegrityError
+) -> AbstractContextManager[object]:
+    """Le refus de la base, reconnu à ce qu'il nomme — ou rien, pour une écriture acceptée.
+
+    Une contrainte se nomme dans son refus, le déclencheur par son message : un refus venu d'une
+    autre règle que celle du cas laisse le test rouge.
+    """
+    return nullcontext() if refus is None else pytest.raises(erreur, match=refus)
+
+
+async def creer_compte(transaction: AsyncSession, **valeurs: object) -> uuid.UUID:
+    """Insère un compte — sans pseudo, sauf à le passer — et rend l'identifiant qu'il a reçu."""
+    resultat = await transaction.execute(insert(Account).values(**valeurs).returning(Account.id))
+    return resultat.scalar_one()
+
+
+async def inserer_partie(transaction: AsyncSession, **valeurs: object) -> uuid.UUID:
+    """Insère une partie d'une heure, sans joueur — sauf à passer d'autres colonnes."""
+    maintenant = datetime.now(UTC)
+    ligne = {
+        "code": new_code(),
+        "created_at": maintenant,
+        "ends_at": maintenant + timedelta(hours=1),
+        "steal_cooldown_seconds": 180,
+        **valeurs,
+    }
+    resultat = await transaction.execute(insert(Game).values(**ligne).returning(Game.id))
+    return resultat.scalar_one()
+
+
+@pytest.fixture
+async def parties_nettoyees(app: FastAPI) -> AsyncIterator[None]:
+    """Retire après le test toute partie qu'il a commise, ses événements et ses participations
+    d'abord : la base est partagée par toute la suite."""
+    yield
+    async with fabrique_de(app)() as session:
+        for modele in (GameEvent, PlayerGame, Game):
+            await session.execute(delete(modele))
+        await session.commit()
+
+
+@pytest.fixture
+async def partie(app: FastAPI, parties_nettoyees: None) -> uuid.UUID:
+    """Une partie propre au test, sans joueur ni événement."""
+    async with fabrique_de(app)() as session:
+        identifiant = await inserer_partie(session)
+        await session.commit()
+    return identifiant
 
 
 class Horloge:
@@ -839,19 +896,6 @@ async def evenements_persistes(app: FastAPI, partie: uuid.UUID) -> list[GameEven
             select(GameEvent).where(GameEvent.game_id == partie).order_by(GameEvent.seq)
         )
         return list(resultat.scalars())
-
-
-@pytest.fixture
-async def journal_nettoye(app: FastAPI, partie: uuid.UUID) -> AsyncIterator[None]:
-    """Retire ce que le test a délibérément commis — la base est partagée par toute la suite.
-
-    Par partie : ``game_id`` est requis, donc tout ce que le test écrit porte la sienne, que
-    personne d'autre ne porte.
-    """
-    yield
-    async with fabrique_de(app)() as session:
-        await session.execute(delete(GameEvent).where(GameEvent.game_id == partie))
-        await session.commit()
 
 
 class MoteurEspion:

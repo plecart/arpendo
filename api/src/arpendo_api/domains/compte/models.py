@@ -68,6 +68,8 @@ class Account(Base):
         pseudo_digest: son empreinte, réservée dans ``pseudo_claim`` — nulle ou posée avec lui.
         status: l'un de ``ACCOUNT_STATUSES``, ``active`` par défaut.
         created_at: l'instant de la création, posé par la base.
+        safety_warning_read_at: la première lecture de l'avertissement « Joue prudemment » (spec
+            UX §6), ``NULL`` avant elle.
     """
 
     __tablename__ = "account"
@@ -87,6 +89,7 @@ class Account(Base):
     )
     status: Mapped[str] = mapped_column(server_default=text("'active'"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    safety_warning_read_at: Mapped[datetime | None]
 
 
 class AuthIdentity(Base):

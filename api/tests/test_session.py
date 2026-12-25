@@ -95,7 +95,7 @@ async def test_la_dependance_ne_commet_jamais_a_la_sortie(
 
 
 async def test_le_commit_de_l_appelant_persiste(
-    app: FastAPI, client: AsyncClient, partie: uuid.UUID, journal_nettoye: None
+    app: FastAPI, client: AsyncClient, partie: uuid.UUID
 ) -> None:
     reponse = await client.post(route_qui_ecrit(app, partie, commit=True))
 

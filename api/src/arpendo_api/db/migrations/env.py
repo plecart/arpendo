@@ -27,7 +27,8 @@ from arpendo_api.core.logs import configure_logging
 from arpendo_api.core.settings import load_settings
 from arpendo_api.db.base import Base
 from arpendo_api.db.engine import create_engine
-from arpendo_api.domains.compte import models  # noqa: F401 — enregistre les tables du compte
+from arpendo_api.domains.compte import models as compte  # noqa: F401 — enregistre ses tables
+from arpendo_api.domains.partie import models as partie  # noqa: F401 — enregistre ses tables
 
 
 def _run_migrations(connection: Connection) -> None:

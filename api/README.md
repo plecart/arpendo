@@ -463,7 +463,7 @@ d'activité.
 | Colonne | Ce que la base y met |
 |---|---|
 | `seq` | la position dans le journal entier, tirée de la séquence `journal_seq` (`bigint`) que partagera `capture_event` : le curseur du flux est une position dans le journal, pas dans une table |
-| `game_id` | la partie — **sans clé étrangère** vers `game`, qui naît avec le thème Partie ; la migration qui la créera ajoutera la contrainte |
+| `game_id` | la partie, clé étrangère vers `game` |
 | `type` | l'un des cinq de `GAME_EVENT_TYPES` — `player_joined`, `player_left`, `tiles_neutralized`, `game_ending`, `game_ended` —, contrôlé par la contrainte `ck_game_event_type`, et par elle seule |
 | `payload` | le détail propre au type, `{}` par défaut |
 | `created_at` | l'instant de l'écriture, `now()` par défaut |
@@ -973,6 +973,8 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   sauvegardes.
 - `src/arpendo_api/domains/` — un paquet par domaine métier. `compte/` (Compte & identité), ses
   routes montées sous `/v1` : module par module sous « Authentification ». `partie/` (Partie) :
+  `models.py` les tables `game` et `player_game`, dont les règles sont des contraintes de la base
+  — une couleur, une seule participation active par partie : un index unique partiel —,
   `invitation.py` le code de partie — le tirer, normaliser une saisie —, `durees.py` les huit
   durées et leur verrou de vol ; les tables `code-partie.json` et `durees-partie.json` de
   `contrats/` les épinglent.

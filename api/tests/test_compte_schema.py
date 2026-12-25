@@ -3,14 +3,12 @@ base migrée accepte et refuse."""
 
 import secrets
 import uuid
-from collections.abc import AsyncIterator, Callable
-from contextlib import AbstractContextManager, nullcontext
+from collections.abc import Callable
 
 import pytest
-from conftest import ddl, fabrique_de, table_de, table_de_contrat
-from fastapi import FastAPI
+from conftest import attendu, creer_compte, ddl, table_de, table_de_contrat
 from sqlalchemy import ColumnElement, delete, func, insert, select, update
-from sqlalchemy.exc import DBAPIError, IntegrityError
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.schema import CreateIndex, CreateTable
@@ -85,28 +83,6 @@ def test_le_modele_porte_l_index_partiel_des_sessions_vivantes() -> None:
 # ─── Écrire dans la base migrée ───────────────────────────────────────────────
 
 
-@pytest.fixture
-async def transaction(app: FastAPI) -> AsyncIterator[AsyncSession]:
-    """Une session jamais commise : en se fermant, elle annule tout ce que le test a écrit.
-
-    La base est partagée par toute la suite : rien de ce qu'un test écrit n'y reste, ni n'est vu
-    d'un autre test pendant qu'il tourne.
-    """
-    async with fabrique_de(app)() as session:
-        yield session
-
-
-def attendu(
-    refus: str | None, erreur: type[DBAPIError] = IntegrityError
-) -> AbstractContextManager[object]:
-    """Le refus de la base, reconnu à ce qu'il nomme — ou rien, pour une écriture acceptée.
-
-    Une contrainte se nomme dans son refus, le déclencheur par son message : un refus venu d'une
-    autre règle que celle du cas laisse le test rouge.
-    """
-    return nullcontext() if refus is None else pytest.raises(erreur, match=refus)
-
-
 IMMUABLE = "pseudo immuable"
 """Le message du déclencheur `account_pseudo_immuable` — un refus hors de toute contrainte."""
 
@@ -121,12 +97,6 @@ async def reserver(transaction: AsyncSession, taille: int = 32) -> bytes:
     digest = empreinte(taille)
     await transaction.execute(insert(PseudoClaim).values(digest=digest))
     return digest
-
-
-async def creer_compte(transaction: AsyncSession, **valeurs: object) -> uuid.UUID:
-    """Insère un compte — sans pseudo, sauf à le passer — et rend l'identifiant qu'il a reçu."""
-    resultat = await transaction.execute(insert(Account).values(**valeurs).returning(Account.id))
-    return resultat.scalar_one()
 
 
 async def modifier_compte(
