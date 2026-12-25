@@ -128,7 +128,7 @@ commentaire de chaque côté ne la tient pas.
 
 
 def table_de_contrat(nom: str) -> dict[str, Any]:
-    """Une table de cas de `contrats/` (`contrats/LISEZMOI.md`), telle que `json` la rend.
+    """Une table de `contrats/` (`contrats/LISEZMOI.md`), telle que `json` la rend.
 
     Appelée à la **collecte** par le module qui la lit : une table absente fait échouer sa
     collecte, donc la suite, au lieu de la laisser verte sans un cas.
