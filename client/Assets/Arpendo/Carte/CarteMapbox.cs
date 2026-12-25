@@ -8,8 +8,8 @@ namespace Arpendo.Carte
 {
     /// <summary>
     /// La carte du SDK Mapbox derrière <see cref="ICarte"/> (ADR client-03, décision 3), avec les
-    /// couches de l'essai : routes, zones et bâti. Elle se construit par le code, sans scène ni
-    /// échantillon du SDK (issue #156, décision 6).
+    /// couches de <see cref="ReglagesCarte"/> : routes, eau et bâti. Elle se construit par le code, sans
+    /// scène ni échantillon du SDK (issue #156, décision 6).
     /// </summary>
     public sealed class CarteMapbox : ICarte
     {

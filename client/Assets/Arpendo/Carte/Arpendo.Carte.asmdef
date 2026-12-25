@@ -3,6 +3,7 @@
     "rootNamespace": "Arpendo.Carte",
     "references": [
         "Arpendo.Client",
+        "Arpendo.Domaine",
         "MapboxBaseModule",
         "MapboxVectorModule",
         "MapboxComponentSystem",

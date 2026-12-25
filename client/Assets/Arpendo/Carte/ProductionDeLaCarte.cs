@@ -2,6 +2,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Arpendo.Domaine.Carte;
+using Mapbox.BaseModule.Data.Interfaces;
 using Mapbox.VectorModule.ComponentSystem.AreaComponent;
 using Mapbox.VectorModule.ComponentSystem.BuildingComponentVisualizer;
 using Mapbox.VectorModule.ComponentSystem.RoadComponentVisualizer;
@@ -22,7 +24,9 @@ namespace Arpendo.Carte
     public static class ProductionDeLaCarte
     {
         const string Chemin = "Assets/Carte/Resources/" + nameof(ReglagesCarte) + ".asset";
-        const string ShaderUni = "Universal Render Pipeline/Unlit";
+
+        // En mètres (spec UX §3.2).
+        const float PlafondDuBati = 15f;
 
         // Circonférence équatoriale de WGS 84, en mètres : la largeur de la tuile web de zoom 0. La
         // courbe CameraDistanceCurve du SDK 3.2.0 suit sa division par 2^zoom, tronquée, de zoom 0
@@ -44,22 +48,18 @@ namespace Arpendo.Carte
                 return objet;
             }
 
-            // En attendant le style de l'écran Jeu : les couleurs de l'échantillon MapboxComponents du
-            // SDK 3.2.0 (GroundMaterial, RoadMaterial, Water, Park), en unlit, et un bâti gris qui se
-            // détache du sol sans lumière.
-            reglages.Sol = Ajouter("Sol", Materiau(new Color(0.896f, 0.896f, 0.896f)));
-            var routes = Ajouter("Routes", Materiau(new Color(0.509f, 0.509f, 0.509f)));
-            var eau = Ajouter("Eau", Materiau(new Color(0.6f, 0.867f, 1f)));
-            var parcs = Ajouter("Parcs", Materiau(new Color(0.722f, 0.922f, 0.678f)));
-            var bati = Ajouter("Bâti", Materiau(new Color(0.75f, 0.75f, 0.75f)));
+            // Sans couleur : les shaders la lisent en couleurs globales, que pose FondDeCarte.
+            reglages.Sol = Ajouter("Sol", Fond(SurfaceDuFond.Sol));
+            var routes = Ajouter("Routes", Fond(SurfaceDuFond.Route));
+            var eau = Ajouter("Eau", Fond(SurfaceDuFond.Eau));
+            var bati = Ajouter("Bâti", Materiau("Arpendo/Bati"));
 
-            // Décalages verticaux de l'échantillon : ils empilent les couches de bas en haut, parcs,
-            // eau, routes.
+            // Sans couche, un parc a la couleur du sol (spec UX §3.2). Les décalages verticaux, ceux de
+            // l'échantillon MapboxComponents du SDK 3.2.0, posent les routes au-dessus de l'eau.
             reglages.Couches = new List<LayerVisualizerConstructor>
             {
                 Ajouter("Couche des routes", Routes(Ajouter("Style des routes", StyleDesRoutes(routes)))),
-                Ajouter("Couche de l'eau", Zone("water", "water", eau, decalage: 0.0007f, elevation: 0.0004f)),
-                Ajouter("Couche des parcs", Zone("landuse", "park", parcs, decalage: 0.0001f, elevation: 0.0001f)),
+                Ajouter("Couche de l'eau", Eau(eau)),
                 Ajouter("Couche du bâti", Bati(bati)),
             };
             reglages.DistanceDeLaCamera = Ajouter("Distance de la caméra", DistanceDeLaCamera());
@@ -82,18 +82,14 @@ namespace Arpendo.Carte
             return reglages;
         }
 
-        // Déjà dans l'état que l'URP donne au matériau quand l'éditeur le valide, au chargement
-        // (UnlitShader.ValidateMaterial, par BaseShaderGUI.SetMaterialKeywords) : sinon, l'éditeur
-        // qui le charge réécrit l'asset en se fermant. La passe se désigne par son LightMode.
-        static Material Materiau(Color couleur)
+        static Material Fond(SurfaceDuFond surface)
         {
-            var materiau = new Material(Shader.Find(ShaderUni));
-            materiau.SetColor("_BaseColor", couleur);
-            materiau.SetColor("_Color", couleur);
-            materiau.SetOverrideTag("RenderType", "Opaque");
-            materiau.SetShaderPassEnabled("MotionVectors", false);
+            var materiau = Materiau("Arpendo/Fond");
+            materiau.SetInteger("_SurfaceDuFond", (int)surface);
             return materiau;
         }
+
+        static Material Materiau(string shader) => new Material(Shader.Find(shader));
 
         // Une seule largeur pour toutes les routes, celle des rues de l'échantillon ; un style sans
         // filtre les prend toutes (ComponentFilterStack.Try).
@@ -114,23 +110,29 @@ namespace Arpendo.Carte
             return style;
         }
 
-        static AreaComponentVisualizerObject Zone(string coucheVectorielle, string classe, Material materiau, float decalage, float elevation)
+        static AreaComponentVisualizerObject Eau(Material materiau)
         {
             var couche = ScriptableObject.CreateInstance<AreaComponentVisualizerObject>();
             couche.Settings = new AreaComponentSettings
             {
-                LayerName = coucheVectorielle,
-                GameObjectOffset = decalage,
-                Styles = new List<AreaStyle> { new AreaStyle { ClassName = classe, Material = materiau, PushUp = elevation } },
+                LayerName = "water",
+                GameObjectOffset = 0.0007f,
+                Styles = new List<AreaStyle> { new AreaStyle { ClassName = "water", Material = materiau, PushUp = 0.0004f } },
             };
             return couche;
         }
 
-        // Extrusion par la hauteur des données, réglage par défaut du SDK.
+        // La hauteur des données, plafonnée ; chaque bâtiment part alors du sol (MaxHeight,
+        // BasicExtrusionSettings.FilterHeight).
         static BuildingComponentVisualizerObject Bati(Material materiau)
         {
             var couche = ScriptableObject.CreateInstance<BuildingComponentVisualizerObject>();
-            couche.Settings = new BuildingComponentSettings { Material = materiau };
+            var plafond = new ExtrusionOptions { extrusionType = ExtrusionType.MaxHeight, maximumHeight = PlafondDuBati };
+            couche.Settings = new BuildingComponentSettings
+            {
+                Material = materiau,
+                BasicExtrusionSettings = new BasicExtrusionSettings { ExtrusionOptions = plafond },
+            };
             return couche;
         }
 
