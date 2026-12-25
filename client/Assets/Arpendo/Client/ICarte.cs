@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace Arpendo.Client
 {
@@ -18,6 +19,12 @@ namespace Arpendo.Client
         /// valide ; à relire à chaque emploi, en mémoire seulement. <c>null</c> lui-même dans l'éditeur,
         /// où la carte prend le jeton du poste.</param>
         void Afficher(VueDeCarte vue, Func<string> jetonCourant);
+
+        /// <summary>
+        /// Le logo que le fournisseur des données exige sur la carte, à montrer tel quel (spec UX §7.0) ;
+        /// connu après <see cref="Afficher"/>. <c>null</c> si la carte n'a pas de données à attribuer.
+        /// </summary>
+        Texture2D Logo { get; }
     }
 
     /// <summary>

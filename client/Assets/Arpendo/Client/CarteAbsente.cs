@@ -15,6 +15,9 @@ namespace Arpendo.Client
         const float Agrandissement = 100f;
         const float DistanceDeLaCamera = 10f;
 
+        /// <summary><c>null</c> : un plan uni n'a pas de données à attribuer.</summary>
+        public Texture2D Logo => null;
+
         /// <summary>
         /// Crée le plan à l'origine et oriente la caméra principale vers lui sous
         /// <see cref="VueDeCarte.Inclinaison"/> ; le centre et le zoom n'ont pas de sens sur un plan

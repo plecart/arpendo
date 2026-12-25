@@ -8,11 +8,13 @@ namespace Arpendo.Editeur.Tests
 {
     /// <summary>
     /// <c>ReglagesCarte.asset</c> tel qu'il est commité : nos shaders, chacun à sa surface, aucune couche
-    /// des parcs, et le bâti sous son plafond (spec UX §3.2).
+    /// des parcs, le bâti sous son plafond (spec UX §3.2), et le logo du SDK, référencé (§7.0).
     /// </summary>
     public class ReglagesCarteTests
     {
-        static Object[] SousAssets() => AssetDatabase.LoadAllAssetRepresentationsAtPath("Assets/Carte/Resources/ReglagesCarte.asset");
+        const string Chemin = "Assets/Carte/Resources/ReglagesCarte.asset";
+
+        static Object[] SousAssets() => AssetDatabase.LoadAllAssetRepresentationsAtPath(Chemin);
 
         [Test]
         public void Chaque_materiau_est_sur_un_shader_d_Arpendo_a_sa_surface()
@@ -46,6 +48,15 @@ namespace Arpendo.Editeur.Tests
 
             Assert.That(type.enumNames[type.enumValueIndex], Is.EqualTo("MaxHeight"));
             Assert.That(extrusion.FindPropertyRelative("maximumHeight").floatValue, Is.EqualTo(15f));
+        }
+
+        [Test]
+        public void Le_logo_est_celui_du_paquet_du_SDK()
+        {
+            var logo = new SerializedObject(AssetDatabase.LoadMainAssetAtPath(Chemin)).FindProperty("Logo").objectReferenceValue;
+
+            Assert.That(logo, Is.InstanceOf<Texture2D>());
+            Assert.That(AssetDatabase.GetAssetPath(logo), Does.StartWith("Packages/com.mapbox.sdk/").And.EndsWith("/mapbox-attribution.png"));
         }
     }
 }

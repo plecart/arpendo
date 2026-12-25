@@ -18,8 +18,8 @@ namespace Arpendo.Client
     /// La seule racine de composition (ADR client-02, décision 4.2) : elle construit le graphe en
     /// code au démarrage de <c>Jeu.unity</c>, sans <c>UnityEvent</c> câblé dans l'inspecteur. Elle
     /// lance la séquence de démarrage, puis le pilote du jeton de carte : au premier jeton, elle choisit
-    /// la carte et l'affiche sur la vue de départ. Dans l'éditeur, la carte s'ouvre tout de
-    /// suite.
+    /// la carte, l'affiche sur la vue de départ et pose son habillage. Dans l'éditeur, la carte s'ouvre
+    /// tout de suite.
     /// </summary>
     public sealed class Amorce : MonoBehaviour
     {
@@ -46,7 +46,7 @@ namespace Arpendo.Client
             if (Application.platform == RuntimePlatform.Android)
                 Demarrer(Configuration.Lire() ?? throw new InvalidOperationException("La build n'a pas écrit sa configuration : l'application ne démarre pas sans elle (cadrage §14.1)."));
             else
-                OuvrirLaCarte(jetonCourant: null);
+                OuvrirLaCarte(new HabillageDeLaCarte(_calques, Textes.Fr), jetonCourant: null);
         }
 
         void Demarrer(Configuration configuration)
@@ -60,21 +60,24 @@ namespace Arpendo.Client
             var connexion = new PiloteDeConnexion(_calques, Textes.Fr, configuration, relais);
             var pseudo = new PiloteDuPseudo(_calques, Textes.Fr, compte);
             var pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, client, connexion, pseudo);
-            pilote.Termine += () => AttendreLeJeton(new ClientDuJetonDeCarte(relais, client, configuration.RacineApi));
+            pilote.Termine += () => AttendreLeJeton(new ClientDuJetonDeCarte(relais, client, configuration.RacineApi), reprises);
             pilote.Derouler();
         }
 
-        // D'ici au premier jeton, l'écran reste le fond uni de la caméra, sans message.
-        void AttendreLeJeton(ClientDuJetonDeCarte client)
+        // D'ici au premier jeton, l'écran reste le fond uni de la caméra, et le bandeau dit pourquoi.
+        void AttendreLeJeton(ClientDuJetonDeCarte client, Reprises reprises)
         {
             var jeton = new JetonDeCarte(client.Demander);
-            gameObject.AddComponent<PiloteDuJetonDeCarte>().Piloter(jeton, () => OuvrirLaCarte(() => jeton.Courant(DateTimeOffset.UtcNow)));
+            var habillage = new HabillageDeLaCarte(_calques, Textes.Fr);
+            gameObject.AddComponent<PiloteDuJetonDeCarte>().Piloter(
+                jeton, reprises, habillage.Signaler, () => OuvrirLaCarte(habillage, () => jeton.Courant(DateTimeOffset.UtcNow)));
         }
 
-        void OuvrirLaCarte(Func<string> jetonCourant)
+        void OuvrirLaCarte(HabillageDeLaCarte habillage, Func<string> jetonCourant)
         {
             Carte = Cartes.Choisir(Cartes.Fabrique);
             Carte.Afficher(VueDeDepart, jetonCourant);
+            habillage.Ouvrir(Carte.Logo);
         }
     }
 }

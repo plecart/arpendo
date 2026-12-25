@@ -1,0 +1,61 @@
+/*
+ * L'attribution Mapbox (VueDeLAttribution) : spec UX §7.0. Une ligne de 32 dp, tout en bas de la zone
+ * sûre ; à une grande police, elle passe sur plusieurs, sans troncature.
+ */
+.attribution__zone {
+    justify-content: flex-end;
+    align-items: flex-start;
+}
+
+.attribution {
+    margin: 0 var(--space-4);
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-sm);
+    background-color: var(--surface);
+}
+
+/* À part, pour que le trait n'ajoute rien à la hauteur de la plaque. */
+.attribution__contour {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-width: 1px;
+    border-radius: var(--radius-sm);
+    border-color: var(--outline);
+}
+
+/*
+ * L'écart de 8 dp entre deux liens (§1.4) est à la droite et au bas de chacun, d'une ligne à l'autre
+ * compris ; les marges négatives, celle de space-2, reprennent celui du bord.
+ */
+.attribution__rangee {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    margin-right: -8px;
+    margin-bottom: -8px;
+}
+
+/*
+ * Le logo fait 254 × 63 : large de 48,4 dp, il en a 12 de haut, au milieu d'une boîte de la hauteur d'un
+ * lien. Pas d'align-items: center : sur plusieurs lignes, il décale la rangée de 4 dp vers le bas (mesuré
+ * le 25 décembre 2026, 6000.3.30f1).
+ */
+.attribution__logo {
+    flex-shrink: 0;
+    width: 48.4px;
+    height: 32px;
+    margin-right: var(--space-1);
+    margin-bottom: var(--space-2);
+}
+
+/* 32 dp de haut, l'exception de §1.4, que rien d'autre ne reprend. */
+.attribution__rangee > .bouton {
+    flex-shrink: 1;
+    min-height: 32px;
+    margin-right: var(--space-2);
+    margin-bottom: var(--space-2);
+    padding: 0;
+}

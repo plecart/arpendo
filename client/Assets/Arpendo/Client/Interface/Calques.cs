@@ -15,6 +15,9 @@ namespace Arpendo.Client.Interface
         /// <summary>L'écran de fond : attente, Connexion, Accueil.</summary>
         Ecran = 0,
 
+        /// <summary>L'attribution Mapbox, tout en bas de la carte (spec UX §7.0).</summary>
+        Attribution = 40,
+
         /// <summary>L'emplacement unique du bandeau (spec UX §2.4).</summary>
         Bandeau = 200,
 

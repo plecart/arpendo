@@ -2,29 +2,40 @@ using System;
 using System.Threading.Tasks;
 using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Compte;
+using Arpendo.Domaine.Interface;
+using Arpendo.Domaine.Reseau;
 using UnityEngine;
 
 namespace Arpendo.Client.Carte
 {
     /// <summary>
     /// Le cycle de vie d'un <see cref="JetonDeCarte"/> (ADR client-02, décision 4.2) : l'heure à chaque
-    /// image, ses échecs au journal, et la carte ouverte au premier jeton. Rien de particulier au retour
-    /// au premier plan : l'image suivante redemande un jeton expiré.
+    /// image, ses échecs au journal, ce que le bandeau en dit d'ici à la carte, et la carte ouverte au
+    /// premier jeton. Rien de particulier au retour au premier plan : l'image suivante redemande un jeton
+    /// expiré.
     /// </summary>
     public sealed class PiloteDuJetonDeCarte : MonoBehaviour
     {
         const string Contexte = "jeton de carte";
 
         JetonDeCarte jeton;
+        Reprises reprises;
+        Action<ConditionDuBandeau?> signaler;
         Action premierJeton;
         IssueAuthentifiee dernierEchec;
+        ConditionDuBandeau? derniereCondition;
 
         /// <summary>Confie le jeton à piloter, juste après l'ajout du composant.</summary>
         /// <param name="jeton">Le jeton, avant sa première demande.</param>
+        /// <param name="reprises">Les reprises du processus : le réseau absent s'y voit.</param>
+        /// <param name="signaler">Appelé avant le premier jeton, chaque fois que change la condition du
+        /// bandeau (<see cref="BandeauDeLaCarte"/>).</param>
         /// <param name="premierJeton">Appelé une seule fois, à l'image où un jeton est courant.</param>
-        public void Piloter(JetonDeCarte jeton, Action premierJeton)
+        public void Piloter(JetonDeCarte jeton, Reprises reprises, Action<ConditionDuBandeau?> signaler, Action premierJeton)
         {
             this.jeton = jeton;
+            this.reprises = reprises;
+            this.signaler = signaler;
             this.premierJeton = premierJeton;
         }
 
@@ -38,11 +49,26 @@ namespace Arpendo.Client.Carte
                 return;
             Observer(jeton.Tic(maintenant));
             ConsignerLEchec();
-            if (premierJeton == null || jeton.Courant(maintenant) == null)
+            if (premierJeton == null)
                 return;
+            if (jeton.Courant(maintenant) == null)
+            {
+                SignalerLaCondition();
+                return;
+            }
             var ouvrir = premierJeton;
             premierJeton = null;
             ouvrir();
+        }
+
+        // Relue à chaque image, comme l'échec : la fin d'une demande n'a pas d'autre signal.
+        void SignalerLaCondition()
+        {
+            var condition = BandeauDeLaCarte.Condition(reprises.ReseauAbsent, jeton.DemandeEnException, jeton.DernierEchec);
+            if (condition == derniereCondition)
+                return;
+            derniereCondition = condition;
+            signaler(condition);
         }
 
         static async void Observer(Task demande)
