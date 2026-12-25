@@ -9,7 +9,7 @@ namespace Arpendo.Domaine.Tests.Interface
     /// La table des textes <c>fr</c>. Ses 9 premières valeurs sont celles d'<c>app_fr.arb</c>,
     /// l'ARB du socle Flutter, recopiées en littéraux (ADR client-07, « Les 9 textes ») : l'ARB est
     /// parti avec le socle, lisible dans l'historique git, et ce fichier reste la trace de chaque
-    /// valeur. Les suivantes sont celles de la spec UX, §2.4, §4, §4.1 et §5.2, mot pour mot, leurs
+    /// valeur. Les suivantes sont celles de la spec UX, §2.4, §4, §4.1, §5.2 et §7.0, mot pour mot, leurs
     /// paramètres à la place des exemples de la spec — sauf <c>pseudoEspace</c>, retenu par le
     /// mainteneur. Il tourne par <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de
     /// NUnit 3.5 (ADR client-03, décision 2).
@@ -52,6 +52,10 @@ namespace Arpendo.Domaine.Tests.Interface
         [TestCase("compteBanniMessage", "Ce compte ne peut plus accéder au jeu.")]
         [TestCase("compteBanniActionFermer", "Fermer")]
         [TestCase("connexionEchec", "La connexion a échoué. Réessaie.")]
+        [TestCase("bandeauServeurInjoignable", "Le serveur ne répond pas. Garde l'application ouverte, la reprise est automatique.")]
+        [TestCase("attributionMapbox", "© Mapbox")]
+        [TestCase("attributionOpenStreetMap", "© OpenStreetMap")]
+        [TestCase("attributionAmeliorer", "Improve this map")]
         public void Chaque_cle_porte_son_texte(string cle, string texte)
         {
             Assert.That(Textes.Fr[cle], Is.EqualTo(texte));
@@ -60,9 +64,9 @@ namespace Arpendo.Domaine.Tests.Interface
         // Une clé retirée de la table fait rougir son cas ci-dessus et ce compte ; une clé ajoutée
         // sans son cas ne se voit qu'ici.
         [Test]
-        public void La_table_fr_compte_36_textes()
+        public void La_table_fr_compte_40_textes()
         {
-            Assert.That(Textes.Fr.Count, Is.EqualTo(36));
+            Assert.That(Textes.Fr.Count, Is.EqualTo(40));
         }
 
         // La table est partagée par tout le client : un transtypage ne doit pas suffire à l'écrire.
