@@ -2267,10 +2267,11 @@ succès : le retour de la carte **est** le message.
    refus consécutifs déclenchent le refus définitif d'Android** (§9.3).
 2. **Notifications** — juste après, avec l'amorce du §10.3.
 3. **Arrière-plan** — **jamais dans la même séquence.** Demandée quand le joueur revient dans l'app
-   après une première session de jeu, avec l'amorce « Avec cette autorisation, la capture reprend
-   toute seule après un redémarrage de ton téléphone. » Enchaîner trois demandes système à
-   l'inscription maximise les refus, et le refus de la localisation d'arrière-plan est définitif au
-   second essai.
+   après une première session de jeu, avec l'amorce « Arpendo collecte ta localisation même quand
+   l'application est fermée, pour que la capture reprenne toute seule après un redémarrage de ton
+   téléphone. » **Google impose ce qu'elle dit** : le mot « localisation », et l'usage application
+   fermée. Enchaîner trois demandes système à l'inscription maximise les refus, et le refus de la
+   localisation d'arrière-plan est définitif au second essai.
 4. **Exemption d'optimisation de batterie** — proposée depuis la ligne « Permissions » et dans le
    bandeau de niveau 2, jamais en interruption. C'est un réglage constructeur, pas une permission
    Android standard.

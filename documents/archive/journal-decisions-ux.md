@@ -1086,3 +1086,22 @@ flottait seule au milieu du bord quand il n'y a pas d'activité. Des liens de 24
 plus difficiles à toucher.
 
 **§§ répercutés :** `02-specification-ux.md` §1.4, §2.2, §2.4, §7.0, §7.2, §7.2.1, §7.4.
+
+## 18.22 Amendement du §12.3 du 25 décembre 2026 — l'amorce de la localisation d'arrière-plan
+
+**Le constat.** En préparant les déclarations de #31 : Google Play exige que le message affiché dans
+l'app avant la demande contienne le mot « localisation » et dise que l'usage a lieu en arrière-plan ou
+application fermée (support.google.com/googleplay/android-developer/answer/9799150, lue le
+25 décembre 2026). L'amorce du §12.3 ne disait ni l'un ni l'autre : « Avec cette autorisation, la
+capture reprend toute seule après un redémarrage de ton téléphone. » Tranché par le mainteneur le
+25 décembre 2026.
+
+| Décision | Motif |
+|---|---|
+| L'amorce nomme la localisation collectée application fermée, puis dit à quoi elle sert | Exigence de Google ; la raison reste la même pour le joueur |
+| Le moment de la demande ne change pas | L'exigence porte sur le texte |
+
+**Option écartée.** Garder l'ancienne phrase : la déclaration de localisation en arrière-plan risquait
+le refus.
+
+**§ répercuté :** `02-specification-ux.md` §12.3.
