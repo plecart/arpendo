@@ -23,6 +23,9 @@ namespace Arpendo.Carte
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Enregistrer() => Cartes.Enregistrer(() => new CarteMapbox());
 
+        /// <inheritdoc />
+        public Texture2D Logo { get; private set; }
+
         /// <summary>
         /// Crée la carte sous un objet <c>Carte</c>, avec la caméra du SDK sur la caméra principale.
         /// La carte s'initialise ensuite, dans une coroutine du SDK.
@@ -38,6 +41,7 @@ namespace Arpendo.Carte
             if (reglages == null)
                 throw new InvalidOperationException(
                     "Réglages de la carte introuvables : rejouer Arpendo.Carte.ProductionDeLaCarte.Produire().");
+            Logo = reglages.Logo;
 
             var camera = Camera.main;
             camera.nearClipPlane = PlanDeCoupeProche;

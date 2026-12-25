@@ -10,6 +10,7 @@
 @import url("Jetons/Sombre.uss");
 @import url("Jetons/SansAnimation.uss");
 @import url("Typographie.uss");
+@import url("Attribution.uss");
 @import url("Bandeau.uss");
 @import url("Boutons.uss");
 @import url("Calques.uss");

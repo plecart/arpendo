@@ -26,7 +26,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `Carte/FondDeCarte`, les couleurs du fond (« La carte ») ; les champs de saisie et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `Carte/FondDeCarte`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton, et les deux shaders du fond (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
@@ -54,8 +54,8 @@ Ses réglages — matériaux, couches et courbe de la distance de la caméra —
 `Assets/Carte/Resources/ReglagesCarte.asset`, produits par un script d'éditeur. Il vit dans
 `Arpendo.Carte`, sous `UNITY_EDITOR`, pour ne compiler qu'avec le SDK. Rien n'est copié du SDK :
 ni scène, ni échantillon, ni matériau. Chaque passage garde le GUID de l'asset et réécrit ses
-sous-assets. Il n'y a pas de couche des parcs, qui ont la couleur du sol, et le bâti est plafonné à
-15 m (spec UX §3.2).
+sous-assets. Le logo de l'attribution y est une référence à l'image du paquet du SDK. Il n'y a pas de
+couche des parcs, qui ont la couleur du sol, et le bâti est plafonné à 15 m (spec UX §3.2).
 
 ```
 unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Carte.ProductionDeLaCarte.Produire
@@ -89,6 +89,18 @@ par la normale. Aucun matériau ne porte de couleur : `Client/Carte/FondDeCarte`
 `CouleursDuFond` (« Le domaine ») dans un tableau global de shader, `_CouleursDuFond`, au rang de
 `SurfaceDuFond`, et les change avec le mode du téléphone, sans toucher aux tuiles. Le projet est en
 espace gamma, sans conversion. Une surface de plus allonge ce tableau dans les deux shaders.
+
+`Client/Carte/HabillageDeLaCarte` est l'interface autour de la carte : avant son ouverture, le bandeau
+qui dit pourquoi elle tarde (« Le démarrage ») ; ensuite, `VueDeLAttribution` (`Attribution.uss`), le logo
+de Mapbox et ses trois liens, que Mapbox exige sur toute carte de son SDK (spec UX §7.0). Le logo vient de
+`ICarte.Logo`, montré tel quel ; `CarteAbsente` n'en a pas, donc pas d'attribution. La plaque est tout en
+bas de la zone sûre : 32 dp de haut à la taille de police normale, plusieurs lignes au-delà.
+`VueDeLAttribution.Plaque` en donne la hauteur (`layout.height`) et chaque changement
+(`GeometryChangedEvent`), pour ce qui se pose au-dessus d'elle. Le bandeau et les trois liens partagent
+une seule hiérarchie de lecteur d'écran, dans le calque de l'écran.
+
+Limite : la caméra du SDK lit le doigt par l'Input System et n'écarte l'interface que par un
+`EventSystem`, que la scène n'a pas. Un glissement parti de la plaque déplace aussi la carte.
 
 ## La scène
 
@@ -837,8 +849,9 @@ la carte directement.
 
 `Carte/PiloteDuJetonDeCarte` donne l'heure à `JetonDeCarte` à chaque image et ouvre la carte au premier
 jeton, une seule fois. D'ici là, l'écran est le fond uni de la caméra (`FondDeLaCamera`, « L'interface »),
-sans message. Chaque échec va une fois au journal, par le nom de son issue
-(`jeton de carte : ErreurServeur`), ou par la réponse du relais quand il n'a pas rendu de jeton d'accès.
+et le bandeau de `HabillageDeLaCarte` montre la condition de `BandeauDeLaCarte` (« Le domaine »), relue à
+chaque image : pas de réseau, ou le serveur ne répond pas. Il se retire à l'ouverture. Chaque échec va
+une fois au journal, par le nom de son issue (`jeton de carte : ErreurServeur`), ou par la réponse du relais quand il n'a pas rendu de jeton d'accès.
 
 Une exception est un échec comme un autre à l'écran, et le journal d'Unity n'en porte que la classe
 (`démarrage : …`, `connexion : …`, `choix du pseudo : …`, `jeton de carte : …`) : son message

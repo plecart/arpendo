@@ -1,5 +1,6 @@
 using System;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Arpendo.Client.Tests
 {
@@ -11,6 +12,8 @@ namespace Arpendo.Client.Tests
     {
         sealed class FausseCarte : ICarte
         {
+            public Texture2D Logo => null;
+
             public void Afficher(VueDeCarte vue, Func<string> jetonCourant)
             {
             }

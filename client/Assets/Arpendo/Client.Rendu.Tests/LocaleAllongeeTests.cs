@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Arpendo.Client.Carte;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
@@ -48,6 +49,8 @@ namespace Arpendo.Client.Rendu.Tests
                 ["bandeau, pas de réseau"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.PasDeReseau, textes["bandeauPasDeReseau"]),
                 ["bandeau, session remplacée"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.SessionPerdueAuDemarrage, textes["bandeauSessionRemplacee"]),
                 ["bandeau, une action"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.CoupureDeCinqMinutesOuPlus, textes["bandeauPasDeReseau"], textes["attenteActionReessayer"]),
+                ["bandeau, serveur injoignable"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.ServeurInjoignable, textes["bandeauServeurInjoignable"]),
+                ["attribution"] = (calques, textes) => calques[Calque.Attribution].Add(new VueDeLAttribution(textes, Texture2D.whiteTexture)),
                 ["modale, compte banni"] = (calques, textes) => new Modale(null, textes["compteBanniMessage"], Bouton.DAction(textes["compteBanniActionFermer"])).Ouvrir(calques),
                 ["modale, confirmation du pseudo"] = (calques, textes) => new Modale(
                     textes["pseudoConfirmationTitre"],

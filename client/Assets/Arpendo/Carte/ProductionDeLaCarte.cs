@@ -25,6 +25,9 @@ namespace Arpendo.Carte
     {
         const string Chemin = "Assets/Carte/Resources/" + nameof(ReglagesCarte) + ".asset";
 
+        // Le logo que son prefab d'attribution montre.
+        const string CheminDuLogo = "Packages/com.mapbox.sdk/Runtime/Mapbox/BaseModule/Attribution/mapbox-attribution.png";
+
         // En mètres (spec UX §3.2).
         const float PlafondDuBati = 15f;
 
@@ -62,6 +65,7 @@ namespace Arpendo.Carte
                 Ajouter("Couche de l'eau", Eau(eau)),
                 Ajouter("Couche du bâti", Bati(bati)),
             };
+            reglages.Logo = AssetDatabase.LoadAssetAtPath<Texture2D>(CheminDuLogo);
             reglages.DistanceDeLaCamera = Ajouter("Distance de la caméra", DistanceDeLaCamera());
             EditorUtility.SetDirty(reglages);
             AssetDatabase.SaveAssets();

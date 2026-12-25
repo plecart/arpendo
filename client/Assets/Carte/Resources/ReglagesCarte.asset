@@ -1,34 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!21 &-8232289661472075154
-Material:
-  serializedVersion: 8
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: "B\xE2ti"
-  m_Shader: {fileID: 4800000, guid: 73abddca9e9699a478217d04bd6f131f, type: 3}
-  m_Parent: {fileID: 0}
-  m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
-  m_InvalidKeywords: []
-  m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
-  m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
-  stringTagMap: {}
-  disabledShaderPasses: []
-  m_LockedProperties: 
-  m_SavedProperties:
-    serializedVersion: 3
-    m_TexEnvs: []
-    m_Ints: []
-    m_Floats: []
-    m_Colors: []
-  m_BuildTextureStacks: []
-  m_AllowLocking: 1
---- !u!21 &-7878267261151711008
+--- !u!21 &-8833234888713415842
 Material:
   serializedVersion: 8
   m_ObjectHideFlags: 0
@@ -57,7 +29,75 @@ Material:
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1
---- !u!21 &-7071249889768300294
+--- !u!21 &-8726245244320683013
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: "B\xE2ti"
+  m_Shader: {fileID: 4800000, guid: 73abddca9e9699a478217d04bd6f131f, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats: []
+    m_Colors: []
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!114 &-5691867503780964255
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e926a31006c7a440ea45ffe7b2bcfff6, type: 3}
+  m_Name: Couche des routes
+  m_EditorClassIdentifier: MapboxComponentSystem::Mapbox.VectorModule.ComponentSystem.RoadComponentVisualizer.RoadComponentVisualizerObject
+  Settings:
+    GameObjectOffset: 0.001
+    RandomOffsetRange: 0.0001
+    RoadStyleSheet: {fileID: -4995702344828992252}
+  IsActive: 1
+--- !u!114 &-4995702344828992252
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf8c281932374fb0b5c80fa7fbca2b5b, type: 3}
+  m_Name: Style des routes
+  m_EditorClassIdentifier: MapboxComponentSystem::Mapbox.VectorModule.ComponentSystem.RoadComponentVisualizer.RoadStyleSheet
+  Styles:
+  - Name: Toutes
+    Filters:
+      Filters: []
+      Type: 0
+    Width: 3.6
+    PushUp: 0.0004
+    Material: {fileID: 2117444976951550181}
+  references:
+    version: 2
+    RefIds: []
+--- !u!21 &-4366376172346468682
 Material:
   serializedVersion: 8
   m_ObjectHideFlags: 0
@@ -86,7 +126,26 @@ Material:
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1
---- !u!114 &-6378602922769804682
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0bbc57caad1aa944bad72b77de1ddeeb, type: 3}
+  m_Name: ReglagesCarte
+  m_EditorClassIdentifier: Arpendo.Carte::Arpendo.Carte.ReglagesCarte
+  Sol: {fileID: -8833234888713415842}
+  Couches:
+  - {fileID: -5691867503780964255}
+  - {fileID: 3279345237868120905}
+  - {fileID: 108661812182369525}
+  Logo: {fileID: 2800000, guid: c52b784bff5954fb1b59d1ec2e17fc70, type: 3}
+  DistanceDeLaCamera: {fileID: 2665230016665243705}
+--- !u!114 &108661812182369525
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -101,7 +160,7 @@ MonoBehaviour:
   Settings:
     EnableTerrainSnapping: 0
     RoundBuildingCorners: 0
-    Material: {fileID: -8232289661472075154}
+    Material: {fileID: -8726245244320683013}
     ChamferExtrusionSettings:
       OffsetInMeters: 1
       ExtrusionOptions:
@@ -118,7 +177,7 @@ MonoBehaviour:
         maximumHeight: 15
         extrusionScaleFactor: 1
   IsActive: 1
---- !u!21 &-4373710273012638292
+--- !u!21 &2117444976951550181
 Material:
   serializedVersion: 8
   m_ObjectHideFlags: 0
@@ -147,27 +206,7 @@ Material:
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1
---- !u!114 &-2687020342485096895
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6183aeb8971b45778ba9d2c9fc425433, type: 3}
-  m_Name: Couche de l'eau
-  m_EditorClassIdentifier: MapboxComponentSystem::Mapbox.VectorModule.ComponentSystem.AreaComponent.AreaComponentVisualizerObject
-  Settings:
-    LayerName: water
-    GameObjectOffset: 0.0007
-    Styles:
-    - ClassName: water
-      Material: {fileID: -7071249889768300294}
-      PushUp: 0.0004
-  IsActive: 1
---- !u!114 &-2586011648564422853
+--- !u!114 &2665230016665243705
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -392,7 +431,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!114 &11400000
+--- !u!114 &3279345237868120905
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -401,52 +440,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0bbc57caad1aa944bad72b77de1ddeeb, type: 3}
-  m_Name: ReglagesCarte
-  m_EditorClassIdentifier: Arpendo.Carte::Arpendo.Carte.ReglagesCarte
-  Sol: {fileID: -7878267261151711008}
-  Couches:
-  - {fileID: 6462079088983831473}
-  - {fileID: -2687020342485096895}
-  - {fileID: -6378602922769804682}
-  DistanceDeLaCamera: {fileID: -2586011648564422853}
---- !u!114 &6462079088983831473
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e926a31006c7a440ea45ffe7b2bcfff6, type: 3}
-  m_Name: Couche des routes
-  m_EditorClassIdentifier: MapboxComponentSystem::Mapbox.VectorModule.ComponentSystem.RoadComponentVisualizer.RoadComponentVisualizerObject
+  m_Script: {fileID: 11500000, guid: 6183aeb8971b45778ba9d2c9fc425433, type: 3}
+  m_Name: Couche de l'eau
+  m_EditorClassIdentifier: MapboxComponentSystem::Mapbox.VectorModule.ComponentSystem.AreaComponent.AreaComponentVisualizerObject
   Settings:
-    GameObjectOffset: 0.001
-    RandomOffsetRange: 0.0001
-    RoadStyleSheet: {fileID: 8913105869448130442}
+    LayerName: water
+    GameObjectOffset: 0.0007
+    Styles:
+    - ClassName: water
+      Material: {fileID: -4366376172346468682}
+      PushUp: 0.0004
   IsActive: 1
---- !u!114 &8913105869448130442
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bf8c281932374fb0b5c80fa7fbca2b5b, type: 3}
-  m_Name: Style des routes
-  m_EditorClassIdentifier: MapboxComponentSystem::Mapbox.VectorModule.ComponentSystem.RoadComponentVisualizer.RoadStyleSheet
-  Styles:
-  - Name: Toutes
-    Filters:
-      Filters: []
-      Type: 0
-    Width: 3.6
-    PushUp: 0.0004
-    Material: {fileID: -4373710273012638292}
-  references:
-    version: 2
-    RefIds: []
