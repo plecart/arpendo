@@ -41,11 +41,6 @@ lue le 2026-10-29).
 
 ## Ton commit
 
-**Écrire un fichier de la tranche** — piège « heredoc de l'outil Bash et antislashs » de
-`.claude/pipeline.config.md`, « Qualité » : un fichier qui doit porter un échappement se
-construit par programme (`chr(92)`…), puis se recompte après écriture, quel que soit l'outil qui
-l'a écrit : caractères `Cc`/`Cf` par `unicodedata.category`, nombre d'antislashs.
-
 Tu **commites ta tranche** — elle seule, ses fichiers nommés un à un — avec le titre que ton brief
 donne, quand ses tests ciblés **et** la commande « test » de `.claude/pipeline.config.md` sont
 verts, « test-pipeline » aussi si la tranche la concerne, et les portes du poste si elle touche
@@ -78,8 +73,8 @@ Ces textes te sont chargés comme à toute session ; ils ne sont pas pour toi :
 
 ## Effort
 
-`high` par défaut ; ton appelant te lance à `xhigh` quand la tranche écrit des tests stricts
-(`.claude/pipeline.config.md`, « Qualité »).
+`high` par défaut ; ton appelant te lance à `xhigh` seulement sur un sujet que le mainteneur a accordé
+(`CLAUDE.md`, « Orchestration », barème d'effort).
 
 ## Interdits
 

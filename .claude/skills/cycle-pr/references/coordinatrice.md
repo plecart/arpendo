@@ -43,10 +43,10 @@ découpage est ce tour : la question du go nomme donc les n sessions qu'il fera 
 l'accord pour le `verificateur` de chaque lot (`cycle-pr` Étape 7, « Vérification d'avant-go »), et
 annonce un go par lot, dans sa fenêtre : chaque session de lot y démarre sa session de relecture
 — sauf go délégué, où la relecture passe au repli `relecteur` (« La session de lot »).
-La coordinatrice y tourne en Opus 5.5, effort `high` : un enfant n'étant ni plus fort ni d'effort plus haut
+La coordinatrice y tourne sur le dernier Opus, effort `high` : un enfant n'étant ni plus fort ni d'effort plus haut
 que son parent (`sessions-liees.md`, « Héritage »), la question du go ne demande au mainteneur
-`/effort xhigh` — et Opus 5.5 au sélecteur de modèle — que si le découpage contient un lot que le
-barème du point 3 met à `xhigh`, le geste tombant avant tout enfant. Dans ce tour, dans cet ordre :
+`/effort xhigh` — et le dernier Opus au sélecteur de modèle — que si le découpage contient un lot
+dont le sujet le justifie (point 3), le geste tombant avant tout enfant. Dans ce tour, dans cet ordre :
 
 1. **La branche d'intégration**, depuis le trunk :
    `git fetch origin && git checkout -b <type>/<slug> --no-track origin/<trunk>`, puis une amorce
@@ -65,9 +65,9 @@ barème du point 3 met à `xhigh`, le geste tombant avant tout enfant. Dans ce t
    `lot <k> › <k><x>` pour un sous-lot. Effort par lot, fixé
    au démarrage par ce brief et jamais changé en cours de session (l'effet d'un
    `/effort` en cours de session sur le cache n'est pas mesuré) : `high` par défaut, `xhigh` si le
-   lot touche du code de niveau strict (`.claude/pipeline.config.md`, « Qualité »), `medium` pour
-   un lot de doc ou de config seule ; `max` n'est pas au barème ; `model` omis quand la
-   coordinatrice est en Opus 5.5, `claude-opus-5-5` si elle est au-dessus. La forme démarrée à son ouverture remplace ce
+   mainteneur l'a accordé pour le sujet du lot (`CLAUDE.md`, « Orchestration », barème d'effort),
+   `medium` pour un lot de doc ou de config seule ; `max` n'est pas au barème ; `model` et `effort`
+   toujours écrits, `model` nommant le dernier Opus que l'application propose. La forme démarrée à son ouverture remplace ce
    démarrage, pas le renommage (« La session de lot »).
 
 Le brief d'une session de lot porte : le bloc du lot dans le corps de l'issue, l'effort retenu, la
@@ -98,9 +98,8 @@ body relu après écriture (`contraintes.md`, « Écritures sur un artefact dist
 
 Puis la dérive, après chaque merge de lot : `git fetch origin`, puis
 `git merge-tree --write-tree origin/<trunk> origin/<type>/<slug>` — un prédicat, 0 sans conflit,
-1 avec, mais 1 aussi sur une référence inconnue, sortie standard vide (table
-`FRESHNESS_GATE_FORMS` de `.claude/tests/test_agent_skills.py` ; sortie mesurée le 2026-10-21,
-git 2.47.1). Sur 1, elle s'arrête au premier conflit et le remonte au mainteneur, chemins en
+1 avec, mais 1 aussi sur une référence inconnue, sortie standard vide (sortie
+mesurée le 2026-10-21, git 2.47.1). Sur 1, elle s'arrête au premier conflit et le remonte au mainteneur, chemins en
 conflit cités — sur une sortie standard vide, c'est une référence mal nommée, et elle remonte la
 sortie d'erreur ; sur tout autre code non nul, elle s'arrête et lui remonte la sortie. Dans les
 deux cas, sans ouvrir de lot : jamais de force-push sur la branche d'intégration, et la résolution

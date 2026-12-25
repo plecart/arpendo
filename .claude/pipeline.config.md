@@ -116,13 +116,6 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
     commande Python lancée à la main prend `PYTHONIOENCODING=utf-8`. Mesuré le 2026-12-14 :
     `python -c "import locale,sys;print(locale.getpreferredencoding(False), sys.stdout.encoding)" | cat`
     rend `cp1252 cp1252`, et `print('tête')` en tube écrit l'octet `0xEA`
-  - **heredoc de l'outil Bash et antislashs** — relevé dans le projet d'origine de la pipeline : un
-    fichier écrit par `cat <<'EOF'` depuis l'outil Bash y arrivait avec ses antislashs divisés par
-    deux, et `Write` comme `Edit` y ont décodé un échappement en route. Non reproduit ici le
-    2026-12-14 : deux antislashs tapés dans un heredoc et dans `printf '%s'`, deux arrivés. La
-    règle tient : un fichier qui doit porter un échappement se construit par programme
-    (`chr(92)`…), puis se recompte après écriture — caractères `Cc`/`Cf` par
-    `unicodedata.category`, nombre d'antislashs
   - **`<rev>:<chemin>`** — relevé dans le projet d'origine, où `git show main:<chemin>` rendait
     zéro octet en sortant en 0 ; non reproduit ici le 2026-12-14 (`git show HEAD:CLAUDE.md` rend
     autant d'octets que `git cat-file -s`). Une sortie vide se recoupe par `git cat-file -s` avant

@@ -7,7 +7,7 @@ argument-hint: "[ce qu'il faut reconfigurer]"
 # Init projet
 
 Met en place, en une passe, toute la pipeline de dev dans un projet — et reste **le point d'entrée
-unique pour la reconfigurer** ensuite. Source du template : ce dépôt `boilerplate` (dossier
+unique pour la reconfigurer** ensuite. Source du template : le dépôt `boilerplate` (dossier
 `template/` + dossier `skills/`).
 
 La configuration est persistée dans **`.claude/pipeline.config.md`** à la racine du projet

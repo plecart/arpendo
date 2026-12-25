@@ -97,8 +97,8 @@ Bilan de la session sortante, déposé hors du dépôt :
 `retrospectives/\<date>-\<issue>-relais-\<k>.txt` (dossier voisin du journal, chemin dans
 `CLAUDE.md`) — ce qu'en fait ton Étape 8 : `cycle-pr` Étape 8, « Bilan chiffré du cycle ».
 
-Entrées du journal d'observations déjà écrites pour ce cycle : \<numéros | aucune> — plafond :
-`CLAUDE.md`, « Observation continue ».
+Entrées du journal d'observations déjà écrites pour ce cycle : \<numéros | aucune> — ne les
+réécris pas (`CLAUDE.md`, « Observation continue »).
 
 Ta session de relecture : `\<local_…>`, démarrée par la session sortante — tu la réveilles par
 message, et elle répond à l'émetteur du réveil ; ses notes de fin de tour vont à son parent, la

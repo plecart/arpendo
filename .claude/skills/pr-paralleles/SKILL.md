@@ -65,7 +65,8 @@ raison) : le lead se nomme d'abord `vague-<k>` (`set_session_title` sur `"self"`
 le dit l'étape 4), puis démarre une session par issue à préparer — une issue `bug` à part, voir
 plus bas —, `start_session` avec `initiation: user_asked`, `context: fresh`, `use_worktree: false`
 écrit en clair, `wake_when_done: true`, `title: <préfixe> › #<N> tri` (`sessions-liees.md`,
-« Identité », une racine se nomme d'abord), `model` et `effort` omis — hérités du lead.
+« Identité », une racine se nomme d'abord), `model` et `effort` écrits : le
+dernier Opus que l'application propose, `high` au plus.
 La session
 n'écrit que dans GitHub et lit le code dans le dossier du lead — qui, tant que ses sessions
 lisent, n'y écrit rien et n'y change pas de branche ; omis, `use_worktree` lui donne un worktree à
@@ -110,10 +111,8 @@ sur GitHub**, sur l'accord demandé à la proposition, comme la session d'une is
 qu'elle partage, ici celui du lead (mesuré le 2026-11-03 dans un worktree, `sessions-liees.md`,
 « Nettoyage » ; clone principal non mesuré).
 Archiver le lead de préparation archive avec lui ses sessions de tri, qui partagent son worktree
-(description d'`archive_session`, lue le 2026-11-03 : « Archiving a session also archives its side
-sessions that share its worktree or have finished » ; relevé le même jour vers 15:15 UTC par
-`get_session` : les trois sessions de tri de la préparation d'une vague, `local_9cc0a634`,
-`local_08600026` et `local_04a2a910`, rendaient `isArchived: true`, archivées avec leur lead) :
+(description d'`archive_session` : « Archiving a session also archives its side sessions that share
+its worktree or have finished ») :
 la règle vaut tant que le lead de préparation vit. Chaque message reçu et
 vérifié, la préparation **se termine** : préparer la vague et la conduire sont deux sessions.
 Elle rend au mainteneur la liste des issues vérifiées, plus celles déjà prêtes de la
@@ -162,8 +161,9 @@ titre reformulé, pas le brief recopié. Puis **demander confirmation** avant de
 soit. Recommander un degré de parallélisme raisonnable (souvent 2–4, ou le nombre donné en argument)
 plutôt que tout d'un coup. La question nomme les sessions que l'étape 3 démarrera, demande du même
 coup l'accord d'archiver chacune après le merge de sa PR (étape 8) et celui que chacune lance son
-`verificateur` d'avant-go (étape 6), et, si la session lead est en
-dessous d'Opus 5.5, effort `xhigh`, de l'y passer d'abord quand une issue du lot est au barème `xhigh`
+`verificateur` d'avant-go (étape 6), et, si une issue du lot
+porte un sujet qui justifie `xhigh` (`CLAUDE.md`, « Orchestration », barème d'effort), l'accord
+pour elle et le passage préalable du lead au dernier Opus, effort `xhigh`
 — le lead tourne sinon à `high` : la première session fixe le plafond de
 l'arbre (`sessions-liees.md`, « Héritage »). C'est la réponse à cette question qui ouvre le seul
 tour où le lead peut démarrer les sessions.
@@ -180,7 +180,7 @@ l'application, `wake_when_done: true`, `title: <préfixe> › #<N>` (`sessions-l
 worktree se demande en clair,
 `use_worktree: true` : omis, l'outil donne à l'enfant le dossier du lead quand celui-ci travaille
 dans un dossier simple (description de l'outil, lue le 2026-10-18), et les premiers gestes des
-sessions basculeraient tour à tour la même branche. L'effort de chaque session suit le
+sessions basculeraient tour à tour la même branche. Le modèle et l'effort de chaque session suivent le
 barème de la coordinatrice (même référence, point 3), sous le plafond du lead (question de
 l'étape 2), fixé au démarrage et jamais changé en cours de session. Le lead ne
 démarre aucune session de relecture : chaque session PR démarre la sienne au go de son briefing,
@@ -521,7 +521,7 @@ c'est le seul autre canal, et il passe par lui.
   `origin/main`, **prédicat** : 0 sans conflit, 1 avec, les fichiers en conflit cités. Ce 1 ne
   prouve un conflit que parce que le script valide d'abord chaque référence : `merge-tree` sort en
   1 aussi sur une référence inconnue — mesuré les 2026-10-13 et 2026-10-21, un témoin de chaque
-  côté (table `FRESHNESS_GATE_FORMS` de `.claude/tests/test_agent_skills.py`). Il refuse une PR
+  côté. Il refuse une PR
   non mergée, et une base qui ne contient pas son merge en nommant les deux remèdes : `git fetch
   origin`, qu'il ne fait pas, ou `--base origin/<branche où la PR a été mergée>`, qu'il lit sur la
   PR. Il ne voit ni un renommage, ni un fichier qu'une branche touche hors du merge, ni un

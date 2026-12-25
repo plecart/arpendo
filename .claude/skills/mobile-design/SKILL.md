@@ -1,6 +1,6 @@
 ---
 name: mobile-design
-description: "(Mobile-First · Touch-First · Platform-Respectful)"
+description: "Mobile design references: touch ergonomics, Material 3 on Android, performance and battery, push and offline sync, release checklist. Use when invoked as /mobile-design."
 risk: critical
 source: community
 date_added: "2026-02-27"
@@ -17,45 +17,11 @@ This skill exists to **prevent desktop-thinking, AI-defaults, and unsafe assumpt
 
 ---
 
-## 1. Mobile Feasibility & Risk Index (MFRI)
-
-Before designing or implementing **any mobile feature or screen**, assess feasibility.
-
-### MFRI Dimensions (1–5)
-
-| Dimension                  | Question                                                          |
-| -------------------------- | ----------------------------------------------------------------- |
-| **Platform Clarity**       | Is the target platform (iOS / Android / both) explicitly defined? |
-| **Interaction Complexity** | How complex are gestures, flows, or navigation?                   |
-| **Performance Risk**       | Does this involve lists, animations, heavy state, or media?       |
-| **Offline Dependence**     | Does the feature break or degrade without network?                |
-| **Accessibility Risk**     | Does this impact motor, visual, or cognitive accessibility?       |
-
-### Score Formula
-
-```
-MFRI = (Platform Clarity + Accessibility Readiness)
-       − (Interaction Complexity + Performance Risk + Offline Dependence)
-```
-
-**Range:** `-10 → +10`
-
-### Interpretation
-
-| MFRI     | Meaning   | Required Action                       |
-| -------- | --------- | ------------------------------------- |
-| **6–10** | Safe      | Proceed normally                      |
-| **3–5**  | Moderate  | Add performance + UX validation       |
-| **0–2**  | Risky     | Simplify interactions or architecture |
-| **< 0**  | Dangerous | Redesign before implementation        |
-
----
-
 ## 2. Mandatory Thinking Before Any Work
 
-### ⛔ STOP: Ask Before Assuming (Required)
+### Settle these first
 
-If **any of the following are not explicitly stated**, you MUST ask before proceeding:
+Look for each answer in the project's docs and code. Ask only for what they don't settle:
 
 | Aspect     | Question                                   | Why                                      |
 | ---------- | ------------------------------------------ | ---------------------------------------- |
@@ -90,8 +56,6 @@ If **any of the following are not explicitly stated**, you MUST ask before proce
 | iOS            | platform-ios.md     |
 | Android        | platform-android.md |
 | Cross-platform | BOTH above          |
-
-> ❌ If you haven’t read the platform file, you are not allowed to design UI.
 
 ---
 
@@ -266,7 +230,6 @@ No debate without justification.
 * [ ] Logs stripped
 * [ ] Tested on low-end devices
 * [ ] Accessibility labels present
-* [ ] MFRI ≥ 3
 
 ---
 

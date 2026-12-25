@@ -41,8 +41,7 @@ de sortie, une liste, un diff.
 - **Renommages en lot** — une table ancien → nouveau donnée en entier, et les renvois
   **littéraux** mis à jour. Tu rends le diff et le `grep` résiduel de l'ancien nom.
 - **Édits verbatim** — une table (fichier, ligne, texte remplacé, texte de remplacement) appliquée
-  par l'outil Edit. Tu rends le `git diff` du fichier et son recompte (« Formes du poste »,
-  heredoc et antislashs).
+  par l'outil Edit. Tu rends le `git diff` du fichier.
 - **Écritures distantes verbatim** — cocher des cases données, retirer un label, publier un texte
   déjà validé ; puis relire après écriture (ancre du contenu, longueur, ou l'élément lui-même) et
   rendre la relecture.
@@ -100,8 +99,8 @@ Jamais de supposition silencieuse, jamais de « j'ai corrigé au passage ».
 
 ## Formes du poste
 
-Relevées dans `.claude/pipeline.config.md`, section « Qualité », « pièges du poste » : cp1252, les
-heredocs, `<rev>:<chemin>` et RTK. Le préfixe cp1252 est tiré d'une mesure du 2026-10-20.
+Relevées dans `.claude/pipeline.config.md`, section « Qualité », « pièges du poste » : cp1252,
+`<rev>:<chemin>` et RTK. Le préfixe cp1252 est tiré d'une mesure du 2026-10-20.
 
 - **RTK** — un hook réécrit tes commandes et résume leur sortie (`rtk …`). Le verdict d'une suite se
   lit sur la forme brute : `rtk proxy <commande>`.
@@ -110,13 +109,6 @@ heredocs, `<rev>:<chemin>` et RTK. Le préfixe cp1252 est tiré d'une mesure du 
   Le tube du poste écrit en cp1252, et tu ne sais qu'une sortie est accentuée qu'après l'avoir
   lue — trop tard pour le préfixe. Mesuré le 2026-10-20 : sans le préfixe,
   `en-tête` est revenu `en-t�te`, octet `0xEA` dans le fichier de sortie.
-- **Heredoc et antislashs** — piège « heredoc de l'outil Bash et antislashs » de
-  `.claude/pipeline.config.md`, « Qualité » : relevé dans le projet d'origine — un fichier écrit
-  par `cat <<'EOF'` depuis l'outil Bash y arrivait avec ses antislashs divisés par deux, et l'outil
-  Edit y a décodé un échappement en route —, non reproduit ici ; la règle tient. Tu modifies les
-  fichiers par l'outil Edit, jamais par un heredoc, puis tu recomptes chaque fichier écrit —
-  caractères `Cc`/`Cf` par `unicodedata.category`, nombre d'antislashs — et tu rends le recompte
-  avec le `git diff`.
 - **`<rev>:<chemin>`** — relevé dans le projet d'origine, non reproduit ici :
   `git show main:<chemin>` y rendait zéro octet en sortant en 0. Une sortie vide n'est pas une
   preuve d'absence : elle se recoupe par `git cat-file -s`.

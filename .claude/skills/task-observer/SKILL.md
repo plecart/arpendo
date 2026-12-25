@@ -1,19 +1,9 @@
 ---
 name: task-observer
 description: >
-  Monitors task execution for skill improvement opportunities. Use this skill
-  during ANY multi-step task, agentic workflow, or substantive work session where
-  the agent is using tools and producing deliverables. It captures patterns, user
-  corrections, workflow insights, and methodology worth preserving as reusable
-  skills. Also triggers during post-task feedback discussions and when the user
-  explicitly mentions skill observations, improvements, the observation log,
-  skill taxonomy, or asks the agent to watch for skill opportunities. Also known
-  as "One Skill to Rule Them All" — trigger on this phrase too. IMPORTANT:
-  this skill should be invoked at the start of every task-oriented session — if
-  you are about to use tools to produce deliverables, invoke this skill first.
-  For reliable activation, pair this description with a CLAUDE.md instruction
-  or harness-level session-start hook (see Recommended Activation Setup) —
-  description-level matching alone is not enforceable.
+  Captures user corrections, workflow insights and reusable methodology from a
+  working session, logs them as skill improvement observations, and reviews that
+  log. Started by the user only, with /task-observer.
 disable-model-invocation: true
 ---
 
@@ -60,8 +50,7 @@ configuration pins it elsewhere.
 These loads are mandatory steps, not suggestions: when an episode fires
 (review triggers → weekly-review; creating/editing a skill →
 skill-authoring; setup/no-filesystem → environments), load the file before
-proceeding — never improvise the episode from this core file. If you notice
-an episode was handled without its reference loaded, log an observation.
+proceeding — never improvise the episode from this core file.
 
 **Bundle manifest:** this skill consists of `SKILL.md` plus the three
 reference files listed above. If a referenced file is missing, the install
@@ -143,10 +132,8 @@ Append to the log **silently, within the same turn or the next** — never
 batch mentally for later; the act of writing is the enforcement mechanism.
 
 **When to write:** in the turn where the observation surfaces, or the next one. The project's
-CLAUDE.md (« Observation continue ») sets the threshold (high) and the cap (three per cycle — a
-PR, relays included, the relay handoff carrying the count already written; outside a PR, a
-session);
-there is no cadence tied to TodoWrite or to deliverables, and no acknowledgement marker to write.
+CLAUDE.md (« Observation continue ») sets the threshold (high) and the cap on OPEN entries, with
+no quota per cycle; there is no cadence tied to TodoWrite or to deliverables, and no acknowledgement marker to write.
 
 **Numbering discipline (mandatory, every append):**
 
@@ -169,8 +156,8 @@ there is no cadence tied to TodoWrite or to deliverables, and no acknowledgement
      echo "COLLISION on #${PROPOSED}"; exit 1; }
    ```
 
-   If it fires, increment past all existing numbers and re-check (and log a
-   meta-observation — it signals a parallel-session collision).
+   If it fires, increment past all existing numbers and re-check: another
+   session is writing to the log.
 
    *Keep the number bound to its source until the write:* compute it into a
    variable and emit the header line through that variable — never retype the
@@ -241,8 +228,7 @@ bounded entry at a time and verify every mutation.
    write-back can silently delete it, and only the destroying session gets
    any signal (none). Before surfacing observations at session end, grep
    the log for every entry number this session wrote and confirm each still
-   exists exactly once; re-append any that are missing (with fresh numbers)
-   and log a meta-observation about the collision.
+   exists exactly once; re-append any that are missing (with fresh numbers).
 
 Principle: a log shared across many entries must be mutated one bounded
 entry at a time; every rewrite must be based on a fresh read, verified by a

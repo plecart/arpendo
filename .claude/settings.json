@@ -92,5 +92,8 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "claude-seo@agricidaniel-claude-seo": false
   }
 }

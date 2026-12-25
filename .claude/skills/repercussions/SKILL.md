@@ -159,8 +159,8 @@ jamais un document lui-même**.
 Sur le dépôt de `.claude/pipeline.config.md`, un `releveur` rend les trois sélections
 (« Collectes », « Lectures bornées ») :
 
-1. **Même thème** — `gh issue list --state open --milestone "<thème de l'issue fermée>"`.
-2. **Match d'ancre** — pour chaque ancre : `gh issue list --state open --search "<ancre>"`.
+1. **Même thème** — `gh issue list --state open --limit 200 --milestone "<thème de l'issue fermée>"`.
+2. **Match d'ancre** — pour chaque ancre : `gh issue list --state open --limit 200 --search "<ancre>"`.
 3. **Match d'ancre dans les briefs** — la recherche GitHub ne fouille que le corps ; le brief
    d'agent est un **commentaire**, invisible pour elle. Pour chaque issue ouverte qui porte un brief
    (au minimum les `ready-for-agent`), le `releveur` rend ses commentaires
@@ -188,7 +188,7 @@ Repérer les issues en vol avant toute chose — un `releveur` rend la liste :
 
 ```bash
 # PR ouvertes, drafts comprises, et ce qu'elles ferment ("Closes #N" / "Fixes #N" / "Resolves #N")
-gh pr list --state open --json number,title,body,isDraft,headRefName
+gh pr list --state open --limit 200 --json number,title,body,isDraft,headRefName
 ```
 
 `cycle-pr` ouvre sa **PR draft à l'Étape 2, avant la première ligne de code**, avec `Closes #N`

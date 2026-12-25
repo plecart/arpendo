@@ -157,10 +157,8 @@ Trois choses que le relais ne peut pas reconstituer, chacune payée :
   sur 15 au 2026-10-14, et `retrospectives/` garde ses fichiers depuis le 2026-09-26. Que le
   harnais ne libère jamais un fichier déposé n'est écrit nulle part : c'est un constat, pas une
   garantie ;
-- **les numéros des entrées du journal d'observations déjà écrites pour ce cycle** — le plafond
-  de `CLAUDE.md` se compte par cycle, relais compris, et un relais qui ignore le compte le
-  recommence : un lot, sur trois sessions, a versé sept entrées sous un plafond de
-  trois par session ;
+- **les numéros des entrées du journal d'observations déjà écrites pour ce cycle**, pour que
+  le relais ne les écrive pas une seconde fois ;
 - en vague, **l'adresse du lead**, à qui la session sortante demande le relais et à qui le relais
   envoie son état (`pr-paralleles` Étape 5, « Session relayée ») : c'est la session sortante qui
   sait que son contexte se remplit, pas le lead.

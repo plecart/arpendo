@@ -47,7 +47,7 @@ La solution au problème, du point de vue de l'utilisateur.
 
 ## User Stories
 
-Une LONGUE liste numérotée de user stories. Chaque user story doit être au format :
+Une liste numérotée de user stories. Chaque user story doit être au format :
 
 1. En tant que <acteur>, je veux <fonctionnalité>, afin de <bénéfice>
 
@@ -55,7 +55,7 @@ Une LONGUE liste numérotée de user stories. Chaque user story doit être au fo
 1. En tant que client mobile d'une banque, je veux voir le solde de mes comptes, afin de prendre de meilleures décisions concernant mes dépenses
 </user-story-example>
 
-Cette liste de user stories doit être extrêmement exhaustive et couvrir tous les aspects de la fonctionnalité.
+La liste couvre chaque acteur et chaque comportement du périmètre, erreurs et cas limites compris, une story par comportement distinct.
 
 ## Décisions d'implémentation
 

@@ -126,15 +126,14 @@ scènes (ADR `client-02`, « Décision », point 4.3). Le lien profond et le QR 
 Le skill `task-observer` porte `disable-model-invocation: true` : **seul le mainteneur le lance**,
 en tapant `/task-observer` — jamais d'office au début d'un cycle de PR, d'un audit ou d'une passe
 de spec ; son coût résident se paie à chaque tour. **Seule la session** où il a été lancé tient le
-plafond ci-dessous ; un sous-agent remonte ses observations candidates dans son rapport, et la
+journal ; un sous-agent remonte ses observations candidates dans son rapport, et la
 session qui l'a lancé décide de les consigner.
 
 **Seuil de consignation — haut.** Ne consigner que ce qui changerait le comportement d'un skill :
 une règle violée de façon répétée, une correction de l'utilisateur qui se généralise, un manque
-rencontré sur plusieurs sessions. Une friction isolée ne se consigne pas. **Maximum 3 entrées par
-cycle** — une PR, relais compris, la passation de relais portant le compte déjà écrit ; hors PR,
-une session. Au-delà, ne garder que les plus fortes. **Plafond de 10 entrées OPEN** dans le
-journal : au-delà, la prochaine entrée s'écrit après une revue qui en ferme au moins autant. Une
+rencontré sur plusieurs sessions. Une friction isolée ne se consigne pas. C'est ce seuil qui
+trie, pas un nombre d'entrées par cycle : toute observation qui le passe s'écrit. **Plafond de 10
+entrées OPEN** dans le journal : au-delà, la prochaine entrée s'écrit après une revue qui en ferme au moins autant. Une
 revue se fait par thème — un skill —, jamais entrée par entrée.
 
 **Ne jamais interrompre pour le journal.** Pas de proposition de revue spontanée, pas de résumé
@@ -163,35 +162,37 @@ pas choisi par tâche, il est choisi par rôle** au moment de créer l'équipier
 
 | Rôle | Modèle | Confier |
 |---|---|---|
-| `developpeur` | Opus, effort `high` | l'implémentation TDD d'un bloc borné et sa doc descriptive (`xhigh` à l'appel quand il écrit des tests stricts), la correction de tests rouges |
+| `developpeur` | Opus, effort `high` | l'implémentation TDD d'un bloc borné et sa doc descriptive, la correction de tests rouges |
 | `relecteur` | Opus, effort `high` | le protocole de relecture à contexte vierge d'un diff (`cycle-pr` 4.2), suivi par la session de relecture de la PR dans son propre worktree — sous-agent en repli |
-| `executant` | Sonnet, effort `high` | codage et commit d'une tranche entièrement spécifiée (`xhigh` à l'appel quand elle écrit des tests stricts), cartographie du code, passes mécaniques, mise en place d'`init-projet` |
+| `executant` | Sonnet, effort `high` | codage et commit d'une tranche entièrement spécifiée, cartographie du code, passes mécaniques, mise en place d'`init-projet` |
 | `releveur` | Haiku, effort `medium` | relevés sans décision : tests, lint, format, croisements, édits verbatim, écritures distantes verbatim |
 | `verificateur` | Opus, effort `medium` | la vérification d'avant-go d'une PR (`cycle-pr` Étape 7), **éphémère, un par (PR, go)**, sans worktree et sans lancer de commande du projet |
 | `unity-specialist`, `unity-ui-specialist`, `unity-shader-specialist` | Sonnet, effort `high` | un avis sans décision sur le code Unity, l'interface UI Toolkit ou les shaders, en lecture et context7 seulement ; la session tranche, puis porte l'avis au brief du `developpeur`, qui n'a pas l'outil `Agent` (ADR `client-08`, « Décision », point 9) |
 
 **Trois axes par rôle, chacun dans son frontmatter.** Le **mandat** — ce que le rôle peut
-trancher — choisit le modèle : **ce qui rend un rôle éligible au modèle le moins cher, c'est un
+trancher — choisit le modèle : **ce qui rend un rôle éligible à un modèle moins cher qu'Opus, c'est un
 mandat sans aucune décision**, pas une tâche qui paraît facile. Chaque rôle dit en tête de son
 fichier s'il tranche. L'**effort** (`effort`) est la profondeur de réflexion : un rôle sans
 décision peut en porter un élevé, qui paie alors de la vérification et non de l'architecture. La
-**liste `tools:`** fixe le plancher. Les chiffres de cette section ont été mesurés sur le projet
-d'origine de la graine, pas sur celui-ci : 26 à 31 K de contexte au premier appel pour les quatre rôles
-mesurés — `releveur`, `executant`, `developpeur`, `relecteur`, le 2026-10-20, avant que le
-`releveur` reçoive ses deux outils `context7` ; lui re-mesuré à 32,3 K le 2026-10-28 —, contre
-74,5 K pour `general-purpose` sans liste, sur Haiku (mesuré le 2026-10-19).
+**liste `tools:`** fixe le plancher : un rôle à liste courte démarre avec moins de la moitié du
+contexte de `general-purpose`, qui a tous les outils (mesuré sur le projet d'origine de la graine).
 Le `releveur`, seul rôle à porter `omitClaudeMd: true`, démarre en outre sans `CLAUDE.md` ni les
-règles de `.claude/rules/` (doc des sous-agents, lue le 2026-10-28) : 11,4 K au premier appel
-contre 32,1 K sans lui à la même sonde (même définition, 2026-10-28).
+règles de `.claude/rules/`.
 Déléguer à un rôle sans
 décision suppose que la session ait écrit la tranche entièrement — fichiers, signatures, tests
 attendus, comportement — avant l'envoi : si la spécifier demande encore de réfléchir, c'est son
 travail. L'effort d'une session PR se fixe à son démarrage — le brief de `start_session`, ou
-`/effort` avant le briefing — et ne change plus en cours de session : `high` par défaut, `xhigh`
-pour une PR qui touche du code de niveau strict (`.claude/pipeline.config.md`, « Qualité ») ;
-`max` n'est pas au barème. La coordinatrice et le lead tournent à `high` et ne reçoivent
-`/effort xhigh` qu'au go, avant tout enfant, quand le barème le demande
-(`cycle-pr/references/coordinatrice.md`, « Au go du découpage »).
+`/effort` avant le briefing — et ne change plus en cours de session.
+
+**Le barème d'effort : `high` au plus, `xhigh` sur accord.** Il vaut pour les sessions et pour les
+équipiers. `xhigh` coûte trop cher pour un usage courant, du code de niveau strict compris : il se
+réserve à un sujet particulier — sécurité ou authentification, concurrence, migration ou perte de
+données possible —, proposé avec sa raison au go du briefing ou du découpage, et le mainteneur
+l'accorde pour ce sujet seul. `max` n'est pas au barème. La coordinatrice et le lead tournent à
+`high` et ne reçoivent `/effort xhigh` qu'au go, avant tout enfant, quand un tel sujet est accordé
+(`cycle-pr/references/coordinatrice.md`, « Au go du découpage »). Une session tourne sur le dernier
+Opus que l'application propose, jamais sur Fable : aucun texte de la pipeline ne nomme un numéro de
+version, qui se périme au modèle suivant.
 
 **Le brief porte ce que l'équipier ne charge pas.** Un sous-agent ne voit jamais la conversation
 de sa session : son brief porte le bloc, le niveau `ponytail` (« Minimalisme »)
@@ -216,8 +217,8 @@ Un rôle ajouté ou modifié dans `.claude/agents/` n'est visible qu'à une sess
 reprise d'une conversation garde la liste de son démarrage (mesuré le 2026-10-20), et une
 session que l'application démarre dans un de ses worktrees lit les rôles de la copie principale
 (mesuré le même jour). Repli : `general-purpose` avec le modèle du rôle, pour un rôle
-**sans** liste `tools:` seulement — il rendrait à un rôle à outils réduits tous les outils et un
-plancher de 74,5 K sur Haiku ; celui-là se lance depuis une session neuve.
+**sans** liste `tools:` seulement — il rendrait à un rôle à outils réduits tous les outils et le
+plancher de contexte qui va avec ; celui-là se lance depuis une session neuve.
 
 **Sessions liées.** Les équipiers ci-dessus sont des sous-agents d'une session. Une session peut
 aussi en démarrer d'autres, complètes, dans l'application de bureau (`start_session`) : le lead

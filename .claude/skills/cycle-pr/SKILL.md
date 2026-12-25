@@ -269,7 +269,8 @@ groupée au prochain arrêt. Arrêtée sur une `[V]`, une session liée prévien
 **dès que le bloc dépasse ~50 lignes de diff ou ajoute un module ; en dessous, la session code
 elle-même** — le brief coûterait plus que le code. Le brief d'un bloc porte ses fichiers, ses
 signatures, ses tests attendus et leur rouge, son comportement, son estimation en blocs
-(Étape 1), la base du gabarit (3.5) et le niveau `ponytail` ; le `developpeur` part à `xhigh` quand le bloc écrit des tests stricts. Il fait le TDD
+(Étape 1), la base du gabarit (3.5) et le niveau `ponytail` ; le `developpeur` part à
+`high`, à `xhigh` seulement sur un sujet accordé (`CLAUDE.md`, « Orchestration », barème d'effort). Il fait le TDD
 de cette étape, le cycle 3.2 à 3.5, la doc descriptive et le commit — jamais le push, que la
 session PR fait après chaque remise, derrière la ligne « validation » quand le delta la demande
 (3.2). Arrêté sur une `[C]` ou sur une question dont dépend tout le bloc, il est **repris par
@@ -279,11 +280,9 @@ ses `[V]` rejoignent « Questions en attente ». Un `developpeur` neuf
 seulement au bloc suivant, jamais pour une retouche du même bloc.
 
 **Un délégué qui attend son travail de fond au-delà de la durée prévue se diagnostique avant toute
-nouvelle attente** — processus du worktree, sorties de ses tâches de fond. Sur un lot, la
-suite du back est restée figée de 15:42 à ~19:20 sur un `docker run -i` lancé sans délai
-(2026-10-28, rapporté, non re-mesuré) ; sur un autre, un `find` lancé en fond
-sur tout le disque a tenu ≈ 1 h 20 sur le chemin critique, jusqu'à une intervention du
-mainteneur. Pour l'éviter, chaque rôle à `Bash` porte la ligne « commande de fond bornée ».
+nouvelle attente** — processus du worktree, sorties de ses tâches de fond : un `docker run -i` sans
+délai ou un `find` sur tout le disque bloque le chemin critique pendant des heures, sans erreur.
+Pour l'éviter, chaque rôle à `Bash` porte la ligne « commande de fond bornée ».
 
 **Frontières tierces : on vérifie, on ne suppose pas.** → [references/tests.md](references/tests.md), « Frontières tierces : on vérifie, on ne suppose pas ».
 
@@ -309,9 +308,9 @@ les tests futurs ; tester le comportement observable via l'interface publique.
 - Concevoir des interfaces testables : [references/design-interface.md](references/design-interface.md)
 - Viser des modules profonds : [references/modules-profonds.md](references/modules-profonds.md)
 
-**Documentation maximale** : chaque fonction écrite est documentée à fond (intention, params,
-valeur de retour, erreurs, effets de bord, pré/postconditions, exemples, edge cases) au format
-idiomatique du langage. La doc explique le contrat, les tests prouvent le comportement.
+**Documentation minimale** : le nom, les types et les tests portent le contrat. Un commentaire ou
+une docstring n'écrit que ce qu'ils ne disent pas — une raison, une contrainte, une unité, un piège —,
+en une phrase quand elle suffit ; ce qui se lit dans le code ne se commente pas.
 
 **Doc projet en sync** : si le delta change un comportement, une commande, une interface ou
 l'architecture, mettre à jour la doc concernée (`README`, `docs/`, `CLAUDE.md`, glossaire) **dans
@@ -531,9 +530,8 @@ Hors sévérité, le ***vide relevé*** : un constat qui demande un cas que ni l
 de l'issue ne portent. Il s'écrit aux Notes et à la passation, part au barreau 2 de « Création
 d'issues en cours de cycle » (`contraintes.md`), ne se corrige jamais dans la PR et ne déclenche
 jamais la passe de plus (« La boucle »). Seul un défaut de ce que la PR affirme livrer est
-bloquant ou important : sans cette frontière, la passe de plus relance la boucle mesurée sur une PR
-— gabarit ×4 (1 301 lignes pour ~320 estimées), 6 `developpeur` à `xhigh`, ~5 % du quota
-hebdomadaire.
+bloquant ou important : sans cette frontière, chaque passe de plus relance la boucle et la PR
+grossit de plusieurs fois son estimation.
 
 **Traitement — par passe, jamais par constat.** La session PR trie et vérifie le diff rendu ; elle
 ne corrige pas. Les bloquants et importants d'une passe partent **ensemble** à un `developpeur`
@@ -773,8 +771,7 @@ ses jobs,
     nouveau run a combiné se lit dans la ligne de fusion de ses jobs. Ni commit de fusion —
     `gh pr update-branch` sans `--rebase` compris, en `ask` dans `.claude/settings.json` comme sa
     forme `--rebase` —, ni rebase d'une branche poussée sans demande explicite (`contraintes.md`),
-    ici comme à l'Étape 7 : sur une PR, faute d'un geste à cette étape, deux sessions de suite ont
-    planifié de fusionner `main` dans la branche.
+    ici comme à l'Étape 7.
   - *Rouge de code* : tout le reste, y compris un rouge de plateforme (3.2) → cycle complet
     3.1→3.5.
 - **Revue** : les commentaires d'une revue automatisée (bot), s'il y en a une. Un `developpeur` a
@@ -923,9 +920,8 @@ un par (PR, go), qui ne rend qu'un verdict, **si la PR ferme une issue
 branche en vol touchant ses fichiers ; sinon la porte de merge suffit**, sur le relevé de conversation que la session inscrit elle-même (ci-dessous) — en vague comme hors vague, le lead ne le lance plus (`pr-paralleles`
 Étape 6). Il reçoit le numéro de la PR, celui de l'issue, le chemin absolu du worktree et la liste des autres branches en vol (`gh pr list`), jamais le récit
 de la session. Hors vague et hors lot coordonné, l'accord du mainteneur se demande **avec les
-`[V]` du go du briefing** (Étape 1) — demandé à la fin, il attend la prochaine présence : 6 h 37
-d'absence sur un lot pour cette seule question, à un moment où il ne restait rien
-d'indépendant à faire. En vague, l'accord est celui du lot validé (`pr-paralleles` Étape 2) ; une
+`[V]` du go du briefing** (Étape 1) — demandé à la fin, il attend la prochaine présence, quand
+il ne reste rien d'indépendant à faire. En vague, l'accord est celui du lot validé (`pr-paralleles` Étape 2) ; une
 session de lot coordonné : son accord est à [references/coordinatrice.md](references/coordinatrice.md),
 « La session de lot ».
 
@@ -936,8 +932,7 @@ d'autres lots, et sa ligne `Conversation : …`, copiée en début de ligne — 
 `- `, jamais entre backticks : la porte de merge compare la dernière ligne de cette forme du body,
 et refuse sans elle. Rendu seulement à
 la session qui l'a commandé, il ne survit que par sa mémoire, et la passation suivante le relaie
-comme un énoncé sans source : deux lots de suite, le prompt du lot suivant a cité un verdict que ni
-le corps ni les commentaires de la PR ne portaient.
+comme un énoncé sans source.
 
 **Une PR sans `verificateur`** — hors des trois conditions ci-dessus — porte le même relevé, que la
 session inscrit aux Notes avant de demander le go, de la même façon : la ligne que rend
@@ -1021,7 +1016,7 @@ forge recalcule à son rythme. Puis `--rebase --match-head-commit`. Il refuse au
 conversation changée depuis la ligne `Conversation : …` du verdict, ou sans relevé lisible, qu'il
 lit par `porte-merge.py conversation <n>` en dernier avant `gh pr merge`, refus qui se traite comme
 celui de la porte (« Le go, puis le merge »). Ses refus, et ce qu'il
-ne prouve pas, sont dans sa docstring ; son contrat, dans `.claude/tests/test_merge_lot.py`. Un
+ne prouve pas, sont dans sa docstring. Un
 refus sort en une ligne et se traite comme une porte qui ne part pas : rejouer « Rejouer les
 vérifications périmées », jamais le contourner par `gh pr merge` — sauf un refus de contenance ou
 de commit de merge, que ces vérifications ne lèvent pas et qui suit la phrase suivante. **Un lot en
