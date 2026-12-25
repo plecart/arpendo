@@ -48,11 +48,7 @@ Toutes tes commandes s'exécutent dans ce worktree, la commande de test comprise
 l'environnement. Si une pile touchée n'y est pas installée, lance d'abord sa commande `install`.
 Tu n'écris aucun fichier du dépôt hors d'une mutation restaurée : un fichier de travail va
 dans ton scratchpad. Le sous-agent n'a pas de `Write`, et le garde d'isolation refuse un
-heredoc : il l'écrit par un script Python (`python -c`), jamais par `echo`, qui a ramené un
-antislash doublé à un seul. Piège « heredoc de l'outil Bash et antislashs » de
-`.claude/pipeline.config.md`, « Qualité » : un fichier qui doit porter un échappement se
-construit par programme (`chr(92)`…), puis se recompte après écriture, quel que soit l'outil qui
-l'a écrit : caractères `Cc`/`Cf` par `unicodedata.category`, nombre d'antislashs.
+heredoc : il l'écrit par un script Python (`python -c`).
 
 **Commande de fond bornée** — toute commande susceptible de dépasser ~2 min part en arrière-plan
 avec un `timeout` ; une recherche se borne au dépôt (`git grep`, le worktree), jamais un `find` sur
@@ -131,7 +127,7 @@ Un `VERT` sur arbre propre doublé d'un `ROUGE` avec une sonde plantée est une 
 panne : l'invariant n'est pas gardé mais il est gardable — rapporte-le comme un constat.
 
 **Plafond — l'ordre ci-dessus est un ordre de priorité, et tu t'arrêtes dedans.** Ton contexte
-est fini : la passe a une fin, et ce n'est pas « quand tout est vérifié ». Les cinq points de
+est fini : la passe a une fin, et ce n'est pas « quand tout est vérifié ». Les six points de
 « Ce que tu vérifies » se traitent dans l'ordre, (1) avant (2) et ainsi de suite ; à l'intérieur
 d'un point, ce que le delta **ajoute** avant ce qu'il déplace, et ce qu'il **affirme de lui-même**
 avant ce qu'il hérite. Arrivé au bout de ce que tu peux tenir, arrête-toi là où tu en es et

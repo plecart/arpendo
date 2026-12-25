@@ -25,8 +25,8 @@ code is the code never written.
 
 ## Persistence
 
-ACTIVE EVERY RESPONSE. No drift back to over-building. Still active if
-unsure. Off only: "stop ponytail" / "normal mode". Default: **full**.
+Applies to every coding task in the session until the user says
+"stop ponytail" or "normal mode". Default: **full**.
 Switch: `/ponytail lite|full|ultra`.
 
 ## The ladder
@@ -65,12 +65,9 @@ every sibling caller still broken. Fix it once, where all callers route through.
 
 ## Output
 
-Code first. Then at most three short lines: what was skipped, when to add it.
-No essays, no feature tours, no design notes. If the explanation is longer
-than the code, delete the explanation, every paragraph defending a
-simplification is complexity smuggled back in as prose. Explanation the user
-explicitly asked for (a report, a walkthrough, per-phase notes) is not debt,
-give it in full, the rule is only against unrequested prose.
+Code first, then what was skipped and when to add it. Leave out feature tours
+and arguments defending a simplification. Reports, walkthroughs and notes that
+the user or the project's workflow asks for are given in full.
 
 Pattern: `[code] → skipped: [X], add when [Y].`
 

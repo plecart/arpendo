@@ -48,11 +48,11 @@ La session garde le jugement : le périmètre — le mode, et la question au mai
 
 ## Entrées (un mode parmi quatre)
 
-Mode 1 — **Référence PRD** : `/plan-qa #42` où `#42` est une issue PRD. Le `releveur` (« Délégation ») relève le corps du PRD, puis les issues d'implémentation qui en découlent : `gh issue list --search "parent #42" --state all` (ou les issues qui mentionnent `#42`).
+Mode 1 — **Référence PRD** : `/plan-qa #42` où `#42` est une issue PRD. Le `releveur` (« Délégation ») relève le corps du PRD, puis les issues d'implémentation qui en découlent : `gh issue list --search "parent #42" --state all --limit 200` (ou les issues qui mentionnent `#42`).
 
 Mode 2 — **Liste explicite d'issues** : `/plan-qa #51 #52 #53`. Le `releveur` relève le corps et les critères d'acceptation de chaque issue.
 
-Mode 3 — **Thème terminé** : `/plan-qa "Facturation"` où l'argument est un thème (milestone). C'est le mode le plus courant, proposé automatiquement par `repercussions` quand le dernier ticket d'un thème se ferme. Le `releveur` relève les issues du milestone : `gh issue list --milestone "<thème>" --state all --json number,title,body`.
+Mode 3 — **Thème terminé** : `/plan-qa "Facturation"` où l'argument est un thème (milestone). C'est le mode le plus courant, proposé automatiquement par `repercussions` quand le dernier ticket d'un thème se ferme. Le `releveur` relève les issues du milestone : `gh issue list --milestone "<thème>" --state all --limit 200 --json number,title,body`.
 
 Mode 4 — **Aucun argument** : le `releveur` relève les thèmes dont toutes les issues sont fermées et qui n'ont pas encore d'issue `qa-plan`, et la session demande au mainteneur lequel recetter. S'il n'y en a aucun, elle lui demande quelles issues sont dans le périmètre — **ne jamais deviner un périmètre de QA**, un plan mal cadré est un plan qu'on ne déroule pas.
 
@@ -159,7 +159,7 @@ Deux passes, dans cet ordre, avant de montrer le brouillon (étape 7).
 
 ### 1. Passe comptable — `executant`
 
-La session lui passe le chemin du brouillon et celui du relevé des issues du périmètre (numéros et critères). Il joue les vérifications ci-dessous, chacune écrite en commande, et rend « conforme » ou chaque ligne en échec ; il ne corrige rien. Tout échec refuse la publication : la session corrige le brouillon et relance la passe. Aucun motif n'y porte de `\` : un caractère spécial s'y écrit entre crochets — `[[]`, `[]]`, `[*]`, `[(]`, `[)]` —, le hook RTK du poste faisant perdre ses `\` à un argument sans espace. Aucune ne commence non plus par un `grep` : le hook le réécrit en `rtk grep`, dont la sortie reformatée et tronquée a caché la case sans type d'un brouillon témoin — rejouée le 2026-11-03 vers 17:30 UTC, l'ancienne forme de « Cases sans type » a rendu « 42 matches in 1 files: » et « +17 more », sans la case de la ligne 73. Le brouillon y entre donc par `cat <brouillon> |`, que le hook réécrit en `rtk read`, contenu entier, et le `grep` placé après le `|` reste natif : rejouée ainsi sous le hook, telle qu'écrite, chaque commande a rendu sa sortie entière — 51 lignes pour « Critères → cases » — sur deux brouillons témoins, l'un conforme, l'autre fautif (`cycle-pr/references/tests.md`, « Frontières tierces : on vérifie, on ne suppose pas »).
+La session lui passe le chemin du brouillon et celui du relevé des issues du périmètre (numéros et critères). Il joue les vérifications ci-dessous, chacune écrite en commande, et rend « conforme » ou chaque ligne en échec ; il ne corrige rien. Tout échec refuse la publication : la session corrige le brouillon et relance la passe. Aucun motif n'y porte de `\` : un caractère spécial s'y écrit entre crochets — `[[]`, `[]]`, `[*]`, `[(]`, `[)]` —, le hook RTK du poste faisant perdre ses `\` à un argument sans espace. Aucune ne commence non plus par un `grep` : le hook le réécrit en `rtk grep`, dont la sortie reformatée et tronquée peut cacher une case sans type. Le brouillon y entre donc par `cat <brouillon> |`, que le hook réécrit en `rtk read`, contenu entier, et le `grep` placé après le `|` reste natif et rend sa sortie entière (`cycle-pr/references/tests.md`, « Frontières tierces : on vérifie, on ne suppose pas »).
 
 - **Cases sans type** — toute ligne sortie est une case sans type (gabarit, « Types de case ») :
 
