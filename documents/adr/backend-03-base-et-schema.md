@@ -4,6 +4,10 @@
 mainteneur le 4 décembre, et elle contredisait le cadrage (voir `documents/refonte/04-adr-backend.md`). Le schéma et la
 sauvegarde relèvent de la voie T.
 
+**Corrigé le** 25 décembre 2026 : la colonne du verrou de vol sur `game` se nomme
+`steal_cooldown_seconds`, comme au cadrage §4.2, et non `steal_lock`, qui est une table (#190,
+décision 7). « Les quatre tables » suit.
+
 ## Contexte
 
 L'étude 04 arrête quatre tables : `capture_event`, en ajout seul et séquencée, chaque lot s'appliquant
@@ -95,7 +99,8 @@ CREATE TABLE game_event (
 );
 CREATE INDEX game_event_game_seq ON game_event (game_id, seq);
 
--- Une ligne par couple voleur-victime ; le verrou court jusqu'à last_steal_at + game.steal_lock.
+-- Une ligne par couple voleur-victime ; le verrou court jusqu'à last_steal_at
+-- + game.steal_cooldown_seconds.
 CREATE TABLE steal_lock (
     thief_player_game_id  uuid        NOT NULL REFERENCES player_game (id),
     victim_player_game_id uuid        NOT NULL REFERENCES player_game (id),
@@ -118,8 +123,8 @@ CREATE INDEX position_batch_received_at ON position_batch (received_at);
 ```
 
 Ces tables s'appuient sur des **tables voisines**, que le chantier 9 détaillera :
-- `game` : `status` parmi `active`, `ended_by_timer`, `abandoned` (§4.5) ; `ends_at` ; `steal_lock`,
-  qui vaut 3 ou 5 min, figé à la création ; `capture_count`, avec `CHECK (capture_count <= 500000)` ;
+- `game` : `status` parmi `active`, `ended_by_timer`, `abandoned` (§4.5) ; `ends_at` ;
+  `steal_cooldown_seconds`, qui vaut 180 ou 300, figée à la création ; `capture_count`, avec `CHECK (capture_count <= 500000)` ;
 - `player_game` : `status` parmi `active` et `left` (§4.4) ; `account_id`, effacé à la suppression du
   compte, sans que la ligne disparaisse ;
 - `tile` (`game_id`, `cell`, `owner_player_game_id`, `seq`) : la projection courante que lit la
