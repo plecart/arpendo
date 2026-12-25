@@ -10,7 +10,16 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, CheckConstraint, Index, Sequence, column, func, text
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Sequence,
+    column,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from arpendo_api.db.base import Base
@@ -43,9 +52,7 @@ class GameEvent(Base):
     l'insertion, comme elle pose ``payload`` à ``{}`` et ``created_at`` à l'instant quand on les
     tait. Un seul index, ``(game_id, seq)`` : le flux d'une partie, dans l'ordre du journal.
 
-    ``game_id`` n'a **pas de clé étrangère vers** ``game`` : la table naît avec le thème Partie,
-    et le PRD exclut de la créer vide. La migration qui la créera ajoutera la contrainte, la table
-    étant vide d'ici là (story 36 du PRD #4).
+    ``game_id`` référence ``game`` par son nom : ``core`` n'importe pas le domaine qui la déclare.
 
     Attributs :
         seq: la position dans le journal entier.
@@ -62,7 +69,7 @@ class GameEvent(Base):
     )
 
     seq: Mapped[int] = mapped_column(primary_key=True, server_default=JOURNAL_SEQ.next_value())
-    game_id: Mapped[uuid.UUID]
+    game_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("game.id"))
     type: Mapped[str]
     payload: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

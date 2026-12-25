@@ -13,7 +13,8 @@ from sqlalchemy import Connection, inspect, text
 from arpendo_api.core.journal import GameEvent
 from arpendo_api.core.settings import Settings
 from arpendo_api.db.engine import create_engine
-from arpendo_api.domains.compte import models  # noqa: F401 — enregistre les tables du compte
+from arpendo_api.domains.compte import models as compte  # noqa: F401 — enregistre ses tables
+from arpendo_api.domains.partie import models as partie  # noqa: F401 — enregistre ses tables
 
 
 def interroger[T](lecture: Callable[[Connection], T]) -> T:
@@ -99,7 +100,8 @@ def test_le_modele_suit_la_migration(alembic_config: Config) -> None:
     nullabilité, index, clés étrangères. Elle ne voit ni les défauts de colonne, ni les contraintes
     `CHECK`, ni la clause `WHERE` d'un index partiel, ni les colonnes d'une clé primaire (les deux
     dernières mesurées par mutation le 15 décembre 2026, Alembic 1.20.1) — ceux-là, les tests de
-    chaque table les éprouvent sur la base migrée : `test_journal.py`, `test_compte_schema.py`.
+    chaque table les éprouvent sur la base migrée : `test_journal.py`, `test_compte_schema.py`,
+    `test_partie_schema.py`.
     """
     command.upgrade(alembic_config, "head")
     options = {"compare_type": True, "include_object": _du_paquet}
