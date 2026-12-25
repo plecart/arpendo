@@ -67,10 +67,11 @@ dont le sujet le justifie (point 3), le geste tombant avant tout enfant. Dans ce
    `/effort` en cours de session sur le cache n'est pas mesuré) : `high` par défaut, `xhigh` si le
    mainteneur l'a accordé pour le sujet du lot (`CLAUDE.md`, « Orchestration », barème d'effort),
    `medium` pour un lot de doc ou de config seule ; `max` n'est pas au barème ; `model` et `effort`
-   toujours écrits, `model` nommant le dernier Opus que l'application propose. La forme démarrée à son ouverture remplace ce
+   toujours écrits (`sessions-liees.md`, « Héritage »). La forme démarrée à son ouverture remplace ce
    démarrage, pas le renommage (« La session de lot »).
 
-Le brief d'une session de lot porte : le bloc du lot dans le corps de l'issue, l'effort retenu, la
+Le brief d'une session de lot porte : le bloc du lot dans le corps de l'issue, l'effort retenu, le
+sujet accordé à `xhigh` s'il y en a un, la
 branche d'intégration, son lead, et la consigne « porte le cycle complet et délègue le code »
 (`cycle-pr` 3.1). Il nomme toujours son lead — celui de la vague, ou « aucun » :
 sans ce nom, la règle « à défaut l'émettrice » de `cycle-pr` (« Vague parallèle ») ferait de la
@@ -129,7 +130,7 @@ git frère `<dossier du clone>--<N>-<k>` sur la tête à jour de la branche d'in
 fichier de démarrage qui lui tient lieu de brief — identité, go, mesures, fin —,
 `passations/<date>-issue-<N>-lot-<k>-demarrage.md` au dossier de passation (`sessions-liees.md`,
 « Passation ») ; puis elle appelle `start_session` — `cwd` : ce dossier, `use_worktree: false`,
-effort du barème du point 3, `context: fresh`, `wake_when_done: true` — dans le premier tour
+`model` et `effort` du point 3, `context: fresh`, `wake_when_done: true` — dans le premier tour
 ouvert par un message du mainteneur, seul geste humain qui reste (« Au go du découpage », premier
 paragraphe). Précédent mesuré : quatre lots d'une même issue (2026-10-21).
 

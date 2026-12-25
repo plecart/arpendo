@@ -22,7 +22,7 @@ autre parent serait réveillé à chaque fin de tour de la session de relecture 
 
 Paramètres de `start_session` : `initiation: user_asked`, `context: fresh`, `use_worktree: true`,
 `source_branch` = la branche de la PR, déjà poussée (son amorce suffit), `effort: high`, `model`
-le dernier Opus que l'application propose, `title: <préfixe> › relecture` (`sessions-liees.md`, « Identité », une
+écrit aussi (`sessions-liees.md`, « Héritage »), `title: <préfixe> › relecture` (`sessions-liees.md`, « Identité », une
 racine se nomme d'abord). Le brief
 nomme la PR, l'issue et sa base, donne le premier geste ci-dessous et renvoie à ce fichier. Mesuré le 2026-10-20 :
 `get_session` rend un worktree sous `.claude/worktrees/<slug>`, la branche `claude/<slug>`, la

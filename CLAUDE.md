@@ -182,7 +182,9 @@ Déléguer à un rôle sans
 décision suppose que la session ait écrit la tranche entièrement — fichiers, signatures, tests
 attendus, comportement — avant l'envoi : si la spécifier demande encore de réfléchir, c'est son
 travail. L'effort d'une session PR se fixe à son démarrage — le brief de `start_session`, ou
-`/effort` avant le briefing — et ne change plus en cours de session.
+`/effort` avant le briefing — et ne change plus en cours de session : un accord `xhigh` donné au go
+du briefing vaut pour ses équipiers, celui d'une session se donne avant qu'elle démarre, au go du
+lot ou du découpage.
 
 **Le barème d'effort : `high` au plus, `xhigh` sur accord.** Il vaut pour les sessions et pour les
 équipiers. `xhigh` coûte trop cher pour un usage courant, du code de niveau strict compris : il se

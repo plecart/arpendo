@@ -52,6 +52,7 @@ continue »). Lis `CLAUDE.md` et `.claude/pipeline.config.md`. Puis invoque le s
 (outil Skill) avec \<N> : tu portes le cycle complet et délègues le code (`cycle-pr` 3.1), et tu
 lances toi-même ton `verificateur` d'avant-go (Étape 7). Ton effort est celui de ton démarrage :
 ne le change pas en cours de session (barème de `coordinatrice.md`, « Au go du découpage »).
+Sujet accordé à `xhigh` : \<le sujet, qui vaut aussi pour ton `developpeur`, ou « aucun »>.
 
 **Ton brief est le bloc « \<titre du lot> » du corps de #\<N>**, plus le brief d'agent en
 commentaire (`gh issue view \<N> --comments`). Lequel l'emporte quand ils divergent : `cycle-pr`

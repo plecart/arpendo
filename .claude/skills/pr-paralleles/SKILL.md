@@ -65,8 +65,8 @@ raison) : le lead se nomme d'abord `vague-<k>` (`set_session_title` sur `"self"`
 le dit l'étape 4), puis démarre une session par issue à préparer — une issue `bug` à part, voir
 plus bas —, `start_session` avec `initiation: user_asked`, `context: fresh`, `use_worktree: false`
 écrit en clair, `wake_when_done: true`, `title: <préfixe> › #<N> tri` (`sessions-liees.md`,
-« Identité », une racine se nomme d'abord), `model` et `effort` écrits : le
-dernier Opus que l'application propose, `high` au plus.
+« Identité », une racine se nomme d'abord), `model` et `effort` écrits
+(même référence, « Héritage »).
 La session
 n'écrit que dans GitHub et lit le code dans le dossier du lead — qui, tant que ses sessions
 lisent, n'y écrit rien et n'y change pas de branche ; omis, `use_worktree` lui donne un worktree à
@@ -398,6 +398,7 @@ Lis CLAUDE.md, .claude/pipeline.config.md et ta mémoire de phase.
 Porte le cycle complet de l'issue #N et délègue le code (`cycle-pr` 3.1), en invoquant le skill
 `cycle-pr` (outil Skill) avec N — brief : commentaire de l'issue. Tu lances toi-même ton
 `verificateur` d'avant-go (`cycle-pr` Étape 7).
+Sujet accordé à `xhigh` : <le sujet, qui vaut aussi pour ton `developpeur`, ou « aucun »>.
 Ta session de relecture se démarre à ton go, dans ta fenêtre : c'est toi qui la démarres, la
 réveilles et la nettoies (`.claude/skills/cycle-pr/references/session-relecture.md`) ; le
 sous-agent `relecteur` n'en est que le repli. Cette invocation de `cycle-pr` vaut demande de
