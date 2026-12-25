@@ -12,7 +12,7 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 36 textes, sans pluriel. Cinq ont
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 40 textes, sans pluriel. Cinq ont
         /// des paramètres, que <see cref="string.Format(string, object[])"/> compose :
         /// <c>pseudoHorsDuJeu</c>, <c>pseudoCompteur</c>, <c>pseudoPris</c>, <c>pseudoDisponible</c> et
         /// <c>pseudoConfirmationCorps</c>. Une langue de plus serait une table de plus, aux mêmes clés.
@@ -46,6 +46,10 @@ namespace Arpendo.Domaine.Interface
             // Bandeau, priorité 6 de la table UX §2.4 : le téléphone n'a aucune interface réseau
             // active, coupure de moins de 5 min. Sans action.
             { "bandeauPasDeReseau", "Pas de réseau. La reprise est automatique." },
+
+            // Cité — spec UX §2.4, ne pas modifier. Bandeau, priorité 5 : le serveur ne répond pas,
+            // réseau présent, coupure de moins de 5 min. Sans action.
+            { "bandeauServeurInjoignable", "Le serveur ne répond pas. Garde l'application ouverte, la reprise est automatique." },
 
             // Cité — spec UX §2.4, ne pas modifier. Bandeau, priorité 4 : la session est perdue —
             // texte générique, que choisit `Bandeau.TexteDeSessionPerdue`. En partie, avec l'action
@@ -174,6 +178,13 @@ namespace Arpendo.Domaine.Interface
             // Cité — spec UX §5.2, ne pas modifier. Message du champ du code de partie, vide ;
             // indication TalkBack du champ.
             { "codeAide", "Saisis le code à 6 caractères." },
+
+            // Cité — spec UX §7.0, ne pas modifier. Les trois liens de l'attribution, que Mapbox exige
+            // sur toute carte de son SDK : ses propres termes, le dernier en anglais, ne se traduisent
+            // pas.
+            { "attributionMapbox", "© Mapbox" },
+            { "attributionOpenStreetMap", "© OpenStreetMap" },
+            { "attributionAmeliorer", "Improve this map" },
         });
     }
 }

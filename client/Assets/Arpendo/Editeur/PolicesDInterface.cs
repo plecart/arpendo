@@ -30,11 +30,11 @@ namespace Arpendo.Editeur
         const int MargeDeGlyphe = 6;
 
         // Le français complet (spec UX §1.2) : capitales accentuées, ligatures, guillemets, espace
-        // insécable.
+        // insécable ; et le « © » de l'attribution Mapbox (§7.0).
         const string Francais =
             " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~" +
             "ÀÂÄÆÇÈÉÊËÎÏÔŒÙÛÜŸàâäæçèéêëîïôœùûüÿ" +
-            "°·×€«»“”‘’…–—\u00A0";
+            "°·×€«»“”‘’…–—©\u00A0";
 
         /// <summary>
         /// Chaque police, et son interligne en em : celui du jeton de la spec UX §1.2 que sa graisse

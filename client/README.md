@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Le démarrage fini (« Le démarrage »), `Amorce` attend le premier jeton de carte ; dans l'éditeur, elle
 n'attend rien. Elle choisit alors la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
@@ -253,7 +253,7 @@ passage de plus garde leurs GUID :
 unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Editeur.PolicesDInterface.Produire
 ```
 
-Ils sont statiques : leur atlas, le français complet pour Roboto et `Icone.Glyphes` pour Phosphor,
+Ils sont statiques : leur atlas, le français complet et « © » pour Roboto, `Icone.Glyphes` pour Phosphor,
 est dessiné par ce script. Dynamiques, ils se rempliraient dans l'asset du projet, qu'un
 Play Mode suivi d'un enregistrement salirait. Un caractère hors de l'atlas se dessine dans une police
 du système. Le crénage n'y est pas : ses paires porteraient chaque asset au-delà de `garde-taille`.
@@ -454,7 +454,12 @@ s'il est plus long, pour qu'une panne tienne sous les 10 demandes par heure et p
 L'expiration y est à l'heure du téléphone, où `Carte/ClientDuJetonDeCarte` la ramène (« Le compte ») :
 une horloge fausse ne change pas la durée du jeton. Deux cas y échappent : une horloge changée après
 l'envoi de la demande, jusqu'au jeton suivant, et une réponse sans l'heure du serveur. La carte relit
-le jeton à chaque requête (« La carte »).
+le jeton à chaque requête (« La carte »). `DernierEchec` et `DemandeEnException` disent comment a fini la
+dernière demande ; `BandeauDeLaCarte` en tire, avec le réseau absent des `Reprises`, la condition du
+bandeau tant que la carte n'est pas ouverte (spec UX §2.4 et §3.2) : pas de réseau, serveur
+injoignable, ou aucune quand l'issue ne tient ni à l'un ni à l'autre — aucune session, session
+perdue, compte banni, mise à jour requise. `CouleursDuFond` est la table des dix couleurs du fond de carte, cinq
+surfaces dans deux modes (spec UX §3.2).
 
 `Compte/` porte la session vue du C# (« Le compte »), et `Pseudo`, le format du pseudo, seule règle
 que le client en vérifie : de 3 à 16 caractères, `A-Z`, `a-z`, `0-9`, tiret et souligné, ASCII seul
@@ -509,8 +514,9 @@ elle.
 
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles de l'écran du choix
-du pseudo et du champ du code de partie (spec UX §4.1 et §5.2), dont cinq à paramètres, du bandeau de
-priorité 4, de l'écran Connexion et de la modale du compte banni (spec UX §2.4 et §4) ;
+du pseudo et du champ du code de partie (spec UX §4.1 et §5.2), dont cinq à paramètres, des bandeaux de
+priorité 4 et 5, de l'écran Connexion et de la modale du compte banni (spec UX §2.4 et §4), et de
+l'attribution Mapbox (§7.0) ;
 `Mouvement`, les durées en millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ;
 `Bandeau`, les 14 entrées des 13 lignes de la table de la spec UX §2.4 — sévérité, actions,
 disparition seule — et leur résolution : la plus prioritaire des conditions vraies l'emporte, sauf

@@ -112,9 +112,16 @@ namespace Arpendo.Domaine.Carte
 
         /// <summary>
         /// Le dernier échec rendu par une demande, à journaliser ; <c>null</c> avant lui, et dès qu'un
-        /// jeton est reçu. Une exception n'y change rien : elle remonte par <see cref="Tic"/>.
+        /// jeton est reçu. Une exception n'y change rien : elle remonte par <see cref="Tic"/>, et
+        /// <see cref="DemandeEnException"/> la retient.
         /// </summary>
         public IssueAuthentifiee DernierEchec { get; private set; }
+
+        /// <summary>
+        /// Vrai si la dernière demande finie l'a été par une exception ; faux avant elle, et dès la
+        /// réponse suivante, échec compris.
+        /// </summary>
+        public bool DemandeEnException { get; private set; }
 
         /// <summary>Lance une demande si elle est due et qu'aucune n'est en vol.</summary>
         /// <param name="maintenant">L'heure du téléphone.</param>
@@ -155,6 +162,7 @@ namespace Arpendo.Domaine.Carte
             {
                 var reponse = await demander();
                 DernierEchec = reponse.Echec;
+                DemandeEnException = false;
                 if (reponse.Echec == null)
                 {
                     jeton = reponse.Jeton;
@@ -166,6 +174,11 @@ namespace Arpendo.Domaine.Carte
                 {
                     attente = TimeSpan.FromSeconds(secondes);
                 }
+            }
+            catch
+            {
+                DemandeEnException = true;
+                throw;
             }
             finally
             {

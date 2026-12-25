@@ -224,6 +224,38 @@ namespace Arpendo.Domaine.Tests.Carte
             Assert.That(tic.Exception.InnerException, Is.SameAs(Panne));
         }
 
+        // Une demande en vol n'a encore rien dit : l'exception de la précédente vaut toujours.
+        [TestCase("exception")]
+        [TestCase("tache-en-exception")]
+        [TestCase("tache-annulee")]
+        public void Une_demande_en_exception_se_retient_jusqu_a_la_reponse_suivante(string mot)
+        {
+            var enVol = new TaskCompletionSource<ReponseDeJeton>();
+            var banc = new Banc(Manque(mot), _ => enVol.Task, Manque(mot), Jeton("a", Heure));
+            Assert.That(banc.Jeton.DemandeEnException, Is.False);
+
+            banc.Tic(0);
+            Assert.That(banc.Jeton.DemandeEnException, Is.True);
+            Assert.That(banc.Jeton.DernierEchec, Is.Null);
+
+            banc.Tic(1);
+            banc.Tic(31);
+            Assert.That(banc.Demandes.Count, Is.EqualTo(2));
+            Assert.That(banc.Jeton.DemandeEnException, Is.True);
+
+            enVol.SetResult(new ReponseDeJeton(Echec("503")));
+            Assert.That(banc.Jeton.DemandeEnException, Is.False);
+
+            banc.Tic(32);
+            banc.Tic(92);
+            Assert.That(banc.Jeton.DemandeEnException, Is.True);
+
+            banc.Tic(93);
+            banc.Tic(213);
+            Assert.That(banc.Courant(213), Is.EqualTo("a"));
+            Assert.That(banc.Jeton.DemandeEnException, Is.False);
+        }
+
         [TestCase("503")]
         [TestCase("exception")]
         [TestCase("session-perdue")]
