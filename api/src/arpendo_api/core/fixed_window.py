@@ -73,6 +73,15 @@ class FixedWindowCounter:
         opened.count += 1
         return None if opened.count <= quota else math.ceil(opened.closes_at - now)
 
+    def refund(self, key: str) -> None:
+        """Rend un passage de ``key``, si sa fenêtre en a compté un ; son échéance ne bouge pas.
+
+        Sans effet sur une clé absente, ni sur une fenêtre close : le passage suivant la purge.
+        """
+        opened = self._windows.get(key)
+        if opened is not None and opened.count > 0:
+            opened.count -= 1
+
     def _drop_closed(self, now: float) -> None:
         """Retire chaque fenêtre dont l'échéance est atteinte, la plus proche d'abord."""
         while self._closings and self._closings[0].closes_at <= now:

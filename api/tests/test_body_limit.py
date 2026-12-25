@@ -1,4 +1,5 @@
-"""La borne des corps (ADR `backend-09`, décision 4) : 4 Kio au plus sur les routes du compte."""
+"""La borne des corps (ADR `backend-09`, décision 4) : 4 Kio au plus sur les routes du compte, et
+sur celles de la partie."""
 
 from collections.abc import AsyncIterator, Iterator
 
@@ -12,9 +13,15 @@ from starlette.types import Message, Receive, Scope, Send
 
 from arpendo_api.core.body_limit import BodyLimitMiddleware
 
-BORNES = ["/v1/auth/google", "/v1/compte", "/v1/compte/pseudo"]
-"""Un chemin sous chacune des deux racines bornées, `/v1/auth` et `/v1/compte`, et `/v1/compte`
-elle-même — la route du compte."""
+BORNES = [
+    "/v1/auth/google",
+    "/v1/compte",
+    "/v1/compte/pseudo",
+    "/v1/partie",
+    "/v1/invitation",
+]
+"""Un chemin par racine bornée — elle-même quand elle est une route —, et `/v1/compte/pseudo`,
+sous la sienne."""
 
 TROP_GROS = refus("corps_trop_volumineux")
 

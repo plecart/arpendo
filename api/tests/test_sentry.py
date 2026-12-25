@@ -484,6 +484,15 @@ def test_une_alerte_est_une_erreur_dont_l_empreinte_nomme_la_cause(
     assert evenement["message"] == "archivage en échec"
 
 
+def test_une_alerte_part_au_niveau_demande_sous_la_meme_empreinte(
+    sentry_reel: TransportFactice,
+) -> None:
+    capture_alert("cause", "message", level="warning")
+
+    (evenement,) = sentry_reel.evenements
+    assert (evenement["level"], evenement["fingerprint"]) == ("warning", [ALERT, "cause"])
+
+
 @pytest.mark.parametrize(
     ("tirage", "ordinaires_gardees"),
     [pytest.param(0.5, 0, id="tirage-au-dessus-du-taux"), pytest.param(0.005, 1, id="en-dessous")],

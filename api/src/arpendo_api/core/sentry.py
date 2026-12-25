@@ -16,7 +16,7 @@ Deux filets superposés, parce qu'aucun ne suffit seul (cadrage §13.10 — « l
 
 import re
 from collections.abc import Callable
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 import sentry_sdk
 from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
@@ -159,8 +159,8 @@ fois sur cent serait une panne invisible.
 """
 
 
-def capture_alert(cause: str, message: str) -> None:
-    """Émet une alerte : un événement de niveau erreur, dont l'empreinte nomme la cause.
+def capture_alert(cause: str, message: str, level: Literal["error", "warning"] = "error") -> None:
+    """Émet une alerte : un événement dont l'empreinte nomme la cause.
 
     L'empreinte, fixe, groupe toutes les occurrences d'une cause en un ticket qui se répète ; le
     message porte le détail du moment.
@@ -168,8 +168,9 @@ def capture_alert(cause: str, message: str) -> None:
     Args:
         cause: l'identifiant stable de la cause — `archivage-en-echec`, par exemple.
         message: ce que le ticket affiche.
+        level: le niveau de l'événement ; il ne change rien à l'échantillonnage.
     """
-    sentry_sdk.capture_event({"level": "error", "message": message, "fingerprint": [ALERT, cause]})
+    sentry_sdk.capture_event({"level": level, "message": message, "fingerprint": [ALERT, cause]})
 
 
 def error_sampler(sample_rate: float) -> Callable[[Event, Hint], float]:
