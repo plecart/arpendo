@@ -115,7 +115,9 @@ Produire un briefing écrit AVANT de créer la branche :
   ensemble, au go du briefing — l'accord pour démarrer sa session de relecture et l'archiver à
   l'Étape 8 en fait partie, puisque `start_session` ne part que dans ce tour
   ([references/session-relecture.md](references/session-relecture.md)), et hors vague
-  l'accord pour lancer soi-même le `verificateur` d'avant-go (Étape 7).
+  l'accord pour lancer soi-même le `verificateur` d'avant-go (Étape 7) ; et, si un bloc porte un
+  sujet du barème d'effort (`CLAUDE.md`, « Orchestration ») que rien n'a encore accordé, l'accord
+  `xhigh` pour le `developpeur` de ce bloc, avec sa raison.
   Le go couvre aussi les relances de CI de la PR par `gh run rerun` ou par fermeture-réouverture
   (Étapes 5 et 7), bornées ; une `[C]` arrête.
   Une session liée prévient son parent avant de poser ses `[V]` : « attend le mainteneur :
@@ -311,6 +313,8 @@ les tests futurs ; tester le comportement observable via l'interface publique.
 **Documentation minimale** : le nom, les types et les tests portent le contrat. Un commentaire ou
 une docstring n'écrit que ce qu'ils ne disent pas — une raison, une contrainte, une unité, un piège —,
 en une phrase quand elle suffit ; ce qui se lit dans le code ne se commente pas.
+Ce qu'un outil du projet exige reste dû, en une phrase : le commentaire XML d'un type ou membre
+public du domaine du client (CS1591, `client/README.md`).
 
 **Doc projet en sync** : si le delta change un comportement, une commande, une interface ou
 l'architecture, mettre à jour la doc concernée (`README`, `docs/`, `CLAUDE.md`, glossaire) **dans

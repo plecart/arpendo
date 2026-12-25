@@ -56,7 +56,7 @@ npx skills find [query] [--owner <owner>]
 
 For example:
 
-- User asks "how do I make my React app faster?" → `npx skills find react performance`
+- User asks "is there a skill for React performance?" → `npx skills find react performance`
 - User asks "can you help me with PR reviews?" → `npx skills find pr review`
 - User asks "I need to create a changelog" → `npx skills find changelog`
 
@@ -85,7 +85,7 @@ React and Next.js performance optimization guidelines from Vercel Engineering.
 (185K installs)
 
 To install it:
-npx skills add vercel-labs/agent-skills@react-best-practices
+npx skills add vercel-labs/agent-skills -s react-best-practices -p --agent claude-code
 
 Learn more: https://skills.sh/vercel-labs/agent-skills/react-best-practices
 ```
@@ -95,10 +95,10 @@ Learn more: https://skills.sh/vercel-labs/agent-skills/react-best-practices
 If the user wants to proceed, you can install the skill for them:
 
 ```bash
-npx skills add <owner/repo> -s <skill> --agent claude-code -y
+npx skills add <owner/repo> -s <skill> -p --agent claude-code -y
 ```
 
-This installs into the current project only. `-y` skips the CLI's own prompts, so run it only after the user has said yes to that skill. Never add `-g`: it installs for every project on the machine.
+`-p` installs into the current project only. `-y` skips the CLI's own prompts, so run it only after the user has said yes to that skill. Never add `-g`: it installs for every project on the machine.
 
 ## Common Skill Categories
 

@@ -9,14 +9,18 @@ recopié hérite des erreurs de son auteur.
 Les sessions liées ne sont **pas documentées officiellement** au 2026-10-16 : chaque comportement
 de l'application ci-dessous porte sa date de mesure (relevé d'origine non joint au seed).
 
-## Héritage — rien à passer à la main
+## Héritage — le mode, jamais le modèle ni l'effort
 
 - **Jamais de `permission_mode`** au démarrage d'un enfant : il hérite de celui du parent. Un
   message entre deux sessions de modes différents est retenu pour approbation, et un message
   retenu expire après 5 min sur l'application de bureau, qui n'affiche pas la boîte d'approbation
   (doc officielle `cross-session-messaging`). Mesuré le 2026-10-16 : en mode `auto` hérité, le
   `SendMessage` de l'enfant au parent est livré sans approbation.
-- Modèle et effort s'héritent aussi quand on ne dit rien ; un enfant ne peut être ni plus fort ni
+- **`model` et `effort` s'écrivent à chaque `start_session`**, cartes de proposition comprises :
+  `model`, le dernier Opus que l'application propose, ou celui du parent s'il est plus ancien ;
+  `effort`, `high`, sauf celui que l'appel fixe ou que le mainteneur a accordé (`CLAUDE.md`,
+  « Orchestration », barème d'effort), jamais au-dessus de celui du parent. Omis, ils s'héritent,
+  Fable et `xhigh` compris ; un enfant ne peut être ni plus fort ni
   d'effort plus haut que son parent (mesuré le 2026-10-16) : la première session fixe le plafond
   de l'arbre.
 - `context: fresh`, jamais `fork` : l'enfant part d'un regard neuf, pour la même raison que la

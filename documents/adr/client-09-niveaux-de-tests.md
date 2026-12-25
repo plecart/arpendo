@@ -4,6 +4,10 @@
 voie V, tranchée par le mainteneur le 13 décembre 2026. Remplace les points 5 (sa portée) et 6 de
 l'ADR client-03.
 
+**Corrigé le** 25 décembre 2026 : « Conséquences » ne dit plus que l'effort des sessions suit le
+niveau. Le mainteneur a réservé `xhigh` aux sujets qu'il accorde (`CLAUDE.md`, « Orchestration ») —
+hors de la décision.
+
 ## Contexte
 
 - **Tout se teste avec la même rigueur** : TDD, tables de cas, mutations du `relecteur` (ADR
@@ -45,8 +49,7 @@ Option 3. Chaque niveau est une **exigence minimale** : rien n'interdit un test 
 - **La pipeline inscrit les niveaux** — `.claude/pipeline.config.md` (« Qualité »), `cycle-pr`,
   le `relecteur` —, avec ceux d'`api/` et des scripts de `.claude/`, que cet ADR ne fixe pas
   (#160).
-- **Les passes de relecture et l'effort des sessions suivent le niveau** : décisions de #160, hors
-  de cet ADR.
+- **Les passes de relecture suivent le niveau** : décision de #160, hors de cet ADR.
 - **Les tests déjà écrits restent** : un niveau ne retire rien.
 - Contradiction : l'ADR client-03, « Décision », points 5 et 6, dont cet ADR remplace la portée et
   les mutations (`documents/archive/decision-niveaux-de-tests.md`).
