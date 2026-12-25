@@ -11,13 +11,19 @@ from conftest import (
 )
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
+from starlette.requests import Request
 from starlette.types import ASGIApp, Message
 from uvicorn import Config
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from arpendo_api.core import rate_limit
 from arpendo_api.core.fixed_window import FixedWindowCounter
-from arpendo_api.core.rate_limit import Dimension
+from arpendo_api.core.rate_limit import (
+    Dimension,
+    RateLimited,
+    limit_per_account,
+    refund_per_account,
+)
 from arpendo_api.core.request_id import HEADER
 from arpendo_api.core.settings import Settings
 from arpendo_api.main import create_app
@@ -238,6 +244,57 @@ def test_chaque_lecture_de_l_echeance_vient_de_l_ouverture_de_la_fenetre(
         rendus.append(compteur.hit("cle", quota=2, window=60))
 
     assert rendus == [attendu for _, attendu in passages]
+
+
+REMBOURSEMENTS: dict[str, list[tuple[float, str, int | None]]] = {
+    "fenetre-ouverte": [(0, "a", None), (0, "-a", None), (20, "a", None), (20, "a", 40)],
+    "fenetre-close": [(0, "a", None), (60, "-a", None), (60, "a", None), (60, "a", 60)],
+    "cle-absente": [(0, "-a", None), (0, "a", None), (0, "a", 60)],
+    "plus-de-rendus-que-de-passages": [
+        *[(0, "a", None), (0, "-a", None), (0, "-a", None)],
+        *[(0, "a", None), (0, "a", 60)],
+    ],
+    "autre-cle": [(0, "a", None), (0, "b", None), (0, "-b", None), (0, "a", 60)],
+}
+"""Des passages et des remboursements — `-a` en rend un à `a` —, et ce que rend chaque passage.
+Quota 1, fenêtre de 60 s."""
+
+
+@pytest.mark.parametrize("gestes", REMBOURSEMENTS.values(), ids=REMBOURSEMENTS)
+def test_un_passage_rendu_ne_compte_plus_et_la_fenetre_garde_son_echeance(
+    gestes: list[tuple[float, str, int | None]],
+) -> None:
+    horloge = Horloge()
+    compteur = FixedWindowCounter(clock=horloge)
+    rendus: list[int | None] = []
+    for instant, geste, _ in gestes:
+        horloge.instant = instant
+        if geste.startswith("-"):
+            compteur.refund(geste[1:])
+            rendus.append(None)
+        else:
+            rendus.append(compteur.hit(geste, quota=1, window=60))
+
+    assert rendus == [attendu for _, _, attendu in gestes]
+
+
+def test_un_passage_se_rend_au_compte_et_a_l_action_qui_l_ont_pris(settings: Settings) -> None:
+    requete = Request({"type": "http", "app": create_app(settings)})
+    compte, autre = uuid.uuid4(), uuid.uuid4()
+
+    def passe(action: str, account_id: uuid.UUID) -> bool:
+        try:
+            limit_per_account(requete, action, account_id, quota=1, window=60)
+        except RateLimited:
+            return False
+        return True
+
+    couples = [("essai", compte), ("essai", autre), ("voisine", compte)]
+    assert [passe(*couple) for couple in couples] == [True] * 3
+
+    refund_per_account(requete, "essai", compte)
+
+    assert [passe(*couple) for couple in couples] == [True, False, False]
 
 
 @pytest.mark.parametrize(

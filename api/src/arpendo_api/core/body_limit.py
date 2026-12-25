@@ -1,4 +1,5 @@
-"""La borne des corps de requête : 4 Kio au plus sur les routes du compte (ADR ``backend-09``)."""
+"""La borne des corps de requête : 4 Kio au plus sur les routes du compte et de la partie
+(ADR ``backend-09``, décision 4)."""
 
 from fastapi import status
 from starlette.datastructures import Headers
@@ -7,9 +8,9 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from arpendo_api.core.errors import error_response
 
-BOUNDED_ROOTS = ("/v1/auth", "/v1/compte")
-"""Les racines dont le corps est borné, elles et ce qui est dessous : les routes de la table de
-l'ADR ``backend-09``. ``/v1/compteur`` n'est pas sous ``/v1/compte``.
+BOUNDED_ROOTS = ("/v1/auth", "/v1/compte", "/v1/partie", "/v1/invitation")
+"""Les racines dont le corps est borné, elles et ce qui est dessous. ``/v1/compteur`` n'est pas sous
+``/v1/compte``.
 
 Un lot de positions a sa propre borne, 64 Kio (ADR ``backend-03``) : pas celle-ci.
 """

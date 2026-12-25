@@ -352,11 +352,11 @@ lit dans le code de retour.
 **Le taux passe par un échantillonneur, `error_sampler`, et non par `sample_rate`.** Posé, il le
 remplace (doc Sentry pour Python, « Sampling ») : `core/sentry.py` rend `SENTRY_SAMPLE_RATE` pour
 toute erreur, et **1 pour une alerte** — un événement que la surveillance émet par
-`capture_alert(cause, message)`, de niveau erreur, dont l'empreinte `["alerte", <cause>]` groupe
-toutes les occurrences d'une cause en un seul ticket. Une panne de sauvegarde vue une fois sur cent
-serait une panne invisible ; le garde-fou de coût du cadrage (§13.11) reste entier pour tout le
-reste. `tests/test_sentry.py` le montre sur le vrai client, au taux de 0,01, le tirage fixé de part
-et d'autre.
+`capture_alert(cause, message)`, de niveau erreur par défaut, dont l'empreinte
+`["alerte", <cause>]` groupe toutes les occurrences d'une cause en un seul ticket. Une panne de
+sauvegarde vue une fois sur cent serait une panne invisible ; le garde-fou de coût du cadrage
+(§13.11) reste entier pour tout le reste. `tests/test_sentry.py` le montre sur le vrai client, au
+taux de 0,01, le tirage fixé de part et d'autre.
 
 **Les lignes de journal atteignent Sentry**, et pas seulement stdout : l'intégration de
 journalisation du SDK en fait des breadcrumbs à partir de `INFO` et des événements à partir de
@@ -516,7 +516,7 @@ Chaque refus a la forme `{"detail": {"code": "…"}}` (ADR `backend-09`, décisi
 | `404 aucun_compte` | la suppression web : aucun compte n'est lié au `sub` du jeton — vérifié, son nonce consommé |
 | `409 pseudo_deja_choisi` | le compte a déjà son pseudo |
 | `409 pseudo_indisponible` | la forme en minuscules du pseudo a déjà été attribuée — à un compte vivant ou supprimé : un pseudo n'est jamais libéré |
-| `413 corps_trop_volumineux` | un corps de plus de 4 096 octets sous `/v1/auth` ou `/v1/compte` |
+| `413 corps_trop_volumineux` | un corps de plus de 4 096 octets sous `/v1/auth`, `/v1/compte`, `/v1/partie` ou `/v1/invitation` |
 | `422 pseudo_format` | le pseudo n'a pas de 3 à 16 caractères `A-Z`, `a-z`, `0-9`, `-` et `_` |
 | `422 pseudo_refuse` | le pseudo porte une entrée du filtre de grossièretés — jamais laquelle (spec UX §4.1) |
 | `422 requete_invalide` | un corps ou un paramètre malformé — JSON illisible, champ absent ou d'un autre type —, refusé par FastAPI avant la route ; la réponse ne recopie rien de l'entrée, qui peut porter un jeton |
@@ -711,7 +711,8 @@ quota, window)` (`dependencies.py`), qui remplace `CurrentAccount`, ou dans la r
 connaît son compte qu'après avoir lu la session, comme le rafraîchissement. Au-delà du quota, elle
 lève `RateLimited` : le même 429, avec son `Retry-After`. Derrière `rate_limited_account`, chaque requête authentifiée compte, que la route
 la serve ou la refuse : un compte n'essaie pas plus de pseudos que son débit. Le rafraîchissement,
-lui, ne compte que ce qui émet un jeton.
+lui, ne compte que ce qui émet un jeton. `refund_per_account(request, action, account_id)` rend un
+passage, pour un débit qui ne compte que certaines issues.
 
 | Action | Quota |
 |---|---|
@@ -961,7 +962,7 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   l'assainissement, l'échantillonneur et les alertes), `redaction.py` (ce qu'est un jeton, ce
   qu'est une position, et leur masquage, pour les journaux et Sentry),
   `resources.py` (les ressources partagées et leur cycle de vie),
-  `body_limit.py` (la borne des corps des routes du compte), `errors.py` (la forme d'erreur
+  `body_limit.py` (la borne des corps des routes du compte et de la partie), `errors.py` (la forme d'erreur
   `{"detail": {"code": …}}` et le 422 de FastAPI à cette forme), `mapbox.py` (le client de la
   Tokens API et le cache du jeton Mapbox temporaire), `map_token.py` (sa route, `GET
   /v1/map-token` — le seul module de `core/` qui importe un domaine : elle est authentifiée ;

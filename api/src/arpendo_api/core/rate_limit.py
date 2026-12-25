@@ -148,6 +148,10 @@ async def rate_limited(_: Request, refused: RateLimited) -> JSONResponse:
     return _too_many_requests(refused.retry_after)
 
 
+def _account_key(action: str, account_id: uuid.UUID) -> str:
+    return f"account:{action}:{account_id}"
+
+
 def limit_per_account(
     request: Request, action: str, account_id: uuid.UUID, quota: int, window: int
 ) -> None:
@@ -171,9 +175,16 @@ def limit_per_account(
         RateLimited: au-delà du quota, avec les secondes jusqu'à la clôture de la fenêtre.
     """
     counter: FixedWindowCounter = request.app.state.rate_counter
-    delay = counter.hit(f"account:{action}:{account_id}", quota, window)
+    delay = counter.hit(_account_key(action, account_id), quota, window)
     if delay is not None:
         raise RateLimited(delay)
+
+
+def refund_per_account(request: Request, action: str, account_id: uuid.UUID) -> None:
+    """Rend à ce compte un passage que ``limit_per_account`` a accepté sur cette action : pour un
+    débit qui ne compte que certaines issues, connues après coup."""
+    counter: FixedWindowCounter = request.app.state.rate_counter
+    counter.refund(_account_key(action, account_id))
 
 
 class RateLimitMiddleware:
