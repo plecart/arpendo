@@ -1,6 +1,7 @@
 """Participer à une partie (cadrage §4 et §8 ; décisions 4 à 8 et 11 de #190) : la partie active,
 la création, le rejoint et leurs refus, à l'horloge injectée, puis les courses."""
 
+import asyncio
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
@@ -9,6 +10,7 @@ import pytest
 from conftest import (
     HorlogeUtc,
     Inscrire,
+    attendre_un_verrou,
     creer_partie,
     en_concurrence,
     evenements_persistes,
@@ -18,9 +20,11 @@ from conftest import (
 )
 from fastapi import FastAPI
 from sqlalchemy import func, select, text, update
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.core.journal import GameEvent
+from arpendo_api.domains.compte.models import Account
 from arpendo_api.domains.compte.sessions import OpenedSession, SessionRefused
 from arpendo_api.domains.compte.suppression import delete_account
 from arpendo_api.domains.partie.invitation import CODE_LENGTH, normalize_code
@@ -400,6 +404,21 @@ async def test_a_son_terme_une_partie_ne_retient_plus_son_joueur(
     assert await partie_active(app, joueur) == suivante
 
 
+async def test_datee_d_avant_le_terme_une_lecture_tardive_rend_la_partie_suivante(
+    app: FastAPI, inscrire: Inscrire, horloge_utc: HorlogeUtc
+) -> None:
+    """Une requête lit l'heure, puis attend ; le terme passe et la partie suivante se crée : à son
+    heure à elle, les deux sont actives."""
+    joueur = await inscrire()
+    echue = await creer_partie(app, joueur)
+    horloge_utc.instant = echue.ends_at
+    suivante = await creer_partie(app, joueur)
+
+    horloge_utc.instant = echue.ends_at - timedelta(milliseconds=5)
+
+    assert await partie_active(app, joueur) == suivante
+
+
 @pytest.mark.parametrize("statut", ["ended_by_timer", "abandoned"])
 async def test_une_partie_close_ne_retient_plus_son_joueur(
     app: FastAPI, inscrire: Inscrire, statut: str
@@ -473,6 +492,45 @@ async def test_un_rejoint_qui_attend_la_cloture_de_la_partie_la_trouve_terminee(
     )
 
     assert code == "partie_terminee"
+
+
+async def test_un_rejoint_verrouille_le_compte_avant_la_partie(
+    app: FastAPI, inscrire: Inscrire
+) -> None:
+    """Le rejoint attend la partie en tenant déjà le compte. C'est le seul geste dont l'ordre puisse
+    s'inverser : la partie que verrouille une création, elle seule la voit."""
+    partie = await creer_partie(app, await inscrire(), couleur=1)
+    joueur = await inscrire()
+    fabrique = fabrique_de(app)
+
+    async with fabrique() as occupante, fabrique() as entrante, fabrique() as sonde:
+        await occupante.execute(select(Game.id).where(Game.id == partie.id).with_for_update())
+        rejoint = asyncio.create_task(
+            join_game(entrante, joueur.account_id, partie.code, 2, app.state.clock())
+        )
+        await attendre_un_verrou(app, rejoint)
+        compte = select(Account.id).where(Account.id == joueur.account_id)
+        try:
+            with pytest.raises(DBAPIError, match="could not obtain lock"):
+                await sonde.execute(compte.with_for_update(nowait=True))
+        finally:
+            await sonde.rollback()
+            await occupante.rollback()
+            await rejoint
+
+
+async def test_lire_les_couleurs_prises_n_attend_pas_une_entree_en_cours(
+    app: FastAPI, inscrire: Inscrire
+) -> None:
+    partie = await creer_partie(app, await inscrire(), couleur=1)
+    joueur = await inscrire()
+
+    async with fabrique_de(app)() as occupante:
+        await occupante.execute(select(Game.id).where(Game.id == partie.id).with_for_update())
+        async with asyncio.timeout(5):
+            couleurs = await couleurs_prises(app, joueur, partie.code)
+
+    assert couleurs == [1]
 
 
 @pytest.mark.parametrize(

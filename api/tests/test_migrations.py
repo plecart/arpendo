@@ -1,20 +1,23 @@
 """Chaque migration se joue en montée et en descente sur le PostgreSQL de l'environnement."""
 
 import asyncio
+import uuid
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import Connection, inspect, text
+from sqlalchemy import Connection, delete, insert, inspect, text
 
 from arpendo_api.core.journal import GameEvent
 from arpendo_api.core.settings import Settings
 from arpendo_api.db.engine import create_engine
 from arpendo_api.domains.compte import models as compte  # noqa: F401 — enregistre ses tables
-from arpendo_api.domains.partie import models as partie  # noqa: F401 — enregistre ses tables
+from arpendo_api.domains.partie import models as partie
 
 
 def interroger[T](lecture: Callable[[Connection], T]) -> T:
@@ -75,6 +78,76 @@ def test_les_migrations_montent_descendent_et_remontent(alembic_config: Config) 
     command.upgrade(alembic_config, "head")
     assert revisions_appliquees() == tete
     assert "game_event" in tables()
+
+
+PHOTO = {
+    "colonnes": "SELECT table_name, column_name, data_type, is_nullable, column_default "
+    "FROM information_schema.columns WHERE table_schema = current_schema()",
+    "contraintes": "SELECT conrelid::regclass::text, conname, pg_get_constraintdef(oid) "
+    "FROM pg_constraint WHERE connamespace = current_schema()::regnamespace",
+    "index": "SELECT indexdef FROM pg_indexes WHERE schemaname = current_schema()",
+}
+"""Ce qu'une révision pose sur une table, et ce qu'un `DROP TABLE` plus bas masquerait."""
+
+
+def photo() -> dict[str, set[tuple[Any, ...]]]:
+    return interroger(
+        lambda c: {nom: {tuple(r) for r in c.execute(text(sql))} for nom, sql in PHOTO.items()}
+    )
+
+
+def test_chaque_revision_defait_en_descendant_ce_qu_elle_a_fait_en_montant(
+    alembic_config: Config,
+) -> None:
+    revisions = [r.revision for r in ScriptDirectory.from_config(alembic_config).walk_revisions()]
+    command.downgrade(alembic_config, "base")
+    montee = [photo()]
+    for revision in reversed(revisions):
+        command.upgrade(alembic_config, revision)
+        montee.append(photo())
+
+    descente = [photo()]
+    for precedente in [*revisions[1:], "base"]:
+        command.downgrade(alembic_config, precedente)
+        descente.append(photo())
+    command.upgrade(alembic_config, "head")
+
+    assert descente == montee[::-1]
+
+
+def test_une_base_qui_a_connu_une_partie_redescend_puis_remonte(alembic_config: Config) -> None:
+    """Le journal précède les parties : ses événements ne doivent pas leur survivre, ou la clé
+    étrangère ne se reposerait pas."""
+
+    def jouer(connexion: Connection) -> None:
+        identifiant, maintenant = uuid.uuid4(), datetime.now(UTC)
+        connexion.execute(
+            insert(partie.Game).values(
+                id=identifiant,
+                code="K7MP2Q",
+                created_at=maintenant,
+                ends_at=maintenant + timedelta(hours=1),
+                steal_cooldown_seconds=180,
+            )
+        )
+        connexion.execute(insert(GameEvent).values(game_id=identifiant, type="player_joined"))
+        connexion.commit()
+
+    def vider_le_journal(connexion: Connection) -> None:
+        connexion.execute(delete(GameEvent))
+        connexion.commit()
+
+    command.upgrade(alembic_config, "head")
+    interroger(jouer)
+    try:
+        command.downgrade(alembic_config, "f3e1544516d6")
+        command.upgrade(alembic_config, "head")
+    finally:
+        # Rouge, le test laisserait à la suite un schéma sans parties.
+        interroger(vider_le_journal)
+        command.upgrade(alembic_config, "head")
+
+    assert "game" in tables()
 
 
 TABLES_DU_PAQUET = {

@@ -59,6 +59,11 @@ def _is_active(now: datetime) -> ColumnElement[bool]:
 async def active_game(
     session: AsyncSession, account_id: uuid.UUID, now: datetime
 ) -> ActiveGame | None:
+    """La partie active du joueur : s'il en a deux, la dernière à finir.
+
+    Il n'en a deux que vu d'un ``now`` lu juste avant le terme de l'une, quand la suivante s'est
+    créée entre-temps.
+    """
     found = (
         await session.execute(
             select(*_GAME_COLUMNS, PlayerGame.color_id, PlayerGame.pattern_id)
@@ -66,6 +71,8 @@ async def active_game(
             .where(
                 PlayerGame.account_id == account_id, PlayerGame.status == ACTIVE, _is_active(now)
             )
+            .order_by(Game.ends_at.desc())
+            .limit(1)
         )
     ).one_or_none()
     return None if found is None else ActiveGame._make(found)
