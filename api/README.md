@@ -972,7 +972,10 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   son point d'entrée `python -m arpendo_api.worker` ; `backups.py`, la surveillance des
   sauvegardes.
 - `src/arpendo_api/domains/` — un paquet par domaine métier. `compte/` (Compte & identité), ses
-  routes montées sous `/v1` : module par module sous « Authentification ».
+  routes montées sous `/v1` : module par module sous « Authentification ». `partie/` (Partie) :
+  `invitation.py` le code de partie — le tirer, normaliser une saisie —, `durees.py` les huit
+  durées et leur verrou de vol ; les tables `code-partie.json` et `durees-partie.json` de
+  `contrats/` les épinglent.
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, la clé des jetons d'accès et le secret Mapbox d'émission. Les afficher, les
