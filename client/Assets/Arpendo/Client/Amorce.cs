@@ -23,11 +23,12 @@ namespace Arpendo.Client
     /// </summary>
     public sealed class Amorce : MonoBehaviour
     {
-        // Place de la République, zoom 16, inclinaison 30° : la vue de l'essai 3
+        // Place de la République, zoom 16 : la vue de l'essai 3
         // (documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md, phase A, « Rues à une position
         // fixe »), aux coordonnées de l'essai 1 (COMPTE-RENDU.md, point 1). Issue #156, décision 10 ;
-        // la position du joueur la remplacera avec son issue.
-        static readonly VueDeCarte VueDeDepart = new VueDeCarte(48.86745, 2.36350, zoom: 16f, inclinaison: 30f);
+        // la position du joueur la remplacera avec son issue. L'inclinaison, 30° depuis la verticale,
+        // est celle de l'étude 03 (§1) : un bâtiment y masque moins de rue que sous un angle rasant.
+        static readonly VueDeCarte VueDeDepart = new VueDeCarte(48.86745, 2.36350, zoom: 16f, inclinaison: 60f);
 
         Calques _calques;
 
@@ -39,6 +40,7 @@ namespace Arpendo.Client
             _calques = new Calques();
             GetComponent<UIDocument>().rootVisualElement.Add(_calques);
             FondDeLaCamera.Suivre(_calques, Camera.main);
+            FondDeCarte.Suivre(_calques);
             // Hors d'Android, dans l'éditeur, il n'y a ni Pont ni configuration. Sur Android, l'application
             // refuse de démarrer sans la sienne (cadrage §14.1) : ni écran ni carte.
             if (Application.platform == RuntimePlatform.Android)

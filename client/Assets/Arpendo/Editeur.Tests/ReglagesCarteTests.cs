@@ -1,50 +1,51 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Linq;
+using Arpendo.Domaine.Carte;
 using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
 
 namespace Arpendo.Editeur.Tests
 {
     /// <summary>
-    /// Les matériaux de <c>ReglagesCarte.asset</c> tels qu'ils sont commités, déjà dans l'état que
-    /// l'URP leur donne quand l'éditeur les valide (<c>BaseShaderGUI.SetMaterialKeywords</c>, par
-    /// <c>UnlitShader.ValidateMaterial</c>) : un éditeur, fenêtré ou en batch, valide les matériaux
-    /// qu'il charge, et réécrit l'asset en se fermant s'ils ont changé.
+    /// <c>ReglagesCarte.asset</c> tel qu'il est commité : nos shaders, chacun à sa surface, aucune couche
+    /// des parcs, et le bâti sous son plafond (spec UX §3.2).
     /// </summary>
     public class ReglagesCarteTests
     {
-        const string CheminDesReglages = "Assets/Carte/Resources/ReglagesCarte.asset";
+        static Object[] SousAssets() => AssetDatabase.LoadAllAssetRepresentationsAtPath("Assets/Carte/Resources/ReglagesCarte.asset");
 
-        // Lus dans le YAML, pas en mémoire : un matériau chargé peut déjà montrer une part de cet
-        // état. Mesuré le 13 décembre 2026 : GetColor("_Color") y rendait la couleur de _BaseColor
-        // quand le YAML portait encore 0,5.
         [Test]
-        public void Chaque_materiau_de_la_carte_est_dans_l_etat_que_l_URP_valide()
+        public void Chaque_materiau_est_sur_un_shader_d_Arpendo_a_sa_surface()
         {
-            var materiaux = File.ReadAllText(CheminDesReglages)
-                .Split(new[] { "--- !u!" }, StringSplitOptions.None)
-                .Where(document => document.StartsWith("21 &")) // 21 : l'identifiant de classe de Material
-                .ToArray();
-            Assert.That(materiaux, Is.Not.Empty);
-            Assert.That(materiaux.SelectMany(Ecarts), Is.Empty);
+            var materiaux = SousAssets().OfType<Material>().Select(materiau =>
+                (materiau.name, materiau.shader.name, materiau.HasInteger("_SurfaceDuFond") ? (SurfaceDuFond?)materiau.GetInteger("_SurfaceDuFond") : null));
+
+            Assert.That(materiaux, Is.EquivalentTo(new (string, string, SurfaceDuFond?)[]
+            {
+                ("Sol", "Arpendo/Fond", SurfaceDuFond.Sol),
+                ("Eau", "Arpendo/Fond", SurfaceDuFond.Eau),
+                ("Routes", "Arpendo/Fond", SurfaceDuFond.Route),
+                ("Bâti", "Arpendo/Bati", null),
+            }));
         }
 
-        static IEnumerable<string> Ecarts(string materiau)
+        [Test]
+        public void Les_couches_sont_les_routes_l_eau_et_le_bati_sans_les_parcs()
         {
-            var nom = Valeur(materiau, "m_Name");
-            if (!materiau.Contains("stringTagMap:\n    RenderType: Opaque\n"))
-                yield return $"{nom} : sans l'étiquette RenderType: Opaque";
-            if (!materiau.Contains("disabledShaderPasses:\n  - MOTIONVECTORS\n"))
-                yield return $"{nom} : passe des vecteurs de mouvement active";
-            if (Valeur(materiau, "- _Color") != Valeur(materiau, "- _BaseColor"))
-                yield return $"{nom} : _Color n'est pas _BaseColor";
+            var couches = SousAssets().Select(asset => asset.name).Where(nom => nom.StartsWith("Couche "));
+
+            Assert.That(couches, Is.EquivalentTo(new[] { "Couche des routes", "Couche de l'eau", "Couche du bâti" }));
         }
 
-        // La valeur d'une clé telle qu'Unity l'écrit, « clé: valeur » sur sa propre ligne.
-        static string Valeur(string document, string cle) => document.Split('\n')
-            .Select(ligne => ligne.Trim())
-            .First(ligne => ligne.StartsWith(cle + ": "))
-            .Substring(cle.Length + 2);
+        [Test]
+        public void Le_bati_est_plafonne_a_15_m()
+        {
+            var bati = new SerializedObject(SousAssets().Single(asset => asset.name == "Couche du bâti"));
+            var extrusion = bati.FindProperty("Settings.BasicExtrusionSettings.ExtrusionOptions");
+            var type = extrusion.FindPropertyRelative("extrusionType");
+
+            Assert.That(type.enumNames[type.enumValueIndex], Is.EqualTo("MaxHeight"));
+            Assert.That(extrusion.FindPropertyRelative("maximumHeight").floatValue, Is.EqualTo(15f));
+        }
     }
 }

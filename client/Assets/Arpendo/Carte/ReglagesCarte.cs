@@ -14,7 +14,7 @@ namespace Arpendo.Carte
         /// <summary>Le matériau des tuiles du fond de carte.</summary>
         public Material Sol;
 
-        /// <summary>Les couches vectorielles de l'essai : routes, zones et bâti.</summary>
+        /// <summary>Les couches vectorielles : routes, eau et bâti.</summary>
         public List<LayerVisualizerConstructor> Couches;
 
         /// <summary>

@@ -26,15 +26,16 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; les champs de saisie et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
-| `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `Carte/FondDeCarte`, les couleurs du fond (« La carte ») ; les champs de saisie et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton, et les deux shaders du fond (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Le démarrage fini (« Le démarrage »), `Amorce` attend le premier jeton de carte ; dans l'éditeur, elle
 n'attend rien. Elle choisit alors la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée, et l'affiche sur la vue de départ de l'essai 3 : place de
-la République, zoom 16, inclinaison 30°.
+la République, zoom 16, inclinée de 30° depuis la verticale — 60° dans le compte du SDK
+(`VueDeCarte.Inclinaison`), qui part de l'horizon.
 
 Le symbole `ARPENDO_MAPBOX` est posé par le `versionDefines` des asmdefs `Arpendo.Carte`,
 `Arpendo.Carte.Tests` et `Arpendo.Editeur`, quand le SDK résolu est en 3.2.0 exactement. Sans lui,
@@ -44,7 +45,7 @@ Le symbole `ARPENDO_MAPBOX` est posé par le `versionDefines` des asmdefs `Arpen
 
 `Arpendo.Carte` s'enregistre au chargement (`RuntimeInitializeOnLoadMethod`, avant la première
 scène). `CarteMapbox` construit la carte par le code, sous un objet `Carte` : la carte du SDK
-(`MapboxMapBehaviour`), son module vectoriel avec les couches de l'essai (routes, eau, parcs, bâti)
+(`MapboxMapBehaviour`), son module vectoriel avec ses couches (routes, eau, bâti)
 et sa caméra 3D, qui place la caméra principale sur la vue puis la déplace au doigt. Trois
 sous-classes, `CarteDuSdk`, `ModuleDesCouches` et `CameraDeCarte`, ouvrent au code les champs que
 le SDK ne laisse régler que par l'inspecteur.
@@ -53,10 +54,8 @@ Ses réglages — matériaux, couches et courbe de la distance de la caméra —
 `Assets/Carte/Resources/ReglagesCarte.asset`, produits par un script d'éditeur. Il vit dans
 `Arpendo.Carte`, sous `UNITY_EDITOR`, pour ne compiler qu'avec le SDK. Rien n'est copié du SDK :
 ni scène, ni échantillon, ni matériau. Chaque passage garde le GUID de l'asset et réécrit ses
-sous-assets. Les matériaux en sortent dans l'état que l'URP leur donne quand l'éditeur les valide :
-étiquette `RenderType`, passe des vecteurs de mouvement coupée, `_Color` recopié de `_BaseColor`.
-Un éditeur, fenêtré ou en batch, valide les matériaux qu'il charge, et réécrit l'asset en se
-fermant s'ils ont changé.
+sous-assets. Il n'y a pas de couche des parcs, qui ont la couleur du sol, et le bâti est plafonné à
+15 m (spec UX §3.2).
 
 ```
 unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Carte.ProductionDeLaCarte.Produire
@@ -83,6 +82,13 @@ le laisse faire : ce comptage est la base de la facturation, et le jeton expire 
 Dans l'éditeur, `Afficher` reçoit `null` : le SDK lit le fichier de jeton du poste et garde sa source.
 Sans ce fichier, il journalise deux erreurs au démarrage de la carte, « Need Mapbox Access Token »
 puis une `Exception` sans message (`MapboxContext.LoadAndParseConfig`), et la carte reste sans tuiles.
+
+Le fond est en quatre surfaces unies, sans éclairage, par deux shaders HLSL : `Fond.shader`, le sol,
+l'eau et les routes, dont chaque matériau nomme sa surface, et `Bati.shader`, qui distingue le toit du mur
+par la normale. Aucun matériau ne porte de couleur : `Client/Carte/FondDeCarte` pose celles de
+`CouleursDuFond` (« Le domaine ») dans un tableau global de shader, `_CouleursDuFond`, au rang de
+`SurfaceDuFond`, et les change avec le mode du téléphone, sans toucher aux tuiles. Le projet est en
+espace gamma, sans conversion. Une surface de plus allonge ce tableau dans les deux shaders.
 
 ## La scène
 
