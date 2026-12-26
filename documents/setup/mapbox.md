@@ -40,8 +40,7 @@ son usage, jamais réutilisé d'un usage à l'autre.
 | Nom | Portées | Préfixe attendu | Où il vit | À quoi il sert |
 |---|---|---|---|---|
 | `arpendo-api-tokens` | `tokens:write` **+** `styles:tiles`, `styles:read`, `fonts:read`, `datasets:read` — **rien d'autre**. La console pré-coche `vision:read` : la décocher avant d'enregistrer | `sk.` | `.env` du serveur (`MAPBOX_TOKENS_SECRET`) et `.env` du poste ; **jamais** en secret CI, jamais dans l'image | Émet les jetons temporaires servis à l'app. Ses portées sont le plafond de ce qu'un jeton temporaire peut recevoir : s'il fuit, il ne sait émettre que des jetons de lecture |
-| `arpendo-devkit` | `styles:tiles`, `styles:read`, `fonts:read`, `datasets:read` ; `vision:read` décochée elle aussi | `pk.` | `MAPBOX_DEVKIT_TOKEN` de `.claude/settings.local.json` (hors dépôt) | Laisse démarrer le serveur MCP DevKit (`CLAUDE.md`) ; ses outils de validation sont locaux |
-| `arpendo-editeur` | `styles:tiles`, `styles:read`, `fonts:read`, `datasets:read` ; `vision:read` décochée elle aussi | `pk.` | `client/Assets/Resources/Mapbox/MapboxConfiguration.txt` du seul dossier où le mainteneur regarde la carte, collé par lui dans « Mapbox > Token Configuration » ; ignoré par git et refusé par la build (`client/README.md`). **Jamais** dans une conversation, un commit, un secret de CI ni l'AAB | Affiche les tuiles dans l'éditeur, en Play Mode. Les worktrees des agents n'en ont pas : leur carte reste sans tuiles. Sur le téléphone, l'AAB n'en porte aucun |
+| `arpendo-editeur` | `styles:tiles`, `styles:read`, `fonts:read`, `datasets:read` ; `vision:read` décochée elle aussi | `pk.` | `client/Assets/Resources/Mapbox/MapboxConfiguration.txt` du seul dossier où le mainteneur regarde la carte, collé par lui dans « Mapbox > Token Configuration » ; ignoré par git et refusé par la build (`client/README.md`). **Jamais** dans une conversation, un commit, un secret de CI ni l'AAB | Affiche les tuiles dans l'éditeur, en Play Mode. Se crée au besoin : aucun n'existe au 27 décembre 2026. Les worktrees des agents n'en ont pas : leur carte reste sans tuiles. Sur le téléphone, l'AAB n'en porte aucun |
 
 Aucun jeton de téléchargement : le SDK pour Unity se résout par son URL git publique (ADR
 `client-01`).
@@ -104,8 +103,6 @@ nouveau `sk.` **avant** de supprimer l'ancien, poser le nouveau dans le `.env`, 
 vérifier qu'un jeton est émis, puis supprimer l'ancien. Redémarrer l'api vide son cache : la
 demande suivante émet un `tk.` avec le nouveau secret. Ceux déjà servis restent valides jusqu'à
 leur expiration, quel que soit le secret qui les a émis.
-
-Le jeton DevKit n'a rien à protéger : le recréer si besoin.
 
 ---
 
