@@ -11,6 +11,9 @@ implique », ligne H, « Décision », point 1, et « Conséquences » sont corr
 dans l'UE, chez le seul Hetzner — la ligne H nommait déjà Hetzner Finland Oy sous-traitant pour un
 site de l'UE. Aucune décision ne change ; la politique de confidentialité suit dans #155.
 
+**Corrigé le** 26 décembre 2026 : la région de stockage de Sentry, « non vérifiée » au « Contexte »,
+est relevée dans la console, avec le mainteneur : Union européenne (Francfort).
+
 ## Contexte
 
 Le backend garde des données de localisation : les positions brutes 72 h, les captures (une cellule de
@@ -31,7 +34,9 @@ confidentialité et une page de suppression de compte (étude 04 §4 ; §13.12).
 | D | Render, États-Unis | Francfort | DPA (CCT) | CLOUD Act |
 
 Les autres sous-traitants ne dépendent pas de l'hébergement : Google (connexion), Mapbox (tuiles) et
-Sentry (erreurs). La région de stockage de Sentry n'a pas été vérifiée.
+Sentry (erreurs), dont l'organisation stocke dans l'Union européenne, à Francfort ; certaines
+métadonnées de compte restent aux États-Unis quelle que soit la région
+(https://docs.sentry.io/organization/data-storage-location/, lu le 26 décembre 2026).
 
 ## Décision
 
