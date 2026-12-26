@@ -21,11 +21,10 @@ avec sa valeur de poste — et un tour de la boucle de `pg-backup`, joué par `s
 `wal-g`. Aucune sauvegarde réelle (décision 7) : la première preuve est le déploiement, #47.
 """
 
-import json
 import os
 import re
 import subprocess
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from itertools import pairwise
 from pathlib import Path, PurePosixPath
 from typing import Any, NamedTuple
@@ -61,6 +60,9 @@ PORTS_PUBLIES = {"caddy": ["443:443/tcp"]}
 Le protocole fait partie du contrat : un UDP 443 publié « en plus » annoncerait un HTTP/3 que le
 Caddyfile désactive, et une normalisation qui l'oublierait laisserait passer cette écriture-là.
 """
+
+LE_CADDYFILE = CADDYFILE.read_text(encoding="utf-8")
+"""Le Caddyfile du dépôt ; les témoins en lisent des copies fautives, en mémoire."""
 
 GRACE_PERIOD = re.compile(r"^\s*grace_period\s+(\S+)(?:\s+#.*)?\s*$", re.M)
 """Le délai que Caddy s'accorde pour fermer ses connexions à l'arrêt — unité lue par `secondes`.
@@ -240,8 +242,7 @@ def test_le_caddyfile_vide_le_flux_sans_attendre() -> None:
     de Caddy (vidage sur `text/event-stream` seulement) est une heuristique qu'on ne veut pas
     devoir connaître. Lu tel quel, le Caddyfile n'étant pas du YAML.
     """
-    caddyfile = CADDYFILE.read_text(encoding="utf-8")
-    assert re.search(r"^\s*flush_interval\s+-1\s*$", caddyfile, re.M), (
+    assert re.search(r"^\s*flush_interval\s+-1\s*$", LE_CADDYFILE, re.M), (
         "le Caddyfile ne pose pas `flush_interval -1` : la SSE arriverait par paquets en production"
     )
 
@@ -266,7 +267,7 @@ def test_caddy_ferme_ses_connexions_avant_que_docker_n_abrege() -> None:
     period » dans son journal, mesuré) : c'est le SIGKILL de Docker qui trancherait, et les flux
     SSE côté client tomberaient brutalement au lieu d'être fermés proprement.
     """
-    grace = GRACE_PERIOD.search(CADDYFILE.read_text(encoding="utf-8"))
+    grace = GRACE_PERIOD.search(LE_CADDYFILE)
     assert grace, (
         "le Caddyfile ne pose pas de `grace_period` : Caddy attendrait ses connexions sans fin"
     )
@@ -295,15 +296,13 @@ LETS_ENCRYPT = "https://acme-v02.api.letsencrypt.org/directory"
 « API Endpoints », lue le 22 décembre 2026)."""
 
 
-def _directives(ouverture: str) -> list[list[str]]:
+def _directives(ouverture: str, caddyfile: str = LE_CADDYFILE) -> list[list[str]]:
     """Les lignes d'un bloc de premier niveau du Caddyfile, découpées en mots, sans commentaires.
 
     Le bloc va de la ligne `ouverture` à la première accolade fermante en début de ligne : les
     blocs imbriqués sont indentés, et leurs lignes sont rendues avec les autres.
     """
-    bloc = re.search(
-        rf"^{re.escape(ouverture)}\n(.*?)^\}}", CADDYFILE.read_text(encoding="utf-8"), re.M | re.S
-    )
+    bloc = re.search(rf"^{re.escape(ouverture)}\n(.*?)^\}}", caddyfile, re.M | re.S)
     assert bloc, f"le Caddyfile n'ouvre pas de bloc `{ouverture}`"
     lignes = (ligne.strip() for ligne in bloc[1].splitlines())
     return [ligne.split() for ligne in lignes if ligne and not ligne.startswith("#")]
@@ -365,6 +364,27 @@ def test_le_domaine_du_site_est_exige_sous_garde_et_distinct_de_celui_de_l_api()
     )
 
 
+def _sans_garde(environnement: dict[str, str]) -> list[str]:
+    """Les variables qu'un service ne reçoit pas de la variable de même nom, sous `:?`."""
+    return [nom for nom, valeur in environnement.items() if not valeur.startswith(f"${{{nom}:?")]
+
+
+@pytest.mark.parametrize(
+    "valeur",
+    [
+        pytest.param("${GOOGLE_WEB_CLIENT_ID}", id="nue"),
+        pytest.param("${GOOGLE_WEB_CLIENT_ID?absente}", id="vide-admise"),
+        pytest.param("${GOOGLE_WEB_CLIENT_ID:-}", id="defaut-vide"),
+        pytest.param("${GOOGLE_CLIENT_ID:?absente}", id="autre-variable"),
+        pytest.param("1-a.apps.googleusercontent.com", id="recopiee"),
+        pytest.param("", id="vide"),
+    ],
+)
+def test_le_garde_voit_chaque_variable_recue_sans_garde(valeur: str) -> None:
+    """Témoin, sur des valeurs fautives en mémoire."""
+    assert _sans_garde({"GOOGLE_WEB_CLIENT_ID": valeur}) == ["GOOGLE_WEB_CLIENT_ID"]
+
+
 def test_caddy_recoit_sous_garde_chaque_variable_du_caddyfile() -> None:
     """Ce que le Caddyfile lit de l'environnement et ce que `caddy` reçoit sont le même ensemble.
 
@@ -372,7 +392,7 @@ def test_caddy_recoit_sous_garde_chaque_variable_du_caddyfile() -> None:
     lue le 25 décembre 2026) : une adresse de site disparaîtrait, ou la page de suppression
     recevrait un identifiant de client vide. Sous `:?`, Compose refuse avant.
     """
-    lignes = CADDYFILE.read_text(encoding="utf-8").splitlines()
+    lignes = LE_CADDYFILE.splitlines()
     code = "\n".join(ligne for ligne in lignes if not ligne.lstrip().startswith("#"))
     lues = set(re.findall(r"\{\$(\w+)", code))
     assert lues == {"API_DOMAIN", "SITE_DOMAIN", "GOOGLE_WEB_CLIENT_ID"}, (
@@ -380,8 +400,7 @@ def test_caddy_recoit_sous_garde_chaque_variable_du_caddyfile() -> None:
     )
     recues: dict[str, str] = _services()["caddy"]["environment"]
     assert set(recues) == lues, f"`caddy` reçoit {sorted(recues)}, le Caddyfile lit {sorted(lues)}"
-    sans_garde = [nom for nom, valeur in recues.items() if not valeur.startswith(f"${{{nom}:?")]
-    assert not sans_garde, f"`caddy` reçoit sans garde `:?` : {sans_garde}"
+    assert _sans_garde(recues) == [], "variables que `caddy` reçoit sans garde `:?`"
 
 
 Politique = dict[str, set[str]]
@@ -414,14 +433,15 @@ UNSAFE_TOLERE = {("@suppression", "style-src", "'unsafe-inline'")}
 """Le seul `unsafe-` du site : les styles en ligne, sur la page de suppression. Jamais un script."""
 
 CHEMIN_DE_LA_SUPPRESSION = ["path_regexp", "^/suppression-du-compte$"]
-"""Le seul chemin qui reçoit la politique large. Une expression régulière, parce que `path` ignore
-la casse (doc Caddy « Request matchers », lue le 25 décembre 2026)."""
+"""Le seul chemin, une fois normalisé par Caddy, qui reçoit la politique large. Une expression
+régulière, parce que `path` ignore la casse (doc Caddy « Request matchers », lue le 25 décembre
+2026)."""
 
 
-def _en_tetes_du_site() -> dict[str, dict[str, str]]:
+def _en_tetes_du_site(caddyfile: str = LE_CADDYFILE) -> dict[str, dict[str, str]]:
     """Les `header` de `arpendo.fr` : par matcher (`""` sans), la valeur de chaque champ."""
     en_tetes: dict[str, dict[str, str]] = {}
-    for nom, *mots in _directives(SITE):
+    for nom, *mots in _directives(SITE, caddyfile):
         if nom == "header":
             matcher = mots.pop(0) if mots[0].startswith(("@", "/", "*")) else ""
             champs = en_tetes.setdefault(matcher, {})
@@ -472,7 +492,7 @@ def test_toute_reponse_du_site_porte_les_en_tetes_communs() -> None:
 
 
 def test_seule_la_page_de_suppression_autorise_un_script() -> None:
-    """La politique sans script est le défaut ; la large ne vaut qu'au chemin exact de la page.
+    """La politique sans script est le défaut ; la large ne vaut qu'à l'adresse de la page.
 
     Deux matchers dont l'un est la négation de l'autre : toute requête en satisfait un et un seul,
     si bien qu'aucun `header` n'écrase l'autre, quel que soit l'ordre où Caddy les exécute.
@@ -521,20 +541,103 @@ def test_la_fenetre_de_google_garde_le_lien_avec_la_page_de_suppression() -> Non
     assert isolees == {"@suppression": "same-origin-allow-popups"}
 
 
+CONFIGURATION = "/configuration.json"
+"""Le chemin où la page de suppression lit l'identifiant du client Web (#155, décision 9)."""
+
+
+def _fichiers_essayes(caddyfile: str = LE_CADDYFILE) -> list[list[str]]:
+    return [mots for nom, *mots in _directives(SITE, caddyfile) if nom == "try_files"]
+
+
+def _redirections(caddyfile: str = LE_CADDYFILE) -> list[list[str]]:
+    return [mots for nom, *mots in _directives(SITE, caddyfile) if nom == "redir"]
+
+
+def _reponses_ecrites(caddyfile: str = LE_CADDYFILE) -> list[list[str]]:
+    return [mots for nom, *mots in _directives(SITE, caddyfile) if nom == "respond"]
+
+
+def _type_de_la_configuration(caddyfile: str = LE_CADDYFILE) -> dict[str, str] | None:
+    return _en_tetes_du_site(caddyfile).get(CONFIGURATION)
+
+
 def test_les_pages_se_servent_sans_extension() -> None:
     """`/confidentialite` rend `confidentialite.html` ; sans repli, un inconnu reste un 404."""
-    essais = [mots for nom, *mots in _directives(SITE) if nom == "try_files"]
-    assert essais == [["{path}", "{path}.html"]]
+    assert _fichiers_essayes() == [["{path}", "{path}.html"]]
+
+
+def test_l_adresse_en_html_de_chaque_page_renvoie_a_son_adresse() -> None:
+    """Servie à son chemin en `.html`, la page de suppression n'aurait pas son script : ni champ, ni
+    message. Une cible écrite en toutes lettres, jamais composée du chemin demandé."""
+    pages = sorted((CADDYFILE.parent / "site").glob("*.html"))
+    attendues = [[f"/{page.name}", f"/{page.stem}", "permanent"] for page in pages]
+    assert sorted(_redirections()) == attendues
 
 
 def test_la_page_recoit_l_identifiant_que_verifie_l_api() -> None:
     """`/configuration.json` rend `GOOGLE_WEB_CLIENT_ID`, la variable que l'api lit comme `aud`."""
-    reponses = [mots for nom, *mots in _directives(SITE) if nom == "respond"]
-    assert len(reponses) == 1, f"réponses écrites dans le bloc de `arpendo.fr` : {reponses}"
-    chemin, corps = reponses[0]
-    assert chemin == "/configuration.json"
-    assert json.loads(corps.strip("`")) == {"google_web_client_id": "{$GOOGLE_WEB_CLIENT_ID}"}
-    assert _en_tetes_du_site().get(chemin) == {"Content-Type": "application/json"}
+    corps = '`{"google_web_client_id":"{$GOOGLE_WEB_CLIENT_ID}"}`'
+    assert _reponses_ecrites() == [[CONFIGURATION, corps]]
+    assert _type_de_la_configuration() == {"Content-Type": "application/json"}
+
+
+@pytest.mark.parametrize(
+    ("lecture", "juste", "fautif"),
+    [
+        pytest.param(
+            _fichiers_essayes,
+            "try_files {path} {path}.html",
+            "try_files {path} {path}.html /suppression-du-compte.html",
+            id="inconnu-servi",
+        ),
+        pytest.param(
+            _fichiers_essayes, "try_files {path} {path}.html", "", id="chemins-non-resolus"
+        ),
+        pytest.param(
+            _redirections,
+            "redir /suppression-du-compte.html /suppression-du-compte permanent",
+            "",
+            id="redirection-absente",
+        ),
+        pytest.param(
+            _redirections,
+            "redir /suppression-du-compte.html /suppression-du-compte permanent",
+            "redir /suppression-du-compte.html /suppression-du-compte",
+            id="redirection-temporaire",
+        ),
+        pytest.param(
+            _reponses_ecrites,
+            '"{$GOOGLE_WEB_CLIENT_ID}"',
+            '"1-a.apps.googleusercontent.com"',
+            id="identifiant-recopie",
+        ),
+        pytest.param(
+            _reponses_ecrites,
+            "respond /configuration.json",
+            "respond /config.json",
+            id="autre-chemin",
+        ),
+        pytest.param(
+            _type_de_la_configuration,
+            "header /configuration.json Content-Type application/json",
+            "",
+            id="type-absent",
+        ),
+        pytest.param(
+            _type_de_la_configuration,
+            "Content-Type application/json",
+            "Content-Type text/html",
+            id="type-html",
+        ),
+    ],
+)
+def test_le_lecteur_du_site_voit_chaque_forme_fautive(
+    lecture: Callable[[str], Any], juste: str, fautif: str
+) -> None:
+    """Témoin, sur une copie fautive du Caddyfile en mémoire : les trois gardes ci-dessus comparent
+    ces lectures à leur valeur attendue."""
+    assert LE_CADDYFILE.count(juste) == 1, f"témoin : `{juste}` n'est plus au Caddyfile"
+    assert lecture(LE_CADDYFILE.replace(juste, fautif)) != lecture(LE_CADDYFILE)
 
 
 def test_caddy_n_emet_ses_certificats_que_par_let_s_encrypt() -> None:
@@ -547,9 +650,7 @@ def test_caddy_n_emet_ses_certificats_que_par_let_s_encrypt() -> None:
     assert ["acme_ca", LETS_ENCRYPT] in _directives(OPTIONS_GLOBALES), (
         f"les options globales n'épinglent pas `acme_ca {LETS_ENCRYPT}`"
     )
-    emetteurs = re.findall(
-        r"^\s*(acme_ca|cert_issuer|issuer)\b", CADDYFILE.read_text(encoding="utf-8"), re.M
-    )
+    emetteurs = re.findall(r"^\s*(acme_ca|cert_issuer|issuer)\b", LE_CADDYFILE, re.M)
     assert emetteurs == ["acme_ca"], f"émetteurs déclarés dans le Caddyfile : {emetteurs}"
 
 

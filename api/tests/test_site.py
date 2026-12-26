@@ -24,12 +24,13 @@ lien `<a>`, qui ne charge rien avant qu'on le suive."""
 
 
 class _Page(HTMLParser):
-    """Une page lue une fois : son texte, ses liens, et ce qu'elle porte d'interdit."""
+    """Une page lue une fois : son texte, ses liens, ses scripts, et ce qu'elle porte d'interdit."""
 
     def __init__(self, source: str) -> None:
         super().__init__()
         self.textes: list[str] = []
         self.liens: list[str] = []
+        self.scripts: list[str] = []
         self.interdits: list[str] = []
         self.feed(source)
         self.close()
@@ -43,6 +44,8 @@ class _Page(HTMLParser):
         attributs = {nom: (valeur or "").strip() for nom, valeur in attrs}
         if tag == "style" or (tag == "script" and "src" not in attributs):
             self.interdits.append(f"<{tag}> en ligne")
+        if tag == "script":
+            self.scripts.append(attributs.get("src", ""))
         if tag == "a":
             self.liens.append(attributs.get("href", ""))
         for nom, valeur in attributs.items():
@@ -90,6 +93,14 @@ def test_le_site_porte_la_page_de_suppression() -> None:
     """Témoin du paramétrage sur le dossier : la page y est, et ses fichiers avec elle."""
     noms = {fichier.name for fichier in SITE.iterdir()}
     assert {"suppression-du-compte.html", "suppression.js", "site.css"} <= noms
+
+
+def test_seule_la_page_de_suppression_charge_un_script_le_sien() -> None:
+    """Sans lui, la page ne supprime rien : elle garde son champ masqué, sans rien dire."""
+    scripts = {page.name: _Page(_texte(page)).scripts for page in SITE.glob("*.html")}
+    assert {nom: sources for nom, sources in scripts.items() if sources} == {
+        SUPPRESSION.name: ["/suppression.js"]
+    }
 
 
 def _recopient_le_client_web(dossier: Path) -> list[str]:
