@@ -126,7 +126,7 @@ namespace Arpendo.Client.Tests.Compte
             var issue = Demander(compte => compte.ChoisirLePseudo("Alex"));
 
             Assert.That(issue.Echange.Issue, Is.EqualTo(IssueDEchange.Succes));
-            Assert.That(tentative.Envoyes, Is.EqualTo(new[] { @"{""pseudo"":""Alex""}" }));
+            Assert.That(tentative.Envoyes, Is.EqualTo(new[] { @"PUT {""pseudo"":""Alex""}" }));
             Assert.That(tentative.Requetes[0].Url, Is.EqualTo("https://api.example/v1/compte/pseudo"));
             Assert.That(tentative.Requetes[0].Entetes["Authorization"], Is.EqualTo("Bearer jeton-a"));
         }

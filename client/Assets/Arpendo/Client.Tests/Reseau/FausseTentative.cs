@@ -22,14 +22,14 @@ namespace Arpendo.Client.Tests.Reseau
         public List<(string Url, IReadOnlyDictionary<string, string> Entetes)> Requetes { get; } =
             new List<(string, IReadOnlyDictionary<string, string>)>();
 
-        /// <summary>Le corps de chaque <c>PUT</c> reçu, en texte.</summary>
+        /// <summary>Chaque envoi reçu, sa méthode puis son corps en texte : <c>PUT {"pseudo":"Alex"}</c>.</summary>
         public List<string> Envoyes { get; } = new List<string>();
 
         public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes) => Repondre(url, entetes);
 
-        public Task<EchangeHttp> Envoyer(string url, IReadOnlyDictionary<string, string> entetes, byte[] corps, int delaiSecondes)
+        public Task<EchangeHttp> Envoyer(string methode, string url, IReadOnlyDictionary<string, string> entetes, byte[] corps, int delaiSecondes)
         {
-            Envoyes.Add(Encoding.UTF8.GetString(corps));
+            Envoyes.Add(methode + " " + Encoding.UTF8.GetString(corps));
             return Repondre(url, entetes);
         }
 

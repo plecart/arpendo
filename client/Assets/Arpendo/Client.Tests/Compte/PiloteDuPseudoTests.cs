@@ -73,7 +73,7 @@ namespace Arpendo.Client.Tests.Compte
             Toucher(Continuer);
             Assert.That(CorpsDeLaBoite, Is.EqualTo("Tu ne pourras plus changer Alex. Vérifie l'orthographe."));
             Toucher(Garder);
-            Assert.That(_serveur.Envoyes, Is.EqualTo(new[] { @"{""pseudo"":""Alex""}" }));
+            Assert.That(_serveur.Envoyes, Is.EqualTo(new[] { @"PUT {""pseudo"":""Alex""}" }));
             Assert.That((BoiteOuverte, _reprises), Is.EqualTo((false, 1)));
         }
 

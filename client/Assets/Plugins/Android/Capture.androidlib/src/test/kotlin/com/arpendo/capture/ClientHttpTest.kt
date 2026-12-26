@@ -31,7 +31,7 @@ import javax.net.ssl.SSLPeerUnverifiedException
 
 /**
  * Le client HTTP de `:capture`, contre un faux serveur. Ses règles de classement sont celles de
- * `ClassificationDesEchanges`, dans le domaine C#, à un écart près : le 204.
+ * `ClassificationDesEchanges`, dans le domaine C#.
  */
 class ClientHttpTest {
 
@@ -272,8 +272,7 @@ class ClientHttpTest {
 
         // Une ligne par règle et par bord, groupées comme les règles de ClientHttp.
         val REPONSES = listOf(
-            // 2xx : un objet JSON, ou une réponse invalide ; le 204, l'écart avec le domaine C#, où
-            // il est une réponse invalide.
+            // 2xx : un objet JSON, ou une réponse invalide ; le 204, un succès sans corps.
             Cas("200 objet", ReponseScriptee(200, """{"nonce":"n"}"""), Vu(Issue.Succes, corps = """{"nonce":"n"}""")),
             Cas("299 objet", ReponseScriptee(299, "{}"), Vu(Issue.Succes, corps = "{}")),
             Cas("200 au code d'erreur, sans raison", ReponseScriptee(200, refus("x")), Vu(Issue.Succes, corps = refus("x"))),

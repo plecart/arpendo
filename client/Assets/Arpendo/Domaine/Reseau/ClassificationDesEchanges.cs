@@ -12,14 +12,15 @@ namespace Arpendo.Domaine.Reseau
     /// </summary>
     public enum IssueDEchange
     {
-        /// <summary>Une réponse 2xx dont le corps est un objet JSON.</summary>
+        /// <summary>
+        /// Une réponse 2xx dont le corps est un objet JSON, ou un 204, qui n'en a pas
+        /// (<c>PUT /v1/compte/avertissement</c>).
+        /// </summary>
         Succes,
 
         /// <summary>
-        /// Une réponse 2xx dont le corps n'est pas un objet JSON : absent, vide, illisible, ou d'une
-        /// autre racine. Le corps d'une réponse est une frontière de confiance. Un 204 y tombe : aucune
-        /// route que le C# appelle n'en rend (ADR backend-11, point 3 — <c>SeDeconnecter</c> et
-        /// <c>SupprimerCompte</c> passent par <c>:capture</c>).
+        /// Une réponse 2xx, hors 204, dont le corps n'est pas un objet JSON : absent, vide, illisible,
+        /// ou d'une autre racine. Le corps d'une réponse est une frontière de confiance.
         /// </summary>
         ReponseInvalide,
 
@@ -142,7 +143,7 @@ namespace Arpendo.Domaine.Reseau
             var racine = RacineObjet(corps);
             if (statut >= 200 && statut < 300)
             {
-                return new EchangeClasse(racine == null ? IssueDEchange.ReponseInvalide : IssueDEchange.Succes);
+                return new EchangeClasse(racine == null && statut != 204 ? IssueDEchange.ReponseInvalide : IssueDEchange.Succes);
             }
             var raison = CodeDErreur(racine);
             var issue = statut switch

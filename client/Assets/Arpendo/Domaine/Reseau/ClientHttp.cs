@@ -63,21 +63,22 @@ namespace Arpendo.Domaine.Reseau
         /// <returns>L'échange classé et son corps ; une panne est un échange, jamais une exception.</returns>
         Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes);
 
-        /// <summary>Envoie un corps par <c>PUT</c>, puis classe son échange comme <see cref="Obtenir"/>.</summary>
+        /// <summary>Envoie un corps, puis classe son échange comme <see cref="Obtenir"/>.</summary>
+        /// <param name="methode">La méthode HTTP : <c>PUT</c> ou <c>POST</c>.</param>
         /// <param name="url">L'URL complète.</param>
         /// <param name="entetes">Les en-têtes de la requête, par nom, <c>Content-Type</c> compris.</param>
         /// <param name="corps">Les octets du corps.</param>
         /// <param name="delaiSecondes">Le délai, comme pour <see cref="Obtenir"/>.</param>
         /// <returns>L'échange classé et son corps ; une panne est un échange, jamais une exception.</returns>
-        Task<EchangeHttp> Envoyer(string url, IReadOnlyDictionary<string, string> entetes, byte[] corps, int delaiSecondes);
+        Task<EchangeHttp> Envoyer(string methode, string url, IReadOnlyDictionary<string, string> entetes, byte[] corps, int delaiSecondes);
     }
 
     /// <summary>
     /// Le client HTTP unique du processus Unity (story 21 ; ADR client-03, « Décision » : le contrat
     /// REST est dans le domaine). Chaque requête porte <c>X-Client-Build</c>, chaque tentative est
     /// bornée à 10 s, un <c>GET</c> reprend le réseau absent et un 429 à court délai par
-    /// <see cref="Reprises"/>, un <c>PUT</c> ne reprend rien, et une 426 arrête tout échange pour la vie
-    /// du processus.
+    /// <see cref="Reprises"/>, sauf si l'appelant s'en passe, un <c>PUT</c> et un <c>POST</c> ne
+    /// reprennent rien, et une 426 arrête tout échange pour la vie du processus.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -143,24 +144,28 @@ namespace Arpendo.Domaine.Reseau
         /// quels, sans être modifiés, sauf <c>X-Client-Build</c> : le nom d'un en-tête ne tenant pas
         /// compte de la casse (RFC 9110, §5.1), celui de l'appelant, en toute casse, cède la place au
         /// numéro de build du processus.</param>
+        /// <param name="avecReprises">Faux pour une seule tentative, comme <see cref="Envoyer"/> : un
+        /// geste du joueur qui échoue hors ligne, au lieu d'attendre le réseau (spec UX §5.2).</param>
         /// <returns>
         /// L'échange de la tentative qui passe ; après une 426, un échange
         /// <see cref="IssueDEchange.MiseAJourRequise"/> sans corps, et sans tentative — y compris pour
         /// une requête dont la reprise attendait. Les continuations reprennent sur le contexte de
         /// l'appelant : le fil d'Unity, d'où <c>UnityWebRequest</c> doit partir.
         /// </returns>
-        public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes = null)
+        public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes = null, bool avecReprises = true)
         {
             var avecBuild = AvecBuild(entetes);
-            return reprises.Mener(() => Tenter(() => tentative.Obtenir(url, avecBuild, DelaiDeTentativeSecondes)), echange => echange.Echange);
+            Task<EchangeHttp> UneFois() => Tenter(() => tentative.Obtenir(url, avecBuild, DelaiDeTentativeSecondes));
+            return avecReprises ? reprises.Mener(UneFois, echange => echange.Echange) : UneFois();
         }
 
         /// <summary>
-        /// Envoie un corps JSON par <c>PUT</c> : une seule tentative, sans <see cref="Reprises"/>. Une
-        /// écriture irréversible ne repart pas d'elle-même, ni sur le réseau absent ni sur un 429
+        /// Envoie un corps JSON : une seule tentative, sans <see cref="Reprises"/>. Une écriture
+        /// irréversible ne repart pas d'elle-même, ni sur le réseau absent ni sur un 429
         /// (décision 4 de l'issue #189) : l'appelant reçoit l'échange, quel qu'il soit, et
         /// <see cref="Reprises.ReseauAbsent"/> n'en dit rien.
         /// </summary>
+        /// <param name="methode">La méthode HTTP : <c>PUT</c> ou <c>POST</c>.</param>
         /// <param name="url">L'URL complète.</param>
         /// <param name="corps">Les octets du corps, du JSON : <c>Content-Type</c> le dit, à la place de
         /// celui de l'appelant.</param>
@@ -168,11 +173,11 @@ namespace Arpendo.Domaine.Reseau
         /// <see cref="Obtenir"/>.</param>
         /// <returns>L'échange de la tentative ; après une 426, celui que rend <see cref="Obtenir"/>, sans
         /// tentative.</returns>
-        public Task<EchangeHttp> Envoyer(string url, byte[] corps, IReadOnlyDictionary<string, string> entetes = null)
+        public Task<EchangeHttp> Envoyer(string methode, string url, byte[] corps, IReadOnlyDictionary<string, string> entetes = null)
         {
             var completes = AvecBuild(entetes);
             completes["Content-Type"] = "application/json";
-            return Tenter(() => tentative.Envoyer(url, completes, corps, DelaiDeTentativeSecondes));
+            return Tenter(() => tentative.Envoyer(methode, url, completes, corps, DelaiDeTentativeSecondes));
         }
 
         // Une copie des en-têtes de l'appelant, sans casse dans les noms, et le numéro de build. Le

@@ -512,8 +512,8 @@ et la génération du code par le serveur en lira l'alphabet.
 
 `Reseau/` porte `ClassificationDesEchanges`, la règle des échanges HTTP (ADR `backend-11`) :
 d'une réponse — statut, `Retry-After`, octets du corps — ou d'une panne — délai dépassé ou non,
-réseau présent ou non —, une issue parmi succès, réponse invalide, 401, 403, compte banni, 426,
-429, 5xx, autre statut, délai dépassé, pas de réseau, serveur injoignable. Elle rend aussi le code
+réseau présent ou non —, une issue parmi succès — dont le 204, sans corps —, réponse invalide, 401,
+403, compte banni, 426, 429, 5xx, autre statut, délai dépassé, pas de réseau, serveur injoignable. Elle rend aussi le code
 d'erreur du corps et, sur une 429, le délai demandé. Une 426 vaut mise à jour requise d'où qu'elle
 vienne. Ses noms d'issue sont aussi ceux du client HTTP de `:capture` (« Le plugin Android »).
 Elle ne réessaie rien : c'est `Reprises`, une instance par processus, qui rejoue une tentative sans
@@ -522,9 +522,10 @@ après son `Retry-After`, sans le compter comme une coupure, tant que ces attent
 en 10 s — au-delà, ou sans `Retry-After`, il est rendu, et mène au démarrage à « Réessayer » (spec
 UX §2.1) ; la vue y lit le réseau absent, pour le bandeau de priorité 6, qu'une reprise finie,
 même sur une exception, éteint. `ClientHttp` est le client HTTP unique
-du processus : derrière `ITentativeHttp`, l'interface d'une tentative de `GET` ou de `PUT` bornée à 10 s
-et classée par le moteur, il pose `X-Client-Build` sur chaque requête, n'envoie un `PUT` qu'une fois,
-sans `Reprises` — une écriture irréversible ne repart pas d'elle-même —, rend le serveur injoignable dès
+du processus : derrière `ITentativeHttp`, l'interface d'une tentative de `GET`, de `PUT` ou de `POST`
+bornée à 10 s et classée par le moteur, il pose `X-Client-Build` sur chaque requête, n'envoie un `PUT`
+ou un `POST` qu'une fois, sans `Reprises` — une écriture irréversible ne repart pas d'elle-même —, de
+même un `GET` à qui l'appelant les retire, rend le serveur injoignable dès
 la première tentative — au démarrage, « Réessayer » (spec UX §2.1) —, et, à la première 426, passe
 en mise à jour requise pour la vie du processus : plus aucune route n'est appelée. Il ne détient
 aucun jeton : une route à jeton passe par `Compte/EchangeAuthentifie`. `DateHttp` lit la date d'un
@@ -605,8 +606,7 @@ même.
 - `ClientHttp` : le client HTTP des routes `/v1/auth/…` et `/v1/compte` (ADR `backend-11`), par
   `HttpURLConnection` et `org.json` de la plateforme. Chaque requête porte `X-Client-Build`. Chaque
   échange se classe en une `Issue`, aux règles et aux noms d'`IssueDEchange` du domaine (« Le
-  domaine »), à un écart près : un 204 est un succès, celui de la déconnexion et de la suppression
-  du compte. Seuls une configuration refusée (`UnknownServiceException`) et un fil interrompu
+  domaine »). Seuls une configuration refusée (`UnknownServiceException`) et un fil interrompu
   lèvent, au lieu d'une panne qu'on reprendrait ;
 - `Espacement` : l'attente entre deux reprises, 1 s doublée à chaque échec jusqu'à 30 s ;
 - `Magasin` : la session de `:capture` — racine de l'api et jeton de rafraîchissement —, chiffrée
@@ -783,10 +783,11 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   compris, passe ses arguments par `NomsDuPont.Methodes.Arguments` ;
 - `Compte/RelaisAvecAdresse`, qui garde l'adresse du compte Google dans les `PlayerPrefs` à la
   session ouverte, et l'efface au `Fait` de la déconnexion et de la suppression (story 31) ;
-- `Reseau/ClientAuthentifie`, un `GET` ou un `PUT` sur une route à jeton, par `EchangeAuthentifie` et
-  le `ClientHttp` du domaine, avec `Authorization: Bearer` — `X-Client-Build`, c'est `ClientHttp` qui le
-  pose. Le `GET` rend l'issue, le corps JSON d'un succès et l'avance du téléphone sur le serveur ; le
-  `PUT`, d'un corps JSON, l'issue seule. Un client par domaine l'emploie ;
+- `Reseau/ClientAuthentifie`, un `GET`, un `PUT` ou un `POST` sur une route à jeton, par
+  `EchangeAuthentifie` et le `ClientHttp` du domaine, avec `Authorization: Bearer` — `X-Client-Build`,
+  c'est `ClientHttp` qui le pose. Le `GET` rend l'issue, le corps JSON d'un succès et l'avance du
+  téléphone sur le serveur ; le `PUT`, d'un corps JSON, l'issue seule ; le `POST`, d'un corps JSON,
+  l'issue et le corps d'un succès. Un client par domaine l'emploie ;
 - `Compte/ClientDuCompte`, l'`ICompteDuJoueur` du domaine : `GET /v1/compte`, l'identifiant et le
   pseudo ; `GET /v1/compte/pseudo/disponibilite` ; `PUT /v1/compte/pseudo`. La séquence de
   démarrage et l'écran du choix du pseudo (« Le démarrage ») le partagent ;
@@ -796,8 +797,8 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   telle quelle. Un succès sans jeton, ou sans expiration lisible, lève une exception qui ne dit rien
   du corps. `Carte/PiloteDuJetonDeCarte` la mène (« Le démarrage ») ;
 - `Reseau/TransportUnity`, la tentative par `UnityWebRequest` derrière `ITentativeHttp`, seul
-  transport des requêtes REST — le flux SSE a le sien, sous `Flux/` — : un `GET` ou un `PUT` borné
-  au délai que lui donne `ClientHttp` (10 s), sans suivre de redirection — elle emporterait ailleurs
+  transport des requêtes REST — le flux SSE a le sien, sous `Flux/` — : un `GET`, un `PUT` ou un `POST`
+  borné au délai que lui donne `ClientHttp` (10 s), sans suivre de redirection — elle emporterait ailleurs
   l'en-tête `Authorization` —, avec la validation TLS par défaut de la plateforme, aucun `certificateHandler`.
   Une réponse HTTP, même d'erreur, est classée par `ClassificationDesEchanges` avec son corps et
   l'avance du téléphone : son heure, lue juste avant l'envoi de chaque tentative, moins l'en-tête

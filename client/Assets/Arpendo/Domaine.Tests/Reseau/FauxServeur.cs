@@ -35,8 +35,8 @@ namespace Arpendo.Domaine.Tests.Reseau
         public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes) =>
             Repondre("GET", url, entetes, null, delaiSecondes);
 
-        public Task<EchangeHttp> Envoyer(string url, IReadOnlyDictionary<string, string> entetes, byte[] corps, int delaiSecondes) =>
-            Repondre("PUT", url, entetes, corps, delaiSecondes);
+        public Task<EchangeHttp> Envoyer(string methode, string url, IReadOnlyDictionary<string, string> entetes, byte[] corps, int delaiSecondes) =>
+            Repondre(methode, url, entetes, corps, delaiSecondes);
 
         Task<EchangeHttp> Repondre(string methode, string url, IReadOnlyDictionary<string, string> entetes, byte[] corps, int delaiSecondes)
         {
