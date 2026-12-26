@@ -35,7 +35,7 @@ confidentialité et une page de suppression de compte (étude 04 §4 ; §13.12).
 
 Les autres sous-traitants ne dépendent pas de l'hébergement : Google (connexion), Mapbox (tuiles) et
 Sentry (erreurs), dont l'organisation stocke dans l'Union européenne, à Francfort ; certaines
-métadonnées de compte restent aux États-Unis quelle que soit la région
+métadonnées de compte, d'organisation et de projet restent aux États-Unis quelle que soit la région
 (https://docs.sentry.io/organization/data-storage-location/, lu le 26 décembre 2026).
 
 ## Décision
