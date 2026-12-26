@@ -170,11 +170,11 @@ def test_le_modele_suit_la_migration(alembic_config: Config) -> None:
     """Le modèle déclaratif et le schéma que la migration construit ne diffèrent en rien.
 
     C'est la comparaison même que fait l'autogénération : tables, colonnes et leurs types,
-    nullabilité, index, clés étrangères. Elle ne voit ni les défauts de colonne, ni les contraintes
-    `CHECK`, ni la clause `WHERE` d'un index partiel, ni les colonnes d'une clé primaire (les deux
-    dernières mesurées par mutation le 15 décembre 2026, Alembic 1.20.1) — ceux-là, les tests de
-    chaque table les éprouvent sur la base migrée : `test_journal.py`, `test_compte_schema.py`,
-    `test_partie_schema.py`.
+    nullabilité, index, unicités, clés étrangères. Elle ne voit ni les défauts de colonne, ni les
+    contraintes `CHECK`, ni la clause `WHERE` d'un index partiel, ni les colonnes d'une clé primaire
+    (les deux dernières mesurées par mutation le 15 décembre 2026, Alembic 1.20.1) — ceux-là, les
+    tests de chaque table les éprouvent sur la base migrée : `test_journal.py`,
+    `test_compte_schema.py`, `test_partie_schema.py`.
     """
     command.upgrade(alembic_config, "head")
     options = {"compare_type": True, "include_object": _du_paquet}

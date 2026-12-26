@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Callable
 
 import pytest
-from conftest import attendu, creer_compte, ddl, table_de, table_de_contrat
+from conftest import attendu, ddl, table_de, table_de_contrat
 from sqlalchemy import ColumnElement, delete, func, insert, select, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -82,7 +82,6 @@ def test_le_modele_porte_l_index_partiel_des_sessions_vivantes() -> None:
 
 # ─── Écrire dans la base migrée ───────────────────────────────────────────────
 
-
 IMMUABLE = "pseudo immuable"
 """Le message du déclencheur `account_pseudo_immuable` — un refus hors de toute contrainte."""
 
@@ -97,6 +96,12 @@ async def reserver(transaction: AsyncSession, taille: int = 32) -> bytes:
     digest = empreinte(taille)
     await transaction.execute(insert(PseudoClaim).values(digest=digest))
     return digest
+
+
+async def creer_compte(transaction: AsyncSession, **valeurs: object) -> uuid.UUID:
+    """Insère un compte — sans pseudo, sauf à le passer — et rend l'identifiant qu'il a reçu."""
+    resultat = await transaction.execute(insert(Account).values(**valeurs).returning(Account.id))
+    return resultat.scalar_one()
 
 
 async def modifier_compte(

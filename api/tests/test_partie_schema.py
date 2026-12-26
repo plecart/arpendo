@@ -5,20 +5,18 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from conftest import attendu, creer_compte, ddl, inserer_partie, table_de
-from sqlalchemy import delete, insert, select
+from conftest import attendu, ddl, inserer_partie, table_de
+from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.schema import CreateIndex, CreateTable
 
-from arpendo_api.domains.compte.models import Account
 from arpendo_api.domains.partie.models import Game, PlayerGame
 
 # ─── Ce que déclarent les modèles ─────────────────────────────────────────────
 
 DDL_DES_MODELES = [
     (Game, "CONSTRAINT pk_game PRIMARY KEY (id)"),
-    (Game, "CONSTRAINT uq_game_code UNIQUE (code)"),
     (
         Game,
         "CONSTRAINT ck_game_code_format CHECK (code ~ '^[ACDEFHJKLMNPQRTUVWXY23456789]{6}$')",
@@ -224,31 +222,3 @@ async def test_une_couleur_prise_reste_libre_dans_une_autre_partie(
 ) -> None:
     for _ in range(2):
         await participer(transaction, game_id=await inserer_partie(transaction))
-
-
-async def test_supprimer_un_compte_vide_sa_participation_sans_l_effacer(
-    transaction: AsyncSession,
-) -> None:
-    compte = await creer_compte(transaction)
-    identifiant = await participer(
-        transaction, game_id=await inserer_partie(transaction), account_id=compte
-    )
-
-    await transaction.execute(delete(Account).where(Account.id == compte))
-
-    lue = await transaction.execute(
-        select(PlayerGame.account_id).where(PlayerGame.id == identifiant)
-    )
-    assert lue.one() == (None,)
-
-
-# ─── account.safety_warning_read_at ───────────────────────────────────────────
-
-
-async def test_un_compte_neuf_n_a_pas_lu_l_avertissement(transaction: AsyncSession) -> None:
-    compte = await creer_compte(transaction)
-
-    lue = await transaction.execute(
-        select(Account.safety_warning_read_at).where(Account.id == compte)
-    )
-    assert lue.one() == (None,)

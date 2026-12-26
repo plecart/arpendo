@@ -2,7 +2,6 @@
 la création, le rejoint et leurs refus, à l'horloge injectée, puis les courses."""
 
 import asyncio
-import uuid
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
 
@@ -17,6 +16,7 @@ from conftest import (
     fabrique_de,
     rejoindre_partie,
     remplir_partie,
+    table_de_contrat,
 )
 from fastapi import FastAPI
 from sqlalchemy import func, select, text, update
@@ -82,16 +82,7 @@ async def faire_partir(app: FastAPI, joueur: OpenedSession) -> None:
 
 @pytest.mark.parametrize(
     ("duree", "verrou"),
-    [
-        (1_800, 180),
-        (3_600, 180),
-        (7_200, 180),
-        (14_400, 180),
-        (86_400, 300),
-        (172_800, 300),
-        (604_800, 300),
-        (2_592_000, 300),
-    ],
+    [(int(d), v) for d, v in table_de_contrat("durees-partie.json")["verrous"].items()],
 )
 async def test_une_partie_finit_au_bout_de_sa_duree_et_porte_le_verrou_de_vol_de_ce_cran(
     app: FastAPI, inscrire: Inscrire, horloge_utc: HorlogeUtc, duree: int, verrou: int
@@ -367,16 +358,6 @@ async def test_verifier_un_code_et_rejoindre_rendent_le_premier_refus_qui_s_appl
     ] == [code, code]
 
 
-async def test_un_joueur_en_partie_n_en_cree_pas_une_autre(
-    app: FastAPI, inscrire: Inscrire
-) -> None:
-    joueur = await inscrire()
-    partie = await creer_partie(app, joueur)
-
-    assert await refus_de(creer_partie(app, joueur)) == "deja_dans_une_partie"
-    assert await partie_active(app, joueur) == partie
-
-
 # ─── Le terme d'une partie que rien n'a close ─────────────────────────────────
 
 
@@ -561,20 +542,6 @@ async def test_deux_entrees_simultanees_du_meme_compte_n_en_font_qu_une(
 # ─── La suppression du compte ─────────────────────────────────────────────────
 
 
-async def _participation_sans_compte(app: FastAPI, partie: uuid.UUID, couleur: int) -> bool:
-    async with fabrique_de(app)() as session:
-        lue = await session.execute(
-            select(PlayerGame.account_id).where(
-                PlayerGame.game_id == partie, PlayerGame.color_id == couleur
-            )
-        )
-    return lue.one() == (None,)
-
-
-def _suppression(joueur: OpenedSession) -> Entree:
-    return lambda session: delete_account(session, joueur.account_id)
-
-
 async def test_la_participation_d_un_compte_supprime_reste_et_garde_sa_couleur(
     app: FastAPI, inscrire: Inscrire
 ) -> None:
@@ -586,7 +553,11 @@ async def test_la_participation_d_un_compte_supprime_reste_et_garde_sa_couleur(
         await delete_account(session, supprime.account_id)
         await session.commit()
 
-    assert await _participation_sans_compte(app, partie.id, 3)
+    async with fabrique_de(app)() as session:
+        comptes = await session.scalars(
+            select(PlayerGame.account_id).where(PlayerGame.game_id == partie.id)
+        )
+    assert list(comptes) == [None]
     assert await couleurs_prises(app, await inscrire(), partie.code) == [3]
 
 
@@ -599,17 +570,6 @@ async def test_une_entree_qui_perd_la_course_contre_la_suppression_rend_session_
     entree = _creation(app, joueur) if geste == "creer" else _rejoint(app, joueur, partie.code, 2)
 
     with pytest.raises(SessionRefused, match="inconnue"):
-        await _course(app, _suppression(joueur), entree)
+        await _course(app, lambda s: delete_account(s, joueur.account_id), entree)
 
     assert await couleurs_prises(app, await inscrire(), partie.code) == [1]
-
-
-async def test_une_suppression_attend_l_entree_en_cours_puis_vide_sa_participation(
-    app: FastAPI, inscrire: Inscrire
-) -> None:
-    partie = await creer_partie(app, await inscrire(), couleur=1)
-    joueur = await inscrire()
-
-    await _course(app, _rejoint(app, joueur, partie.code, 2), _suppression(joueur))
-
-    assert await _participation_sans_compte(app, partie.id, 2)

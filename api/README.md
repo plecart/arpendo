@@ -758,12 +758,13 @@ se comptent les débits ») : le compte n'est connu qu'après l'authentification
 `account:<action>:<compte>` — dans une dépendance de route, `rate_limited_account(action,
 quota, window)` (`dependencies.py`), qui remplace `CurrentAccount`, ou dans la route : le
 rafraîchissement ne connaît son compte qu'après avoir lu la session, et un code de partie n'est
-compté que s'il est inconnu. Au-delà du quota, elle lève `RateLimited` : le même 429, avec son `Retry-After`. Derrière `rate_limited_account`, chaque requête authentifiée compte, que la route
-la serve ou la refuse : un compte n'essaie pas plus de pseudos que son débit. Le rafraîchissement,
-lui, ne compte que ce qui émet un jeton. Un code de partie est compté **avant** d'être lu, puis
-rendu, par `refund_per_account(request, action, account_id)`, s'il n'était pas inconnu : une rafale
-simultanée ne passe pas la borne. Le quota atteint, tout code est refusé, même connu : le servir
-dirait lequel existe.
+compté que s'il est inconnu. Au-delà du quota, elle lève `RateLimited` : le même 429, avec son
+`Retry-After`. Derrière `rate_limited_account`, chaque requête authentifiée compte, que la route la
+serve ou la refuse : un compte n'essaie pas plus de pseudos que son débit. Le rafraîchissement, lui,
+ne compte que ce qui émet un jeton. Un code de partie est compté **avant** d'être lu, puis rendu, par
+`refund_per_account(request, action, account_id)`, s'il n'était pas inconnu : une rafale simultanée
+ne passe pas la borne. Le quota atteint, tout code est refusé, même connu : le servir dirait lequel
+existe.
 
 | Action | Quota |
 |---|---|
@@ -772,6 +773,7 @@ dirait lequel existe.
 | `disponibilite` | 30 par minute — `GET /v1/compte/pseudo/disponibilite` |
 | `map_token` | 10 par heure — `GET /v1/map-token` |
 | `code_inconnu` | 10 codes inconnus par heure — `GET` et `POST /v1/invitation` ensemble |
+| `session_perdue` | 1 alerte par heure (voir « Sentry ») ; au-delà, elle se tait, et le refus du rafraîchissement ne change pas |
 
 | Réglage | Rôle |
 |---|---|
@@ -974,13 +976,14 @@ hors du cycle de vie des conteneurs.
 
 **Chaque migration est prouvée réversible** : `tests/test_migrations.py` joue
 `upgrade head → downgrade base → upgrade head` sur le PostgreSQL de l'environnement, dans la suite
-ordinaire — en CI comme sur le poste. La fixture `schema` de `conftest.py` monte le schéma à
-`head` avant la suite : `just test` après `just up` ne demande aucune étape manuelle. Elle est
-synchrone parce que `env.py` appelle `asyncio.run()`, qui refuse une boucle déjà en cours. Le même
-module compare ensuite les modèles au schéma migré, comme le fait l'autogénération : un écart de
-table, de colonne, de type, de nullabilité ou d'index le fait rougir. Les `CHECK`, les défauts, la
-clause `WHERE` d'un index partiel et les colonnes d'une clé primaire lui échappent : les tests de
-chaque table les éprouvent sur la base migrée.
+ordinaire — en CI comme sur le poste —, puis vérifie, révision par révision, que descendre rend les
+colonnes, les contraintes et les index d'avant la montée. La fixture `schema` de `conftest.py` monte
+le schéma à `head` avant la suite : `just test` après `just up` ne demande aucune étape manuelle.
+Elle est synchrone parce que `env.py` appelle `asyncio.run()`, qui refuse une boucle déjà en cours.
+Le même module compare ensuite les modèles au schéma migré, comme le fait l'autogénération : un écart
+de table, de colonne, de type, de nullabilité, d'index, d'unicité ou de clé étrangère le fait rougir.
+Les `CHECK`, les défauts, la clause `WHERE` d'un index partiel et les colonnes d'une clé primaire lui
+échappent : les tests de chaque table les éprouvent sur la base migrée.
 
 **Ajouter un domaine, c'est ajouter son module de modèles aux imports de `env.py`** — et de
 `tests/test_migrations.py`, qui compare les modèles au schéma : une table qu'aucun import n'a

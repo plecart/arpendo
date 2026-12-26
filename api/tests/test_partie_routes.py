@@ -295,7 +295,9 @@ async def test_un_code_connu_se_verifie_onze_fois_sans_entamer_le_debit(arriver:
     assert await _chercher_au_hasard(joueur, 11) == [404] * 10 + [429]
 
 
-@pytest.mark.parametrize("code", [*(REFUS.keys() - {"code_inconnu"}), "couleur_prise"])
+@pytest.mark.parametrize(
+    "code", [*(code for code in REFUS if code != "code_inconnu"), "couleur_prise"]
+)
 async def test_un_autre_refus_n_entame_pas_le_debit(
     app: FastAPI, inscrire: Inscrire, arriver: Arriver, horloge_utc: HorlogeUtc, code: str
 ) -> None:
