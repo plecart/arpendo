@@ -1,0 +1,38 @@
+using System.Threading.Tasks;
+using Arpendo.Domaine.Partie;
+using Arpendo.Domaine.Reseau;
+
+namespace Arpendo.Domaine.Demarrage
+{
+    /// <summary>
+    /// L'étape « ai-je une partie active ? » de la séquence de démarrage (spec UX §2.1, étape 3) : s'arrête
+    /// sur l'Accueil si le joueur n'en a pas. Elle n'y mène que sur la réponse du serveur, jamais par
+    /// défaut : un joueur dont la partie est en cours croirait sa partie perdue.
+    /// </summary>
+    public sealed class EtapeDePartieActive : IEtapeDeDemarrage
+    {
+        readonly IPartieDuJoueur partie;
+        readonly Reprises reprises;
+
+        /// <summary>Une étape de partie active.</summary>
+        /// <param name="partie">La partie du joueur.</param>
+        /// <param name="reprises">Les reprises du processus : le réseau absent s'y voit.</param>
+        public EtapeDePartieActive(IPartieDuJoueur partie, Reprises reprises)
+        {
+            this.partie = partie;
+            this.reprises = reprises;
+        }
+
+        /// <inheritdoc/>
+        /// <returns><c>null</c> si le joueur a une partie active ; l'arrêt sur l'Accueil, avec la lecture de
+        /// l'avertissement, s'il n'en a pas ; sinon, l'arrêt d'une route à jeton non lue, reprise faute de
+        /// réseau comprise (<see cref="EchecDEtape"/>).</returns>
+        public async Task<ArretDuDemarrage> Executer()
+        {
+            var lue = await reprises.Mener(() => partie.MaPartie(), rendu => EchecDEtape.AReprendre(rendu.Issue.SansJeton));
+            if (lue.Partie != null)
+                return null;
+            return lue.Lue ? ArretDuDemarrage.Accueil(lue.AvertissementLu) : EchecDEtape.Arret(lue.Issue);
+        }
+    }
+}

@@ -38,7 +38,7 @@ namespace Arpendo.Domaine.Tests.Carte
         };
 
         // Les trois dernières sont hors du contrat de JetonAcces : un serveur injoignable, comme au
-        // démarrage (JetonManquant).
+        // démarrage (EchecDEtape).
         static readonly Dictionary<ReponseDuRelais, ConditionDuBandeau?> ParReponse = new Dictionary<ReponseDuRelais, ConditionDuBandeau?>
         {
             [new AucuneSession()] = null,

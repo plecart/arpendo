@@ -75,21 +75,20 @@ namespace Arpendo.Domaine.Tests.Demarrage
 
         // Toutes les valeurs d'IssueDEchange, hors du succès : une valeur ajoutée rougit dans Issues.De.
         // Le 401, rejoué une fois, est une session perdue. ClientHttp a déjà repris ce qui se reprend.
-        static IEnumerable<IssueDEchange> Echecs() =>
-            Enum.GetValues(typeof(IssueDEchange)).Cast<IssueDEchange>().Where(issue => issue != IssueDEchange.Succes);
+        // La même table sert à l'étape de partie active.
+        public static IEnumerable<object[]> Echecs() =>
+            Enum.GetValues(typeof(IssueDEchange)).Cast<IssueDEchange>().Where(issue => issue != IssueDEchange.Succes).Select(issue => issue switch
+            {
+                IssueDEchange.NonAuthentifie => new object[] { issue, EcranDeDemarrage.Connexion, "bandeauSessionPerdue", false },
+                IssueDEchange.CompteBanni => new object[] { issue, EcranDeDemarrage.Connexion, null, true },
+                IssueDEchange.MiseAJourRequise => new object[] { issue, EcranDeDemarrage.MiseAJour, null, false },
+                _ => new object[] { issue, EcranDeDemarrage.ServeurInjoignable, null, false },
+            });
 
         [TestCaseSource(nameof(Echecs))]
-        public void Un_echange_en_echec_arrete_sur_son_ecran_sans_reprise(IssueDEchange issue)
+        public void Un_echange_en_echec_arrete_sur_son_ecran_sans_reprise(IssueDEchange issue, EcranDeDemarrage ecran, string bandeau, bool modale)
         {
-            var arret = Executer(new ReponseDuCompte(Issues.De(issue)));
-
-            switch (issue)
-            {
-                case IssueDEchange.NonAuthentifie: Verifier(arret, EcranDeDemarrage.Connexion, "bandeauSessionPerdue", false); break;
-                case IssueDEchange.CompteBanni: Verifier(arret, EcranDeDemarrage.Connexion, null, true); break;
-                case IssueDEchange.MiseAJourRequise: Verifier(arret, EcranDeDemarrage.MiseAJour, null, false); break;
-                default: Verifier(arret, EcranDeDemarrage.ServeurInjoignable, null, false); break;
-            }
+            Verifier(Executer(new ReponseDuCompte(Issues.De(issue))), ecran, bandeau, modale);
             Assert.That(attentes, Is.Empty);
         }
 
@@ -102,7 +101,7 @@ namespace Arpendo.Domaine.Tests.Demarrage
             Assert.That(attentes, Is.EqualTo(new double[] { 1, 2 }));
         }
 
-        static void Verifier(ArretDuDemarrage arret, EcranDeDemarrage ecran, string bandeau, bool modale)
+        internal static void Verifier(ArretDuDemarrage arret, EcranDeDemarrage ecran, string bandeau, bool modale)
         {
             Assert.That(arret.Ecran, Is.EqualTo(ecran));
             Assert.That(arret.BandeauDeSessionPerdue, Is.EqualTo(bandeau));

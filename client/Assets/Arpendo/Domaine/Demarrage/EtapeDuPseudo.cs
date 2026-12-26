@@ -25,25 +25,15 @@ namespace Arpendo.Domaine.Demarrage
 
         /// <inheritdoc/>
         /// <returns><c>null</c> si le compte a un pseudo ; l'arrêt sur le choix du pseudo s'il n'en a pas ;
-        /// sans jeton d'accès, ce qu'en fait l'étape de session, reprise faute de réseau comprise
-        /// (<see cref="JetonManquant"/>) ; sinon, la modale du compte banni, la mise à jour, ou le serveur
-        /// injoignable, celui aussi d'un compte illisible.</returns>
+        /// sinon, l'arrêt d'une route à jeton non lue, reprise faute de réseau comprise
+        /// (<see cref="EchecDEtape"/>).</returns>
         public async Task<ArretDuDemarrage> Executer()
         {
             // Le réseau absent et un 429 de l'échange lui-même, ClientHttp les a déjà repris.
-            var lu = await reprises.Mener(() => compte.MonCompte(), rendu => JetonManquant.AReprendre(rendu.Issue.SansJeton));
+            var lu = await reprises.Mener(() => compte.MonCompte(), rendu => EchecDEtape.AReprendre(rendu.Issue.SansJeton));
             if (lu.Pseudo != null)
                 return null;
-            if (lu.Id != null)
-                return ArretDuDemarrage.ChoixDuPseudo;
-            if (lu.Issue.SansJeton != null)
-                return JetonManquant.Arret(lu.Issue.SansJeton);
-            return lu.Issue.Echange.Issue switch
-            {
-                IssueDEchange.CompteBanni => ArretDuDemarrage.ApresUnePerte(CauseDePerte.Banni),
-                IssueDEchange.MiseAJourRequise => ArretDuDemarrage.MiseAJour,
-                _ => ArretDuDemarrage.ServeurInjoignable,
-            };
+            return lu.Id != null ? ArretDuDemarrage.ChoixDuPseudo : EchecDEtape.Arret(lu.Issue);
         }
     }
 }

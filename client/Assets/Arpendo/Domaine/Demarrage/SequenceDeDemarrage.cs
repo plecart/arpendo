@@ -30,19 +30,24 @@ namespace Arpendo.Domaine.Demarrage
 
         /// <summary>L'écran du choix du pseudo, à la première connexion seulement (spec UX §4.1).</summary>
         ChoixDuPseudo,
+
+        /// <summary>L'Accueil, le Menu de la spec UX §2.1 : créer une partie ou en rejoindre une, sans
+        /// partie active.</summary>
+        Accueil,
     }
 
     /// <summary>
-    /// L'arrêt d'une étape de la séquence de démarrage : l'écran où elle mène et, sur l'écran
-    /// Connexion, ce que le joueur y apprend de sa session.
+    /// L'arrêt d'une étape de la séquence de démarrage : l'écran où elle mène, ce que le joueur apprend de
+    /// sa session sur l'écran Connexion, et la lecture de l'avertissement sur l'Accueil.
     /// </summary>
     public sealed class ArretDuDemarrage
     {
-        ArretDuDemarrage(EcranDeDemarrage ecran, string bandeauDeSessionPerdue = null, bool modaleDuCompteBanni = false)
+        ArretDuDemarrage(EcranDeDemarrage ecran, string bandeauDeSessionPerdue = null, bool modaleDuCompteBanni = false, bool avertissementLu = false)
         {
             Ecran = ecran;
             BandeauDeSessionPerdue = bandeauDeSessionPerdue;
             ModaleDuCompteBanni = modaleDuCompteBanni;
+            AvertissementLu = avertissementLu;
         }
 
         /// <summary>L'arrêt sur l'écran de mise à jour : il ne se quitte pas.</summary>
@@ -75,6 +80,16 @@ namespace Arpendo.Domaine.Demarrage
         /// le bandeau.
         /// </summary>
         public bool ModaleDuCompteBanni { get; }
+
+        /// <summary>Sur l'Accueil, vrai si le joueur a lu l'avertissement « Joue prudemment » (spec UX §6) ;
+        /// faux ailleurs.</summary>
+        public bool AvertissementLu { get; }
+
+        /// <summary>L'arrêt sur l'Accueil : le serveur a répondu que le joueur n'a pas de partie active.</summary>
+        /// <param name="avertissementLu">Vrai si le joueur a lu l'avertissement « Joue prudemment ».</param>
+        /// <returns>L'arrêt sur l'Accueil.</returns>
+        public static ArretDuDemarrage Accueil(bool avertissementLu) =>
+            new ArretDuDemarrage(EcranDeDemarrage.Accueil, avertissementLu: avertissementLu);
 
         /// <summary>
         /// L'arrêt sur l'écran Connexion après une session perdue (spec UX §2.4, priorité 4) : la

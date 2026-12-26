@@ -6,10 +6,11 @@ using NUnit.Framework;
 namespace Arpendo.Domaine.Tests.Depot
 {
     /// <summary>
-    /// La table <c>contrats/code-partie.json</c>, appliquée à la normalisation du code de partie. La
-    /// génération du code côté serveur en lira l'alphabet et la longueur (spec UX §1.7 : « La règle de
-    /// génération et la vérification côté serveur portent le même alphabet ») : chaque code garde ses
-    /// valeurs, et la table rougit chez celui qu'elle contredit (ADR client-03, « Décision », point 4).
+    /// La table <c>contrats/code-partie.json</c>, appliquée à la normalisation du code de partie. Le
+    /// serveur l'applique à la sienne et à sa génération (<c>api/tests/test_invitation.py</c> ; spec UX
+    /// §1.7 : « La règle de génération et la vérification côté serveur portent le même alphabet ») :
+    /// chaque code garde ses valeurs, et la table rougit chez celui qu'elle contredit (ADR client-03,
+    /// « Décision », point 4).
     /// </summary>
     public class CodeDePartieContratTests
     {

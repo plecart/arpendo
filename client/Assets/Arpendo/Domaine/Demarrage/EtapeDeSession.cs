@@ -24,12 +24,12 @@ namespace Arpendo.Domaine.Demarrage
 
         /// <inheritdoc/>
         /// <returns><c>null</c> avec un <see cref="Jeton"/> : l'étape suivante ; l'arrêt d'une réponse sans
-        /// jeton sinon (<see cref="JetonManquant.Arret"/>). Un jeton indisponible faute de réseau est
+        /// jeton sinon (<see cref="EchecDEtape.Arret(ReponseDuRelais)"/>). Un jeton indisponible faute de réseau est
         /// repris par <see cref="Reprises"/>, jusqu'à une autre réponse.</returns>
         public async Task<ArretDuDemarrage> Executer()
         {
-            var reponse = await reprises.Mener(() => relais.JetonAcces(forcer: false), JetonManquant.AReprendre);
-            return reponse is Jeton ? null : JetonManquant.Arret(reponse);
+            var reponse = await reprises.Mener(() => relais.JetonAcces(forcer: false), EchecDEtape.AReprendre);
+            return reponse is Jeton ? null : EchecDEtape.Arret(reponse);
         }
     }
 }

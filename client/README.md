@@ -461,7 +461,10 @@ aussi, avec la modale pour un compte banni, le bandeau de priorité 4 de sa caus
 jour requise, à son écran ; le jeton indisponible faute de réseau est repris par `Reprises`, toute
 autre réponse rend le serveur injoignable. `EtapeDuPseudo` lit le compte : un pseudo passe, un compte
 sans pseudo mène à l'écran de son choix, et tout échec est traité comme à l'étape de session
-(`JetonManquant`).
+(`EchecDEtape`). `EtapeDePartieActive` lit la partie active : une partie passe, son absence, dite par
+le serveur, mène à l'Accueil, qui porte la lecture de l'avertissement ; un échec ou une réponse
+illisible, comme à l'étape du pseudo, jamais à l'Accueil (spec UX §2.1). Aucun écran ne l'affichant
+encore, elle n'est pas dans `DuJeu`.
 
 `Carte/` porte `JetonDeCarte`, les règles du jeton Mapbox temporaire de `GET /v1/map-token`
 (`documents/setup/mapbox.md`, §3), gardé en mémoire seulement. Il reçoit l'heure à chaque
@@ -508,7 +511,13 @@ glyphes confondables (spec UX §1.7) —, sa longueur, 6, et la normalisation d'
 champ applique à la frappe : majuscules, tout caractère hors de l'alphabet ignoré sans message
 (`Filtrer`), coupe à 6 (`Normaliser`) ; `Saisir` y ajoute qu'un code complet refuse la frappe qui
 l'allongerait. La table `contrats/code-partie.json` épingle l'alphabet, la longueur et les cas,
-et la génération du code par le serveur en lira l'alphabet.
+pour le client comme pour le serveur, qui génère les codes. `DureeDePartie` est la table des huit durées
+et de leur verrou de vol, en secondes, dans l'ordre du sélecteur, 24 h présélectionnée (spec UX §5.1) ;
+`contrats/durees-partie.json` en épingle les paires. `PaletteDesJoueurs` est celle des dix couleurs, de
+`color_id` 1 à 10 (spec UX §3.1). `IPartieDuJoueur` est la partie vue du serveur : lire sa partie
+active, vérifier un code, créer, rejoindre, dater la lecture de l'avertissement. Un refus y est une
+issue, son code dans `Echange.Raison` ; une réponse qui ne se lit pas ne dit jamais « aucune partie »
+(`ReponseDeMaPartie.Lue`).
 
 `Reseau/` porte `ClassificationDesEchanges`, la règle des échanges HTTP (ADR `backend-11`) :
 d'une réponse — statut, `Retry-After`, octets du corps — ou d'une panne — délai dépassé ou non,
@@ -791,6 +800,10 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
 - `Compte/ClientDuCompte`, l'`ICompteDuJoueur` du domaine : `GET /v1/compte`, l'identifiant et le
   pseudo ; `GET /v1/compte/pseudo/disponibilite` ; `PUT /v1/compte/pseudo`. La séquence de
   démarrage et l'écran du choix du pseudo (« Le démarrage ») le partagent ;
+- `Partie/ClientDeLaPartie`, l'`IPartieDuJoueur` du domaine : `GET` et `POST /v1/partie`, `GET` et
+  `POST /v1/invitation`, `PUT /v1/compte/avertissement`. La vérification d'un code part sans reprise :
+  hors ligne, elle échoue (spec UX §5.2). Une partie à qui manque un champ, ou dont un champ est hors de
+  ses valeurs, n'est ni rendue ni tenue pour absente. Aucun écran ne l'emploie encore ;
 - `Carte/ClientDuJetonDeCarte`, `GET /v1/map-token` : la demande qu'attend `JetonDeCarte` (« Le
   domaine »), le jeton Mapbox et son expiration, ou l'issue. L'expiration est ramenée à l'heure du
   téléphone par l'avance que mesure `Reseau/TransportUnity` ; sans en-tête `Date`, elle est prise
