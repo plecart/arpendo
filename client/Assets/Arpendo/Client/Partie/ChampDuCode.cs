@@ -18,8 +18,7 @@ namespace Arpendo.Client.Partie
     /// <remarks>
     /// <see cref="TextInputBaseField{T}"/> n'a aucun crochet caractère par caractère (doc 6000.3, lue
     /// le 15 décembre 2026) : le filtre réécrit la valeur après chaque changement. La saisie est en
-    /// <c>type-mono-size</c>, dans la police du thème : aucune police à chasse fixe n'est encore dans
-    /// le dépôt, et l'interlettrage de 0,20 em attend le premier écran (<c>Champs.uss</c>).
+    /// <c>type-mono</c> (<c>Champs.uss</c>).
     /// </remarks>
     public sealed class ChampDuCode : ChampDeSaisie
     {

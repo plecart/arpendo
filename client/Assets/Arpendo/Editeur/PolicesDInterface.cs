@@ -1,5 +1,6 @@
 using System;
 using Arpendo.Client.Interface;
+using Arpendo.Domaine.Partie;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TextCore;
@@ -9,9 +10,10 @@ using UnityEngine.TextCore.Text;
 namespace Arpendo.Editeur
 {
     /// <summary>
-    /// Produit les <see cref="FontAsset"/> de l'interface, un par graisse de Roboto et un pour les
-    /// glyphes de Phosphor, à côté de leur police (<c>Client/Interface/Polices/</c>). Ils sont la
-    /// conséquence de ce script, jamais écrits à la main : ils se changent ici, puis se rejouent.
+    /// Produit les <see cref="FontAsset"/> de l'interface, un par graisse de Roboto, un pour le code de
+    /// partie en Roboto Mono et un pour les glyphes de Phosphor, à côté de leur police
+    /// (<c>Client/Interface/Polices/</c>). Ils sont la conséquence de ce script, jamais écrits à la main :
+    /// ils se changent ici, puis se rejouent.
     /// </summary>
     /// <remarks>
     /// <para>Statiques : l'atlas est dessiné ici, une fois. Un <see cref="FontAsset"/> dynamique se
@@ -37,19 +39,18 @@ namespace Arpendo.Editeur
             "°·×€«»“”‘’…–—©\u00A0";
 
         /// <summary>
-        /// Chaque police, et son interligne en em : celui du jeton de la spec UX §1.2 que sa graisse
-        /// sert d'abord.
+        /// Chaque police ; son interligne en em, celui du jeton de la spec UX §1.2 que sa graisse sert
+        /// d'abord ; ce que son atlas porte, et la taille de cet atlas.
         /// </summary>
-        public static readonly (string Police, float Interligne)[] Polices =
+        public static readonly (string Police, float Interligne, string Caracteres, int Largeur, int Hauteur)[] Polices =
         {
-            ("Roboto-Regular", 24f / 16f), // type-body
-            ("Roboto-Medium", 20f / 14f), // type-label
-            ("Roboto-SemiBold", 30f / 24f), // type-title
-            ("Roboto-Bold", 38f / 32f), // type-display
-            (Phosphor, 1f), // un dessin de 24 dp dans un carré de 24 dp (§1.8)
+            ("Roboto-Regular", 24f / 16f, Francais, 512, 1024), // type-body
+            ("Roboto-Medium", 20f / 14f, Francais, 512, 1024), // type-label
+            ("Roboto-SemiBold", 30f / 24f, Francais, 512, 1024), // type-title
+            ("Roboto-Bold", 38f / 32f, Francais, 512, 1024), // type-display
+            ("RobotoMono-Medium", 26f / 20f, CodeDePartie.Alphabet, 512, 256), // type-mono (§1.7)
+            ("Phosphor", 1f, Icone.Glyphes, 256, 256), // un dessin de 24 dp dans un carré de 24 dp (§1.8)
         };
-
-        const string Phosphor = "Phosphor";
 
         /// <summary>
         /// Écrit les <see cref="FontAsset"/>, créés s'ils manquent ; un passage de plus garde leur GUID
@@ -60,15 +61,14 @@ namespace Arpendo.Editeur
         /// caractères n'entre pas dans l'atlas.</exception>
         public static void Produire()
         {
-            foreach (var (police, interligne) in Polices)
-                Ecrire(Dossier + police + ".asset", Fabriquer(police, interligne));
+            foreach (var (police, interligne, caracteres, largeur, hauteur) in Polices)
+                Ecrire(Dossier + police + ".asset", Fabriquer(police, interligne, caracteres, largeur, hauteur));
         }
 
-        static FontAsset Fabriquer(string police, float interligne)
+        static FontAsset Fabriquer(string police, float interligne, string caracteres, int largeur, int hauteur)
         {
             var source = AssetDatabase.LoadAssetAtPath<Font>(Dossier + police + ".ttf")
                 ?? throw new InvalidOperationException(Dossier + police + ".ttf est introuvable.");
-            var (caracteres, largeur, hauteur) = police == Phosphor ? (Icone.Glyphes, 256, 256) : (Francais, 512, 1024);
             var asset = FontAsset.CreateFontAsset(source, CorpsDEchantillonnage, MargeDeGlyphe, GlyphRenderMode.SDF32, largeur, hauteur, enableMultiAtlasSupport: false);
             // Sans le crénage : ses 9 742 paires porteraient chaque asset à 5 Mio, au-delà de la garde de taille.
             if (!asset.TryAddCharacters(caracteres, out var absents))
