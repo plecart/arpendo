@@ -1105,3 +1105,20 @@ capture reprend toute seule après un redémarrage de ton téléphone. » Tranch
 le refus.
 
 **§ répercuté :** `02-specification-ux.md` §12.3.
+
+## 18.23 Amendement du §3.2 du 26 décembre 2026 — une zone jamais vue, hors ligne
+
+**Le constat.** À l'arrêt visuel de #212, sur le Nothing Phone en mode avion : une zone non mise en
+cache s'affiche à la couleur du sol, `#E9E7E1` relevé en clair, et non au fond `surface-dim`
+(`#F1EDE2`) que voulait le §3.2. Le SDK Mapbox pose le sol uni d'une tuile avant d'avoir ses données.
+Tranché par le mainteneur le 26 décembre 2026.
+
+| Décision | Motif |
+|---|---|
+| Une zone non mise en cache reste à la couleur du sol | Les deux teintes sont proches, et le sol ne change pas de couleur quand la tuile arrive |
+| `surface-dim` reste le fond avant l'ouverture de la carte, et celui de l'état « Erreur » | Aucune tuile n'existe alors |
+
+**Option écartée.** Masquer chaque tuile jusqu'à l'arrivée de ses données : du code de plus autour du
+SDK, faisabilité non vérifiée, pour un écart à peine visible.
+
+**§ répercuté :** `02-specification-ux.md` §3.2.

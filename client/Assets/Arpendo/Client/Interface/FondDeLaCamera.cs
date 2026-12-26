@@ -5,7 +5,7 @@ namespace Arpendo.Client.Interface
 {
     /// <summary>
     /// Le fond de la caméra, uni, à la couleur <c>surface-dim</c> du mode (spec UX §1.5) : ce qu'on voit
-    /// avant la carte, et derrière elle tant que ses tuiles arrivent. La couleur vient de l'USS seule.
+    /// avant la carte, et derrière elle. La couleur vient de l'USS seule.
     /// </summary>
     public static class FondDeLaCamera
     {

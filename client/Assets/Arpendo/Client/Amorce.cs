@@ -26,8 +26,9 @@ namespace Arpendo.Client
         // Place de la République, zoom 16 : la vue de l'essai 3
         // (documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md, phase A, « Rues à une position
         // fixe »), aux coordonnées de l'essai 1 (COMPTE-RENDU.md, point 1). Issue #156, décision 10 ;
-        // la position du joueur la remplacera avec son issue. L'inclinaison, 30° depuis la verticale,
-        // est celle de l'étude 03 (§1) : un bâtiment y masque moins de rue que sous un angle rasant.
+        // la position du joueur la remplacera avec son issue. L'inclinaison, 30° depuis la verticale
+        // (étude 03, §1), est retenue sur le téléphone, bâti en place, le 26 décembre 2026 : le relief se
+        // lit, et un bâtiment masque moins de rue que sous un angle rasant.
         static readonly VueDeCarte VueDeDepart = new VueDeCarte(48.86745, 2.36350, zoom: 16f, inclinaison: 60f);
 
         Calques _calques;

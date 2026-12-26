@@ -152,7 +152,7 @@ la repose chaque fois que le lecteur s'allume. `ZoneSure` : le cadre de tout ce 
 hauteur se relit à chaque image.
 
 `FondDeLaCamera` : la caméra principale s'efface sur `surface-dim`, unie, et suit le mode à chaud. C'est
-ce qu'on voit avant la carte, et derrière elle tant que ses tuiles arrivent. Le C# ne lit une variable
+ce qu'on voit avant la carte, et derrière elle. Le C# ne lit une variable
 que sur l'élément qu'une règle USS vise : `Calques.uss` y reprend le jeton, seule source de la couleur.
 
 `Texte` et `Bouton` (`Typographie.uss`, `Boutons.uss`) : tout texte affiché, à son style et à l'échelle
