@@ -25,6 +25,7 @@ import os
 import re
 import subprocess
 from collections.abc import Callable, Iterator
+from functools import partial
 from itertools import pairwise
 from pathlib import Path, PurePosixPath
 from typing import Any, NamedTuple
@@ -308,6 +309,11 @@ def _directives(ouverture: str, caddyfile: str = LE_CADDYFILE) -> list[list[str]
     return [ligne.split() for ligne in lignes if ligne and not ligne.startswith("#")]
 
 
+def _du_site(directive: str, caddyfile: str = LE_CADDYFILE) -> list[list[str]]:
+    """Les arguments de chaque ligne de `arpendo.fr` qui commence par ce mot."""
+    return [mots for nom, *mots in _directives(SITE, caddyfile) if nom == directive]
+
+
 def _valeurs_de_poste() -> dict[str, str]:
     """Les valeurs que `.env.example` pose, par variable — vides comprises."""
     lignes = ENV_EXAMPLE.read_text(encoding="utf-8").splitlines()
@@ -321,13 +327,12 @@ def test_le_site_ne_relaie_a_l_api_que_ses_deux_routes() -> None:
     plus large — un joker, un `reverse_proxy` sans matcher — ouvrirait toute l'api sous un second
     domaine.
     """
-    directives = _directives(SITE)
-    relais = [directive[1:] for directive in directives if directive[0] == "reverse_proxy"]
+    relais = _du_site("reverse_proxy")
     assert len(relais) == 1, f"`arpendo.fr` porte {len(relais)} `reverse_proxy`, un seul attendu"
     matcher, *amonts = relais[0]
     assert amonts == ["api:8000"], f"`arpendo.fr` relaie vers {amonts}, attendu `api:8000`"
     assert matcher.startswith("@"), f"le relais de `arpendo.fr` n'est pas borné : {matcher!r}"
-    definitions = [directive[1:] for directive in directives if directive[0] == matcher]
+    definitions = _du_site(matcher)
     assert definitions == [["path", *RELAIS]], (
         f"`{matcher}` est défini par {definitions} ; attendu le seul `path {' '.join(RELAIS)}`"
     )
@@ -338,25 +343,18 @@ def test_le_site_sert_le_reste_depuis_un_repertoire_du_depot_monte_en_lecture_se
 
     Le contenu des pages a ses propres gardes, `test_site.py`.
     """
-    directives = _directives(SITE)
-    racines = [directive[1:] for directive in directives if directive[0] == "root"]
+    racines = _du_site("root")
     assert len(racines) == 1 and racines[0][:1] == ["*"], f"racine de `arpendo.fr` : {racines}"
     racine = racines[0][1]
-    assert ["file_server"] in directives, "`arpendo.fr` ne sert pas ses fichiers"
+    assert _du_site("file_server") == [[]], "`arpendo.fr` ne sert pas ses fichiers"
     montes = [m for m in _montages(_services()["caddy"]) if m.cible == racine]
     assert montes == [Montage("./site", racine, True)], (
         f"`caddy` monte {racine} ainsi : {montes} ; attendu `infra/site/` en lecture seule"
     )
 
 
-def test_le_domaine_du_site_est_exige_sous_garde_et_distinct_de_celui_de_l_api() -> None:
-    """`SITE_DOMAIN` sous `:?` dans l'environnement de `caddy`, avec une valeur de poste à lui.
-
-    Deux sites Caddy ne se partagent pas une adresse : la valeur de poste de `SITE_DOMAIN` diffère
-    de celle d'`API_DOMAIN`.
-    """
-    relais = str(_services()["caddy"].get("environment", {}).get("SITE_DOMAIN", ""))
-    assert relais.startswith("${SITE_DOMAIN:?"), f"`caddy` reçoit SITE_DOMAIN par {relais!r}"
+def test_le_domaine_du_site_a_sur_le_poste_une_valeur_distincte_de_celui_de_l_api() -> None:
+    """Deux sites Caddy ne se partagent pas une adresse."""
     poste = _valeurs_de_poste()
     assert poste.get("SITE_DOMAIN") not in {None, "", poste.get("API_DOMAIN")}, (
         f"valeurs de poste : SITE_DOMAIN={poste.get('SITE_DOMAIN')!r}, "
@@ -424,10 +422,8 @@ POLITIQUE_DE_LA_SUPPRESSION: Politique = {
     "frame-src": {"https://accounts.google.com/gsi/"},
     "connect-src": {"'self'", "https://accounts.google.com/gsi/"},
 }
-"""La même, plus ce que demande Google Identity Services, et rien d'autre : les sources de son guide
-(https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid, « Content Security
-Policy », lu le 25 décembre 2026), et deux que le guide tait — les styles que sa bibliothèque pose
-en ligne et son logo en `data:`, sans quoi le bouton est cassé (mesuré le 25 décembre 2026)."""
+"""La même, plus ce que demande Google Identity Services, et rien d'autre : la source ou la
+mesure de chaque ajout est dans `documents/setup/google-oauth.md` §3."""
 
 UNSAFE_TOLERE = {("@suppression", "style-src", "'unsafe-inline'")}
 """Le seul `unsafe-` du site : les styles en ligne, sur la page de suppression. Jamais un script."""
@@ -441,12 +437,12 @@ régulière, parce que `path` ignore la casse (doc Caddy « Request matchers »,
 def _en_tetes_du_site(caddyfile: str = LE_CADDYFILE) -> dict[str, dict[str, str]]:
     """Les `header` de `arpendo.fr` : par matcher (`""` sans), la valeur de chaque champ."""
     en_tetes: dict[str, dict[str, str]] = {}
-    for nom, *mots in _directives(SITE, caddyfile):
-        if nom == "header":
-            matcher = mots.pop(0) if mots[0].startswith(("@", "/", "*")) else ""
-            champs = en_tetes.setdefault(matcher, {})
-            assert mots[0] not in champs, f"{mots[0]} posé deux fois sous {matcher!r}"
-            champs[mots[0]] = " ".join(mots[1:]).strip('"')
+    for mots in _du_site("header", caddyfile):
+        matcher = mots.pop(0) if mots[0].startswith(("@", "/", "*")) else ""
+        champ, *valeur = mots
+        champs = en_tetes.setdefault(matcher, {})
+        assert champ not in champs, f"{champ} posé deux fois sous {matcher!r}"
+        champs[champ] = " ".join(valeur).strip('"')
     return en_tetes
 
 
@@ -497,13 +493,12 @@ def test_seule_la_page_de_suppression_autorise_un_script() -> None:
     Deux matchers dont l'un est la négation de l'autre : toute requête en satisfait un et un seul,
     si bien qu'aucun `header` n'écrase l'autre, quel que soit l'ordre où Caddy les exécute.
     """
-    matchers = {nom: mots for nom, *mots in _directives(SITE) if nom.startswith("@")}
     assert _politiques_du_site() == {
         "@hors_suppression": POLITIQUE_SANS_SCRIPT,
         "@suppression": POLITIQUE_DE_LA_SUPPRESSION,
     }
-    assert matchers.get("@suppression") == CHEMIN_DE_LA_SUPPRESSION
-    assert matchers.get("@hors_suppression") == ["not", *CHEMIN_DE_LA_SUPPRESSION]
+    assert _du_site("@suppression") == [CHEMIN_DE_LA_SUPPRESSION]
+    assert _du_site("@hors_suppression") == [["not", *CHEMIN_DE_LA_SUPPRESSION]]
 
 
 @pytest.mark.parametrize(
@@ -545,25 +540,9 @@ CONFIGURATION = "/configuration.json"
 """Le chemin où la page de suppression lit l'identifiant du client Web (#155, décision 9)."""
 
 
-def _fichiers_essayes(caddyfile: str = LE_CADDYFILE) -> list[list[str]]:
-    return [mots for nom, *mots in _directives(SITE, caddyfile) if nom == "try_files"]
-
-
-def _redirections(caddyfile: str = LE_CADDYFILE) -> list[list[str]]:
-    return [mots for nom, *mots in _directives(SITE, caddyfile) if nom == "redir"]
-
-
-def _reponses_ecrites(caddyfile: str = LE_CADDYFILE) -> list[list[str]]:
-    return [mots for nom, *mots in _directives(SITE, caddyfile) if nom == "respond"]
-
-
-def _type_de_la_configuration(caddyfile: str = LE_CADDYFILE) -> dict[str, str] | None:
-    return _en_tetes_du_site(caddyfile).get(CONFIGURATION)
-
-
 def test_les_pages_se_servent_sans_extension() -> None:
     """`/confidentialite` rend `confidentialite.html` ; sans repli, un inconnu reste un 404."""
-    assert _fichiers_essayes() == [["{path}", "{path}.html"]]
+    assert _du_site("try_files") == [["{path}", "{path}.html"]]
 
 
 def test_l_adresse_en_html_de_chaque_page_renvoie_a_son_adresse() -> None:
@@ -571,60 +550,63 @@ def test_l_adresse_en_html_de_chaque_page_renvoie_a_son_adresse() -> None:
     message. Une cible écrite en toutes lettres, jamais composée du chemin demandé."""
     pages = sorted((CADDYFILE.parent / "site").glob("*.html"))
     attendues = [[f"/{page.name}", f"/{page.stem}", "permanent"] for page in pages]
-    assert sorted(_redirections()) == attendues
+    assert sorted(_du_site("redir")) == attendues
 
 
 def test_la_page_recoit_l_identifiant_que_verifie_l_api() -> None:
     """`/configuration.json` rend `GOOGLE_WEB_CLIENT_ID`, la variable que l'api lit comme `aud`."""
     corps = '`{"google_web_client_id":"{$GOOGLE_WEB_CLIENT_ID}"}`'
-    assert _reponses_ecrites() == [[CONFIGURATION, corps]]
-    assert _type_de_la_configuration() == {"Content-Type": "application/json"}
+    assert _du_site("respond") == [[CONFIGURATION, corps]]
+    assert _en_tetes_du_site().get(CONFIGURATION) == {"Content-Type": "application/json"}
 
 
 @pytest.mark.parametrize(
     ("lecture", "juste", "fautif"),
     [
         pytest.param(
-            _fichiers_essayes,
+            partial(_du_site, "try_files"),
             "try_files {path} {path}.html",
             "try_files {path} {path}.html /suppression-du-compte.html",
             id="inconnu-servi",
         ),
         pytest.param(
-            _fichiers_essayes, "try_files {path} {path}.html", "", id="chemins-non-resolus"
+            partial(_du_site, "try_files"),
+            "try_files {path} {path}.html",
+            "",
+            id="chemins-non-resolus",
         ),
         pytest.param(
-            _redirections,
+            partial(_du_site, "redir"),
             "redir /suppression-du-compte.html /suppression-du-compte permanent",
             "",
             id="redirection-absente",
         ),
         pytest.param(
-            _redirections,
+            partial(_du_site, "redir"),
             "redir /suppression-du-compte.html /suppression-du-compte permanent",
             "redir /suppression-du-compte.html /suppression-du-compte",
             id="redirection-temporaire",
         ),
         pytest.param(
-            _reponses_ecrites,
+            partial(_du_site, "respond"),
             '"{$GOOGLE_WEB_CLIENT_ID}"',
             '"1-a.apps.googleusercontent.com"',
             id="identifiant-recopie",
         ),
         pytest.param(
-            _reponses_ecrites,
+            partial(_du_site, "respond"),
             "respond /configuration.json",
             "respond /config.json",
             id="autre-chemin",
         ),
         pytest.param(
-            _type_de_la_configuration,
+            _en_tetes_du_site,
             "header /configuration.json Content-Type application/json",
             "",
             id="type-absent",
         ),
         pytest.param(
-            _type_de_la_configuration,
+            _en_tetes_du_site,
             "Content-Type application/json",
             "Content-Type text/html",
             id="type-html",

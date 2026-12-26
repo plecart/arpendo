@@ -86,7 +86,7 @@ def _elements(page: Path, balise: str) -> list[str]:
         pytest.param('<p style="color:red">', id="attribut-style"),
         pytest.param('<body onload="x()">', id="gestionnaire"),
         pytest.param('<a href="JavaScript:x()">', id="lien-javascript"),
-        pytest.param('<script src="https://accounts.google.com/gsi/client"></script>', id="script"),
+        pytest.param('<script src="https://accounts.google.com/gsi/client"></script>', id="tiers"),
         pytest.param('<img src="//exemple.fr/a.png">', id="image-sans-schema"),
         pytest.param('<link rel="stylesheet" href="https://fonts.exemple/r.css">', id="police"),
         pytest.param('<img srcset="/a.png 1x, https://exemple.fr/b.png 2x">', id="srcset"),
@@ -248,5 +248,6 @@ def test_la_politique_donne_le_contact_et_la_cnil() -> None:
 
 
 def test_la_politique_nomme_son_responsable() -> None:
-    """#155, décision 3 ; RGPD, article 13 : jamais en ligne avec le nom à compléter."""
-    assert "PRENOM NOM" not in _Page(_texte(CONFIDENTIALITE)).texte
+    """#155, décision 3 ; RGPD, article 13."""
+    texte = _Page(_texte(CONFIDENTIALITE)).texte
+    assert "Le responsable d'Arpendo, et de cette page, est Pacôme Bernier" in texte
