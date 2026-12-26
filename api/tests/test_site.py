@@ -208,8 +208,6 @@ def test_la_politique_dit_la_localisation_en_arriere_plan_comme_l_app() -> None:
         # Cadrage §12.1 et #155, décision 16 : le sort de l'adresse Google.
         pytest.param("vérifie ce jeton et n'en garde que l'identifiant", id="adresse-au-serveur"),
         pytest.param("adresse e-mail est aussi gardée sur ton téléphone", id="adresse-a-l-ecran"),
-        # Cadrage §12.3 : ce qui survit au compte.
-        pytest.param("tes participations, captures et résultats, sans lien", id="ce-qui-reste"),
         # RGPD, article 13 : les transferts hors de l'Union, et leurs garanties.
         pytest.param("Google, Mapbox et Sentry peuvent traiter des données aux", id="hors-ue"),
         pytest.param("clauses contractuelles types", id="garanties"),
@@ -246,6 +244,34 @@ def test_la_politique_nomme_les_quatre_destinataires() -> None:
 def test_la_politique_donne_chaque_duree_sur_sa_ligne(donnee: str, duree: str) -> None:
     lignes = _elements(CONFIDENTIALITE, "tr")
     assert any(ligne.startswith(donnee) and duree in ligne for ligne in lignes)
+
+
+EFFACEES_AVEC_LE_COMPTE = {"Positions précises", "Compte", "Sessions de connexion"}
+
+RESTENT_APRES_LE_COMPTE = {
+    "Parties rejointes, captures et résultats": "participations, captures et résultats, sans lien",
+    "Journaux du serveur, adresse IP comprise": "les journaux",
+    "Rapports d'erreur": "les rapports d'erreur",
+    "Sauvegardes de la base": "les sauvegardes",
+    "Empreinte du pseudo": "l'empreinte de ton pseudo",
+    "E-mails que tu nous écris": "les e-mails que tu nous as écrits",
+    "Statistiques anonymes": "les statistiques anonymes",
+}
+"""Chaque donnée qui survit au compte (cadrage §12.2, §12.3), et ses mots dans « Seuls restent »."""
+
+
+def test_ce_qui_reste_apres_le_compte_est_dit_en_entier() -> None:
+    """« Seuls restent » est une liste fermée : une ligne de plus au tableau des durées, le dernier
+    de la page, se range d'un côté ou de l'autre."""
+    durees = re.findall(r"<table\b.*?</table>", _texte(CONFIDENTIALITE), re.DOTALL)[-1]
+    donnees = {_Page(th).texte for th in re.findall(r'<th scope="row">.*?</th>', durees, re.DOTALL)}
+    assert {d.split(" :")[0] for d in donnees} == EFFACEES_AVEC_LE_COMPTE | set(
+        RESTENT_APRES_LE_COMPTE
+    )
+    phrases = [p for p in _elements(CONFIDENTIALITE, "p") if "Seuls restent" in p]
+    assert len(phrases) == 1
+    restent = phrases[0].split("Seuls restent", 1)[1]
+    assert [mots for mots in RESTENT_APRES_LE_COMPTE.values() if mots not in restent] == []
 
 
 def test_la_politique_donne_le_contact_et_la_cnil() -> None:
