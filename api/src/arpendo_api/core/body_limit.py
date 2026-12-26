@@ -1,5 +1,5 @@
-"""La borne des corps de requête : 4 Kio au plus sur les routes du compte et de la partie
-(ADR ``backend-09``, décision 4)."""
+"""La borne des corps de requête : 4 Kio au plus sur les routes du compte (ADR ``backend-09``,
+décision 4), et sur celles de la partie."""
 
 from fastapi import status
 from starlette.datastructures import Headers

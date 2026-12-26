@@ -153,10 +153,10 @@ def scrub(event: Any, hint: Any = None) -> Any:
 ALERT = "alerte"
 """Le premier élément de l'empreinte de toute alerte — ce que l'échantillonneur reconnaît.
 
-Une **alerte** est un événement que l'api émet d'elle-même — la surveillance des sauvegardes (ADR
-`backend-03`, décision 2), une session perdue en partie (ADR `backend-09`, décision 6) : un seul
-ticket par cause, et jamais tiré au sort (décision 5 de #153) — une panne de sauvegarde vue une
-fois sur cent serait une panne invisible.
+Une **alerte** est un événement que le serveur émet de lui-même — la surveillance des sauvegardes
+(ADR `backend-03`, décision 2), une session perdue en partie (ADR `backend-09`, décision 6) : un
+seul ticket par cause, et jamais tiré au sort (décision 5 de #153) — une panne de sauvegarde vue
+une fois sur cent serait une panne invisible.
 """
 
 

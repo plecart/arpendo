@@ -486,12 +486,6 @@ def attendu(
     return nullcontext() if refus is None else pytest.raises(erreur, match=refus)
 
 
-async def creer_compte(transaction: AsyncSession, **valeurs: object) -> uuid.UUID:
-    """Insère un compte — sans pseudo, sauf à le passer — et rend l'identifiant qu'il a reçu."""
-    resultat = await transaction.execute(insert(Account).values(**valeurs).returning(Account.id))
-    return resultat.scalar_one()
-
-
 async def inserer_partie(transaction: AsyncSession, **valeurs: object) -> uuid.UUID:
     """Insère une partie d'une heure, sans joueur — sauf à passer d'autres colonnes."""
     maintenant = datetime.now(UTC)
