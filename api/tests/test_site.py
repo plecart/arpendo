@@ -2,21 +2,28 @@
 
 Elles sont servies telles quelles par `caddy`, dont `test_compose_prod.py` garde les en-têtes. Ici,
 les fichiers : rien en ligne ni de tiers dans le HTML (décisions 7 et 10) — pas même un style, que
-la politique de la page de suppression n'autorise que pour le bouton de Google —, et les textes que
-le mainteneur a validés au mot près (décisions 12 et 13). Les états de la page se jouent dans un
-navigateur, au plan de test : aucune chaîne JavaScript dans le dépôt (décision 11).
+la politique de la page de suppression n'autorise que pour le bouton de Google —, les textes que
+le mainteneur a validés au mot près (décisions 12 et 13), et ce que la politique de confidentialité
+doit dire, source par source. Les états de la page de suppression se jouent dans un navigateur, au
+plan de test : aucune chaîne JavaScript dans le dépôt (décision 11).
 """
 
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
-from conftest import COMPOSE_PROD
+from conftest import COMPOSE_PROD, RACINE
+
+from arpendo_api.domains.compte.purge import RETENTION
 
 SITE = COMPOSE_PROD.parent / "site"
 """Le répertoire que `caddy` monte en lecture seule et sert."""
 
 SUPPRESSION = SITE / "suppression-du-compte.html"
+CONFIDENTIALITE = SITE / "confidentialite.html"
+
+SPEC_UX = RACINE / "documents" / "reference" / "02-specification-ux.md"
 
 ATTRIBUTS_DE_RESSOURCE = {"src", "srcset", "poster", "data", "action", "formaction", "background"}
 """Les attributs dont l'adresse se charge ou reçoit un envoi. `href` en est un partout, sauf sur un
@@ -65,6 +72,12 @@ def _texte(fichier: Path) -> str:
     return fichier.read_text(encoding="utf-8")
 
 
+def _elements(page: Path, balise: str) -> list[str]:
+    """Le texte de chaque élément d'une balise, dans l'ordre de la page."""
+    blocs = re.findall(rf"<{balise}\b.*?</{balise}>", _texte(page), re.DOTALL)
+    return [_Page(bloc).texte for bloc in blocs]
+
+
 @pytest.mark.parametrize(
     "source",
     [
@@ -89,10 +102,10 @@ def test_une_page_n_a_rien_en_ligne_ni_de_tiers(page: Path) -> None:
     assert _Page(_texte(page)).interdits == []
 
 
-def test_le_site_porte_la_page_de_suppression() -> None:
-    """Témoin du paramétrage sur le dossier : la page y est, et ses fichiers avec elle."""
+def test_le_site_porte_ses_deux_pages() -> None:
+    """Témoin du paramétrage sur le dossier : les pages y sont, et leurs fichiers avec elles."""
     noms = {fichier.name for fichier in SITE.iterdir()}
-    assert {"suppression-du-compte.html", "suppression.js", "site.css"} <= noms
+    assert {SUPPRESSION.name, CONFIDENTIALITE.name, "suppression.js", "site.css"} <= noms
 
 
 def test_seule_la_page_de_suppression_charge_un_script_le_sien() -> None:
@@ -156,3 +169,84 @@ def test_la_page_de_suppression_dit_les_textes_valides() -> None:
 def test_chaque_reponse_a_son_message(cas: str, message: str) -> None:
     """Les six messages de la décision 13, chacun écrit en regard de sa réponse."""
     assert f'{cas}: "{message}"' in " ".join(_texte(SITE / "suppression.js").split())
+
+
+def test_les_deux_pages_se_renvoient_l_une_a_l_autre() -> None:
+    assert "/confidentialite" in _Page(_texte(SUPPRESSION)).liens
+    assert "/suppression-du-compte" in _Page(_texte(CONFIDENTIALITE)).liens
+
+
+def test_la_politique_se_nomme_et_nomme_arpendo() -> None:
+    """Google Play : la page s'annonce comme une politique de confidentialité et nomme l'app
+    (https://support.google.com/googleplay/android-developer/answer/10144311)."""
+    assert _elements(CONFIDENTIALITE, "title") == ["Politique de confidentialité — Arpendo"]
+    assert _elements(CONFIDENTIALITE, "h1") == ["Politique de confidentialité"]
+    assert "Arpendo est un jeu" in _Page(_texte(CONFIDENTIALITE)).texte
+
+
+def test_la_politique_dit_la_localisation_en_arriere_plan_comme_l_app() -> None:
+    """Google Play veut le même message dans l'app et sur le site (#155, décision 17) : celui de la
+    spec UX §12.3, au mot près."""
+    section = _texte(SPEC_UX).split("### 12.3 ", 1)[1].split("\n## ", 1)[0]
+    message = re.search(r"« (Arpendo collecte ta localisation[^»]+) »", " ".join(section.split()))
+    assert message, "la spec UX §12.3 ne porte plus le message"
+    assert message[1] in _Page(_texte(CONFIDENTIALITE)).texte
+
+
+@pytest.mark.parametrize(
+    "ancre",
+    [
+        # Cadrage §13.12, les quatre points de la visibilité des zones.
+        pytest.param("voient les zones que tu as capturées", id="zones-visibles"),
+        pytest.param("le moment de tes captures", id="moment-des-captures"),
+        pytest.param("environ 130 mètres, jamais ta position GPS", id="granularite"),
+        pytest.param(
+            "quittes définitivement une partie, tes zones redeviennent libres et ton historique "
+            "disparaît",
+            id="depart-definitif",
+        ),
+        # Cadrage §12.1 et #155, décision 16 : le sort de l'adresse Google.
+        pytest.param("vérifie ce jeton et n'en garde que l'identifiant", id="adresse-au-serveur"),
+        pytest.param("adresse e-mail est aussi gardée sur ton téléphone", id="adresse-a-l-ecran"),
+    ],
+)
+def test_la_politique_dit_ce_que_le_cadrage_exige(ancre: str) -> None:
+    assert ancre in _Page(_texte(CONFIDENTIALITE)).texte
+
+
+def test_la_politique_nomme_les_quatre_destinataires() -> None:
+    """ADR `backend-06`, « Conséquences » : eux, et personne d'autre."""
+    noms = [terme.split()[0] for terme in _elements(CONFIDENTIALITE, "dt")]
+    assert noms == ["Hetzner", "Google", "Mapbox", "Sentry"]
+
+
+@pytest.mark.parametrize(
+    ("donnee", "duree"),
+    [
+        # Cadrage §12.3.
+        pytest.param("Positions précises", "72 heures", id="positions"),
+        pytest.param("Compte :", "effacés aussitôt", id="compte"),
+        pytest.param("Journaux du serveur", "30 jours", id="journaux"),
+        pytest.param("Empreinte du pseudo", "Sans limite", id="empreinte"),
+        # #155, décision 6.
+        pytest.param("Sauvegardes de la base", "14 jours au plus", id="sauvegardes"),
+        # ADR `backend-09`, décision 6 : la durée que la purge applique.
+        pytest.param("Sessions de connexion", f"{RETENTION.days} jours", id="sessions"),
+        # Sentry, erreurs du plan Developer (cadrage §13.0 ; docs.sentry.io, « Data Retention »).
+        pytest.param("Rapports d'erreur", "30 jours", id="rapports-d-erreur"),
+    ],
+)
+def test_la_politique_donne_chaque_duree_sur_sa_ligne(donnee: str, duree: str) -> None:
+    lignes = _elements(CONFIDENTIALITE, "tr")
+    assert any(ligne.startswith(donnee) and duree in ligne for ligne in lignes)
+
+
+def test_la_politique_donne_le_contact_et_la_cnil() -> None:
+    """#155, décision 3 ; RGPD, article 13 : à qui écrire, et à qui se plaindre."""
+    liens = _Page(_texte(CONFIDENTIALITE)).liens
+    assert {"mailto:arpendo.game@gmail.com", "https://www.cnil.fr/fr/plaintes"} <= set(liens)
+
+
+def test_la_politique_nomme_son_responsable() -> None:
+    """#155, décision 3 ; RGPD, article 13 : jamais en ligne avec le nom à compléter."""
+    assert "PRENOM NOM" not in _Page(_texte(CONFIDENTIALITE)).texte

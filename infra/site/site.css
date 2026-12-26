@@ -9,6 +9,7 @@
   --space-3: 12px;
   --space-4: 16px;
   --space-6: 24px;
+  --space-8: 32px;
   --space-12: 48px;
   --radius-sm: 8px;
   --cible: 48px;
@@ -16,6 +17,7 @@
   --surface: #FDFBF6;
   --surface-dim: #F1EDE2;
   --on-surface: #1A1D18;
+  --on-surface-muted: #5C6157;
   --outline: #C7C3B5;
   --accent: #123D1E;
 }
@@ -25,6 +27,7 @@
     --surface: #1A1E1A;
     --surface-dim: #101310;
     --on-surface: #EDEAE0;
+    --on-surface-muted: #9CA096;
     --outline: #3A403A;
     --accent: #C9F7BE;
   }
@@ -36,6 +39,8 @@ body {
   background: var(--surface-dim);
   color: var(--on-surface);
   font: 400 1rem/1.5 Roboto, system-ui, sans-serif;
+  /* Une adresse ou un mot plus large que l'écran se coupe : jamais de défilement horizontal. */
+  overflow-wrap: break-word;
 }
 
 main {
@@ -44,7 +49,7 @@ main {
   padding: var(--space-6) var(--space-4);
 }
 
-p, ul {
+p, ul, dl, table {
   margin: 0 0 var(--space-4);
 }
 
@@ -65,6 +70,76 @@ h1 {
   font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.25;
+}
+
+/* type-headline */
+h2 {
+  margin: var(--space-8) 0 var(--space-3);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+dt, th {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0 0 var(--space-4);
+}
+
+code {
+  font-family: "Roboto Mono", monospace;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+tr {
+  border-bottom: 1px solid var(--outline);
+}
+
+th, td {
+  padding: var(--space-3) var(--space-4) var(--space-3) 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+/* Sur un écran étroit, un tableau s'empile : une donnée par bloc, le titre de la colonne
+   au-dessus de chaque valeur. Rien à faire défiler de côté, à aucune taille de texte. */
+@media (max-width: 40rem) {
+  table, tbody, tr, th, td {
+    display: block;
+  }
+
+  tr {
+    padding: var(--space-3) 0;
+  }
+
+  th, td {
+    padding: 0;
+  }
+
+  /* Hors de la vue, pas de la page : un lecteur d'écran y lit les titres de colonne. */
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* type-label. Le texte de remplacement vide évite qu'un lecteur d'écran relise le titre ; la
+     première ligne sert aux navigateurs qui ne le connaissent pas. */
+  td[data-titre]::before {
+    display: block;
+    margin-top: var(--space-2);
+    color: var(--on-surface-muted);
+    font: 500 0.875rem/1.43 Roboto, system-ui, sans-serif;
+    content: attr(data-titre);
+    content: attr(data-titre) / "";
+  }
 }
 
 a {

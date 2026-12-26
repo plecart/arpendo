@@ -788,8 +788,9 @@ docker run --rm --name arpendo-site -p 127.0.0.1:8090:8090 --add-host api:host-g
   -e GOOGLE_WEB_CLIENT_ID=<client Web> "$IMAGE_CADDY"
 ```
 
-La page est à http://localhost:8090/suppression-du-compte ; Ctrl+C l'arrête. Le bouton Google exige
-le vrai identifiant, le même que celui de l'api, et les deux origines locales du client Web
+Les pages sont à http://localhost:8090/confidentialite et
+http://localhost:8090/suppression-du-compte ; Ctrl+C les arrête. Le bouton Google exige le vrai
+identifiant, le même que celui de l'api, et les deux origines locales du client Web
 (`documents/setup/google-oauth.md` §3). **La suppression y est réelle** : elle efface le compte de la
 base locale.
 
