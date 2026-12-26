@@ -714,9 +714,6 @@ namespace Arpendo.Domaine.Tests.Compte
             Assert.That(banc.Compte.Appels.Skip(appels), Is.EqualTo(new[] { appel == Appel.Disponibilite ? "disponibilite:Alex" : "compte" }));
         }
 
-        // Le 401 n'arrive jamais ici : rejoué une fois, il est une session perdue.
-        static readonly IssueDEchange[] AReprendre = { IssueDEchange.NonAuthentifie, IssueDEchange.CompteBanni, IssueDEchange.MiseAJourRequise };
-
         // Toutes les valeurs d'IssueDEchange, hors du succès : une valeur ajoutée rougit dans Issues.De.
         static IEnumerable<object[]> IssuesDEchange() =>
             from appel in Appels
@@ -733,30 +730,15 @@ namespace Arpendo.Domaine.Tests.Compte
             repondre(Issues.De(issue));
 
             Assert.That(tache.IsCompleted, Is.True);
-            if (Array.IndexOf(AReprendre, issue) >= 0)
+            if (Issues.AReprendre.Contains(issue))
                 VerifierLaReprise(banc);
             else
                 VerifierLeServeurInjoignable(banc, appel);
         }
 
-        // Chaque réponse du relais sans jeton d'accès, et si la séquence, qui la traite, est à reprendre.
-        static readonly (ReponseDuRelais Reponse, bool Reprise)[] SansJeton =
-        {
-            (new AucuneSession(), true),
-            (new SessionPerdue("session_remplacee"), true),
-            (new SessionPerdue("compte_banni"), true),
-            (new MiseAJourRequise(), true),
-            (new JetonIndisponible(IssueDEchange.PasDeReseau), false),
-            (new JetonIndisponible(IssueDEchange.ErreurServeur), false),
-            (new Echec("interne"), false),
-            (new Annule(), false),
-            (new Fait(), false),
-            (new SessionOuverte("jeton", 1, "compte", null, null), false),
-        };
-
         static IEnumerable<object[]> ReponsesSansJeton() =>
             from appel in Appels
-            from cas in SansJeton
+            from cas in Issues.SansJeton
             select new object[] { appel, cas.Reponse, cas.Reprise };
 
         [TestCaseSource(nameof(ReponsesSansJeton))]
@@ -779,7 +761,7 @@ namespace Arpendo.Domaine.Tests.Compte
             var reponses = typeof(ReponseDuRelais).Assembly.GetTypes()
                 .Where(type => type.IsSubclassOf(typeof(ReponseDuRelais)) && type != typeof(Jeton));
 
-            Assert.That(SansJeton.Select(cas => cas.Reponse.GetType()).Distinct(), Is.EquivalentTo(reponses));
+            Assert.That(Issues.SansJeton.Select(cas => cas.Reponse.GetType()).Distinct(), Is.EquivalentTo(reponses));
         }
 
         [TestCaseSource(nameof(Appels))]

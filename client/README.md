@@ -523,6 +523,18 @@ ligne. `EncartDeLaDuree` compose l'encart du bloc « Créer une partie » : la f
 fuseau donné, changement d'heure compris, et son verrou de vol ; les mois viennent des textes, pas de
 la culture du système.
 
+`EntreeEnPartie` est la logique de l'Accueil et de sa feuille (spec UX §5 à §6), sans vue. Elle reçoit
+les gestes et le retour au premier plan ; elle rend la durée, le code, la feuille — fermée,
+avertissement ou couleur —, la grille des couleurs, l'action en cours, un message par emplacement et les
+boutons actifs. Une seule action à la fois : pendant elle, tout geste est sans effet, sauf fermer la
+feuille quand la grille se relit. « Créer une partie » lit la partie active, « Rejoindre » vérifie le
+code, et chacun ouvre la feuille ; rien n'est créé ni rejoint avant « Entrer dans la partie ». Une entrée
+sans réponse exploitable fait relire la partie active avant tout message : le joueur a pu être inscrit.
+Tant qu'un tel envoi reste sans réponse, un « déjà dans une partie » la fait relire aussi. Un joueur qui a
+une partie, une session perdue, un compte banni ou une mise à jour requise rendent la main à la séquence
+de démarrage. La grille d'une partie à rejoindre se relit au premier plan et après une couleur prise
+entre-temps, qui n'est plus choisie. Aucune vue ne la mène encore.
+
 `Reseau/` porte `ClassificationDesEchanges`, la règle des échanges HTTP (ADR `backend-11`) :
 d'une réponse — statut, `Retry-After`, octets du corps — ou d'une panne — délai dépassé ou non,
 réseau présent ou non —, une issue parmi succès — dont le 204, sans corps —, réponse invalide, 401,

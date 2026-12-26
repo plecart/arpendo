@@ -9,6 +9,28 @@ namespace Arpendo.Domaine.Tests.Compte
     /// <summary>Les issues authentifiées des tests, par le même chemin que le client.</summary>
     static class Issues
     {
+        /// <summary>
+        /// Les issues d'un échange où la séquence de démarrage est à reprendre. Le 401 n'arrive jamais à un
+        /// écran : rejoué une fois, il est une session perdue.
+        /// </summary>
+        public static readonly IssueDEchange[] AReprendre = { IssueDEchange.NonAuthentifie, IssueDEchange.CompteBanni, IssueDEchange.MiseAJourRequise };
+
+        /// <summary>Chaque réponse du relais sans jeton d'accès, et si la séquence de démarrage, qui la traite,
+        /// est à reprendre.</summary>
+        public static readonly (ReponseDuRelais Reponse, bool Reprise)[] SansJeton =
+        {
+            (new AucuneSession(), true),
+            (new SessionPerdue("session_remplacee"), true),
+            (new SessionPerdue("compte_banni"), true),
+            (new MiseAJourRequise(), true),
+            (new JetonIndisponible(IssueDEchange.PasDeReseau), false),
+            (new JetonIndisponible(IssueDEchange.ErreurServeur), false),
+            (new Echec("interne"), false),
+            (new Annule(), false),
+            (new Fait(), false),
+            (new SessionOuverte("jeton", 1, "compte", null, null), false),
+        };
+
         /// <summary>Celle d'une réponse du relais sans jeton d'accès.</summary>
         public static IssueAuthentifiee De(ReponseDuRelais sansJeton) => Echanger(sansJeton, null);
 
