@@ -41,6 +41,9 @@ namespace Arpendo.Client.Tests.Carte
         void Piloter(Func<Task<ReponseDeJeton>> demander, Reprises reprises = null) => pilote.Piloter(
             new JetonDeCarte(demander), reprises ?? new Reprises(_ => Task.CompletedTask), conditions.Add, () => ouvertures++);
 
+        static ClientDuJetonDeCarte Client(FausseTentative tentative, Reprises reprises) => new ClientDuJetonDeCarte(
+            new FauxRelais { Reponse = new Jeton("jeton-a", 1) }, new ClientHttp(tentative, reprises, 42), "https://api.example");
+
         [Test]
         public void Au_premier_jeton_la_carte_s_ouvre_et_un_renouvellement_ne_la_rouvre_pas()
         {
@@ -63,9 +66,7 @@ namespace Arpendo.Client.Tests.Carte
             var attente = new TaskCompletionSource<bool>();
             var reprises = new Reprises(_ => attente.Task);
             var tentative = new FausseTentative { Statut = 0 };
-            var relais = new FauxRelais { Reponse = new Jeton("jeton-a", 1) };
-            var client = new ClientDuJetonDeCarte(relais, new ClientHttp(tentative, reprises, 42), "https://api.example");
-            Piloter(client.Demander, reprises);
+            Piloter(Client(tentative, reprises).Demander, reprises);
             LogAssert.Expect(LogType.Warning, "jeton de carte : ErreurServeur");
 
             pilote.Tic(Debut);
@@ -87,9 +88,8 @@ namespace Arpendo.Client.Tests.Carte
         [Test]
         public void Un_echec_se_journalise_une_fois_par_son_issue_et_n_ouvre_rien()
         {
-            var client = new ClientHttp(new FausseTentative { Statut = 503 }, new Reprises(_ => Task.CompletedTask), 42);
-            var relais = new FauxRelais { Reponse = new Jeton("jeton-a", 1) };
-            Piloter(new ClientDuJetonDeCarte(relais, client, "https://api.example").Demander);
+            var reprises = new Reprises(_ => Task.CompletedTask);
+            Piloter(Client(new FausseTentative { Statut = 503 }, reprises).Demander, reprises);
             LogAssert.Expect(LogType.Warning, "jeton de carte : ErreurServeur");
 
             pilote.Tic(Debut);

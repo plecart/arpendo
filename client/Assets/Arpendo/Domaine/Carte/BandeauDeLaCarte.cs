@@ -22,8 +22,7 @@ namespace Arpendo.Domaine.Carte
         /// <item><description><see cref="ConditionDuBandeau.PasDeReseau"/> : le réseau manque, au client
         /// comme à <c>:capture</c> ;</description></item>
         /// <item><description><c>null</c>, aucun bandeau : rien n'a échoué, ou l'issue ne tient ni au
-        /// réseau ni au serveur — aucune session, session perdue, compte banni, mise à jour
-        /// requise ;</description></item>
+        /// réseau ni au serveur (<see cref="IssueAuthentifiee.EstALaSequence"/>) ;</description></item>
         /// <item><description><see cref="ConditionDuBandeau.ServeurInjoignable"/> : tout autre échec,
         /// comme au démarrage.</description></item>
         /// </list>
@@ -34,26 +33,11 @@ namespace Arpendo.Domaine.Carte
                 return ConditionDuBandeau.PasDeReseau;
             if (demandeEnException)
                 return ConditionDuBandeau.ServeurInjoignable;
-            return dernierEchec?.SansJeton is ReponseDuRelais reponse ? Apres(reponse) : Apres(dernierEchec?.Echange?.Issue);
+            if (dernierEchec == null || dernierEchec.EstALaSequence || dernierEchec.Echange?.Issue == IssueDEchange.Succes)
+                return null;
+            var sansReseau = dernierEchec.Echange?.Issue == IssueDEchange.PasDeReseau
+                || dernierEchec.SansJeton is JetonIndisponible { Issue: IssueDEchange.PasDeReseau };
+            return sansReseau ? ConditionDuBandeau.PasDeReseau : ConditionDuBandeau.ServeurInjoignable;
         }
-
-        static ConditionDuBandeau? Apres(ReponseDuRelais sansJeton) => sansJeton switch
-        {
-            AucuneSession _ => null,
-            SessionPerdue _ => null,
-            MiseAJourRequise _ => null,
-            JetonIndisponible { Issue: IssueDEchange.PasDeReseau } => ConditionDuBandeau.PasDeReseau,
-            _ => ConditionDuBandeau.ServeurInjoignable,
-        };
-
-        static ConditionDuBandeau? Apres(IssueDEchange? issue) => issue switch
-        {
-            null => null,
-            IssueDEchange.Succes => null,
-            IssueDEchange.CompteBanni => null,
-            IssueDEchange.MiseAJourRequise => null,
-            IssueDEchange.PasDeReseau => ConditionDuBandeau.PasDeReseau,
-            _ => ConditionDuBandeau.ServeurInjoignable,
-        };
     }
 }
