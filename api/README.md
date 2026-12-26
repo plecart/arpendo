@@ -485,8 +485,8 @@ chemin `worker` → `NOTIFY` → `LISTEN` de l'`api` naîtra avec son premier ap
 
 Google seul (ADR `backend-08` à `backend-10`). Le client demande un nonce, le passe à Credential
 Manager, puis présente le jeton d'identité que Google a signé ; il vit ensuite avec sa session —
-la rafraîchir, la fermer — et présente son jeton d'accès aux routes qui le demandent : son compte,
-son pseudo, sa suppression. La page web de suppression présente, elle, un jeton Google :
+la rafraîchir, la fermer — et présente son jeton d'accès aux routes qui le demandent : ici, son
+compte, son pseudo, sa suppression. La page web de suppression présente, elle, un jeton Google :
 
 ```
 POST /v1/auth/nonce                            →  200  {"nonce": "…", "expires_in": 600}
@@ -505,9 +505,11 @@ POST /v1/compte/suppression-web  {"id_token": "…"}  →  204
 
 Les quatre routes `/v1/auth/` et la suppression web sont les seules anonymes ; les quatre premières
 sont les seules de connexion — même en développement. Toute autre route `/v1` demande le jeton
-d'accès. `tests/test_porte_derobee.py` parcourt les routes que l'application sert réellement et
-rougit sur une route qui s'en passerait — puis, sur chacune de celles qui le demandent, refuse un
-compte banni.
+d'accès, et toute route de jeu, en plus, un pseudo choisi (voir « Partie »).
+`tests/test_porte_derobee.py` parcourt les routes que l'application sert réellement et rougit sur
+une route qui s'en passerait — puis, sur chacune de celles qui le demandent, refuse un compte
+banni ; un compte sans pseudo aussi, sauf sur la lecture du compte, le choix du pseudo et sa
+disponibilité, la suppression et le jeton Mapbox.
 
 Chaque refus a la forme `{"detail": {"code": "…"}}` (ADR `backend-09`, décision 4 ;
 `core/errors.py`) :
@@ -519,6 +521,7 @@ Chaque refus a la forme `{"detail": {"code": "…"}}` (ADR `backend-09`, décisi
 | `401 jeton_invalide` | sur une route à jeton d'accès : l'en-tête manque ou n'est pas `Bearer`, la signature, l'algorithme (HS256 seul), l'expiration, une revendication manque ou n'est pas un UUID, le `sub` n'est pas le compte de la session |
 | `401 session_inconnue` · `session_remplacee` · `session_fermee` · `session_expiree` | la session n'existe pas, a été remplacée par une connexion plus récente, fermée (déconnexion, script d'administration), ou est inactive depuis plus de `AUTH_REFRESH_IDLE_SECONDS` — au rafraîchissement comme sur une route à jeton d'accès |
 | `403 compte_banni` | le compte est `banned` : aucune session ne s'ouvre, aucune ne se rafraîchit, aucune route à jeton ne le sert — la suppression depuis l'app comprise ; la suppression web, seule, l'ignore |
+| `403 pseudo_requis` | sur une route de jeu : le compte n'a pas encore choisi son pseudo |
 | `404 aucun_compte` | la suppression web : aucun compte n'est lié au `sub` du jeton — vérifié, son nonce consommé |
 | `409 pseudo_deja_choisi` | le compte a déjà son pseudo |
 | `409 pseudo_indisponible` | la forme en minuscules du pseudo a déjà été attribuée — à un compte vivant ou supprimé : un pseudo n'est jamais libéré |
@@ -526,7 +529,7 @@ Chaque refus a la forme `{"detail": {"code": "…"}}` (ADR `backend-09`, décisi
 | `422 pseudo_format` | le pseudo n'a pas de 3 à 16 caractères `A-Z`, `a-z`, `0-9`, `-` et `_` |
 | `422 pseudo_refuse` | le pseudo porte une entrée du filtre de grossièretés — jamais laquelle (spec UX §4.1) |
 | `422 requete_invalide` | un corps ou un paramètre malformé — JSON illisible, champ absent ou d'un autre type —, refusé par FastAPI avant la route ; la réponse ne recopie rien de l'entrée, qui peut porter un jeton |
-| `429 trop_de_requetes` | 20 requêtes par minute, par adresse et par route, sur `POST /v1/auth/nonce`, `POST /v1/auth/google` et la suppression web ; le débit par adresse de toute l'api (`RATE_LIMIT_IP_REQUESTS`), le seul qui borne la déconnexion ; le magasin de nonces plein ; ou le débit d'un compte dépassé — rafraîchissement, choix du pseudo, disponibilité, jeton Mapbox |
+| `429 trop_de_requetes` | 20 requêtes par minute, par adresse et par route, sur `POST /v1/auth/nonce`, `POST /v1/auth/google` et la suppression web ; le débit par adresse de toute l'api (`RATE_LIMIT_IP_REQUESTS`), le seul qui borne la déconnexion ; le magasin de nonces plein ; ou le débit d'un compte dépassé — rafraîchissement, choix du pseudo, disponibilité, jeton Mapbox, codes de partie inconnus |
 | `503 mapbox_injoignable` | `GET /v1/map-token` : la Tokens API de Mapbox n'a pas rendu de jeton (voir « Jeton Mapbox ») |
 
 Sur une route à jeton d'accès, chaque 401 porte en outre l'en-tête `WWW-Authenticate: Bearer`
@@ -537,8 +540,9 @@ Sur une route à jeton d'accès, chaque 401 porte en outre l'en-tête `WWW-Authe
 base — l'immuabilité du pseudo, un déclencheur de la migration —, `nonces.py` le magasin de
 nonces, `google.py` le vérificateur, `sessions.py` les sessions — les ouvrir, les rafraîchir, les
 reconnaître, les révoquer —, `tokens.py` les jetons, `dependencies.py` le contrat HTTP des
-sessions, la dépendance du jeton d'accès et son débit par compte, `pseudo.py` le pseudo — format,
-filtre, empreinte, choix —, `grossieretes.txt` la liste du filtre, `suppression.py` la suppression
+sessions, la dépendance du jeton d'accès, celle des routes de jeu et le débit par compte,
+`pseudo.py` le pseudo — format, filtre, empreinte, choix —, `grossieretes.txt` la liste du filtre,
+`avertissement.py` la lecture de l'avertissement (voir « Partie »), `suppression.py` la suppression
 du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge horaire,
 `revocation.py` le script d'administration.
 
@@ -575,7 +579,8 @@ du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge hora
 - **La dépendance du jeton d'accès** (`CurrentAccount`, `dependencies.py`) : le jeton d'abord —
   `HTTPBearer` de FastAPI lit l'en-tête, PyJWT le reste —, puis sa session et son compte, **lus
   ensemble en une requête**. Révocation et bannissement prennent effet dès la requête suivante. Une
-  route à jeton d'accès s'écrit `async def route(account: CurrentAccount)`.
+  route à jeton d'accès s'écrit `async def route(account: CurrentAccount)` ; une route de jeu,
+  `account: PlayerAccount`, qui refuse en plus un compte sans pseudo.
 - **La purge** : le worker supprime chaque heure les sessions révoquées, ou expirées, depuis plus
   de 90 jours (voir « Le worker »).
 - **Le pseudo** se juge dans cet ordre : son format, le filtre, le compte qui en a déjà un, son
@@ -599,12 +604,12 @@ du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge hora
   `DELETE /v1/compte`, et la suppression web, qui passe par le même vérificateur que la connexion,
   ignore `banned` (décision 7) et rend `404 aucun_compte` sans compte lié au `sub`. Un téléphone
   qui tournerait encore reçoit `401 session_inconnue` à sa requête suivante — et dès la requête
-  en cours si elle attendait un verrou de la suppression, au rafraîchissement et au choix du
-  pseudo ; la connexion crée alors un compte neuf, la déconnexion et les deux suppressions rendent
-  204 (`tests/test_suppression.py`, route par route). La participation d'un compte supprimé reste,
-  `player_game.account_id` vidé par la clé étrangère, et garde sa couleur tant que le départ
-  définitif (#193) n'est pas une étape du service ; les lots de positions et les instantanés
-  s'y ajouteront avec leurs tables.
+  en cours si elle attendait un verrou de la suppression : rafraîchissement, choix du pseudo,
+  lecture de l'avertissement, création d'une partie, rejoint ; la connexion crée alors un compte
+  neuf, la déconnexion et les deux suppressions rendent 204 (`tests/test_suppression.py`, route par
+  route). La participation d'un compte supprimé reste, `player_game.account_id` vidé par la clé
+  étrangère, et garde sa couleur tant que le départ définitif (#193) n'est pas une étape du
+  service ; les lots de positions et les instantanés s'y ajouteront avec leurs tables.
 
 **Révoquer les sessions d'un compte** — pas de back-office (cadrage §12.6), une commande, dans un
 conteneur éphémère de l'`api`, depuis la racine :
@@ -685,6 +690,42 @@ forme d'un jeton Mapbox — `pk.`, `sk.` ou `tk.` suivi de `eyJ` — dans chaque
 suivi par git et présent sur le disque, manifestes Android compris, et n'en trouve aucun ; un
 dépôt jetable piégé le fait rougir.
 
+## Partie
+
+Lire sa partie active, en créer une, vérifier un code et rejoindre (`domains/partie/routes.py`) ;
+dater la lecture de l'avertissement « Joue prudemment » (`domains/compte/routes.py`). Toutes sont
+des routes de jeu : un jeton d'accès, et `403 pseudo_requis` sans pseudo.
+
+```
+GET  /v1/partie                   →  200  {"partie": {"id": "…", "code": "K7MP2Q",
+                                                      "ends_at": "2026-12-27T10:00:00Z",
+                                                      "steal_cooldown_seconds": 300,
+                                                      "color_id": 1, "pattern_id": "plein"},
+                                           "avertissement_lu": false}
+POST /v1/partie      {"duration_seconds": 86400, "color_id": 1}  →  201, la partie
+GET  /v1/invitation?code=K7MP2Q   →  200  {"couleurs_prises": [1, 3]}
+POST /v1/invitation  {"code": "K7MP2Q", "color_id": 2}           →  200, la partie
+PUT  /v1/compte/avertissement     →  204
+```
+
+« La partie » a la forme de la clé `partie` de `GET /v1/partie`, qui vaut `null` pour un joueur sans
+partie active. `duration_seconds` est l'une des huit durées, `color_id` va de 1 à 10 ; toute autre
+valeur, un nombre écrit en chaîne compris, rend `422 requete_invalide`.
+
+| Refus, dans l'ordre où ils se testent | Quand |
+|---|---|
+| `429 trop_de_requetes` | sur `/v1/invitation` : dix codes inconnus déjà essayés dans l'heure (voir « Limitation de débit ») |
+| `409 deja_dans_une_partie` | le joueur a une partie active ; le seul refus propre de `POST /v1/partie` |
+| `404 code_inconnu` | aucune partie ne porte ce code |
+| `409 partie_terminee` | son terme est atteint, ou elle est close |
+| `409 partie_complete` | elle a déjà dix joueurs |
+| `409 couleur_prise` | au rejoint seulement |
+
+Vérifier un code ne réserve rien : la couleur se joue au rejoint. Aucune route ne prend
+l'identifiant d'une partie, et aucune n'en clôt une (cadrage §4.5) ; `tests/test_partie_routes.py`
+épingle l'ensemble exact des routes `/v1/partie` et `/v1/invitation`. L'avertissement garde la date
+de sa première lecture, et vaut pour le compte, quel que soit le téléphone.
+
 ## Limitation de débit
 
 Chaque requête est comptée en mémoire, par **dimension** et par clé, en fenêtre fixe. Au-delà du
@@ -715,12 +756,14 @@ vérifie que chacune existe dans l'application.
 se comptent les débits ») : le compte n'est connu qu'après l'authentification. Ils se posent par
 `limit_per_account(request, action, account_id, quota, window)`, sur le même compteur, sous
 `account:<action>:<compte>` — dans une dépendance de route, `rate_limited_account(action,
-quota, window)` (`dependencies.py`), qui remplace `CurrentAccount`, ou dans la route qui ne
-connaît son compte qu'après avoir lu la session, comme le rafraîchissement. Au-delà du quota, elle
-lève `RateLimited` : le même 429, avec son `Retry-After`. Derrière `rate_limited_account`, chaque requête authentifiée compte, que la route
+quota, window)` (`dependencies.py`), qui remplace `CurrentAccount`, ou dans la route : le
+rafraîchissement ne connaît son compte qu'après avoir lu la session, et un code de partie n'est
+compté que s'il est inconnu. Au-delà du quota, elle lève `RateLimited` : le même 429, avec son `Retry-After`. Derrière `rate_limited_account`, chaque requête authentifiée compte, que la route
 la serve ou la refuse : un compte n'essaie pas plus de pseudos que son débit. Le rafraîchissement,
-lui, ne compte que ce qui émet un jeton. `refund_per_account(request, action, account_id)` rend un
-passage, pour un débit qui ne compte que certaines issues.
+lui, ne compte que ce qui émet un jeton. Un code de partie est compté **avant** d'être lu, puis
+rendu, par `refund_per_account(request, action, account_id)`, s'il n'était pas inconnu : une rafale
+simultanée ne passe pas la borne. Le quota atteint, tout code est refusé, même connu : le servir
+dirait lequel existe.
 
 | Action | Quota |
 |---|---|
@@ -728,6 +771,7 @@ passage, pour un débit qui ne compte que certaines issues.
 | `pseudo` | 20 par heure — `PUT /v1/compte/pseudo` |
 | `disponibilite` | 30 par minute — `GET /v1/compte/pseudo/disponibilite` |
 | `map_token` | 10 par heure — `GET /v1/map-token` |
+| `code_inconnu` | 10 codes inconnus par heure — `GET` et `POST /v1/invitation` ensemble |
 
 | Réglage | Rôle |
 |---|---|
@@ -989,9 +1033,9 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `invitation.py` le code de partie — le tirer, normaliser une saisie —, `durees.py` les huit
   durées et leur verrou de vol — les tables `code-partie.json` et `durees-partie.json` de
   `contrats/` les épinglent —, `participation.py` les gestes : lire sa partie active, lire les
-  couleurs prises d'un code, créer, rejoindre. Une partie dont `ends_at` est atteint n'est plus
-  active, même au statut `active`. Créer et rejoindre verrouillent le compte, puis la partie,
-  toujours dans cet ordre.
+  couleurs prises d'un code, créer, rejoindre —, `routes.py` ses routes, montées sous `/v1` (voir
+  « Partie »). Une partie dont `ends_at` est atteint n'est plus active, même au statut `active`.
+  Créer et rejoindre verrouillent le compte, puis la partie, toujours dans cet ordre.
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, la clé des jetons d'accès et le secret Mapbox d'émission. Les afficher, les
