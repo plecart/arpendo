@@ -208,6 +208,11 @@ def test_la_politique_dit_la_localisation_en_arriere_plan_comme_l_app() -> None:
         # Cadrage §12.1 et #155, décision 16 : le sort de l'adresse Google.
         pytest.param("vérifie ce jeton et n'en garde que l'identifiant", id="adresse-au-serveur"),
         pytest.param("adresse e-mail est aussi gardée sur ton téléphone", id="adresse-a-l-ecran"),
+        # Cadrage §12.3 : ce qui survit au compte.
+        pytest.param("tes participations, captures et résultats, sans lien", id="ce-qui-reste"),
+        # RGPD, article 13 : les transferts hors de l'Union, et leurs garanties.
+        pytest.param("Google, Mapbox et Sentry peuvent traiter des données aux", id="hors-ue"),
+        pytest.param("clauses contractuelles types", id="garanties"),
     ],
 )
 def test_la_politique_dit_ce_que_le_cadrage_exige(ancre: str) -> None:
@@ -234,6 +239,8 @@ def test_la_politique_nomme_les_quatre_destinataires() -> None:
         pytest.param("Sessions de connexion", f"{RETENTION.days} jours", id="sessions"),
         # Sentry, erreurs du plan Developer (cadrage §13.0 ; docs.sentry.io, « Data Retention »).
         pytest.param("Rapports d'erreur", "30 jours", id="rapports-d-erreur"),
+        # Engagement du mainteneur, 26 décembre 2026.
+        pytest.param("E-mails que tu nous écris", "Un an au plus", id="e-mails"),
     ],
 )
 def test_la_politique_donne_chaque_duree_sur_sa_ligne(donnee: str, duree: str) -> None:
