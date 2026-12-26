@@ -6,6 +6,7 @@ Deux piles Docker Compose, un seul paquet applicatif (cadrage §13.0) :
 |---|---|---|
 | `docker-compose.yml` | la pile **locale** : PostgreSQL en conteneur, `api` en `--reload`, `worker` ; la base publiée sur la boucle locale, l'api sur toutes les interfaces | `just up`, depuis la racine, avec le `.env` de la racine — README d'`api/` |
 | `compose.prod.yml` + `Caddyfile` | la pile de **production**, une VM CX23 (ADR `backend-01`) : `caddy`, `api`, `worker`, et la base sur la même machine — `postgres` et `pg-backup` (ADR `backend-03`) | la pile, #47 : son déploiement, le `.env` du serveur et l'amorçage de la machine sont son périmètre. La VM de production existe depuis #157 — une CPX02 à Helsinki, CX23 étant indisponible, que #47 passe en CX23 (« Rescale ») — et porte d'ici là le serveur d'essai `essais/sse/`, derrière ce même `Caddyfile` (cadrage §18.15) |
+| `site/` | les pages publiques d'`arpendo.fr`, servies telles quelles — voir « Topologie de production » | `caddy` ; sur le poste, « Servir les pages sur le poste » |
 | `postgres/Dockerfile` | l'image `postgres` de production : l'officielle, plus WAL-G — voir « L'image `postgres` » | le job `image` de la CI la construit, le job `publication` la pousse sur `ghcr.io` |
 | `deployer.sh` | le déploiement d'un tag sur le serveur — voir « Le déploiement, côté serveur » | le workflow `deploy`, par SSH |
 | `amorcage.sh` | la préparation d'une VM neuve, jusqu'au premier déploiement — voir « L'amorçage d'une VM neuve » | le porteur, une fois, en root |
@@ -53,10 +54,25 @@ pages statiques, que `file_server` sert depuis `infra/site/` monté en lecture s
 **deux routes de l'api relayées au chemin exact** — `/v1/auth/nonce` et `/v1/compte/suppression-web`
 —, pour que la page de suppression de #155 appelle l'api depuis sa propre origine, sans CORS. Le
 path matcher de Caddy est exact sans joker (doc Caddy « Request matchers », lue le 22 décembre
-2026) : le reste de l'api ne s'atteint que par `API_DOMAIN`. Le contenu de `infra/site/` relève de
-#155 ; le répertoire n'existe pas encore dans le dépôt — voir « Ce que #47 vérifie ».
+2026) : le reste de l'api ne s'atteint que par `API_DOMAIN`.
+
+`infra/site/` porte les pages, sans étape de construction (#155) :
+
+- **Les chemins sont sans extension** : `try_files` rend `suppression-du-compte.html` à
+  `/suppression-du-compte`. Un chemin inconnu rend 404, la racine `/` comprise.
+- **`/configuration.json`** rend `{"google_web_client_id": …}`, l'identifiant que `caddy` reçoit par
+  `GOOGLE_WEB_CLIENT_ID` : la page ne le recopie pas, et ne peut pas diverger de l'`aud` de l'api.
+- **Les en-têtes** — partout, `X-Content-Type-Options: nosniff`, `Referrer-Policy:
+  strict-origin-when-cross-origin` et une politique de sécurité du contenu **sans aucun script**.
+  Au seul chemin exact `/suppression-du-compte`, la politique ajoute le script de la page et ce
+  que demande Google Identity Services (`documents/setup/google-oauth.md` §3), avec
+  `Cross-Origin-Opener-Policy: same-origin-allow-popups`. Une autre casse, une barre finale ou
+  `.html` reçoivent la politique sans script (mesuré le 25 décembre 2026, Caddy 2.11.4).
+
 `api/tests/test_compose_prod.py` garde les deux relais et eux seuls, le montage en lecture seule,
-`SITE_DOMAIN` sous `:?` avec une valeur de poste distincte d'`API_DOMAIN`.
+les en-têtes et l'ensemble exact des sources de chaque politique, chaque variable du `Caddyfile`
+sous `:?` et la valeur de poste de `SITE_DOMAIN`, distincte d'`API_DOMAIN` ;
+`api/tests/test_site.py`, les pages elles-mêmes : rien en ligne ni de tiers, et leurs textes.
 
 **Let's Encrypt seul.** Par défaut, Caddy essaie Let's Encrypt puis ZeroSSL (doc Caddy « Automatic
 HTTPS », « Issuer fallback », lue le 22 décembre 2026). Le Caddyfile épingle l'émetteur dans ses
@@ -748,6 +764,24 @@ docker run --rm --user 65534:65534 --cap-drop ALL --cap-add NET_BIND_SERVICE --r
 La CI joue ces deux commandes à chaque PR (job `image`, avec `.env.example`). Sous Git Bash,
 préfixer `MSYS_NO_PATHCONV=1` pour que le chemin du `-v` ne soit pas réécrit.
 
+### Servir les pages sur le poste
+
+`just up` ne lève pas `caddy`. Un conteneur jetable sert `infra/site/` par le vrai `Caddyfile`, en
+clair sur la boucle locale, et relaie les deux routes à l'api de `just up`, jointe par l'hôte.
+`IMAGE_CADDY` se lit comme ci-dessus :
+
+```
+docker run --rm --name arpendo-site -p 127.0.0.1:8090:8090 --add-host api:host-gateway \
+  -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/infra/site:/srv:ro" \
+  -e SITE_DOMAIN=http://localhost:8090 -e API_DOMAIN=localhost \
+  -e GOOGLE_WEB_CLIENT_ID=<client Web> "$IMAGE_CADDY"
+```
+
+La page est à http://localhost:8090/suppression-du-compte ; Ctrl+C l'arrête. Le bouton Google exige
+le vrai identifiant, le même que celui de l'api, et les deux origines locales du client Web
+(`documents/setup/google-oauth.md` §3). **La suppression y est réelle** : elle efface le compte de la
+base locale.
+
 **Sur une machine où la pile tourne**, les options de durcissement se lisent sur les conteneurs,
 pas dans le fichier :
 
@@ -835,10 +869,7 @@ Joué au dernier lot de #47, sur la VM amorcée, et relevé au plan de test :
   renouvelé sans intervention — donc le volume `caddy-data` conservé entre deux déploiements,
   `certificates/` sous 65534 —, et l'enregistrement CAA en place (« Mettre en service »).
 - **`arpendo.fr`** : `/v1/auth/nonce` et `/v1/compte/suppression-web` répondent par l'api, tout
-  autre chemin par `file_server`. Tant que #155 n'a pas livré `infra/site/`, la source du montage
-  est absente : `config` l'accepte (mesuré le 22 décembre 2026, Compose la rend `bind: {}`, sans
-  `create_host_path`), et `up` la crée, vide, le conteneur démarrant avec `/srv` vide (mesuré le
-  22 décembre 2026, Compose v5.0.2, Docker 29.2.1, sur un projet jetable).
+  autre chemin par `file_server`, avec les en-têtes de « Topologie de production ».
 - **IP réelle** : le limiteur de #41 compte l'adresse du client, pas celle de `caddy`. Ses
   compteurs vivent dans la mémoire de l'`api`, sans rien à inspecter : cela se constate à deux
   clients d'adresses publiques distinctes, dont la rafale de l'un, refusée en 429, ne refuse pas

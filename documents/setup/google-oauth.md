@@ -31,8 +31,11 @@ Android donne un jeton que le serveur refusera, avec un message qui ne dit pas p
 4. **Champs d'application** : ajouter `openid`, `.../auth/userinfo.email`,
    `.../auth/userinfo.profile`. **Rien d'autre.** Chaque champ supplémentaire est une donnée
    personnelle de plus à justifier au RGPD (cadrage §12.3) et rallonge la validation Google.
-5. **Utilisateurs test** : ajouter ton compte. Tant que l'app n'est pas publiée, seuls ces
-   comptes peuvent se connecter.
+5. **Utilisateurs test** : rien à ajouter pour se connecter. Tant que l'app est en test, Google
+   réserve l'accès aux comptes de cette liste, **sauf** quand elle ne demande que le nom, l'e-mail
+   et le profil — les trois champs ci-dessus : n'importe quel compte Google se connecte alors, sans
+   avertissement (https://support.google.com/cloud/answer/15549945, lu le 25 décembre 2026). La
+   liste ne protège donc rien ici, et un champ de plus la rendrait obligatoire.
 
 ## 2. Empreinte SHA-1 de la clé de debug
 
@@ -60,6 +63,32 @@ n'a pas à résoudre.
 - Nom : `Arpendo — backend`
 - Aucune URI de redirection n'est nécessaire : le backend ne fait que **vérifier** un jeton,
   il n'exécute pas de flux de redirection.
+- **Origines JavaScript autorisées** : `https://arpendo.fr`, pour le bouton Google de la page de
+  suppression du compte ; et pour l'essayer sur le poste (`infra/README.md`, « Servir les pages sur
+  le poste »), `http://localhost` **et** `http://localhost:8090` — Google demande les deux, l'une
+  sans port, l'autre avec
+  (https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid, lu le
+  25 décembre 2026).
+
+**La politique de sécurité du contenu de la page de suppression** ajoute à celle des autres pages le
+script de la page, l'api de même origine et ce que demande Google Identity Services
+(`infra/Caddyfile` ; les adresses, même guide, « Content Security Policy ») :
+
+| Directive | Ce que Google demande |
+|---|---|
+| `script-src` | `https://accounts.google.com/gsi/client` — jamais d'`unsafe-` |
+| `style-src` | `https://accounts.google.com/gsi/style`, et `'unsafe-inline'` |
+| `img-src` | `data:` |
+| `frame-src`, `connect-src` | `https://accounts.google.com/gsi/` — le répertoire, jamais une adresse précise : Google en change |
+
+Le guide tait `'unsafe-inline'` et `data:`. La bibliothèque de Google pose pourtant en ligne la mise en
+forme de son bouton, et son logo en `data:` : sans eux, trois violations en console, et un bouton de
+630 px, invisible (mesuré le 25 décembre 2026 avec le vrai client Web). Des empreintes à la place
+d'`'unsafe-inline'` casseraient le bouton le jour où Google change ces styles.
+
+S'y ajoute `Cross-Origin-Opener-Policy: same-origin-allow-popups`, sans quoi la fenêtre de connexion
+perd le lien avec la page (même guide, « Cross Origin Opener Policy »). Les autres pages
+d'`arpendo.fr` n'autorisent aucun script.
 
 ## 4. Reporter dans `.env`
 
@@ -67,9 +96,10 @@ n'a pas à résoudre.
 GOOGLE_WEB_CLIENT_ID=<client Web>.apps.googleusercontent.com
 ```
 
-Seul l'identifiant du client **Web** entre dans `.env`. L'api le lit comme l'`aud` attendu, et la
+Seul l'identifiant du client **Web** entre dans `.env`. L'api le lit comme l'`aud` attendu, la
 build du client l'inscrit dans l'app comme `serverClientId` de Credential Manager
-(`client/README.md`, « Build »). Le client **Android** ne se reporte nulle part : Google le
+(`client/README.md`, « Build »), et `caddy` le rend à la page de suppression par
+`https://arpendo.fr/configuration.json`. Le client **Android** ne se reporte nulle part : Google le
 reconnaît au nom du package et à l'empreinte de la clé qui signe l'app.
 
 ## 5. Ce que le backend vérifie

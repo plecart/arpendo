@@ -21,6 +21,7 @@ avec sa valeur de poste — et un tour de la boucle de `pg-backup`, joué par `s
 `wal-g`. Aucune sauvegarde réelle (décision 7) : la première preuve est le déploiement, #47.
 """
 
+import json
 import os
 import re
 import subprocess
@@ -336,7 +337,7 @@ def test_le_site_ne_relaie_a_l_api_que_ses_deux_routes() -> None:
 def test_le_site_sert_le_reste_depuis_un_repertoire_du_depot_monte_en_lecture_seule() -> None:
     """Hors des deux relais, `file_server` sert `infra/site/`, que `caddy` ne peut pas écrire.
 
-    Le contenu relève de #155 : le répertoire n'existe pas encore dans le dépôt.
+    Le contenu des pages a ses propres gardes, `test_site.py`.
     """
     directives = _directives(SITE)
     racines = [directive[1:] for directive in directives if directive[0] == "root"]
@@ -362,6 +363,178 @@ def test_le_domaine_du_site_est_exige_sous_garde_et_distinct_de_celui_de_l_api()
         f"valeurs de poste : SITE_DOMAIN={poste.get('SITE_DOMAIN')!r}, "
         f"API_DOMAIN={poste.get('API_DOMAIN')!r} — attendues non vides et distinctes"
     )
+
+
+def test_caddy_recoit_sous_garde_chaque_variable_du_caddyfile() -> None:
+    """Ce que le Caddyfile lit de l'environnement et ce que `caddy` reçoit sont le même ensemble.
+
+    Une variable absente ou vide, Caddy la remplace par rien (doc Caddy « Environment variables »,
+    lue le 25 décembre 2026) : une adresse de site disparaîtrait, ou la page de suppression
+    recevrait un identifiant de client vide. Sous `:?`, Compose refuse avant.
+    """
+    lignes = CADDYFILE.read_text(encoding="utf-8").splitlines()
+    code = "\n".join(ligne for ligne in lignes if not ligne.lstrip().startswith("#"))
+    lues = set(re.findall(r"\{\$(\w+)", code))
+    assert lues == {"API_DOMAIN", "SITE_DOMAIN", "GOOGLE_WEB_CLIENT_ID"}, (
+        f"variables lues par le Caddyfile : {sorted(lues)}"
+    )
+    recues: dict[str, str] = _services()["caddy"]["environment"]
+    assert set(recues) == lues, f"`caddy` reçoit {sorted(recues)}, le Caddyfile lit {sorted(lues)}"
+    sans_garde = [nom for nom, valeur in recues.items() if not valeur.startswith(f"${{{nom}:?")]
+    assert not sans_garde, f"`caddy` reçoit sans garde `:?` : {sans_garde}"
+
+
+Politique = dict[str, set[str]]
+"""Une politique de sécurité du contenu : les sources de chaque directive."""
+
+POLITIQUE_SANS_SCRIPT: Politique = {
+    "default-src": {"'none'"},
+    "style-src": {"'self'"},
+    "img-src": {"'self'"},
+    "base-uri": {"'none'"},
+    "form-action": {"'none'"},
+    "frame-ancestors": {"'none'"},
+}
+"""La politique de tout `arpendo.fr`, hors de la page de suppression (#155, décision 7)."""
+
+POLITIQUE_DE_LA_SUPPRESSION: Politique = {
+    **POLITIQUE_SANS_SCRIPT,
+    "script-src": {"'self'", "https://accounts.google.com/gsi/client"},
+    "style-src": {"'self'", "'unsafe-inline'", "https://accounts.google.com/gsi/style"},
+    "img-src": {"'self'", "data:"},
+    "frame-src": {"https://accounts.google.com/gsi/"},
+    "connect-src": {"'self'", "https://accounts.google.com/gsi/"},
+}
+"""La même, plus ce que demande Google Identity Services, et rien d'autre : les sources de son guide
+(https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid, « Content Security
+Policy », lu le 25 décembre 2026), et deux que le guide tait — les styles que sa bibliothèque pose
+en ligne et son logo en `data:`, sans quoi le bouton est cassé (mesuré le 25 décembre 2026)."""
+
+UNSAFE_TOLERE = {("@suppression", "style-src", "'unsafe-inline'")}
+"""Le seul `unsafe-` du site : les styles en ligne, sur la page de suppression. Jamais un script."""
+
+CHEMIN_DE_LA_SUPPRESSION = ["path_regexp", "^/suppression-du-compte$"]
+"""Le seul chemin qui reçoit la politique large. Une expression régulière, parce que `path` ignore
+la casse (doc Caddy « Request matchers », lue le 25 décembre 2026)."""
+
+
+def _en_tetes_du_site() -> dict[str, dict[str, str]]:
+    """Les `header` de `arpendo.fr` : par matcher (`""` sans), la valeur de chaque champ."""
+    en_tetes: dict[str, dict[str, str]] = {}
+    for nom, *mots in _directives(SITE):
+        if nom == "header":
+            matcher = mots.pop(0) if mots[0].startswith(("@", "/", "*")) else ""
+            champs = en_tetes.setdefault(matcher, {})
+            assert mots[0] not in champs, f"{mots[0]} posé deux fois sous {matcher!r}"
+            champs[mots[0]] = " ".join(mots[1:]).strip('"')
+    return en_tetes
+
+
+def _politique(en_tete: str) -> Politique:
+    """Une politique de sécurité du contenu, lue de son en-tête.
+
+    Le navigateur ne garde que la première de deux directives de même nom, un `dict` la dernière :
+    un doublon est refusé.
+    """
+    directives = [directive.split() for directive in en_tete.split(";")]
+    politique = {nom: set(sources) for nom, *sources in directives}
+    assert len(politique) == len(directives), f"directive en double : {en_tete}"
+    return politique
+
+
+def _politiques_du_site() -> dict[str, Politique]:
+    """Les politiques de sécurité du contenu de `arpendo.fr`, par matcher."""
+    return {
+        matcher: _politique(champs["Content-Security-Policy"])
+        for matcher, champs in _en_tetes_du_site().items()
+        if "Content-Security-Policy" in champs
+    }
+
+
+def _unsafe_refuses(politiques: dict[str, Politique]) -> set[tuple[str, str, str]]:
+    """Chaque `unsafe-` hors de `UNSAFE_TOLERE` : le matcher, la directive et la source."""
+    presents = {
+        (matcher, directive, source)
+        for matcher, politique in politiques.items()
+        for directive, sources in politique.items()
+        for source in sources
+        if "unsafe-" in source.lower()
+    }
+    return presents - UNSAFE_TOLERE
+
+
+def test_toute_reponse_du_site_porte_les_en_tetes_communs() -> None:
+    """Sans matcher : pages, fichiers, 404 et relais compris."""
+    assert _en_tetes_du_site().get("") == {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+    }
+
+
+def test_seule_la_page_de_suppression_autorise_un_script() -> None:
+    """La politique sans script est le défaut ; la large ne vaut qu'au chemin exact de la page.
+
+    Deux matchers dont l'un est la négation de l'autre : toute requête en satisfait un et un seul,
+    si bien qu'aucun `header` n'écrase l'autre, quel que soit l'ordre où Caddy les exécute.
+    """
+    matchers = {nom: mots for nom, *mots in _directives(SITE) if nom.startswith("@")}
+    assert _politiques_du_site() == {
+        "@hors_suppression": POLITIQUE_SANS_SCRIPT,
+        "@suppression": POLITIQUE_DE_LA_SUPPRESSION,
+    }
+    assert matchers.get("@suppression") == CHEMIN_DE_LA_SUPPRESSION
+    assert matchers.get("@hors_suppression") == ["not", *CHEMIN_DE_LA_SUPPRESSION]
+
+
+@pytest.mark.parametrize(
+    ("matcher", "directive", "source"),
+    [
+        ("@suppression", "script-src", "'unsafe-inline'"),
+        ("@suppression", "script-src", "'unsafe-eval'"),
+        ("@suppression", "script-src", "'unsafe-hashes'"),
+        ("@suppression", "script-src", "'UNSAFE-INLINE'"),
+        ("@suppression", "default-src", "'unsafe-inline'"),
+        ("@hors_suppression", "style-src", "'unsafe-inline'"),
+        ("@hors_suppression", "script-src", "'unsafe-inline'"),
+    ],
+)
+def test_le_garde_voit_chaque_unsafe_refuse(matcher: str, directive: str, source: str) -> None:
+    """Témoin, sur des politiques fautives en mémoire : le garde du site s'appuie sur lui."""
+    assert _unsafe_refuses({matcher: {directive: {"'self'", source}}}) == {
+        (matcher, directive, source)
+    }
+
+
+def test_aucun_script_unsafe_et_les_styles_en_ligne_sur_la_seule_page_de_suppression() -> None:
+    """Un script en ligne, injecté dans une page, ne tourne pas — page de suppression comprise."""
+    assert _unsafe_refuses(_politiques_du_site()) == set()
+
+
+def test_la_fenetre_de_google_garde_le_lien_avec_la_page_de_suppression() -> None:
+    """`same-origin-allow-popups`, et sur cette page seule : `same-origin` couperait la fenêtre de
+    connexion de la page qui l'ouvre (même guide de Google, « Cross Origin Opener Policy »)."""
+    isolees = {
+        matcher: champs["Cross-Origin-Opener-Policy"]
+        for matcher, champs in _en_tetes_du_site().items()
+        if "Cross-Origin-Opener-Policy" in champs
+    }
+    assert isolees == {"@suppression": "same-origin-allow-popups"}
+
+
+def test_les_pages_se_servent_sans_extension() -> None:
+    """`/confidentialite` rend `confidentialite.html` ; sans repli, un inconnu reste un 404."""
+    essais = [mots for nom, *mots in _directives(SITE) if nom == "try_files"]
+    assert essais == [["{path}", "{path}.html"]]
+
+
+def test_la_page_recoit_l_identifiant_que_verifie_l_api() -> None:
+    """`/configuration.json` rend `GOOGLE_WEB_CLIENT_ID`, la variable que l'api lit comme `aud`."""
+    reponses = [mots for nom, *mots in _directives(SITE) if nom == "respond"]
+    assert len(reponses) == 1, f"réponses écrites dans le bloc de `arpendo.fr` : {reponses}"
+    chemin, corps = reponses[0]
+    assert chemin == "/configuration.json"
+    assert json.loads(corps.strip("`")) == {"google_web_client_id": "{$GOOGLE_WEB_CLIENT_ID}"}
+    assert _en_tetes_du_site().get(chemin) == {"Content-Type": "application/json"}
 
 
 def test_caddy_n_emet_ses_certificats_que_par_let_s_encrypt() -> None:

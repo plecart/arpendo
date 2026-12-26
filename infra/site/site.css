@@ -1,0 +1,121 @@
+/* Les pages d'arpendo.fr. Jetons recopiés de la spec UX §1 (`documents/reference/
+   02-specification-ux.md`), sous leurs noms : ils se changent là-bas d'abord. 1 dp = 1 px ; les
+   tailles de texte et les interlignes en rem, pour suivre le réglage du navigateur. */
+
+:root {
+  color-scheme: light dark;
+
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-12: 48px;
+  --radius-sm: 8px;
+  --cible: 48px;
+
+  --surface: #FDFBF6;
+  --surface-dim: #F1EDE2;
+  --on-surface: #1A1D18;
+  --outline: #C7C3B5;
+  --accent: #123D1E;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #1A1E1A;
+    --surface-dim: #101310;
+    --on-surface: #EDEAE0;
+    --outline: #3A403A;
+    --accent: #C9F7BE;
+  }
+}
+
+/* type-body */
+body {
+  margin: 0;
+  background: var(--surface-dim);
+  color: var(--on-surface);
+  font: 400 1rem/1.5 Roboto, system-ui, sans-serif;
+}
+
+main {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+p, ul {
+  margin: 0 0 var(--space-4);
+}
+
+ul {
+  padding-left: 1.5em;
+}
+
+/* La composition du logotype (§1.2) : w500, interlettrage 0,02 em. */
+.logotype {
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+/* type-title */
+h1 {
+  margin: 0 0 var(--space-6);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Le champ et le bouton secondaire (§1.9). */
+label {
+  display: block;
+  margin: var(--space-6) 0 var(--space-2);
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--cible);
+  margin-bottom: var(--space-4);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+/* 2 px qui recouvrent le contour : le champ ne bouge pas. */
+input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+button {
+  min-width: var(--cible);
+  min-height: var(--cible);
+  margin-bottom: var(--space-4);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--accent);
+  font: 500 0.875rem/1.43 Roboto, system-ui, sans-serif;
+}
+
+/* Loin du texte : ce bouton supprime le compte. En clair dans les deux modes, sans quoi le
+   navigateur peint un fond blanc opaque sous le cadre de Google en mode sombre. */
+#bouton-google:not(:empty) {
+  margin: var(--space-12) 0 var(--space-6);
+  color-scheme: light;
+}

@@ -142,13 +142,13 @@ services:
     environment:
       API_DOMAIN: ${API_DOMAIN:?API_DOMAIN est requis — le site que Caddy sert ; localhost sur le poste}
       SITE_DOMAIN: ${SITE_DOMAIN:?SITE_DOMAIN est requis — arpendo.fr, que Caddy sert ; site.localhost sur le poste}
+      # Que Caddy rend à la page de suppression par `/configuration.json` : la même variable que
+      # l'`aud` de l'api.
+      GOOGLE_WEB_CLIENT_ID: ${GOOGLE_WEB_CLIENT_ID:?GOOGLE_WEB_CLIENT_ID est requis}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      # Les pages d'`arpendo.fr`, que `file_server` sert (voir `Caddyfile`) — en lecture seule. Leur
-      # contenu relève de #155, et le répertoire n'existe pas encore dans le dépôt. `config`
-      # accepte la source absente (mesuré le 22 décembre 2026, Compose la rend `bind: {}`, sans
-      # `create_host_path`) ; `up` la crée, vide, et le conteneur démarre avec `/srv` vide (mesuré
-      # le 22 décembre 2026, Compose v5.0.2, Docker 29.2.1, sur un projet jetable).
+      # Les pages d'`arpendo.fr` (#155), que `file_server` sert (voir `Caddyfile`) — en lecture
+      # seule.
       - ./site:/srv:ro
       # Certificats et clés : PERSISTANT (la doc officielle : « must not be treated as a cache »).
       # Le perdre à chaque redéploiement épuiserait la limite d'émission de Let's Encrypt.
