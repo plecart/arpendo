@@ -42,7 +42,7 @@ namespace Arpendo.Client.Tests.Partie
         ReponseDeMaPartie MaPartie(string corps)
         {
             tentative.Corps = corps;
-            return Demander(partie => partie.MaPartie());
+            return Demander(partie => partie.MaPartie(avecReprises: false));
         }
 
         static void VerifierLaPartie(PartieActive partie)
@@ -171,16 +171,33 @@ namespace Arpendo.Client.Tests.Partie
             Assert.That(Demander(partie => partie.VerifierLeCode("K7MP2Q")).CouleursPrises, Is.Null);
         }
 
-        // Hors ligne, la vérification échoue au lieu d'attendre le réseau (spec UX §5.2).
-        [Test]
-        public void Hors_ligne_la_verification_echoue_a_la_premiere_tentative()
+        // ─── Hors ligne ─────────────────────────────────────────────────────────────────────────
+
+        // Les deux GET d'IPartieDuJoueur, tels qu'un geste du joueur les lance.
+        static IEnumerable<TestCaseData> LecturesDUnGeste()
+        {
+            yield return new TestCaseData((Func<IPartieDuJoueur, Task<IssueAuthentifiee>>)(async partie => (await partie.MaPartie(avecReprises: false)).Issue)).SetName("Hors_ligne_MaPartie_d_un_geste_echoue_a_la_premiere_tentative");
+            yield return new TestCaseData((Func<IPartieDuJoueur, Task<IssueAuthentifiee>>)(async partie => (await partie.VerifierLeCode("K7MP2Q")).Issue)).SetName("Hors_ligne_VerifierLeCode_d_un_geste_echoue_a_la_premiere_tentative");
+        }
+
+        // Le joueur attend la réponse : l'échec se rend aussitôt, au lieu d'attendre le réseau (spec UX §5.1
+        // et §5.2).
+        [TestCaseSource(nameof(LecturesDUnGeste))]
+        public void Hors_ligne_la_lecture_d_un_geste_echoue_a_la_premiere_tentative(Func<IPartieDuJoueur, Task<IssueAuthentifiee>> lire)
         {
             tentative.Statut = 0;
 
-            var reponse = Demander(partie => partie.VerifierLeCode("K7MP2Q"));
-
-            Assert.That(reponse.Issue.Echange.Issue, Is.EqualTo(IssueDEchange.PasDeReseau));
+            Assert.That(Demander(lire).Echange.Issue, Is.EqualTo(IssueDEchange.PasDeReseau));
             Assert.That(tentative.Requetes.Count, Is.EqualTo(1));
+        }
+
+        // Au démarrage, la partie active attend le réseau : ici, la reprise lève.
+        [Test]
+        public void Hors_ligne_la_lecture_du_demarrage_garde_ses_reprises()
+        {
+            tentative.Statut = 0;
+
+            Assert.That(() => Demander(partie => partie.MaPartie(avecReprises: true)), Throws.InvalidOperationException.With.Message.EqualTo("une reprise"));
         }
 
         // ─── Créer et rejoindre ─────────────────────────────────────────────────────────────────

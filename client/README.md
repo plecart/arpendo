@@ -517,7 +517,11 @@ et de leur verrou de vol, en secondes, dans l'ordre du sélecteur, 24 h présél
 `color_id` 1 à 10 (spec UX §3.1). `IPartieDuJoueur` est la partie vue du serveur : lire sa partie
 active, vérifier un code, créer, rejoindre, dater la lecture de l'avertissement. Un refus y est une
 issue, son code dans `Echange.Raison` ; une réponse qui ne se lit pas ne dit jamais « aucune partie »
-(`ReponseDeMaPartie.Lue`).
+(`ReponseDeMaPartie.Lue`). La partie active se lit avec les reprises au démarrage, qui attend le
+réseau ; une lecture que lance un geste du joueur n'a qu'une tentative, et échoue aussitôt hors
+ligne. `EncartDeLaDuree` compose l'encart du bloc « Créer une partie » : la fin de la partie dans le
+fuseau donné, changement d'heure compris, et son verrou de vol ; les mois viennent des textes, pas de
+la culture du système.
 
 `Reseau/` porte `ClassificationDesEchanges`, la règle des échanges HTTP (ADR `backend-11`) :
 d'une réponse — statut, `Retry-After`, octets du corps — ou d'une panne — délai dépassé ou non,
@@ -543,9 +547,9 @@ elle.
 
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles de l'écran du choix
-du pseudo et du champ du code de partie (spec UX §4.1 et §5.2), dont cinq à paramètres, des bandeaux de
-priorité 4 et 5, de l'écran Connexion et de la modale du compte banni (spec UX §2.4 et §4), et de
-l'attribution Mapbox (§7.0) ;
+du pseudo, de l'Accueil et de sa feuille (spec UX §4.1 et §5 à §6), dont six à paramètres, des noms
+des dix couleurs (§3.1), des bandeaux de priorité 4 et 5, de l'écran Connexion et de la modale du
+compte banni (spec UX §2.4 et §4), et de l'attribution Mapbox (§7.0) ;
 `Mouvement`, les durées en millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ;
 `Bandeau`, les 14 entrées des 13 lignes de la table de la spec UX §2.4 — sévérité, actions,
 disparition seule — et leur résolution : la plus prioritaire des conditions vraies l'emporte, sauf

@@ -35,9 +35,7 @@ namespace Arpendo.Domaine.Carte
                 return ConditionDuBandeau.ServeurInjoignable;
             if (dernierEchec == null || dernierEchec.EstALaSequence || dernierEchec.Echange?.Issue == IssueDEchange.Succes)
                 return null;
-            var sansReseau = dernierEchec.Echange?.Issue == IssueDEchange.PasDeReseau
-                || dernierEchec.SansJeton is JetonIndisponible { Issue: IssueDEchange.PasDeReseau };
-            return sansReseau ? ConditionDuBandeau.PasDeReseau : ConditionDuBandeau.ServeurInjoignable;
+            return dernierEchec.EstHorsLigne ? ConditionDuBandeau.PasDeReseau : ConditionDuBandeau.ServeurInjoignable;
         }
     }
 }

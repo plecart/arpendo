@@ -45,9 +45,9 @@ namespace Arpendo.Client.Partie
         }
 
         /// <inheritdoc/>
-        public async Task<ReponseDeMaPartie> MaPartie()
+        public async Task<ReponseDeMaPartie> MaPartie(bool avecReprises)
         {
-            var (issue, corps, _) = await client.Obtenir<CorpsDeMaPartie>(Chemin);
+            var (issue, corps, _) = await client.Obtenir<CorpsDeMaPartie>(Chemin, avecReprises);
             if (!bool.TryParse(corps?.avertissement_lu, out var avertissementLu))
                 return new ReponseDeMaPartie(issue);
             var partie = corps.partie.Lire();

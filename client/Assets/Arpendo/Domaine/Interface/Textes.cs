@@ -12,10 +12,12 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 40 textes, sans pluriel. Cinq ont
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 99 textes, sans pluriel. Six ont
         /// des paramètres, que <see cref="string.Format(string, object[])"/> compose :
-        /// <c>pseudoHorsDuJeu</c>, <c>pseudoCompteur</c>, <c>pseudoPris</c>, <c>pseudoDisponible</c> et
-        /// <c>pseudoConfirmationCorps</c>. Une langue de plus serait une table de plus, aux mêmes clés.
+        /// <c>pseudoHorsDuJeu</c>, <c>pseudoCompteur</c>, <c>pseudoPris</c>, <c>pseudoDisponible</c>,
+        /// <c>pseudoConfirmationCorps</c> et <c>creerEncart</c>. Quatre familles finissent par la valeur
+        /// qu'elles nomment : <c>duree</c> et <c>dureeParlee</c>, <c>mois</c>, <c>couleur</c>. Une langue de
+        /// plus serait une table de plus, aux mêmes clés.
         /// </summary>
         /// <remarks>
         /// Une clé absente lève <see cref="KeyNotFoundException"/> à la lecture. Une clé doublée
@@ -178,6 +180,115 @@ namespace Arpendo.Domaine.Interface
             // Cité — spec UX §5.2, ne pas modifier. Message du champ du code de partie, vide ;
             // indication TalkBack du champ.
             { "codeAide", "Saisis le code à 6 caractères." },
+
+            // Cité — spec UX §5.1, ne pas modifier. Intitulé du bloc « Créer une partie » de l'Accueil, et
+            // libellé de son bouton.
+            { "creerTitre", "Créer une partie" },
+
+            // Cité — spec UX §5.1, ne pas modifier. Libellé du curseur de durée, la durée choisie à sa droite.
+            { "dureeTitre", "Durée de la partie" },
+
+            // Cité — spec UX §5.1, ne pas modifier. Les huit durées du curseur, la clé finissant par
+            // `DureeDePartie.Secondes` : la durée choisie, et les deux extrémités du rail.
+            { "duree1800", "30 min" },
+            { "duree3600", "1 h" },
+            { "duree7200", "2 h" },
+            { "duree14400", "4 h" },
+            { "duree86400", "24 h" },
+            { "duree172800", "48 h" },
+            { "duree604800", "1 semaine" },
+            { "duree2592000", "1 mois" },
+
+            // Les mêmes durées, dites par le lecteur d'écran : l'unité en toutes lettres, comme « 24 heures »
+            // dans la spec UX §5.1, « Accessibilité ».
+            { "dureeParlee1800", "30 minutes" },
+            { "dureeParlee3600", "1 heure" },
+            { "dureeParlee7200", "2 heures" },
+            { "dureeParlee14400", "4 heures" },
+            { "dureeParlee86400", "24 heures" },
+            { "dureeParlee172800", "48 heures" },
+            { "dureeParlee604800", "1 semaine" },
+            { "dureeParlee2592000", "1 mois" },
+
+            // Cité — spec UX §5.1, ne pas modifier. Encart du bloc « Créer une partie », que compose
+            // `EncartDeLaDuree` : {0}, le jour du mois ; {1}, le mois ; {2}, l'heure ; {3}, les minutes sur
+            // deux chiffres ; {4}, le verrou de vol en minutes.
+            { "creerEncart", "La partie démarre tout de suite et se termine le {0} {1} à {2} h {3}. Tu peux voler une tuile au même joueur toutes les {4} min." },
+
+            // Le {0} de `creerEncart` au premier du mois ; les autres jours s'écrivent en chiffres.
+            { "jourPremier", "1er" },
+
+            // Le {1} de `creerEncart`, la clé finissant par le numéro du mois.
+            { "mois1", "janvier" },
+            { "mois2", "février" },
+            { "mois3", "mars" },
+            { "mois4", "avril" },
+            { "mois5", "mai" },
+            { "mois6", "juin" },
+            { "mois7", "juillet" },
+            { "mois8", "août" },
+            { "mois9", "septembre" },
+            { "mois10", "octobre" },
+            { "mois11", "novembre" },
+            { "mois12", "décembre" },
+
+            // Cité — spec UX §5.1, ne pas modifier. Sous le bouton « Créer une partie », touché hors ligne.
+            { "creerHorsLigne", "Pas de réseau. La partie n'est pas créée." },
+
+            // Cité — spec UX §5, ne pas modifier. Le mot du séparateur, entre les deux blocs de l'Accueil.
+            { "accueilOu", "ou" },
+
+            // Cité — spec UX §5.2, ne pas modifier. Bouton du bloc « Rejoindre une partie » : vérifie le code.
+            { "rejoindreAction", "Rejoindre" },
+
+            // Cité — spec UX §5.2, ne pas modifier. Les quatre refus d'un code, sous son champ :
+            // `code_inconnu`, `partie_terminee`, `partie_complete`, `deja_dans_une_partie`.
+            { "codeInconnu", "Ce code n'existe pas." },
+            { "codePartieTerminee", "Cette partie est terminée." },
+            { "codePartieComplete", "Cette partie a déjà 10 joueurs." },
+            { "codeDejaEnPartie", "Tu es déjà dans une partie." },
+
+            // Cité — spec UX §5.2, ne pas modifier. Sous le champ du code, « Rejoindre » touché hors ligne.
+            { "codeHorsLigne", "Pas de réseau. Le code n'est pas vérifié." },
+
+            // Cité — spec UX §5.3, ne pas modifier. Titre de la feuille, au choix de la couleur.
+            { "couleurTitre", "Choisis ta couleur" },
+
+            // Cité — spec UX §5.3, ne pas modifier. Bouton de la feuille, sous la grille des couleurs : crée ou
+            // rejoint la partie.
+            { "couleurAction", "Entrer dans la partie" },
+
+            // Cité — spec UX §5.3, ne pas modifier. Sous la grille : un autre joueur vient de prendre la
+            // couleur choisie (`couleur_prise`).
+            { "couleurVientDEtrePrise", "Cette couleur vient d'être prise. Choisis-en une autre." },
+
+            // Cité — spec UX §5.3, ne pas modifier. À la place de la grille, avec `attenteActionReessayer` : sa
+            // lecture a échoué.
+            { "couleursErreur", "Les couleurs disponibles ne sont pas arrivées." },
+
+            // Cité — spec UX §3.1, colonne « Nom », ne pas modifier. Le nom d'une pastille pour le lecteur
+            // d'écran, la clé finissant par le `color_id`.
+            { "couleur1", "rouge clair" },
+            { "couleur2", "brique" },
+            { "couleur3", "ocre" },
+            { "couleur4", "vert pomme" },
+            { "couleur5", "émeraude" },
+            { "couleur6", "cyan" },
+            { "couleur7", "bleu" },
+            { "couleur8", "lilas" },
+            { "couleur9", "prune" },
+            { "couleur10", "magenta" },
+
+            // L'état d'une pastille prise pour le lecteur d'écran, après son nom (spec UX §5.3, « États d'une
+            // pastille »).
+            { "couleurPrise", "prise" },
+
+            // Cité — spec UX §6, ne pas modifier. L'avertissement de sécurité, une fois par compte : son titre,
+            // son corps, son lien vers les CGU et son action, la seule à le fermer.
+            { "avertissementTitre", "Joue prudemment" },
+            { "avertissementCorps", "Arpendo se joue dans la rue. Regarde autour de toi, pas ton téléphone. Ne joue pas au volant. Certains lieux ne sont pas des terrains de jeu : respecte les propriétés privées, les établissements scolaires et les lieux de soin." },
+            { "avertissementLien", "Lire les conditions d'utilisation" },
+            { "avertissementAction", "J'ai compris" },
 
             // Cité — spec UX §7.0, ne pas modifier. Les trois liens de l'attribution, que Mapbox exige
             // sur toute carte de son SDK : ses propres termes, le dernier en anglais, ne se traduisent
