@@ -791,7 +791,7 @@ coloré et ses murs.
 **La contrainte est vérifiée pour les deux modes** (table ci-dessus) : le plancher de 15 tient pour
 chaque surface en vision normale, de 15,6 à 30,8.
 
-**États.** Normal : tel que décrit. Chargement : les tuiles Mapbox arrivent progressivement, comportement natif, rien à spécifier. Hors ligne : les tuiles en cache s'affichent, les zones non mises en cache restent au fond `surface-dim` — **la carte reste navigable, jamais bloquée** (§10.2). Erreur (jeton invalide, quota dépassé) : fond `surface-dim` + bandeau priorité 5. Vide, désactivé : sans objet.
+**États.** Normal : tel que décrit. Chargement : les tuiles Mapbox arrivent progressivement, comportement natif, rien à spécifier. Hors ligne : les tuiles en cache s'affichent, les zones non mises en cache restent à la couleur du sol — **la carte reste navigable, jamais bloquée** (§10.2). Erreur (jeton invalide, quota dépassé) : fond `surface-dim` + bandeau priorité 5. Vide, désactivé : sans objet.
 
 ### 3.3 La couche hexagones
 

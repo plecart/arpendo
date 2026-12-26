@@ -73,7 +73,7 @@ namespace Arpendo.Domaine.Carte
     /// fausse de plus que la marge a alors cet effet à chaque jeton. En avance d'environ une demi-heure à
     /// trois quarts d'heure, elle peut faire partir 11 ou 12 demandes en une heure (mesuré le 22 décembre
     /// 2026 sur un faux serveur) : le 429 de la route les arrête, et son délai est attendu. En avance de
-    /// toute la durée du jeton, elle n'en laisse aucun.
+    /// toute la durée du jeton, elle n'en laisse aucun, et le bandeau n'en dit rien.
     /// </para>
     /// </remarks>
     public sealed class JetonDeCarte
