@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using System.Threading.Tasks;
 using Arpendo.Domaine.Compte;
@@ -66,6 +67,14 @@ namespace Arpendo.Client.Reseau
             var (issue, recu) = await Envoyer(UnityWebRequest.kHttpVerbPOST, chemin, corps);
             return (issue, Lire<T>(issue, recu));
         }
+
+        /// <summary>Une date ISO 8601 d'un corps, que <see cref="JsonUtility"/> ne lit qu'en texte.</summary>
+        /// <param name="valeur">Le texte de la date, ou <c>null</c>.</param>
+        /// <returns>La date, ou <c>null</c> si elle ne se lit pas.</returns>
+        public static DateTimeOffset? LireLaDate(string valeur) =>
+            // Le serveur donne le décalage ; sans lui, la date serait en temps universel, et non à l'heure
+            // locale du téléphone.
+            DateTimeOffset.TryParse(valeur, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date) ? date : (DateTimeOffset?)null;
 
         Task<(IssueAuthentifiee Issue, EchangeHttp Recu)> Envoyer(string methode, string chemin, object corps)
         {

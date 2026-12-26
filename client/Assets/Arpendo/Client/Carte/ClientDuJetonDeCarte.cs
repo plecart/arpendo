@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Threading.Tasks;
 using Arpendo.Client.Reseau;
 using Arpendo.Domaine.Carte;
@@ -41,10 +40,7 @@ namespace Arpendo.Client.Carte
             var (issue, corps, avanceDuTelephone) = await client.Obtenir<Corps>(Chemin);
             if (issue.Echange?.Issue != IssueDEchange.Succes)
                 return new ReponseDeJeton(issue);
-            // Le serveur donne le décalage ; sans lui, la date serait en temps universel, et non à
-            // l'heure locale du téléphone.
-            if (string.IsNullOrEmpty(corps?.token)
-                || !DateTimeOffset.TryParse(corps.expires_at, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var expiration))
+            if (string.IsNullOrEmpty(corps?.token) || !(ClientAuthentifie.LireLaDate(corps.expires_at) is { } expiration))
                 throw new FormatException("La réponse de " + Chemin + " n'a pas de jeton, ou pas d'expiration lisible.");
             return new ReponseDeJeton(corps.token, expiration + (avanceDuTelephone ?? TimeSpan.Zero));
         }

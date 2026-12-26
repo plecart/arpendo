@@ -4,10 +4,10 @@ using Arpendo.Domaine.Reseau;
 namespace Arpendo.Domaine.Demarrage
 {
     /// <summary>
-    /// Ce qu'une étape de la séquence de démarrage fait d'une réponse du relais sans jeton d'accès : la
-    /// même règle pour l'étape de session et pour toute étape qui appelle une route à jeton.
+    /// Où mène l'échec d'une étape de la séquence de démarrage : la même règle pour l'étape de session et
+    /// pour toute étape qui appelle une route à jeton.
     /// </summary>
-    static class JetonManquant
+    static class EchecDEtape
     {
         // Ce que les reprises lisent d'un jeton indisponible faute de réseau. Un 429 n'y est pas :
         // :capture attend déjà son Retry-After (ADR backend-11, « Décision », point 4).
@@ -41,5 +41,19 @@ namespace Arpendo.Domaine.Demarrage
             MiseAJourRequise _ => ArretDuDemarrage.MiseAJour,
             _ => ArretDuDemarrage.ServeurInjoignable,
         };
+
+        /// <summary>L'écran où mène une route à jeton dont l'étape n'a rien lu.</summary>
+        /// <param name="issue">L'issue de son échange.</param>
+        /// <returns>Sans jeton d'accès, l'arrêt de la réponse du relais (<see cref="Arret(ReponseDuRelais)"/>) ;
+        /// sinon, la modale du compte banni, la mise à jour, ou le serveur injoignable, celui aussi d'un
+        /// succès dont le corps ne se lit pas.</returns>
+        public static ArretDuDemarrage Arret(IssueAuthentifiee issue) => issue.SansJeton != null
+            ? Arret(issue.SansJeton)
+            : issue.Echange.Issue switch
+            {
+                IssueDEchange.CompteBanni => ArretDuDemarrage.ApresUnePerte(CauseDePerte.Banni),
+                IssueDEchange.MiseAJourRequise => ArretDuDemarrage.MiseAJour,
+                _ => ArretDuDemarrage.ServeurInjoignable,
+            };
     }
 }

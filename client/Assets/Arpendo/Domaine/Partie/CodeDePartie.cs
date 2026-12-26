@@ -5,8 +5,8 @@ namespace Arpendo.Domaine.Partie
 {
     /// <summary>
     /// Le code de partie, tel que le champ le filtre à la frappe (spec UX §1.7) : six caractères d'un
-    /// alphabet qui écarte toute paire de glyphes confondables. La génération du serveur portera le
-    /// même alphabet, que la table <c>contrats/code-partie.json</c> épingle.
+    /// alphabet qui écarte toute paire de glyphes confondables. Le serveur génère les codes dans le
+    /// même alphabet, que la table <c>contrats/code-partie.json</c> épingle des deux côtés.
     /// </summary>
     public static class CodeDePartie
     {
