@@ -10,6 +10,7 @@ from typing import Annotated
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.core.rate_limit import (
     HOUR_SECONDS,
@@ -17,6 +18,7 @@ from arpendo_api.core.rate_limit import (
     RateLimited,
     limit_per_account,
 )
+from arpendo_api.core.sentry import capture_alert
 from arpendo_api.core.settings import Settings
 from arpendo_api.db.session import Session
 from arpendo_api.domains.compte.dependencies import (
@@ -38,6 +40,7 @@ from arpendo_api.domains.compte.sessions import (
 )
 from arpendo_api.domains.compte.suppression import delete_account, delete_google_account
 from arpendo_api.domains.compte.tokens import issue_access_token
+from arpendo_api.domains.partie.participation import active_game
 
 router = APIRouter()
 
@@ -189,14 +192,40 @@ async def sign_in_with_google(body: GoogleIdToken, request: Request, session: Se
     )
 
 
+async def _report_session_lost_in_game(
+    request: Request, session: AsyncSession, refused: SessionRefused, now: datetime
+) -> None:
+    """Prévient Sentry qu'un joueur en partie perd sa session sans s'être déconnecté (ADR
+    ``backend-09``, décision 6) : la raison seule, ni compte, ni session, ni jeton.
+
+    Une fois par heure et par compte : l'alerte échappe à l'échantillonnage, et un jeton refusé
+    qu'on rejoue viderait le quota de Sentry.
+    """
+    if refused.account_id is None or refused.reason == "revoquee:logout":
+        return
+    account_id = uuid.UUID(refused.account_id)
+    if await active_game(session, account_id, now) is None:
+        return
+    try:
+        limit_per_account(request, "session_perdue", account_id, 1, HOUR_SECONDS)
+    except RateLimited:
+        return
+    capture_alert(
+        "session-perdue-en-partie",
+        f"session perdue en partie : {refused.reason}",
+        level="warning",
+    )
+
+
 @router.post("/auth/refresh")
 async def refresh(body: HeldSession, request: Request, session: Session) -> AccessToken:
     """Rafraîchit la session de ce jeton et rend un jeton d'accès neuf.
 
     Chaque refus écrit la ligne ``auth.refresh_refuse`` — sa raison, la session et le compte quand
-    ils sont connus, jamais le jeton (ADR ``backend-09``, décision 6). Le débit par compte se
-    compte ici, sur le seul chemin qui émet un jeton : un refus ne l'entame pas, et un 429 ne
-    rafraîchit rien — la session n'est pas commise.
+    ils sont connus, jamais le jeton (ADR ``backend-09``, décision 6) — et
+    ``_report_session_lost_in_game`` prévient Sentry si le joueur était en partie. Le débit par
+    compte se compte ici, sur le seul chemin qui émet un jeton : un refus ne l'entame pas, et un 429
+    ne rafraîchit rien — la session n'est pas commise.
     """
     state = request.app.state
     settings: Settings = state.settings
@@ -206,6 +235,9 @@ async def refresh(body: HeldSession, request: Request, session: Session) -> Acce
             session, body.refresh_token, now, settings.auth_refresh_idle_seconds
         )
     except SessionRefused as refused:
+        # Avant la ligne de journal : Sentry la joindrait à l'événement, avec le compte et la
+        # session qu'elle nomme.
+        await _report_session_lost_in_game(request, session, refused, now)
         log.info(
             "auth.refresh_refuse",
             raison=refused.reason,

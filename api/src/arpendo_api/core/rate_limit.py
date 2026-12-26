@@ -165,8 +165,8 @@ def limit_per_account(
 
     Args:
         request: la requête, dont l'application porte le compteur.
-        action: ce qui est compté — ``refresh``, ``pseudo``, ``disponibilite``, ``map_token`` ;
-            une route par action.
+        action: ce qui est compté — ``refresh``, ``pseudo``, ``disponibilite``, ``map_token``,
+            ``session_perdue`` ; une route par action.
         account_id: le compte.
         quota: le nombre de passages autorisés par fenêtre.
         window: la durée de la fenêtre, en secondes.

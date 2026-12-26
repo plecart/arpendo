@@ -12,43 +12,18 @@ from collections.abc import Callable
 from typing import Any, cast
 
 import pytest
-import sentry_sdk
-from conftest import JETONS, R42, R44, Jeton, Porteur, reglages_surcharges
+from conftest import JETONS, R42, R44, Jeton, Porteur, client_sentry
 from cryptography.hazmat.primitives.asymmetric import rsa
-from sentry_sdk.transport import Transport
 from sentry_sdk.types import Event
-
-from arpendo_api.core.sentry import configure_sentry
-
-DSN = "https://cle-de-projet@o0.ingest.sentry.io/1"
 
 Envoyer = Callable[[dict[str, Any]], dict[str, Any]]
 """Capture un événement et rend ce qui serait parti."""
 
 
-class TransportEnMemoire(Transport):
-    """Garde les événements au lieu de les envoyer."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.evenements: list[dict[str, Any]] = []
-
-    def capture_envelope(self, envelope: Any) -> None:
-        for element in envelope.items:
-            self.evenements.append(json.loads(element.payload.get_bytes()))
-
-
 @pytest.fixture
-def envoyer(monkeypatch: pytest.MonkeyPatch) -> Envoyer:
-    """Un client local aux options de `configure_sentry`, tout tiré, sur un transport en mémoire.
-
-    `init` est doublé le temps de lire ses options : c'est la frontière qui touche le processus.
-    """
-    options: list[dict[str, Any]] = []
-    monkeypatch.setattr(sentry_sdk, "init", lambda **kw: options.append(kw))
-    configure_sentry(reglages_surcharges({"sentry_dsn": DSN, "sentry_sample_rate": 1.0}))
-    transport = TransportEnMemoire()
-    client = sentry_sdk.Client(**options[0], default_integrations=False, transport=transport)
+def envoyer() -> Envoyer:
+    """Un client local aux options de `configure_sentry`, tout tiré, sur un transport en mémoire."""
+    client, transport = client_sentry(default_integrations=False)
 
     def capturer(evenement: dict[str, Any]) -> dict[str, Any]:
         client.capture_event(cast(Event, evenement))
