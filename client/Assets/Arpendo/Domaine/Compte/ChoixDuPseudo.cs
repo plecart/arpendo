@@ -327,7 +327,7 @@ namespace Arpendo.Domaine.Compte
         // sans refus, le serveur injoignable.
         void Conclure(IssueAuthentifiee issue, string refus)
         {
-            if (EstALaSequence(issue))
+            if (issue.EstALaSequence)
                 Finir();
             else if (refus != null)
                 Montrer(EtatDuChoix.Refus, refus);
@@ -336,11 +336,6 @@ namespace Arpendo.Domaine.Compte
         }
 
         void MontrerLeServeurInjoignable() => Montrer(EtatDuChoix.ServeurInjoignable, textes["attenteServeurInjoignable"]);
-
-        // Ce que la séquence de démarrage sait seule traiter.
-        static bool EstALaSequence(IssueAuthentifiee issue) =>
-            issue.SansJeton is AucuneSession || issue.SansJeton is SessionPerdue || issue.SansJeton is MiseAJourRequise
-            || issue.Echange?.Issue is IssueDEchange.CompteBanni or IssueDEchange.MiseAJourRequise;
 
         // Le message d'un code de refus, ou null. L'aide dit la règle à un format que le serveur refuse seul.
         string RefusDuServeur(string pseudo, string code) => code switch

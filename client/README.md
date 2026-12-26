@@ -33,8 +33,8 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 Le démarrage fini (« Le démarrage »), `Amorce` attend le premier jeton de carte ; dans l'éditeur, elle
 n'attend rien. Elle choisit alors la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
-plan uni, si aucune ne s'y est enregistrée, et l'affiche sur la vue de départ de l'essai 3 : place de
-la République, zoom 16, inclinée de 30° depuis la verticale — 60° dans le compte du SDK
+plan uni, si aucune ne s'y est enregistrée, et l'affiche sur la vue de départ : place de la République,
+zoom 16, comme à l'essai 3, mais inclinée de 30° depuis la verticale — 60° dans le compte du SDK
 (`VueDeCarte.Inclinaison`), qui part de l'horizon.
 
 Le symbole `ARPENDO_MAPBOX` est posé par le `versionDefines` des asmdefs `Arpendo.Carte`,
@@ -94,7 +94,8 @@ espace gamma, sans conversion. Une surface de plus allonge ce tableau dans les d
 qui dit pourquoi elle tarde (« Le démarrage ») ; ensuite, `VueDeLAttribution` (`Attribution.uss`), le logo
 de Mapbox et ses trois liens, que Mapbox exige sur toute carte de son SDK (spec UX §7.0). Le logo vient de
 `ICarte.Logo`, montré tel quel ; `CarteAbsente` n'en a pas, donc pas d'attribution. La plaque est tout en
-bas de la zone sûre : 32 dp de haut à la taille de police normale, plusieurs lignes au-delà.
+bas de la zone sûre : à 360 dp de large, une ligne de 32 dp de haut à la taille de police normale, trois
+lignes à 200 % (mesuré sur le téléphone le 26 décembre 2026).
 `VueDeLAttribution.Plaque` en donne la hauteur (`layout.height`) et chaque changement
 (`GeometryChangedEvent`), pour ce qui se pose au-dessus d'elle. Le bandeau et les trois liens partagent
 une seule hiérarchie de lecteur d'écran, dans le calque de l'écran.
@@ -476,8 +477,8 @@ le jeton à chaque requête (« La carte »). `DernierEchec` et `DemandeEnExcept
 dernière demande ; `BandeauDeLaCarte` en tire, avec le réseau absent des `Reprises`, la condition du
 bandeau tant que la carte n'est pas ouverte (spec UX §2.4 et §3.2) : pas de réseau, serveur
 injoignable, ou aucune quand l'issue ne tient ni à l'un ni à l'autre — aucune session, session
-perdue, compte banni, mise à jour requise. `CouleursDuFond` est la table des dix couleurs du fond de carte, cinq
-surfaces dans deux modes (spec UX §3.2).
+perdue, compte banni, mise à jour requise. `CouleursDuFond` est la table des dix couleurs du fond de
+carte, cinq surfaces dans deux modes (spec UX §3.2).
 
 `Compte/` porte la session vue du C# (« Le compte »), et `Pseudo`, le format du pseudo, seule règle
 que le client en vérifie : de 3 à 16 caractères, `A-Z`, `a-z`, `0-9`, tiret et souligné, ASCII seul
@@ -851,7 +852,8 @@ la carte directement.
 jeton, une seule fois. D'ici là, l'écran est le fond uni de la caméra (`FondDeLaCamera`, « L'interface »),
 et le bandeau de `HabillageDeLaCarte` montre la condition de `BandeauDeLaCarte` (« Le domaine »), relue à
 chaque image : pas de réseau, ou le serveur ne répond pas. Il se retire à l'ouverture. Chaque échec va
-une fois au journal, par le nom de son issue (`jeton de carte : ErreurServeur`), ou par la réponse du relais quand il n'a pas rendu de jeton d'accès.
+une fois au journal, par le nom de son issue (`jeton de carte : ErreurServeur`), ou par la réponse du
+relais quand il n'a pas rendu de jeton d'accès.
 
 Une exception est un échec comme un autre à l'écran, et le journal d'Unity n'en porte que la classe
 (`démarrage : …`, `connexion : …`, `choix du pseudo : …`, `jeton de carte : …`) : son message

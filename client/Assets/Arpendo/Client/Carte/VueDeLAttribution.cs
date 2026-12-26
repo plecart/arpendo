@@ -16,7 +16,7 @@ namespace Arpendo.Client.Carte
     /// <remarks>
     /// Limite : la caméra du SDK lit le doigt par l'Input System et n'écarte l'interface que par un
     /// <c>EventSystem</c> (<c>TouchInputHandler.IsPointerOverUI</c>, SDK 3.2.0), qu'aucune scène n'a : un
-    /// glissement parti de la plaque, comme du bandeau, déplace aussi la carte.
+    /// glissement parti de la plaque déplace aussi la carte (constaté sur le téléphone le 26 décembre 2026).
     /// </remarks>
     public sealed class VueDeLAttribution : VisualElement
     {

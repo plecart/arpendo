@@ -34,6 +34,14 @@ namespace Arpendo.Domaine.Compte
         /// <see cref="Echange"/> est renseigné.
         /// </summary>
         public ReponseDuRelais SansJeton { get; }
+
+        /// <summary>
+        /// Vrai si l'issue ne tient ni au réseau ni au serveur, et que la séquence de démarrage sait seule
+        /// la traiter : aucune session, session perdue, compte banni, mise à jour requise.
+        /// </summary>
+        internal bool EstALaSequence =>
+            SansJeton is AucuneSession || SansJeton is SessionPerdue || SansJeton is MiseAJourRequise
+            || Echange?.Issue is IssueDEchange.CompteBanni or IssueDEchange.MiseAJourRequise;
     }
 
     /// <summary>
