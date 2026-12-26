@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Interface;
+using Arpendo.Domaine.Partie;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine.TextCore.Text;
@@ -45,6 +46,12 @@ namespace Arpendo.Editeur.Tests
         {
             var caracteres = Francais + string.Concat(Textes.Fr.Values);
             Assert.That(caracteres.Distinct().Where(caractere => !Charger(graisse).HasCharacter(caractere)), Is.Empty);
+        }
+
+        [Test]
+        public void La_police_du_code_porte_tout_son_alphabet()
+        {
+            Assert.That(CodeDePartie.Alphabet.Where(caractere => !Charger("RobotoMono-Medium").HasCharacter(caractere)), Is.Empty);
         }
 
         [Test]

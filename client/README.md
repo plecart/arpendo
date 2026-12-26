@@ -223,9 +223,8 @@ Les champs de saisie, celui du choix du pseudo (spec UX §4.1), et celui que l'A
   reposé aussi à la mise à jour suivante du panneau ; l'aide, champ vide seulement.
 
 `Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors l'épaisseur du contour, et
-les marges et le trait du thème par défaut, remis à zéro. La saisie du code est en `type-mono-size`
-dans la police du thème : aucune police à chasse fixe n'est dans le dépôt, et l'interlettrage attend
-le premier écran.
+les marges et le trait du thème par défaut, remis à zéro. La saisie du code est en `type-mono` : Roboto
+Mono, interlettrée de 0,20 em.
 
 Trois outils, réutilisables par les vues :
 
@@ -260,25 +259,30 @@ relief du choix du pseudo (spec UX §4.1), l'œuf du signe à trois échelles et
 hexagone de l'autre, blancs parce que chacun a sa teinte, `outline` et `accent`.
 
 `Polices/` : Roboto en quatre graisses — `Regular`, `Medium`, `SemiBold`, `Bold`, soit 400, 500, 600
-et 700 — et Phosphor, graisse Regular (v2.1.2), avec leurs licences : `Roboto-OFL.txt`, la SIL Open
-Font License 1.1 que Google Fonts publie avec Roboto, et `Phosphor-LICENSE.txt`, MIT. Elles sont
-importées par défaut.
+et 700 —, Roboto Mono en `Medium`, pour le code de partie (dépôt `googlefonts/RobotoMono`, commit
+`111eb14`), et Phosphor, graisse Regular (v2.1.2), avec leurs licences : `Roboto-OFL.txt` et
+`RobotoMono-OFL.txt`, la SIL Open Font License 1.1, et `Phosphor-LICENSE.txt`, MIT. Elles sont importées
+par défaut.
 
-À côté de chacune, son `FontAsset`, que désigne `-unity-font-definition` : un par graisse de Roboto,
-un pour Phosphor. `Arpendo.Editeur.PolicesDInterface.Produire()` les écrit, jamais une main ; un
-passage de plus garde leurs GUID :
+À côté de chacune, son `FontAsset`, que désigne `-unity-font-definition`.
+`Arpendo.Editeur.PolicesDInterface.Produire()` les écrit, jamais une main ; un passage de plus garde
+leurs GUID :
 
 ```
 unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Editeur.PolicesDInterface.Produire
 ```
 
-Ils sont statiques : leur atlas, le français complet et « © » pour Roboto, `Icone.Glyphes` pour Phosphor,
-est dessiné par ce script. Dynamiques, ils se rempliraient dans l'asset du projet, qu'un
-Play Mode suivi d'un enregistrement salirait. Un caractère hors de l'atlas se dessine dans une police
-du système. Le crénage n'y est pas : ses paires porteraient chaque asset au-delà de `garde-taille`.
-Chacun porte aussi l'interligne de la spec UX §1.2, qu'USS n'a pas : un seul par graisse,
-celui de `type-body`, `type-label`, `type-title` ou `type-display` ; un `type-caption` a donc 18 dp
-d'interligne au lieu de 16, un `type-headline` 25 au lieu de 26.
+Une feuille de style importée avant l'asset qu'elle désigne ne le voit pas : elle se réimporte, un
+changement de son texte suffit.
+
+Ils sont statiques : leur atlas, le français complet et « © » pour Roboto, l'alphabet du code
+(`CodeDePartie.Alphabet`) pour Roboto Mono, `Icone.Glyphes` pour Phosphor, est dessiné par ce script.
+Dynamiques, ils se rempliraient dans l'asset du projet, qu'un Play Mode suivi d'un enregistrement
+salirait. Un caractère hors de l'atlas se dessine dans une police du système. Le crénage n'y est pas :
+ses paires porteraient chaque asset au-delà de `garde-taille`. Chacun porte aussi
+l'interligne de la spec UX §1.2, qu'USS n'a pas : un seul par graisse, celui de `type-body`,
+`type-label`, `type-title`, `type-display` ou `type-mono` ; un `type-caption` a donc 18 dp d'interligne
+au lieu de 16, un `type-headline` 25 au lieu de 26.
 
 `Typographie.uss` porte les styles de texte : une classe par jeton de la spec UX §1.2, sa taille et
 son `FontAsset`. Un jeton y entre avec le premier texte qui l'emploie.

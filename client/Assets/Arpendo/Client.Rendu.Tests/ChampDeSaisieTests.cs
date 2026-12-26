@@ -121,6 +121,20 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That((code.Saisie.value, hierarchie.rootNodes[0].value), Is.EqualTo(("K7M", "K7M")));
         }
 
+        // type-mono (spec UX §1.2) : tout caractère a la même chasse, de 0,60 em plus 0,20 em d'interlettrage.
+        [UnityTest]
+        public IEnumerator Le_code_se_saisit_en_chasse_fixe_interlettree([Values(1f, 2f)] float police)
+        {
+            var code = new ChampDuCode();
+            Calques[Calque.Ecran].Add(code);
+            yield return Regler(systeme => systeme.EchelleDePolice = police);
+            var saisie = code.Q<TextElement>(className: "unity-text-element--inner-input-field-component");
+            float Largeur(string texte) => saisie.MeasureTextSize(texte, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
+
+            Assert.That(Largeur("WWWWWW"), Is.EqualTo(Largeur("JJJJJJ")));
+            Assert.That(Largeur("K7MP2Q") - Largeur("K7M"), Is.EqualTo(3f * 0.80f * 20f * police).Within(1.5f));
+        }
+
         static string Couleur(VisualElement element) => ColorUtility.ToHtmlStringRGB(element.resolvedStyle.color);
     }
 }

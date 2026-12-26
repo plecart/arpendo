@@ -56,12 +56,11 @@
     color: var(--on-surface-muted);
 }
 
-/*
- * type-mono (§1.2, §1.7) : la taille seule. La police à chasse fixe n'est pas encore dans le dépôt,
- * et l'interlettrage de 0,20 em attend le premier écran.
- */
+/* type-mono (§1.2, §1.7) ; 0,20 em d'interlettrage, qu'USS compte en centièmes de cadratin : 20px. */
 .champ--code .unity-base-text-field__input {
     font-size: var(--type-mono-size);
+    letter-spacing: 20px;
+    -unity-font-definition: url("Polices/RobotoMono-Medium.asset");
 }
 
 /* L'icône et le compteur se centrent sur la première ligne du message (Texte). */
