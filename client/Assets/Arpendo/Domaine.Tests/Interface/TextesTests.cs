@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Arpendo.Domaine.Interface;
+using Arpendo.Domaine.Partie;
 using NUnit.Framework;
 
 namespace Arpendo.Domaine.Tests.Interface
@@ -9,9 +11,9 @@ namespace Arpendo.Domaine.Tests.Interface
     /// La table des textes <c>fr</c>. Ses 9 premières valeurs sont celles d'<c>app_fr.arb</c>,
     /// l'ARB du socle Flutter, recopiées en littéraux (ADR client-07, « Les 9 textes ») : l'ARB est
     /// parti avec le socle, lisible dans l'historique git, et ce fichier reste la trace de chaque
-    /// valeur. Les suivantes sont celles de la spec UX, §2.4, §4, §4.1, §5.2 et §7.0, mot pour mot, leurs
-    /// paramètres à la place des exemples de la spec — sauf <c>pseudoEspace</c>, retenu par le
-    /// mainteneur. Il tourne par <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de
+    /// valeur. Les suivantes sont celles de la spec UX, §2.4, §3.1, §4, §4.1, §5 à §6 et §7.0, mot pour
+    /// mot, leurs paramètres à la place des exemples de la spec — sauf <c>pseudoEspace</c>, retenu par le
+    /// mainteneur, et ce que la spec ne donne qu'en exemple : les durées parlées, les mois et « 1er ». Il tourne par <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de
     /// NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
     public class TextesTests
@@ -44,6 +46,65 @@ namespace Arpendo.Domaine.Tests.Interface
         [TestCase("pseudoConfirmationAnnuler", "Modifier")]
         [TestCase("rejoindreTitre", "Rejoindre une partie")]
         [TestCase("codeAide", "Saisis le code à 6 caractères.")]
+        [TestCase("creerTitre", "Créer une partie")]
+        [TestCase("dureeTitre", "Durée de la partie")]
+        [TestCase("duree1800", "30 min")]
+        [TestCase("duree3600", "1 h")]
+        [TestCase("duree7200", "2 h")]
+        [TestCase("duree14400", "4 h")]
+        [TestCase("duree86400", "24 h")]
+        [TestCase("duree172800", "48 h")]
+        [TestCase("duree604800", "1 semaine")]
+        [TestCase("duree2592000", "1 mois")]
+        [TestCase("dureeParlee1800", "30 minutes")]
+        [TestCase("dureeParlee3600", "1 heure")]
+        [TestCase("dureeParlee7200", "2 heures")]
+        [TestCase("dureeParlee14400", "4 heures")]
+        [TestCase("dureeParlee86400", "24 heures")]
+        [TestCase("dureeParlee172800", "48 heures")]
+        [TestCase("dureeParlee604800", "1 semaine")]
+        [TestCase("dureeParlee2592000", "1 mois")]
+        [TestCase("creerEncart", "La partie démarre tout de suite et se termine le {0} {1} à {2} h {3}. Tu peux voler une tuile au même joueur toutes les {4} min.")]
+        [TestCase("jourPremier", "1er")]
+        [TestCase("mois1", "janvier")]
+        [TestCase("mois2", "février")]
+        [TestCase("mois3", "mars")]
+        [TestCase("mois4", "avril")]
+        [TestCase("mois5", "mai")]
+        [TestCase("mois6", "juin")]
+        [TestCase("mois7", "juillet")]
+        [TestCase("mois8", "août")]
+        [TestCase("mois9", "septembre")]
+        [TestCase("mois10", "octobre")]
+        [TestCase("mois11", "novembre")]
+        [TestCase("mois12", "décembre")]
+        [TestCase("creerHorsLigne", "Pas de réseau. La partie n'est pas créée.")]
+        [TestCase("accueilOu", "ou")]
+        [TestCase("rejoindreAction", "Rejoindre")]
+        [TestCase("codeInconnu", "Ce code n'existe pas.")]
+        [TestCase("codePartieTerminee", "Cette partie est terminée.")]
+        [TestCase("codePartieComplete", "Cette partie a déjà 10 joueurs.")]
+        [TestCase("codeDejaEnPartie", "Tu es déjà dans une partie.")]
+        [TestCase("codeHorsLigne", "Pas de réseau. Le code n'est pas vérifié.")]
+        [TestCase("couleurTitre", "Choisis ta couleur")]
+        [TestCase("couleurAction", "Entrer dans la partie")]
+        [TestCase("couleurVientDEtrePrise", "Cette couleur vient d'être prise. Choisis-en une autre.")]
+        [TestCase("couleursErreur", "Les couleurs disponibles ne sont pas arrivées.")]
+        [TestCase("couleur1", "rouge clair")]
+        [TestCase("couleur2", "brique")]
+        [TestCase("couleur3", "ocre")]
+        [TestCase("couleur4", "vert pomme")]
+        [TestCase("couleur5", "émeraude")]
+        [TestCase("couleur6", "cyan")]
+        [TestCase("couleur7", "bleu")]
+        [TestCase("couleur8", "lilas")]
+        [TestCase("couleur9", "prune")]
+        [TestCase("couleur10", "magenta")]
+        [TestCase("couleurPrise", "prise")]
+        [TestCase("avertissementTitre", "Joue prudemment")]
+        [TestCase("avertissementCorps", "Arpendo se joue dans la rue. Regarde autour de toi, pas ton téléphone. Ne joue pas au volant. Certains lieux ne sont pas des terrains de jeu : respecte les propriétés privées, les établissements scolaires et les lieux de soin.")]
+        [TestCase("avertissementLien", "Lire les conditions d'utilisation")]
+        [TestCase("avertissementAction", "J'ai compris")]
         [TestCase("bandeauSessionPerdue", "Capture interrompue : reconnecte-toi.")]
         [TestCase("bandeauSessionRemplacee", "Ton compte est connecté sur un autre téléphone.")]
         [TestCase("connexionAction", "Se connecter avec Google")]
@@ -61,12 +122,23 @@ namespace Arpendo.Domaine.Tests.Interface
             Assert.That(Textes.Fr[cle], Is.EqualTo(texte));
         }
 
+        // Une durée, un mois ou une couleur sans son texte lèverait à l'affichage.
+        [Test]
+        public void Chaque_duree_chaque_mois_et_chaque_couleur_a_son_texte()
+        {
+            var cles = DureeDePartie.Toutes.SelectMany(duree => new[] { "duree" + duree.Secondes, "dureeParlee" + duree.Secondes })
+                .Concat(Enumerable.Range(1, 12).Select(mois => "mois" + mois))
+                .Concat(Enumerable.Range(1, PaletteDesJoueurs.Hexadecimales.Count).Select(colorId => "couleur" + colorId));
+
+            Assert.That(cles.Where(cle => !Textes.Fr.ContainsKey(cle)), Is.Empty);
+        }
+
         // Une clé retirée de la table fait rougir son cas ci-dessus et ce compte ; une clé ajoutée
         // sans son cas ne se voit qu'ici.
         [Test]
-        public void La_table_fr_compte_40_textes()
+        public void La_table_fr_compte_99_textes()
         {
-            Assert.That(Textes.Fr.Count, Is.EqualTo(40));
+            Assert.That(Textes.Fr.Count, Is.EqualTo(99));
         }
 
         // La table est partagée par tout le client : un transtypage ne doit pas suffire à l'écrire.

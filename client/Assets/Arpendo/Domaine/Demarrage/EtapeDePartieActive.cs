@@ -29,7 +29,7 @@ namespace Arpendo.Domaine.Demarrage
         /// réseau comprise (<see cref="EchecDEtape"/>).</returns>
         public async Task<ArretDuDemarrage> Executer()
         {
-            var lue = await reprises.Mener(() => partie.MaPartie(), rendu => EchecDEtape.AReprendre(rendu.Issue.SansJeton));
+            var lue = await reprises.Mener(() => partie.MaPartie(avecReprises: true), rendu => EchecDEtape.AReprendre(rendu.Issue.SansJeton));
             if (lue.Partie != null)
                 return null;
             return lue.Lue ? ArretDuDemarrage.Accueil(lue.AvertissementLu) : EchecDEtape.Arret(lue.Issue);

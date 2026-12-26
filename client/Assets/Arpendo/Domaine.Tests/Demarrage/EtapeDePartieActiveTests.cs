@@ -37,7 +37,9 @@ namespace Arpendo.Domaine.Tests.Demarrage
 
             public Queue<ReponseDeMaPartie> Restantes { get; }
 
-            public Task<ReponseDeMaPartie> MaPartie() => Task.FromResult(Restantes.Dequeue());
+            // Sans reprise, le démarrage s'arrêterait à la première coupure.
+            public Task<ReponseDeMaPartie> MaPartie(bool avecReprises) =>
+                avecReprises ? Task.FromResult(Restantes.Dequeue()) : throw new NotSupportedException();
 
             public Task<ReponseDInvitation> VerifierLeCode(string code) => throw new NotSupportedException();
 

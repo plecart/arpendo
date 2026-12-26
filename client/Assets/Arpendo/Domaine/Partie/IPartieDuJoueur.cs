@@ -129,14 +129,17 @@ namespace Arpendo.Domaine.Partie
 
     /// <summary>
     /// La partie active du joueur vue du serveur, en créer une et en rejoindre une (<c>api/README.md</c>,
-    /// « Partie »). Un refus ou une panne est une issue, jamais une exception.
+    /// « Partie »). Un refus ou une panne est une issue, jamais une exception. Une lecture que lance un geste
+    /// du joueur n'a qu'une tentative : hors ligne, son échec se rend aussitôt.
     /// </summary>
     public interface IPartieDuJoueur
     {
         /// <summary>La partie active du joueur, ou son absence, <c>GET /v1/partie</c>.</summary>
+        /// <param name="avecReprises">Vrai au démarrage : le réseau absent est repris sans fin. Faux sur un
+        /// geste du joueur, qui attend sa réponse : une seule tentative (spec UX §5.1).</param>
         /// <returns>La partie et la lecture de l'avertissement sur un succès, et l'issue dans tous les
         /// cas.</returns>
-        Task<ReponseDeMaPartie> MaPartie();
+        Task<ReponseDeMaPartie> MaPartie(bool avecReprises);
 
         /// <summary>
         /// Vérifie un code sans rien réserver, <c>GET /v1/invitation</c>. Sans reprise : hors ligne, la

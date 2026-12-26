@@ -42,6 +42,11 @@ namespace Arpendo.Domaine.Compte
         internal bool EstALaSequence =>
             SansJeton is AucuneSession || SansJeton is SessionPerdue || SansJeton is MiseAJourRequise
             || Echange?.Issue is IssueDEchange.CompteBanni or IssueDEchange.MiseAJourRequise;
+
+        /// <summary>Vrai si le téléphone n'avait pas de réseau, au client comme à <c>:capture</c>, qui rend
+        /// le jeton.</summary>
+        internal bool EstHorsLigne =>
+            Echange?.Issue == IssueDEchange.PasDeReseau || SansJeton is JetonIndisponible { Issue: IssueDEchange.PasDeReseau };
     }
 
     /// <summary>
