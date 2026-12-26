@@ -1912,7 +1912,7 @@ de 4 s sur le Menu : *« Tu as quitté la partie. »*
 | État | Ce qui est affiché |
 |---|---|
 | Normal | **Puces de header** + carte + **pile d'activité** + bouton d'action « Partie » |
-| Chargement initial | Carte au fond `surface-dim`, puce de score avec « — hex · — pts », bouton d'action présent mais inactif, **pile absente**. **Aucun voile plein écran** : la carte doit apparaître dès qu'elle peut |
+| Chargement initial | Fond `surface-dim` jusqu'à l'ouverture de la carte, puis couleur du sol tant que les tuiles arrivent (§3.2), puce de score avec « — hex · — pts », bouton d'action présent mais inactif, **pile absente**. **Aucun voile plein écran** : la carte doit apparaître dès qu'elle peut |
 | Vide | Partie neuve, aucune tuile et aucune entrée : état normal, **sans pile**. Le vide n'appelle aucun message ici |
 | Erreur de chargement | Dernières données conservées + bandeau. **Ne jamais vider la couche** |
 | Hors ligne | Bandeau 6 ou 7, carte navigable, capture selon la phase (§10.1) |

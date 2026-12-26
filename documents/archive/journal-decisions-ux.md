@@ -1106,12 +1106,13 @@ le refus.
 
 **§ répercuté :** `02-specification-ux.md` §12.3.
 
-## 18.23 Amendement du §3.2 du 26 décembre 2026 — une zone jamais vue, hors ligne
+## 18.23 Amendement des §3.2 et §7.5 du 26 décembre 2026 — une zone jamais vue, hors ligne
 
 **Le constat.** À l'arrêt visuel de #212, sur le Nothing Phone en mode avion : une zone non mise en
 cache s'affiche à la couleur du sol, `#E9E7E1` relevé en clair, et non au fond `surface-dim`
 (`#F1EDE2`) que voulait le §3.2. Le SDK Mapbox pose le sol uni d'une tuile avant d'avoir ses données.
-Tranché par le mainteneur le 26 décembre 2026.
+La ligne « Chargement initial » du §7.5 disait elle aussi « Carte au fond `surface-dim` ». Tranché par le
+mainteneur le 26 décembre 2026.
 
 | Décision | Motif |
 |---|---|
@@ -1121,4 +1122,4 @@ Tranché par le mainteneur le 26 décembre 2026.
 **Option écartée.** Masquer chaque tuile jusqu'à l'arrivée de ses données : du code de plus autour du
 SDK, faisabilité non vérifiée, pour un écart à peine visible.
 
-**§ répercuté :** `02-specification-ux.md` §3.2.
+**§§ répercutés :** `02-specification-ux.md` §3.2, §7.5.
