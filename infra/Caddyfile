@@ -55,6 +55,7 @@
 	# son script. `redir` passe avant `try_files` (même page de la doc), qui ne fait que réécrire en
 	# interne : aucune boucle. Cibles en toutes lettres, jamais composées du chemin demandé, qui
 	# pourrait mener hors du site.
+	redir /confidentialite.html /confidentialite permanent
 	redir /suppression-du-compte.html /suppression-du-compte permanent
 
 	# L'identifiant du client Web, pour la page de suppression : la variable que l'api lit comme
