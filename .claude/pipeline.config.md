@@ -170,7 +170,7 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - surfaces exposées — ce que la QA a le droit de vérifier ; ne lister que ce qui existe :
   API HTTP REST + SSE · persistance PostgreSQL · traitements
   asynchrones (conteneur `worker`) · application mobile Android · comptes utilisateurs /
-  isolation entre parties
+  isolation entre parties · pages publiques d'`arpendo.fr` (`infra/site/`)
 - surfaces visibles par un utilisateur :
   Connexion + choix du pseudo (UX §4) · Accueil — créer / rejoindre / choix de couleur (UX §5) ·
   avertissement de sécurité à l'entrée en partie (UX §6) · écran Jeu — header, contrôles
@@ -178,7 +178,7 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
   historique, suppression de compte (UX §8) · fin de partie et tableau des scores (UX §9) ·
   notification permanente Android (UX §10) · notifications push et mise à jour forcée (UX §11) ·
   parcours de permissions et état « carte masquée » (UX §12) · états vides / chargement / erreur
-  (UX §13)
+  (UX §13) · pages d'`arpendo.fr` : politique de confidentialité, suppression du compte (#155)
 
 ## Langue
 - skills / issues / PRD / descriptions : français
