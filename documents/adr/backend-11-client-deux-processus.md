@@ -11,6 +11,13 @@ reprise après `BOOT_COMPLETED`, sans ouvrir l'app, y tient. Les deux points « 
 appareil » de « Conséquences » restent dus : ils demandent un serveur et une authentification qui
 n'existent pas encore.
 
+**Corrigé le** 25 décembre 2026 : « Décision », point 2, disait que l'adresse Google n'est « jamais
+envoyée au serveur ». Le jeton d'identité que `:capture` présente à l'`api` la porte :
+`GoogleIdTokenCredential.getEmail()` est « parsed from `idToken` »
+(https://developers.google.com/identity/android-credential-manager/android/reference/com/google/android/libraries/identity/googleid/GoogleIdTokenCredential,
+lue le même jour). Le serveur n'en garde que le `sub` (ADR `backend-08`, « Décision », point 5). Ce
+que le C# a le droit de détenir ne change pas.
+
 ## Contexte
 
 - **Étude 04 §1.**
@@ -58,8 +65,9 @@ n'existent pas encore.
      Sentry ;
    - l'identifiant et le pseudo du compte ;
    - l'adresse Google des Paramètres (story 31). Elle est lue dans le résultat de Credential
-     Manager et gardée dans le stockage privé du processus Unity. Elle n'est jamais envoyée au
-     serveur, et elle est effacée à la déconnexion et à la suppression.
+     Manager et gardée dans le stockage privé du processus Unity. Le C# ne l'envoie jamais au
+     serveur ; le jeton Google la porte jusqu'à lui, et il ne la garde pas. Elle est effacée du
+     téléphone à la déconnexion et à la suppression.
 
    Ni le jeton Google, ni le jeton de rafraîchissement.
 3. **[T] Le relais**, par `Messenger` :

@@ -3,6 +3,9 @@
 **Statut : Accepté** le 7 décembre 2026 · proposé le 5 décembre 2026 · voie T · authentification, points 8, 9 et 10. Les issues ne
 sont pas modifiées ici : le chantier 9 les amende.
 
+**Corrigé le** 25 décembre 2026 : la ligne de la story 31 disait l'adresse Google « jamais envoyée au
+serveur » ; le jeton d'identité la porte jusqu'à lui (ADR `backend-11`, « Corrigé le » du même jour).
+
 ## Contexte
 
 Le mainteneur veut « un petit jeu entre amis, pas de sécurité avancée », sans rogner la sécurité de
@@ -102,7 +105,7 @@ re-prouvent pas une fonction native de la plateforme (PRD #4, « Décisions de t
 | 28 | Précisée : vérification de disponibilité authentifiée, 30/min par compte, codes de l'ADR 09 |
 | 29 | Inchangée |
 | 30 | Précisée : « jamais libéré » est tenu par une empreinte, sans le texte |
-| 31 | Précisée : l'adresse Google est lue sur le téléphone et n'est jamais envoyée au serveur |
+| 31 | Précisée : l'adresse Google est affichée et gardée sur le téléphone ; le serveur la reçoit dans le jeton Google et ne la garde pas |
 | 32 | Précisée : la déconnexion révoque la session et appelle `clearCredentialState()` ; le lien web mène à la page connectée à Google |
 | 33 | **Réécrite.** Effacement immédiat, pas à 30 jours (étude 04, décision 5) ; positions supprimées, captures gardées anonymes |
 | 34 | Inchangée |
