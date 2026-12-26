@@ -340,7 +340,7 @@ async def test_un_code_connu_refuse_pendant_une_lecture_en_cours_ne_laisse_rien_
     monkeypatch.setattr(routes, "taken_colors", lecture_retenue)
     premiere = asyncio.create_task(joueur.verifier(code))
     await asyncio.wait_for(commencee.wait(), 5)
-    refusee = await joueur.verifier(code)
+    refusee = await asyncio.wait_for(joueur.verifier(code), 5)
     reprise.set()
 
     assert (refusee.status_code, (await premiere).status_code) == (429, 200)
