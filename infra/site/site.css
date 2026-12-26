@@ -1,6 +1,7 @@
 /* Les pages d'arpendo.fr. Jetons recopiés de la spec UX §1 (`documents/reference/
-   02-specification-ux.md`), sous leurs noms : ils se changent là-bas d'abord. 1 dp = 1 px ; les
-   tailles de texte et les interlignes en rem, pour suivre le réglage du navigateur. */
+   02-specification-ux.md`), sous leurs noms : ils se changent là-bas d'abord. `--cible` est la cible
+   tactile du §1.4, qui ne la nomme pas. 1 dp = 1 px ; les tailles de texte et les interlignes en
+   rem, pour suivre le réglage du navigateur. */
 
 :root {
   color-scheme: light dark;
