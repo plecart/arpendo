@@ -9,6 +9,7 @@ from collections.abc import Awaitable, Callable
 import pytest
 from conftest import (
     Forge,
+    Inscrire,
     JwksEnPanne,
     Lignes,
     Ouvrir,
@@ -221,26 +222,53 @@ PENDANT_UNE_SUPPRESSION: dict[tuple[str, str], tuple[Requete, int, str | None, s
         None,
         None,
     ),
+    ("PUT", "/v1/compte/avertissement"): (
+        lambda c, s, o, f: c.put("/v1/compte/avertissement", headers=autorisation(s, o)),
+        401,
+        "session_inconnue",
+        "Bearer",
+    ),
+    ("POST", "/v1/partie"): (
+        lambda c, s, o, f: c.post(
+            "/v1/partie",
+            json={"duration_seconds": 1_800, "color_id": 1},
+            headers=autorisation(s, o),
+        ),
+        401,
+        "session_inconnue",
+        "Bearer",
+    ),
+    ("POST", "/v1/invitation"): (
+        lambda c, s, o, f: c.post(
+            "/v1/invitation", json={"code": "K7MP2Q", "color_id": 1}, headers=autorisation(s, o)
+        ),
+        401,
+        "session_inconnue",
+        "Bearer",
+    ),
 }
 """Les routes qui relisent ou écrivent le compte ou sa session après le contrôle de leur jeton, et
 ce que chacune rend quand la suppression du compte gagne la course : son statut, son code de refus,
 son défi `WWW-Authenticate`.
 
-Le rafraîchissement et le choix du pseudo rendent le refus de la requête suivante, `401
-session_inconnue` (décisions [T] de la PR #179). La connexion crée un compte neuf, comme après une
-suppression achevée. La déconnexion rend 204, toujours (ADR `backend-09`, décision 4). Les deux
-suppressions rendent 204 : le compte qu'elles devaient supprimer n'est plus."""
+Le rafraîchissement, le choix du pseudo, la lecture de l'avertissement, la création d'une partie et
+le rejoint rendent le refus de la requête suivante, `401 session_inconnue`. La connexion crée un
+compte neuf, comme après une suppression achevée. La déconnexion rend 204, toujours (ADR
+`backend-09`, décision 4). Les deux suppressions rendent 204 : le compte qu'elles devaient supprimer
+n'est plus."""
 
 SANS_RELECTURE = {
     ("POST", "/v1/auth/nonce"),
     ("GET", "/v1/compte"),
     ("GET", "/v1/compte/pseudo/disponibilite"),
     ("GET", "/v1/map-token"),
+    ("GET", "/v1/partie"),
+    ("GET", "/v1/invitation"),
 }
 """Les routes qui ne relisent ni n'écrivent le compte ou sa session après le contrôle du jeton : le
 nonce n'en contrôle aucun, `GET /v1/compte` rend ce que la dépendance a lu, la disponibilité ne
-lit que `pseudo_claim`, et le jeton Mapbox ne lit que la mémoire de l'api. Aucune course à
-perdre."""
+lit que `pseudo_claim`, le jeton Mapbox ne lit que la mémoire de l'api, et les deux lectures de la
+partie ne lisent que `game` et `player_game`. Aucune course à perdre."""
 
 
 async def _pendant_une_suppression(
@@ -273,14 +301,14 @@ async def test_une_route_qui_perd_la_course_contre_la_suppression_rend_son_resul
     app: FastAPI,
     client: AsyncClient,
     forge: Forge,
-    ouvrir: Ouvrir,
+    inscrire: Inscrire,
     settings: Settings,
     requete: Requete,
     statut: int,
     code: str | None,
     defi: str | None,
 ) -> None:
-    ouverte = await ouvrir(forge.sub)
+    ouverte = await inscrire(forge.sub)
 
     reponse = await _pendant_une_suppression(
         app, ouverte, lambda: requete(client, settings, ouverte, forge)

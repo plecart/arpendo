@@ -663,8 +663,8 @@ def refus(code: str) -> dict[str, dict[str, str]]:
     return {"detail": {"code": code}}
 
 
-Inscrire = Callable[[], Awaitable[OpenedSession]]
-"""Inscrit un joueur neuf : son compte, son pseudo et sa session."""
+Inscrire = Callable[..., Awaitable[OpenedSession]]
+"""Inscrit un joueur : son compte — neuf, ou celui du `sub` donné —, son pseudo et sa session."""
 
 
 @pytest.fixture
@@ -672,8 +672,8 @@ def inscrire(app: FastAPI, ouvrir: Ouvrir, parties_nettoyees: None) -> Inscrire:
     """Inscrit des joueurs, prêts à jouer ; leurs parties, puis leurs comptes, sont retirés après
     le test."""
 
-    async def inscrire_un() -> OpenedSession:
-        ouverte, pseudo = await ouvrir(), pseudo_neuf()
+    async def inscrire_un(sub: str | None = None) -> OpenedSession:
+        ouverte, pseudo = await ouvrir(sub), pseudo_neuf()
         async with fabrique_de(app)() as session:
             await choose_pseudo(session, ouverte.account_id, pseudo, ())
             await session.commit()

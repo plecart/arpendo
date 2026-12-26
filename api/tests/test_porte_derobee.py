@@ -1,8 +1,11 @@
-"""Aucune porte dérobée (décision 2 de #154 ; ADR `backend-12`, « Ce qui se teste sans Google »).
+"""Aucune porte dérobée (décision 2 de #154 ; ADR `backend-12`, « Ce qui se teste sans Google ») :
+sans jeton d'accès, sous un compte banni, ni sans pseudo sur une route de jeu.
 
 Le test parcourt les routes **effectives** de l'application — celles que FastAPI sert, préfixes des
 routeurs inclus compris — : une route ajoutée plus tard y tombe sans qu'on le modifie.
 """
+
+from collections.abc import Callable
 
 from conftest import Ouvrir, autorisation, poser_statut, refus, routes_v1
 from fastapi import FastAPI
@@ -11,7 +14,12 @@ from fastapi.routing import iter_route_contexts
 from httpx import AsyncClient
 
 from arpendo_api.core.settings import Settings
-from arpendo_api.domains.compte.dependencies import CurrentAccount, current_account
+from arpendo_api.domains.compte.dependencies import (
+    CurrentAccount,
+    PlayerAccount,
+    current_account,
+    player_account,
+)
 from arpendo_api.main import create_app
 
 ANONYMES = {
@@ -25,9 +33,20 @@ ANONYMES = {
 connexion, la session, et la suppression web, qui prouve la possession du compte par Google."""
 
 
-def _depend_du_jeton(dependant: Dependant) -> bool:
-    return dependant.call is current_account or any(
-        _depend_du_jeton(dependance) for dependance in dependant.dependencies
+SANS_PSEUDO = {
+    ("GET", "/v1/compte"),
+    ("DELETE", "/v1/compte"),
+    ("PUT", "/v1/compte/pseudo"),
+    ("GET", "/v1/compte/pseudo/disponibilite"),
+    ("GET", "/v1/map-token"),
+}
+"""Les routes à jeton d'accès qui servent un compte sans pseudo : son compte, le choix du pseudo, la
+suppression, et le jeton Mapbox. Toute autre est une route de jeu (ADR `backend-09`, décision 4)."""
+
+
+def _depend_de(dependant: Dependant, dependance: Callable[..., object]) -> bool:
+    return dependant.call is dependance or any(
+        _depend_de(sous_dependant, dependance) for sous_dependant in dependant.dependencies
     )
 
 
@@ -36,8 +55,17 @@ def routes_sans_jeton(app: FastAPI) -> list[tuple[str, str]]:
     return sorted(
         route
         for route, dependant in routes_v1(app).items()
-        if route not in ANONYMES and not _depend_du_jeton(dependant)
+        if route not in ANONYMES and not _depend_de(dependant, current_account)
     )
+
+
+def routes_sans_pseudo(app: FastAPI) -> set[tuple[str, str]]:
+    """Les routes à jeton d'accès qui servent un compte sans pseudo."""
+    return {
+        route
+        for route, dependant in routes_v1(app).items()
+        if route not in ANONYMES and not _depend_de(dependant, player_account)
+    }
 
 
 def _protegees(app: FastAPI) -> list[tuple[str, str]]:
@@ -45,14 +73,16 @@ def _protegees(app: FastAPI) -> list[tuple[str, str]]:
 
 
 async def _ecarts(
-    app: FastAPI, client: AsyncClient, en_tete: dict[str, str], attendu: tuple[int, object]
+    routes: list[tuple[str, str]],
+    client: AsyncClient,
+    en_tete: dict[str, str],
+    attendu: tuple[int, object],
 ) -> dict[tuple[str, str], tuple[int, object]]:
-    """Chaque route protégée appelée avec cet en-tête : celles qui ne rendent pas `attendu`, et ce
+    """Chacune de ces routes appelée avec cet en-tête : celles qui ne rendent pas `attendu`, et ce
     qu'elles rendent."""
-    protegees = _protegees(app)
-    assert protegees, "témoin : aucune route protégée à éprouver"
+    assert routes, "témoin : aucune route à éprouver"
     ecarts: dict[tuple[str, str], tuple[int, object]] = {}
-    for route in protegees:
+    for route in routes:
         reponse = await client.request(*route, headers=en_tete)
         if (obtenu := (reponse.status_code, reponse.json())) != attendu:
             ecarts[route] = obtenu
@@ -69,7 +99,7 @@ def test_chaque_route_v1_non_anonyme_depend_du_jeton_d_acces(settings: Settings)
 async def test_chaque_route_v1_non_anonyme_rend_401_sans_jeton(
     app: FastAPI, client: AsyncClient
 ) -> None:
-    assert await _ecarts(app, client, {}, (401, refus("jeton_invalide"))) == {}
+    assert await _ecarts(_protegees(app), client, {}, (401, refus("jeton_invalide"))) == {}
 
 
 def test_il_n_existe_aucune_autre_route_d_authentification(settings: Settings) -> None:
@@ -140,4 +170,33 @@ async def test_chaque_route_a_jeton_d_acces_refuse_un_compte_banni(
     await poser_statut(app, ouverte, "banned")
     en_tete = autorisation(settings, ouverte)
 
-    assert await _ecarts(app, client, en_tete, (403, refus("compte_banni"))) == {}
+    assert await _ecarts(_protegees(app), client, en_tete, (403, refus("compte_banni"))) == {}
+
+
+async def test_chaque_route_de_jeu_refuse_un_compte_sans_pseudo(
+    app: FastAPI, client: AsyncClient, ouvrir: Ouvrir, settings: Settings
+) -> None:
+    """Avant de lire son corps ou ses paramètres, comme un compte banni."""
+    en_tete = autorisation(settings, await ouvrir())
+    jeu = sorted(set(_protegees(app)) - SANS_PSEUDO)
+
+    assert await _ecarts(jeu, client, en_tete, (403, refus("pseudo_requis"))) == {}
+
+
+def test_seules_les_routes_nommees_servent_un_compte_sans_pseudo(settings: Settings) -> None:
+    assert routes_sans_pseudo(create_app(settings)) == SANS_PSEUDO
+
+
+def test_une_route_de_jeu_ajoutee_sans_le_pseudo_est_reperee_sans_toucher_au_test(
+    settings: Settings,
+) -> None:
+    """Le témoin de la marche : le jeton d'accès seul ne suffit pas à une route de jeu."""
+    app = create_app(settings)
+
+    @app.get("/v1/fuite")
+    async def fuite(_: CurrentAccount) -> None: ...
+
+    @app.get("/v1/gardee")
+    async def gardee(_: PlayerAccount) -> None: ...
+
+    assert routes_sans_pseudo(app) - SANS_PSEUDO == {("GET", "/v1/fuite")}

@@ -1,6 +1,6 @@
 """Le contrat HTTP des sessions (ADR ``backend-09``, décision 4) : la réponse d'une session
 refusée — sur une route à jeton d'accès, avec le défi ``Bearer`` d'un 401 —, la dépendance des
-routes à jeton d'accès, et son débit par compte."""
+routes à jeton d'accès, celle des routes de jeu, et le débit par compte."""
 
 from collections.abc import Awaitable, Callable
 from typing import Annotated
@@ -83,6 +83,18 @@ async def current_account(
 
 CurrentAccount = Annotated[Account, Depends(current_account)]
 """Le paramètre d'une route à jeton d'accès : ``async def route(account: CurrentAccount)``."""
+
+
+async def player_account(account: CurrentAccount) -> Account:
+    """Le compte d'une route de jeu, qui a choisi son pseudo : ``403 pseudo_requis`` sinon (ADR
+    ``backend-09``, décision 4)."""
+    if account.pseudo is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, {"code": "pseudo_requis"})
+    return account
+
+
+PlayerAccount = Annotated[Account, Depends(player_account)]
+"""Le paramètre d'une route de jeu, à la place de ``CurrentAccount``."""
 
 
 def rate_limited_account(

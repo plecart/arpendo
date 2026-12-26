@@ -1,6 +1,7 @@
 """Les routes du compte (ADR ``backend-09``, décision 4) : la connexion — le nonce, puis le jeton
 Google —, la session — la rafraîchir, la fermer —, le compte d'un jeton d'accès, son pseudo — le
-choisir, en vérifier la disponibilité —, et sa suppression, depuis l'app ou depuis le web."""
+choisir, en vérifier la disponibilité —, sa lecture de l'avertissement, et sa suppression, depuis
+l'app ou depuis le web."""
 
 import math
 import uuid
@@ -21,8 +22,10 @@ from arpendo_api.core.rate_limit import (
 from arpendo_api.core.sentry import capture_alert
 from arpendo_api.core.settings import Settings
 from arpendo_api.db.session import Session
+from arpendo_api.domains.compte.avertissement import mark_safety_warning_read
 from arpendo_api.domains.compte.dependencies import (
     CurrentAccount,
+    PlayerAccount,
     access_refused,
     rate_limited_account,
     session_refused,
@@ -291,6 +294,16 @@ async def check_pseudo_availability(
     except PseudoRefused as refused:
         return Availability(disponible=False, motif=refused.code)
     return Availability(disponible=True, motif=None)
+
+
+@router.put("/compte/avertissement", status_code=status.HTTP_204_NO_CONTENT)
+async def read_safety_warning(request: Request, session: Session, account: PlayerAccount) -> None:
+    """Le joueur a lu l'avertissement « Joue prudemment » : la première date reste."""
+    try:
+        await mark_safety_warning_read(session, account.id, request.app.state.clock())
+    except SessionRefused as refused:
+        raise access_refused(refused) from None
+    await session.commit()
 
 
 @router.delete("/compte", status_code=status.HTTP_204_NO_CONTENT)
