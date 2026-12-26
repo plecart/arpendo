@@ -1,16 +1,21 @@
-"""Vivre avec une session : la rafraîchir, la fermer (ADR `backend-09`, décisions 2, 4 et 6)."""
+"""Vivre avec une session : la rafraîchir, la fermer, la perdre en partie (ADR `backend-09`,
+décisions 2, 4 et 6)."""
 
 import json
 import secrets
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
+from typing import Any
 
 import pytest
+import sentry_sdk
 from conftest import (
     Horloge,
     HorlogeUtc,
     Lignes,
     Ouvrir,
+    client_sentry,
+    creer_partie,
     modifier_session,
     ouvrir_remplacee,
     poser_statut,
@@ -22,6 +27,7 @@ from httpx import AsyncClient, Response
 
 from arpendo_api.core.fixed_window import FixedWindowCounter
 from arpendo_api.core.logs import configure_logging
+from arpendo_api.core.sentry import ALERT
 from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.models import AuthSession
 from arpendo_api.domains.compte.sessions import OpenedSession
@@ -219,6 +225,129 @@ async def test_un_rafraichissement_refuse_ne_compte_pas_dans_le_debit(
     await poser_statut(app, ouverte, "active")
 
     assert (await _rafraichir(client, ouverte.refresh_token)).status_code == 200
+
+
+# ─── La session perdue en partie ──────────────────────────────────────────────
+
+
+async def _evenements_du_refus(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, jeton: str
+) -> list[dict[str, Any]]:
+    """Ce qui part vers Sentry quand ce jeton est refusé, toutes intégrations actives : le corps de
+    la requête et les lignes de journal qui précèdent l'événement y sont joints.
+
+    Au taux de 0,01 et sous un tirage qui écarte toute erreur ordinaire : seule une alerte part.
+    """
+    monkeypatch.setattr("sentry_sdk.client.random.random", lambda: 0.5)
+    local, transport = client_sentry(taux=0.01)
+    with sentry_sdk.isolation_scope() as portee:
+        portee.set_client(local)
+        assert (await _rafraichir(client, jeton)).is_error, "témoin : le jeton n'est pas refusé"
+    return transport.evenements
+
+
+@pytest.mark.parametrize("raison", ["expiree", "revoquee:replaced", "banni"])
+async def test_une_session_perdue_en_partie_previent_sentry_sans_nommer_personne(
+    app: FastAPI,
+    client: AsyncClient,
+    ouvrir: Ouvrir,
+    parties_nettoyees: None,
+    lignes: Lignes,
+    monkeypatch: pytest.MonkeyPatch,
+    raison: str,
+) -> None:
+    """La ligne `auth.refresh_refuse`, qui nomme le compte et la session, passe par la chaîne de
+    journaux réelle : le SDK la joindrait à un événement émis après elle."""
+    configure_logging()
+    jeton, ouverte = await REFUS[raison][0](app, client, ouvrir)
+    assert ouverte is not None
+    await creer_partie(app, ouverte)
+
+    (evenement,) = await _evenements_du_refus(client, monkeypatch, jeton)
+
+    assert (evenement["level"], evenement["fingerprint"], evenement["message"]) == (
+        "warning",
+        [ALERT, "session-perdue-en-partie"],
+        f"session perdue en partie : {raison}",
+    )
+    assert evenement["request"]["data"] == {"refresh_token": "[Filtered]"}, "témoin : sans corps"
+    assert evenement["breadcrumbs"]["values"], "témoin : sans fil d'Ariane"
+    assert str(ouverte.session_id) in json.dumps(lignes()), "témoin : sans ligne de journal"
+    envoye = json.dumps(evenement)
+    for secret in (jeton, str(ouverte.account_id), str(ouverte.session_id)):
+        assert secret not in envoye
+
+
+async def test_une_deconnexion_en_partie_ne_previent_pas(
+    app: FastAPI,
+    client: AsyncClient,
+    ouvrir: Ouvrir,
+    parties_nettoyees: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    jeton, ouverte = await _fermee(app, client, ouvrir)
+    await creer_partie(app, ouverte)
+
+    assert await _evenements_du_refus(client, monkeypatch, jeton) == []
+
+
+@pytest.mark.parametrize("preparer", [preparer for preparer, _, _ in REFUS.values()], ids=REFUS)
+async def test_un_refus_hors_partie_ne_previent_pas(
+    app: FastAPI,
+    client: AsyncClient,
+    ouvrir: Ouvrir,
+    parties_nettoyees: None,
+    monkeypatch: pytest.MonkeyPatch,
+    preparer: Refus,
+) -> None:
+    """Même quand un autre joueur est en partie."""
+    await creer_partie(app, await ouvrir())
+    jeton, _ = await preparer(app, client, ouvrir)
+
+    assert await _evenements_du_refus(client, monkeypatch, jeton) == []
+
+
+async def test_une_session_perdue_apres_la_fin_de_la_partie_ne_previent_pas(
+    app: FastAPI,
+    client: AsyncClient,
+    ouvrir: Ouvrir,
+    parties_nettoyees: None,
+    horloge_utc: HorlogeUtc,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    jeton, ouverte = await _bannie(app, client, ouvrir)
+    partie = await creer_partie(app, ouverte)
+    horloge_utc.instant = partie.ends_at
+
+    assert await _evenements_du_refus(client, monkeypatch, jeton) == []
+
+
+async def test_un_jeton_refuse_rejoue_en_partie_ne_previent_qu_une_fois_par_heure_et_par_compte(
+    app: FastAPI,
+    client: AsyncClient,
+    ouvrir: Ouvrir,
+    parties_nettoyees: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Une alerte n'est jamais tirée au sort : rejouer un jeton viderait le quota de Sentry."""
+    horloge = Horloge()
+    app.state.rate_counter = FixedWindowCounter(clock=horloge)
+    jetons = []
+    for _ in range(2):
+        jeton, ouverte = await _bannie(app, client, ouvrir)
+        await creer_partie(app, ouverte)
+        jetons.append(jeton)
+    premier, second = jetons
+
+    async def alertes(jeton: str) -> int:
+        return len(await _evenements_du_refus(client, monkeypatch, jeton))
+
+    assert [await alertes(jeton) for jeton in (premier, premier, second)] == [1, 0, 1]
+    horloge.instant = 3_600
+    assert await alertes(premier) == 1
+
+
+# ─── La déconnexion ───────────────────────────────────────────────────────────
 
 
 async def test_la_deconnexion_d_un_jeton_inconnu_rend_204(client: AsyncClient) -> None:

@@ -7,10 +7,9 @@ from typing import Any
 
 import pytest
 import sentry_sdk
-from conftest import RACINE, reglages_surcharges
+from conftest import RACINE, TransportEnMemoire, reglages_surcharges
 from httpx import AsyncClient
 from pydantic import BaseModel, ValidationError
-from sentry_sdk.transport import Transport
 
 from arpendo_api import main
 from arpendo_api.core import sentry as sentry_module
@@ -369,26 +368,8 @@ async def test_l_identifiant_de_requete_devient_un_tag_sentry(client: AsyncClien
         sentry_sdk.get_isolation_scope().remove_tag("request_id")
 
 
-class TransportFactice(Transport):
-    """Un transport qui garde les enveloppes au lieu de les envoyer.
-
-    C'est ce qui permet d'éprouver un événement **tel que le SDK le construit** — sérialisation,
-    échantillonnage, piles, variables locales comprises — sans réseau ni projet Sentry. Les tests
-    de `scrub` seul ne peuvent pas le faire : ils partent d'un dictionnaire écrit à la main, donc
-    de ce qu'on *croit* que le SDK produit.
-    """
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.evenements: list[dict[str, Any]] = []
-
-    def capture_envelope(self, envelope: Any) -> None:
-        for element in envelope.items:
-            self.evenements.append(json.loads(element.payload.get_bytes()))
-
-
 @contextmanager
-def _sentry_branche(**surcharges: object) -> Iterator[TransportFactice]:
+def _sentry_branche(**surcharges: object) -> Iterator[TransportEnMemoire]:
     """Sentry réellement initialisé, puis branché sur un transport qui n'envoie rien.
 
     Le transport est posé **après** `configure_sentry`, sur le client : lui ouvrir un paramètre
@@ -406,7 +387,7 @@ def _sentry_branche(**surcharges: object) -> Iterator[TransportFactice]:
     Args:
         surcharges: les réglages à amender en plus du DSN — le taux d'échantillonnage.
     """
-    transport = TransportFactice()
+    transport = TransportEnMemoire()
     configure_sentry(reglages_surcharges({"sentry_dsn": DSN, **surcharges}))
     sentry_sdk.get_client().transport = transport
     try:
@@ -416,14 +397,14 @@ def _sentry_branche(**surcharges: object) -> Iterator[TransportFactice]:
 
 
 @pytest.fixture
-def sentry_reel() -> Iterator[TransportFactice]:
-    """Sentry réellement initialisé au taux de l'environnement, branché sur `TransportFactice`."""
+def sentry_reel() -> Iterator[TransportEnMemoire]:
+    """Sentry réellement initialisé au taux de l'environnement, branché sur `TransportEnMemoire`."""
     with _sentry_branche() as transport:
         yield transport
 
 
 def test_une_position_en_variable_locale_ne_part_pas_vers_sentry(
-    sentry_reel: TransportFactice,
+    sentry_reel: TransportEnMemoire,
 ) -> None:
     """Le chemin par lequel une coordonnée fuit sans qu'aucun des deux filets ne la voie.
 
@@ -469,7 +450,7 @@ def test_la_fabrique_d_application_initialise_sentry(
 
 
 def test_une_alerte_est_une_erreur_dont_l_empreinte_nomme_la_cause(
-    sentry_reel: TransportFactice,
+    sentry_reel: TransportEnMemoire,
 ) -> None:
     """Niveau erreur, une empreinte par cause : un seul ticket par cause, qui se répète.
 
@@ -485,7 +466,7 @@ def test_une_alerte_est_une_erreur_dont_l_empreinte_nomme_la_cause(
 
 
 def test_une_alerte_part_au_niveau_demande_sous_la_meme_empreinte(
-    sentry_reel: TransportFactice,
+    sentry_reel: TransportEnMemoire,
 ) -> None:
     capture_alert("cause", "message", level="warning")
 

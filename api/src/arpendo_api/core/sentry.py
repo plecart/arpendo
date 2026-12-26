@@ -153,7 +153,8 @@ def scrub(event: Any, hint: Any = None) -> Any:
 ALERT = "alerte"
 """Le premier élément de l'empreinte de toute alerte — ce que l'échantillonneur reconnaît.
 
-Une **alerte** est un événement que la surveillance émet (ADR `backend-03`, décision 2) : un seul
+Une **alerte** est un événement que l'api émet d'elle-même — la surveillance des sauvegardes (ADR
+`backend-03`, décision 2), une session perdue en partie (ADR `backend-09`, décision 6) : un seul
 ticket par cause, et jamais tiré au sort (décision 5 de #153) — une panne de sauvegarde vue une
 fois sur cent serait une panne invisible.
 """
@@ -225,7 +226,7 @@ def configure_sentry(settings: Settings) -> None:
     trouver, mais une valeur écrite en dur dans le code, si.
 
     Le taux d'échantillonnage passe par ``error_sampler`` et non par ``sample_rate`` : les alertes
-    de la surveillance n'y sont jamais soumises, tout le reste l'est.
+    n'y sont jamais soumises, tout le reste l'est.
 
     Args:
         settings: les réglages validés. Seuls ``sentry_dsn`` et ``sentry_sample_rate`` sont lus.

@@ -24,6 +24,7 @@ from typing import Any, NamedTuple
 
 import jwt
 import pytest
+import sentry_sdk
 import structlog
 import yaml
 from alembic import command
@@ -34,6 +35,7 @@ from fastapi.dependencies.models import Dependant
 from fastapi.routing import iter_route_contexts
 from httpx import ASGITransport, AsyncClient, Response
 from magasins import magasins_de_la_suite
+from sentry_sdk.transport import Transport
 from sqlalchemy import Table, delete, insert, select, text, update
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.exc import DBAPIError, IntegrityError
@@ -44,6 +46,7 @@ from sqlalchemy.schema import CreateIndex, CreateSequence, CreateTable
 from arpendo_api.core import resources
 from arpendo_api.core.journal import GameEvent
 from arpendo_api.core.logs import UVICORN_LOGGERS, JsonHandler
+from arpendo_api.core.sentry import configure_sentry
 from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.google import GoogleKeys
 from arpendo_api.domains.compte.models import Account, AuthIdentity, AuthSession
@@ -745,6 +748,40 @@ async def en_concurrence[T, U](
         rattrape = await concurrente
         await autre.commit()
     return resultat, rattrape
+
+
+class TransportEnMemoire(Transport):
+    """Garde les événements au lieu de les envoyer : ce qui serait parti est ce qu'on lit.
+
+    L'événement y arrive **tel que le SDK le construit** — sérialisation, échantillonnage, piles,
+    variables locales comprises —, et non tel qu'on le croit quand on écrit un dictionnaire à la
+    main.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.evenements: list[dict[str, Any]] = []
+
+    def capture_envelope(self, envelope: Any) -> None:
+        for element in envelope.items:
+            self.evenements.append(json.loads(element.payload.get_bytes()))
+
+
+def client_sentry(
+    taux: float = 1.0, **options: Any
+) -> tuple[sentry_sdk.Client, TransportEnMemoire]:
+    """Un client Sentry local, aux options que `configure_sentry` passe à `init`, sur un transport
+    en mémoire.
+
+    `init` est doublé le temps de lire ses options : c'est la frontière qui touche le processus.
+    """
+    recues: list[dict[str, Any]] = []
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(sentry_sdk, "init", lambda **kw: recues.append(kw))
+        dsn = "https://cle-de-projet@o0.ingest.sentry.io/1"
+        configure_sentry(reglages_surcharges({"sentry_dsn": dsn, "sentry_sample_rate": taux}))
+    transport = TransportEnMemoire()
+    return sentry_sdk.Client(**recues[0], **options, transport=transport), transport
 
 
 KID = "cle-locale-de-test"

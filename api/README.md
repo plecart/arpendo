@@ -351,12 +351,18 @@ lit dans le code de retour.
 
 **Le taux passe par un échantillonneur, `error_sampler`, et non par `sample_rate`.** Posé, il le
 remplace (doc Sentry pour Python, « Sampling ») : `core/sentry.py` rend `SENTRY_SAMPLE_RATE` pour
-toute erreur, et **1 pour une alerte** — un événement que la surveillance émet par
-`capture_alert(cause, message)`, de niveau erreur par défaut, dont l'empreinte
-`["alerte", <cause>]` groupe toutes les occurrences d'une cause en un seul ticket. Une panne de
-sauvegarde vue une fois sur cent serait une panne invisible ; le garde-fou de coût du cadrage
-(§13.11) reste entier pour tout le reste. `tests/test_sentry.py` le montre sur le vrai client, au
-taux de 0,01, le tirage fixé de part et d'autre.
+toute erreur, et **1 pour une alerte** — un événement émis par `capture_alert(cause, message)`, de
+niveau erreur par défaut, dont l'empreinte `["alerte", <cause>]` groupe toutes les occurrences d'une
+cause en un seul ticket. Une panne de sauvegarde vue une fois sur cent serait une panne invisible ;
+le garde-fou de coût du cadrage (§13.11) reste entier pour tout le reste. `tests/test_sentry.py` le
+montre sur le vrai client, au taux de 0,01, le tirage fixé de part et d'autre.
+
+Trois causes aujourd'hui : les deux de la surveillance des sauvegardes (voir « Le worker »), et
+`session-perdue-en-partie`, de niveau avertissement — un rafraîchissement refusé à un joueur qui a
+une partie active, sauf après une déconnexion (ADR `backend-09`, décision 6), une fois par heure et
+par compte : un jeton refusé qu'on rejoue ne vide pas le quota de Sentry. Son message ne porte que la
+raison du refus. Elle part **avant** la ligne `auth.refresh_refuse`, que le SDK joindrait à
+l'événement comme fil d'Ariane, avec le compte et la session qu'elle nomme.
 
 **Les lignes de journal atteignent Sentry**, et pas seulement stdout : l'intégration de
 journalisation du SDK en fait des breadcrumbs à partir de `INFO` et des événements à partir de
@@ -559,7 +565,9 @@ du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge hora
   supprimée entre sa lecture et cette écriture, avec son compte, est `inconnue`. Chaque
   refus écrit la ligne `auth.refresh_refuse` : `raison` (`inconnue`, `expiree`,
   `revoquee:logout`, `revoquee:replaced`, `banni`), `session_id` et `account_id` quand ils sont
-  connus (`null` sinon), jamais le jeton. Son débit est par compte : 5 × 3 600 /
+  connus (`null` sinon), jamais le jeton. Le refus d'un joueur en partie, sauf après une
+  déconnexion, émet en outre l'alerte `session-perdue-en-partie` (voir « Sentry »). Son débit est
+  par compte : 5 × 3 600 /
   `AUTH_ACCESS_TOKEN_TTL_SECONDS` par heure (20 à 15 min), arrondi au-dessus, compté sur le seul
   chemin qui émet un jeton — un refus ne l'entame pas.
 - **La déconnexion** passe la session vivante du jeton à `logout` ; une session déjà remplacée
