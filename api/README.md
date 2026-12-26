@@ -764,7 +764,8 @@ serve ou la refuse : un compte n'essaie pas plus de pseudos que son débit. Le r
 ne compte que ce qui émet un jeton. Un code de partie est compté **avant** d'être lu, puis rendu, par
 `refund_per_account(request, action, account_id)`, s'il n'était pas inconnu : une rafale simultanée
 ne passe pas la borne. Le quota atteint, tout code est refusé, même connu : le servir dirait lequel
-existe.
+existe. Un passage refusé, lui, ne compte pas. Deux vérifications simultanées d'un compte à neuf codes
+inconnus voient donc la seconde refusée, même sur un code connu ; la suivante passe.
 
 | Action | Quota |
 |---|---|

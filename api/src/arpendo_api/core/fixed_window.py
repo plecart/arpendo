@@ -51,7 +51,9 @@ class FixedWindowCounter:
         self._closings: list[_Window] = []
 
     def hit(self, key: str, quota: int, window: int) -> int | None:
-        """Compte un passage de ``key`` et dit s'il dépasse ``quota`` dans sa fenêtre.
+        """Compte un passage de ``key``, ou le refuse si ``quota`` est atteint dans sa fenêtre.
+
+        Un passage refusé ne compte pas : il ne serait jamais rendu (``refund``).
 
         Args:
             key: ce qui est compté — une adresse, un compte, préfixés par l'appelant s'il compte
@@ -70,8 +72,10 @@ class FixedWindowCounter:
         if opened is None:
             opened = self._windows[key] = _Window(now + window, key)
             heapq.heappush(self._closings, opened)
+        if opened.count >= quota:
+            return math.ceil(opened.closes_at - now)
         opened.count += 1
-        return None if opened.count <= quota else math.ceil(opened.closes_at - now)
+        return None
 
     def refund(self, key: str) -> None:
         """Rend un passage de ``key``, si sa fenêtre en a compté un ; son échéance ne bouge pas.

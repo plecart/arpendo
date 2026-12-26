@@ -255,6 +255,10 @@ REMBOURSEMENTS: dict[str, list[tuple[float, str, int | None]]] = {
         *[(0, "a", None), (0, "a", 60)],
     ],
     "autre-cle": [(0, "a", None), (0, "b", None), (0, "-b", None), (0, "a", 60)],
+    "passages-refuses": [
+        *[(0, "a", None), (0, "a", 60), (0, "a", 60)],
+        *[(0, "-a", None), (0, "a", None)],
+    ],
 }
 """Des passages et des remboursements — `-a` en rend un à `a` —, et ce que rend chaque passage.
 Quota 1, fenêtre de 60 s."""

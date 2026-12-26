@@ -26,6 +26,8 @@ from httpx import AsyncClient, Response
 from arpendo_api.core.fixed_window import FixedWindowCounter
 from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.sessions import OpenedSession
+from arpendo_api.domains.partie import routes
+from arpendo_api.domains.partie.participation import taken_colors
 
 DEMI_HEURE = 1_800
 JOUR = 86_400
@@ -75,9 +77,9 @@ def arriver(client: AsyncClient, settings: Settings, inscrire: Inscrire) -> Arri
 
 def test_les_routes_de_la_partie_sont_ces_quatre_la_et_aucune_n_en_clot_une(app: FastAPI) -> None:
     """Le préfixe prend aussi `/v1/parties` : une route de clôture y rougirait."""
-    routes = {r for r in routes_v1(app) if r[1].startswith(("/v1/partie", "/v1/invitation"))}
+    servies = {r for r in routes_v1(app) if r[1].startswith(("/v1/partie", "/v1/invitation"))}
 
-    assert routes == {
+    assert servies == {
         ("GET", "/v1/partie"),
         ("POST", "/v1/partie"),
         ("GET", "/v1/invitation"),
@@ -318,3 +320,28 @@ async def test_une_rafale_simultanee_de_codes_inconnus_ne_passe_pas_le_debit(
     reponses = await asyncio.gather(*(geste(joueur, CODE_INCONNU) for _ in range(15)))
 
     assert sorted(r.status_code for r in reponses) == [404] * 10 + [429] * 5
+
+
+async def test_un_code_connu_refuse_pendant_une_lecture_en_cours_ne_laisse_rien_au_debit(
+    arriver: Arriver, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """La dixième place est prise le temps d'une lecture, qu'on retient ; le passage qu'elle fait
+    refuser ne compte pas."""
+    code = (await (await arriver()).creer()).json()["code"]
+    joueur = await arriver()
+    assert await _chercher_au_hasard(joueur, 9) == [404] * 9
+    commencee, reprise = asyncio.Event(), asyncio.Event()
+
+    async def lecture_retenue(*arguments: Any) -> list[int]:
+        commencee.set()
+        await reprise.wait()
+        return await taken_colors(*arguments)
+
+    monkeypatch.setattr(routes, "taken_colors", lecture_retenue)
+    premiere = asyncio.create_task(joueur.verifier(code))
+    await asyncio.wait_for(commencee.wait(), 5)
+    refusee = await joueur.verifier(code)
+    reprise.set()
+
+    assert (refusee.status_code, (await premiere).status_code) == (429, 200)
+    assert (await joueur.verifier(code)).status_code == 200
