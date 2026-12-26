@@ -30,6 +30,15 @@ namespace Arpendo.Domaine.Tests.Reseau
             Assert.That(Reponse(statut, corps).Issue, Is.EqualTo(IssueDEchange.Succes));
         }
 
+        // Un 204 n'a pas de corps (RFC 9110, §15.3.5) : rien n'y est à lire, et il réussit. Les corps
+        // que rend un moteur réseau pour une réponse sans corps : aucun, ou zéro octet.
+        [TestCase(null)]
+        [TestCase("")]
+        public void Un_204_est_un_succes_sans_corps(string corps)
+        {
+            Assert.That(Reponse(204, corps).Issue, Is.EqualTo(IssueDEchange.Succes));
+        }
+
         // Corps absent, vide, fait de blancs, illisible, page d'un portail captif, racine qui n'est
         // pas un objet, objet coupé avant une valeur, mot après l'objet. Ce que la lecture tolère
         // est écrit dans la doc de `ClassificationDesEchanges`, et n'est pas épinglé.
@@ -48,6 +57,16 @@ namespace Arpendo.Domaine.Tests.Reseau
         public void Une_reponse_2xx_dont_le_corps_n_est_pas_un_objet_json_est_invalide(string corps)
         {
             Assert.That(Reponse(200, corps).Issue, Is.EqualTo(IssueDEchange.ReponseInvalide));
+        }
+
+        // Seul le 204 s'en passe : ses voisins sans corps restent invalides.
+        [TestCase(201)]
+        [TestCase(203)]
+        [TestCase(205)]
+        [TestCase(299)]
+        public void Un_autre_2xx_sans_corps_est_invalide(int statut)
+        {
+            Assert.That(Reponse(statut, null).Issue, Is.EqualTo(IssueDEchange.ReponseInvalide));
         }
 
         [Test]

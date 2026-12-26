@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Reseau;
 using UnityEngine;
+using UnityEngine.Networking;
 
 namespace Arpendo.Client.Reseau
 {
@@ -35,14 +36,14 @@ namespace Arpendo.Client.Reseau
         /// <typeparam name="T">La forme du corps, que lit <see cref="JsonUtility"/> : une classe
         /// <c>[Serializable]</c> dont les champs portent les noms du JSON.</typeparam>
         /// <param name="chemin">Le chemin de la route, <c>/</c> initial compris.</param>
-        /// <returns>L'issue de l'échange ; le corps d'un succès, <c>null</c> sinon ou s'il ne se lit pas
-        /// dans cette forme ; <see cref="EchangeHttp.AvanceDuTelephone"/> de la dernière tentative,
+        /// <param name="avecReprises">Faux pour une seule tentative (<see cref="ClientHttp.Obtenir"/>).</param>
+        /// <returns>L'issue de l'échange ; le corps d'un succès, <c>null</c> sinon, pour un 204, ou s'il ne
+        /// se lit pas dans cette forme ; <see cref="EchangeHttp.AvanceDuTelephone"/> de la dernière tentative,
         /// <c>null</c> aussi si aucune n'est partie.</returns>
-        public async Task<(IssueAuthentifiee Issue, T Corps, TimeSpan? AvanceDuTelephone)> Obtenir<T>(string chemin) where T : class
+        public async Task<(IssueAuthentifiee Issue, T Corps, TimeSpan? AvanceDuTelephone)> Obtenir<T>(string chemin, bool avecReprises = true) where T : class
         {
-            var (issue, recu) = await Echanger(entetes => client.Obtenir(racine + chemin, entetes));
-            var corps = issue.Echange?.Issue == IssueDEchange.Succes ? Lire<T>(recu.Corps) : null;
-            return (issue, corps, recu?.AvanceDuTelephone);
+            var (issue, recu) = await Echanger(entetes => client.Obtenir(racine + chemin, entetes, avecReprises));
+            return (issue, Lire<T>(issue, recu), recu?.AvanceDuTelephone);
         }
 
         /// <summary>Envoie un corps à une route par <c>PUT</c>, sans reprise
@@ -51,10 +52,25 @@ namespace Arpendo.Client.Reseau
         /// <param name="corps">Le corps, que <see cref="JsonUtility"/> écrit en JSON : une classe
         /// <c>[Serializable]</c> dont les champs portent les noms du JSON.</param>
         /// <returns>L'issue de l'échange.</returns>
-        public async Task<IssueAuthentifiee> Envoyer(string chemin, object corps)
+        public async Task<IssueAuthentifiee> Envoyer(string chemin, object corps) =>
+            (await Envoyer(UnityWebRequest.kHttpVerbPUT, chemin, corps)).Issue;
+
+        /// <summary>Envoie un corps à une route par <c>POST</c>, sans reprise, et lit celui de sa
+        /// réponse.</summary>
+        /// <typeparam name="T">La forme du corps reçu, comme pour <see cref="Obtenir{T}"/>.</typeparam>
+        /// <param name="chemin">Le chemin de la route, <c>/</c> initial compris.</param>
+        /// <param name="corps">Le corps, écrit comme par <see cref="Envoyer(string, object)"/>.</param>
+        /// <returns>L'issue de l'échange, et le corps d'un succès, comme <see cref="Obtenir{T}"/>.</returns>
+        public async Task<(IssueAuthentifiee Issue, T Corps)> Poster<T>(string chemin, object corps) where T : class
+        {
+            var (issue, recu) = await Envoyer(UnityWebRequest.kHttpVerbPOST, chemin, corps);
+            return (issue, Lire<T>(issue, recu));
+        }
+
+        Task<(IssueAuthentifiee Issue, EchangeHttp Recu)> Envoyer(string methode, string chemin, object corps)
         {
             var octets = Encoding.UTF8.GetBytes(JsonUtility.ToJson(corps));
-            return (await Echanger(entetes => client.Envoyer(racine + chemin, octets, entetes))).Issue;
+            return Echanger(entetes => client.Envoyer(methode, racine + chemin, octets, entetes));
         }
 
         // Mène une requête avec le jeton d'accès, et la rejoue une fois sur un 401 : l'issue, et l'échange
@@ -70,12 +86,15 @@ namespace Arpendo.Client.Reseau
             return (issue, recu);
         }
 
-        // La classification a lu le corps d'un succès en objet JSON ; null s'il n'a pas la forme de T.
-        static T Lire<T>(byte[] corps) where T : class
+        // Le corps d'un succès, que la classification a lu en objet JSON ; null sans succès, pour un 204,
+        // ou s'il n'a pas la forme de T.
+        static T Lire<T>(IssueAuthentifiee issue, EchangeHttp recu) where T : class
         {
+            if (issue.Echange?.Issue != IssueDEchange.Succes || recu.Corps == null)
+                return null;
             try
             {
-                return JsonUtility.FromJson<T>(Encoding.UTF8.GetString(corps));
+                return JsonUtility.FromJson<T>(Encoding.UTF8.GetString(recu.Corps));
             }
             catch (ArgumentException)
             {

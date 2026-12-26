@@ -100,9 +100,8 @@ class Echange(val issue: Issue, val corps: JSONObject? = null, val raison: Strin
  * `Accept: application/json`. Les redirections ne sont pas suivies : un 3xx est un
  * [Issue.AutreStatut].
  *
- * Le classement suit `ClassificationDesEchanges`, dans le domaine C#, à un écart près : un 204 est
- * un [Issue.Succes] sans corps. `:capture` appelle la déconnexion et `DELETE /v1/compte`, qui
- * rendent 204 ; le C# n'en appelle aucune. Le client ne réessaie rien : l'espacement des reprises
+ * Le classement suit `ClassificationDesEchanges`, dans le domaine C# : un 204, que rendent la
+ * déconnexion et `DELETE /v1/compte`, est un [Issue.Succes] sans corps. Le client ne réessaie rien : l'espacement des reprises
  * ([Espacement]) est à l'appelant. Il ne journalise rien, et ne lève pour aucune panne réseau.
  *
  * Le corps se décode en UTF-8 strict, puis se lit par `org.json`. Celui d'Android tolère un texte

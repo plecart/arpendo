@@ -17,7 +17,7 @@ namespace Arpendo.Client.Tests.Reseau
     /// La tentative par <c>UnityWebRequest</c>, contre un faux serveur TCP sur la boucle locale : une
     /// réponse HTTP, même d'erreur, est classée avec son corps ; un corps coupé en route et une
     /// réponse qui ne vient pas dans le délai reçu sont des pannes, sans corps ; une redirection
-    /// n'est pas suivie ; un envoi est un <c>PUT</c>, avec son corps et son type ; l'avance du
+    /// n'est pas suivie ; un envoi porte sa méthode, son corps et son type ; l'avance du
     /// téléphone se mesure à l'envoi de chaque tentative.
     /// </summary>
     public class TransportUnityTests
@@ -82,19 +82,18 @@ namespace Arpendo.Client.Tests.Reseau
             Assert.That(Encoding.UTF8.GetString(tentative.Result.Corps), Is.EqualTo("{}"));
         }
 
-        // UnityWebRequest.Put pose application/octet-stream, que l'en-tête de l'appelant remplace : le
-        // serveur n'en reçoit qu'un.
+        // Sans type de l'appelant, le moteur pose le sien : le serveur n'en reçoit qu'un.
         [UnityTest]
-        public IEnumerator Un_envoi_est_un_PUT_avec_son_corps_et_le_type_de_l_appelant()
+        public IEnumerator Un_envoi_porte_sa_methode_son_corps_et_le_type_de_l_appelant([Values("PUT", "POST")] string methode)
         {
             using var serveur = new FauxServeur("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
-            var tentative = new TransportUnity().Envoyer(serveur.Url, new Dictionary<string, string> { ["Content-Type"] = "application/json" }, Encoding.UTF8.GetBytes(CorpsEnvoye), 10);
+            var tentative = new TransportUnity().Envoyer(methode, serveur.Url, new Dictionary<string, string> { ["Content-Type"] = "application/json" }, Encoding.UTF8.GetBytes(CorpsEnvoye), 10);
 
             yield return Attendre(tentative);
 
             Assert.That(tentative.Result.Echange.Issue, Is.EqualTo(IssueDEchange.Succes));
             var requete = serveur.Requete.Result;
-            Assert.That(requete, Does.StartWith("PUT /version HTTP/1.1"));
+            Assert.That(requete, Does.StartWith(methode + " /version HTTP/1.1"));
             Assert.That(requete, Does.EndWith("\r\n\r\n" + CorpsEnvoye));
             Assert.That(requete.Split('\n').Where(ligne => ligne.StartsWith("Content-Type:", StringComparison.OrdinalIgnoreCase)).Select(ligne => ligne.Trim()),
                 Is.EqualTo(new[] { "Content-Type: application/json" }));
@@ -105,12 +104,24 @@ namespace Arpendo.Client.Tests.Reseau
         {
             const string refus = @"{""detail"":{""code"":""pseudo_indisponible""}}";
             using var serveur = new FauxServeur("HTTP/1.1 409 Conflict\r\nContent-Length: " + refus.Length + "\r\nConnection: close\r\n\r\n" + refus);
-            var tentative = new TransportUnity().Envoyer(serveur.Url, AucunEnTete, Encoding.UTF8.GetBytes(CorpsEnvoye), 10);
+            var tentative = new TransportUnity().Envoyer("POST", serveur.Url, AucunEnTete, Encoding.UTF8.GetBytes(CorpsEnvoye), 10);
 
             yield return Attendre(tentative);
 
             Assert.That(tentative.Result.Echange.Issue, Is.EqualTo(IssueDEchange.AutreStatut));
             Assert.That(tentative.Result.Echange.Raison, Is.EqualTo("pseudo_indisponible"));
+        }
+
+        // Ce que le moteur rend d'une réponse sans corps, du serveur jusqu'à l'issue.
+        [UnityTest]
+        public IEnumerator Un_204_est_un_succes()
+        {
+            using var serveur = new FauxServeur("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n");
+            var tentative = new TransportUnity().Envoyer("PUT", serveur.Url, AucunEnTete, Encoding.UTF8.GetBytes("{}"), 10);
+
+            yield return Attendre(tentative);
+
+            Assert.That(tentative.Result.Echange.Issue, Is.EqualTo(IssueDEchange.Succes));
         }
 
         // L'application suspendue entre l'envoi et la lecture de la réponse : la pause n'est pas une avance.

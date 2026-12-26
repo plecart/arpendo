@@ -10,7 +10,7 @@ namespace Arpendo.Client.Reseau
     /// <summary>
     /// La tentative HTTP par <c>UnityWebRequest</c>, seul transport des requêtes REST du processus — le
     /// flux SSE a le sien, sous <c>Flux/</c> —, derrière le <see cref="ClientHttp"/> du domaine, qui
-    /// décide des reprises : un <c>GET</c> ou un <c>PUT</c>, classé par
+    /// décide des reprises : un <c>GET</c>, un <c>PUT</c> ou un <c>POST</c>, classé par
     /// <see cref="ClassificationDesEchanges"/> — la réponse, ou la panne et l'état du réseau au moment de
     /// l'échec (<see cref="ReseauPresent"/>). À appeler depuis le fil d'Unity.
     /// </summary>
@@ -22,8 +22,8 @@ namespace Arpendo.Client.Reseau
     /// joint mais des données qui ne se traitent pas.
     /// </para>
     /// <para>
-    /// <c>UnityWebRequest.Put</c> pose <c>Content-Type: application/octet-stream</c>, que remplace celui
-    /// de l'appelant (doc Unity 6000.3, <c>UnityWebRequest.Put</c>, <c>UploadHandler.contentType</c>).
+    /// Un envoi sans <c>Content-Type</c> de l'appelant part sous celui du moteur, en général
+    /// <c>application/octet-stream</c> (doc Unity 6000.3, <c>UploadHandler.contentType</c>).
     /// </para>
     /// <para>
     /// Les redirections ne sont pas suivies, comme par le client HTTP de <c>:capture</c> : une route
@@ -56,8 +56,8 @@ namespace Arpendo.Client.Reseau
             Tenter(UnityWebRequest.Get(url), entetes, delaiSecondes);
 
         /// <inheritdoc/>
-        public Task<EchangeHttp> Envoyer(string url, IReadOnlyDictionary<string, string> entetes, byte[] corps, int delaiSecondes) =>
-            Tenter(UnityWebRequest.Put(url, corps), entetes, delaiSecondes);
+        public Task<EchangeHttp> Envoyer(string methode, string url, IReadOnlyDictionary<string, string> entetes, byte[] corps, int delaiSecondes) =>
+            Tenter(new UnityWebRequest(url, methode, new DownloadHandlerBuffer(), new UploadHandlerRaw(corps)), entetes, delaiSecondes);
 
         // Envoie la requête, la classe et la libère.
         async Task<EchangeHttp> Tenter(UnityWebRequest prete, IReadOnlyDictionary<string, string> entetes, int delaiSecondes)
