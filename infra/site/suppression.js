@@ -26,6 +26,10 @@ const message = document.getElementById("message");
 
 let motEcrit = false;
 
+/** Vrai dès qu'une suppression reste sans réponse connue : le compte est peut-être effacé. Seul un
+ * 204 ou un 404 établit de nouveau son état. */
+let sortInconnu = false;
+
 /** Le numéro de l'essai en cours. Un essai abandonné — mot défait, jeton reçu, essai suivant — garde
  * l'ancien : ce qu'il rend ensuite, préparation tardive ou connexion finie trop tard, est ignoré. */
 let essai = 0;
@@ -33,7 +37,13 @@ let essai = 0;
 function abandonnerLEssai() {
   essai += 1;
   boutonGoogle.replaceChildren();
+  if (document.activeElement === reessayer) champ.focus();
   reessayer.hidden = true;
+}
+
+/** Tant que le sort du compte est inconnu, aucun message ne dit qu'il n'a pas été supprimé. */
+function annoncer(cas) {
+  message.textContent = sortInconnu ? MESSAGES.autre : MESSAGES[cas];
 }
 
 function demander(chemin, options) {
@@ -46,26 +56,35 @@ async function lireJson(chemin, options) {
   return reponse.json();
 }
 
-/** Le chargement de la bibliothèque de Google, fait une fois ; un échec s'oublie, pour que
- * « Réessayer » recharge. */
-let bibliotheque = null;
+function googleEstCharge() {
+  return Boolean(window.google?.accounts?.id);
+}
 
-function chargerGoogle() {
-  bibliotheque ??= new Promise((charge, echoue) => {
+/** Le chargement en cours de la bibliothèque de Google, partagé entre les essais. Un échec —
+ * erreur, silence ou script sans la bibliothèque — s'oublie, pour que « Réessayer » la redemande ;
+ * Chrome rattache cette demande à la première si elle est encore en vol. Un script arrivé après le
+ * délai sert à l'essai suivant. */
+let chargement = null;
+
+async function chargerGoogle() {
+  if (googleEstCharge()) return;
+  chargement ??= new Promise((charge, echoue) => {
+    const echouer = () => echoue(new Error("script de Google"));
     const script = document.createElement("script");
     script.src = SCRIPT_DE_GOOGLE;
-    script.addEventListener("load", charge);
-    script.addEventListener("error", () => {
-      bibliotheque = null;
-      echoue(new Error("script de Google"));
-    });
+    script.addEventListener("load", () => (googleEstCharge() ? charge() : echouer()));
+    script.addEventListener("error", echouer);
+    setTimeout(echouer, ATTENTE_MAXIMALE_MS);
     document.head.append(script);
+  }).finally(() => {
+    chargement = null;
   });
-  return bibliotheque;
+  await chargement;
 }
 
 /** Un nonce neuf et un bouton neuf. Le nonce ne se passe qu'à `initialize`, dont Google ne retient
- * que le dernier appel : chaque essai le refait. */
+ * que le dernier appel : chaque essai le refait. Un échec propose « Réessayer », et ne s'annonce que
+ * si la page ne dit rien : la préparation qui suit une suppression garde son résultat affiché. */
 async function preparerLeBouton() {
   abandonnerLEssai();
   const celuiCi = essai;
@@ -86,7 +105,7 @@ async function preparerLeBouton() {
     google.accounts.id.renderButton(boutonGoogle, { type: "standard", size: "large" });
   } catch (erreur) {
     if (celuiCi !== essai) return;
-    message.textContent = erreur.cause === 429 ? MESSAGES[429] : MESSAGES.autre;
+    if (!message.textContent) annoncer(erreur.cause === 429 ? 429 : "autre");
     reessayer.hidden = false;
   }
 }
@@ -95,19 +114,21 @@ async function supprimerLeCompte(jeton) {
   abandonnerLEssai();
   champ.disabled = true;
   message.textContent = "";
-  let statut;
+  let cas = "autre";
   try {
     const reponse = await demander("/v1/compte/suppression-web", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id_token: jeton }),
     });
-    statut = reponse.status;
+    if (reponse.status in MESSAGES) cas = reponse.status;
   } catch {
-    statut = "autre";
+    // Pas de réponse : « autre ».
   }
-  message.textContent = MESSAGES[statut] ?? MESSAGES.autre;
-  if (statut === 204) {
+  if (cas === "autre") sortInconnu = true;
+  if (cas === 204 || cas === 404) sortInconnu = false;
+  annoncer(cas);
+  if (cas === 204) {
     confirmation.remove();
     return;
   }

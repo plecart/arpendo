@@ -59,19 +59,22 @@ path matcher de Caddy est exact sans joker (doc Caddy « Request matchers », lu
 `infra/site/` porte les pages, sans étape de construction (#155) :
 
 - **Les chemins sont sans extension** : `try_files` rend `suppression-du-compte.html` à
-  `/suppression-du-compte`. Un chemin inconnu rend 404, la racine `/` comprise.
+  `/suppression-du-compte`. L'adresse en `.html` de chaque page y renvoie, en 301 : une page
+  ajoutée ajoute sa ligne `redir`. Un chemin inconnu rend 404, la racine `/` comprise.
 - **`/configuration.json`** rend `{"google_web_client_id": …}`, l'identifiant que `caddy` reçoit par
   `GOOGLE_WEB_CLIENT_ID` : la page ne le recopie pas, et ne peut pas diverger de l'`aud` de l'api.
 - **Les en-têtes** — partout, `X-Content-Type-Options: nosniff`, `Referrer-Policy:
   strict-origin-when-cross-origin` et une politique de sécurité du contenu **sans aucun script**.
-  Au seul chemin exact `/suppression-du-compte`, la politique ajoute le script de la page et ce
-  que demande Google Identity Services (`documents/setup/google-oauth.md` §3), avec
-  `Cross-Origin-Opener-Policy: same-origin-allow-popups`. Une autre casse, une barre finale ou
-  `.html` reçoivent la politique sans script (mesuré le 25 décembre 2026, Caddy 2.11.4).
+  À `/suppression-du-compte`, la politique ajoute le script de la page et ce que demande Google
+  Identity Services (`documents/setup/google-oauth.md` §3), avec
+  `Cross-Origin-Opener-Policy: same-origin-allow-popups`. Caddy compare le chemin **normalisé** :
+  `//suppression-du-compte`, `/x/../suppression-du-compte` ou `/suppression%2Ddu-compte` servent la
+  même page avec la même politique. Une autre casse, une barre finale ou `.html` reçoivent la
+  politique sans script (mesuré le 26 décembre 2026, Caddy 2.11.4).
 
 `api/tests/test_compose_prod.py` garde les deux relais et eux seuls, le montage en lecture seule,
-les en-têtes et l'ensemble exact des sources de chaque politique, chaque variable du `Caddyfile`
-sous `:?` et la valeur de poste de `SITE_DOMAIN`, distincte d'`API_DOMAIN` ;
+les redirections, les en-têtes et l'ensemble exact des sources de chaque politique, chaque variable du
+`Caddyfile` sous `:?` et la valeur de poste de `SITE_DOMAIN`, distincte d'`API_DOMAIN` ;
 `api/tests/test_site.py`, les pages elles-mêmes : rien en ligne ni de tiers, et leurs textes.
 
 **Let's Encrypt seul.** Par défaut, Caddy essaie Let's Encrypt puis ZeroSSL (doc Caddy « Automatic
@@ -764,6 +767,14 @@ docker run --rm --user 65534:65534 --cap-drop ALL --cap-add NET_BIND_SERVICE --r
 La CI joue ces deux commandes à chaque PR (job `image`, avec `.env.example`). Sous Git Bash,
 préfixer `MSYS_NO_PATHCONV=1` pour que le chemin du `-v` ne soit pas réécrit.
 
+**Sur une machine où la pile tourne**, les options de durcissement se lisent sur les conteneurs,
+pas dans le fichier :
+
+```
+docker inspect <conteneur> --format \
+  'user={{.Config.User}} ro={{.HostConfig.ReadonlyRootfs}} drop={{.HostConfig.CapDrop}} add={{.HostConfig.CapAdd}} sec={{.HostConfig.SecurityOpt}} mem={{.HostConfig.Memory}} cpus={{.HostConfig.NanoCpus}}'
+```
+
 ### Servir les pages sur le poste
 
 `just up` ne lève pas `caddy`. Un conteneur jetable sert `infra/site/` par le vrai `Caddyfile`, en
@@ -781,14 +792,6 @@ La page est à http://localhost:8090/suppression-du-compte ; Ctrl+C l'arrête. L
 le vrai identifiant, le même que celui de l'api, et les deux origines locales du client Web
 (`documents/setup/google-oauth.md` §3). **La suppression y est réelle** : elle efface le compte de la
 base locale.
-
-**Sur une machine où la pile tourne**, les options de durcissement se lisent sur les conteneurs,
-pas dans le fichier :
-
-```
-docker inspect <conteneur> --format \
-  'user={{.Config.User}} ro={{.HostConfig.ReadonlyRootfs}} drop={{.HostConfig.CapDrop}} add={{.HostConfig.CapAdd}} sec={{.HostConfig.SecurityOpt}} mem={{.HostConfig.Memory}} cpus={{.HostConfig.NanoCpus}}'
-```
 
 ## Mettre en service — les gestes du porteur, dans l'ordre
 

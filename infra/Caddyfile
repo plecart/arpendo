@@ -51,6 +51,11 @@
 	# `/confidentialite` sert `confidentialite.html` ; un chemin inconnu reste un 404.
 	try_files {path} {path}.html
 	file_server
+	# L'adresse en `.html` renvoie à celle de la page : servie là, la page de suppression n'aurait pas
+	# son script. `redir` passe avant `try_files` (même page de la doc), qui ne fait que réécrire en
+	# interne : aucune boucle. Cibles en toutes lettres, jamais composées du chemin demandé, qui
+	# pourrait mener hors du site.
+	redir /suppression-du-compte.html /suppression-du-compte permanent
 
 	# L'identifiant du client Web, pour la page de suppression : la variable que l'api lit comme
 	# `aud`, jamais recopiée dans une page (#155, décision 9). Pas un secret, l'APK le porte.
@@ -64,8 +69,9 @@
 	# page de suppression, qui ajoute le sien et ce que demande Google Identity Services
 	# (`documents/setup/google-oauth.md` §3). Deux matchers dont l'un nie l'autre : chaque requête en
 	# satisfait un seul, et aucun `header` n'écrase l'autre. `path_regexp` et non `path`, qui ignore
-	# la casse (doc Caddy « Request matchers », lue le 25 décembre 2026) : hors du chemin exact —
-	# autre casse, barre finale, `.html` —, c'est la politique sans script.
+	# la casse (doc Caddy « Request matchers », lue le 25 décembre 2026). Le chemin comparé est celui
+	# que Caddy a normalisé — `//`, `/./`, `/../` et `%2D` résolus — : ces écritures servent la page et
+	# sa politique. Tout autre chemin — autre casse, barre finale, `.html` — a la politique sans script.
 	#
 	# `'unsafe-inline'` pour les styles seuls, et `data:` pour les images : la bibliothèque de Google
 	# pose ainsi la mise en forme et le logo de son bouton, qui sans eux mesure 630 px et reste
