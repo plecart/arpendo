@@ -1308,9 +1308,9 @@ Chaque report est conditionné à un **événement observable**, jamais à une i
 Pendant la bêta fermée (piste interne, ≤ 100 testeurs, application non listée publiquement),
 l'absence de WAF de bordure est couverte par : le rate limiting applicatif déjà exigé en §12.4,
 la validation stricte Pydantic de toutes les entrées, le pare-feu du fournisseur n'ouvrant que
-le port 443 (§13.10), et une surface web réduite à deux pages servies par `caddy` : la page de
-suppression du compte y appelle l'`api` par deux chemins relayés, de même origine, sans CORS
-(ADR `backend-06`, `backend-10`). **Ce qu'on accepte réellement : l'IP d'origine est visible, donc exposée au DDoS
+le port 443 (§13.10), et une surface web réduite aux pages statiques d'`arpendo.fr`, servies par
+`caddy` : seule la page de suppression du compte appelle l'`api`, par deux chemins relayés, de même
+origine, sans CORS (ADR `backend-06`, `backend-10`). **Ce qu'on accepte réellement : l'IP d'origine est visible, donc exposée au DDoS
 volumétrique.** À l'échelle d'une bêta fermée, c'est un risque assumé.
 ### 13.8 Cache et scalabilité horizontale
 
@@ -2071,6 +2071,17 @@ pas. Le mainteneur a tranché le 22 décembre 2026 (arrêt `decisions-vs-doc` de
 | §13.10 : « en dehors d'un déploiement, le pare-feu ne laisse le 22 ouvert à personne » | **En dehors d'un déploiement et d'une intervention du porteur**, le 22 n'est ouvert à personne ; pour une intervention, le porteur se l'ouvre à sa seule IP par une règle retirée ensuite. Toujours aucun `fail2ban` |
 
 Raisonnement : `documents/archive/decision-22-hors-deploiement.md`. Répercuté dans le §13.10.
+
+### 18.19 Révision du 27 décembre 2026, les pages statiques d'`arpendo.fr`
+
+Les conditions d'utilisation (#223) ajoutent une troisième page au site. Le mainteneur a tranché le
+27 décembre 2026 (arrêt `decisions-vs-doc`) : le §13.7 cesse de compter les pages.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §13.7 : « une surface web réduite à deux pages servies par `caddy` » | **Une surface web réduite aux pages statiques d'`arpendo.fr`**, servies par `caddy` : seule la page de suppression du compte appelle l'`api`, par deux chemins relayés, de même origine, sans CORS |
+
+Raisonnement : `documents/archive/decision-pages-arpendo-fr.md`. Répercuté dans le §13.7.
 
 ---
 
