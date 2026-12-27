@@ -26,7 +26,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/FondDeCarte`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/FondDeCarte`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton, et les deux shaders du fond (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
@@ -115,6 +115,16 @@ taille de police normale, trois lignes à 200 % (mesuré sur le téléphone le 2
 `VueDeLAttribution.Plaque` en donne la hauteur (`layout.height`) et chaque changement
 (`GeometryChangedEvent`), pour ce qui se pose au-dessus d'elle. Le bandeau et les trois liens partagent une
 seule hiérarchie de lecteur d'écran, dans le calque de l'écran.
+
+`Client/RythmeDuRendu` règle le rendu une fois la carte ouverte, pour la batterie : 30 images par seconde
+tant que l'écran change, une par seconde (`OnDemandRendering`) après une seconde sans changement,
+l'application tournant toujours à 30. Au repos, l'essai de décembre 2026 a mesuré 39 % de puissance en moins
+qu'à 30 images rendues (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`). Un doigt posé ou tenu, la
+caméra, une transition d'interface, un texte qui change, la relecture du système — dont le retour au premier
+plan — et une tuile qui arrive ou part le réveillent. Tout autre changement à l'écran — un calque de la
+carte, une animation menée par le code — appelle `RythmeDuRendu.Reveiller()`, ce que `Indicateur` ne fait
+pas ; oublié, il se voit en une seconde au pire. Avant la carte, rien ne change : les écrans d'entrée ont des indicateurs et
+un curseur de saisie.
 
 ## La scène
 

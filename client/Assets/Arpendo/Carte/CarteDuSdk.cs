@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using Arpendo.Client;
 using Arpendo.Client.Carte;
 using Arpendo.Domaine.Carte;
 using Mapbox.BaseModule.Data.DataFetchers;
@@ -69,6 +70,8 @@ namespace Arpendo.Carte
 
             MapboxMap = CreateMapObject();
             MapboxMap.Initialized += SurLInitialisation;
+            MapboxMap.TileLoaded += _ => RythmeDuRendu.Reveiller();
+            MapboxMap.TileUnloading += _ => RythmeDuRendu.Reveiller();
             yield return MapboxMap.Initialize();
         }
 
