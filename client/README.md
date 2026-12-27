@@ -124,12 +124,14 @@ qu'un double tap n'arrête donc pas.
 
 `Client/RythmeDuRendu` règle le rendu une fois la carte ouverte, pour la batterie : 30 images par seconde
 tant que l'écran change, une par seconde (`OnDemandRendering`) après une seconde sans changement,
-l'application tournant toujours à 30. Au repos, l'essai de décembre 2026 a mesuré 39 % de puissance en moins
-qu'à 30 images rendues (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`). Un doigt, la caméra, une
-transition d'interface, un texte, la relecture du système et une tuile le réveillent. Tout autre changement à
-l'écran — un calque de la carte, une animation menée par le code — appelle `RythmeDuRendu.Reveiller()`, ce que
-`Indicateur` ne fait pas. Avant la carte, rien ne change : les écrans d'entrée ont des indicateurs et un
-curseur de saisie.
+l'application tournant toujours à 30, pour lire les doigts. Au repos, elle dort elle-même entre deux tours,
+sous une cible de 1 000 images par seconde : à la cible de 30, Unity attendait la seconde entière d'un bloc,
+sans lire un doigt (mesuré sur le téléphone le 27 décembre 2026). L'essai de décembre 2026 a mesuré, à une
+image par seconde, 39 % de puissance en moins qu'à 30 images rendues
+(`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`). Un doigt, la caméra, une transition d'interface, un
+texte, la relecture du système et une tuile le réveillent. Tout autre changement à l'écran — un calque de la
+carte, une animation menée par le code — appelle `RythmeDuRendu.Reveiller()`, ce que `Indicateur` ne fait pas.
+Avant la carte, rien ne change : les écrans d'entrée ont des indicateurs et un curseur de saisie.
 
 ## La scène
 
@@ -397,6 +399,10 @@ Le YAML commité doit déjà être dans l'état qu'y écrirait un éditeur ouver
 l'ouvrir ne le salisse pas. L'URP recopie son MSAA dans le niveau de qualité courant à sa création,
 et active la température de couleur des lumières à chaque rendu : `Reglages` pose le MSAA sur chaque
 niveau, et la température de couleur.
+
+Le frame pacing optimisé d'Android est coupé : en OpenGL ES, il vise 20, 30 ou 60 images par seconde (doc
+d'Unity, « OnDemandRendering »), et il figeait l'application près d'une seconde au réveil d'un rendu au repos
+(« La carte » ; mesuré sur le téléphone le 27 décembre 2026).
 
 Les entrées passent par l'Input System seul, « Input System Package (New) » : le paquet, que le SDK
 Mapbox tire, propose sinon à chaque ouverture de l'éditeur d'activer ses entrées, en gardant

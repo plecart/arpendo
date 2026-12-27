@@ -77,6 +77,13 @@ namespace Arpendo.Editeur.Tests
             Assert.That(PlayerSettings.defaultInterfaceOrientation, Is.EqualTo(UIOrientation.Portrait));
         }
 
+        // Mesuré sur le téléphone le 27 décembre 2026 : il figeait l'application près d'une seconde au réveil du rendu.
+        [Test]
+        public void Le_frame_pacing_optimise_est_coupe()
+        {
+            Assert.That(PlayerSettings.Android.optimizedFramePacing, Is.False);
+        }
+
         // Le clair vers l'api du poste, en build de développement seulement (PR #184, auto-challenge,
         // point 3).
         [Test]

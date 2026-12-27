@@ -68,12 +68,32 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Application.targetFrameRate, Is.EqualTo(30));
             Assert.That(OnDemandRendering.renderFrameInterval, Is.EqualTo(1));
 
+            // La cible de 30, que l'éditeur supporte, figeait le téléphone d'un rendu à l'autre (RythmeDuRendu).
             yield return new WaitForSecondsRealtime(1.3f);
-            Assert.That(OnDemandRendering.renderFrameInterval, Is.EqualTo(30));
+            Assert.That((OnDemandRendering.renderFrameInterval, Application.targetFrameRate), Is.EqualTo((30, 1000)));
 
             Reveils[reveil](this);
             yield return MiseEnPage();
-            Assert.That(OnDemandRendering.renderFrameInterval, Is.EqualTo(1));
+            Assert.That((OnDemandRendering.renderFrameInterval, Application.targetFrameRate), Is.EqualTo((1, 30)));
+        }
+
+        [UnityTest]
+        public IEnumerator Au_repos_l_application_tourne_encore_a_30_pour_un_rendu_par_seconde()
+        {
+            yield return new WaitForSecondsRealtime(1.3f);
+
+            var (tours, rendus) = (0, 0);
+            var fin = Time.realtimeSinceStartup + 1f;
+            while (Time.realtimeSinceStartup < fin)
+            {
+                yield return null;
+                tours++;
+                if (OnDemandRendering.willCurrentFrameRender)
+                    rendus++;
+            }
+
+            Assert.That(tours, Is.InRange(15, 40), "tours en une seconde");
+            Assert.That(rendus, Is.LessThanOrEqualTo(2), "rendus en une seconde");
         }
 
         [UnityTest]
