@@ -334,7 +334,8 @@ membre, aucun visage, aucune articulation : rien à animer, donc rien qui puisse
 **flotte** à 0,25 fois sa hauteur au-dessus du sol, **immobile au repos** : une animation continue
 imposerait le rendu continu, qui ajoute 70 % à la consommation de l'écran de jeu, pour 10 % admis
 (essai 3). Le flottement remplace la marche ; c'est ce qui permet de suivre le GPS sans jamais
-poser un pied.
+poser un pied. Elle est **penchée vers l'arrière, toujours face à la caméra** : vue d'en haut, à
+l'inclinaison de la carte, elle paraîtrait trapue et son bandeau se réduirait à un liseré.
 
 **Niveau de détail.** 320 à 400 triangles. Une seule mesh fermée, un seul matériau, sans normal map.
 Ombré en **deux tons peints dans sa texture** : sans ombrage, un objet en volume se lit comme un
@@ -376,7 +377,7 @@ comme une bande de couleur, et l'ensemble se distingue à la forme avant même l
 
 **Le point d'ancrage pour le MVP 2.** Le sommet de la capsule est **plat sur 6 px de diamètre** —
 imperceptible à l'œil, mais c'est une surface d'appui. Un accessoire futur (chapeau, casque,
-antenne) s'y visse par un nœud nommé `socket_top` dans le glTF, sans retoucher la mesh de base. Le
+antenne) s'y visse par un nœud nommé `socket_top` dans le prefab du marqueur, sans retoucher la mesh de base. Le
 prévoir maintenant coûte une face ; le rétrofitter coûterait le modèle entier.
 
 **Vue de face** *(hexagone de fond = tuile du joueur, pour montrer le cas le plus défavorable)* :
