@@ -796,7 +796,7 @@ async def test_une_suppression_qui_attend_un_geste_du_meme_compte_ne_laisse_qu_u
 async def test_une_suppression_qui_attend_la_cloture_de_la_partie_aboutit_sans_depart(
     app: FastAPI, inscrire: Inscrire
 ) -> None:
-    """La partie s'est close entre la lecture et le verrou : le joueur reste au classement, sans
+    """La partie s'est close pendant l'attente du verrou : le joueur reste au classement, sans
     compte (cadrage §8.4)."""
     partie, joueur, supprimer = await _geste_sur_une_partie(app, inscrire, "supprimer")
 
