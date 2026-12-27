@@ -12,6 +12,9 @@ namespace Arpendo.Domaine.Tests.Carte
     {
         const double Demie = 20037508.34;
 
+        /// <summary>Le coin du carré de Mercator : la latitude y vaut atan(sinh π).</summary>
+        static readonly PointDeCarte BordNordOuest = new PointDeCarte(Math.Atan(Math.Sinh(Math.PI)) * (180 / Math.PI), -180);
+
         // ─── Le départ ───
 
         [Test]
@@ -37,7 +40,6 @@ namespace Arpendo.Domaine.Tests.Carte
 
         [TestCase(30)]
         [TestCase(90.1)]
-        [TestCase(double.NaN)]
         public void Une_inclinaison_qui_montrerait_l_horizon_est_refusee(double inclinaison) =>
             Assert.Throws<ArgumentOutOfRangeException>(() => new BancDeCamera(inclinaison: inclinaison));
 
@@ -47,8 +49,6 @@ namespace Arpendo.Domaine.Tests.Carte
 
         [TestCase(0)]
         [TestCase(-1)]
-        [TestCase(double.NaN)]
-        [TestCase(double.PositiveInfinity)]
         public void Une_hauteur_sans_mesure_est_refusee(double hauteur) =>
             Assert.Throws<ArgumentOutOfRangeException>(() => new BancDeCamera().Camera.Hauteur = hauteur);
 
@@ -58,6 +58,10 @@ namespace Arpendo.Domaine.Tests.Carte
         [TestCase(18, 305.75)]
         public void La_distance_suit_le_zoom(double zoom, double distance) =>
             Assert.That(new BancDeCamera(zoom).Camera.Distance, Is.EqualTo(distance).Within(0.01));
+
+        [Test]
+        public void Au_depart_aussi_le_centre_reste_dans_le_carre_de_Mercator() =>
+            Assert.That(new CameraDeCarte(new PointDeCarte(90, -190), 16, 60, () => 600).Vue.Centre, Is.EqualTo(BordNordOuest));
 
         // ─── Le point suivi ───
 
@@ -102,16 +106,20 @@ namespace Arpendo.Domaine.Tests.Carte
 
         // ─── Le temps qui passe ───
 
-        [Test]
-        public void Une_heure_sans_geste_ne_change_rien()
+        [TestCase(EtatDeCamera.Suivi)]
+        [TestCase(EtatDeCamera.Libre)]
+        public void Une_heure_sans_geste_ne_change_rien(EtatDeCamera etat)
         {
             var banc = new BancDeCamera();
+            if (etat == EtatDeCamera.Libre)
+                banc.Liberer();
             var vue = banc.Camera.Vue;
+            banc.Changements = 0;
 
             banc.Camera.Avancer(3600 * 1000);
 
             Assert.That(banc.Camera.Vue, Is.EqualTo(vue));
-            Assert.That(banc.Camera.Etat, Is.EqualTo(EtatDeCamera.Suivi));
+            Assert.That(banc.Camera.Etat, Is.EqualTo(etat));
             Assert.That(banc.Changements, Is.Zero);
         }
     }

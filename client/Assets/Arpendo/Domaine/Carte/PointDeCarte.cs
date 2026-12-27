@@ -8,10 +8,11 @@ namespace Arpendo.Domaine.Carte
         /// <summary>Un point.</summary>
         /// <param name="latitude">La latitude, en degrés.</param>
         /// <param name="longitude">La longitude, en degrés.</param>
+        /// <exception cref="ArgumentOutOfRangeException">L'une des deux est infinie ou <c>NaN</c>.</exception>
         public PointDeCarte(double latitude, double longitude)
         {
-            Latitude = latitude;
-            Longitude = longitude;
+            Latitude = Mesure.Finie(latitude, nameof(latitude));
+            Longitude = Mesure.Finie(longitude, nameof(longitude));
         }
 
         /// <summary>La latitude, en degrés.</summary>

@@ -92,7 +92,7 @@ namespace Arpendo.Client.Rendu.Tests
         // Chaque façon de perdre un doigt : le suivant glisse seul, au lieu de pincer avec un doigt fantôme.
         [UnityTest]
         public IEnumerator Un_doigt_perdu_n_est_plus_sur_la_carte(
-            [Values("levé", "repris", "capture perdue", "focus perdu")] string perte)
+            [Values("levé", "repris", "capture perdue", "focus perdu", "surface retirée")] string perte)
         {
             yield return MiseEnPage();
             Doigt.Poser(Panneau, ADroite(-50f));
@@ -109,9 +109,15 @@ namespace Arpendo.Client.Rendu.Tests
                     Calques[Calque.Attribution].CapturePointer(PointerId.touchPointerIdBase);
                     Doigt.Bouger(Panneau, ADroite(150f));
                     break;
-                default:
+                case "focus perdu":
                     ChangerLeFocus(false);
                     ChangerLeFocus(true);
+                    break;
+                default:
+                    var surface = Calques.Q<SurfaceDeLaCarte>();
+                    surface.RemoveFromHierarchy();
+                    Calques[Calque.Ecran].Add(surface);
+                    yield return MiseEnPage();
                     break;
             }
 
