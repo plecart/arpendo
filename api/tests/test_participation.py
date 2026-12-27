@@ -552,8 +552,8 @@ async def test_une_partie_close_ne_retient_plus_son_joueur(
 # ─── Les courses ──────────────────────────────────────────────────────────────
 
 Geste = Callable[[AsyncSession], Awaitable[object]]
-"""Une entrée en partie, un départ ou une suppression de compte, dans la transaction qu'on lui
-donne."""
+"""Une entrée en partie, un départ, une suppression de compte ou une clôture, dans la transaction
+qu'on lui donne."""
 
 
 def _creation(app: FastAPI, joueur: OpenedSession) -> Geste:
@@ -570,6 +570,11 @@ def _depart(app: FastAPI, joueur: OpenedSession, partie: ActiveGame) -> Geste:
 
 def _suppression(app: FastAPI, joueur: OpenedSession) -> Geste:
     return lambda session: delete_account(session, joueur.account_id, app.state.clock())
+
+
+def _cloture(partie: ActiveGame) -> Geste:
+    terminer = update(Game).where(Game.id == partie.id).values(status="ended_by_timer")
+    return lambda session: session.execute(terminer)
 
 
 async def _course(app: FastAPI, premier: Geste, second: Geste) -> str | None:
@@ -628,9 +633,8 @@ async def test_un_geste_qui_attend_la_cloture_de_la_partie_la_trouve_terminee(
     app: FastAPI, inscrire: Inscrire, geste: str
 ) -> None:
     partie, _, jouer = await _geste_sur_une_partie(app, inscrire, geste)
-    cloture = update(Game).where(Game.id == partie.id).values(status="ended_by_timer")
 
-    code = await _course(app, lambda session: session.execute(cloture), jouer)
+    code = await _course(app, _cloture(partie), jouer)
 
     assert code == "partie_terminee"
     assert [p.status for p in await participations_de(app, partie)] == ["active"]
@@ -795,9 +799,8 @@ async def test_une_suppression_qui_attend_la_cloture_de_la_partie_aboutit_sans_d
     """La partie s'est close entre la lecture et le verrou : le joueur reste au classement, sans
     compte (cadrage §8.4)."""
     partie, joueur, supprimer = await _geste_sur_une_partie(app, inscrire, "supprimer")
-    cloture = update(Game).where(Game.id == partie.id).values(status="ended_by_timer")
 
-    await _course(app, lambda session: session.execute(cloture), supprimer)
+    await _course(app, _cloture(partie), supprimer)
 
     (participation,) = await participations_de(app, partie)
     assert (participation.status, participation.account_id) == ("active", None)

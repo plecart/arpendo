@@ -1,6 +1,6 @@
 """La suppression du compte (ADR `backend-10`, décisions 5 à 7) : un service, deux entrées — l'app,
-`DELETE /v1/compte`, et la page web, `POST /v1/compte/suppression-web`. Puis, route par route, ce
-que rend une requête qui perd la course contre elle."""
+`DELETE /v1/compte`, et la page web, `POST /v1/compte/suppression-web`. Puis ce qu'elle fait de
+la partie du joueur, et, route par route, ce que rend une requête qui perd la course contre elle."""
 
 import hashlib
 import uuid
@@ -185,10 +185,6 @@ async def test_la_suppression_web_pendant_une_panne_de_google_rend_503_et_garde_
 
 # ─── La suppression d'un joueur en partie ─────────────────────────────────────
 
-Requete = Callable[[AsyncClient, Settings, OpenedSession, Forge], Awaitable[Response]]
-"""Une requête au nom du compte de cette session — par son jeton Google, de rafraîchissement ou
-d'accès."""
-
 
 def _depuis_l_app(
     client: AsyncClient, settings: Settings, ouverte: OpenedSession, _: Forge
@@ -219,7 +215,7 @@ def supprimer(
 
 
 async def _etats(app: FastAPI, partie: ActiveGame) -> list[tuple[uuid.UUID | None, str, object]]:
-    """Le compte, le statut et le départ de chaque participation, dans l'ordre des arrivées."""
+    """Le compte, le statut et le départ de chaque participation, par couleur."""
     return [(p.account_id, p.status, p.left_at) for p in await participations_de(app, partie)]
 
 
@@ -253,8 +249,8 @@ async def test_supprimer_le_compte_d_un_joueur_libere_sa_couleur_et_laisse_la_pa
     await supprimer(joueur)
 
     assert await _etats(app, partie) == [
-        (None, "left", horloge_utc.instant),
         (autre.account_id, "active", None),
+        (None, "left", horloge_utc.instant),
     ]
     assert await statut_de(app, partie) == "active"
     assert (await rejoindre_partie(app, await inscrire(), partie.code, 3)).id == partie.id
@@ -292,6 +288,10 @@ async def test_supprimer_un_compte_hors_partie_ne_change_pas_ses_departs(
 
 
 # ─── Une suppression concurrente ──────────────────────────────────────────────
+
+Requete = Callable[[AsyncClient, Settings, OpenedSession, Forge], Awaitable[Response]]
+"""Une requête au nom du compte de cette session — par son jeton Google, de rafraîchissement ou
+d'accès."""
 
 
 def _rafraichir(client: AsyncClient, ouverte: OpenedSession) -> Awaitable[Response]:

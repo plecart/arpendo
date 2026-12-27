@@ -158,7 +158,7 @@ def test_une_base_qui_a_connu_une_partie_redescend_puis_remonte(alembic_config: 
 def test_un_depart_dont_la_descente_a_perdu_la_date_en_recoit_une_en_remontant(
     alembic_config: Config,
 ) -> None:
-    """Sans date, il refuserait la contrainte, et la remontée s'arrêterait."""
+    """Sans date, il violerait la contrainte, et la remontée s'arrêterait."""
 
     def quitter(connexion: Connection) -> None:
         depart = {"status": "left", "color_id": 1, "joined_at": datetime.now(UTC)}
@@ -172,9 +172,9 @@ def test_un_depart_dont_la_descente_a_perdu_la_date_en_recoit_une_en_remontant(
         connexion.execute(delete(partie.Game))
         connexion.commit()
 
-    command.downgrade(alembic_config, "7c41b8e05a92")
-    interroger(quitter)
     try:
+        command.downgrade(alembic_config, "7c41b8e05a92")
+        interroger(quitter)
         command.upgrade(alembic_config, "head")
         dates = interroger(lambda c: c.scalars(text("SELECT left_at FROM player_game")).all())
     finally:
