@@ -765,11 +765,11 @@ Hiérarchie visuelle voulue (`mapbox-cartography`) :
 
 | Rang | Élément | Traitement |
 |---|---|---|
-| 1 | Territoires | Couleur franche, opaque : les hexagones au sol, et les toits des bâtiments d'une tuile possédée, coupés à la frontière de la tuile — faisabilité établie à l'essai (§15.1) |
+| 1 | Territoires | Couleur franche, opaque : les hexagones au sol, les toits des bâtiments d'une tuile possédée et leurs murs, plus foncés. Toits coupés à la frontière de la tuile — faisabilité établie à l'essai (§15.1) |
 | 2 | Marqueur du joueur | La seule chose vivante : il suit le joueur (§3.4.1) |
 | 3 | Routes et chemins | Formes uniquement, gris neutre, **au-dessus** des hexagones |
-| 4 | Eau | Bleu-gris désaturé, **jamais une teinte de la palette joueur** |
-| 5 | Bâti | En relief, plafonné vers 15 m ; murs neutres, toit neutre sur une tuile libre — faisabilité établie à l'essai (§15.1) |
+| 4 | Eau | Bleu-gris désaturé, **jamais une teinte de la palette joueur** ; une tuile possédée la couvre |
+| 5 | Bâti | En relief, plafonné vers 15 m ; murs et toit neutres sur une tuile libre — faisabilité établie à l'essai (§15.1) ; sur une tuile possédée, rang 1 |
 
 Contrainte du fond : **aucune couleur du fond de carte ne doit tomber à moins de ΔE 15 d'une
 couleur joueur**. C'est le même plancher que le §3.1, appliqué au fond. La couleur de l'eau est le
@@ -782,11 +782,13 @@ Couleurs du fond, par mode, et leur plus petite distance aux dix couleurs joueur
 | Sol | `#E9E7E1` | `#191D1A` | 19,8 / 13,4 | 28,9 / 22,3 |
 | Eau | `#DCE2E8` | `#10161C` | 17,7 / 11,7 | 30,8 / 25,5 |
 | Toit d'une tuile libre | `#E3E0D7` | `#232722` | 18,1 / 11,4 | 25,0 / 18,4 |
-| Mur | `#D9D5CA` | `#2E332D` | 15,6 / 8,3 | 20,6 / 14,1 |
+| Mur d'une tuile libre | `#D9D5CA` | `#2E332D` | 15,6 / 8,3 | 20,6 / 14,1 |
 | Route | `#FFFFFF` | `#3C403C` | 26,1 / 20,5 | 16,2 / 10,3 |
 
-Un toit coloré prend exactement la couleur du joueur ; la ligne « Mur » vaut aussi entre un toit
-coloré et ses murs.
+Sur une tuile possédée, un toit prend exactement la couleur du joueur, et ses murs la même couleur,
+plus foncée ; de combien se règle sur le téléphone (#215). Un mur coloré n'est pas une couleur du fond :
+la contrainte ci-dessus ne le vise pas. Il peut approcher la couleur d'un autre joueur, mais il touche
+toujours son toit, à la couleur exacte.
 
 **La contrainte est vérifiée pour les deux modes** (table ci-dessus) : le plancher de 15 tient pour
 chaque surface en vision normale, de 15,6 à 30,8.

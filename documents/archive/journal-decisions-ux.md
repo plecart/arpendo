@@ -1141,3 +1141,31 @@ Le cadrage §4.4 n'est pas touché : « Il peut ensuite rejoindre à nouveau » 
 vit.
 
 **§ répercuté :** `02-specification-ux.md` §7.4.
+
+## 18.25 Amendement du §3.2 du 27 décembre 2026 — les murs du joueur, et l'eau sous les tuiles
+
+**Le constat.** Au tri de #215, sur des captures simulées de la place de la République — données
+OpenStreetMap, couleurs de la spec, grille H3 : des murs neutres découpent un territoire en miettes,
+surtout vers l'horizon, et font des trous noirs en mode sombre. Le §3.2 voulait « murs neutres » partout.
+Il ne disait rien, par ailleurs, d'une tuile qui recouvre de l'eau. Tranché par le mainteneur le
+27 décembre 2026.
+
+| Décision | Motif |
+|---|---|
+| Sur une tuile possédée, les murs prennent la couleur du joueur, plus foncée ; ils restent neutres sur une tuile libre | Le territoire se lit d'un bloc |
+| L'assombrissement se règle sur le téléphone, à l'arrêt visuel de #215 | Il dépend de l'écran réel ; les captures employaient 0,72 à 0,82 selon l'orientation du mur |
+| Une tuile possédée couvre l'eau | Une tuile surtout faite d'eau, un pont par exemple, se verrait à peine une fois capturée |
+
+**Le risque accepté** (OKLab × 100, vision normale, couleur multipliée en sRGB, calculé le 27 décembre
+2026 ; daltonisme non recalculé) :
+
+| Facteur | Plus petit écart d'un mur à la couleur d'un autre joueur | Plus petit écart d'un mur à son toit |
+|---|---|---|
+| 0,85 | 10,5 — vert pomme foncé et ocre | 5,3 — prune |
+| 0,80 | 9,1 — vert pomme foncé et ocre | 7,1 — prune |
+| 0,75 | 8,6 — vert pomme foncé et ocre | 9,0 — prune |
+| 0,70 | 9,0 — lilas foncé et prune | 10,8 — prune |
+
+**Option écartée.** Garder les murs neutres partout, comme le disait le §3.2.
+
+**§ répercuté :** `02-specification-ux.md` §3.2.
