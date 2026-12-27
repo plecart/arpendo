@@ -6,12 +6,13 @@ using Arpendo.Client.Interface;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Accessibility;
+using UnityEngine.InputSystem;
 
 namespace Arpendo.Client.Rendu.Tests
 {
     /// <summary>
     /// Le banc de chaque test de rendu : la pile de calques au thème du jeu, sur l'écran de référence,
-    /// et un système réglable.
+    /// un système réglable, et aucun écran tactile.
     /// </summary>
     public abstract class TestsDeRendu
     {
@@ -19,6 +20,7 @@ namespace Arpendo.Client.Rendu.Tests
         protected static readonly Vector2 Centre = new Vector2(PanneauDeRendu.Largeur, PanneauDeRendu.Hauteur) / 2f;
 
         PanneauDeRendu _panneau;
+        Touchscreen[] _ecransDuPoste;
 
         protected FauxSysteme Reglages { get; private set; }
 
@@ -27,6 +29,10 @@ namespace Arpendo.Client.Rendu.Tests
         [SetUp]
         public void Ouvrir()
         {
+            // Celui d'un PC tactile, ou de la vue Simulator, dirait levés les doigts que simulent les tests.
+            _ecransDuPoste = InputSystem.devices.OfType<Touchscreen>().ToArray();
+            foreach (var ecran in _ecransDuPoste)
+                InputSystem.RemoveDevice(ecran);
             _panneau = new PanneauDeRendu();
             Reglages = new FauxSysteme();
             Reglages.Appliquer();
@@ -39,6 +45,8 @@ namespace Arpendo.Client.Rendu.Tests
         {
             Reglages.Dispose();
             _panneau.Dispose();
+            foreach (var ecran in _ecransDuPoste)
+                InputSystem.AddDevice(ecran);
         }
 
         /// <summary>Règle le système, puis laisse la mise en page le suivre.</summary>

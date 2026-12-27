@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Arpendo.Client.Interface;
 using Arpendo.Domaine.Carte;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -39,14 +40,14 @@ namespace Arpendo.Client.Carte
         // La capture, pour suivre le doigt hors du contrôle. Un enfant qui la prend, après lui, garde le doigt.
         void Prendre(PointerDownEvent appui)
         {
-            _poses[appui.pointerId] = appui.position;
+            _poses[appui.pointerId] = EcranTactile.Lire(appui.pointerId, target.panel)?.Depart ?? (Vector2)appui.position;
             target.CapturePointer(appui.pointerId);
         }
 
         void Suivre(PointerMoveEvent geste)
         {
             if (target.HasPointerCapture(geste.pointerId)
-                && Vector2.Distance(geste.position, _poses[geste.pointerId]) >= CameraDeCarte.SeuilDeGlissement)
+                && Vector2.Distance(EcranTactile.Place(geste, target.panel), _poses[geste.pointerId]) >= CameraDeCarte.SeuilDeGlissement)
                 _surface.Prendre(geste);
         }
 

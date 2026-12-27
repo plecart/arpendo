@@ -101,14 +101,15 @@ tire les tuiles de la caméra déjà posée. Avant la fin de l'initialisation du
 est au-dessus et capte le toucher garde ses gestes ; le reste arrive à la caméra, à qui elle donne aussi la
 hauteur de la vue et le temps qui passe. UI Toolkit dit quels doigts sont à elle ; où ils sont, et s'ils sont
 encore posés, elle le lit à chaque image sur l'écran tactile de l'Input System (`Client/Interface/EcranTactile`),
-car les événements accumulés pendant une image longue arrivent mélangés. Sans écran tactile, à la souris de
-l'éditeur, les événements suffisent. Elle lève elle-même les doigts dont le système perd la levée. Un tap, un
-double tap et un appui long ne font rien.
+car les événements accumulés pendant une image longue arrivent mélangés. Elle relit leur place avant chaque doigt
+qui arrive ou s'en va, où la caméra commence un geste neuf. Sans écran tactile, à la souris de l'éditeur, les
+événements suffisent. Elle lève elle-même les doigts dont le système perd la levée, et les reprend, une image plus
+tard, aux contrôles qui les garderaient. Un tap, un double tap et un appui long ne font rien.
 
 Un contrôle posé sur la carte ne garde que le tap : `Client/Carte/CessionDuDoigt`, un manipulateur qu'on lui
-ajoute, donne à la surface un doigt qui y glisse de 24 dp, et le contrôle ne s'actionne pas. « Recentrer »,
-l'attribution et ses liens la portent ; le bandeau, les feuilles et les boîtes modales gardent tous leurs
-gestes.
+ajoute, donne à la surface un doigt qui y glisse de 24 dp, et le contrôle ne s'actionne pas. Il mesure ce
+glissement sur l'écran tactile, lui aussi. « Recentrer », l'attribution et ses liens la portent ; le bandeau, les
+feuilles et les boîtes modales gardent tous leurs gestes.
 
 `Client/Carte/HabillageDeLaCarte` est l'interface autour de la carte : avant son ouverture, le bandeau qui
 dit pourquoi elle tarde (« Le démarrage ») ; ensuite, `SurfaceDeLaCarte`, `VueDeRecentrer` et

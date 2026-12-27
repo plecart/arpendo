@@ -7,7 +7,6 @@ using Arpendo.Domaine.Interface;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
@@ -22,7 +21,7 @@ namespace Arpendo.Client.Rendu.Tests
         Texture2D _logo;
         CameraDeCarte _camera;
         HabillageDeLaCarte _habillage;
-        Touchscreen _ecran;
+        EcranTactileDEssai _ecran;
 
         [SetUp]
         public void OuvrirLaCarte()
@@ -36,13 +35,16 @@ namespace Arpendo.Client.Rendu.Tests
         [TearDown]
         public void Retirer()
         {
-            if (_ecran != null)
-                InputSystem.RemoveDevice(_ecran);
+            _ecran?.Dispose();
             _ecran = null;
             Object.DestroyImmediate(_logo);
         }
 
         IPanel Panneau => Calques.panel;
+
+        VisualElement Plaque => Calques.Q<VueDeLAttribution>().Plaque;
+
+        Vector2 SurLaPlaque => Plaque.worldBound.min + new Vector2(8f, 16f);
 
         static Vector2 ADroite(float dp) => Centre + new Vector2(dp, 0f);
 
@@ -141,10 +143,22 @@ namespace Arpendo.Client.Rendu.Tests
             yield return MiseEnPage();
             PoserSurLEcranTactile(Centre);
 
-            ToucherLEcran(TouchPhase.Moved, ADroite(24f));
+            _ecran.Toucher(TouchPhase.Moved, ADroite(24f));
             yield return MiseEnPage();
 
             Assert.That(_camera.Etat, Is.EqualTo(EtatDeCamera.Libre));
+        }
+
+        // Le téléphone en a un dès l'ouverture de la carte, quand la surface n'a pas encore de taille.
+        [UnityTest]
+        public IEnumerator Avec_un_ecran_tactile_present_avant_la_mise_en_page_la_carte_s_ouvre()
+        {
+            yield return MiseEnPage();
+            _ecran = new EcranTactileDEssai();
+
+            // Une exception dans la surface fait échouer le test.
+            Calques[Calque.Ecran].Add(new SurfaceDeLaCarte(_camera));
+            yield return MiseEnPage();
         }
 
         [UnityTest]
@@ -165,7 +179,7 @@ namespace Arpendo.Client.Rendu.Tests
             yield return MiseEnPage();
             PoserSurLEcranTactile(ADroite(-50f));
 
-            ToucherLEcran(TouchPhase.Ended, ADroite(-50f));
+            _ecran.Toucher(TouchPhase.Ended, ADroite(-50f));
             yield return MiseEnPage();
 
             Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.Null);
@@ -178,7 +192,7 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Avec_un_ecran_tactile_la_souris_de_l_editeur_tire_encore_la_carte()
         {
             yield return MiseEnPage();
-            _ecran = InputSystem.AddDevice<Touchscreen>();
+            _ecran = new EcranTactileDEssai();
 
             using (var appui = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, mousePosition = Centre }))
                 Panneau.visualTree.SendEvent(appui);
@@ -190,32 +204,197 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Panneau.GetCapturingElement(PointerId.mousePointerId), Is.Not.Null);
         }
 
-        // L'Input System ne relit pas la place d'un doigt reposé où il s'était levé : l'événement porte celle d'un
-        // autre, et deux doigts confondus au départ zoomaient à fond en s'écartant.
+        // Deux doigts au même endroit, puis chacun à sa place, zoomeraient à fond.
         [UnityTest]
-        public IEnumerator Un_appui_a_la_place_d_un_autre_doigt_ne_zoome_pas()
+        public IEnumerator Un_appui_a_la_place_d_un_autre_doigt_ne_zoome_pas([Values] bool dejaLeve)
         {
             yield return MiseEnPage();
             PoserSurLEcranTactile(ADroite(-100f));
-            ToucherLEcran(TouchPhase.Began, ADroite(100f), touche: 2);
+            _ecran.Toucher(TouchPhase.Began, ADroite(100f), touche: 2);
+            if (dejaLeve)
+                _ecran.Toucher(TouchPhase.Ended, ADroite(100f), touche: 2);
             Doigt.Poser(Panneau, ADroite(-100f), doigt: 1);
             yield return MiseEnPage();
 
             Assert.That(_camera.Vue.Zoom, Is.EqualTo(16).Within(0.01));
         }
 
-        void PoserSurLEcranTactile(Vector2 place)
+        // Le premier avance dans l'image où l'autre arrive, posé sur la carte ou pris à la plaque.
+        [UnityTest]
+        public IEnumerator Avec_un_ecran_tactile_un_doigt_qui_arrive_trouve_l_autre_a_sa_place([Values] bool dUnControle)
         {
-            _ecran = InputSystem.AddDevice<Touchscreen>();
-            ToucherLEcran(TouchPhase.Began, place);
-            Doigt.Poser(Panneau, place);
+            yield return MiseEnPage();
+            var arrivee = dUnControle ? SurLaPlaque : new Vector2(SurLaPlaque.x, 550f);
+            var premier = new Vector2(arrivee.x, Centre.y);
+            PoserSurLEcranTactile(premier);
+            if (dUnControle)
+            {
+                _ecran.Toucher(TouchPhase.Began, arrivee, touche: 2);
+                Doigt.Poser(Panneau, arrivee, doigt: 1);
+                yield return MiseEnPage();
+            }
+
+            _ecran.Toucher(TouchPhase.Moved, premier + new Vector2(0f, 20f));
+            if (dUnControle)
+            {
+                _ecran.Toucher(TouchPhase.Moved, arrivee - new Vector2(0f, 24f), touche: 2);
+                Doigt.Bouger(Panneau, arrivee - new Vector2(0f, 24f), doigt: 1);
+            }
+            else
+            {
+                _ecran.Toucher(TouchPhase.Began, arrivee, touche: 2);
+                Doigt.Poser(Panneau, arrivee, doigt: 1);
+            }
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase + 1), Is.InstanceOf<SurfaceDeLaCarte>());
+            yield return MiseEnPage();
+
+            VerifierSuivieAuZoom16();
         }
 
-        // Un pixel de l'écran vaut une unité du panneau, son origine en bas à gauche.
-        void ToucherLEcran(TouchPhase phase, Vector2 place, int touche = 1)
+        // Les deux avancent de 24 dp ensemble dans l'image où l'un s'en va : deux doigts ne libèrent pas la carte, et
+        // leur écart n'a pas changé.
+        [UnityTest]
+        public IEnumerator Avec_un_ecran_tactile_un_doigt_qui_s_en_va_laisse_l_autre_a_sa_place(
+            [Values("levé", "repris", "capture perdue", "sans événement")] string voie, [Values(0, 1)] int parti)
         {
-            InputSystem.QueueStateEvent(_ecran, new TouchState { touchId = touche, phase = phase, position = new Vector2(place.x, Screen.height - place.y) });
-            InputSystem.Update();
+            yield return MiseEnPage();
+            var departs = new[] { -100f, 50f };
+            PoserSurLEcranTactile(ADroite(departs[0]));
+            _ecran.Toucher(TouchPhase.Began, ADroite(departs[1]), touche: 2);
+            Doigt.Poser(Panneau, ADroite(departs[1]), doigt: 1);
+            yield return MiseEnPage();
+
+            for (var doigt = 0; doigt < 2; doigt++)
+                _ecran.Toucher(doigt == parti ? DernierePhase(voie) : TouchPhase.Moved, ADroite(departs[doigt] + 24f), touche: doigt + 1);
+            switch (voie)
+            {
+                case "levé":
+                    Doigt.Lever(Panneau, Centre, parti);
+                    break;
+                case "repris":
+                    Doigt.Reprendre(Panneau, Centre, parti);
+                    break;
+                case "capture perdue":
+                    Calques[Calque.Attribution].CapturePointer(PointerId.touchPointerIdBase + parti);
+                    Doigt.Bouger(Panneau, Centre, parti);
+                    break;
+            }
+            yield return MiseEnPage();
+
+            VerifierSuivieAuZoom16();
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase + parti), Is.Not.InstanceOf<SurfaceDeLaCarte>());
+        }
+
+        static TouchPhase DernierePhase(string voie) => voie switch
+        {
+            "repris" => TouchPhase.Canceled,
+            "capture perdue" => TouchPhase.Moved,
+            _ => TouchPhase.Ended,
+        };
+
+        void VerifierSuivieAuZoom16()
+        {
+            Assert.That(_camera.Etat, Is.EqualTo(EtatDeCamera.Suivi));
+            Assert.That(_camera.Vue.Zoom, Is.EqualTo(16).Within(1e-3));
+        }
+
+        // L'écran donne au toucher suivant le rang de celui qui s'est levé, et peut lui redonner son numéro, avant que la
+        // carte n'apprenne la levée.
+        [UnityTest]
+        public IEnumerator Avec_un_ecran_tactile_un_doigt_repose_ailleurs_dans_la_meme_image_ne_tire_pas_la_carte()
+        {
+            yield return MiseEnPage();
+            PoserSurLEcranTactile(Centre);
+            yield return MiseEnPage();
+
+            _ecran.Toucher(TouchPhase.Ended, Centre);
+            _ecran.Toucher(TouchPhase.Began, ADroite(100f));
+            Doigt.Lever(Panneau, Centre);
+            Doigt.Poser(Panneau, ADroite(100f));
+            yield return MiseEnPage();
+
+            Assert.That(_camera.Etat, Is.EqualTo(EtatDeCamera.Suivi));
+        }
+
+        // ─── Les contrôles et l'écran tactile ───
+
+        // En dp vers la droite, dans l'ordre : la pose et le glissement sur l'écran, puis la place que portent les deux
+        // événements.
+        static readonly (string Cas, float Pose, float Glisse, float Appui, float Geste, bool Cede)[] Glissements =
+        {
+            ("appui à la place d'un autre doigt", 30f, 33f, 0f, 33f, false),
+            ("mouvement périmé", 0f, 0f, 0f, 30f, false),
+            ("glissé avant l'événement d'appui", 0f, 30f, 0f, 30f, true),
+        };
+
+        [UnityTest]
+        public IEnumerator Avec_un_ecran_tactile_un_controle_mesure_le_glissement_sur_l_ecran(
+            [ValueSource(nameof(Glissements))] (string Cas, float Pose, float Glisse, float Appui, float Geste, bool Cede) glissement)
+        {
+            yield return MiseEnPage();
+            Vector2 SurLaPlaqueA(float dp) => SurLaPlaque + new Vector2(dp, 0f);
+            _ecran = new EcranTactileDEssai();
+            _ecran.Toucher(TouchPhase.Began, SurLaPlaqueA(glissement.Pose));
+            _ecran.Toucher(TouchPhase.Moved, SurLaPlaqueA(glissement.Glisse));
+
+            Doigt.Glisser(Panneau, SurLaPlaqueA(glissement.Appui), SurLaPlaqueA(glissement.Geste));
+
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), glissement.Cede ? Is.InstanceOf<SurfaceDeLaCarte>() : Is.SameAs(Plaque));
+        }
+
+        // Resté à la plaque, le doigt garderait le rendu éveillé et y mènerait le toucher suivant.
+        [UnityTest]
+        public IEnumerator Avec_un_ecran_tactile_un_controle_perd_un_doigt_leve_sans_evenement()
+        {
+            yield return MiseEnPage();
+            PoserSurLEcranTactile(SurLaPlaque);
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.SameAs(Plaque));
+
+            _ecran.Toucher(TouchPhase.Ended, SurLaPlaque);
+            yield return MiseEnPage();
+            yield return null;
+
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator Avec_un_ecran_tactile_un_tap_dont_la_levee_arrive_une_image_apres_actionne_le_controle()
+        {
+            _camera.PoserEnGlissant(0, 0, 0);
+            _camera.Bouger(0, 100, 150);
+            _camera.LeverTous();
+            yield return FinDeTransition();
+            var place = Calques.Q<VueDeRecentrer>().Q<Bouton>().worldBound.center;
+            PoserSurLEcranTactile(place);
+
+            _ecran.Toucher(TouchPhase.Ended, place);
+            yield return null;
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.InstanceOf<Bouton>(), "il attend encore sa levée");
+            Doigt.Lever(Panneau, place);
+
+            Assert.That(_camera.EnRetour, Is.True);
+        }
+
+        // Un PC tactile ou la vue Simulator en a un avant le test.
+        [Test]
+        public void Le_banc_ecarte_l_ecran_tactile_du_poste_puis_le_rend()
+        {
+            Fermer();
+            var duPoste = InputSystem.AddDevice<Touchscreen>();
+            Ouvrir();
+            Assert.That(Touchscreen.current, Is.Null);
+
+            Fermer();
+            Assert.That(Touchscreen.current, Is.SameAs(duPoste));
+            InputSystem.RemoveDevice(duPoste);
+            Ouvrir();
+        }
+
+        void PoserSurLEcranTactile(Vector2 place)
+        {
+            _ecran = new EcranTactileDEssai();
+            _ecran.Toucher(TouchPhase.Began, place);
+            Doigt.Poser(Panneau, place);
         }
 
         // Resté à la plaque, le doigt y mènerait le tap suivant, où qu'il soit.
@@ -223,7 +402,7 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Au_focus_perdu_un_controle_perd_aussi_son_doigt()
         {
             yield return MiseEnPage();
-            Doigt.Poser(Panneau, Calques.Q<VueDeLAttribution>().Plaque.worldBound.min + new Vector2(8f, 16f));
+            Doigt.Poser(Panneau, SurLaPlaque);
             Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.Not.Null);
 
             ChangerLeFocus(false);
