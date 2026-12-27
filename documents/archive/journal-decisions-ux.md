@@ -1123,3 +1123,21 @@ mainteneur le 26 décembre 2026.
 SDK, faisabilité non vérifiée, pour un écart à peine visible.
 
 **§§ répercutés :** `02-specification-ux.md` §3.2, §7.5.
+
+## 18.24 Amendement du §7.4 du 27 décembre 2026 — quitter une partie quand on en est le dernier joueur
+
+**Le constat.** Au tri de #193 : la confirmation de départ promettait à tous « Tu peux rejoindre à
+nouveau, mais tu repars de zéro. » Le départ du dernier joueur clôt la partie (cadrage §4.5) : son code
+ne sert plus, et la phrase devenait fausse pour lui. La phrase du décompte, elle, ne disait rien des cas
+à un et à zéro hexagone. Tranché par le mainteneur le 27 décembre 2026.
+
+| Décision | Motif |
+|---|---|
+| Le dernier joueur lit « Tu es le dernier joueur : la partie s'arrête avec toi. » à la place du corps 2 | Il ne pourra pas revenir, et son geste arrête la partie |
+| Sans hexagone, la phrase du décompte est absente ; le titre, le corps 2, le champ et les boutons restent | Il n'y a rien à compter |
+| Au singulier pour un seul hexagone | Accord de la phrase |
+
+Le cadrage §4.4 n'est pas touché : « Il peut ensuite rejoindre à nouveau » reste vrai tant que la partie
+vit.
+
+**§ répercuté :** `02-specification-ux.md` §7.4.
