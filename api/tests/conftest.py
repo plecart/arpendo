@@ -999,9 +999,12 @@ async def statut_de(app: FastAPI, partie: ActiveGame) -> str | None:
 
 
 async def participations_de(app: FastAPI, partie: ActiveGame) -> list[PlayerGame]:
-    """Les participations de cette partie, dans l'ordre des arrivées."""
+    """Les participations de cette partie, par couleur : deux identifiants d'une même milliseconde
+    ne diraient pas l'ordre des arrivées."""
     async with fabrique_de(app)() as session:
-        lues = select(PlayerGame).where(PlayerGame.game_id == partie.id).order_by(PlayerGame.id)
+        lues = (
+            select(PlayerGame).where(PlayerGame.game_id == partie.id).order_by(PlayerGame.color_id)
+        )
         return list(await session.scalars(lues))
 
 

@@ -610,7 +610,7 @@ du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge hora
   compte neuf, la déconnexion et les deux suppressions rendent 204 (`tests/test_suppression.py`,
   route par route). Les participations du compte restent, `player_game.account_id` vidé par la clé
   étrangère ; celle d'une partie finie reste `active`, puisqu'elle ne se quitte plus. Les lots de
-  positions et les instantanés s'y ajouteront avec leurs tables.
+  positions et les instantanés entreront dans le service avec leurs tables.
 
 **Révoquer les sessions d'un compte** — pas de back-office (cadrage §12.6), une commande, dans un
 conteneur éphémère de l'`api`, depuis la racine :
@@ -1055,9 +1055,10 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `invitation.py` le code de partie — le tirer, normaliser une saisie —, `durees.py` les huit
   durées et leur verrou de vol — les tables `code-partie.json` et `durees-partie.json` de
   `contrats/` les épinglent —, `participation.py` les gestes : lire sa partie active, lire les
-  couleurs prises d'un code, créer, rejoindre, quitter —, `routes.py` ses routes, montées sous `/v1` (voir
-  « Partie »). Une partie dont `ends_at` est atteint n'est plus active, même au statut `active`.
-  Créer, rejoindre et quitter verrouillent le compte, puis la partie, toujours dans cet ordre.
+  couleurs prises d'un code, créer, rejoindre, quitter —, `routes.py` ses routes, montées sous
+  `/v1` (voir « Partie »). Une partie dont `ends_at` est atteint n'est plus active, même au statut
+  `active`. Créer, rejoindre et quitter verrouillent le compte, puis la partie, toujours dans cet
+  ordre.
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, la clé des jetons d'accès et le secret Mapbox d'émission. Les afficher, les

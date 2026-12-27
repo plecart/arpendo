@@ -1,4 +1,4 @@
-"""`attendre_un_verrou`, dont dépend chaque test de course de la suite."""
+"""`attendre_un_verrou`, dont dépend chaque test de course sur un verrou."""
 
 import asyncio
 import uuid
