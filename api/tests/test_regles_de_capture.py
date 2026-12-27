@@ -16,7 +16,7 @@ from arpendo_api.domains.territoire.rules import OwnedTile, Position, Replay, St
 CAS: list[dict[str, Any]] = table_de_contrat("regles-de-capture.json")["cas"]
 """La table de cas, que `dotnet test` lira avec #231 ; `rules.py` garde ses propres valeurs."""
 
-CAS_DE_CAPTURE = 53
+CAS_DE_CAPTURE = 56
 """Le nombre de cas de la table, épinglé : sans lui, un cas retiré passerait sans un mot."""
 
 ORIGINE = datetime(2026, 12, 27, 10, 0, tzinfo=UTC)

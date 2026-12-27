@@ -25,7 +25,8 @@ _SPEED_WINDOW = timedelta(seconds=30)
 """L'écart minimal entre les deux positions d'une vitesse (cadrage §4.3)."""
 
 _TOO_FAST_WINDOW = timedelta(seconds=30)
-"""La fin du lot où un excès lève le drapeau « trop rapide » (décision 6 de #226)."""
+"""La fin du lot où un excès lève le drapeau « trop rapide » (décision 6 de #226), comptée depuis sa
+position la plus tardive, même écartée."""
 
 
 class Position(NamedTuple):
@@ -51,7 +52,10 @@ class State(NamedTuple):
 
     Attributs :
         last_steals: l'heure du dernier vol du joueur, par victime.
-        trail: ses positions déjà acceptées, en ordre chronologique.
+        trail: ses positions déjà acceptées, en ordre chronologique et sans trou : de la plus
+            récente qui a au moins 30 s de plus que la première position du lot — sans elle, la
+            vitesse du début du lot ne se mesure pas — jusqu'à la dernière acceptée, sans quoi une
+            position antérieure passerait.
     """
 
     player: uuid.UUID
@@ -72,7 +76,7 @@ class Capture(NamedTuple):
 
 class Replay(NamedTuple):
     """Ce que rend un lot : ses captures et ses positions acceptées, en ordre chronologique, et le
-    drapeau « trop rapide »."""
+    drapeau « trop rapide » : la vitesse seule a privé le joueur d'une tuile, en fin de lot."""
 
     captures: list[Capture]
     accepted: list[Position]
@@ -146,9 +150,11 @@ def replay(positions: Iterable[Position], state: State) -> Replay:
     trail = list(state.trail)
     captures: list[Capture] = []
     accepted: list[Position] = []
-    last_loss: datetime | None = None
+    # Les tuiles que la vitesse seule a refusées, et que le lot n'a pas prises depuis.
+    losses: dict[int, datetime] = {}
 
-    for position in sorted(positions, key=lambda position: position.at):
+    chronological = sorted(positions, key=lambda position: position.at)
+    for position in chronological:
         if not _is_usable(position, trail, state.max_accuracy):
             continue
         too_fast = _is_too_fast(position, trail)
@@ -159,17 +165,20 @@ def replay(positions: Iterable[Position], state: State) -> Replay:
         if not _is_capturable(tile, position.at, state, last_steals):
             continue
         if too_fast:
-            last_loss = position.at
+            losses[position.cell] = position.at
             continue
 
         victim = tile.owner if tile is not None and tile.owner_active else None
         captures.append(Capture(position.cell, position.at, victim))
         tiles[position.cell] = OwnedTile(state.player, True, position.at)
+        losses.pop(position.cell, None)
         if victim is not None:
             last_steals[victim] = position.at
 
     return Replay(
         captures,
         accepted,
-        too_fast=last_loss is not None and accepted[-1].at - last_loss <= _TOO_FAST_WINDOW,
+        too_fast=any(
+            chronological[-1].at - lost_at <= _TOO_FAST_WINDOW for lost_at in losses.values()
+        ),
     )

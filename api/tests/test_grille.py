@@ -52,7 +52,10 @@ def test_la_distance_traverse_l_antimeridien() -> None:
     assert distance_m((0.0, 179.9995), (0.0, -179.9995)) == pytest.approx(111.2, abs=0.1)
 
 
-@pytest.mark.parametrize("coordonnee", [math.nan, math.inf])
-def test_une_coordonnee_qui_n_est_pas_un_nombre_est_refusee(coordonnee: float) -> None:
+@pytest.mark.parametrize("coordonnee", [math.nan, math.inf, -math.inf])
+@pytest.mark.parametrize("place", ["latitude", "longitude"])
+def test_une_coordonnee_qui_n_est_pas_un_nombre_fini_est_refusee(
+    place: str, coordonnee: float
+) -> None:
     with pytest.raises(ValueError):
-        cell_at(coordonnee, 0.0)
+        cell_at(**{"latitude": 0.0, "longitude": 0.0, place: coordonnee})
