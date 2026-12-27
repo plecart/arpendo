@@ -578,7 +578,7 @@ la crée, l'interface la mène et la carte la suit (« La carte »). Un doigt la
 sous lui. Deux doigts zooment, de 6 à 18, et tournent, passé 10°, sans jamais changer l'état ; au dernier doigt
 levé, une carte à moins de 7° du nord y revient seule. « Recentrer » reprend le suivi aussitôt, puis glisse au
 point, nord en haut, en gardant un zoom d'au moins 14, sinon vers 16 ; un doigt posé en route l'interrompt et
-rend l'état d'avant. Les seuils de 10° et de 7° sont des valeurs de départ, à régler sur le téléphone. Le
+rend l'état d'avant. Les seuils de 10° et de 7° ont été essayés sur le téléphone, avec de vrais doigts. Le
 calcul est en mètres Web Mercator (`PointMercator`), et `ProjectionAuSol` donne le sol sous un point de
 l'écran.
 
