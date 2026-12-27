@@ -119,7 +119,7 @@ namespace Arpendo.Client.Interface
 
         void Offrir() => _calques.Offrir(Calque.Feuille, _contenu.Hierarchie, _panneau);
 
-        void RelireLesCadres() => _contenu?.Hierarchie.RefreshNodeFrames();
+        void RelireLesCadres() => _contenu.Hierarchie.RefreshNodeFrames();
 
         void SurLaFin()
         {

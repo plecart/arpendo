@@ -53,5 +53,22 @@ namespace Arpendo.Client.Interface
             RegisterCallback<GeometryChangedEvent>(Centrer);
             voisin.RegisterCallback<GeometryChangedEvent>(Centrer);
         }
+
+        /// <summary>
+        /// Quand ce texte paraît, ou change de cadre, fait défiler <paramref name="cible"/> jusqu'en vue ; sans
+        /// effet s'il est vide, ou si elle n'est pas dans un défilement.
+        /// </summary>
+        /// <param name="cible">Ce texte, ou ce qui se lit avec lui.</param>
+        public void AmenerEnVue(VisualElement cible)
+        {
+            void Defiler()
+            {
+                if (text.Length > 0)
+                    cible.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(cible);
+            }
+
+            // À l'image suivante : le défilement n'a pas encore mesuré ce qui dépasse.
+            RegisterCallback<GeometryChangedEvent>(_ => schedule.Execute(Defiler));
+        }
     }
 }

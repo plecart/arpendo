@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using Arpendo.Client.Demarrage;
@@ -116,6 +117,28 @@ namespace Arpendo.Client.Rendu.Tests
             }
             Assert.That((feuilles, focalise), Is.EqualTo((0, false)));
         }
+
+        // Un abonnement que le départ ne défait pas relirait les couleurs sous l'écran suivant.
+        [Test]
+        public void Le_retour_au_premier_plan_relit_les_couleurs_tant_que_l_ecran_est_affiche()
+        {
+            Saisie.value = "K7MP2Q";
+            Toucher("Rejoindre");
+            var ouverture = _partie.Code;
+            ouverture.SetResult(new ReponseDInvitation(Issue(new Jeton("jeton", 1)), new[] { 3 }));
+            RevenirAuPremierPlan();
+            var relecture = _partie.Code;
+            Assert.That(relecture, Is.Not.SameAs(ouverture));
+
+            relecture.SetResult(new ReponseDInvitation(Issue(new Jeton("jeton", 1)), new[] { 3 }));
+            Calques[Calque.Ecran].Clear();
+            RevenirAuPremierPlan();
+            Assert.That(_partie.Code, Is.SameAs(relecture));
+        }
+
+        // Seul le moteur lève l'événement ; ici, sa réflexion.
+        static void RevenirAuPremierPlan() =>
+            ((Action<bool>)typeof(Application).GetField(nameof(Application.focusChanged), BindingFlags.NonPublic | BindingFlags.Static).GetValue(null))(true);
 
         static IssueAuthentifiee PerteDeSession => Issue(new SessionPerdue("session_remplacee"));
 

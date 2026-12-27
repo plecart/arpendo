@@ -11,8 +11,8 @@ namespace Arpendo.Client.Interface
     {
         readonly Texte _message = new Texte(Texte.Corps);
 
-        /// <param name="bouton">Le bouton.</param>
-        public ActionEtMessage(Bouton bouton)
+        /// <param name="enVue">Ce qui vient en vue quand le message paraît ; par défaut, le bouton et lui.</param>
+        public ActionEtMessage(Bouton bouton, VisualElement enVue = null)
         {
             pickingMode = PickingMode.Ignore;
             Bouton = bouton;
@@ -20,11 +20,9 @@ namespace Arpendo.Client.Interface
             Add(bouton);
             Add(_message);
             Message = "";
-            // À l'image suivante : le défilement n'a pas encore mesuré ce qui dépasse.
-            _message.RegisterCallback<GeometryChangedEvent>(_ => schedule.Execute(MettreEnVue));
+            _message.AmenerEnVue(enVue ?? this);
         }
 
-        /// <summary>Le bouton.</summary>
         public Bouton Bouton { get; }
 
         /// <summary>Le message, ou une chaîne vide.</summary>
@@ -43,12 +41,6 @@ namespace Arpendo.Client.Interface
         {
             Bouton.AjouterA(hierarchie);
             Accessibilite.AjouterLeTexte(hierarchie, _message);
-        }
-
-        void MettreEnVue()
-        {
-            if (Message.Length > 0)
-                GetFirstAncestorOfType<ScrollView>()?.ScrollTo(this);
         }
     }
 }

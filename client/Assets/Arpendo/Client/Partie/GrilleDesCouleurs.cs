@@ -40,8 +40,8 @@ namespace Arpendo.Client.Partie
             _reessayer = Bouton.Secondaire(textes["attenteActionReessayer"]);
             _reessayer.clicked += () => ReessayerDemande?.Invoke();
             _message.AddToClassList("couleurs__message");
-            // À l'image suivante : le défilement n'a pas encore mesuré ce qui dépasse.
-            _message.RegisterCallback<GeometryChangedEvent>(_ => schedule.Execute(MettreLeMessageEnVue));
+            // Une feuille pleine le cacherait sous son action.
+            _message.AmenerEnVue(_message);
             _grille = new Bloc("couleurs__grille", _pastilles);
             _echec = new Bloc("couleurs__echec", _texteDeLEchec, _reessayer);
             Add(new Bloc("couleurs__cadre", _grille, _indicateur, _echec));
@@ -100,13 +100,6 @@ namespace Arpendo.Client.Partie
                 Montrer(_indicateur);
             else if (precedent == EtatDeLaGrille.Prete)
                 (_attente = schedule.Execute(() => Montrer(_indicateur))).ExecuteLater(DelaiDeLIndicateurMs);
-        }
-
-        // Une feuille pleine le cacherait sous son action.
-        void MettreLeMessageEnVue()
-        {
-            if (_message.text.Length > 0)
-                GetFirstAncestorOfType<ScrollView>()?.ScrollTo(_message);
         }
 
         void Montrer(VisualElement contenu)

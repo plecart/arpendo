@@ -35,7 +35,6 @@ namespace Arpendo.Client.Partie
 
         readonly ClientAuthentifie client;
 
-        /// <summary>Un client de la partie.</summary>
         /// <param name="relais">Le relais de la session, qui donne le jeton d'accès.</param>
         /// <param name="client">Le client HTTP du processus.</param>
         /// <param name="racineApi">La racine de l'api ; un <c>/</c> final est retiré.</param>

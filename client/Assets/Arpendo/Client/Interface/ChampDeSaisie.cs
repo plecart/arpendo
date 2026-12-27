@@ -84,6 +84,13 @@ namespace Arpendo.Client.Interface
             }
         }
 
+        /// <summary>
+        /// Ôte le focus à la saisie : le clavier se ferme. À appeler avant de retirer le champ de son panneau,
+        /// qui ne le prévient pas qu'il le perd (sources d'Unity 6000.3, FocusController.IsLocalElement) : le
+        /// clavier resterait ouvert sur l'écran suivant.
+        /// </summary>
+        public void FermerLeClavier() => Saisie.Blur();
+
         /// <summary>Ajoute à droite du message un texte d'une ligne, centré sur sa première ligne.</summary>
         protected void AjouterAuPied(Texte texte)
         {
