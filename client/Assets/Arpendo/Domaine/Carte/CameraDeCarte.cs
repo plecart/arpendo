@@ -136,6 +136,9 @@ namespace Arpendo.Domaine.Carte
         /// <summary>Vrai pendant un retour.</summary>
         public bool EnRetour => retour != null;
 
+        // Vrai pendant le retour de « Recentrer », faux pendant celui du nord seul.
+        bool EnRecentrage => retour?.EtatAvant != null;
+
         // Ce dont un changement lève Changee.
         (VueDeCarte, PointDeCarte, EtatDeCamera, bool, bool) Constat => (Vue, pointSuivi, Etat, RecentrerVisible, EnRetour);
 
@@ -181,8 +184,7 @@ namespace Arpendo.Domaine.Carte
         }
 
         /// <summary>
-        /// Un doigt se lève. Un doigt inconnu est ignoré. Pas de position : l'Input System y donne celle
-        /// du dernier doigt qui a bougé.
+        /// Un doigt se lève. Un doigt inconnu est ignoré. Pas de position : celle d'une levée n'est pas sûre.
         /// </summary>
         /// <param name="doigt">L'identifiant du doigt.</param>
         public void Lever(int doigt)
@@ -234,9 +236,6 @@ namespace Arpendo.Domaine.Carte
             AvancerLeRetour(ms);
             Signaler(avant);
         }
-
-        // Vrai pendant le retour de « Recentrer », faux pendant celui du nord seul.
-        bool EnRecentrage => retour?.EtatAvant != null;
 
         void PoserUnDoigt(int doigt, double x, double y, bool dejaGlisse)
         {
