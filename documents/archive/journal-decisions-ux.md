@@ -1188,3 +1188,21 @@ mainteneur le 27 décembre 2026.
 paquet (ADR `client-02`, « Décision », point 4.5).
 
 **§§ répercutés :** `02-specification-ux.md` §3.2, §3.4.1, §7.1 ; `03-identite-visuelle.md` §1.6.
+
+## 18.27 Amendement des §2.4 et §10.4 du 27 décembre 2026 — les captures perdues, sans nombre
+
+**Le constat.** Au tri de #226. Le §10.4 faisait compter les captures perdues « côté serveur, sur les
+positions rejetées ». Or le cadrage §10.1 fait purger la file du téléphone au-delà de 5 minutes : le
+serveur ne reçoit jamais ces positions. Tranché par le mainteneur le 27 décembre 2026.
+
+| Décision | Motif |
+|---|---|
+| Le message ne porte plus de nombre : « tes pas n'ont pas compté » | Personne ne peut plus compter ce qui a été purgé |
+| Le téléphone constate la perte, une fois par épisode, si au moins une position a été perdue | Un joueur immobile n'a rien perdu |
+
+**Options écartées.** Le nombre par le téléphone : app fermée, il compterait aussi les tuiles déjà au
+joueur. Le nombre par le serveur : il contredit la purge.
+
+Le cadrage ne change pas : son §10.3 demande seulement de l'indiquer « une fois », sobrement.
+
+**§§ répercutés :** `02-specification-ux.md` §2.4, §10.4.

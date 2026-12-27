@@ -600,7 +600,7 @@ traiter qu'un problème à la fois — celui d'en haut est toujours la cause des
 | 10 | Connexion instable, **aucune coupure en cours** | info | « Connexion instable » | — |
 | 11 | Arrière-plan refusé | avertissement | « Ta progression s'arrêtera si ton téléphone redémarre » | « Réglages » · « Masquer pour cette partie » |
 | 12 | Notifications refusées | avertissement | « Arpendo ne peut pas t'avertir si la capture s'arrête. » | « Réglages » · « Masquer pour cette partie » |
-| 13 | Captures perdues, au retour au premier plan | info | *« La coupure a duré trop longtemps : 12 captures sont perdues. »* | — *(disparaît seule après 6 s)* |
+| 13 | Captures perdues, au retour au premier plan | info | *« La coupure a duré trop longtemps : tes pas n'ont pas compté. »* | — *(disparaît seule après 6 s)* |
 
 Notes de comportement :
 
@@ -2163,10 +2163,12 @@ Traitement retenu — **quatrième niveau du modèle de permissions** (§12) :
 Au retour au premier plan, si des captures ont été perdues au-delà de la fenêtre de 5 minutes,
 l'indiquer **une fois, sobrement** — c'est l'exigence littérale du cadrage.
 
-- Bandeau priorité 13 : *« La coupure a duré trop longtemps : 12 captures sont perdues. »*
+- Bandeau priorité 13 : *« La coupure a duré trop longtemps : tes pas n'ont pas compté. »* Sans
+  nombre : passé 5 minutes, le téléphone purge sa file (cadrage §10.1), et personne ne peut plus
+  compter ce qu'elle portait.
 - Disparaît seul après 6 s. Aucune action, aucune modale, aucune confirmation.
-- **Une seule fois par épisode hors ligne.** Compté côté serveur, sur les positions rejetées, pas
-  côté client.
+- **Une seule fois par épisode hors ligne**, constaté par le téléphone, et seulement si au moins une
+  position a été purgée ou n'a pas été gardée : un joueur resté immobile n'a rien perdu.
 
 Sans ce message, le joueur constate un score incohérent et conclut à un bug ou à de la triche.
 Avec une modale, on transformerait une perte mineure en événement — la reprise doit rester
