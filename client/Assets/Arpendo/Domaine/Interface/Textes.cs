@@ -12,7 +12,7 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 99 textes, sans pluriel. Six ont
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 100 textes, sans pluriel. Six ont
         /// des paramètres, que <see cref="string.Format(string, object[])"/> compose :
         /// <c>pseudoHorsDuJeu</c>, <c>pseudoCompteur</c>, <c>pseudoPris</c>, <c>pseudoDisponible</c>,
         /// <c>pseudoConfirmationCorps</c> et <c>creerEncart</c>. Quatre familles finissent par la valeur
@@ -297,6 +297,10 @@ namespace Arpendo.Domaine.Interface
             { "attributionMapbox", "© Mapbox" },
             { "attributionOpenStreetMap", "© OpenStreetMap" },
             { "attributionAmeliorer", "Improve this map" },
+
+            // Cité — spec UX §7.2, ne pas modifier. Le bouton flottant qui ramène la carte au joueur : à icône
+            // seule, son nom ne se lit qu'au lecteur d'écran.
+            { "recentrer", "Recentrer" },
         });
     }
 }

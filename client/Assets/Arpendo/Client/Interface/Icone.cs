@@ -5,7 +5,7 @@ namespace Arpendo.Client.Interface
     /// <summary>
     /// Une icône de Phosphor, graisse Regular (spec UX §1.8) : un dessin de 24 dp, jamais à l'échelle de
     /// police. Sa couleur est à la feuille de qui la porte. Elle n'a pas de nœud d'accessibilité : le
-    /// texte qu'elle accompagne en a un.
+    /// texte qu'elle accompagne, ou le bouton qui la porte, en a un.
     /// </summary>
     /// <remarks>
     /// Les points de code sont ceux de Phosphor v2.1.2, la version de <c>Polices/Phosphor.ttf</c>
@@ -33,8 +33,11 @@ namespace Arpendo.Client.Interface
         /// <summary><c>Check</c>, une coche seule.</summary>
         public const string Coche = "\uE182";
 
+        /// <summary><c>CrosshairSimple</c>, une mire.</summary>
+        public const string Recentrer = "\uE1D8";
+
         /// <summary>Tous les glyphes ci-dessus, ceux que l'atlas de Phosphor porte.</summary>
-        public const string Glyphes = Info + Avertissement + Bloquant + Valide + Invalide + Coche;
+        public const string Glyphes = Info + Avertissement + Bloquant + Valide + Invalide + Coche + Recentrer;
 
         /// <summary>Une icône, sans dessin tant que <see cref="Montrer"/> n'en donne pas.</summary>
         public Icone()

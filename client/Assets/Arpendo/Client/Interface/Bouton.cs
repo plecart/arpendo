@@ -28,7 +28,7 @@ namespace Arpendo.Client.Interface
             Add(_libelle);
         }
 
-        /// <summary>Le libellé affiché.</summary>
+        /// <summary>Le libellé affiché ; d'un bouton flottant, ce que lit le lecteur d'écran.</summary>
         public string Libelle
         {
             get => _libelle.text;
@@ -93,6 +93,20 @@ namespace Arpendo.Client.Interface
         {
             var bouton = new Bouton(libelle, "bouton--google");
             bouton.Insert(bouton.IndexOf(bouton._libelle), new Bloc("bouton__logo"));
+            return bouton;
+        }
+
+        /// <summary>
+        /// Un bouton flottant sur la carte, 56 dp, rond, à icône seule : son libellé ne se lit qu'au lecteur d'écran.
+        /// </summary>
+        /// <param name="glyphe">L'un des glyphes d'<see cref="Icone"/>.</param>
+        /// <param name="libelle">Son nom.</param>
+        public static Bouton Flottant(string glyphe, string libelle)
+        {
+            var bouton = new Bouton(libelle, "bouton--flottant");
+            var icone = new Icone();
+            icone.Montrer(glyphe, "bouton__icone");
+            bouton.Add(icone);
             return bouton;
         }
 

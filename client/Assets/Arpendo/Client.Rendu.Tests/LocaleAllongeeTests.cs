@@ -53,7 +53,12 @@ namespace Arpendo.Client.Rendu.Tests
                 ["bandeau, session remplacée"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.SessionPerdueAuDemarrage, textes["bandeauSessionRemplacee"]),
                 ["bandeau, une action"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.CoupureDeCinqMinutesOuPlus, textes["bandeauPasDeReseau"], textes["attenteActionReessayer"]),
                 ["bandeau, serveur injoignable"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.ServeurInjoignable, textes["bandeauServeurInjoignable"]),
-                ["carte"] = (calques, textes) => new HabillageDeLaCarte(calques, textes).Ouvrir(new CameraDeCarte(new PointDeCarte(48.86745, 2.36350), 16, 60, () => 0), Texture2D.whiteTexture),
+                ["carte, « Recentrer »"] = (calques, textes) =>
+                {
+                    var camera = new CameraDeCarte(new PointDeCarte(48.86745, 2.36350), 16, 60, () => 0);
+                    camera.PoserEnGlissant(0, 0, 0);
+                    new HabillageDeLaCarte(calques, textes).Ouvrir(camera, Texture2D.whiteTexture);
+                },
                 ["modale, compte banni"] = (calques, textes) => new Modale(null, textes["compteBanniMessage"], Bouton.DAction(textes["compteBanniActionFermer"])).Ouvrir(calques),
                 ["modale, confirmation du pseudo"] = (calques, textes) => new Modale(
                     textes["pseudoConfirmationTitre"],
