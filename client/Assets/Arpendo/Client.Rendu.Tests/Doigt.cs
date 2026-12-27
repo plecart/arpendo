@@ -3,7 +3,10 @@ using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Rendu.Tests
 {
-    /// <summary>Un doigt sur un panneau : les événements d'un toucher, à la place de ceux de l'écran.</summary>
+    /// <summary>
+    /// Un doigt sur un panneau : les événements d'un toucher, à la place de ceux de l'écran. Deux doigts à la
+    /// fois se distinguent par leur numéro (<see cref="Touch.fingerId"/>).
+    /// </summary>
     static class Doigt
     {
         /// <summary>Appuie et relâche au même endroit.</summary>
@@ -21,16 +24,16 @@ namespace Arpendo.Client.Rendu.Tests
                 Bouger(panneau, point);
         }
 
-        public static void Poser(IPanel panneau, Vector2 place) => Envoyer(panneau, PointerDownEvent.GetPooled(Toucher(place, TouchPhase.Began)));
+        public static void Poser(IPanel panneau, Vector2 place, int doigt = 0) => Envoyer(panneau, PointerDownEvent.GetPooled(Toucher(place, TouchPhase.Began, doigt)));
 
-        public static void Bouger(IPanel panneau, Vector2 place) => Envoyer(panneau, PointerMoveEvent.GetPooled(Toucher(place, TouchPhase.Moved)));
+        public static void Bouger(IPanel panneau, Vector2 place, int doigt = 0) => Envoyer(panneau, PointerMoveEvent.GetPooled(Toucher(place, TouchPhase.Moved, doigt)));
 
-        public static void Lever(IPanel panneau, Vector2 place) => Envoyer(panneau, PointerUpEvent.GetPooled(Toucher(place, TouchPhase.Ended)));
+        public static void Lever(IPanel panneau, Vector2 place, int doigt = 0) => Envoyer(panneau, PointerUpEvent.GetPooled(Toucher(place, TouchPhase.Ended, doigt)));
 
         /// <summary>Le système reprend le geste.</summary>
-        public static void Reprendre(IPanel panneau, Vector2 place) => Envoyer(panneau, PointerCancelEvent.GetPooled(Toucher(place, TouchPhase.Canceled)));
+        public static void Reprendre(IPanel panneau, Vector2 place, int doigt = 0) => Envoyer(panneau, PointerCancelEvent.GetPooled(Toucher(place, TouchPhase.Canceled, doigt)));
 
-        static Touch Toucher(Vector2 place, TouchPhase phase) => new Touch { position = place, phase = phase };
+        static Touch Toucher(Vector2 place, TouchPhase phase, int doigt) => new Touch { position = place, phase = phase, fingerId = doigt };
 
         static void Envoyer(IPanel panneau, EventBase evenement)
         {

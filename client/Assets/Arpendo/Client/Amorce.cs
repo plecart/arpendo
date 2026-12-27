@@ -30,13 +30,20 @@ namespace Arpendo.Client
         // la position du joueur la remplacera avec son issue. L'inclinaison, 30° depuis la verticale
         // (étude 03, §1), est retenue sur le téléphone, bâti en place, le 26 décembre 2026 : le relief se
         // lit, et un bâtiment masque moins de rue que sous un angle rasant.
-        static readonly VueDeCarte VueDeDepart = new VueDeCarte(48.86745, 2.36350, zoom: 16f, inclinaison: 60f);
+        static readonly PointDeCarte PointDeDepart = new PointDeCarte(48.86745, 2.36350);
+        const double ZoomDeDepart = 16;
+        const double Inclinaison = 60;
 
         Calques _calques;
         PiloteDeLAccueil _accueil;
 
         /// <summary>La carte retenue, ou <c>null</c> tant qu'elle n'est pas ouverte.</summary>
         public ICarte Carte { get; private set; }
+
+        /// <summary>La caméra de la carte, avant même son ouverture : qui connaît la position du joueur y écrit
+        /// <see cref="CameraDeCarte.PointSuivi"/>.</summary>
+        public CameraDeCarte CameraDeLaCarte { get; } =
+            new CameraDeCarte(PointDeDepart, ZoomDeDepart, Inclinaison, () => Apparence.Duree(Mouvement.CameraMs));
 
         void Start()
         {
@@ -87,8 +94,8 @@ namespace Arpendo.Client
         void OuvrirLaCarte(HabillageDeLaCarte habillage, Func<string> jetonCourant)
         {
             Carte = Cartes.Choisir(Cartes.Fabrique);
-            Carte.Afficher(VueDeDepart, jetonCourant);
-            habillage.Ouvrir(Carte.Logo);
+            Carte.Afficher(CameraDeLaCarte, jetonCourant);
+            habillage.Ouvrir(CameraDeLaCarte, Carte.Logo);
         }
     }
 }

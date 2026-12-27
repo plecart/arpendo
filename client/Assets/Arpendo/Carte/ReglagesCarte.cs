@@ -19,11 +19,5 @@ namespace Arpendo.Carte
 
         /// <summary>Le logo de l'attribution, celui du paquet du SDK (spec UX §7.0).</summary>
         public Texture2D Logo;
-
-        /// <summary>
-        /// Selon le zoom, la largeur d'une tuile web en mètres, d'où la caméra du SDK tire sa
-        /// distance au centre de la vue.
-        /// </summary>
-        public AnimationCurveContainer DistanceDeLaCamera;
     }
 }

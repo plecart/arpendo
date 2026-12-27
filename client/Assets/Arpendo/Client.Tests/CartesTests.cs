@@ -1,4 +1,5 @@
 using System;
+using Arpendo.Domaine.Carte;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -14,7 +15,7 @@ namespace Arpendo.Client.Tests
         {
             public Texture2D Logo => null;
 
-            public void Afficher(VueDeCarte vue, Func<string> jetonCourant)
+            public void Afficher(CameraDeCarte camera, Func<string> jetonCourant)
             {
             }
         }

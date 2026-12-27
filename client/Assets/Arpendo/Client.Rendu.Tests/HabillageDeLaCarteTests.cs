@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Arpendo.Client.Carte;
 using Arpendo.Client.Interface;
+using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
 using UnityEngine;
@@ -13,6 +14,7 @@ namespace Arpendo.Client.Rendu.Tests
     /// <summary>Ce qui entoure la carte, avant et après son ouverture (spec UX §3.2, « États », et §7.0).</summary>
     public class HabillageDeLaCarteTests : TestsDeRendu
     {
+        readonly CameraDeCarte _camera = new CameraDeCarte(new PointDeCarte(48.86745, 2.36350), 16, 60, () => 0);
         Texture2D _logo;
         HabillageDeLaCarte _habillage;
 
@@ -45,7 +47,7 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Lus(), Is.Empty);
 
             _habillage.Signaler(ConditionDuBandeau.ServeurInjoignable);
-            _habillage.Ouvrir(_logo);
+            _habillage.Ouvrir(_camera, _logo);
             yield return FinDeTransition();
             Assert.That(Lus(), Is.EqualTo(new[] { "© Mapbox", "© OpenStreetMap", "Improve this map" }));
         }
@@ -53,7 +55,7 @@ namespace Arpendo.Client.Rendu.Tests
         [UnityTest]
         public IEnumerator Une_carte_sans_donnees_de_Mapbox_n_a_pas_d_attribution()
         {
-            _habillage.Ouvrir(logo: null);
+            _habillage.Ouvrir(_camera, logo: null);
             yield return MiseEnPage();
 
             Assert.That(Calques[Calque.Attribution].childCount, Is.Zero);

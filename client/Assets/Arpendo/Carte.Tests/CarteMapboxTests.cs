@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Arpendo.Client;
+using Mapbox.BaseModule.Unity;
 using Mapbox.BaseModule.Utilities;
 using NUnit.Framework;
 using UnityEngine;
@@ -48,7 +49,7 @@ namespace Arpendo.Carte.Tests
         }
 
         [UnityTest]
-        public IEnumerator Jeu_unity_chargee_Amorce_retient_la_carte_du_SDK()
+        public IEnumerator Jeu_unity_chargee_Amorce_retient_la_carte_du_SDK_qui_ne_demande_pas_la_localisation()
         {
             var erreurs = new List<string>();
             void Relever(string message, string pile, LogType type)
@@ -67,6 +68,9 @@ namespace Arpendo.Carte.Tests
                     yield return null;
 
                 Assert.That(Object.FindFirstObjectByType<Amorce>().Carte, Is.InstanceOf<CarteMapbox>());
+                // La demande du SDK l'accorde dans l'éditeur (LocationPermissionHandler) : elle se verrait ici.
+                Assert.That(Object.FindFirstObjectByType<CarteDuSdk>().UnityContext.LocationPermissionState,
+                    Is.EqualTo(LocationPermissionState.Waiting));
                 lock (erreurs)
                     Assert.That(erreurs, Is.Empty);
             }
