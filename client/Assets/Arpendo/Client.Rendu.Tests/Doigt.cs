@@ -1,0 +1,33 @@
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Arpendo.Client.Rendu.Tests
+{
+    /// <summary>Un doigt sur un panneau : les événements d'un toucher, à la place de ceux de l'écran.</summary>
+    static class Doigt
+    {
+        /// <summary>Appuie et relâche au même endroit.</summary>
+        public static void Toucher(IPanel panneau, Vector2 place)
+        {
+            Poser(panneau, place);
+            Lever(panneau, place);
+        }
+
+        public static void Poser(IPanel panneau, Vector2 place) => Envoyer(panneau, PointerDownEvent.GetPooled(Toucher(place, TouchPhase.Began)));
+
+        public static void Bouger(IPanel panneau, Vector2 place) => Envoyer(panneau, PointerMoveEvent.GetPooled(Toucher(place, TouchPhase.Moved)));
+
+        public static void Lever(IPanel panneau, Vector2 place) => Envoyer(panneau, PointerUpEvent.GetPooled(Toucher(place, TouchPhase.Ended)));
+
+        /// <summary>Le système reprend le geste.</summary>
+        public static void Reprendre(IPanel panneau, Vector2 place) => Envoyer(panneau, PointerCancelEvent.GetPooled(Toucher(place, TouchPhase.Canceled)));
+
+        static Touch Toucher(Vector2 place, TouchPhase phase) => new Touch { position = place, phase = phase };
+
+        static void Envoyer(IPanel panneau, EventBase evenement)
+        {
+            using (evenement)
+                panneau.visualTree.SendEvent(evenement);
+        }
+    }
+}

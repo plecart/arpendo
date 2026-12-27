@@ -147,10 +147,12 @@ recréées. L'éditeur est en mode clair, animé.
 Un calque par rang z, plein écran, qui ne capte aucun toucher par lui-même ; un de plus est une ligne
 de l'énumération `Calque`. Elle est seule à poser la hiérarchie du lecteur d'écran : une vue lui offre
 la sienne (`Calques.Offrir`), celle du calque le plus haut l'emporte — la modale sur l'écran —, et elle
-la repose chaque fois que le lecteur s'allume. `ZoneSure` : le cadre de tout ce qui se lit ou se touche
+la repose chaque fois que le lecteur s'allume. Le calque qui s'offre peut nommer un porteur du focus : tant
+qu'il est le plus haut, le focus lui revient dès que plus rien ne l'a, sans quoi le retour Android se
+perdrait. `ZoneSure` : le cadre de tout ce qui se lit ou se touche
 (§2.3), dans chaque vue ; les fonds et le voile restent dehors, bord à bord. Sur un écran de saisie,
 `new ZoneSure(suitLeClavier: true)` garde aussi son contenu au-dessus du clavier logiciel, dont la
-hauteur se relit à chaque image.
+hauteur se relit à chaque image ; `enHaut: false` ôte la marge du haut, pour un parent qui n'y touche pas.
 
 `FondDeLaCamera` : la caméra principale s'efface sur `surface-dim`, unie, et suit le mode à chaud. C'est
 ce qu'on voit avant la carte, et derrière elle. Le C# ne lit une variable
@@ -173,9 +175,18 @@ l'écran donne toutes les conditions vraies et leurs textes, et qui montre celle
 retient ; la boîte modale, un titre s'il en faut un, un corps, une action et son annulation. Celle-ci
 se désigne au constructeur : elle est sous l'action, à `space-3`, et le retour Android l'appuie ;
 sans elle, il ne ferme rien. `Modale.EnCours` montre l'indicateur dans l'action et tait le reste.
-`OuvertureAnimee` porte leur entrée et leur sortie, en `motion-base`. Deux choses restent à
+`OuvertureAnimee` porte leur entrée et leur sortie, en `motion-base`, et celles de la feuille. Deux choses restent à
 l'écran : la disparition seule du bandeau (`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son
 « Réessayer ».
+
+`FeuilleModale` (`Feuille.uss`), dans son calque, entre le bandeau et la boîte modale : la feuille unique
+de la spec UX §2.5, ancrée en bas à 55 % de l'écran, quel que soit son contenu. Ce qu'elle montre est un
+`ContenuDeFeuille` — un titre s'il en faut un, un corps qui défile avec lui, une action fixe au bas —, avec
+sa hiérarchie du lecteur d'écran : un par étape, gardé d'une ouverture à l'autre. `Montrer` remplace l'un par
+l'autre sans fermer. Le glissement de la poignée, le voile et le retour Android ne la ferment pas : ils lèvent
+`FermetureDemandee`, et qui la tient appelle `Fermer` ou non. `Annulable` à faux coupe les trois, et la
+poignée ne bouge plus. `GlissementDeFermeture` porte le geste et son seuil, que la spec ne fixe pas : un tiers
+de la hauteur, ou un geste vif. Le clavier ne la fait pas grandir : il prend sa place sur le corps.
 
 `BlocDeMarque` : le signe, le logotype et l'accroche de la spec UX §4, à l'identique sur l'attente, la
 mise à jour, Connexion et l'Accueil. `EcranDeMarque` le centre dans la zone utile, au-dessus d'une bande

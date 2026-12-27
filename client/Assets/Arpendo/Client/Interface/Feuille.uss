@@ -1,0 +1,74 @@
+/*
+ * La feuille modale (FeuilleModale) : spec UX §2.5. Son élévation, elev-6, n'a pas de propriété USS : le
+ * voile la détache du fond. Elle entre par le bas, où elle vit, avec le fondu de son voile (§1.6).
+ */
+.feuille__voile {
+    background-color: var(--scrim);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: var(--motion-base-sortie);
+    transition-timing-function: var(--ease-sortie);
+}
+
+.feuille.ouvert > .feuille__voile {
+    opacity: 1;
+    transition-duration: var(--motion-base-entree);
+    transition-timing-function: var(--ease-entree);
+}
+
+/* Un seul point d'ancrage, quel que soit le contenu. */
+.feuille__panneau {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 55%;
+    border-top-left-radius: var(--radius-lg);
+    border-top-right-radius: var(--radius-lg);
+    background-color: var(--surface);
+    translate: 0 100%;
+    transition-property: translate;
+    transition-duration: var(--motion-base-sortie);
+    transition-timing-function: var(--ease-sortie);
+}
+
+.feuille.ouvert > .feuille__panneau {
+    translate: 0 0;
+    transition-duration: var(--motion-base-entree);
+    transition-timing-function: var(--ease-entree);
+}
+
+/* Sous le doigt (GlissementDeFermeture). */
+.feuille.ouvert > .feuille__panneau--tire {
+    transition-duration: 0ms;
+}
+
+.feuille__prise {
+    flex-shrink: 0;
+    height: var(--touch-target-min);
+    align-items: center;
+    justify-content: center;
+}
+
+/* 32 × 4 dp (§2.5). UI Toolkit dessine radius-full en ellipse hors d'un carré (6000.3.30f1). */
+.feuille__poignee {
+    width: var(--space-8);
+    height: var(--space-1);
+    border-radius: 2px;
+    background-color: var(--on-surface-muted);
+}
+
+.feuille__corps {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0 var(--space-4);
+}
+
+.feuille__titre {
+    margin-bottom: var(--space-4);
+}
+
+.feuille__action {
+    flex-shrink: 0;
+    margin: var(--space-4);
+}
