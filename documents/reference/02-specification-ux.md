@@ -1504,6 +1504,7 @@ jamais gris, il n'y a rien de faux dedans, juste du périmé. Vide, désactivé 
 | Pourquoi là | Zone du pouce, côté dominant de la majorité, et il ne recouvre pas le marqueur du joueur qui est au centre |
 | Taille | 56 dp, `elev-3`, **plus contour 1 dp** (§1.3) |
 | Apparition | Fondu + translation de 8 dp, `motion-base`. **Jamais un surgissement** : il apparaît pendant que le doigt est sur la carte |
+| Zoom au tap | **Gardé à 14 et plus, ramené à 16 en dessous** : revenir au marqueur depuis une vue de toute la région doit remontrer les rues |
 
 **États.** Normal : visible en caméra libre ou carte tournée. Vide/masqué : caméra en suivi,
 nord en haut. Chargement : sans
