@@ -34,6 +34,7 @@ from lots import (
     lignes_de,
     lot,
     point,
+    prises,
     s,
 )
 from pydantic import ValidationError
@@ -118,7 +119,7 @@ async def test_la_marge_d_erreur_admise_est_celle_des_reglages(
 
     reponse = await envoyer(corps_de(lot(maintenant, precise, imprecise)))
 
-    assert [capture["cell"] for capture in reponse.json()["captures"]] == [hexa(TEMPLE)]
+    assert prises(reponse.json()) == [hexa(TEMPLE)]
 
 
 async def test_l_alerte_de_volume_part_apres_le_commit_du_lot(
@@ -210,8 +211,8 @@ async def test_le_trente_et_unieme_lot_de_la_minute_rend_429_avec_son_delai(
 # ─── La forme du lot ──────────────────────────────────────────────────────────
 
 EXTREMES = ("0001-01-01T00:00:00+14:00", "9999-12-31T23:59:59-14:00")
-"""Deux dates bien formées que PostgreSQL ne sait pas ranger : leur instant UTC sort du
-calendrier de Python."""
+"""Deux dates bien formées dont l'instant UTC sort du calendrier de Python : `asyncpg` lève à les
+écrire."""
 
 DATES_REFUSEES: list[object] = [
     1_800_000_000,

@@ -5,7 +5,7 @@ suppression."""
 import asyncio
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -25,10 +25,10 @@ from conftest import (
 from fastapi import FastAPI
 from httpx import AsyncClient, Response
 from lots import (
-    MARGE,
     PORTE_SAINT_MARTIN,
     REPUBLIQUE,
     TEMPLE,
+    application,
     corps_de,
     lignes_de,
     lot,
@@ -47,7 +47,6 @@ from arpendo_api.domains.compte.suppression import delete_account
 from arpendo_api.domains.partie.models import Game, PlayerGame
 from arpendo_api.domains.partie.participation import ActiveGame
 from arpendo_api.domains.territoire.models import CaptureEvent, PositionBatch, Tile
-from arpendo_api.domains.territoire.positions import AppliedBatch, apply_batch
 
 Supprimer = Callable[[], Awaitable[Response]]
 """Supprime le compte de `joueur`, par l'une des deux entrées."""
@@ -153,14 +152,11 @@ async def test_un_lot_en_vol_quand_le_compte_se_supprime_ne_laisse_pas_de_positi
     if terme_passe:
         horloge_utc.instant = partie_courte.ends_at + s(1)
 
-    async def appliquer(session: AsyncSession) -> AppliedBatch:
-        envoye = lot(arrivee, point(arrivee, REPUBLIQUE))
-        return await apply_batch(session, joueur.account_id, envoye, arrivee, MARGE)
-
     async def effacer(_: AsyncSession) -> Response:
         return await supprimer()
 
-    applique, reponse = await en_concurrence(app, appliquer, effacer)
+    envoyer = application(joueur, lot(arrivee, point(arrivee, REPUBLIQUE)))
+    applique, reponse = await en_concurrence(app, envoyer, effacer)
 
     assert (len(applique.outcome["captures"]), reponse.status_code) == (1, 204)
     assert await lignes_de(app, PositionBatch) == []
@@ -200,9 +196,9 @@ async def _parties_partagees(app: FastAPI, *joueurs: OpenedSession) -> list[uuid
     """Trois parties échues que rien n'a closes, où chacun participe encore, rangées en base dans
     l'ordre inverse de leurs identifiants ; les rend par identifiant croissant."""
     identifiants = sorted(uuid.uuid4() for _ in range(3))
+    debut = datetime(2026, 1, 1, tzinfo=UTC)
     async with fabrique_de(app)() as session:
         for identifiant in reversed(identifiants):
-            debut = datetime.fromisoformat("2026-01-01T00:00:00Z")
             await inserer_partie(
                 session, id=identifiant, created_at=debut, ends_at=debut + timedelta(hours=1)
             )

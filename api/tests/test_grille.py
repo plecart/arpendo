@@ -8,7 +8,6 @@ from conftest import RACINE
 
 from arpendo_api.domains.territoire.grid import cell_at, cell_to_hex, distance_m, parent_cells
 
-REPUBLIQUE = (48.86745, 2.3635)
 TUILE_DE_LA_REPUBLIQUE = 0x8A1FB4662B17FFF
 
 POSITIONS_PUBLIQUES = re.findall(
