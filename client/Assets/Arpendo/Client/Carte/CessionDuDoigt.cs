@@ -19,10 +19,10 @@ namespace Arpendo.Client.Carte
         /// <param name="surface">La surface qui prend les doigts.</param>
         public CessionDuDoigt(SurfaceDeLaCarte surface) => _surface = surface;
 
-        // En descente : un bouton arrête l'appui sur lui-même.
         /// <inheritdoc/>
         protected override void RegisterCallbacksOnTarget()
         {
+            // En descente : un bouton arrête l'appui sur lui-même.
             target.RegisterCallback<PointerDownEvent>(Prendre, TrickleDown.TrickleDown);
             target.RegisterCallback<PointerMoveEvent>(Suivre);
             target.RegisterCallback<PointerUpEvent>(Relacher);

@@ -26,7 +26,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/FondDeCarte`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/CessionDuDoigt`, `Carte/FondDeCarte`, `Carte/VueDeRecentrer`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton, et les deux shaders du fond (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
@@ -51,27 +51,7 @@ que par l'inspecteur. `CarteDuSdk` reprend aussi sa séquence d'initialisation, 
 localisation qu'elle porte : l'application la fait à son moment (spec UX §12.3). À relire à chaque montée du
 SDK.
 
-La vue est celle de `CameraDeCarte` (« Le domaine »), jamais celle du SDK, dont la caméra d'exemple ne sert
-pas. `Client/Carte/SuiviDeLaVue`, commun aux deux cartes, pose la caméra d'Unity dessus, au plus une fois
-par image et seulement si elle a changé : le centre de la vue à l'origine du monde, 1 unité pour 1 000 m
-Mercator, et les plans de coupe à 0,5 et 2 fois la distance au centre, serrés pour la profondeur. Il donne
-ensuite la vue à la carte : le SDK tire ses tuiles de la caméra déjà posée. Avant la fin de
-l'initialisation du SDK, la caméra seule bouge.
-
-`Client/Carte/SurfaceDeLaCarte` est ce que les doigts touchent : tout l'écran, au rang 0 des calques, sous le
-reste de l'interface. Ce qui est au-dessus et capte le toucher garde donc ses gestes ; le reste arrive à la
-caméra, en dp depuis le centre de l'écran. Elle capture chaque doigt, donne à la caméra sa hauteur et le
-temps qui passe, et lève un doigt aussi quand le système le reprend ou qu'un autre élément le capture, et
-tous, ceux des contrôles compris, quand elle quitte le panneau ou que l'application perd le focus : l'Input
-System les oublie alors sans le dire. Elle n'emploie jamais la position d'une levée, où il met celle du dernier doigt qui a bougé. Un tap,
-un double tap et un appui long ne font rien.
-
-Un contrôle posé sur la carte ne garde que le tap : `Client/Carte/CessionDuDoigt`, un manipulateur qu'on lui
-ajoute, donne à la surface un doigt qui y glisse de 24 dp. Le contrôle en perd la capture, donc ne s'actionne
-pas, et la carte part de là. « Recentrer », l'attribution et ses liens la portent ; le bandeau, les feuilles et
-les boîtes modales gardent tous leurs gestes.
-
-Ses réglages — matériaux et couches — sont les sous-assets de
+Les réglages de la carte — matériaux et couches — sont les sous-assets de
 `Assets/Carte/Resources/ReglagesCarte.asset`, produits par un script d'éditeur. Il vit dans
 `Arpendo.Carte`, sous `UNITY_EDITOR`, pour ne compiler qu'avec le SDK. Rien n'est copié du SDK :
 ni scène, ni échantillon, ni matériau. Chaque passage garde le GUID de l'asset et réécrit ses
@@ -111,6 +91,22 @@ par la normale. Aucun matériau ne porte de couleur : `Client/Carte/FondDeCarte`
 `SurfaceDuFond`, et les change avec le mode du téléphone, sans toucher aux tuiles. Le projet est en
 espace gamma, sans conversion. Une surface de plus allonge ce tableau dans les deux shaders.
 
+La vue est celle de `CameraDeCarte` (« Le domaine »), jamais celle du SDK. `Client/Carte/SuiviDeLaVue`,
+commun aux deux cartes, pose la caméra d'Unity dessus, au plus une fois par image : le centre de la vue à
+l'origine du monde, 1 unité pour 1 000 m Mercator, et les plans de coupe à 0,5 et 2 fois la distance au
+centre. Il donne ensuite la vue à la carte, dont le SDK tire les tuiles de la caméra déjà posée. Avant la fin
+de l'initialisation du SDK, la caméra seule bouge.
+
+`Client/Carte/SurfaceDeLaCarte` est ce que les doigts touchent : tout l'écran, au rang 0 des calques. Ce qui
+est au-dessus et capte le toucher garde ses gestes ; le reste arrive à la caméra, à qui elle donne aussi la
+hauteur de la vue et le temps qui passe. Elle lève elle-même les doigts dont le système perd la levée. Un tap,
+un double tap et un appui long ne font rien.
+
+Un contrôle posé sur la carte ne garde que le tap : `Client/Carte/CessionDuDoigt`, un manipulateur qu'on lui
+ajoute, donne à la surface un doigt qui y glisse de 24 dp, et le contrôle ne s'actionne pas. « Recentrer »,
+l'attribution et ses liens la portent ; le bandeau, les feuilles et les boîtes modales gardent tous leurs
+gestes.
+
 `Client/Carte/HabillageDeLaCarte` est l'interface autour de la carte : avant son ouverture, le bandeau qui
 dit pourquoi elle tarde (« Le démarrage ») ; ensuite, `SurfaceDeLaCarte`, `VueDeRecentrer` et
 `VueDeLAttribution` (`Attribution.uss`), le logo de Mapbox et ses trois liens, que Mapbox exige sur toute carte
@@ -123,18 +119,17 @@ partagent une seule hiérarchie de lecteur d'écran, dans le calque de l'écran.
 
 `Client/Carte/VueDeRecentrer` (`Recentrer.uss`) est le bouton de la spec UX §7.2, dans le calque des contrôles
 flottants : à 96 dp du bas de la zone sûre, plus ce que l'attribution prend au-delà de 32 dp, affiché tant que
-`CameraDeCarte.RecentrerVisible`. Il se retire dès le tap, mais sa place garde le toucher tant que la carte
-revient : le second tap d'un double tap arrêterait le retour, comme un doigt posé ailleurs.
+`CameraDeCarte.RecentrerVisible`. Il se retire dès le tap, et sa place garde le toucher le temps du retour,
+qu'un double tap n'arrête donc pas.
 
 `Client/RythmeDuRendu` règle le rendu une fois la carte ouverte, pour la batterie : 30 images par seconde
 tant que l'écran change, une par seconde (`OnDemandRendering`) après une seconde sans changement,
 l'application tournant toujours à 30. Au repos, l'essai de décembre 2026 a mesuré 39 % de puissance en moins
-qu'à 30 images rendues (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`). Un doigt posé ou tenu, la
-caméra, une transition d'interface, un texte qui change, la relecture du système — dont le retour au premier
-plan — et une tuile qui arrive ou part le réveillent. Tout autre changement à l'écran — un calque de la
-carte, une animation menée par le code — appelle `RythmeDuRendu.Reveiller()`, ce que `Indicateur` ne fait
-pas ; oublié, il se voit en une seconde au pire. Avant la carte, rien ne change : les écrans d'entrée ont des indicateurs et
-un curseur de saisie.
+qu'à 30 images rendues (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`). Un doigt, la caméra, une
+transition d'interface, un texte, la relecture du système et une tuile le réveillent. Tout autre changement à
+l'écran — un calque de la carte, une animation menée par le code — appelle `RythmeDuRendu.Reveiller()`, ce que
+`Indicateur` ne fait pas. Avant la carte, rien ne change : les écrans d'entrée ont des indicateurs et un
+curseur de saisie.
 
 ## La scène
 
@@ -212,9 +207,9 @@ l'écran donne toutes les conditions vraies et leurs textes, et qui montre celle
 retient ; la boîte modale, un titre s'il en faut un, un corps, une action et son annulation. Celle-ci
 se désigne au constructeur : elle est sous l'action, à `space-3`, et le retour Android l'appuie ;
 sans elle, il ne ferme rien. `Modale.EnCours` montre l'indicateur dans l'action et tait le reste.
-`OuvertureAnimee` porte leur entrée et leur sortie, en `motion-base`, et celles de la feuille. Deux choses restent à
-l'écran : la disparition seule du bandeau (`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son
-« Réessayer ».
+`OuvertureAnimee` porte leur entrée et leur sortie, en `motion-base`, et celles de la feuille et de
+« Recentrer ». Deux choses restent à l'écran : la disparition seule du bandeau
+(`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son « Réessayer ».
 
 `FeuilleModale` (`Feuille.uss`), dans son calque, entre le bandeau et la boîte modale : la feuille unique
 de la spec UX §2.5, ancrée en bas à 55 % de l'écran, quel que soit son contenu. Ce qu'elle montre est un
@@ -406,8 +401,8 @@ niveau, et la température de couleur.
 Les entrées passent par l'Input System seul, « Input System Package (New) » : le paquet, que le SDK
 Mapbox tire, propose sinon à chaque ouverture de l'éditeur d'activer ses entrées, en gardant
 celles de l'Input Manager. Le code du projet n'en lit aucune lui-même : UI Toolkit lui donne les doigts, sur
-la carte comme ailleurs. Une lecture de l'Input Manager
-par `UnityEngine.Input` y lève une `InvalidOperationException` (CHANGELOG du SDK, 3.1.1).
+la carte comme ailleurs. Une lecture de l'Input Manager par `UnityEngine.Input` y lève une
+`InvalidOperationException` (CHANGELOG du SDK, 3.1.1).
 
 ## Build
 
@@ -565,21 +560,16 @@ injoignable, ou aucune quand l'issue ne tient ni à l'un ni à l'autre — aucun
 perdue, compte banni, mise à jour requise. `CouleursDuFond` est la table des dix couleurs du fond de
 carte, cinq surfaces dans deux modes (spec UX §3.2).
 
-`CameraDeCarte` est la logique de la caméra (spec UX §7.2), sans vue ni moteur : elle reçoit le point à
-suivre, les doigts — posés, bougés, levés, en dp depuis le centre de la vue —, « Recentrer » et le temps qui
-passe ; elle rend la vue, son centre, son zoom et son orientation, l'état, suivi ou libre, et la visibilité
-de « Recentrer », et lève `Changee` quand l'un d'eux ou le point suivi change, ou qu'un retour commence ou
-finit. Un nombre qui n'est pas fini est refusé, sans rien changer. `Amorce` la crée, l'interface la mène et
-la carte la suit (« La carte »). Un doigt la libère à 24 dp, puis tient le sol sous lui ; `PoserEnGlissant` en
-reçoit un qui a fait ces 24 dp sur un contrôle, et la libère aussitôt s'il est seul. Deux doigts zooment,
-de 6 à 18, et tournent, passé 10°, sans jamais changer l'état : en suivi autour du point, en libre autour du
-sol sous leur milieu. Sous 7° au dernier doigt levé, la carte revient au nord seule. « Recentrer » reprend le
-suivi aussitôt, puis glisse au point, nord en haut, en gardant un zoom d'au moins 14, sinon vers 16 ; un
-doigt posé en route l'interrompt et rend l'état d'avant. La durée des retours lui est donnée, 0 quand le
-système coupe les animations. `LeverTous` rattrape les levées que le système perd. Les seuils de 10° et de 7°
-sont des valeurs de départ, à régler sur le téléphone. L'inclinaison est fixe, et tout l'écran reste sous
-l'horizon. Le calcul est en mètres Web Mercator (`PointMercator`), et `ProjectionAuSol` donne le sol sous un
-point de l'écran ; la caméra y est à deux largeurs d'une tuile web du centre, comme celle du SDK 3.2.0.
+`CameraDeCarte` est la logique de la caméra (spec UX §7.2), sans vue ni moteur. Elle reçoit le point à
+suivre, les doigts, « Recentrer » et le temps qui passe ; elle rend la vue — centre, zoom et orientation —,
+l'état, suivi ou libre, et la visibilité de « Recentrer », et lève `Changee` quand l'un d'eux change. `Amorce`
+la crée, l'interface la mène et la carte la suit (« La carte »). Un doigt la libère à 24 dp, puis tient le sol
+sous lui. Deux doigts zooment, de 6 à 18, et tournent, passé 10°, sans jamais changer l'état ; au dernier doigt
+levé, une carte à moins de 7° du nord y revient seule. « Recentrer » reprend le suivi aussitôt, puis glisse au
+point, nord en haut, en gardant un zoom d'au moins 14, sinon vers 16 ; un doigt posé en route l'interrompt et
+rend l'état d'avant. Les seuils de 10° et de 7° sont des valeurs de départ, à régler sur le téléphone. Le
+calcul est en mètres Web Mercator (`PointMercator`), et `ProjectionAuSol` donne le sol sous un point de
+l'écran.
 
 `Compte/` porte la session vue du C# (« Le compte »), et `Pseudo`, le format du pseudo, seule règle
 que le client en vérifie : de 3 à 16 caractères, `A-Z`, `a-z`, `0-9`, tiret et souligné, ASCII seul
@@ -662,7 +652,7 @@ elle.
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles de l'écran du choix
 du pseudo, de l'Accueil et de sa feuille (spec UX §4.1 et §5 à §6), dont six à paramètres, des noms
 des dix couleurs (§3.1), des bandeaux de priorité 4 et 5, de l'écran Connexion et de la modale du
-compte banni (spec UX §2.4 et §4), et de l'attribution Mapbox (§7.0) ;
+compte banni (spec UX §2.4 et §4), de l'attribution Mapbox (§7.0) et de « Recentrer » (§7.2) ;
 `Mouvement`, les durées en millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ;
 `Bandeau`, les 14 entrées des 13 lignes de la table de la spec UX §2.4 — sévérité, actions,
 disparition seule — et leur résolution : la plus prioritaire des conditions vraies l'emporte, sauf
