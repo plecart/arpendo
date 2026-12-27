@@ -147,7 +147,7 @@ services:
       GOOGLE_WEB_CLIENT_ID: ${GOOGLE_WEB_CLIENT_ID:?GOOGLE_WEB_CLIENT_ID est requis}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      # Les pages d'`arpendo.fr` (#155), que `file_server` sert (voir `Caddyfile`) — en lecture
+      # Les pages d'`arpendo.fr` (#155, #223), que `file_server` sert (voir `Caddyfile`) — en lecture
       # seule.
       - ./site:/srv:ro
       # Certificats et clés : PERSISTANT (la doc officielle : « must not be treated as a cache »).
