@@ -147,17 +147,18 @@ namespace Arpendo.Domaine.Carte
         /// <param name="x">Sa position, en dp depuis le centre de la vue, vers la droite.</param>
         /// <param name="y">Sa position, en dp depuis le centre de la vue, vers le bas.</param>
         /// <exception cref="ArgumentOutOfRangeException">La position est infinie ou <c>NaN</c>.</exception>
-        public void Poser(int doigt, double x, double y)
-        {
-            var position = (Mesure.Finie(x, nameof(x)), Mesure.Finie(y, nameof(y)));
-            var avant = Constat;
-            Interrompre();
-            // Le système a pu perdre sa levée.
-            doigts.RemoveAll(pose => pose.Doigt == doigt);
-            doigts.Add((doigt, position));
-            CommencerUnGeste();
-            Signaler(avant);
-        }
+        public void Poser(int doigt, double x, double y) => PoserUnDoigt(doigt, x, y, dejaGlisse: false);
+
+        /// <summary>
+        /// Un doigt posé ailleurs, sur un contrôle, arrive sur la carte après avoir glissé de
+        /// <see cref="SeuilDeGlissement"/> : comme <see cref="Poser"/>, mais seul, il libère la caméra aussitôt.
+        /// Le chemin déjà fait ne se rattrape pas.
+        /// </summary>
+        /// <param name="doigt">L'identifiant du doigt.</param>
+        /// <param name="x">Sa position, en dp depuis le centre de la vue, vers la droite.</param>
+        /// <param name="y">Sa position, en dp depuis le centre de la vue, vers le bas.</param>
+        /// <exception cref="ArgumentOutOfRangeException">La position est infinie ou <c>NaN</c>.</exception>
+        public void PoserEnGlissant(int doigt, double x, double y) => PoserUnDoigt(doigt, x, y, dejaGlisse: true);
 
         /// <summary>Un doigt posé se déplace. Un doigt inconnu est ignoré.</summary>
         /// <param name="doigt">L'identifiant du doigt.</param>
@@ -236,6 +237,20 @@ namespace Arpendo.Domaine.Carte
 
         // Vrai pendant le retour de « Recentrer », faux pendant celui du nord seul.
         bool EnRecentrage => retour?.EtatAvant != null;
+
+        void PoserUnDoigt(int doigt, double x, double y, bool dejaGlisse)
+        {
+            var position = (Mesure.Finie(x, nameof(x)), Mesure.Finie(y, nameof(y)));
+            var avant = Constat;
+            Interrompre();
+            // Le système a pu perdre sa levée.
+            doigts.RemoveAll(pose => pose.Doigt == doigt);
+            doigts.Add((doigt, position));
+            CommencerUnGeste();
+            if (dejaGlisse && doigts.Count == 1)
+                Etat = EtatDeCamera.Libre;
+            Signaler(avant);
+        }
 
         void Lancer(RetourDeCamera nouveau)
         {

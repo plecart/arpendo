@@ -11,7 +11,8 @@ namespace Arpendo.Client.Carte
     /// <summary>
     /// L'attribution que Mapbox exige sur toute carte de son SDK (spec UX §7.0) : son logo et ses trois
     /// liens, sur une plaque tout en bas de la zone sûre, dans le calque <see cref="Calque.Attribution"/>.
-    /// Hors de la plaque, elle ne capte aucun toucher.
+    /// Hors de la plaque, elle ne capte aucun toucher ; la plaque et ses liens ne gardent que le tap
+    /// (<see cref="CessionDuDoigt"/>).
     /// </summary>
     public sealed class VueDeLAttribution : VisualElement
     {
@@ -28,9 +29,10 @@ namespace Arpendo.Client.Carte
 
         /// <param name="textes">La table des textes (<see cref="Domaine.Interface.Textes"/>).</param>
         /// <param name="logo">Le logo de Mapbox, montré tel quel.</param>
+        /// <param name="surface">La surface de la carte, à qui vont les glissements.</param>
         /// <param name="ouvrir">Ouvre une adresse hors de l'application ; par défaut,
         /// <see cref="Application.OpenURL"/>.</param>
-        public VueDeLAttribution(IReadOnlyDictionary<string, string> textes, Texture2D logo, Action<string> ouvrir = null)
+        public VueDeLAttribution(IReadOnlyDictionary<string, string> textes, Texture2D logo, SurfaceDeLaCarte surface, Action<string> ouvrir = null)
         {
             ouvrir ??= Application.OpenURL;
             _liens = Adresses.Select(lien =>
@@ -47,8 +49,10 @@ namespace Arpendo.Client.Carte
             var rangee = new Bloc("attribution__rangee", image);
             foreach (var lien in _liens)
                 rangee.Add(lien);
-            // Le toucher ne traverse pas la plaque vers un autre calque.
+            // Un tap ne traverse pas la plaque vers la carte.
             Plaque = new Bloc("attribution", rangee, new Bloc("attribution__contour")) { pickingMode = PickingMode.Position };
+            foreach (var prise in _liens.Prepend(Plaque))
+                prise.AddManipulator(new CessionDuDoigt(surface));
             var zone = new ZoneSure();
             zone.AddToClassList("attribution__zone");
             zone.Add(Plaque);

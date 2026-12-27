@@ -69,13 +69,12 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         [UnityTest]
-        public IEnumerator Un_geste_parti_du_bandeau_de_l_attribution_ou_d_une_boite_modale_ne_la_bouge_pas()
+        public IEnumerator Un_geste_parti_du_bandeau_ou_d_une_boite_modale_ne_la_bouge_pas()
         {
             yield return MiseEnPage();
             _habillage.Signaler(ConditionDuBandeau.PasDeReseau);
             yield return FinDeTransition();
             VerifierQueRienNeBouge(Calques.Q(className: "bandeau").worldBound.center);
-            VerifierQueRienNeBouge(Calques.Q<VueDeLAttribution>().Plaque.worldBound.center);
 
             new Modale(null, "Corps", Bouton.DAction("Fermer")).Ouvrir(Calques);
             yield return FinDeTransition();
@@ -125,6 +124,19 @@ namespace Arpendo.Client.Rendu.Tests
             Doigt.Poser(Panneau, ADroite(50f), doigt: 1);
             Doigt.Bouger(Panneau, ADroite(74f), doigt: 1);
             Assert.That((_camera.Etat, _camera.Vue.Zoom), Is.EqualTo((EtatDeCamera.Libre, 16d)));
+        }
+
+        // Resté à la plaque, le doigt y mènerait le tap suivant, où qu'il soit.
+        [UnityTest]
+        public IEnumerator Au_focus_perdu_un_controle_perd_aussi_son_doigt()
+        {
+            yield return MiseEnPage();
+            Doigt.Poser(Panneau, Calques.Q<VueDeLAttribution>().Plaque.worldBound.min + new Vector2(8f, 16f));
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.Not.Null);
+
+            ChangerLeFocus(false);
+
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.Null);
         }
 
         [UnityTest]

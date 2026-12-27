@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Arpendo.Domaine.Carte;
 using NUnit.Framework;
 
@@ -173,6 +174,91 @@ namespace Arpendo.Domaine.Tests.Carte
 
             Assert.That(banc.Camera.Vue, Is.EqualTo(vue));
             Assert.That(banc.Changements, Is.EqualTo(1));
+        }
+
+        // ─── Un doigt qui a déjà glissé ───
+
+        // Ce qui précède un tel doigt, le 5, seul sur la carte à sa pose.
+        static readonly Dictionary<string, Action<BancDeCamera>> AvantUnDoigtSeul = new Dictionary<string, Action<BancDeCamera>>
+        {
+            ["en suivi"] = _ => { },
+            ["en suivi, carte tournée"] = banc => banc.Tourner(80),
+            ["en libre"] = banc => banc.Liberer(),
+            ["sa levée perdue"] = banc => banc.Camera.Poser(5, 100, 100),
+            ["pendant « Recentrer », depuis le libre"] = banc =>
+            {
+                banc.Liberer();
+                banc.Glisser(0, 0, 100, 150);
+                banc.Camera.Recentrer();
+                banc.Camera.Avancer(300);
+            },
+            ["pendant « Recentrer », depuis le suivi"] = banc =>
+            {
+                banc.Tourner(80);
+                banc.Camera.Recentrer();
+                banc.Camera.Avancer(300);
+            },
+            ["pendant le retour au nord"] = banc =>
+            {
+                banc.Tourner(6);
+                banc.Camera.Avancer(300);
+            },
+        };
+
+        static IEnumerable<string> NomsDAvantUnDoigtSeul => AvantUnDoigtSeul.Keys;
+
+        [Test]
+        public void Seul_un_doigt_qui_a_deja_glisse_tient_la_carte_des_sa_pose([ValueSource(nameof(NomsDAvantUnDoigtSeul))] string avant)
+        {
+            var banc = new BancDeCamera();
+            AvantUnDoigtSeul[avant](banc);
+            var vue = banc.Camera.Vue;
+            var sol = banc.SolSous(20, 30);
+
+            banc.Camera.PoserEnGlissant(5, 20, 30);
+            Assert.That((banc.Camera.Etat, banc.Camera.EnRetour, banc.Camera.RecentrerVisible), Is.EqualTo((EtatDeCamera.Libre, false, true)));
+            Assert.That(banc.Camera.Vue, Is.EqualTo(vue), "sans rattraper son chemin");
+            banc.Camera.Bouger(5, 21, 30);
+
+            banc.VerifierSousLeDoigt(sol, 21, 30);
+        }
+
+        [TestCase(false, 1)]
+        [TestCase(true, 0)]
+        public void Un_doigt_qui_a_deja_glisse_ne_signale_que_ce_qu_il_change(bool libre, int changements)
+        {
+            var banc = new BancDeCamera();
+            if (libre)
+                banc.Liberer();
+            banc.Changements = 0;
+
+            banc.Camera.PoserEnGlissant(5, 20, 30);
+
+            Assert.That(banc.Changements, Is.EqualTo(changements));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Un_doigt_qui_a_deja_glisse_en_rejoint_un_autre_pour_pincer_sans_changer_l_etat(bool libre)
+        {
+            var banc = new BancDeCamera();
+            if (libre)
+                banc.Liberer();
+            var etat = banc.Camera.Etat;
+            var vue = banc.Camera.Vue;
+            banc.Camera.Poser(0, 0, 0);
+            banc.Changements = 0;
+
+            banc.Camera.PoserEnGlissant(5, 100, 0);
+            Assert.That((banc.Camera.Etat, banc.Camera.Vue, banc.Changements), Is.EqualTo((etat, vue, 0)));
+            banc.Camera.Bouger(5, 200, 0);
+            Assert.That(banc.Camera.Vue.Zoom, Is.EqualTo(17).Within(1e-6));
+            Assert.That(banc.Camera.Etat, Is.EqualTo(etat));
+
+            // Resté seul, il repart d'une origine neuve, comme un autre.
+            banc.Camera.Lever(0);
+            banc.Camera.Bouger(5, 223.9, 0);
+            Assert.That(banc.Camera.Etat, Is.EqualTo(etat));
         }
 
         // ─── Deux doigts : le zoom ───

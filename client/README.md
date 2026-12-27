@@ -62,9 +62,14 @@ l'initialisation du SDK, la caméra seule bouge.
 reste de l'interface. Ce qui est au-dessus et capte le toucher garde donc ses gestes ; le reste arrive à la
 caméra, en dp depuis le centre de l'écran. Elle capture chaque doigt, donne à la caméra sa hauteur et le
 temps qui passe, et lève un doigt aussi quand le système le reprend ou qu'un autre élément le capture, et
-tous quand elle quitte le panneau ou que l'application perd le focus : l'Input System les oublie alors sans
-le dire. Elle n'emploie jamais la position d'une levée, où il met celle du dernier doigt qui a bougé. Un tap,
+tous, ceux des contrôles compris, quand elle quitte le panneau ou que l'application perd le focus : l'Input
+System les oublie alors sans le dire. Elle n'emploie jamais la position d'une levée, où il met celle du dernier doigt qui a bougé. Un tap,
 un double tap et un appui long ne font rien.
+
+Un contrôle posé sur la carte ne garde que le tap : `Client/Carte/CessionDuDoigt`, un manipulateur qu'on lui
+ajoute, donne à la surface un doigt qui y glisse de 24 dp. Le contrôle en perd la capture, donc ne s'actionne
+pas, et la carte part de là. L'attribution et ses liens la portent ; le bandeau, les feuilles et les boîtes
+modales gardent tous leurs gestes.
 
 Ses réglages — matériaux et couches — sont les sous-assets de
 `Assets/Carte/Resources/ReglagesCarte.asset`, produits par un script d'éditeur. Il vit dans
@@ -559,7 +564,8 @@ suivre, les doigts — posés, bougés, levés, en dp depuis le centre de la vue
 passe ; elle rend la vue, son centre, son zoom et son orientation, l'état, suivi ou libre, et la visibilité
 de « Recentrer », et lève `Changee` quand l'un d'eux ou le point suivi change, ou qu'un retour commence ou
 finit. Un nombre qui n'est pas fini est refusé, sans rien changer. `Amorce` la crée, l'interface la mène et
-la carte la suit (« La carte »). Un doigt la libère à 24 dp, puis tient le sol sous lui. Deux doigts zooment,
+la carte la suit (« La carte »). Un doigt la libère à 24 dp, puis tient le sol sous lui ; `PoserEnGlissant` en
+reçoit un qui a fait ces 24 dp sur un contrôle, et la libère aussitôt s'il est seul. Deux doigts zooment,
 de 6 à 18, et tournent, passé 10°, sans jamais changer l'état : en suivi autour du point, en libre autour du
 sol sous leur milieu. Sous 7° au dernier doigt levé, la carte revient au nord seule. « Recentrer » reprend le
 suivi aussitôt, puis glisse au point, nord en haut, en gardant un zoom d'au moins 14, sinon vers 16 ; un

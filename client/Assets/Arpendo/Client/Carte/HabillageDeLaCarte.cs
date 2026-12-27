@@ -56,10 +56,11 @@ namespace Arpendo.Client.Carte
         public void Ouvrir(CameraDeCarte camera, Texture2D logo)
         {
             Signaler(null);
-            _calques[Calque.Ecran].Add(new SurfaceDeLaCarte(camera));
+            var surface = new SurfaceDeLaCarte(camera);
+            _calques[Calque.Ecran].Add(surface);
             if (logo == null)
                 return;
-            var attribution = new VueDeLAttribution(_textes, logo);
+            var attribution = new VueDeLAttribution(_textes, logo, surface);
             _calques[Calque.Attribution].Add(attribution);
             attribution.AjouterA(_hierarchie);
             _calques.Offrir(Calque.Ecran, _hierarchie);
