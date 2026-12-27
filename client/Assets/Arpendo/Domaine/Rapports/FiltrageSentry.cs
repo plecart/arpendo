@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 namespace Arpendo.Domaine.Rapports
 {
     /// <summary>
-    /// Ce qu'un événement Sentry perd avant de partir : les paires de coordonnées, les jetons
+    /// Ce qu'un événement Sentry perd avant de partir : les coordonnées voisines ou nommées, les jetons
     /// <c>Bearer</c> et les adresses e-mail, remplacés par <see cref="Marqueur"/> partout où ils
     /// logent (cadrage §12.3 ; ADR client-07, « Filtrage Sentry »).
     /// </summary>
@@ -36,7 +36,9 @@ namespace Arpendo.Domaine.Rapports
     /// Nl), un séparateur d'information (<c>\x1c</c>–<c>\x1f</c>) après « Bearer » (<c>\s</c>). Il retire ce
     /// que le serveur laisse : une marque combinante (catégorie Mn, un « é » décomposé) dans une adresse
     /// e-mail. Les deux codes diffèrent donc aux marges d'Unicode, dans les deux sens (mesuré sous .NET 10
-    /// contre Python le 15 décembre 2026).
+    /// contre Python le 15 décembre 2026). Au contact d'un nom de coordonnée (<c>lat</c>), le serveur
+    /// retire seul après une marque combinante, et ce filtre après un exposant (mesuré de même le
+    /// 27 décembre 2026).
     /// </para>
     /// </remarks>
     public static class FiltrageSentry
@@ -47,14 +49,19 @@ namespace Arpendo.Domaine.Rapports
         /// </summary>
         public const string Marqueur = "[retiré]";
 
-        // `PATTERNS`, recopiés caractère pour caractère, appliqués dans cet ordre. La position se
-        // reconnaît à la paire, jamais à un nombre seul : un horodatage porte la même forme décimale.
-        // Le séparateur est large à dessein, tiret compris (docstring de `COORDINATE_PAIR`,
-        // `core/redaction.py`, comme les deux bornes qui suivent).
+        // `PATTERNS`, recopiés caractère pour caractère, appliqués dans cet ordre : le jeton porteur,
+        // qu'une position retirée en son milieu couperait en deux ; la suite de décimales fines ; la
+        // décimale nommée ; l'adresse e-mail. Un nombre seul et sans nom reste : un horodatage porte la
+        // même forme décimale. Le séparateur est large à dessein, tiret compris (docstrings de
+        // `COORDINATE_RUN` et de `NAMED_COORDINATE`, `core/redaction.py`, comme les deux bornes qui
+        // suivent).
         static readonly Regex[] Motifs =
         {
-            new Regex(@"-?\d{1,3}\.\d{4,}[^\d]{1,20}-?\d{1,3}\.\d{4,}"),
             new Regex(@"\bBearer\s+[\w\-._~+/]+=*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+            new Regex(@"-?\d{1,3}\.\d{4,}(?:[^\d]{1,20}-?\d{1,3}\.\d{4,})+"),
+            new Regex(
+                @"(?:latitude|longitude|(?<![^\W\d_])(?:lat|lon))(?![^\W\d_])[^\d]{1,20}\d{1,3}\.\d+",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
             new Regex(@"\b[\w.%+-]+@[\w.-]+\.[A-Za-z]{2,}\b"),
         };
 
@@ -82,8 +89,8 @@ namespace Arpendo.Domaine.Rapports
         /// décimales et d'au plus 180 en valeur absolue — est remplacé si le même conteneur en porte
         /// au moins deux : une position se reconnaît à la paire. Les décimales se comptent sur le
         /// nombre écrit comme Python l'écrit (<c>repr</c>) : <c>0.00001</c> s'écrit <c>1e-05</c>, sans
-        /// décimale. Les clés ne sont pas lues, comme côté serveur. L'événement reçu n'est pas
-        /// modifié.
+        /// décimale. Les clés ne sont pas lues, comme dans <c>scrub</c> ; le serveur les lit avant lui,
+        /// dans <c>TokenScrubber</c>, que ce filtre n'a pas. L'événement reçu n'est pas modifié.
         /// <para>
         /// Elle ne lève jamais. Une feuille de type inconnu, plus de 64 conteneurs imbriqués — un
         /// cycle en fait partie — ou toute exception levée pendant le parcours abandonnent
@@ -104,7 +111,7 @@ namespace Arpendo.Domaine.Rapports
             }
         }
 
-        /// <summary>Retire de ce texte chaque motif sensible : position, jeton porteur, adresse e-mail.</summary>
+        /// <summary>Retire de ce texte chaque motif sensible : jeton porteur, position, adresse e-mail.</summary>
         /// <param name="texte">Le texte, ou <c>null</c>.</param>
         /// <returns>Le texte assaini, ou <c>null</c> s'il était absent.</returns>
         public static string AssainirTexte(string texte) =>

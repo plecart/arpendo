@@ -4,12 +4,14 @@ Deux familles se reconnaissent ici sans savoir où elles logent :
 
 - **les jetons** de l'authentification — le jeton d'identité Google, le jeton d'accès, le jeton de
   rafraîchissement et le nonce — et de Mapbox, par leur forme et par leur clé (décision 1 de #154) ;
-- **les positions**, par la paire et par leur clé (ADR ``backend-06``, « Décision », point 3).
+- **les positions**, par la paire, par leur nom et par leur clé (ADR ``backend-06``, « Décision »,
+  point 3 ; #226, décision 12).
 
 ``redact_line``, le processeur de la chaîne partagée des journaux (``core/logs.py``), retire les
-deux. Le filtre de Sentry (``core/sentry.py``) les retire en deux temps : ``redact``, les jetons
-seuls, dans ``TokenScrubber`` ; les positions dans ``scrub``, qui a sa propre descente mais lit ici
-ce qu'est une position — ``POSITION_KEYS``, ``COORDINATE_PAIR`` et ``redact_degree_pair``.
+deux. Le filtre de Sentry (``core/sentry.py``) les retire en deux temps : ``redact``, les jetons et
+la valeur des clés de position, dans ``TokenScrubber`` ; les autres positions dans ``scrub``, qui a
+sa propre descente mais lit ici ce qu'est une position — ``POSITION_PATTERNS`` et
+``redact_degree_pair``.
 """
 
 import re
@@ -52,13 +54,17 @@ TOKEN_PATTERNS = (
 """
 
 POSITION_KEYS = frozenset({"latitude", "longitude", "lat", "lon"})
-"""Les clés d'une position. Un journal en retire la valeur quelle qu'elle soit, sans la casse ;
-Sentry les ajoute à son denylist (``PROJECT_KEYS`` de ``core/sentry.py``)."""
+"""Les clés d'une position. Leur valeur est retirée quelle qu'elle soit, sans la casse, d'un journal
+comme d'un événement ; Sentry les ajoute aussi à son denylist (``PROJECT_KEYS`` de
+``core/sentry.py``)."""
 
-COORDINATE_PAIR = re.compile(r"-?\d{1,3}\.\d{4,}[^\d]{1,20}-?\d{1,3}\.\d{4,}")
-"""Une position écrite dans une chaîne.
+COORDINATE_RUN = re.compile(r"-?\d{1,3}\.\d{4,}(?:[^\d]{1,20}-?\d{1,3}\.\d{4,})+")
+"""Une position écrite dans une chaîne : au moins deux décimales fines voisines, retirées ensemble.
 
-La coordonnée se reconnaît à la **paire**, jamais à un nombre isolé : un horodatage ISO
+La suite part entière : retirées deux par deux, ``12.3456, 48.858370, 2.294481`` gardait sa
+longitude.
+
+La coordonnée se reconnaît à ses **voisines**, jamais à un nombre isolé sans nom : un horodatage ISO
 (``…:35.751365Z``) porte exactement la même forme décimale, et un motif à un seul nombre les
 emporterait tous — on assainirait alors la seule chose qui permet de dater une erreur. Le
 séparateur, lui, est délibérément large : la virgule seule laissait passer ``lat=…&lon=…``, un WKT
@@ -72,6 +78,23 @@ Une position voyage aussi sous forme de **nombres**, et le motif ne peut rien po
 ``redact_degree_pair`` qui la reconnaît, par la même règle de la paire. Les deux natures sont
 épinglées ensemble par ``FORMES_DE_POSITION`` dans les tests.
 """
+
+NAMED_COORDINATE = re.compile(
+    r"(?:latitude|longitude|(?<![^\W\d_])(?:lat|lon))(?![^\W\d_])[^\d]{1,20}\d{1,3}\.\d+",
+    re.IGNORECASE,
+)
+"""Une décimale que son nom désigne : elle part même seule, et même à une décimale.
+
+``[^\\W\\d_]`` est une lettre, de toute écriture. Aucun nom n'en a une derrière lui (« latence »,
+« latéral »), et les deux courts n'en ont pas non plus devant (« selon 12.5 ») ; ``_`` n'en est pas
+une, d'où ``start_lat``. Le séparateur est celui de ``COORDINATE_RUN``, signe compris, avec le même
+faux positif assumé : ``lat=None, precision=12.5`` perd sa précision.
+"""
+
+POSITION_PATTERNS = (COORDINATE_RUN, NAMED_COORDINATE)
+"""Les positions d'une chaîne, dans cet ordre, et **après** les jetons : une décimale retirée au
+milieu d'un jeton le couperait en deux, et sa fin ne se reconnaîtrait plus. La suite passe avant le
+nom, qui n'emporte que la première décimale et laisserait la seconde isolée."""
 
 DEGREE_LIMIT = 180.0
 """La plus grande valeur absolue qu'un degré prenne — au-delà, ce n'est pas une longitude."""
@@ -123,15 +146,13 @@ class _Masking(NamedTuple):
     redact_siblings: Callable[[Iterable[object]], list[object]]
 
 
-_TOKENS = _Masking(TOKEN_KEYS, TOKEN_PATTERNS, redact_siblings=list)
+_KEYS = TOKEN_KEYS | POSITION_KEYS
 
-_TOKENS_AND_POSITIONS = _Masking(
-    TOKEN_KEYS | POSITION_KEYS,
-    (*TOKEN_PATTERNS, COORDINATE_PAIR),
-    redact_siblings=redact_degree_pair,
+_KEYS_AND_TOKENS = _Masking(_KEYS, TOKEN_PATTERNS, redact_siblings=list)
+
+_KEYS_TOKENS_AND_POSITIONS = _Masking(
+    _KEYS, (*TOKEN_PATTERNS, *POSITION_PATTERNS), redact_siblings=redact_degree_pair
 )
-"""Les motifs des jetons **avant** celui de la position : une paire retirée au milieu d'un jeton le
-couperait en deux, et sa fin ne se reconnaîtrait plus."""
 
 _UNRENDERED = (int, float, type(None))
 """Les feuilles qu'un rendu écrit telles quelles, sans ``repr`` qui puisse porter une valeur à
@@ -177,12 +198,15 @@ def _redact(value: object, masking: _Masking) -> object:
 
 
 def redact(value: object) -> object:
-    """Rend ``value`` sans jeton, sans jamais toucher l'original. Une position y reste."""
-    return _redact(value, _TOKENS)
+    """Rend ``value`` sans jeton ni valeur d'une clé de position, sans jamais toucher l'original.
+
+    Une position sans clé y reste : dans un événement Sentry, elle est l'affaire de ``scrub``.
+    """
+    return _redact(value, _KEYS_AND_TOKENS)
 
 
 def redact_line(
     _: object, __: str, event: MutableMapping[str, object]
 ) -> MutableMapping[str, object]:
     """Le processeur structlog : la ligne entière, sans jeton ni position."""
-    return cast(MutableMapping[str, object], _redact(event, _TOKENS_AND_POSITIONS))
+    return cast(MutableMapping[str, object], _redact(event, _KEYS_TOKENS_AND_POSITIONS))

@@ -252,29 +252,48 @@ la place d'un **jeton** :
   de rafraîchissement et du nonce. Faux positif assumé : un identifiant de 43 caractères
   exactement ; 42 ou 44 traversent.
 
-Et celle d'une **coordonnée**, par la règle que Sentry applique (« Deux filets d'assainissement »),
-définie une seule fois :
+Et celle d'une **coordonnée** (#226, décision 12), par la règle que Sentry applique (« Deux filets
+d'assainissement »), définie une seule fois :
 
 - la valeur des clés `lat`, `lon`, `latitude`, `longitude`, sans la casse, quelle qu'elle soit ;
-- dans toute chaîne, deux décimales d'au moins quatre chiffres séparées par 1 à 20 caractères non
-  numériques ;
+- dans toute chaîne, une suite d'au moins deux décimales de quatre chiffres ou plus, séparées par 1
+  à 20 caractères non numériques : elle part entière ;
+- dans toute chaîne, une décimale précédée de `lat`, `lon`, `latitude` ou `longitude`, sans la
+  casse, à la même distance : elle part même seule, et même à une décimale — `lat=48.8`,
+  `start_lat=48.8`, `latitude=Decimal('48.85')`. « latence » et « selon » ne nomment rien. Faux
+  positif assumé : `lat=None, precision=12.5` perd sa précision ;
 - en nombres, les flottants de forme géographique — au plus 180 en valeur absolue, quatre décimales
   au moins — dès qu'ils sont deux dans le même conteneur, la ligne elle-même comprise. Faux positif
   assumé : deux durées fines sur une même ligne sont retirées. Un horodatage, un index H3, un
   numéro de build et un flottant isolé restent — sauf, dans un même texte, un horodatage suivi à
   moins de 21 caractères d'une décimale fine : il perd ses secondes.
 
+**Un gabarit et des arguments qui ne s'accordent pas** (`"position %s"` et deux arguments) font
+écrire à la stdlib une trace et « Arguments: (…) » sur stderr, hors de la chaîne. `JsonHandler`
+réémet la ligne une fois, par la même chaîne : le gabarit, et `"positional_args": "[retiré]"`. Si
+cette ligne échoue aussi — flux fermé, valeur liée que rien ne rend —, une ligne fixe part sur
+stderr (`LOST_LINE`), sans donnée.
+
+**Une erreur de base n'écrit pas ses paramètres** : `hide_parameters=True`, dans `db/engine.py`.
+PostgreSQL, lui, cite des valeurs dans son message (« Failing row contains (…) ») : la règle y
+retire les coordonnées qu'elle reconnaît, dont celles d'un lot, nommées dans son JSON.
+
 **Ce que cette garantie ne couvre pas** :
 
-- une coordonnée isolée sans clé parlante — `lat=48.8` écrit dans un texte reste donc, quand la
-  valeur liée `lat=48.8` est retirée — et une coordonnée sous quatre décimales ;
+- une coordonnée isolée que rien ne nomme : une valeur liée sous une autre clé (`start_lat`), un
+  argument que seul son gabarit nomme — structlog écrit `positional_args` sans le rendre —, la
+  valeur refusée qu'une `ValidationError` de pydantic cite sous `input_value`, loin de son nom (un
+  modèle qui en reçoit pose `hide_input_in_errors`, comme `Settings`) ;
+- deux coordonnées sous quatre décimales que rien ne nomme, et la seconde quand un seul nom les
+  précède : `lat/lon : 48.85, 2.29` garde `2.29` ;
+- dans un texte, un degré nommé sans décimale (`lat=48`), un nom collé à une lettre (`startLat`,
+  `latitudes`), ou séparé de sa décimale par un chiffre (`lat1=48.8`, `lat%3D48.8`) ;
 - une position qui sert de **clé** à une correspondance : seules les valeurs sont relues ;
 - deux degrés que la règle ne voit pas voisins : dans deux lignes ; dans deux chaînes, dont deux
   `Decimal`, chacun écrit par son `repr` ; dans deux conteneurs ; l'un en texte et l'autre en
-  nombre ; ou, dans une même chaîne, séparés par plus de 20 caractères ou par un chiffre — la
-  précision écrite entre les deux dans le `repr` d'un objet, la virgule encodée `%2C` d'une URL ;
-- le dernier nombre d'un même texte où trois décimales fines se suivent : la règle les retire deux
-  par deux. `12.3456, 48.858370, 2.294481` garde ainsi sa longitude, seule.
+  nombre ; ou, dans une même chaîne et sans nom, séparés par plus de 20 caractères ou par un
+  chiffre — la précision écrite entre les deux dans le `repr` d'un objet, la virgule encodée `%2C`
+  d'une URL.
 
 `tests/test_masquage_jetons.py` et `tests/test_masquage_positions.py` l'éprouvent sur la ligne
 écrite, pour chaque place et chacune des deux origines.
@@ -282,8 +301,8 @@ définie une seule fois :
 Aucun `--log-config` n'est passé à uvicorn : ce serait une troisième déclaration à tenir à jour
 dans le Dockerfile, dans le compose et sur le poste.
 
-**Une exception, et une seule : le refus de démarrage.** Les trois points d'entrée lisent leur
-configuration **avant** d'ouvrir les journaux, donc une `ConfigurationError` sort en traceback
+**Hors de la ligne perdue ci-dessus, une seule exception : le refus de démarrage.** Les trois points
+d'entrée lisent leur configuration **avant** d'ouvrir les journaux, donc une `ConfigurationError` sort en traceback
 Python sur stderr, pas en objet JSON sur stdout. L'ordre est délibéré : à ce moment-là la chaîne de
 rendu n'existe pas, et c'est ce qui garantit que la valeur fautive ne la traverse pas — ni elle, ni
 Sentry, qui s'y branchera. Le traceback ne porte que le nom du champ et la nature du défaut, jamais
@@ -369,7 +388,14 @@ journalisation du SDK en fait des breadcrumbs à partir de `INFO` et des événe
 `ERROR`. Elles passent donc par `scrub`, **message rendu comme paramètres bruts** : un
 `logger.error("echec a %s, %s", lat, lon)` expédie le message formaté *et* la liste `params`, et
 c'est la règle de la paire sur les nombres qui couvre la seconde — le rendu seul aurait masqué une
-donnée voyageant à côté de lui.
+donnée voyageant à côté de lui. Un argument seul y reste, même nommé par le gabarit : dans
+`logger.error("lat=%s", lat)`, `params` garde le nombre. Un gabarit fautif n'envoie rien : le SDK
+échoue à rendre la ligne avant de construire l'événement ou le fil d'Ariane.
+
+**Le corps d'une requête en erreur est joint** à l'événement, jusqu'à 10 000 octets : un JSON
+décodé ou un formulaire ; tout autre corps est remplacé par une annotation du SDK. Les coordonnées
+d'un lot y sont retirées par leur clé, quel que soit leur nombre de décimales.
+`tests/test_sentry_positions.py` l'éprouve de bout en bout, avec la ligne de journal de l'erreur.
 
 ### Deux filets d'assainissement, parce qu'aucun ne suffit seul
 
@@ -385,24 +411,26 @@ reconstruit exactement l'historique de localisation que §12.3 interdit ».
   voit nulle part. (Les quatre clés d'adresse IP font exception : le SDK les ajoute de lui-même dès
   que `send_default_pii` est faux.)
   Il est posé sous la forme de `TokenScrubber`, qui passe d'abord sur l'événement entier le
-  masquage des jetons des journaux (`core/redaction.py`) : un jeton dans un message, un paramètre,
-  un `extra`, un fil d'Ariane ou un corps de requête ne part pas. Le SDK l'appelle **avant** de
+  masquage des jetons des journaux (`core/redaction.py`), et retire la valeur des quatre clés de
+  position : le SDK ne lit son denylist ni dans les arguments d'une ligne de journal, ni dans un
+  contexte, ni dans un corps JSON dont la racine est une liste. Un jeton dans un message, un
+  paramètre, un `extra`, un fil d'Ariane ou un corps de requête ne part pas. Le SDK l'appelle **avant** de
   sérialiser l'événement (`client.py`, `_prepare_event`) : un paramètre de journal qui est un
   objet y est remplacé par son `repr` assaini s'il porte un jeton. Il vit là et non en
   `before_send`, où `scrub` reste seul : sa table de cas est partagée avec le client
   (`contrats/filtrage-sentry.json`). `tests/test_sentry_jetons.py` l'éprouve sur un vrai client du
   SDK, construit avec les options que `configure_sentry` passe à `init`.
 - **`scrub`**, en `before_send`, travaille **par forme** sur le corps entier de l'événement :
-  paires de coordonnées, `Bearer …`, adresses e-mail. C'est lui qui attrape ce que l'autre ne peut
-  pas voir — une coordonnée noyée dans un message, ou le secret qu'une `ValidationError` de
+  `Bearer …`, coordonnées voisines ou nommées, adresses e-mail. C'est lui qui attrape ce que l'autre
+  ne peut pas voir — une coordonnée noyée dans un message, ou le secret qu'une `ValidationError` de
   pydantic recopie en clair dans son texte.
 
-**Une position se reconnaît à la paire, jamais à un nombre seul** — et la règle vaut pour les deux
-natures que prend une coordonnée dans un événement :
+**Une position sans nom se reconnaît à la paire, jamais à un nombre seul** — et la règle vaut pour
+les deux natures que prend une coordonnée dans un événement :
 
 | | reconnu | ignoré |
 |---|---|---|
-| **chaînes** | deux décimales séparées par n'importe quoi de court et non numérique : `48.858370, 2.294481`, `lat=…&lon=…`, `POINT(… …)`, un JSON sérialisé, un saut de ligne | un horodatage ISO — il n'a **qu'une** décimale longue |
+| **chaînes** | deux décimales séparées par n'importe quoi de court et non numérique : `48.858370, 2.294481`, `lat=…&lon=…`, `POINT(… …)`, un JSON sérialisé, un saut de ligne ; ou une seule, nommée : `lat=48.8` | un horodatage ISO — il n'a **qu'une** décimale longue, et pas de nom |
 | **nombres** | deux flottants de forme géographique dans le **même conteneur** : les paramètres d'un log, un `extra`, un `contexts`, la `data` d'un breadcrumb | un flottant isolé, des entiers, des nombres ronds |
 
 Le faux positif assumé est un conteneur de deux mesures fines (`{"p50": 12.345678, "p99":
@@ -415,7 +443,7 @@ pendant qu'une huitième servait de preuve que « c'était couvert ».
 reçu, ce qui permet de l'éprouver sur un dictionnaire écrit à la main, sans réseau, sans `init`,
 sans projet Sentry.
 
-**Le motif de coordonnée exige une paire**, jamais un nombre isolé : un horodatage ISO
+**Sans nom, le motif de coordonnée exige une paire**, jamais un nombre isolé : un horodatage ISO
 (`…:35.751365Z`) a exactement la même forme décimale, et un motif à un seul nombre les emporterait
 tous — on assainirait la seule chose qui permet de dater une erreur. Un test épingle un horodatage,
 un index H3 et un numéro de build comme devant **survivre**.

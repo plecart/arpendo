@@ -62,7 +62,9 @@ namespace Arpendo.Domaine.Tests.Rapports
 
         // Les formes de `FORMES_DE_POSITION` en chaînes (`api/tests/test_sentry.py`), dans l'ordre :
         // virgule, longitude négative, longitude négative et espace, tiret nu, tiret espacé, query
-        // string REST, WKT PostGIS, JSON sérialisé en chaîne, saut de ligne, point-virgule.
+        // string REST, WKT PostGIS, JSON sérialisé en chaîne, saut de ligne, point-virgule, décimale
+        // fine devant la paire, horodatage devant la paire, repr à précision intercalée, une seule
+        // coordonnée, nommée.
         [TestCase("48.858370, 2.294481")]
         [TestCase("48.858370, -2.294481")]
         [TestCase("48.858370 -2.294481")]
@@ -73,6 +75,10 @@ namespace Arpendo.Domaine.Tests.Rapports
         [TestCase(@"{""latitude"": 48.858370, ""longitude"": 2.294481}")]
         [TestCase("48.858370\n2.294481")]
         [TestCase("48.858370;2.294481")]
+        [TestCase("12.3456, 48.858370, 2.294481")]
+        [TestCase("2026-09-03T08:41:35.751365Z, 48.858370, 2.294481")]
+        [TestCase("Point(latitude=48.858370, p=12.5, longitude=2.294481)")]
+        [TestCase("start_lat=48.858370")]
         public void Chaque_forme_d_une_position_en_texte_est_retiree(string texte)
         {
             var rendu = FiltrageSentry.AssainirTexte(texte);
@@ -90,11 +96,15 @@ namespace Arpendo.Domaine.Tests.Rapports
 
         // Ce qui ressemble à une position sans en être une : un horodatage porte la forme décimale
         // d'un degré ; deux centiles sont séparés par leur unité et le nom du suivant ; une plage
-        // n'a que deux décimales.
+        // n'a que deux décimales ; « latence » et « plateforme » contiennent « lat » sans le nommer ;
+        // un entier ne localise personne.
         [TestCase("échec à 2026-09-05T12:35.751365Z")]
         [TestCase("trace 3f2c9a4e-1b7d-4c8e-9a0f-5d6e7f8a9b0c")]
         [TestCase("p50=12.345678ms p99=98.765432ms")]
         [TestCase("entre 12.50-13.75")]
+        [TestCase("latence: 12.5")]
+        [TestCase("plateforme 1.5")]
+        [TestCase("lat=48")]
         public void Laisse_ce_qui_ressemble_a_une_donnee_sensible_sans_en_etre_une(string texte)
         {
             Assert.That(FiltrageSentry.AssainirTexte(texte), Is.EqualTo(texte));

@@ -181,6 +181,10 @@ FORMES_DE_POSITION: dict[str, dict[str, Any]] = {
     "JSON sérialisé en chaîne": {"m": '{"latitude": 48.858370, "longitude": 2.294481}'},
     "saut de ligne": {"m": "48.858370\n2.294481"},
     "point-virgule": {"m": "48.858370;2.294481"},
+    "décimale fine devant la paire": {"m": "12.3456, 48.858370, 2.294481"},
+    "horodatage devant la paire": {"m": "2026-09-03T08:41:35.751365Z, 48.858370, 2.294481"},
+    "repr à précision intercalée": {"m": "Point(latitude=48.858370, p=12.5, longitude=2.294481)"},
+    "une seule coordonnée, nommée": {"m": "start_lat=48.858370"},
     "paramètres d'un log": {"logentry": {"params": [48.858370, 2.294481]}},
     "extra en flottants": {"extra": {"position": [48.858370, 2.294481]}},
     "contexts en flottants": {"contexts": {"territoire": {"lat": 48.858370, "lon": 2.294481}}},
@@ -219,7 +223,8 @@ def test_aucune_forme_de_position_n_atteint_sentry(evenement: dict[str, Any]) ->
 
     Dénombrement, à compléter à chaque forme ajoutée : à l'écriture (#42), onze formes, dont sept
     fuyaient pendant qu'une forme couverte servait de preuve ; #102 en ajoute trois, dont deux
-    fuyaient (« tiret nu », « tiret espacé »). Les ajouter une à une au fil des incidents
+    fuyaient (« tiret nu », « tiret espacé ») ; #226 en ajoute quatre, qui fuyaient toutes en
+    partie. Les ajouter une à une au fil des incidents
     reviendrait à découvrir chacune en production.
     """
     rendu = json.dumps(scrub(evenement))
@@ -243,7 +248,7 @@ FILTRAGE: dict[str, Any] = json.loads(
 à la collecte : une table absente fait échouer la suite entière, au lieu de la laisser verte.
 """
 
-CAS_DU_FILTRAGE = 51
+CAS_DU_FILTRAGE = 91
 """Le nombre de cas de la table, épinglé : sans lui, un cas retiré passerait sans un mot."""
 
 
@@ -259,7 +264,7 @@ def test_la_table_du_filtrage_porte_ses_cas_et_le_marqueur_de_scrub() -> None:
 def test_scrub_rend_la_sortie_de_chaque_cas_de_la_table(cas: dict[str, Any]) -> None:
     """Chaque cas de la table, appliqué à `scrub`.
 
-    La population est celle des **atomes** des trois `PATTERNS` — chaque quantificateur, chaque
+    La population est celle des **atomes** des quatre `PATTERNS` — chaque quantificateur, chaque
     classe, chaque ancre, chaque littéral —, et chacun a un cas de chaque côté de son seuil : sa
     mutation fait rougir au moins un cas, ici comme dans le domaine du client. Un atome ajouté vient
     avec ses cas. Dénombrement (#159, 15 décembre 2026, `mutation.py` des deux côtés) : 31 atomes,
@@ -270,6 +275,11 @@ def test_scrub_rend_la_sortie_de_chaque_cas_de_la_table(cas: dict[str, Any]) -> 
     `_`, que `\\w` contient déjà, et la partie locale vide, que l'ancre interdit. À 24 cas, 30
     mutations, sur 22 atomes, restaient vertes d'un côté au moins, 28 des deux ; les 27 cas ajoutés
     font rougir les 70 autres des deux côtés.
+
+    #226 (27 décembre 2026) réécrit les motifs de position et ajoute 40 cas : 64 mutations de la
+    suite et de la décimale nommée, de même facture, chacune appliquée à la table des deux côtés, et
+    l'ordre des quatre motifs. Une est équivalente : une lettre ou un chiffre derrière le nom, que
+    le séparateur refuse déjà. Les 63 autres rougissent.
     """
     assert scrub(cas["entree"]) == cas["sortie"]
 

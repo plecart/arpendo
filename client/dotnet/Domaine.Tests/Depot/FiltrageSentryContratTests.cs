@@ -17,7 +17,7 @@ namespace Arpendo.Domaine.Tests.Depot
     public class FiltrageSentryContratTests
     {
         // Épinglé : sans lui, un cas retiré de la table passerait sans un mot.
-        const int NombreDeCas = 51;
+        const int NombreDeCas = 91;
 
         static JsonElement Table() => Contrats.Lire("filtrage-sentry.json");
 
