@@ -6,7 +6,7 @@
 # postgres:17 → 17.12 (lu le 13 décembre 2026). Même majeure que le compose local et la CI :
 # `api/tests/test_images.py` le vérifie. Dependabot (écosystème `docker` sur `/infra/postgres`)
 # rafraîchit l'empreinte et refuse les majeures 18 et suivantes.
-FROM postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+FROM postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
 
 # WAL-G, monté à la main — Dependabot ne suit pas un binaire téléchargé. La procédure est dans
 # `infra/README.md`, « Monter WAL-G ». L'asset `pg-22.04-amd64` : x86-64, l'architecture de la
