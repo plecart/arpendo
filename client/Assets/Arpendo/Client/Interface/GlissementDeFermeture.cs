@@ -71,7 +71,11 @@ namespace Arpendo.Client.Interface
 
         float Distance(IPointerEvent geste) => Math.Max(0f, geste.position.y - _depart);
 
-        void Finir()
+        /// <summary>
+        /// Lâche le doigt et rend sa place au panneau, sans rien demander ; sans effet hors d'un geste. À appeler
+        /// avant de retirer la prise de son panneau : la capture s'y perd sans que le geste l'apprenne.
+        /// </summary>
+        public void Finir()
         {
             if (_doigt == PointerId.invalidPointerId)
                 return;

@@ -188,8 +188,9 @@ de la spec UX §2.5, ancrée en bas à 55 % de l'écran, quel que soit son conte
 sa hiérarchie du lecteur d'écran : un par étape, gardé d'une ouverture à l'autre. `Montrer` remplace l'un par
 l'autre sans fermer. Le glissement de la poignée, le voile et le retour Android ne la ferment pas : ils lèvent
 `FermetureDemandee`, et qui la tient appelle `Fermer` ou non. `Annulable` à faux coupe les trois, et la
-poignée ne bouge plus. `GlissementDeFermeture` porte le geste et son seuil, que la spec ne fixe pas : un tiers
-de la hauteur, ou un geste vif. Le clavier ne la fait pas grandir : il prend sa place sur le corps.
+poignée ne bouge plus. Fermée, sur un autre contenu ou rendue non annulable sous le doigt, elle abandonne le
+glissement en cours ; rouverte ou sur un autre contenu, son corps repart du haut. `GlissementDeFermeture`
+porte le geste et son seuil, que la spec ne fixe pas : un tiers de la hauteur, ou un geste vif. Le clavier ne la fait pas grandir : il prend sa place sur le corps.
 
 `BlocDeMarque` : le signe, le logotype et l'accroche de la spec UX §4, à l'identique sur l'attente, la
 mise à jour, Connexion et l'Accueil. `EcranDeMarque` le centre dans la zone utile, au-dessus d'une bande

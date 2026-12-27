@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Interface
@@ -19,8 +20,10 @@ namespace Arpendo.Client.Interface
         readonly VisualElement _action = new Bloc("feuille__action");
         readonly VisualElement _panneau = new VisualElement { focusable = true };
         readonly OuvertureAnimee _ouverture;
+        readonly GlissementDeFermeture _glissement;
         ContenuDeFeuille _contenu;
         Calques _calques;
+        bool _annulable = true;
 
         /// <param name="contenu">Ce qu'elle montre d'abord.</param>
         public FeuilleModale(ContenuDeFeuille contenu)
@@ -36,7 +39,7 @@ namespace Arpendo.Client.Interface
             Add(voile);
 
             var prise = new Bloc("feuille__prise", new Bloc("feuille__poignee")) { pickingMode = PickingMode.Position };
-            _ = new GlissementDeFermeture(prise, _panneau, () => Annulable, DemanderLaFermeture);
+            _glissement = new GlissementDeFermeture(prise, _panneau, () => Annulable, DemanderLaFermeture);
             _corps.AddToClassList("feuille__corps");
             _corps.verticalScroller.valueChanged += _ => RelireLesCadres();
             var zone = new ZoneSure(suitLeClavier: true, enHaut: false);
@@ -64,18 +67,31 @@ namespace Arpendo.Client.Interface
 
         /// <summary>
         /// Vrai si le joueur peut demander la fermeture. Sinon, ni le glissement, ni le voile, ni le retour
-        /// Android n'ont d'effet : la feuille ne bouge pas.
+        /// Android n'ont d'effet : la feuille ne bouge pas, et un glissement en cours s'abandonne.
         /// </summary>
-        public bool Annulable { get; set; } = true;
+        public bool Annulable
+        {
+            get => _annulable;
+            set
+            {
+                _annulable = value;
+                if (!value)
+                    _glissement.Finir();
+            }
+        }
 
-        /// <summary>Remplace le titre, le corps et l'action, feuille ouverte ou non.</summary>
+        /// <summary>
+        /// Remplace le titre, le corps et l'action, feuille ouverte ou non : le nouveau contenu part du haut, et un
+        /// glissement en cours s'abandonne. Sans effet si elle le montre déjà.
+        /// </summary>
         public void Montrer(ContenuDeFeuille contenu)
         {
             if (contenu == _contenu)
                 return;
             _contenu = contenu;
+            _glissement.Finir();
             _corps.Clear();
-            _corps.verticalScroller.value = 0f;
+            RevenirEnHaut();
             if (contenu.Titre != null)
                 _corps.Add(contenu.Titre);
             _corps.Add(contenu.Corps);
@@ -87,25 +103,28 @@ namespace Arpendo.Client.Interface
                 Offrir();
         }
 
-        /// <summary>Ouvre la feuille dans <paramref name="calques"/> ; sans effet si elle est ouverte.</summary>
+        /// <summary>Ouvre la feuille dans <paramref name="calques"/>, son corps en haut ; sans effet si elle est
+        /// ouverte.</summary>
         public void Ouvrir(Calques calques)
         {
             if (_ouverture.Ouverte)
                 return;
             _calques = calques;
             calques[Calque.Feuille].Add(this);
+            RevenirEnHaut();
             _ouverture.Ouvrir();
             Offrir();
         }
 
         /// <summary>
         /// Ferme la feuille, puis la retire de son calque ; sans effet si elle est fermée. Dès l'appel, elle
-        /// ne répond plus.
+        /// ne répond plus, et un glissement en cours s'abandonne.
         /// </summary>
         public void Fermer()
         {
             if (!_ouverture.Ouverte)
                 return;
+            _glissement.Finir();
             _ouverture.Fermer();
             _calques.Offrir(Calque.Feuille, null);
         }
@@ -118,6 +137,8 @@ namespace Arpendo.Client.Interface
         }
 
         void Offrir() => _calques.Offrir(Calque.Feuille, _contenu.Hierarchie, _panneau);
+
+        void RevenirEnHaut() => _corps.scrollOffset = Vector2.zero;
 
         void RelireLesCadres() => _contenu.Hierarchie.RefreshNodeFrames();
 

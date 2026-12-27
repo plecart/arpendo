@@ -22,6 +22,23 @@ namespace Arpendo.Client.Rendu.Tests
             Retour,
         }
 
+        /// <summary>Ce qui met fin au glissement avant le doigt.</summary>
+        public enum Interruption
+        {
+            Fermeture,
+            FermetureEtRetraitImmediat,
+            FermetureEtReouvertureImmediate,
+            AutreContenu,
+            NonAnnulable,
+        }
+
+        public enum Suite
+        {
+            Rouverte,
+            AutreContenuOuverte,
+            AutreContenuFermee,
+        }
+
         static readonly Vector2 Poignee = new Vector2(180f, 384f);
 
         FeuilleModale _feuille;
@@ -90,6 +107,80 @@ namespace Arpendo.Client.Rendu.Tests
             yield return FinDeTransition();
             Assert.That((_demandes, Panneau.y), Is.EqualTo((0, 360f)));
         }
+
+        // Le doigt reste posé : ni la feuille ni la poignée n'en gardent rien.
+        [UnityTest]
+        public IEnumerator Un_glissement_interrompu_s_abandonne_et_la_poignee_resert([Values] Interruption interruption)
+        {
+            _feuille.Ouvrir(Calques);
+            yield return FinDeTransition();
+            var place = Poignee + 200f * Vector2.up;
+            Doigt.Glisser(Calques.panel, Poignee, place);
+            yield return MiseEnPage();
+            Assert.That(Panneau.y, Is.EqualTo(560f), "sous le doigt");
+
+            Interrompre(interruption);
+            Doigt.Bouger(Calques.panel, place);
+            yield return FinDeTransition();
+            _feuille.Annulable = true;
+            _feuille.Ouvrir(Calques);
+            yield return FinDeTransition();
+            Assert.That(Panneau.y, Is.EqualTo(360f), "le doigt posé ne la tient plus");
+            Doigt.Lever(Calques.panel, place);
+            Assert.That(_demandes, Is.Zero);
+
+            yield return Faire(Geste.Glissement, suivie: true);
+            Assert.That(_demandes, Is.EqualTo(1));
+        }
+
+        void Interrompre(Interruption interruption)
+        {
+            switch (interruption)
+            {
+                case Interruption.Fermeture:
+                    _feuille.Fermer();
+                    break;
+                case Interruption.FermetureEtRetraitImmediat:
+                    _feuille.Fermer();
+                    _feuille.RemoveFromHierarchy();
+                    break;
+                case Interruption.FermetureEtReouvertureImmediate:
+                    _feuille.Fermer();
+                    _feuille.Ouvrir(Calques);
+                    break;
+                case Interruption.AutreContenu:
+                    _feuille.Montrer(Contenu(null, "Autre corps", action: null));
+                    break;
+                case Interruption.NonAnnulable:
+                    _feuille.Annulable = false;
+                    break;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Rouverte_ou_sur_un_autre_contenu_elle_repart_du_haut([Values] Suite suite)
+        {
+            _feuille.Montrer(ContenuTropHaut());
+            _feuille.Ouvrir(Calques);
+            yield return FinDeTransition();
+            var defilement = _feuille.Q<ScrollView>();
+            defilement.scrollOffset = new Vector2(0f, 300f);
+            yield return MiseEnPage();
+            Assert.That(defilement.scrollOffset.y, Is.EqualTo(300f));
+
+            if (suite != Suite.AutreContenuOuverte)
+            {
+                _feuille.Fermer();
+                yield return FinDeTransition();
+            }
+            if (suite != Suite.Rouverte)
+                _feuille.Montrer(ContenuTropHaut());
+            _feuille.Ouvrir(Calques);
+            yield return FinDeTransition();
+            Assert.That((defilement.scrollOffset.y, defilement.contentContainer.worldBound.y), Is.EqualTo((0f, defilement.contentViewport.worldBound.y)));
+        }
+
+        static ContenuDeFeuille ContenuTropHaut() => new ContenuDeFeuille(null, new VisualElement { style = { height = 1000f } }, null, _ => { });
 
         [UnityTest]
         public IEnumerator Fermee_elle_quitte_son_calque_et_ne_repond_plus_des_l_appel()
