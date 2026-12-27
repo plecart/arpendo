@@ -216,14 +216,15 @@ def test_l_editeur_est_celui_dont_la_page_de_compatibilite_fixe_agp_et_gradle() 
     )
 
 
-def test_le_telephone_et_le_serveur_tiennent_la_meme_version_de_h3() -> None:
-    """La cause du refus de h3-java 4.6 : h3-py s'arrête à 4.5.1 (PyPI, lu le 28/12/2026). Le jour
-    où le verrou de l'api monte `h3`, le refus tombe et les deux montent ensemble."""
+def test_le_telephone_et_le_serveur_tiennent_la_meme_mineure_de_h3() -> None:
+    """La cause du refus de h3-java 4.6 : h3-py s'arrête à 4.5.1 (PyPI, lu le 28/12/2026). Le
+    correctif ne se compare pas : chaque liaison numérote le sien, seules la majeure et la mineure
+    sont celles du cœur C (`docs/versioning.md` de h3-java, `CHANGELOG.md` de h3-py)."""
     verrou = tomllib.loads((RACINE / "api" / "uv.lock").read_text(encoding="utf-8"))
     (serveur,) = [Version(p["version"]) for p in verrou["package"] if p["name"] == "h3"]
     telephone = _h3_java_epingle()
 
-    assert telephone == serveur, (
+    assert telephone.release[:2] == serveur.release[:2], (
         f"h3-java est en {telephone} et h3-py en {serveur} : les monter ensemble et réexaminer le "
         "refus de com.uber:h3 dans dependabot.yml"
     )
