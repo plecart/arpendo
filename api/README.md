@@ -212,8 +212,8 @@ caractère non ASCII part sous sa forme `\uXXXX`, donc l'événement « partie c
 deux `é` remplacés chacun par une séquence de six caractères. Sans conséquence pour un agrégateur,
 moins lisible pour un œil humain devant `docker logs`.
 
-**`configure_logging()` est appelée par les trois points d'entrée** : `create_app`, le worker et
-`env.py`. Deux propriétés en découlent, toutes deux éprouvées par `tests/test_logs.py` :
+**`configure_logging()` est appelée par chaque point d'entrée** : `create_app`, le worker, `env.py`
+et la révocation des sessions. Deux propriétés en découlent, toutes deux éprouvées par `tests/test_logs.py` :
 
 - **idempotente** — le second appel ne fait rien. Sans quoi chaque ligne serait doublée, ce qui ne
   casse rien de visible et se paie en volume d'agrégation ;
@@ -283,7 +283,7 @@ retire les coordonnées qu'elle reconnaît, dont celles d'un lot, nommées dans 
 - une coordonnée isolée que rien ne nomme : une valeur liée sous une autre clé (`start_lat`), un
   argument que seul son gabarit nomme — structlog écrit `positional_args` sans le rendre —, la
   valeur refusée qu'une `ValidationError` de pydantic cite sous `input_value`, loin de son nom (un
-  modèle qui en reçoit pose `hide_input_in_errors`, comme `Settings`) ;
+  modèle qui en reçoit pose `hide_input_in_errors`, comme `Settings` et le corps d'un lot) ;
 - deux coordonnées sous quatre décimales que rien ne nomme, et la seconde quand un seul nom les
   précède : `lat/lon : 48.85, 2.29` garde `2.29` ;
 - dans un texte, un degré nommé sans décimale (`lat=48`), un nom collé à une lettre (`startLat`,
@@ -301,13 +301,14 @@ retire les coordonnées qu'elle reconnaît, dont celles d'un lot, nommées dans 
 Aucun `--log-config` n'est passé à uvicorn : ce serait une troisième déclaration à tenir à jour
 dans le Dockerfile, dans le compose et sur le poste.
 
-**Hors de la ligne perdue ci-dessus, une seule exception : le refus de démarrage.** Les trois points
-d'entrée lisent leur configuration **avant** d'ouvrir les journaux, donc une `ConfigurationError` sort en traceback
-Python sur stderr, pas en objet JSON sur stdout. L'ordre est délibéré : à ce moment-là la chaîne de
-rendu n'existe pas, et c'est ce qui garantit que la valeur fautive ne la traverse pas — ni elle, ni
-Sentry, qui s'y branchera. Le traceback ne porte que le nom du champ et la nature du défaut, jamais
-la valeur (`from None`, voir « Structure »). Un agrégateur qui n'indexe que du JSON ne verra donc
-pas cette ligne-là : c'est dans `docker logs` qu'on lit pourquoi un conteneur a refusé de démarrer.
+**Hors de la ligne perdue ci-dessus, une seule exception : le refus de démarrage.** Chaque point
+d'entrée lit sa configuration **avant** d'ouvrir les journaux, donc une `ConfigurationError` sort en
+traceback Python sur stderr, pas en objet JSON sur stdout. L'ordre est délibéré : à ce moment-là la
+chaîne de rendu n'existe pas, et c'est ce qui garantit que la valeur fautive ne la traverse pas — ni
+elle, ni Sentry, qui s'y branchera. Le traceback ne porte que le nom du champ et la nature du
+défaut, jamais la valeur (`from None`, voir « Structure »). Un agrégateur qui n'indexe que du JSON
+ne verra donc pas cette ligne-là : c'est dans `docker logs` qu'on lit pourquoi un conteneur a refusé
+de démarrer.
 
 ### L'identifiant de requête
 
@@ -415,9 +416,9 @@ reconstruit exactement l'historique de localisation que §12.3 interdit ».
   masquage des jetons des journaux (`core/redaction.py`), et retire la valeur des quatre clés de
   position : le SDK ne lit son denylist ni dans les arguments d'une ligne de journal, ni dans un
   contexte, ni dans un corps JSON dont la racine est une liste. Un jeton dans un message, un
-  paramètre, un `extra`, un fil d'Ariane ou un corps de requête ne part pas. Le SDK l'appelle **avant** de
-  sérialiser l'événement (`client.py`, `_prepare_event`) : un paramètre de journal qui est un
-  objet y est remplacé par son `repr` assaini s'il porte un jeton. Il vit là et non en
+  paramètre, un `extra`, un fil d'Ariane ou un corps de requête ne part pas. Le SDK l'appelle
+  **avant** de sérialiser l'événement (`client.py`, `_prepare_event`) : un paramètre de journal qui
+  est un objet y est remplacé par son `repr` assaini s'il porte un jeton. Il vit là et non en
   `before_send`, où `scrub` reste seul : sa table de cas est partagée avec le client
   (`contrats/filtrage-sentry.json`). `tests/test_sentry_jetons.py` l'éprouve sur un vrai client du
   SDK, construit avec les options que `configure_sentry` passe à `init`.
@@ -627,22 +628,21 @@ du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge hora
   `pseudo_indisponible`. L'empreinte et le pseudo se posent dans la même transaction.
 - **La disponibilité** juge comme le choix, sans rien réserver ni lire le compte : `motif` vaut
   `null`, `pseudo_format`, `pseudo_refuse` ou `pseudo_indisponible`.
-- **La suppression** est un service, `delete_account` — le `supprimer_compte` de l'ADR
-  `backend-10`, décision 5 —, en une transaction : le verrou du compte ; celui de ses parties
-  actives, dans l'ordre de leur identifiant et sans regarder leur terme — un lot arrivé juste avant
-  peut être encore en vol ; le départ définitif de sa partie active (voir « Partie ») ; l'effacement
-  de ses lots de positions, dans toutes ses participations ; puis `DELETE FROM account`. Identités et
-  sessions partent en cascade, `pseudo_claim` reste. Ses deux entrées :
-  `DELETE /v1/compte`, et la suppression web, qui passe par le même vérificateur que la connexion,
-  ignore `banned` (décision 7) et rend `404 aucun_compte` sans compte lié au `sub`. Un téléphone
-  qui tournerait encore reçoit `401 session_inconnue` à sa requête suivante — et dès la requête
-  en cours si elle attendait un verrou de la suppression : rafraîchissement, choix du pseudo,
-  lecture de l'avertissement, création d'une partie, rejoint, départ ; la connexion crée alors un
-  compte neuf, la déconnexion et les deux suppressions rendent 204, et un lot de positions `409
-  aucune_partie_active` (`tests/test_suppression.py`, route par route). Les participations du compte
-  restent, `player_game.account_id` vidé par la clé étrangère, avec leurs captures et leurs tuiles ;
-  celle d'une partie finie reste `active`, puisqu'elle ne se quitte plus. Les instantanés entreront
-  dans le service avec leur table.
+- **La suppression** est un service, `delete_account` — le `supprimer_compte` de l'ADR `backend-10`,
+  décision 5 —, en une transaction : le verrou du compte, celui de ses parties actives, le départ
+  définitif de sa partie active (voir « Partie »), l'effacement de ses lots de positions dans toutes
+  ses participations, puis `DELETE FROM account` ; sa docstring dit pourquoi dans cet ordre. Identités
+  et sessions partent en cascade, `pseudo_claim` reste. Ses deux entrées : `DELETE /v1/compte`, et la
+  suppression web, qui passe par le même vérificateur que la connexion, ignore `banned` (décision 7)
+  et rend `404 aucun_compte` sans compte lié au `sub`. Un téléphone qui tournerait encore reçoit
+  `401 session_inconnue` à sa requête suivante — et dès la requête en cours si elle attendait un
+  verrou de la suppression : rafraîchissement, choix du pseudo, lecture de l'avertissement, création
+  d'une partie, rejoint, départ ; la connexion crée alors un compte neuf, la déconnexion et les deux
+  suppressions rendent 204, et un lot de positions `409 aucune_partie_active`
+  (`tests/test_suppression.py`, route par route). Les participations du compte restent,
+  `player_game.account_id` vidé par la clé étrangère, avec leurs captures et leurs tuiles ; celle
+  d'une partie finie reste `active`, puisqu'elle ne se quitte plus. Les instantanés entreront dans le
+  service avec leur table.
 
 **Révoquer les sessions d'un compte** — pas de back-office (cadrage §12.6), une commande, dans un
 conteneur éphémère de l'`api`, depuis la racine :
@@ -678,9 +678,9 @@ substituent leur horloge, leur magasin, leur source de clés et la liste du filt
 
 **La borne des corps** est un middleware ASGI pur (`core/body_limit.py`), le plus intérieur : une
 426 et un 429 passent avant elle. Chaque racine a la sienne, dans `MAX_BODY_BYTES_BY_ROOT` : 4 Kio,
-et 64 Kio pour les lots de positions. Un `Content-Length` trop grand est refusé sans rien lire ; sinon
-le corps est lu jusqu'à la borne — un corps `chunked` n'annonce pas sa taille —, puis rejoué à
-l'application.
+et 64 Kio pour les lots de positions. Un `Content-Length` trop grand est refusé sans rien lire ;
+sinon le corps est lu jusqu'à la borne — un corps `chunked` n'annonce pas sa taille —, puis rejoué
+à l'application.
 
 ## Jeton Mapbox
 
@@ -801,17 +801,12 @@ POST /v1/positions   {"id": "<uuid>", "sent_at": "2026-12-27T10:00:00Z",
   l'arrivée du lot.
 - 30 lots par minute et par compte, et 64 Kio par lot.
 
-`apply_batch` (`domains/territoire/positions.py`) rejoue le lot dans la partie active du joueur, et
-décide seul des captures. Dans l'ordre, en une transaction que l'appelant commet :
-
-1. les tuiles des positions se calculent, puis la partie active se cherche ;
-2. la ligne de la partie se verrouille (`FOR UPDATE`, ADR `backend-03`, « Décision », point 3) ;
-3. **ensuite seulement**, par d'autres instructions, la partie et la participation se relisent —
-   closes ou quittées pendant l'attente, le lot est refusé (`NoActiveGame`) sans rien écrire —, puis
-   le lot : déjà reçu de ce joueur, sa réponse gardée repart telle quelle ;
-4. l'état se lit : tuiles touchées, verrous de vol, et les positions acceptées des lots précédents,
-   juste assez loin pour mesurer la vitesse ;
-5. le lot se rejoue (`rules.py`) et s'écrit.
+`apply_batch` (`domains/territoire/positions.py`) rejoue le lot dans la partie active du joueur, en
+une transaction que l'appelant commet. Il verrouille la ligne de la partie (`FOR UPDATE`, ADR
+`backend-03`, « Décision », point 3), et relit **ensuite seulement** ce qui décide : la partie et la
+participation — close ou quittée pendant l'attente, le lot est refusé sans rien écrire —, le lot —
+déjà reçu de ce joueur, sa réponse gardée repart —, puis les tuiles, les verrous de vol et les
+positions acceptées des lots précédents, dont `rules.py` a besoin pour le rejouer.
 
 | Table | Ce qu'un lot y écrit |
 |---|---|
@@ -823,9 +818,8 @@ décide seul des captures. Dans l'ordre, en une transaction que l'appelant comme
 
 **Le plafond.** À 500 000 captures (`MAX_CAPTURES`), la partie continue mais les captures en trop
 sont refusées, et une ligne `captures.plafond_atteint` dit la partie, la participation et leur
-nombre. Le lot qui atteint 150 000 le dit à l'appelant (`many_captures_in`), qui émet l'alerte
-Sentry `captures-nombreuses` par `alert_many_captures`, **après son commit** : un retour arrière ne
-laisse pas d'alerte fausse.
+nombre. Le lot qui atteint 150 000 fait partir l'alerte Sentry `captures-nombreuses`, une fois
+commis.
 
 | Réglage | Rôle |
 |---|---|
@@ -860,18 +854,18 @@ vérifie que chacune existe dans l'application.
 **Les débits « par compte » ne passent pas par ce middleware** (ADR `backend-09`, décision 4, « Où
 se comptent les débits ») : le compte n'est connu qu'après l'authentification. Ils se posent par
 `limit_per_account(request, action, account_id, quota, window)`, sur le même compteur, sous
-`account:<action>:<compte>` — dans une dépendance de route, `rate_limited_account(action,
-quota, window)` (`dependencies.py`), qui remplace `CurrentAccount`, ou celle du domaine, derrière
-`PlayerAccount`, pour les lots de positions ; ou dans la route : le
-rafraîchissement ne connaît son compte qu'après avoir lu la session, et un code de partie n'est
-compté que s'il est inconnu. Au-delà du quota, elle lève `RateLimited` : le même 429, avec son
-`Retry-After`. Derrière une dépendance, chaque requête authentifiée compte, que la route la
-serve ou la refuse : un compte n'essaie pas plus de pseudos que son débit. Le rafraîchissement, lui,
-ne compte que ce qui émet un jeton. Un code de partie est compté **avant** d'être lu, puis rendu, par
-`refund_per_account(request, action, account_id)`, s'il n'était pas inconnu : une rafale simultanée
-ne passe pas la borne. Le quota atteint, tout code est refusé, même connu : le servir dirait lequel
-existe. Un passage refusé, lui, ne compte pas. Deux vérifications simultanées d'un compte à neuf codes
-inconnus voient donc la seconde refusée, même sur un code connu ; la suivante passe.
+`account:<action>:<compte>` — dans une dépendance de route, `rate_limited_account(action, quota,
+window)` (`dependencies.py`), qui remplace `CurrentAccount`, ou celle du domaine, derrière
+`PlayerAccount`, pour les lots de positions ; ou dans la route : le rafraîchissement ne connaît son
+compte qu'après avoir lu la session, et un code de partie n'est compté que s'il est inconnu. Au-delà
+du quota, elle lève `RateLimited` : le même 429, avec son `Retry-After`. Derrière une dépendance,
+chaque requête authentifiée compte, que la route la serve ou la refuse : un compte n'essaie pas plus
+de pseudos que son débit. Le rafraîchissement, lui, ne compte que ce qui émet un jeton. Un code de
+partie est compté **avant** d'être lu, puis rendu, par `refund_per_account(request, action,
+account_id)`, s'il n'était pas inconnu : une rafale simultanée ne passe pas la borne. Le quota
+atteint, tout code est refusé, même connu : le servir dirait lequel existe. Un passage refusé, lui,
+ne compte pas. Deux vérifications simultanées d'un compte à neuf codes inconnus voient donc la
+seconde refusée, même sur un code connu ; la suivante passe.
 
 | Action | Quota |
 |---|---|
@@ -890,11 +884,11 @@ inconnus voient donc la seconde refusée, même sur un code connu ; la suivante 
 | `FORWARDED_ALLOW_IPS` | lue par **uvicorn**, pas par `Settings` — voir plus bas |
 
 **Le compteur** est un `FixedWindowCounter` (`core/fixed_window.py`), que partagent les axes du
-middleware et les débits par compte. La fenêtre
-d'une clé s'ouvre à son premier passage et ne glisse pas ; à sa clôture, la clé est purgée au
-passage suivant, quelle que soit la clé qui passe — un tas des échéances évite de balayer toutes les clés à chaque requête. Il est
-synchrone, donc juste sans verrou sur la boucle d'événements, et son horloge est injectable : les
-tests avancent le temps à la main au lieu de l'attendre.
+middleware et les débits par compte. La fenêtre d'une clé s'ouvre à son premier passage et ne glisse
+pas ; à sa clôture, la clé est purgée au passage suivant, quelle que soit la clé qui passe — un tas
+des échéances évite de balayer toutes les clés à chaque requête. Il est synchrone, donc juste sans
+verrou sur la boucle d'événements, et son horloge est injectable : les tests avancent le temps à la
+main au lieu de l'attendre.
 
 **Une instance par application**, créée par `create_app` et rangée dans `app.state` — jamais un
 singleton de module : deux applications de test ne partagent aucun compteur.
