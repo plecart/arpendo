@@ -5,7 +5,6 @@ courses."""
 import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
-from typing import Any
 
 import pytest
 from conftest import (
@@ -14,10 +13,13 @@ from conftest import (
     attendre_un_verrou,
     creer_partie,
     en_concurrence,
-    evenements_persistes,
     fabrique_de,
+    faire_partir,
+    journal_de,
+    participations_de,
     rejoindre_partie,
     remplir_partie,
+    statut_de,
     table_de_contrat,
 )
 from fastapi import FastAPI
@@ -67,29 +69,6 @@ async def poser_statut_de_partie(app: FastAPI, partie: ActiveGame, statut: str) 
     async with fabrique_de(app)() as session:
         await session.execute(update(Game).where(Game.id == partie.id).values(status=statut))
         await session.commit()
-
-
-async def faire_partir(app: FastAPI, joueur: OpenedSession, partie: ActiveGame) -> None:
-    """Fait quitter cette partie au joueur, à l'instant de l'horloge de l'application, et commet."""
-    async with fabrique_de(app)() as session:
-        await _depart(app, joueur, partie)(session)
-        await session.commit()
-
-
-async def statut_de(app: FastAPI, partie: ActiveGame) -> str | None:
-    async with fabrique_de(app)() as session:
-        return await session.scalar(select(Game.status).where(Game.id == partie.id))
-
-
-async def participations_de(app: FastAPI, partie: ActiveGame) -> list[PlayerGame]:
-    """Les participations de cette partie, dans l'ordre des arrivées."""
-    async with fabrique_de(app)() as session:
-        lues = select(PlayerGame).where(PlayerGame.game_id == partie.id).order_by(PlayerGame.id)
-        return list(await session.scalars(lues))
-
-
-async def journal_de(app: FastAPI, partie: ActiveGame) -> list[tuple[str, dict[str, Any]]]:
-    return [(e.type, e.payload) for e in await evenements_persistes(app, partie.id)]
 
 
 # ─── Créer ────────────────────────────────────────────────────────────────────
@@ -572,7 +551,8 @@ async def test_une_partie_close_ne_retient_plus_son_joueur(
 # ─── Les courses ──────────────────────────────────────────────────────────────
 
 Geste = Callable[[AsyncSession], Awaitable[object]]
-"""Une entrée en partie, ou un départ, dans la transaction qu'on lui donne."""
+"""Une entrée en partie, un départ ou une suppression de compte, dans la transaction qu'on lui
+donne."""
 
 
 def _creation(app: FastAPI, joueur: OpenedSession) -> Geste:
@@ -585,6 +565,10 @@ def _rejoint(app: FastAPI, joueur: OpenedSession, code: str, couleur: int) -> Ge
 
 def _depart(app: FastAPI, joueur: OpenedSession, partie: ActiveGame) -> Geste:
     return lambda session: leave_game(session, joueur.account_id, partie.id, app.state.clock())
+
+
+def _suppression(app: FastAPI, joueur: OpenedSession) -> Geste:
+    return lambda session: delete_account(session, joueur.account_id, app.state.clock())
 
 
 async def _course(app: FastAPI, premier: Geste, second: Geste) -> str | None:
@@ -627,11 +611,13 @@ async def test_deux_joueurs_se_disputent_la_dixieme_place(app: FastAPI, inscrire
 async def _geste_sur_une_partie(
     app: FastAPI, inscrire: Inscrire, geste: str
 ) -> tuple[ActiveGame, OpenedSession, Geste]:
-    """Une partie, un joueur, et son geste — la rejoindre ou la quitter."""
+    """Une partie, un joueur, et son geste — la rejoindre, la quitter, ou supprimer son compte."""
     createur = await inscrire()
     partie = await creer_partie(app, createur, couleur=1)
     if geste == "quitter":
         return partie, createur, _depart(app, createur, partie)
+    if geste == "supprimer":
+        return partie, createur, _suppression(app, createur)
     joueur = await inscrire()
     return partie, joueur, _rejoint(app, joueur, partie.code, 2)
 
@@ -649,7 +635,7 @@ async def test_un_geste_qui_attend_la_cloture_de_la_partie_la_trouve_terminee(
     assert [p.status for p in await participations_de(app, partie)] == ["active"]
 
 
-@pytest.mark.parametrize("geste", ["rejoindre", "quitter"])
+@pytest.mark.parametrize("geste", ["rejoindre", "quitter", "supprimer"])
 async def test_un_geste_verrouille_le_compte_avant_la_partie(
     app: FastAPI, inscrire: Inscrire, geste: str
 ) -> None:
@@ -769,34 +755,50 @@ async def test_deux_entrees_simultanees_du_meme_compte_n_en_font_qu_une(
 # ─── La suppression du compte ─────────────────────────────────────────────────
 
 
-async def test_la_participation_d_un_compte_supprime_reste_et_garde_sa_couleur(
-    app: FastAPI, inscrire: Inscrire
-) -> None:
-    """Le départ définitif d'un compte supprimé est à #193 (décision 11 de #190)."""
-    supprime = await inscrire()
-    partie = await creer_partie(app, supprime, couleur=3)
-
-    async with fabrique_de(app)() as session:
-        await delete_account(session, supprime.account_id)
-        await session.commit()
-
-    async with fabrique_de(app)() as session:
-        comptes = await session.scalars(
-            select(PlayerGame.account_id).where(PlayerGame.game_id == partie.id)
-        )
-    assert list(comptes) == [None]
-    assert await couleurs_prises(app, await inscrire(), partie.code) == [3]
-
-
-@pytest.mark.parametrize("geste", ["creer", "rejoindre"])
-async def test_une_entree_qui_perd_la_course_contre_la_suppression_rend_session_inconnue(
+@pytest.mark.parametrize("geste", ["creer", "rejoindre", "quitter"])
+async def test_un_geste_qui_perd_la_course_contre_la_suppression_rend_session_inconnue(
     app: FastAPI, inscrire: Inscrire, geste: str
 ) -> None:
     partie = await creer_partie(app, await inscrire(), couleur=1)
     joueur = await inscrire()
-    entree = _creation(app, joueur) if geste == "creer" else _rejoint(app, joueur, partie.code, 2)
+    if geste == "quitter":
+        await rejoindre_partie(app, joueur, partie.code, 2)
+    gestes = {
+        "creer": _creation(app, joueur),
+        "rejoindre": _rejoint(app, joueur, partie.code, 2),
+        "quitter": _depart(app, joueur, partie),
+    }
 
     with pytest.raises(SessionRefused, match="inconnue"):
-        await _course(app, lambda s: delete_account(s, joueur.account_id), entree)
+        await _course(app, _suppression(app, joueur), gestes[geste])
 
     assert await couleurs_prises(app, await inscrire(), partie.code) == [1]
+
+
+@pytest.mark.parametrize("geste", ["rejoindre", "quitter"])
+async def test_une_suppression_qui_attend_un_geste_du_meme_compte_ne_laisse_qu_un_depart(
+    app: FastAPI, inscrire: Inscrire, geste: str
+) -> None:
+    partie, joueur, jouer = await _geste_sur_une_partie(app, inscrire, geste)
+
+    await _course(app, jouer, _suppression(app, joueur))
+
+    participation = (await participations_de(app, partie))[-1]
+    assert (participation.status, participation.account_id) == ("left", None)
+    assert [type_ for type_, _ in await journal_de(app, partie)].count("player_left") == 1
+
+
+async def test_une_suppression_qui_attend_la_cloture_de_la_partie_aboutit_sans_depart(
+    app: FastAPI, inscrire: Inscrire
+) -> None:
+    """La partie s'est close entre la lecture et le verrou : le joueur reste au classement, sans
+    compte (cadrage §8.4)."""
+    partie, joueur, supprimer = await _geste_sur_une_partie(app, inscrire, "supprimer")
+    cloture = update(Game).where(Game.id == partie.id).values(status="ended_by_timer")
+
+    await _course(app, lambda session: session.execute(cloture), supprimer)
+
+    (participation,) = await participations_de(app, partie)
+    assert (participation.status, participation.account_id) == ("active", None)
+    async with fabrique_de(app)() as session:
+        assert await session.get(Account, joueur.account_id) is None

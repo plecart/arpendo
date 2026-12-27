@@ -599,17 +599,18 @@ du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge hora
 - **La disponibilité** juge comme le choix, sans rien réserver ni lire le compte : `motif` vaut
   `null`, `pseudo_format`, `pseudo_refuse` ou `pseudo_indisponible`.
 - **La suppression** est un service, `delete_account` — le `supprimer_compte` de l'ADR
-  `backend-10`, décision 5 —, en une transaction : le verrou du compte, puis `DELETE FROM
-  account` ; identités et sessions partent en cascade, `pseudo_claim` reste. Ses deux entrées :
+  `backend-10`, décision 5 —, en une transaction : le verrou du compte, le départ définitif de sa
+  partie active (voir « Partie »), puis `DELETE FROM account` ; identités et sessions partent en
+  cascade, `pseudo_claim` reste. Ses deux entrées :
   `DELETE /v1/compte`, et la suppression web, qui passe par le même vérificateur que la connexion,
   ignore `banned` (décision 7) et rend `404 aucun_compte` sans compte lié au `sub`. Un téléphone
   qui tournerait encore reçoit `401 session_inconnue` à sa requête suivante — et dès la requête
   en cours si elle attendait un verrou de la suppression : rafraîchissement, choix du pseudo,
   lecture de l'avertissement, création d'une partie, rejoint, départ ; la connexion crée alors un
   compte neuf, la déconnexion et les deux suppressions rendent 204 (`tests/test_suppression.py`,
-  route par route). La participation d'un compte supprimé reste, `player_game.account_id` vidé par
-  la clé étrangère, et garde sa couleur tant que le départ définitif (#193) n'est pas une étape du
-  service ; les lots de positions et les instantanés s'y ajouteront avec leurs tables.
+  route par route). Les participations du compte restent, `player_game.account_id` vidé par la clé
+  étrangère ; celle d'une partie finie reste `active`, puisqu'elle ne se quitte plus. Les lots de
+  positions et les instantanés s'y ajouteront avec leurs tables.
 
 **Révoquer les sessions d'un compte** — pas de back-office (cadrage §12.6), une commande, dans un
 conteneur éphémère de l'`api`, depuis la racine :

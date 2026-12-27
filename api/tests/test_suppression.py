@@ -5,22 +5,30 @@ que rend une requête qui perd la course contre elle."""
 import hashlib
 import uuid
 from collections.abc import Awaitable, Callable
+from datetime import timedelta
 
 import pytest
 from conftest import (
     Forge,
+    HorlogeUtc,
     Inscrire,
     JwksEnPanne,
     Lignes,
     Ouvrir,
     autorisation,
     choisir,
+    creer_partie,
     en_concurrence,
     fabrique_de,
+    faire_partir,
+    journal_de,
+    participations_de,
     poser_statut,
     pseudo_neuf,
     refus,
+    rejoindre_partie,
     routes_v1,
+    statut_de,
 )
 from fastapi import FastAPI
 from httpx import AsyncClient, Response
@@ -32,6 +40,7 @@ from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.models import Account, AuthIdentity, AuthSession, PseudoClaim
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.compte.suppression import delete_account
+from arpendo_api.domains.partie.participation import ActiveGame
 from arpendo_api.main import create_app
 
 
@@ -174,11 +183,115 @@ async def test_la_suppression_web_pendant_une_panne_de_google_rend_503_et_garde_
     assert await _restes(app, ouverte.account_id) == [1, 1, 1]
 
 
-# ─── Une suppression concurrente ──────────────────────────────────────────────
+# ─── La suppression d'un joueur en partie ─────────────────────────────────────
 
 Requete = Callable[[AsyncClient, Settings, OpenedSession, Forge], Awaitable[Response]]
 """Une requête au nom du compte de cette session — par son jeton Google, de rafraîchissement ou
 d'accès."""
+
+
+def _depuis_l_app(
+    client: AsyncClient, settings: Settings, ouverte: OpenedSession, _: Forge
+) -> Awaitable[Response]:
+    return client.delete("/v1/compte", headers=autorisation(settings, ouverte))
+
+
+def _depuis_le_web(
+    client: AsyncClient, _: Settings, __: OpenedSession, forge: Forge
+) -> Awaitable[Response]:
+    return _supprimer_depuis_le_web(client, forge.jeton())
+
+
+Supprimer = Callable[[OpenedSession], Awaitable[None]]
+"""Supprime le compte de cette session, ouverte pour le `sub` de la forge, par l'une des deux
+entrées."""
+
+
+@pytest.fixture(params=[_depuis_l_app, _depuis_le_web], ids=["app", "web"])
+def supprimer(
+    request: pytest.FixtureRequest, client: AsyncClient, settings: Settings, forge: Forge
+) -> Supprimer:
+    async def supprimer_un(ouverte: OpenedSession) -> None:
+        reponse = await request.param(client, settings, ouverte, forge)
+        assert (reponse.status_code, reponse.content) == (204, b"")
+
+    return supprimer_un
+
+
+async def _etats(app: FastAPI, partie: ActiveGame) -> list[tuple[uuid.UUID | None, str, object]]:
+    """Le compte, le statut et le départ de chaque participation, dans l'ordre des arrivées."""
+    return [(p.account_id, p.status, p.left_at) for p in await participations_de(app, partie)]
+
+
+async def test_supprimer_le_compte_du_dernier_joueur_le_fait_partir_et_clot_la_partie(
+    app: FastAPI, forge: Forge, inscrire: Inscrire, horloge_utc: HorlogeUtc, supprimer: Supprimer
+) -> None:
+    joueur = await inscrire(forge.sub)
+    partie = await creer_partie(app, joueur)
+    horloge_utc.instant += timedelta(hours=1)
+
+    await supprimer(joueur)
+
+    assert await _etats(app, partie) == [(None, "left", horloge_utc.instant)]
+    assert await statut_de(app, partie) == "abandoned"
+    (participation,) = await participations_de(app, partie)
+    sienne = {"player_game_id": str(participation.id)}
+    assert await journal_de(app, partie) == [
+        ("player_joined", sienne),
+        ("player_left", sienne),
+        ("game_ended", {"status": "abandoned"}),
+    ]
+
+
+async def test_supprimer_le_compte_d_un_joueur_libere_sa_couleur_et_laisse_la_partie_aux_autres(
+    app: FastAPI, forge: Forge, inscrire: Inscrire, horloge_utc: HorlogeUtc, supprimer: Supprimer
+) -> None:
+    joueur, autre = await inscrire(forge.sub), await inscrire()
+    partie = await creer_partie(app, joueur, couleur=3)
+    await rejoindre_partie(app, autre, partie.code, 1)
+
+    await supprimer(joueur)
+
+    assert await _etats(app, partie) == [
+        (None, "left", horloge_utc.instant),
+        (autre.account_id, "active", None),
+    ]
+    assert await statut_de(app, partie) == "active"
+    assert (await rejoindre_partie(app, await inscrire(), partie.code, 3)).id == partie.id
+
+
+async def test_supprimer_un_compte_au_terme_de_sa_partie_garde_sa_participation_active(
+    app: FastAPI, forge: Forge, inscrire: Inscrire, horloge_utc: HorlogeUtc, supprimer: Supprimer
+) -> None:
+    """Partir après la fin effacerait le joueur du classement (cadrage §8.4)."""
+    joueur = await inscrire(forge.sub)
+    partie = await creer_partie(app, joueur)
+    horloge_utc.instant = partie.ends_at
+
+    await supprimer(joueur)
+
+    assert await _etats(app, partie) == [(None, "active", None)]
+    assert await statut_de(app, partie) == "active"
+    assert [type_ for type_, _ in await journal_de(app, partie)] == ["player_joined"]
+
+
+async def test_supprimer_un_compte_hors_partie_ne_change_pas_ses_departs(
+    app: FastAPI, forge: Forge, inscrire: Inscrire, horloge_utc: HorlogeUtc, supprimer: Supprimer
+) -> None:
+    joueur = await inscrire(forge.sub)
+    partie = await creer_partie(app, joueur)
+    parti = horloge_utc.instant
+    await faire_partir(app, joueur, partie)
+    journal = await journal_de(app, partie)
+    horloge_utc.instant += timedelta(hours=1)
+
+    await supprimer(joueur)
+
+    assert await _etats(app, partie) == [(None, "left", parti)]
+    assert await journal_de(app, partie) == journal
+
+
+# ─── Une suppression concurrente ──────────────────────────────────────────────
 
 
 def _rafraichir(client: AsyncClient, ouverte: OpenedSession) -> Awaitable[Response]:
@@ -211,13 +324,13 @@ PENDANT_UNE_SUPPRESSION: dict[tuple[str, str], tuple[Requete, int, str | None, s
         "Bearer",
     ),
     ("DELETE", "/v1/compte"): (
-        lambda c, s, o, f: c.delete("/v1/compte", headers=autorisation(s, o)),
+        _depuis_l_app,
         204,
         None,
         None,
     ),
     ("POST", "/v1/compte/suppression-web"): (
-        lambda c, s, o, f: _supprimer_depuis_le_web(c, f.jeton()),
+        _depuis_le_web,
         204,
         None,
         None,
@@ -284,7 +397,7 @@ async def _pendant_une_suppression(
     l'attend, puis la suppression commet."""
 
     async def supprimer(session: AsyncSession) -> None:
-        await delete_account(session, ouverte.account_id)
+        await delete_account(session, ouverte.account_id, app.state.clock())
 
     async def envoyer(_: AsyncSession) -> Response:
         return await requete()

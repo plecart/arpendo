@@ -55,7 +55,12 @@ from arpendo_api.domains.compte.sessions import OpenedSession, open_session
 from arpendo_api.domains.compte.tokens import issue_access_token, new_refresh_token
 from arpendo_api.domains.partie.invitation import new_code
 from arpendo_api.domains.partie.models import Game, PlayerGame
-from arpendo_api.domains.partie.participation import ActiveGame, create_game, join_game
+from arpendo_api.domains.partie.participation import (
+    ActiveGame,
+    create_game,
+    join_game,
+    leave_game,
+)
 from arpendo_api.main import create_app
 
 Lignes = Callable[[], list[dict[str, object]]]
@@ -696,6 +701,13 @@ async def rejoindre_partie(
     return partie
 
 
+async def faire_partir(app: FastAPI, joueur: OpenedSession, partie: ActiveGame) -> None:
+    """Fait quitter cette partie au joueur, à la même horloge, et commet."""
+    async with fabrique_de(app)() as session:
+        await leave_game(session, joueur.account_id, partie.id, app.state.clock())
+        await session.commit()
+
+
 async def remplir_partie(
     app: FastAPI, inscrire: Inscrire, code: str, couleurs: Iterable[int]
 ) -> None:
@@ -979,6 +991,22 @@ async def evenements_persistes(app: FastAPI, partie: uuid.UUID) -> list[GameEven
             select(GameEvent).where(GameEvent.game_id == partie).order_by(GameEvent.seq)
         )
         return list(resultat.scalars())
+
+
+async def statut_de(app: FastAPI, partie: ActiveGame) -> str | None:
+    async with fabrique_de(app)() as session:
+        return await session.scalar(select(Game.status).where(Game.id == partie.id))
+
+
+async def participations_de(app: FastAPI, partie: ActiveGame) -> list[PlayerGame]:
+    """Les participations de cette partie, dans l'ordre des arrivées."""
+    async with fabrique_de(app)() as session:
+        lues = select(PlayerGame).where(PlayerGame.game_id == partie.id).order_by(PlayerGame.id)
+        return list(await session.scalars(lues))
+
+
+async def journal_de(app: FastAPI, partie: ActiveGame) -> list[tuple[str, dict[str, Any]]]:
+    return [(e.type, e.payload) for e in await evenements_persistes(app, partie.id)]
 
 
 class MoteurEspion:
