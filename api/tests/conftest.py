@@ -45,7 +45,7 @@ from sqlalchemy.schema import CreateIndex, CreateSequence, CreateTable
 
 from arpendo_api.core import resources
 from arpendo_api.core.journal import GameEvent
-from arpendo_api.core.logs import UVICORN_LOGGERS, JsonHandler
+from arpendo_api.core.logs import UVICORN_LOGGERS, JsonHandler, configure_logging
 from arpendo_api.core.sentry import configure_sentry
 from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.google import GoogleKeys
@@ -418,6 +418,16 @@ def lignes(capsys: pytest.CaptureFixture[str]) -> Iterator[Lignes]:
         logger.handlers[:], logger.propagate = etat[nom]
     structlog.contextvars.clear_contextvars()
     structlog.reset_defaults()
+
+
+def notre_handler_seul() -> JsonHandler:
+    """Pose le rendu JSON et retire le handler de capture de pytest, qui **lève** sur un gabarit
+    fautif (`LogCaptureHandler.handleError`), avant que le nôtre ne soit appelé."""
+    configure_logging()
+    racine = logging.getLogger()
+    (notre,) = [handler for handler in racine.handlers if isinstance(handler, JsonHandler)]
+    racine.handlers[:] = [notre]
+    return notre
 
 
 @pytest.fixture(scope="session", autouse=True)
