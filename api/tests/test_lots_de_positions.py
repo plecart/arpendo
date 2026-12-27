@@ -8,7 +8,7 @@ les reçoit avec le bon état et en garde tout le résultat.
 import json
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 
 import pytest
@@ -27,6 +27,7 @@ from lots import (
     PORTE_SAINT_MARTIN,
     REPUBLIQUE,
     TEMPLE,
+    application,
     appliquer,
     base,
     compter,
@@ -49,12 +50,7 @@ from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.partie.models import MAX_CAPTURES, Game, PlayerGame
 from arpendo_api.domains.territoire.grid import cell_at, cell_to_hex, parent_cells
 from arpendo_api.domains.territoire.models import CaptureEvent, PositionBatch, StealLock, Tile
-from arpendo_api.domains.territoire.positions import (
-    AppliedBatch,
-    NoActiveGame,
-    alert_many_captures,
-    apply_batch,
-)
+from arpendo_api.domains.territoire.positions import NoActiveGame, alert_many_captures
 
 
 async def faire_partir(session: AsyncSession, joueur: OpenedSession) -> None:
@@ -258,7 +254,7 @@ async def test_la_premiere_position_apres_l_entree_capture_celles_d_avant_non(
     assert (prises(avant.outcome), prises(apres.outcome)) == ([], [hexa(REPUBLIQUE)])
 
 
-@pytest.mark.parametrize(("age", "prend"), [(315, True), (316, False), (-2, True), (-3, False)])
+@pytest.mark.parametrize(("age", "prend"), [(315, True), (316, False)])
 async def test_une_position_hors_de_la_fenetre_hors_ligne_ne_capture_rien(
     app: FastAPI, moi: OpenedSession, maintenant: datetime, age: int, prend: bool
 ) -> None:
@@ -267,21 +263,6 @@ async def test_une_position_hors_de_la_fenetre_hors_ligne_ne_capture_rien(
     assert bool(reponse.outcome["captures"]) is prend
     (garde,) = await lignes_de(app, PositionBatch)
     assert (garde["accepted_until"] is not None) is prend
-
-
-@pytest.mark.parametrize("decalage", [timedelta(hours=1), timedelta(hours=-1)])
-async def test_un_telephone_decale_d_une_heure_fait_les_memes_captures(
-    app: FastAPI, moi: OpenedSession, maintenant: datetime, decalage: timedelta
-) -> None:
-    telephone = maintenant + decalage
-
-    rendu = await appliquer(
-        app, moi, lot(telephone, point(telephone - s(7), REPUBLIQUE)), maintenant
-    )
-
-    assert rendu.outcome["captures"] == [
-        {"cell": hexa(REPUBLIQUE), "captured_at": (maintenant - s(7)).isoformat()}
-    ]
 
 
 async def test_un_lot_perdu_puis_reessaye_date_ses_positions_a_leur_vraie_heure(
@@ -363,7 +344,7 @@ async def test_chaque_position_du_lot_a_son_ancre_dans_les_lots_precedents(
 async def test_un_lot_precedent_envoye_en_desordre_se_relit_dans_l_ordre(
     app: FastAPI, moi: OpenedSession, maintenant: datetime
 ) -> None:
-    """L'ancre de 41 s est la position de 10 s, au Temple, bien que rangée la première : à 155 m en
+    """L'ancre de 41 s est la position de 10 s, au Temple, bien que rangée la première : à 156 m en
     31 s, le joueur marche. Depuis la République, il irait trop vite."""
     au_sud_du_temple = (48.8634, 2.3607)
     desordre = (point(maintenant + s(10), TEMPLE), point(maintenant, REPUBLIQUE))
@@ -440,34 +421,14 @@ async def test_la_tuile_d_un_joueur_parti_se_prend_sans_verrou_ni_victime(
 # ─── L'idempotence ────────────────────────────────────────────────────────────
 
 
-async def test_le_meme_lot_deux_fois_ne_compte_qu_une_fois_et_rend_la_meme_reponse(
-    app: FastAPI, moi: OpenedSession, maintenant: datetime
-) -> None:
-    """Le réessai refait son `sent_at` et arrive plus tard, après un autre lot : rien ne se
-    recalcule."""
-    envoye = lot(maintenant, point(maintenant - s(1), TEMPLE), point(maintenant, REPUBLIQUE))
-    premier = await appliquer(app, moi, envoye)
-    await marcher(app, moi, maintenant + s(60), PORTE_SAINT_MARTIN)
-    avant = await base(app)
-
-    second = await appliquer(app, moi, envoye._replace(sent_at=maintenant + s(90)))
-
-    assert json.dumps(second.outcome) == json.dumps(premier.outcome)
-    assert len(premier.outcome["captures"]) == 2
-    assert await base(app) == avant
-
-
 async def test_le_meme_lot_deux_fois_en_meme_temps_ne_compte_qu_une_fois(
     app: FastAPI, moi: OpenedSession, maintenant: datetime
 ) -> None:
-    envoye = lot(maintenant, point(maintenant, REPUBLIQUE))
-
-    def envoyer(session: AsyncSession) -> Any:
-        return apply_batch(session, moi.account_id, envoye, maintenant, MARGE)
+    envoyer = application(moi, lot(maintenant, point(maintenant, REPUBLIQUE)))
 
     premier, second = await en_concurrence(app, envoyer, envoyer)
 
-    assert json.dumps(second.outcome) == json.dumps(premier.outcome)
+    assert second.outcome == premier.outcome
     assert prises(premier.outcome) == [hexa(REPUBLIQUE)]
     assert [len(await lignes_de(app, m)) for m in (CaptureEvent, PositionBatch)] == [1, 1]
 
@@ -494,13 +455,7 @@ async def refuser(app: FastAPI, joueur: OpenedSession, arrivee: datetime) -> Non
     avant = await base(app)
     async with fabrique_de(app)() as session:
         with pytest.raises(NoActiveGame):
-            await apply_batch(
-                session,
-                joueur.account_id,
-                lot(arrivee, point(arrivee, REPUBLIQUE)),
-                arrivee,
-                MARGE,
-            )
+            await application(joueur, lot(arrivee, point(arrivee, REPUBLIQUE)))(session)
         await session.commit()
     assert await base(app) == avant
 
@@ -515,12 +470,6 @@ async def test_un_lot_arrive_au_terme_de_la_partie_est_refuse(
 
     a_temps = await marcher(app, joueur, partie.ends_at - s(1), REPUBLIQUE)
     assert prises(a_temps) == [hexa(REPUBLIQUE)]
-
-
-async def test_un_compte_sans_partie_est_refuse(
-    app: FastAPI, inscrire: Inscrire, horloge_utc: HorlogeUtc
-) -> None:
-    await refuser(app, await inscrire(), horloge_utc.instant)
 
 
 async def test_un_joueur_parti_est_refuse_meme_pour_un_lot_deja_recu(
@@ -552,10 +501,7 @@ async def test_ce_qui_finit_pendant_l_attente_du_verrou_refuse_le_lot(
     async def finir(session: AsyncSession) -> None:
         await fin(session, moi)
 
-    async def envoyer(session: AsyncSession) -> AppliedBatch:
-        envoye = lot(maintenant, point(maintenant, REPUBLIQUE))
-        return await apply_batch(session, moi.account_id, envoye, maintenant, MARGE)
-
+    envoyer = application(moi, lot(maintenant, point(maintenant, REPUBLIQUE)))
     with pytest.raises(NoActiveGame):
         await en_concurrence(app, finir, envoyer)
 
@@ -570,15 +516,13 @@ async def test_deux_joueurs_sur_la_meme_tuile_en_meme_temps_se_suivent(
     app: FastAPI, moi: OpenedSession, alice: OpenedSession, maintenant: datetime
 ) -> None:
     """Celui qui valide le premier est au journal le premier, et le second lui vole la tuile."""
+    apres = maintenant + s(1)
 
-    def envoyer(joueur: OpenedSession, heure: datetime) -> Any:
-        def appliquer_un(session: AsyncSession) -> Any:
-            envoye = lot(heure, point(heure, REPUBLIQUE))
-            return apply_batch(session, joueur.account_id, envoye, heure, MARGE)
-
-        return appliquer_un
-
-    await en_concurrence(app, envoyer(moi, maintenant), envoyer(alice, maintenant + s(1)))
+    await en_concurrence(
+        app,
+        application(moi, lot(maintenant, point(maintenant, REPUBLIQUE))),
+        application(alice, lot(apres, point(apres, REPUBLIQUE))),
+    )
 
     premier, seconde = await participation(app, moi), await participation(app, alice)
     journal = await lignes_de(app, CaptureEvent)

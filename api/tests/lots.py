@@ -1,12 +1,14 @@
 """Des lots de positions pour la suite : les composer, les appliquer, relire ce qu'ils écrivent."""
 
 import uuid
+from collections.abc import Callable, Coroutine
 from datetime import datetime, timedelta
 from typing import Any
 
 from conftest import fabrique_de
 from fastapi import FastAPI
 from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import DeclarativeBase
 
 from arpendo_api.domains.compte.sessions import OpenedSession
@@ -41,12 +43,24 @@ def lot(envoi: datetime, *points: Point, id: uuid.UUID | None = None) -> Batch:
     return Batch(id or uuid.uuid4(), envoi, points)
 
 
+def application(
+    joueur: OpenedSession, recu: Batch, arrivee: datetime | None = None
+) -> Callable[[AsyncSession], Coroutine[Any, Any, AppliedBatch]]:
+    """Ce qui applique le lot dans une session, sans commettre ; sans latence, sauf à dater son
+    arrivée."""
+
+    def dans(session: AsyncSession) -> Coroutine[Any, Any, AppliedBatch]:
+        return apply_batch(session, joueur.account_id, recu, arrivee or recu.sent_at, MARGE)
+
+    return dans
+
+
 async def appliquer(
     app: FastAPI, joueur: OpenedSession, recu: Batch, arrivee: datetime | None = None
 ) -> AppliedBatch:
-    """Applique le lot et commet ; sans latence, sauf à dater son arrivée."""
+    """Applique le lot et commet."""
     async with fabrique_de(app)() as session:
-        rendu = await apply_batch(session, joueur.account_id, recu, arrivee or recu.sent_at, MARGE)
+        rendu = await application(joueur, recu, arrivee)(session)
         await session.commit()
     return rendu
 
