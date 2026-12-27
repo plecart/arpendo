@@ -9,8 +9,8 @@ namespace Arpendo.Client.Carte
 {
     /// <summary>
     /// L'interface autour de la carte : avant son ouverture, le bandeau qui dit pourquoi elle tarde (spec
-    /// UX §3.2, « États ») ; ensuite, la surface de ses gestes (§7.2) et l'attribution de ses données (§7.0). À
-    /// créer une fois les écrans du démarrage retirés : le bandeau n'a qu'un emplacement (§2.4).
+    /// UX §3.2, « États ») ; ensuite, la surface de ses gestes et « Recentrer » (§7.2), et l'attribution de ses
+    /// données (§7.0). À créer une fois les écrans du démarrage retirés : le bandeau n'a qu'un emplacement (§2.4).
     /// </summary>
     public sealed class HabillageDeLaCarte
     {
@@ -25,7 +25,7 @@ namespace Arpendo.Client.Carte
         readonly IReadOnlyDictionary<string, string> _textes;
         // Aucune de ces conditions n'a d'action.
         readonly VueDuBandeau _bandeau = new VueDuBandeau(new Dictionary<ActionDuBandeau, string>());
-        // La pile ne lit au lecteur d'écran qu'une hiérarchie : le bandeau et l'attribution la partagent.
+        // La pile ne lit au lecteur d'écran qu'une hiérarchie : tout l'habillage la partage.
         readonly AccessibilityHierarchy _hierarchie = new AccessibilityHierarchy();
 
         /// <summary>L'habillage d'une carte qui n'est pas encore ouverte, sans bandeau.</summary>
@@ -49,7 +49,7 @@ namespace Arpendo.Client.Carte
             _bandeau.Afficher(vraies);
         }
 
-        /// <summary>La carte s'est ouverte : plus de bandeau, ses gestes, et l'attribution de ses données.</summary>
+        /// <summary>La carte s'est ouverte : plus de bandeau ; ses gestes, « Recentrer » et l'attribution.</summary>
         /// <param name="camera">La caméra que mènent les doigts.</param>
         /// <param name="logo">Le logo de Mapbox (<see cref="ICarte.Logo"/>) ; <c>null</c> sans données de
         /// Mapbox : pas d'attribution.</param>
@@ -58,11 +58,15 @@ namespace Arpendo.Client.Carte
             Signaler(null);
             var surface = new SurfaceDeLaCarte(camera);
             _calques[Calque.Ecran].Add(surface);
-            if (logo == null)
-                return;
-            var attribution = new VueDeLAttribution(_textes, logo, surface);
-            _calques[Calque.Attribution].Add(attribution);
-            attribution.AjouterA(_hierarchie);
+            var attribution = logo == null ? null : new VueDeLAttribution(_textes, logo, surface);
+            var recentrer = new VueDeRecentrer(_textes, camera, surface, attribution?.Plaque);
+            _calques[Calque.Controles].Add(recentrer);
+            recentrer.AjouterA(_hierarchie);
+            if (attribution != null)
+            {
+                _calques[Calque.Attribution].Add(attribution);
+                attribution.AjouterA(_hierarchie);
+            }
             _calques.Offrir(Calque.Ecran, _hierarchie);
         }
     }

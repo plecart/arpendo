@@ -21,12 +21,28 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(ColorUtility.ToHtmlStringRGB(bouton.Q<Label>().resolvedStyle.color), Is.EqualTo("FFFFFF"));
         }
 
+        [UnityTest]
+        public IEnumerator Le_bouton_flottant_est_un_rond_de_56_dp_a_icone_seule_a_toute_echelle([Values(1f, 2f)] float echelle)
+        {
+            var bouton = Poser(Bouton.Flottant(Icone.Recentrer, "Recentrer"));
+            yield return Regler(systeme => systeme.EchelleDePolice = echelle);
+
+            Assert.That(bouton.layout.size, Is.EqualTo(new Vector2(56f, 56f)));
+            Assert.That(bouton.resolvedStyle.borderTopLeftRadius, Is.GreaterThanOrEqualTo(28f));
+            Assert.That((bouton.resolvedStyle.borderTopWidth, ColorUtility.ToHtmlStringRGB(bouton.resolvedStyle.borderTopColor)), Is.EqualTo((1f, "C7C3B5")));
+            Assert.That(ColorUtility.ToHtmlStringRGB(bouton.resolvedStyle.backgroundColor), Is.EqualTo("FDFBF6"));
+            var icone = bouton.Q<Icone>();
+            Assert.That((icone.text, ColorUtility.ToHtmlStringRGB(icone.resolvedStyle.color)), Is.EqualTo((Icone.Recentrer, "123D1E")));
+            Assert.That((icone.worldBound.center, icone.layout.size), Is.EqualTo((bouton.worldBound.center, new Vector2(24f, 24f))));
+            Assert.That(bouton.Q<Texte>().worldBound.height, Is.Zero, "le libellé ne s'affiche pas");
+        }
+
         // Animations coupées, pour lire l'état pressé sans attendre sa transition (spec UX §1.5, §1.6).
         [UnityTest]
         public IEnumerator Presse_il_retrecit_a_0_98_et_prend_son_etat_presse()
         {
             var action = Poser(Bouton.DAction("Action"));
-            var sansAccent = new[] { Poser(Bouton.Secondaire("Secondaire")), Poser(Bouton.Texte("Texte")), Poser(Bouton.Google("Google")) };
+            var sansAccent = new[] { Poser(Bouton.Secondaire("Secondaire")), Poser(Bouton.Texte("Texte")), Poser(Bouton.Google("Google")), Poser(Bouton.Flottant(Icone.Recentrer, "Flottant")) };
             yield return Regler(systeme => systeme.EchelleDesAnimations = 0f);
             foreach (var bouton in sansAccent.Append(action))
                 bouton.Appuyer();

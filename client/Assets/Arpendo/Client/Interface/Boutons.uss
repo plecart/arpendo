@@ -74,6 +74,28 @@
     color: var(--on-surface-muted);
 }
 
+/* Sur la carte, à icône seule (§7.2) : le contour de 1 dp le détache du fond ; USS n'a pas d'ombre (§1.3). */
+.bouton--flottant {
+    width: var(--touch-target-fab);
+    height: var(--touch-target-fab);
+    border-width: 1px;
+    border-radius: var(--radius-full);
+    border-color: var(--outline);
+    background-color: var(--surface);
+}
+
+.bouton--flottant > .bouton__couche {
+    border-radius: var(--radius-full);
+}
+
+.bouton--flottant > .bouton__libelle {
+    display: none;
+}
+
+.bouton__icone {
+    color: var(--accent);
+}
+
 /*
  * Désactivé (spec UX §1.9) : des jetons, et non l'opacité du thème d'Unity, qui rend le
  * libellé illisible ; celui de Google a la sienne (Connexion.uss). L'action lancée garde son accent.
@@ -127,7 +149,8 @@
 
 .bouton--secondaire:active > .bouton__couche,
 .bouton--texte:active > .bouton__couche,
-.bouton--google:active > .bouton__couche {
+.bouton--google:active > .bouton__couche,
+.bouton--flottant:active > .bouton__couche {
     opacity: 0.1;
     transition-duration: var(--motion-press-entree);
     transition-timing-function: var(--ease-entree);

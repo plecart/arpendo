@@ -1,0 +1,31 @@
+/*
+ * Le bouton « Recentrer » (VueDeRecentrer) : spec UX §7.2. À 96 dp du bas de la zone sûre, au-dessus de la place
+ * de « Partie » (32 + 56 + 8) ; la vue remonte sa zone quand l'attribution grandit (§7.0).
+ */
+.recentrer__zone {
+    justify-content: flex-end;
+    align-items: flex-end;
+}
+
+.recentrer__place {
+    flex-shrink: 0;
+    width: var(--touch-target-fab);
+    height: var(--touch-target-fab);
+    margin: 0 var(--space-4) 96px 0;
+}
+
+/* À part du bouton, dont l'appui a ses propres transitions. Il entre par le bas, où il vit (§1.6). */
+.recentrer {
+    opacity: 0;
+    translate: 0 8px;
+    transition-property: opacity, translate;
+    transition-duration: var(--motion-base-sortie);
+    transition-timing-function: var(--ease-sortie);
+}
+
+.recentrer.ouvert {
+    opacity: 1;
+    translate: 0 0;
+    transition-duration: var(--motion-base-entree);
+    transition-timing-function: var(--ease-entree);
+}

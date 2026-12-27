@@ -68,8 +68,8 @@ un double tap et un appui long ne font rien.
 
 Un contrôle posé sur la carte ne garde que le tap : `Client/Carte/CessionDuDoigt`, un manipulateur qu'on lui
 ajoute, donne à la surface un doigt qui y glisse de 24 dp. Le contrôle en perd la capture, donc ne s'actionne
-pas, et la carte part de là. L'attribution et ses liens la portent ; le bandeau, les feuilles et les boîtes
-modales gardent tous leurs gestes.
+pas, et la carte part de là. « Recentrer », l'attribution et ses liens la portent ; le bandeau, les feuilles et
+les boîtes modales gardent tous leurs gestes.
 
 Ses réglages — matériaux et couches — sont les sous-assets de
 `Assets/Carte/Resources/ReglagesCarte.asset`, produits par un script d'éditeur. Il vit dans
@@ -112,14 +112,19 @@ par la normale. Aucun matériau ne porte de couleur : `Client/Carte/FondDeCarte`
 espace gamma, sans conversion. Une surface de plus allonge ce tableau dans les deux shaders.
 
 `Client/Carte/HabillageDeLaCarte` est l'interface autour de la carte : avant son ouverture, le bandeau qui
-dit pourquoi elle tarde (« Le démarrage ») ; ensuite, `SurfaceDeLaCarte` et `VueDeLAttribution`
-(`Attribution.uss`), le logo de Mapbox et ses trois liens, que Mapbox exige sur toute carte de son SDK (spec
-UX §7.0). Le logo vient de `ICarte.Logo`, montré tel quel ; `CarteAbsente` n'en a pas, donc pas
+dit pourquoi elle tarde (« Le démarrage ») ; ensuite, `SurfaceDeLaCarte`, `VueDeRecentrer` et
+`VueDeLAttribution` (`Attribution.uss`), le logo de Mapbox et ses trois liens, que Mapbox exige sur toute carte
+de son SDK (spec UX §7.0). Le logo vient de `ICarte.Logo`, montré tel quel ; `CarteAbsente` n'en a pas, donc pas
 d'attribution. La plaque est tout en bas de la zone sûre : à 360 dp de large, une ligne de 32 dp de haut à la
 taille de police normale, trois lignes à 200 % (mesuré sur le téléphone le 26 décembre 2026).
 `VueDeLAttribution.Plaque` en donne la hauteur (`layout.height`) et chaque changement
-(`GeometryChangedEvent`), pour ce qui se pose au-dessus d'elle. Le bandeau et les trois liens partagent une
-seule hiérarchie de lecteur d'écran, dans le calque de l'écran.
+(`GeometryChangedEvent`), pour ce qui se pose au-dessus d'elle. Le bandeau, « Recentrer » et les trois liens
+partagent une seule hiérarchie de lecteur d'écran, dans le calque de l'écran.
+
+`Client/Carte/VueDeRecentrer` (`Recentrer.uss`) est le bouton de la spec UX §7.2, dans le calque des contrôles
+flottants : à 96 dp du bas de la zone sûre, plus ce que l'attribution prend au-delà de 32 dp, affiché tant que
+`CameraDeCarte.RecentrerVisible`. Il se retire dès le tap, mais sa place garde le toucher tant que la carte
+revient : le second tap d'un double tap arrêterait le retour, comme un doigt posé ailleurs.
 
 `Client/RythmeDuRendu` règle le rendu une fois la carte ouverte, pour la batterie : 30 images par seconde
 tant que l'écran change, une par seconde (`OnDemandRendering`) après une seconde sans changement,
@@ -189,8 +194,9 @@ que sur l'élément qu'une règle USS vise : `Calques.uss` y reprend le jeton, s
 
 `Texte` et `Bouton` (`Typographie.uss`, `Boutons.uss`) : tout texte affiché, à son style et à l'échelle
 de police du système, et les boutons : celui d'action (56 dp, accent), le secondaire (48 dp, contour
-et libellé en accent), le bouton texte (48 dp), le lien, son pendant en `type-caption`, et celui de
-Google. Un texte se replie, un bouton grandit avec lui. Désactivé (§1.9), un bouton prend des couleurs en
+et libellé en accent), le bouton texte (48 dp), le lien, son pendant en `type-caption`, celui de
+Google, et le flottant, un rond de 56 dp sur la carte, à icône seule, que son libellé nomme au lecteur
+d'écran. Un texte se replie, un bouton grandit avec lui. Désactivé (§1.9), un bouton prend des couleurs en
 retrait, sans l'opacité du thème d'Unity ; celui de Google garde les siennes, à 38 % d'opacité.
 `Texte.CentrerSurLaPremiereLigne` tient une icône ou un compteur au milieu de la première ligne du texte
 qu'il accompagne, à toute échelle de police ; `Texte.AmenerEnVue` fait défiler jusqu'au
