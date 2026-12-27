@@ -278,9 +278,10 @@ def _describe(invalid: ValidationError) -> str:
 def load_settings() -> Settings:
     """Lit les réglages, ou refuse de démarrer sans écrire nulle part la valeur fautive.
 
-    La porte d'entrée de la configuration pour les **trois** hôtes du paquet — l'api, le worker et
-    l'environnement des migrations. ``Settings()`` reste utilisable et inchangé : c'est lui que les
-    tests de validation éprouvent, et c'est sa ``ValidationError`` que ce chargeur traduit.
+    La porte d'entrée de la configuration pour chaque point d'entrée du paquet — l'api, le worker,
+    la révocation des sessions et l'environnement des migrations. ``Settings()`` reste utilisable et
+    inchangé : c'est lui que les tests de validation éprouvent, et c'est sa ``ValidationError`` que
+    ce chargeur traduit.
 
     Le chemin qu'il protège n'a aucun autre filet : à ce moment du démarrage, Sentry n'est pas
     initialisé — il lit son propre DSN dans ces réglages — donc aucun assainissement d'événement

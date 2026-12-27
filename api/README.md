@@ -1070,9 +1070,9 @@ d'`alembic.ini` : l'URL vient de `Settings`, comme pour l'application. Les scrip
 | L'appliquer sur le poste | `just migrate` |
 | L'appliquer dans un conteneur éphémère | `docker compose -f infra/docker-compose.yml --env-file .env run --rm api alembic upgrade head` — c'est ce que la CI de déploiement déclenchera (cadrage §13.9 règle 3) |
 
-**`just migrate` dit ce qu'il fait** : `env.py` appelle `configure_logging()` comme les deux autres
+**`just migrate` dit ce qu'il fait** : `env.py` appelle `configure_logging()` comme les autres
 points d'entrée, donc les messages « Running upgrade … » du logger d'Alembic sortent en JSON, sur la
-même sortie et avec les mêmes clés que le reste. C'est la raison pour laquelle le troisième appel
+même sortie et avec les mêmes clés que le reste. C'est la raison pour laquelle cet appel
 existe — sans lui, la commande resterait muette et seul son code de retour parlerait. Pour l'état
 courant sans rien appliquer : `cd api && uv run alembic current`.
 
@@ -1167,9 +1167,9 @@ ainsi. `OptionalSecret` ramène donc le blanc à `None` par un validateur `befor
 rejeter. Sans lui, `SENTRY_DSN=` donnerait `SecretStr('')` : une valeur présente et fausse, et une
 branche « désactivé » qui ne se déclencherait jamais.
 
-**Les trois hôtes du paquet lisent leur configuration par `load_settings()`**, jamais par
-`Settings()` — l'api, le worker et l'environnement des migrations. La différence n'est visible que
-le jour où la configuration est fausse : `Settings()` lève une `ValidationError` qui recopie
+**Chaque point d'entrée du paquet lit sa configuration par `load_settings()`**, jamais par
+`Settings()` — l'api, le worker, l'environnement des migrations et la révocation des sessions. La
+différence n'est visible que le jour où la configuration est fausse : `Settings()` lève une `ValidationError` qui recopie
 l'entrée **brute** dans l'`input_value` de chacune de ses erreurs, avant l'emballage `SecretStr`.
 Son *message* n'en porte plus rien — `hide_input_in_errors` du `model_config` l'en retire, donc la
 trace du démarrage refusé ne la montre pas — mais `errors()` et `json(include_input=True)` la

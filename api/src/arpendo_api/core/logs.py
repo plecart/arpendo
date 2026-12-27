@@ -132,9 +132,10 @@ def _already_configured(root: logging.Logger) -> bool:
 def configure_logging() -> None:
     """Installe le rendu JSON sur la racine, une fois, sans déloger personne.
 
-    Appelée par les **trois** points d'entrée du paquet — la fabrique d'application, le worker et
-    l'environnement des migrations, sans quoi ``alembic upgrade`` resterait muet. Elle est donc
-    **idempotente** : le second appel ne fait rien, plutôt que de doubler chaque ligne.
+    Appelée par chaque point d'entrée du paquet — la fabrique d'application, le worker, la
+    révocation des sessions et l'environnement des migrations, sans quoi ``alembic upgrade``
+    resterait muet. Elle est donc **idempotente** : le second appel ne fait rien, plutôt que de
+    doubler chaque ligne.
 
     Elle **ajoute** son handler et n'en retire aucun. Mesuré : un ``basicConfig(force=True)`` vide
     le handler de capture de pytest, et la suite perd ses assertions sur les journaux. Le handler
