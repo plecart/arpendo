@@ -1,0 +1,1154 @@
+{
+  "cas": [
+    {
+      "nom": "tuile neutre",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [
+          {"heure": 0, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ],
+        "positions": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 100, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "première position d'un joueur",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "tuile déjà à soi",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "moi", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "tuile prise puis foulée de nouveau",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 10, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "trois tuiles neutres d'affilée",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 100, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false},
+          {"heure": 200, "tuile": "8a1fb466281ffff", "latitude": 48.8665, "longitude": 2.3553, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null},
+          {"tuile": "8a1fb4662b97fff", "heure": 100, "victime": null},
+          {"tuile": "8a1fb466281ffff", "heure": 200, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "aucune position",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": []
+      },
+      "sortie": {
+        "captures": [],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "vol permis",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 100, "victime": "alice"}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "vol sous verrou",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {"alice": 50},
+        "precedentes": [],
+        "positions": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "vol d'une seconde victime pendant le verrou de la première",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": false, "heure": 0},
+          {"tuile": "8a1fb4662b97fff", "proprietaire": "bob", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {"alice": 50},
+        "precedentes": [],
+        "positions": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 200, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b97fff", "heure": 200, "victime": "bob"}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "tuile neutre pendant un verrou",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {"alice": 50},
+        "precedentes": [],
+        "positions": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 100, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "une seconde avant la fin du verrou",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {"alice": 1000},
+        "precedentes": [],
+        "positions": [
+          {"heure": 1179, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "à la fin juste du verrou",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {"alice": 1000},
+        "precedentes": [],
+        "positions": [
+          {"heure": 1180, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 1180, "victime": "alice"}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "verrou de 300 s, une seconde avant sa fin",
+      "vitesse": false,
+      "entree": {
+        "verrou": 300,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {"alice": 1000},
+        "precedentes": [],
+        "positions": [
+          {"heure": 1299, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "un vol du lot pose son verrou",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": false, "heure": 0},
+          {"tuile": "8a1fb4662b97fff", "proprietaire": "alice", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 1000, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 1179, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 1000, "victime": "alice"}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "le verrou d'un vol du lot prend fin",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": false, "heure": 0},
+          {"tuile": "8a1fb4662b97fff", "proprietaire": "alice", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 1000, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 1180, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 1000, "victime": "alice"},
+          {"tuile": "8a1fb4662b97fff", "heure": 1180, "victime": "alice"}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "un vol du lot remplace le verrou d'un vol ancien",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": false, "heure": 0},
+          {"tuile": "8a1fb4662b97fff", "proprietaire": "alice", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {"alice": 500},
+        "precedentes": [],
+        "positions": [
+          {"heure": 1000, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 1179, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 1000, "victime": "alice"}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "position simulée",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": true}
+        ]
+      },
+      "sortie": {
+        "captures": [],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "marge d'erreur égale au seuil",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 30, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "marge d'erreur juste au-dessus du seuil",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 30.1, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "marge d'erreur sous un seuil relevé à 50 m",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 50,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 40, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "positions dans le désordre",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": false, "heure": 0},
+          {"tuile": "8a1fb4662b97fff", "proprietaire": "alice", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 1100, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false},
+          {"heure": 1000, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 1000, "victime": "alice"}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "deux positions au même instant, dans l'ordre reçu",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": false, "heure": 0},
+          {"tuile": "8a1fb4662b97fff", "proprietaire": "alice", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 1000, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false},
+          {"heure": 1000, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b97fff", "heure": 1000, "victime": "alice"}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "les deux mêmes positions, dans l'ordre inverse",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": false, "heure": 0},
+          {"tuile": "8a1fb4662b97fff", "proprietaire": "alice", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 1000, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 1000, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 1000, "victime": "alice"}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "position antérieure à la dernière acceptée",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ],
+        "positions": [
+          {"heure": 99, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "position au même instant que la dernière acceptée",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ],
+        "positions": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 100, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "tuile capturée par un autre après le passage",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": false, "heure": 101}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "tuile capturée par un autre avant le passage",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": false, "heure": 99}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 100, "victime": "alice"}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "tuile capturée par un autre au même instant",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": false, "heure": 100}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "une position refusée n'use pas de verrou",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": false, "heure": 1050},
+          {"tuile": "8a1fb4662b97fff", "proprietaire": "alice", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 1000, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 1100, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b97fff", "heure": 1100, "victime": "alice"}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "propriétaire parti",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": true, "heure": 0}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 100, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "propriétaire parti, verrou en cours contre lui",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": true, "heure": 0}
+        ],
+        "derniers_vols": {"alice": 50},
+        "precedentes": [],
+        "positions": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 100, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "deux tuiles d'un propriétaire parti",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": true, "heure": 0},
+          {"tuile": "8a1fb4662b97fff", "proprietaire": "alice", "parti": true, "heure": 0}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 200, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 100, "victime": null},
+          {"tuile": "8a1fb4662b97fff", "heure": 200, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "propriétaire parti, tuile capturée au même instant",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": true, "heure": 100}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "propriétaire parti, tuile capturée après le passage",
+      "vitesse": false,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b17fff", "proprietaire": "alice", "parti": true, "heure": 101}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 100, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "juste au-dessus de 25 km/h",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 51, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null}
+        ],
+        "trop_rapide": true
+      }
+    },
+    {
+      "nom": "juste au-dessous de 25 km/h",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 52, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null},
+          {"tuile": "8a1fb4662b97fff", "heure": 52, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "écart de 29 s, sans vitesse",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 29, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null},
+          {"tuile": "8a1fb4662b97fff", "heure": 29, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "écart de 30 s, trop rapide",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 30, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null}
+        ],
+        "trop_rapide": true
+      }
+    },
+    {
+      "nom": "saut du GPS d'une seconde à l'autre",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 40, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 41, "tuile": "8a1fb4662baffff", "latitude": 48.86685, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null},
+          {"tuile": "8a1fb4662baffff", "heure": 41, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "ancre dans un lot précédent",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ],
+        "positions": [
+          {"heure": 40, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [],
+        "trop_rapide": true
+      }
+    },
+    {
+      "nom": "ancre vieille d'une heure",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [
+          {"heure": 0, "tuile": "8a3968152af7fff", "latitude": 43.2951, "longitude": 5.374, "marge": 10, "simulee": false}
+        ],
+        "positions": [
+          {"heure": 3600, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [],
+        "trop_rapide": true
+      }
+    },
+    {
+      "nom": "position trop rapide qui sert d'ancre, excès à 30 s de la fin",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 40, "tuile": "8a1fb466281ffff", "latitude": 48.8665, "longitude": 2.3553, "marge": 10, "simulee": false},
+          {"heure": 70, "tuile": "8a1fb466281ffff", "latitude": 48.8665, "longitude": 2.3553, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null},
+          {"tuile": "8a1fb466281ffff", "heure": 70, "victime": null}
+        ],
+        "trop_rapide": true
+      }
+    },
+    {
+      "nom": "excès à plus de 30 s de la fin",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 40, "tuile": "8a1fb466281ffff", "latitude": 48.8665, "longitude": 2.3553, "marge": 10, "simulee": false},
+          {"heure": 71, "tuile": "8a1fb466281ffff", "latitude": 48.8665, "longitude": 2.3553, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null},
+          {"tuile": "8a1fb466281ffff", "heure": 71, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "deux excès, le dernier en fin de lot",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 40, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false},
+          {"heure": 80, "tuile": "8a1fb466281ffff", "latitude": 48.8665, "longitude": 2.3553, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null}
+        ],
+        "trop_rapide": true
+      }
+    },
+    {
+      "nom": "position simulée qui ne sert pas d'ancre",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 35, "tuile": "8a1fb466281ffff", "latitude": 48.8665, "longitude": 2.3553, "marge": 10, "simulee": true},
+          {"heure": 70, "tuile": "8a1fb466281ffff", "latitude": 48.8665, "longitude": 2.3553, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null}
+        ],
+        "trop_rapide": true
+      }
+    },
+    {
+      "nom": "position imprécise qui ne sert pas d'ancre",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 35, "tuile": "8a1fb466281ffff", "latitude": 48.8665, "longitude": 2.3553, "marge": 31, "simulee": false},
+          {"heure": 70, "tuile": "8a1fb466281ffff", "latitude": 48.8665, "longitude": 2.3553, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null}
+        ],
+        "trop_rapide": true
+      }
+    },
+    {
+      "nom": "position antérieure à la dernière acceptée qui ne sert pas d'ancre",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [
+          {"heure": 10, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ],
+        "positions": [
+          {"heure": 5, "tuile": "8a1fb466281ffff", "latitude": 48.8665, "longitude": 2.3553, "marge": 10, "simulee": false},
+          {"heure": 40, "tuile": "8a1fb466281ffff", "latitude": 48.8665, "longitude": 2.3553, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [],
+        "trop_rapide": true
+      }
+    },
+    {
+      "nom": "position écartée qui ne termine pas le lot",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 40, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false},
+          {"heure": 100, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": true}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null}
+        ],
+        "trop_rapide": true
+      }
+    },
+    {
+      "nom": "trop vite sur sa propre tuile",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b97fff", "proprietaire": "moi", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 40, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "trop vite sur une tuile sous verrou",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b97fff", "proprietaire": "alice", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {"alice": 900},
+        "precedentes": [],
+        "positions": [
+          {"heure": 1000, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 1040, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 1000, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "trop vite sur une tuile capturée par un autre après le passage",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b97fff", "proprietaire": "alice", "parti": false, "heure": 1050}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 1000, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 1040, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 1000, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "trop vite sur la tuile d'un propriétaire parti",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b97fff", "proprietaire": "alice", "parti": true, "heure": 0}
+        ],
+        "derniers_vols": {"alice": 900},
+        "precedentes": [],
+        "positions": [
+          {"heure": 1000, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 1040, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 1000, "victime": null}
+        ],
+        "trop_rapide": true
+      }
+    },
+    {
+      "nom": "un excès n'use pas de verrou",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [
+          {"tuile": "8a1fb4662b97fff", "proprietaire": "alice", "parti": false, "heure": 0}
+        ],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 1000, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 1040, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false},
+          {"heure": 1071, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 1000, "victime": null},
+          {"tuile": "8a1fb4662b97fff", "heure": 1071, "victime": "alice"}
+        ],
+        "trop_rapide": false
+      }
+    }
+  ]
+}

@@ -42,9 +42,28 @@ constructeur s'y nomme `<init>`, comme dans JNI.
 | `pseudo.json` | Le format du pseudo (décision 7 de #154 ; contrainte `CHECK` de l'ADR `backend-10`) : 3 à 16 caractères `A-Z`, `a-z`, `0-9`, `-` et `_`, chaque borne de longueur et de plage de chaque côté, et les pièges d'un motif — saut de ligne final, lettre accentuée précomposée ou décomposée, chiffre et lettre non ASCII, lettre pleine chasse, espace, emoji, signe kelvin sous la casse ignorée. Une `entree` est un pseudo, une `sortie` l'un de `valide`, `trop_court`, `trop_long`, `hors_du_jeu` ; un caractère hors du jeu l'emporte sur la longueur, qui ne se compte donc que sur de l'ASCII | pytest, sur `has_valid_format` (`api/tests/test_pseudo.py`, tout verdict autre que `valide` en `422 pseudo_format`) et sur la contrainte `CHECK` de `account.pseudo` (`api/tests/test_compte_schema.py`) ; `dotnet test`, sur `Pseudo.Valider` (`client/dotnet/Domaine.Tests/Depot/PseudoContratTests.cs`) |
 | `code-partie.json` | Le code de partie de la spec UX §1.7 : `alphabet`, ses 28 caractères, et `longueur`, 6 ; la normalisation d'une saisie — majuscules, tout caractère hors de l'alphabet ignoré, chacun des huit écartés compris, coupe à 6 après le filtre. `entree`, la saisie ; `sortie`, le code | `dotnet test`, sur `CodeDePartie` (`client/dotnet/Domaine.Tests/Depot/CodeDePartieContratTests.cs`) ; pytest, sur `normalize_code` et `new_code` (`api/tests/test_invitation.py`) |
 | `durees-partie.json` | Les huit durées d'une partie et leur verrou de vol (cadrage §4.2) : `verrous`, objet des durées en secondes → verrou en secondes ; « 1 mois » y vaut 30 jours | pytest, sur `STEAL_COOLDOWN_BY_DURATION` (`api/tests/test_durees.py`) et sur `create_game` (`api/tests/test_participation.py`) ; `dotnet test`, sur `DureeDePartie` (`client/dotnet/Domaine.Tests/Depot/DureesDePartieContratTests.cs`) |
+| `regles-de-capture.json` | Le rejeu d'un lot de positions (cadrage §4.1 à §4.3) : capture d'une tuile neutre ou d'un joueur parti, vol et verrou de vol, positions écartées, ordre du rejeu, tuile prise par un autre joueur, plafond de vitesse et drapeau « trop rapide » | pytest, sur `replay` et sur `cell_at` pour les tuiles écrites (`api/tests/test_regles_de_capture.py`) ; `dotnet test` la lira avec #231, sans les cas de `vitesse` |
 
 Dans `filtrage-sentry.json`, une entrée et une sortie sont des événements entiers. Un nombre sans
 point ni exposant y est un entier, tout autre un flottant, comme pour `json` en Python.
+
+Dans `regles-de-capture.json`, chaque cas porte en plus `vitesse` : vrai, le client le saute,
+puisqu'il ne calcule jamais la vitesse ; faux, la sortie est la même pour un code qui l'ignore. Une
+heure est en secondes depuis une origine arbitraire, une durée en secondes, une marge d'erreur en
+mètres, une tuile l'index H3 en hexadécimal sans préfixe. Un joueur est un nom ; `moi` est celui
+dont on rejoue le lot. L'`entree` :
+
+- `verrou`, le verrou de vol de la partie, et `marge_max`, la marge d'erreur au-delà de laquelle une
+  position est écartée ;
+- `tuiles`, les tuiles possédées avant le lot : `tuile`, `proprietaire`, `parti` s'il a quitté la
+  partie, `heure` de la capture ;
+- `derniers_vols`, victime → heure du dernier vol que `moi` lui a fait ;
+- `precedentes`, les positions déjà acceptées des lots d'avant, et `positions`, celles du lot dans
+  l'ordre reçu : `heure`, `tuile`, `latitude`, `longitude`, `marge`, `simulee`. Les coordonnées sont
+  celles de lieux publics.
+
+La `sortie` : `captures`, en ordre chronologique — `tuile`, `heure`, `victime`, nulle si la tuile
+était neutre ou à un joueur parti —, et `trop_rapide`.
 
 Dans `pseudo.json` et `code-partie.json`, une entrée et une sortie sont des chaînes, dont chaque
 caractère hors de l'ASCII s'écrit en échappement JSON : un « é » décomposé ou une lettre pleine

@@ -1059,6 +1059,10 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `/v1` (voir « Partie »). Une partie dont `ends_at` est atteint n'est plus active, même au statut
   `active`. Créer, rejoindre et quitter verrouillent le compte, puis la partie, toujours dans cet
   ordre.
+  `territoire/` (Territoire) : `grid.py` la grille H3 — tuile d'une position, cellules parentes,
+  distance —, seul module à importer `h3` ; `rules.py` les règles de capture, sans base ni horloge :
+  dater une position à l'heure du serveur, rejouer un lot — `contrats/regles-de-capture.json`
+  l'épingle —, compter les points.
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, la clé des jetons d'accès et le secret Mapbox d'émission. Les afficher, les
