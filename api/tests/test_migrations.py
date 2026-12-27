@@ -18,6 +18,7 @@ from arpendo_api.core.settings import Settings
 from arpendo_api.db.engine import create_engine
 from arpendo_api.domains.compte import models as compte  # noqa: F401 — enregistre ses tables
 from arpendo_api.domains.partie import models as partie
+from arpendo_api.domains.territoire import models as territoire
 
 
 def interroger[T](lecture: Callable[[Connection], T]) -> T:
@@ -67,7 +68,7 @@ def test_les_migrations_montent_descendent_et_remontent(alembic_config: Config) 
     assert revisions_appliquees() == tete
     assert "game_event" in tables()
     assert "journal_seq" in sequences()
-    assert "account_pseudo_immuable" in fonctions()
+    assert {"account_pseudo_immuable", "capture_event_ajout_seul"} <= fonctions()
 
     command.downgrade(alembic_config, "base")
     assert revisions_appliquees() == ()
@@ -155,6 +156,56 @@ def test_une_base_qui_a_connu_une_partie_redescend_puis_remonte(alembic_config: 
     assert "game" in tables()
 
 
+def test_une_base_qui_a_connu_des_captures_redescend_puis_remonte(alembic_config: Config) -> None:
+    """Le déclencheur du journal des captures ne retient pas la descente, qui en retire la table."""
+
+    def capturer(connexion: Connection) -> None:
+        maintenant, joueur, lot = datetime.now(UTC), uuid.uuid4(), uuid.uuid4()
+        partie_id = inserer_partie(connexion)
+        lignes = {
+            partie.PlayerGame: {
+                "id": joueur,
+                "game_id": partie_id,
+                "color_id": 1,
+                "joined_at": maintenant,
+                "last_batch_at": maintenant,
+            },
+            territoire.CaptureEvent: {
+                "game_id": partie_id,
+                "cell": 1,
+                "player_game_id": joueur,
+                "captured_at": maintenant,
+                "batch_id": lot,
+            },
+            territoire.PositionBatch: {
+                "player_game_id": joueur,
+                "id": lot,
+                "sent_at": maintenant,
+                "received_at": maintenant,
+                "points": [{}],
+                "outcome": {},
+            },
+        }
+        for modele, ligne in lignes.items():
+            connexion.execute(insert(modele).values(**ligne))
+        connexion.commit()
+
+    def vider(connexion: Connection) -> None:
+        connexion.execute(delete(partie.PlayerGame))
+        connexion.execute(delete(partie.Game))
+        connexion.commit()
+
+    command.upgrade(alembic_config, "head")
+    interroger(capturer)
+    command.downgrade(alembic_config, "7c41b8e05a92")
+    descendue = tables()
+    interroger(vider)
+    command.upgrade(alembic_config, "head")
+
+    assert not descendue & {"tile", "capture_event", "steal_lock", "position_batch"}
+    assert "capture_event" in tables()
+
+
 def test_un_depart_dont_la_descente_a_perdu_la_date_en_recoit_une_en_remontant(
     alembic_config: Config,
 ) -> None:
@@ -210,7 +261,7 @@ def test_le_modele_suit_la_migration(alembic_config: Config) -> None:
     contraintes `CHECK`, ni la clause `WHERE` d'un index partiel, ni les colonnes d'une clé primaire
     (les deux dernières mesurées par mutation le 15 décembre 2026, Alembic 1.20.1) — ceux-là, les
     tests de chaque table les éprouvent sur la base migrée : `test_journal.py`,
-    `test_compte_schema.py`, `test_partie_schema.py`.
+    `test_compte_schema.py`, `test_partie_schema.py`, `test_territoire_schema.py`.
     """
     command.upgrade(alembic_config, "head")
     options = {"compare_type": True, "include_object": _du_paquet}

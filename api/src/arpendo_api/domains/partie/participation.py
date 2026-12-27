@@ -61,7 +61,7 @@ class ParticipationRefused(Exception):
 _GAME_COLUMNS = (Game.id, Game.code, Game.ends_at, Game.steal_cooldown_seconds)
 
 
-def _is_active(now: datetime) -> ColumnElement[bool]:
+def is_active(now: datetime) -> ColumnElement[bool]:
     """Une partie dont le terme est atteint est finie, même si rien ne l'a encore close."""
     return and_(Game.status == ACTIVE, Game.ends_at > now)
 
@@ -78,9 +78,7 @@ async def active_game(
         await session.execute(
             select(*_GAME_COLUMNS, PlayerGame.color_id, PlayerGame.pattern_id)
             .join(PlayerGame, PlayerGame.game_id == Game.id)
-            .where(
-                PlayerGame.account_id == account_id, PlayerGame.status == ACTIVE, _is_active(now)
-            )
+            .where(PlayerGame.account_id == account_id, PlayerGame.status == ACTIVE, is_active(now))
             .order_by(Game.ends_at.desc())
             .limit(1)
         )
@@ -103,7 +101,7 @@ async def _open_game(
             décision 8 de #190.
     """
     await _refuse_second_game(session, account_id, now)
-    wanted = select(*_GAME_COLUMNS, _is_active(now).label("active")).where(
+    wanted = select(*_GAME_COLUMNS, is_active(now).label("active")).where(
         Game.code == normalize_code(code)
     )
     game = (await session.execute(wanted.with_for_update() if lock else wanted)).one_or_none()
@@ -258,7 +256,7 @@ async def leave_game(
     player_id = player_id_by_status.get(ACTIVE)
     if player_id is None:
         return
-    open_game = select(_is_active(now)).where(Game.id == game_id).with_for_update()
+    open_game = select(is_active(now)).where(Game.id == game_id).with_for_update()
     if not await session.scalar(open_game):
         raise ParticipationRefused("partie_terminee")
     await session.execute(

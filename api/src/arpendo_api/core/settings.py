@@ -123,6 +123,11 @@ rattrapé à chaque lecture.
 """
 
 
+PositiveMeasure = Annotated[float, Field(gt=0, allow_inf_nan=False)]
+"""Une grandeur physique, nombre fini strictement positif. Pydantic admet sinon « inf », qui
+désarmerait en silence toute comparaison à ce réglage."""
+
+
 class Settings(BaseSettings):
     """Configuration de l'api, validée une fois pour toutes au démarrage.
 
@@ -133,10 +138,11 @@ class Settings(BaseSettings):
 
     **Un seul champ est facultatif**, ``sentry_dsn``, et c'est une décision qui se lit : absent, il
     veut dire « Sentry désactivé ». Tous les autres sont requis et refusent le vide — le blanc pour
-    les chaînes, zéro pour les seuils et pour le taux d'échantillonnage : construire ``Settings``
-    sans l'une de ces variables, ou avec une variable posée mais sans contenu utile, lève une
-    ``pydantic.ValidationError``. Cet échec est voulu bruyant et immédiat — une api qui démarre
-    avec une configuration trouée échoue plus tard, plus loin, et sur une erreur moins lisible.
+    les chaînes, zéro pour les seuils, les mesures et le taux d'échantillonnage : construire
+    ``Settings`` sans l'une de ces variables, ou avec une variable posée mais sans contenu utile,
+    lève une ``pydantic.ValidationError``. Cet échec est voulu bruyant et immédiat — une api qui
+    démarre avec une configuration trouée échoue plus tard, plus loin, et sur une erreur moins
+    lisible.
 
     Les champs sensibles sont des ``Secret`` : afficher les réglages ne révèle aucun mot de passe
     ni aucune clé.
@@ -172,6 +178,8 @@ class Settings(BaseSettings):
             seuil. Posé par le déploiement dans l'environnement du serveur (#47), ``dev`` sur le
             poste. Requis comme les autres : une version absente serait un trou de configuration,
             et c'est sur elle que se vérifie un déploiement. Lisible en clair (``Text``).
+        capture_max_accuracy_meters: la marge d'erreur au-delà de laquelle une position ne compte
+            pas, en mètres — 30, à ajuster aux premiers tests de jeu (cadrage §13.2).
 
     Exemple :
         >>> Settings()  # doctest: +SKIP
@@ -182,7 +190,7 @@ class Settings(BaseSettings):
                  auth_access_token_key=SecretStr('**********'),
                  auth_access_token_ttl_seconds=900, auth_refresh_idle_seconds=7776000,
                  mapbox_username='…', mapbox_tokens_secret=SecretStr('**********'),
-                 arpendo_version='dev')
+                 arpendo_version='dev', capture_max_accuracy_meters=30.0)
     """
 
     model_config = SettingsConfigDict(hide_input_in_errors=True)
@@ -223,6 +231,7 @@ class Settings(BaseSettings):
     mapbox_username: Text
     mapbox_tokens_secret: Secret
     arpendo_version: Text
+    capture_max_accuracy_meters: PositiveMeasure
 
 
 class ConfigurationError(RuntimeError):

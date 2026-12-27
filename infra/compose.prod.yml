@@ -51,6 +51,8 @@ x-env: &env
   # déploiement (#47) ; `:?` : Compose refuse de démarrer sans lui, avant de toucher à la version
   # qui tourne, là où `Settings` ne le refuserait qu'une fois le conteneur remplacé.
   ARPENDO_VERSION: ${ARPENDO_VERSION:?ARPENDO_VERSION est requis — le tag déployé ; dev sur le poste}
+  # La marge d'erreur maximale d'une position qui capture, laissée à `Settings` comme les seuils.
+  CAPTURE_MAX_ACCURACY_METERS: ${CAPTURE_MAX_ACCURACY_METERS}
 
 # Le durcissement commun à tous les services (§13.10), écrit une fois et fusionné dans chacun.
 # Le reste de la table est propre à chaque service : `user:`, `tmpfs`, limites, sonde.

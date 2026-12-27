@@ -61,6 +61,7 @@ from arpendo_api.domains.partie.participation import (
     join_game,
     leave_game,
 )
+from arpendo_api.domains.territoire.models import CaptureEvent, PositionBatch, StealLock, Tile
 from arpendo_api.main import create_app
 
 Lignes = Callable[[], list[dict[str, object]]]
@@ -507,12 +508,19 @@ async def inserer_partie(transaction: AsyncSession, **valeurs: object) -> uuid.U
 
 @pytest.fixture
 async def parties_nettoyees(app: FastAPI) -> AsyncIterator[None]:
-    """Retire après le test toute partie qu'il a commise, ses événements et ses participations
-    d'abord : la base est partagée par toute la suite."""
+    """Retire après le test toute partie qu'il a commise, tout ce qui la référence d'abord : la base
+    est partagée par toute la suite.
+
+    Le déclencheur du journal des captures s'éteint et se rallume dans la même transaction, qui
+    tient la table : aucun test ne peut la voir sans lui.
+    """
     yield
+    declencheur = "ALTER TABLE capture_event {} TRIGGER capture_event_ajout_seul"
     async with fabrique_de(app)() as session:
-        for modele in (GameEvent, PlayerGame, Game):
+        await session.execute(text(declencheur.format("DISABLE")))
+        for modele in (PositionBatch, StealLock, Tile, CaptureEvent, GameEvent, PlayerGame, Game):
             await session.execute(delete(modele))
+        await session.execute(text(declencheur.format("ENABLE")))
         await session.commit()
 
 

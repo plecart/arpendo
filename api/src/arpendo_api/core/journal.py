@@ -2,8 +2,9 @@
 
 Ce qui arrive à une partie hors des captures s'y écrit, structuré : arrivées et départs, tuiles
 neutralisées, fin. C'est la source de l'audit, du débogage et du flux d'activité (§11). Les
-captures auront leur propre table, ``capture_event``, numérotée par la même séquence : le curseur
-du flux est une position dans le journal entier (ADR ``backend-03``, décision 4).
+captures ont leur propre table, ``capture_event`` (``domains/territoire/models.py``), numérotée par
+la même séquence : le curseur du flux est une position dans le journal entier (ADR ``backend-03``,
+décision 4).
 """
 
 import uuid
@@ -38,7 +39,7 @@ migration qui remplace la contrainte, en plus de cette ligne.
 """
 
 JOURNAL_SEQ = Sequence("journal_seq", data_type=BigInteger, metadata=Base.metadata)
-"""La séquence du journal entier, que ``capture_event`` partagera.
+"""La séquence du journal entier, que ``game_event`` et ``capture_event`` partagent.
 
 Rangée dans ``Base.metadata`` et non dans une table : aucune des tables qu'elle numérote ne la
 possède.
