@@ -879,7 +879,7 @@
       }
     },
     {
-      "nom": "position trop rapide qui sert d'ancre, excès à 30 s de la fin",
+      "nom": "position trop rapide qui sert d'ancre, sa tuile prise ensuite",
       "vitesse": true,
       "entree": {
         "verrou": 180,
@@ -898,6 +898,28 @@
           {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null},
           {"tuile": "8a1fb466281ffff", "heure": 70, "victime": null}
         ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "excès à 30 s de la fin",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 40, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false},
+          {"heure": 70, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null}
+        ],
         "trop_rapide": true
       }
     },
@@ -912,16 +934,62 @@
         "precedentes": [],
         "positions": [
           {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
-          {"heure": 40, "tuile": "8a1fb466281ffff", "latitude": 48.8665, "longitude": 2.3553, "marge": 10, "simulee": false},
-          {"heure": 71, "tuile": "8a1fb466281ffff", "latitude": 48.8665, "longitude": 2.3553, "marge": 10, "simulee": false}
+          {"heure": 40, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false},
+          {"heure": 71, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null}
+        ],
+        "trop_rapide": false
+      }
+    },
+    {
+      "nom": "deux excès sur la même tuile, le dernier en fin de lot",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 40, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false},
+          {"heure": 75, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 110, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
+        ]
+      },
+      "sortie": {
+        "captures": [
+          {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null}
+        ],
+        "trop_rapide": true
+      }
+    },
+    {
+      "nom": "deux tuiles perdues par excès, une seule prise ensuite",
+      "vitesse": true,
+      "entree": {
+        "verrou": 180,
+        "marge_max": 30,
+        "tuiles": [],
+        "derniers_vols": {},
+        "precedentes": [],
+        "positions": [
+          {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
+          {"heure": 40, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false},
+          {"heure": 41, "tuile": "8a1fb466281ffff", "latitude": 48.8665, "longitude": 2.3553, "marge": 10, "simulee": false},
+          {"heure": 70, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false}
         ]
       },
       "sortie": {
         "captures": [
           {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null},
-          {"tuile": "8a1fb466281ffff", "heure": 71, "victime": null}
+          {"tuile": "8a1fb4662b97fff", "heure": 70, "victime": null}
         ],
-        "trop_rapide": false
+        "trop_rapide": true
       }
     },
     {
@@ -1012,7 +1080,7 @@
       }
     },
     {
-      "nom": "position écartée qui ne termine pas le lot",
+      "nom": "excès à plus de 30 s de la fin, que marque une position écartée",
       "vitesse": true,
       "entree": {
         "verrou": 180,
@@ -1023,14 +1091,14 @@
         "positions": [
           {"heure": 0, "tuile": "8a1fb4662b17fff", "latitude": 48.86745, "longitude": 2.3635, "marge": 10, "simulee": false},
           {"heure": 40, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": false},
-          {"heure": 100, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 10, "simulee": true}
+          {"heure": 100, "tuile": "8a1fb4662b97fff", "latitude": 48.8648, "longitude": 2.3607, "marge": 31, "simulee": false}
         ]
       },
       "sortie": {
         "captures": [
           {"tuile": "8a1fb4662b17fff", "heure": 0, "victime": null}
         ],
-        "trop_rapide": true
+        "trop_rapide": false
       }
     },
     {
