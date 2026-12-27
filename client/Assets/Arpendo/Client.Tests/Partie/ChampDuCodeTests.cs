@@ -13,7 +13,7 @@ namespace Arpendo.Client.Tests.Partie
         [Test]
         public void Le_champ_du_code_normalise_la_saisie()
         {
-            var champ = new ChampDuCode();
+            var champ = new ChampDuCode(Textes.Fr);
             using (new PanneauDeTest(champ))
             {
                 champ.Saisie.value = "k7m-p2q";
@@ -26,7 +26,7 @@ namespace Arpendo.Client.Tests.Partie
         [Test]
         public void Le_champ_masque_la_barre_de_saisie_native()
         {
-            Assert.That(new ChampDuCode().Saisie.hideMobileInput, Is.True);
+            Assert.That(new ChampDuCode(Textes.Fr).Saisie.hideMobileInput, Is.True);
         }
 
         // Le filtre coupe à six, pas la saisie brute : bornée à six, « K7M P2Q » collé perdrait son
@@ -34,13 +34,13 @@ namespace Arpendo.Client.Tests.Partie
         [Test]
         public void La_saisie_brute_du_code_n_est_pas_bornee_avant_le_filtre()
         {
-            Assert.That(new ChampDuCode().Saisie.maxLength, Is.EqualTo(ChampDuCode.SansLimite));
+            Assert.That(new ChampDuCode(Textes.Fr).Saisie.maxLength, Is.EqualTo(ChampDuCode.SansLimite));
         }
 
         [Test]
         public void Un_caractere_hors_de_l_alphabet_est_ignore_sans_message()
         {
-            var champ = new ChampDuCode();
+            var champ = new ChampDuCode(Textes.Fr);
             using (new PanneauDeTest(champ))
             {
                 champ.Saisie.value = "B0";
@@ -55,7 +55,7 @@ namespace Arpendo.Client.Tests.Partie
         [Test]
         public void Une_frappe_dans_un_code_complet_est_refusee()
         {
-            var champ = new ChampDuCode();
+            var champ = new ChampDuCode(Textes.Fr);
             using (new PanneauDeTest(champ))
             {
                 champ.Saisie.value = "K7MP2Q";

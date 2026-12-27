@@ -104,6 +104,12 @@
     -unity-text-align: middle-center;
 }
 
+/* Le message d'un échec sous son bouton (ActionEtMessage). */
+.action__message {
+    margin-top: var(--space-2);
+    -unity-text-align: upper-center;
+}
+
 /* Le « state layer Material » de §1.6, hors d'une surface d'accent : la couleur du libellé, à 10 %. */
 .bouton__couche {
     position: absolute;

@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
+using Arpendo.Client.Partie;
 using Arpendo.Client.Rendu.Tests;
 using Arpendo.Client.Tests.Reseau;
 using Arpendo.Domaine.Compte;
@@ -20,9 +21,9 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Tests.Demarrage
 {
     /// <summary>
-    /// Le démarrage et l'écran Connexion, menés par la vraie séquence sur un faux relais et une fausse
-    /// tentative HTTP : l'écran que voit le joueur à chaque arrêt, à chaque issue de sa connexion et à
-    /// chaque état du réseau.
+    /// Le démarrage, l'écran Connexion et le parcours d'entrée en partie, menés par la vraie séquence sur un faux
+    /// relais et une fausse tentative HTTP : l'écran que voit le joueur à chaque arrêt, à chaque issue de sa
+    /// connexion et à chaque état du réseau.
     /// </summary>
     public class PiloteDuDemarrageTests
     {
@@ -33,6 +34,12 @@ namespace Arpendo.Client.Tests.Demarrage
         const string Reessayer = "Réessayer";
         const string SeConnecter = "Se connecter avec Google";
 
+        const string AucunePartie = @"{""partie"":null,""avertissement_lu"":false}";
+        const string Partie = @"{""id"":""partie-1"",""code"":""K7MP2Q"",""ends_at"":""2026-12-28T10:00:00Z"",""steal_cooldown_seconds"":300,""color_id"":3,""pattern_id"":""plein""}";
+        const string EnPartie = @"{""partie"":" + Partie + @",""avertissement_lu"":true}";
+
+        const string LireLaPartie = "GET /v1/partie", CreerLaPartie = "POST /v1/partie";
+
         FauxRelais _relais;
         FausseTentative _serveur;
         TaskCompletionSource<bool> _espacement;
@@ -40,28 +47,33 @@ namespace Arpendo.Client.Tests.Demarrage
         Calques _calques;
         PanneauDeTest _panneau;
         PiloteDuPseudo _pseudo;
+        PiloteDeLAccueil _accueil;
         PiloteDuDemarrage _pilote;
         TimeSpan _maintenant;
         bool _reseauPresent;
         int _fins;
+        List<string> _annonces;
 
         [SetUp]
         public void Preparer()
         {
             _relais = new FauxRelais { Reponse = new AucuneSession() };
-            _serveur = new FausseTentative { Corps = @"{""id"":""compte-1"",""pseudo"":""Alex""}" };
+            _serveur = new FausseTentative { Corps = @"{""id"":""compte-1"",""pseudo"":""Alex""}", Routes = { [LireLaPartie] = (200, EnPartie) } };
             _espacement = new TaskCompletionSource<bool>();
             _calques = new Calques();
             _panneau = new PanneauDeTest(_calques);
             _reseauPresent = true;
             _fins = 0;
+            _annonces = new List<string>();
             var reprises = new Reprises(_ => _espacement.Task);
             _client = new ClientHttp(_serveur, reprises, 42);
             var connexion = new PiloteDeConnexion(_calques, Textes.Fr, new Configuration(), _relais, () => _reseauPresent);
             var compte = new ClientDuCompte(_relais, _client, "https://api.example");
             _pseudo = new PiloteDuPseudo(_calques, Textes.Fr, compte, () => _reseauPresent, () => _maintenant);
-            var sequence = SequenceDeDemarrage.DuJeu(_client, "https://api.example", _relais, compte, reprises);
-            _pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, _client, connexion, _pseudo);
+            var partie = new ClientDeLaPartie(_relais, _client, "https://api.example");
+            _accueil = new PiloteDeLAccueil(_calques, Textes.Fr, new Configuration(), partie, annoncer: _annonces.Add);
+            var sequence = SequenceDeDemarrage.DuJeu(_client, "https://api.example", _relais, compte, partie, reprises);
+            _pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, _client, connexion, _pseudo, _accueil);
             _pilote.Termine += () => _fins++;
         }
 
@@ -77,7 +89,7 @@ namespace Arpendo.Client.Tests.Demarrage
             new TestCaseData(200, new SessionPerdue("session_remplacee"), "EcranDeConnexion", AutreTelephone).SetName("Session remplacée"),
             new TestCaseData(200, new SessionPerdue("session_expiree"), "EcranDeConnexion", Reconnecte).SetName("Session expirée"),
             new TestCaseData(200, new SessionPerdue("compte_banni"), "EcranDeConnexion, Modale", null).SetName("Compte banni"),
-            new TestCaseData(200, new Jeton("jeton", 1), "", null).SetName("Session valide"),
+            new TestCaseData(200, new Jeton("jeton", 1), "", null).SetName("Joueur en partie"),
         };
 
         [TestCaseSource(nameof(Arrets))]
@@ -202,6 +214,92 @@ namespace Arpendo.Client.Tests.Demarrage
             Assert.That((Ecrans(), LeBandeau()), Is.EqualTo(("EcranDuPseudo", PasDeReseau)));
         }
 
+        // ─── L'entrée en partie ─────────────────────────────────────────────────────────────────
+
+        // Le premier lancement, jusqu'à la carte ; l'attente, qui ne dure pas ici, n'est pas vue.
+        [Test]
+        public void Un_joueur_sans_partie_en_cree_une_depuis_l_Accueil_et_arrive_a_la_carte()
+        {
+            ArriverSurLAccueil();
+            Assert.That((Ecrans(), LeBandeau(), _fins), Is.EqualTo(("EcranDAccueil", (string)null, 0)));
+            Assert.That(Lus(), Does.Contain(Textes.Fr["accueilOu"]));
+
+            Toucher("Créer une partie");
+            Assert.That(Ecrans(), Is.EqualTo("EcranDAccueil, FeuilleModale"));
+            Assert.That(Lus(), Is.EqualTo(new[] { "Joue prudemment", Textes.Fr["avertissementCorps"], "Lire les conditions d'utilisation", "J'ai compris" }));
+
+            Toucher("J'ai compris");
+            Assert.That(Lus().First(), Is.EqualTo("Choisis ta couleur"));
+            Assert.That(Le("Entrer dans la partie").Actif, Is.False);
+
+            ToucherLaCouleur(3);
+            _serveur.Routes[CreerLaPartie] = (201, Partie);
+            _serveur.Routes[LireLaPartie] = (200, EnPartie);
+            Toucher("Entrer dans la partie");
+            Assert.That((Ecrans(), _fins), Is.EqualTo(("", 1)));
+            Assert.That(_serveur.Envoyes, Is.EqualTo(new[] { "PUT {}", @"POST {""duration_seconds"":86400,""color_id"":3}" }));
+            Assert.That(AssistiveSupport.activeHierarchy, Is.Null);
+        }
+
+        // L'Accueil n'est jamais posé, même le temps d'une image.
+        [Test]
+        public void Un_joueur_en_partie_arrive_a_la_carte_sans_voir_l_Accueil()
+        {
+            var poses = 0;
+            _accueil.Ecran.RegisterCallback<AttachToPanelEvent>(_ => poses++);
+            _relais.Reponse = new Jeton("jeton", 1);
+            _pilote.Derouler();
+            Assert.That((Ecrans(), _fins, poses), Is.EqualTo(("", 1, 0)));
+        }
+
+        [TestCase(FausseTentative.Perdue)]
+        [TestCase(500)]
+        [TestCase(200)]
+        public void Une_reponse_perdue_a_l_entree_d_un_joueur_inscrit_mene_a_la_carte_sans_message(int statut)
+        {
+            ArriverSurLAccueil();
+            Toucher("Créer une partie");
+            Toucher("J'ai compris");
+            ToucherLaCouleur(3);
+            _serveur.Routes[CreerLaPartie] = (statut, "");
+            _serveur.Routes[LireLaPartie] = (200, EnPartie);
+            Toucher("Entrer dans la partie");
+            Assert.That((Ecrans(), _fins, string.Join(", ", _annonces)), Is.EqualTo(("", 1, "")));
+        }
+
+        // Serveur en panne à la relecture : jamais l'Accueil par défaut (spec UX §2.1).
+        [Test]
+        public void Une_partie_active_illisible_mene_a_reessayer_et_non_a_l_Accueil([Values(500, 200)] int statut)
+        {
+            _relais.Reponse = new Jeton("jeton", 1);
+            _serveur.Routes[LireLaPartie] = (statut, "{}");
+            _pilote.Derouler();
+            Assert.That((Ecrans(), Affiche(Reessayer)), Is.EqualTo(("EcranDAttente", true)));
+        }
+
+        [Test]
+        public void La_mise_a_jour_passe_par_dessus_l_Accueil_et_sa_feuille([Values] bool feuille)
+        {
+            ArriverSurLAccueil();
+            if (feuille)
+                Toucher("Créer une partie");
+            _serveur.Statut = 426;
+            _serveur.Routes.Clear();
+            Toucher(feuille ? "J'ai compris" : "Créer une partie");
+            Assert.That(Ecrans(), Does.EndWith("EcranDeMiseAJour").And.Not.Contains("FeuilleModale"));
+            Assert.That(Lus(), Does.Contain(Textes.Fr["miseAJourAction"]));
+        }
+
+        [Test]
+        public void Une_session_perdue_sur_la_feuille_mene_a_Connexion()
+        {
+            ArriverSurLAccueil();
+            Toucher("Créer une partie");
+            _relais.Reponse = new SessionPerdue("session_remplacee");
+            Toucher("J'ai compris");
+            Assert.That((Ecrans(), LeBandeau()), Is.EqualTo(("EcranDeConnexion", AutreTelephone)));
+        }
+
         [Test]
         public void Hors_ligne_le_bouton_est_desactive_sous_le_bandeau()
         {
@@ -269,8 +367,15 @@ namespace Arpendo.Client.Tests.Demarrage
             Assert.That(Lus().First(), Is.EqualTo(AutreTelephone));
         }
 
+        void ArriverSurLAccueil()
+        {
+            _relais.Reponse = new Jeton("jeton", 1);
+            _serveur.Routes[LireLaPartie] = (200, AucunePartie);
+            _pilote.Derouler();
+        }
+
         // Les vues posées, du calque du bas à celui du haut ; le bandeau, posé en permanence, est à part.
-        string Ecrans() => string.Join(", ", new[] { Calque.Ecran, Calque.Modale, Calque.Bloquant }
+        string Ecrans() => string.Join(", ", new[] { Calque.Ecran, Calque.Feuille, Calque.Modale, Calque.Bloquant }
             .SelectMany(calque => _calques[calque].Children()).Select(vue => vue.GetType().Name));
 
         // Le texte du bandeau, ou null s'il ne s'est pas ouvert : sa fermeture demande un rendu.
@@ -289,6 +394,13 @@ namespace Arpendo.Client.Tests.Demarrage
         bool Affiche(string libelle) => Le(libelle).style.display != DisplayStyle.None;
 
         void Toucher(string libelle) => Le(libelle).Appuyer();
+
+        void ToucherLaCouleur(int colorId)
+        {
+            using var appui = NavigationSubmitEvent.GetPooled();
+            appui.target = _calques.Query(className: "pastille").AtIndex(colorId - 1);
+            appui.target.SendEvent(appui);
+        }
 
         static IEnumerable<string> Lus() => AssistiveSupport.activeHierarchy.rootNodes.Select(noeud => noeud.label);
     }

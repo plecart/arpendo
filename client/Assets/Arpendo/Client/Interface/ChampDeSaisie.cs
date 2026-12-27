@@ -51,11 +51,13 @@ namespace Arpendo.Client.Interface
             _message.AddToClassList(ClasseUss + "__message");
             _message.CentrerSurLaPremiereLigne(_icone);
             _pied = new Bloc(ClasseUss + "__pied", _icone, _message);
+            // Un message vide garde sa ligne : ce qui est dessous ne bouge pas à la frappe.
+            _message.RegisterCallback<GeometryChangedEvent>(_ => _pied.style.minHeight = _message.HauteurDeLigne);
             Add(Saisie);
             Add(_pied);
 
             EchelleDePolice.Suivre(Saisie.Q(className: TextField.inputUssClassName));
-            AfficherLAide();
+            AfficherLeMessage(aide);
         }
 
         /// <summary>
@@ -98,9 +100,6 @@ namespace Arpendo.Client.Interface
             Accessibilite.AjouterLeChamp(hierarchie, Saisie, _libelle, _aide);
             Accessibilite.AjouterLeTexte(hierarchie, _message);
         }
-
-        /// <summary>Affiche le message d'aide sous la saisie.</summary>
-        protected void AfficherLAide() => AfficherLeMessage(_aide);
 
         /// <summary>
         /// Remplace le message sous la saisie et son icône. Le message prend la couleur de ✓ et de ✕ ; à côté

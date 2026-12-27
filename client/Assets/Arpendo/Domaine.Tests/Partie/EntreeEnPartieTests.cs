@@ -77,7 +77,7 @@ namespace Arpendo.Domaine.Tests.Partie
             /// <summary>Tout ce que la vue lit, en une ligne.</summary>
             public string Photo => string.Join(" | ", Entree.Duree.Secondes, Entree.Code, Entree.ActionEnCours, Entree.Feuille,
                 string.Join(",", Entree.CouleursPrises), Entree.CouleurChoisie, Entree.Grille,
-                Entree.MessageDuCode, Entree.MessageDeRejoindre, Entree.MessageDeCreer, Entree.MessageDeLaGrille, Entree.MessageDEntrer,
+                Entree.MessageDuCode, Entree.IconeDuCode, Entree.MessageDeRejoindre, Entree.MessageDeCreer, Entree.MessageDeLaGrille, Entree.MessageDEntrer,
                 Entree.PeutCreer, Entree.PeutRejoindre, Entree.PeutEntrer, Entree.PeutReessayer, Entree.PeutFermer);
 
             // ─── Les réponses, au dernier appel de leur route ───────────────────────────────────
@@ -342,6 +342,27 @@ namespace Arpendo.Domaine.Tests.Partie
             banc.OuvrirPourRejoindre();
 
             Assert.That(banc.Entree.Feuille, Is.EqualTo(FeuilleDEntree.Couleur));
+        }
+
+        // Un refus de la saisie, son contour en danger (spec UX §1.9) ; hors ligne, rien n'est refusé.
+        [TestCase("code_inconnu", IconeDeMessage.Erreur)]
+        [TestCase("partie_terminee", IconeDeMessage.Erreur)]
+        [TestCase("partie_complete", IconeDeMessage.Erreur)]
+        [TestCase("deja_dans_une_partie", IconeDeMessage.Erreur)]
+        [TestCase("hors ligne", IconeDeMessage.Avertissement)]
+        [TestCase("autre", IconeDeMessage.Aucune)]
+        public void L_icone_du_champ_dit_la_sorte_de_son_message_jusqu_a_la_frappe_suivante(string reponse, IconeDeMessage icone)
+        {
+            var banc = new Banc();
+            Assert.That(banc.Entree.IconeDuCode, Is.EqualTo(IconeDeMessage.Aucune));
+            banc.Entree.Saisir(LeCode);
+            banc.Entree.Rejoindre();
+
+            banc.EchouerLeCode(reponse == "hors ligne" ? Issues.De(IssueDEchange.PasDeReseau) : Issues.Refus(409, reponse));
+            Assert.That(banc.Entree.IconeDuCode, Is.EqualTo(icone));
+
+            banc.Entree.Saisir("K7MP2");
+            Assert.That(banc.Entree.IconeDuCode, Is.EqualTo(IconeDeMessage.Aucune));
         }
 
         // ─── L'avertissement ────────────────────────────────────────────────────────────────────

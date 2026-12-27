@@ -1,5 +1,6 @@
+using System;
+using System.Collections.Generic;
 using Arpendo.Client.Interface;
-using Arpendo.Domaine.Interface;
 using Arpendo.Domaine.Partie;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -7,13 +8,13 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Partie
 {
     /// <summary>
-    /// Le champ du code de partie (spec UX §1.7, §5.2), que le bloc « Rejoindre une partie » de
-    /// l'Accueil reprendra : clavier ASCII sans autocorrection, <see cref="CodeDePartie.Longueur"/>
+    /// Le champ du code de partie (spec UX §1.7, §5.2), dans le bloc « Rejoindre une partie » de
+    /// l'Accueil : clavier ASCII sans autocorrection, <see cref="CodeDePartie.Longueur"/>
     /// caractères au plus, filtrés à la frappe par <see cref="CodeDePartie.Normaliser"/> —
     /// majuscules forcées, tout caractère hors de l'alphabet ignoré sans message. C'est le filtre qui
     /// coupe à la longueur, jamais la saisie brute : « K7M P2Q » collé garde son dernier caractère
-    /// (relecture de la PR #181, passe 2). Le message d'aide
-    /// ne s'affiche que champ vide : un code incomplet n'en a aucun (§5.2, « États du champ »).
+    /// (relecture de la PR #181, passe 2). Il signale la frappe ; ce qu'il en dit lui est donné
+    /// (<see cref="ChampDeSaisie.AfficherLeMessage"/>).
     /// </summary>
     /// <remarks>
     /// <see cref="TextInputBaseField{T}"/> n'a aucun crochet caractère par caractère (doc 6000.3, lue
@@ -27,11 +28,27 @@ namespace Arpendo.Client.Partie
         IVisualElementScheduledItem _selectionReportee;
 
         /// <summary>Le champ, vide, avec son message d'aide.</summary>
-        public ChampDuCode()
-            : base(Textes.Fr["rejoindreTitre"], Textes.Fr["codeAide"], TouchScreenKeyboardType.ASCIICapable)
+        /// <param name="textes">La table des textes.</param>
+        public ChampDuCode(IReadOnlyDictionary<string, string> textes)
+            : base(textes["rejoindreTitre"], textes["codeAide"], TouchScreenKeyboardType.ASCIICapable)
         {
             AddToClassList(ClasseUss + "--code");
             Saisie.RegisterValueChangedCallback(SurLeChangement);
+        }
+
+        /// <summary>Le joueur a changé la saisie, filtrée.</summary>
+        public event Action Frappe;
+
+        /// <summary>Le code saisi, filtré ; l'écrire ne lève pas <see cref="Frappe"/>, et le même code laisse le
+        /// curseur en place.</summary>
+        public string Code
+        {
+            get => Saisie.value;
+            set
+            {
+                if (value != Saisie.value)
+                    Saisie.SetValueWithoutNotify(value);
+            }
         }
 
         /// <summary>
@@ -76,10 +93,7 @@ namespace Arpendo.Client.Partie
                 _selectionReportee = Saisie.schedule.Execute(() => Saisie.SelectRange(curseur, curseur));
             }
 
-            if (code.Length == 0)
-                AfficherLAide();
-            else
-                AfficherLeMessage(string.Empty);
+            Frappe?.Invoke();
         }
     }
 }

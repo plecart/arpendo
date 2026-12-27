@@ -64,7 +64,7 @@ namespace Arpendo.Domaine.Tests.Interface
         [TestCase("dureeParlee172800", "48 heures")]
         [TestCase("dureeParlee604800", "1 semaine")]
         [TestCase("dureeParlee2592000", "1 mois")]
-        [TestCase("creerEncart", "La partie démarre tout de suite et se termine le {0} {1} à {2} h {3}. Tu peux voler une tuile au même joueur toutes les {4} min.")]
+        [TestCase("creerEncart", "La partie démarre tout de suite et se termine le {0}\u00A0{1} à {2}\u00A0h\u00A0{3}. Tu peux voler une tuile au même joueur toutes les {4}\u00A0min.")]
         [TestCase("jourPremier", "1er")]
         [TestCase("mois1", "janvier")]
         [TestCase("mois2", "février")]

@@ -12,6 +12,9 @@ namespace Arpendo.Client.Interface
         /// <summary>Le style <c>type-title</c>.</summary>
         public const string Titre = "type-title";
 
+        /// <summary>Le style <c>type-headline</c>.</summary>
+        public const string Intertitre = "type-headline";
+
         /// <summary>Le style <c>type-body</c>.</summary>
         public const string Corps = "type-body";
 
@@ -32,6 +35,9 @@ namespace Arpendo.Client.Interface
             EchelleDePolice.Suivre(this);
         }
 
+        /// <summary>La hauteur d'une ligne, à l'échelle de police du moment, dans un panneau.</summary>
+        public float HauteurDeLigne => MeasureTextSize("0", 0f, MeasureMode.Undefined, 0f, MeasureMode.Undefined).y;
+
         /// <summary>
         /// Garde un voisin de rangée, aligné en haut comme ce texte, centré sur sa première ligne, à toute
         /// échelle de police.
@@ -41,8 +47,7 @@ namespace Arpendo.Client.Interface
         {
             void Centrer(GeometryChangedEvent _)
             {
-                var ligne = MeasureTextSize("0", 0f, MeasureMode.Undefined, 0f, MeasureMode.Undefined).y;
-                voisin.style.top = (ligne - voisin.layout.height) / 2f;
+                voisin.style.top = (HauteurDeLigne - voisin.layout.height) / 2f;
             }
 
             RegisterCallback<GeometryChangedEvent>(Centrer);

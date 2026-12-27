@@ -1,0 +1,96 @@
+/*
+ * L'Accueil (EcranDAccueil) : spec UX §5 ; et le corps de la feuille du parcours (FeuilleDuParcours), §5.3 et
+ * §6. À 360 × 800, la colonne au repos tient sans défiler entre les barres les plus hautes de §2.2, 48 dp
+ * chacune : les écarts sont au plus court, et le reste va autour du bloc de marque.
+ */
+.accueil {
+    background-color: var(--surface-dim);
+}
+
+.accueil__defilement {
+    flex-grow: 1;
+}
+
+/* Au moins la hauteur visible ; flex-grow y tasserait ce qui dépasse, au lieu de le faire défiler. */
+.accueil__colonne {
+    min-height: 100%;
+    padding: var(--space-2) var(--space-4) var(--space-4) var(--space-4);
+}
+
+.accueil__blanc {
+    flex-grow: 1;
+}
+
+.accueil__bloc > .type-headline {
+    margin-bottom: var(--space-2);
+}
+
+.accueil__bloc > .champ {
+    margin-bottom: var(--space-3);
+}
+
+/* L'écart avec le bloc de marque ; clavier ouvert, celui du bord haut. */
+.accueil__rejoindre {
+    margin-top: var(--space-4);
+}
+
+/* Le filet, coupé par le mot (§5). */
+.accueil__ou {
+    flex-direction: row;
+    align-items: center;
+    margin: var(--space-3) 0;
+}
+
+.accueil__filet {
+    flex-grow: 1;
+    height: 1px;
+    background-color: var(--outline);
+}
+
+.accueil__ou > .texte {
+    margin: 0 var(--space-3);
+    color: var(--on-surface-muted);
+}
+
+.accueil__encart {
+    margin: var(--space-2) 0 var(--space-3) 0;
+    color: var(--on-surface-muted);
+}
+
+/*
+ * Le clavier raccourcit la colonne, en motion-base (§5, « Le comportement au clavier ») : quand il se ferme,
+ * elle grandit, et le défilement revient avec elle, sans saut.
+ */
+.accueil > .zone-sure {
+    transition-property: padding-bottom;
+    transition-duration: var(--motion-base-sortie);
+    transition-timing-function: var(--ease-sortie);
+}
+
+.accueil__colonne {
+    transition-property: padding-bottom;
+    transition-duration: var(--motion-base-sortie);
+    transition-timing-function: var(--ease-sortie);
+}
+
+.accueil > .zone-sure--clavier,
+.zone-sure--clavier .accueil__colonne {
+    transition-duration: var(--motion-base-entree);
+    transition-timing-function: var(--ease-entree);
+}
+
+/* De quoi défiler jusqu'à sortir tout le bloc de marque, sur un écran plus haut que 360 × 800. */
+.zone-sure--clavier .accueil__colonne {
+    padding-bottom: 96px;
+}
+
+.parcours__avertissement > .bouton {
+    align-self: flex-start;
+    margin-top: var(--space-2);
+    /* Son libellé s'aligne sur le texte au-dessus. */
+    padding-left: 0;
+}
+
+.parcours__grille {
+    margin-top: var(--space-4);
+}

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Arpendo.Domaine.Compte;
+using Arpendo.Domaine.Interface;
 
 namespace Arpendo.Domaine.Partie
 {
@@ -78,6 +79,7 @@ namespace Arpendo.Domaine.Partie
         const string DejaDansUnePartie = "deja_dans_une_partie";
         const string CouleurPrise = "couleur_prise";
         const string ServeurInjoignable = "attenteServeurInjoignable";
+        const string CodeHorsLigne = "codeHorsLigne";
 
         // Où s'affiche le message : il n'y en a qu'un.
         enum Lieu
@@ -149,6 +151,13 @@ namespace Arpendo.Domaine.Partie
 
         /// <summary>Le message sous le champ du code : un refus, ou l'aide d'un champ vide ; vide sinon.</summary>
         public string MessageDuCode => Code.Length == 0 ? textes["codeAide"] : Message(Lieu.SousLeChamp);
+
+        /// <summary>L'icône devant <see cref="MessageDuCode"/> : ✕ sur un refus du code, ⚠ hors ligne, où rien n'est
+        /// refusé, aucune sinon.</summary>
+        public IconeDeMessage IconeDuCode =>
+            lieu != Lieu.SousLeChamp ? IconeDeMessage.Aucune
+            : cle == CodeHorsLigne ? IconeDeMessage.Avertissement
+            : IconeDeMessage.Erreur;
 
         /// <summary>Le message sous « Rejoindre », ou une chaîne vide.</summary>
         public string MessageDeRejoindre => Message(Lieu.SousRejoindre);
@@ -477,7 +486,7 @@ namespace Arpendo.Domaine.Partie
                     (lieu, cle) = (Lieu.SousCreer, horsLigne ? "creerHorsLigne" : ServeurInjoignable);
                     break;
                 case ActionDeLAccueil.Verification:
-                    (lieu, cle) = horsLigne ? (Lieu.SousLeChamp, "codeHorsLigne") : (Lieu.SousRejoindre, ServeurInjoignable);
+                    (lieu, cle) = horsLigne ? (Lieu.SousLeChamp, CodeHorsLigne) : (Lieu.SousRejoindre, ServeurInjoignable);
                     break;
                 case ActionDeLAccueil.Entree:
                     (lieu, cle) = (Lieu.SousEntrer, ServeurInjoignable);

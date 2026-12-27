@@ -152,7 +152,8 @@ qu'il est le plus haut, le focus lui revient dès que plus rien ne l'a, sans quo
 perdrait. `ZoneSure` : le cadre de tout ce qui se lit ou se touche
 (§2.3), dans chaque vue ; les fonds et le voile restent dehors, bord à bord. Sur un écran de saisie,
 `new ZoneSure(suitLeClavier: true)` garde aussi son contenu au-dessus du clavier logiciel, dont la
-hauteur se relit à chaque image ; `enHaut: false` ôte la marge du haut, pour un parent qui n'y touche pas.
+hauteur se relit à chaque image ; il porte la classe `zone-sure--clavier` tant que le clavier est ouvert.
+`enHaut: false` ôte la marge du haut, pour un parent qui n'y touche pas.
 
 `FondDeLaCamera` : la caméra principale s'efface sur `surface-dim`, unie, et suit le mode à chaud. C'est
 ce qu'on voit avant la carte, et derrière elle. Le C# ne lit une variable
@@ -166,6 +167,7 @@ retrait, sans l'opacité du thème d'Unity ; celui de Google garde les siennes, 
 `Texte.CentrerSurLaPremiereLigne` tient une icône ou un compteur au milieu de la première ligne du texte
 qu'il accompagne, à toute échelle de police.
 `Bouton.EnCours` y remplace le libellé par un `Indicateur` (§13.2), qui tourne même animations coupées.
+`ActionEtMessage` pose sous un bouton le message de son échec (§13.3), et l'amène en vue s'il paraît hors d'elle.
 
 `Icone` : un dessin de Phosphor à 24 dp (§1.8), sa couleur à la feuille de qui le porte. Une icône de
 plus est une constante, ajoutée à `Icone.Glyphes`, que l'atlas de la police porte (« `Polices/` »).
@@ -209,13 +211,24 @@ l'y ramener. Dans ce blanc, le relief (`Images/`), un décor. Toucher « Continu
 laisse le focus au champ : le clavier, en se fermant, ôterait le bouton de sous le doigt, et Unity
 perdrait l'appui.
 
+`Partie/EcranDAccueil` (`Accueil.uss`) : l'Accueil (§5), une vue sans logique, que `PiloteDeLAccueil` mène : le
+bloc de marque, « Rejoindre une partie », « ou », « Créer une partie », dans une colonne qui tient sans défiler à
+360 × 800, barres du système comprises. Le clavier la raccourcit : tant que le champ a le focus, chaque mise en
+page amène « Rejoindre une partie » en haut, le bloc de marque hors de l'écran, et rien n'y change de place ;
+fermé, la colonne revient en `motion-base`. Toucher la colonne ailleurs que le champ lui laisse le focus, pour
+la raison de « Continuer », et pour que « Créer une partie » s'atteigne en défilant.
+
+`Partie/FeuilleDuParcours` : la feuille par-dessus l'Accueil, une vue sans logique elle aussi —
+l'avertissement (§6), que rien ne ferme que « J'ai compris », puis la couleur (§5.3), sans se refermer entre les
+deux. Le message sous « Entrer dans la partie » prend sa place au corps, qui défile pour garder la grille en vue.
+
 `Arpendo.Client.Rendu.Tests` vérifie chaque écran en `fr-XA`, la police du système à 200 %, dans les deux
 modes, à 360 × 800 : tout texte entier, rien hors de son parent, aucun recouvrement — sauf, sous le
 bandeau, le bloc de marque, ou le titre et le sous-titre du choix du pseudo —, et chaque bouton
 atteignable, en défilant s'il le faut. Un écran de plus est une ligne de la table `Ecrans` de
 `LocaleAllongeeTests`.
 
-Les champs de saisie, celui du choix du pseudo (spec UX §4.1), et celui que l'Accueil reprendra (§5.2) :
+Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code, sur l'Accueil (§5.2) :
 
 - `ChampDeSaisie`, leur base : un `TextField` sans autocorrection, son clavier logiciel et sa longueur
   maximale, `hideMobileInput` vrai, la valeur retenue au banc (#158, décision 7), puis une ligne sous
@@ -223,7 +236,8 @@ Les champs de saisie, celui du choix du pseudo (spec UX §4.1), et celui que l'A
   hiérarchie d'accessibilité de l'écran. `AfficherLeMessage` pose d'un coup le message et l'icône
   devant lui, celle d'`IconeDeMessage` : ✓ et ✕ colorent aussi le message, ⚠ non, et ✕ le contour de la
   saisie. Ce contour, un élément à part, passe de 1 à 2 dp au focus sans rien déplacer. `EnCours`
-  montre un `Indicateur` au bord droit de la saisie, dans une place toujours gardée : le texte ne bouge pas ;
+  montre un `Indicateur` au bord droit de la saisie, dans une place toujours gardée : le texte ne bouge pas.
+  Un message vide garde sa ligne ;
 - `Compte/ChampDuPseudo`, sous `Assets/Arpendo/Client/` : clavier `Default`, 16 caractères, le
   compteur « 7 / 16 ». Il ne juge rien : il signale la frappe et la validation — touche d'action,
   soumission de navigation, perte du focus —, et `ChoixDuPseudo` (« Le domaine ») lui donne son
@@ -232,7 +246,8 @@ Les champs de saisie, celui du choix du pseudo (spec UX §4.1), et celui que l'A
   changement — `Normaliser`, qui coupe à 6 caractères, sauf qu'un code complet refuse la frappe qui
   l'allongerait au lieu de perdre son dernier caractère ; la saisie brute n'est pas bornée, pour
   qu'un collage « K7M P2Q » garde son dernier caractère —, curseur recalé sur les caractères gardés,
-  reposé aussi à la mise à jour suivante du panneau ; l'aide, champ vide seulement.
+  reposé aussi à la mise à jour suivante du panneau. Il signale la frappe, filtrée ; `EntreeEnPartie` lui
+  donne son message.
 
 `Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors l'épaisseur du contour, et
 les marges et le trait du thème par défaut, remis à zéro. La saisie du code est en `type-mono` : Roboto
@@ -481,9 +496,9 @@ seul projet, saute les projets qu'il référence : d'où la solution.
 
 Les dossiers suivent les fonctions (ADR `client-08`, décision 4). `Demarrage/` porte la séquence de
 démarrage (spec UX §2.1) : `SequenceDeDemarrage`, une table d'étapes menées dans l'ordre jusqu'à la
-première qui s'arrête sur un écran — mise à jour, serveur injoignable, Connexion ou choix du
-pseudo —, toutes passées, la séquence est terminée ; ajouter une étape, c'est ajouter une ligne à `DuJeu`, la table
-du jeu : version, session, puis pseudo. « Réessayer » la redéroule depuis la première étape ; un second
+première qui s'arrête sur un écran — mise à jour, serveur injoignable, Connexion, choix du
+pseudo ou Accueil —, toutes passées, la séquence est terminée ; ajouter une étape, c'est ajouter une
+ligne à `DuJeu`, la table du jeu : version, session, pseudo, puis partie active. « Réessayer » la redéroule depuis la première étape ; un second
 appel pendant un déroulé rend le même, et l'arrêt sur la mise à jour ne se quitte pas.
 `EtapeDeVersion` lit `GET /version` à la racine de l'api par le client HTTP, puis le contrôle de
 version, `ControleDeVersion` : la réponse 426 exige la mise à jour, un 2xx accepte la version, quel
@@ -495,8 +510,7 @@ autre réponse rend le serveur injoignable. `EtapeDuPseudo` lit le compte : un p
 sans pseudo mène à l'écran de son choix, et tout échec est traité comme à l'étape de session
 (`EchecDEtape`). `EtapeDePartieActive` lit la partie active : une partie passe, son absence, dite par
 le serveur, mène à l'Accueil, qui porte la lecture de l'avertissement ; un échec ou une réponse
-illisible, comme à l'étape du pseudo, jamais à l'Accueil (spec UX §2.1). Aucun écran ne l'affichant
-encore, elle n'est pas dans `DuJeu`.
+illisible, comme à l'étape du pseudo, jamais à l'Accueil (spec UX §2.1).
 
 `Carte/` porte `JetonDeCarte`, les règles du jeton Mapbox temporaire de `GET /v1/map-token`
 (`documents/setup/mapbox.md`, §3), gardé en mémoire seulement. Il reçoit l'heure à chaque
@@ -555,17 +569,20 @@ ligne. `EncartDeLaDuree` compose l'encart du bloc « Créer une partie » : la f
 fuseau donné, changement d'heure compris, et son verrou de vol ; les mois viennent des textes, pas de
 la culture du système.
 
-`EntreeEnPartie` est la logique de l'Accueil et de sa feuille (spec UX §5 à §6), sans vue. Elle reçoit
+`EntreeEnPartie` est la logique de l'Accueil et de sa feuille (spec UX §5 à §6), sans vue ;
+`Partie/PiloteDeLAccueil` la mène (« Le démarrage »). Elle reçoit
 les gestes et le retour au premier plan ; elle rend la durée, le code, la feuille — fermée,
-avertissement ou couleur —, la grille des couleurs, l'action en cours, un message par emplacement et les
-boutons actifs. Une seule action à la fois : pendant elle, tout geste est sans effet, sauf fermer la
+avertissement ou couleur —, la grille des couleurs, l'action en cours, un message par emplacement, l'icône
+de celui du champ — ✕ sur un refus, ⚠ hors ligne — et les boutons actifs. Une seule action à la fois :
+pendant elle, tout geste est sans effet, sauf fermer la
 feuille quand la grille se relit. « Créer une partie » lit la partie active, « Rejoindre » vérifie le
 code, et chacun ouvre la feuille ; rien n'est créé ni rejoint avant « Entrer dans la partie ». Une entrée
 sans réponse exploitable fait relire la partie active avant tout message : le joueur a pu être inscrit.
-Tant qu'un tel envoi reste sans réponse, un « déjà dans une partie » la fait relire aussi. Un joueur qui a
+Un « déjà dans une partie » reçu à l'entrée la fait relire aussi ; reçu à la vérification du code, seulement
+tant qu'un tel envoi reste sans réponse. Un joueur qui a
 une partie, une session perdue, un compte banni ou une mise à jour requise rendent la main à la séquence
 de démarrage. La grille d'une partie à rejoindre se relit au premier plan et après une couleur prise
-entre-temps, qui n'est plus choisie. Aucune vue ne la mène encore.
+entre-temps, qui n'est plus choisie.
 
 `Reseau/` porte `ClassificationDesEchanges`, la règle des échanges HTTP (ADR `backend-11`) :
 d'une réponse — statut, `Retry-After`, octets du corps — ou d'une panne — délai dépassé ou non,
@@ -851,7 +868,7 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
 - `Partie/ClientDeLaPartie`, l'`IPartieDuJoueur` du domaine : `GET` et `POST /v1/partie`, `GET` et
   `POST /v1/invitation`, `PUT /v1/compte/avertissement`. La vérification d'un code part sans reprise :
   hors ligne, elle échoue (spec UX §5.2). Une partie à qui manque un champ, ou dont un champ est hors de
-  ses valeurs, n'est ni rendue ni tenue pour absente. Aucun écran ne l'emploie encore ;
+  ses valeurs, n'est ni rendue ni tenue pour absente. La séquence de démarrage et l'Accueil le partagent ;
 - `Carte/ClientDuJetonDeCarte`, `GET /v1/map-token` : la demande qu'attend `JetonDeCarte` (« Le
   domaine »), le jeton Mapbox et son expiration, ou l'issue. L'expiration est ramenée à l'heure du
   téléphone par l'avance que mesure `Reseau/TransportUnity` ; sans en-tête `Date`, elle est prise
@@ -876,12 +893,14 @@ sur un téléphone, effacer les données de l'application : `adb shell pm clear 
 ## Le démarrage
 
 `Amorce` compose, sur Android, la séquence de démarrage du domaine (`SequenceDeDemarrage.DuJeu` : la
-version, la session, puis le pseudo) et ce qui la mène. Hors d'Android, dans l'éditeur, elle ouvre
+version, la session, le pseudo, puis la partie active) et ce qui la mène. Hors d'Android, dans
+l'éditeur, elle ouvre
 la carte directement.
 
 - `Demarrage/PiloteDuDemarrage` déroule la séquence sous l'écran d'attente et montre l'écran de son
-  arrêt : l'échec et « Réessayer », Connexion, le choix du pseudo, ou la mise à jour, qui s'ouvre
-  aussi à tout moment sur une 426. Séquence finie, il retire ses écrans, et `Amorce` lance le pilote
+  arrêt : l'échec et « Réessayer », Connexion, le choix du pseudo, l'Accueil, ou la mise à jour, qui s'ouvre
+  aussi à tout moment sur une 426, par-dessus une feuille ouverte. Séquence finie, il retire ses écrans,
+  et `Amorce` lance le pilote
   du jeton de carte. Le réseau absent pendant l'attente est le bandeau de priorité 6.
 - `Compte/PiloteDeConnexion` mène l'écran Connexion (spec UX §4) :
 
@@ -909,6 +928,12 @@ la carte directement.
   boîte ouverte comprise, le bandeau de priorité 6 vient du réseau qu'il lit lui-même, l'écran ne
   lançant aucune requête. Le compte ayant son pseudo, la séquence se redéroule depuis la première
   étape.
+- `Partie/PiloteDeLAccueil` mène l'Accueil et sa feuille (spec UX §5 à §6) : une `EntreeEnPartie` et une
+  `FeuilleDuParcours` neuves par arrivée. Il lui donne la frappe, les gestes et le retour au premier plan
+  (`Application.focusChanged`, tant que l'écran est affiché), recompose l'encart chaque seconde, à l'heure et au
+  fuseau du téléphone, et annonce chaque échec au lecteur d'écran. Un échec s'y dit sous son action, jamais dans
+  un bandeau. « Créer une partie », la feuille qui s'ouvre et le départ ferment le clavier. Le joueur entré en
+  partie, la feuille est retirée et la séquence se redéroule : elle trouve sa partie et mène à la carte.
 
 `Carte/PiloteDuJetonDeCarte` donne l'heure à `JetonDeCarte` à chaque image et ouvre la carte au premier
 jeton, une seule fois. D'ici là, l'écran est le fond uni de la caméra (`FondDeLaCamera`, « L'interface »),
@@ -918,7 +943,7 @@ une fois au journal, par le nom de son issue (`jeton de carte : ErreurServeur`),
 relais quand il n'a pas rendu de jeton d'accès.
 
 Une exception est un échec comme un autre à l'écran, et le journal d'Unity n'en porte que la classe
-(`démarrage : …`, `connexion : …`, `choix du pseudo : …`, `jeton de carte : …`) : son message
+(`démarrage : …`, `connexion : …`, `choix du pseudo : …`, `entrée en partie : …`, `jeton de carte : …`) : son message
 pourrait porter un jeton ou une adresse.
 
 ## Tests

@@ -7,15 +7,23 @@ using Arpendo.Domaine.Reseau;
 namespace Arpendo.Client.Tests.Reseau
 {
     /// <summary>
-    /// Une tentative HTTP dont chaque appel rend aussitôt la réponse que le test lui donne, et note la
-    /// requête reçue. Par défaut, un 200 au corps <c>{}</c>, et une avance du téléphone inconnue.
+    /// Une tentative HTTP dont chaque appel rend aussitôt la réponse que le test lui donne, la même pour toutes
+    /// les routes ou celle de sa route, et note la requête reçue. Par défaut, un 200 au corps <c>{}</c>, et une
+    /// avance du téléphone inconnue.
     /// </summary>
     sealed class FausseTentative : ITentativeHttp
     {
-        /// <summary>Le statut HTTP, ou 0 : aucun réseau.</summary>
+        /// <summary>Le statut d'une réponse perdue : la requête est partie, le délai est dépassé.</summary>
+        public const int Perdue = -1;
+
+        /// <summary>Le statut HTTP, 0 pour aucun réseau, ou <see cref="Perdue"/>.</summary>
         public int Statut { get; set; } = 200;
 
         public string Corps { get; set; } = "{}";
+
+        /// <summary>Le statut et le corps d'une route, <c>GET /v1/partie</c>, à la place de <see cref="Statut"/> et de
+        /// <see cref="Corps"/>.</summary>
+        public Dictionary<string, (int Statut, string Corps)> Routes { get; } = new Dictionary<string, (int, string)>();
 
         public TimeSpan? AvanceDuTelephone { get; set; }
 
@@ -25,21 +33,22 @@ namespace Arpendo.Client.Tests.Reseau
         /// <summary>Chaque envoi reçu, sa méthode puis son corps en texte : <c>PUT {"pseudo":"Alex"}</c>.</summary>
         public List<string> Envoyes { get; } = new List<string>();
 
-        public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes) => Repondre(url, entetes);
+        public Task<EchangeHttp> Obtenir(string url, IReadOnlyDictionary<string, string> entetes, int delaiSecondes) => Repondre("GET", url, entetes);
 
         public Task<EchangeHttp> Envoyer(string methode, string url, IReadOnlyDictionary<string, string> entetes, byte[] corps, int delaiSecondes)
         {
             Envoyes.Add(methode + " " + Encoding.UTF8.GetString(corps));
-            return Repondre(url, entetes);
+            return Repondre(methode, url, entetes);
         }
 
-        Task<EchangeHttp> Repondre(string url, IReadOnlyDictionary<string, string> entetes)
+        Task<EchangeHttp> Repondre(string methode, string url, IReadOnlyDictionary<string, string> entetes)
         {
             Requetes.Add((url, entetes));
-            var corps = Encoding.UTF8.GetBytes(Corps);
-            return Task.FromResult(Statut == 0
-                ? new EchangeHttp(ClassificationDesEchanges.ClasserLaPanne(delaiDepasse: false, reseauPresent: false), null)
-                : new EchangeHttp(ClassificationDesEchanges.ClasserLaReponse(Statut, null, corps), corps, AvanceDuTelephone));
+            var (statut, texte) = Routes.TryGetValue(methode + " " + new Uri(url).AbsolutePath, out var route) ? route : (Statut, Corps);
+            var corps = Encoding.UTF8.GetBytes(texte);
+            return Task.FromResult(statut <= 0
+                ? new EchangeHttp(ClassificationDesEchanges.ClasserLaPanne(delaiDepasse: statut == Perdue, reseauPresent: statut == Perdue), null)
+                : new EchangeHttp(ClassificationDesEchanges.ClasserLaReponse(statut, null, corps), corps, AvanceDuTelephone));
         }
     }
 }

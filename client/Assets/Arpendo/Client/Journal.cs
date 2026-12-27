@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace Arpendo.Client
@@ -13,5 +14,20 @@ namespace Arpendo.Client
         /// <param name="contexte">Ce qui l'a levée.</param>
         /// <param name="exception">L'exception.</param>
         public static void Consigner(string contexte, Exception exception) => Debug.LogError($"{contexte} : {exception.GetType().Name}");
+
+        /// <summary>Attend une tâche que personne d'autre n'attend, et consigne son exception.</summary>
+        /// <param name="contexte">Ce qui l'a lancée.</param>
+        /// <param name="tache">La tâche.</param>
+        public static async void Suivre(string contexte, Task tache)
+        {
+            try
+            {
+                await tache;
+            }
+            catch (Exception exception)
+            {
+                Consigner(contexte, exception);
+            }
+        }
     }
 }

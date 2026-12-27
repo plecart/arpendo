@@ -1,9 +1,12 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Demarrage;
+using Arpendo.Domaine.Partie;
 using Arpendo.Domaine.Reseau;
 using Arpendo.Domaine.Tests.Compte;
+using Arpendo.Domaine.Tests.Partie;
 using Arpendo.Domaine.Tests.Reseau;
 using NUnit.Framework;
 
@@ -11,9 +14,9 @@ namespace Arpendo.Domaine.Tests.Demarrage
 {
     /// <summary>
     /// La séquence de démarrage, une table d'étapes (spec UX §2.1 ; cadrage §8.3), sur des étapes
-    /// factices, puis celle du jeu sur un faux serveur, un faux relais et un faux compte. Ce fichier tourne par
-    /// <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de NUnit 3.5 (ADR client-03,
-    /// décision 2).
+    /// factices, puis celle du jeu sur un faux serveur, un faux relais, un faux compte et une fausse partie. Ce
+    /// fichier tourne par <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de NUnit 3.5 (ADR
+    /// client-03, décision 2).
     /// </summary>
     public class SequenceDeDemarrageTests
     {
@@ -116,10 +119,13 @@ namespace Arpendo.Domaine.Tests.Demarrage
             Assert.That(journal, Is.EqualTo(new[] { "a" }));
         }
 
+        static readonly PartieActive EnCours =
+            new PartieActive("partie-1", "K7MP2Q", new DateTimeOffset(2026, 12, 27, 10, 0, 0, TimeSpan.Zero), 300, 3, "plein");
+
         // ─── La séquence du jeu ─────────────────────────────────────────────────────────────────
 
-        // La version, puis la session, puis le pseudo, sur un faux serveur, un faux relais et un faux
-        // compte ; TentativesAvantSession compte les tentatives du serveur au premier appel du relais, -1
+        // La version, puis la session, le pseudo et la partie active, sur un faux serveur, un faux relais, un
+        // faux compte et une fausse partie ; TentativesAvantSession compte les tentatives du serveur au premier appel du relais, -1
         // s'il n'est pas appelé.
         sealed class Jeu
         {
@@ -137,6 +143,8 @@ namespace Arpendo.Domaine.Tests.Demarrage
 
             public FauxCompte Compte { get; } = new FauxCompte();
 
+            public FaussePartieDuJoueur Partie { get; } = new FaussePartieDuJoueur();
+
             public Reprises Reprises { get; }
 
             public ClientHttp Client { get; }
@@ -147,12 +155,12 @@ namespace Arpendo.Domaine.Tests.Demarrage
 
             public IEtapeDeDemarrage Session => new EtapeDeSession(Relais, Reprises);
 
-            public SequenceDeDemarrage Sequence => SequenceDeDemarrage.DuJeu(Client, "https://api", Relais, Compte, Reprises);
+            public SequenceDeDemarrage Sequence => SequenceDeDemarrage.DuJeu(Client, "https://api", Relais, Compte, Partie, Reprises);
         }
 
-        // Critères de #188 et de #189 : l'ordre version → session → pseudo.
+        // Critères de #188 et de #189, et la spec UX §2.1 : l'ordre version → session → pseudo → partie active.
         [Test]
-        public void La_sequence_du_jeu_controle_la_version_puis_la_session_puis_le_pseudo()
+        public void La_sequence_du_jeu_controle_la_version_puis_la_session_puis_le_pseudo_puis_la_partie_active()
         {
             var jeu = new Jeu("200", new Jeton("jeton", 1));
 
@@ -161,8 +169,24 @@ namespace Arpendo.Domaine.Tests.Demarrage
             Assert.That(jeu.TentativesAvantSession, Is.EqualTo(1));
             Assert.That(jeu.Relais.Forces, Is.EqualTo(new[] { false }));
             Assert.That(jeu.Compte.Appels, Is.EqualTo(new[] { "compte" }));
+            Assert.That(jeu.Partie.Appels, Is.Empty);
             jeu.Compte.Comptes[0].SetResult(new ReponseDuCompte(Issues.De(IssueDEchange.Succes), "compte-1", "Alex"));
+            Assert.That(jeu.Partie.Appels, Is.EqualTo(new[] { "partie+reprises" }));
+            jeu.Partie.Parties[0].SetResult(new ReponseDeMaPartie(Issues.De(IssueDEchange.Succes), EnCours, avertissementLu: true));
             Assert.That(deroulee.Result, Is.Null);
+        }
+
+        [Test]
+        public void Un_joueur_sans_partie_active_arrete_la_sequence_du_jeu_sur_l_Accueil([Values(false, true)] bool avertissementLu)
+        {
+            var jeu = new Jeu("200", new Jeton("jeton", 1));
+
+            var deroulee = jeu.Sequence.Derouler();
+            jeu.Compte.Comptes[0].SetResult(new ReponseDuCompte(Issues.De(IssueDEchange.Succes), "compte-1", "Alex"));
+            jeu.Partie.Parties[0].SetResult(new ReponseDeMaPartie(Issues.De(IssueDEchange.Succes), null, avertissementLu));
+
+            Assert.That(deroulee.Result.Ecran, Is.EqualTo(EcranDeDemarrage.Accueil));
+            Assert.That(deroulee.Result.AvertissementLu, Is.EqualTo(avertissementLu));
         }
 
         [Test]
@@ -174,6 +198,7 @@ namespace Arpendo.Domaine.Tests.Demarrage
             jeu.Compte.Comptes[0].SetResult(new ReponseDuCompte(Issues.De(IssueDEchange.Succes), "compte-1"));
 
             Assert.That(deroulee.Result, Is.SameAs(ArretDuDemarrage.ChoixDuPseudo));
+            Assert.That(jeu.Partie.Appels, Is.Empty);
         }
 
         // La version refusée ou injoignable, la session n'est jamais appelée : aucun appel
@@ -202,8 +227,8 @@ namespace Arpendo.Domaine.Tests.Demarrage
             Assert.That(jeu.Compte.Appels, Is.Empty);
         }
 
-        // Critère de #188 : une étape factice s'ajoute d'une ligne, sans toucher aux deux autres —
-        // ce que feront « partie active » (#190) et « permissions ».
+        // Critère de #188 : une étape factice s'ajoute d'une ligne, sans toucher aux deux autres — ce que fera
+        // « permissions ».
         [Test]
         public void Une_etape_ajoutee_d_une_ligne_suit_la_version_et_la_session()
         {

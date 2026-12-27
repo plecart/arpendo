@@ -4,6 +4,7 @@ using Arpendo.Client.Carte;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
+using Arpendo.Client.Partie;
 using Arpendo.Client.Reseau;
 using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Demarrage;
@@ -57,10 +58,12 @@ namespace Arpendo.Client
             var reprises = new Reprises(Task.Delay);
             var client = new ClientHttp(new TransportUnity(), reprises, android.NumeroDeBuild());
             var compte = new ClientDuCompte(relais, client, configuration.RacineApi);
-            var sequence = SequenceDeDemarrage.DuJeu(client, configuration.RacineApi, relais, compte, reprises);
+            var partie = new ClientDeLaPartie(relais, client, configuration.RacineApi);
+            var sequence = SequenceDeDemarrage.DuJeu(client, configuration.RacineApi, relais, compte, partie, reprises);
             var connexion = new PiloteDeConnexion(_calques, Textes.Fr, configuration, relais);
             var pseudo = new PiloteDuPseudo(_calques, Textes.Fr, compte);
-            var pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, client, connexion, pseudo);
+            var accueil = new PiloteDeLAccueil(_calques, Textes.Fr, configuration, partie);
+            var pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, client, connexion, pseudo, accueil);
             pilote.Termine += () => AttendreLeJeton(new ClientDuJetonDeCarte(relais, client, configuration.RacineApi), reprises);
             pilote.Derouler();
         }

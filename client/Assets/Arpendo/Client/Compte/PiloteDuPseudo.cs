@@ -164,16 +164,6 @@ namespace Arpendo.Client.Compte
             return boite;
         }
 
-        static async void Suivre(Task tache)
-        {
-            try
-            {
-                await tache;
-            }
-            catch (Exception exception)
-            {
-                Journal.Consigner("choix du pseudo", exception);
-            }
-        }
+        static void Suivre(Task tache) => Journal.Suivre("choix du pseudo", tache);
     }
 }
