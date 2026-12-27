@@ -402,7 +402,8 @@ mode suivi, centré sur le marqueur ; tourner à deux doigts fait pivoter la car
 ### 7.4 Orientation de la carte
 
 **Manuelle.** La carte ne tourne jamais seule, ni selon la boussole ni selon la direction de
-marche : elle pivote à deux doigts, et « Recentrer » remet le nord (§7.3). La boussole n'est pas
+marche : elle pivote à deux doigts, et « Recentrer » remet le nord (§7.3). **Une exception, la fin du
+geste du joueur** : relâchée à quelques degrés du nord, elle y revient. La boussole n'est pas
 lue. Le marqueur ne suit pas le cap : il tourne avec la caméra quand la carte pivote.
 
 ### 7.5 Liste des participants
@@ -2087,6 +2088,17 @@ Les conditions d'utilisation (#223) ajoutent une troisième page au site. Le mai
 | §13.7 : « une surface web réduite à deux pages servies par `caddy` » | **Une surface web réduite aux pages statiques d'`arpendo.fr`**, servies par `caddy` : seule la page de suppression du compte appelle l'`api`, par deux chemins relayés, de même origine, sans CORS |
 
 Raisonnement : `documents/archive/decision-pages-arpendo-fr.md`. Répercuté dans le §13.7.
+
+### 18.20 Révision du 27 décembre 2026, la carte relâchée près du nord
+
+La caméra du client (#213) finit une rotation presque nulle. Le mainteneur a tranché le 27 décembre 2026
+(arrêt `decisions-vs-doc`, PR #242) : le §7.4 le permet.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §7.4 : « La carte ne tourne jamais seule », sans exception | **Relâchée à quelques degrés du nord, elle y revient** : la fin du geste du joueur. Ni la boussole ni la direction de marche ne la tournent |
+
+Raisonnement : `documents/archive/decision-retour-au-nord.md`. Répercuté dans le §7.4.
 
 ---
 
