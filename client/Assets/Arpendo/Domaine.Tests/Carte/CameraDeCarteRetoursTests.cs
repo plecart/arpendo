@@ -136,15 +136,35 @@ namespace Arpendo.Domaine.Tests.Carte
         }
 
         [Test]
-        public void Recentrer_une_camera_deja_en_place_ne_leve_rien()
+        public void Recentrer_une_camera_deja_en_place_ne_dit_que_le_debut_et_la_fin_du_retour()
         {
             var banc = new BancDeCamera();
 
             banc.Camera.Recentrer();
+            Assert.That(banc.Changements, Is.EqualTo(1));
             banc.Camera.Avancer(300);
+            Assert.That(banc.Changements, Is.EqualTo(1));
             banc.Camera.Avancer(300);
 
-            Assert.That(banc.Changements, Is.Zero);
+            Assert.That(banc.Changements, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void Recentrer_vers_un_point_hors_du_carre_de_Mercator_finit_sur_son_bord()
+        {
+            var banc = new BancDeCamera();
+            banc.Liberer();
+            banc.Camera.PointSuivi = new PointDeCarte(90, 190);
+
+            banc.Camera.Recentrer();
+            banc.Camera.Avancer(300);
+            var (est, nord) = banc.DepuisLeCentre(new PointDeCarte(0, 0));
+            Assert.That(-est, Is.InRange(17e6, 20037508.35), "aux 7/8 du chemin");
+            Assert.That(-nord, Is.InRange(17e6, 20037508.35), "aux 7/8 du chemin");
+            banc.Camera.Avancer(300);
+
+            Assert.That(banc.Camera.Vue.Centre.Latitude, Is.EqualTo(85.0511287798).Within(1e-9));
+            Assert.That(banc.Camera.Vue.Centre.Longitude, Is.EqualTo(180));
         }
 
         // ─── Le nord repris de lui-même ───
@@ -165,6 +185,23 @@ namespace Arpendo.Domaine.Tests.Carte
 
             Assert.That(banc.Camera.EnRetour, Is.False);
             Assert.That(banc.Camera.Vue, Is.EqualTo(new VueDeCarte(BancDeCamera.Republique, zoom, 0)));
+        }
+
+        // En libre, ni l'état ni « Recentrer » ne changent quand il part.
+        [Test]
+        public void Le_retour_au_nord_se_signale_a_son_depart()
+        {
+            var banc = new BancDeCamera();
+            banc.Liberer();
+            banc.PoserDeuxDoigts();
+            banc.BougerLeSecond(11);
+            banc.BougerLeSecond(16);
+            banc.Camera.Lever(1);
+            banc.Changements = 0;
+
+            banc.Camera.Lever(0);
+
+            Assert.That((banc.Camera.EnRetour, banc.Changements), Is.EqualTo((true, 1)));
         }
 
         [TestCase(7)]

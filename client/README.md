@@ -61,9 +61,10 @@ l'initialisation du SDK, la caméra seule bouge.
 `Client/Carte/SurfaceDeLaCarte` est ce que les doigts touchent : tout l'écran, au rang 0 des calques, sous le
 reste de l'interface. Ce qui est au-dessus et capte le toucher garde donc ses gestes ; le reste arrive à la
 caméra, en dp depuis le centre de l'écran. Elle capture chaque doigt, donne à la caméra sa hauteur et le
-temps qui passe, et lève tous ses doigts quand l'application perd le focus : l'Input System les oublie alors
-sans le dire. Elle n'emploie jamais la position d'une levée, où il met celle du dernier doigt qui a bougé.
-Un tap, un double tap et un appui long ne font rien.
+temps qui passe, et lève un doigt aussi quand le système le reprend ou qu'un autre élément le capture, et
+tous quand elle quitte le panneau ou que l'application perd le focus : l'Input System les oublie alors sans
+le dire. Elle n'emploie jamais la position d'une levée, où il met celle du dernier doigt qui a bougé. Un tap,
+un double tap et un appui long ne font rien.
 
 Ses réglages — matériaux et couches — sont les sous-assets de
 `Assets/Carte/Resources/ReglagesCarte.asset`, produits par un script d'éditeur. Il vit dans
@@ -105,16 +106,15 @@ par la normale. Aucun matériau ne porte de couleur : `Client/Carte/FondDeCarte`
 `SurfaceDuFond`, et les change avec le mode du téléphone, sans toucher aux tuiles. Le projet est en
 espace gamma, sans conversion. Une surface de plus allonge ce tableau dans les deux shaders.
 
-`Client/Carte/HabillageDeLaCarte` est l'interface autour de la carte : avant son ouverture, le bandeau
-qui dit pourquoi elle tarde (« Le démarrage ») ; ensuite, `SurfaceDeLaCarte` et `VueDeLAttribution`
-(`Attribution.uss`), le logo de Mapbox et ses trois liens, que Mapbox exige sur toute carte de son SDK
-(spec UX §7.0). Le logo vient de
-`ICarte.Logo`, montré tel quel ; `CarteAbsente` n'en a pas, donc pas d'attribution. La plaque est tout en
-bas de la zone sûre : à 360 dp de large, une ligne de 32 dp de haut à la taille de police normale, trois
-lignes à 200 % (mesuré sur le téléphone le 26 décembre 2026).
+`Client/Carte/HabillageDeLaCarte` est l'interface autour de la carte : avant son ouverture, le bandeau qui
+dit pourquoi elle tarde (« Le démarrage ») ; ensuite, `SurfaceDeLaCarte` et `VueDeLAttribution`
+(`Attribution.uss`), le logo de Mapbox et ses trois liens, que Mapbox exige sur toute carte de son SDK (spec
+UX §7.0). Le logo vient de `ICarte.Logo`, montré tel quel ; `CarteAbsente` n'en a pas, donc pas
+d'attribution. La plaque est tout en bas de la zone sûre : à 360 dp de large, une ligne de 32 dp de haut à la
+taille de police normale, trois lignes à 200 % (mesuré sur le téléphone le 26 décembre 2026).
 `VueDeLAttribution.Plaque` en donne la hauteur (`layout.height`) et chaque changement
-(`GeometryChangedEvent`), pour ce qui se pose au-dessus d'elle. Le bandeau et les trois liens partagent
-une seule hiérarchie de lecteur d'écran, dans le calque de l'écran.
+(`GeometryChangedEvent`), pour ce qui se pose au-dessus d'elle. Le bandeau et les trois liens partagent une
+seule hiérarchie de lecteur d'écran, dans le calque de l'écran.
 
 ## La scène
 
@@ -546,17 +546,18 @@ carte, cinq surfaces dans deux modes (spec UX §3.2).
 
 `CameraDeCarte` est la logique de la caméra (spec UX §7.2), sans vue ni moteur : elle reçoit le point à
 suivre, les doigts — posés, bougés, levés, en dp depuis le centre de la vue —, « Recentrer » et le temps qui
-passe ; elle rend la vue, son centre, son zoom et son orientation, l'état, suivi ou libre, et la visibilité de
-« Recentrer », et lève `Changee` quand l'un d'eux ou le point suivi change. `Amorce` la crée, l'interface la
-mène et la carte la suit (« La carte »). Un doigt la libère à 24 dp, puis tient le sol sous lui. Deux
-doigts zooment, de 6 à 18, et tournent, passé 10°, sans jamais changer l'état : en suivi autour du point, en libre autour du
+passe ; elle rend la vue, son centre, son zoom et son orientation, l'état, suivi ou libre, et la visibilité
+de « Recentrer », et lève `Changee` quand l'un d'eux ou le point suivi change, ou qu'un retour commence ou
+finit. Un nombre qui n'est pas fini est refusé, sans rien changer. `Amorce` la crée, l'interface la mène et
+la carte la suit (« La carte »). Un doigt la libère à 24 dp, puis tient le sol sous lui. Deux doigts zooment,
+de 6 à 18, et tournent, passé 10°, sans jamais changer l'état : en suivi autour du point, en libre autour du
 sol sous leur milieu. Sous 7° au dernier doigt levé, la carte revient au nord seule. « Recentrer » reprend le
-suivi aussitôt, puis glisse au point, nord en haut, en gardant un zoom d'au moins 14, sinon vers 16 ; un doigt
-posé en route l'interrompt et rend l'état d'avant. La durée des retours lui est donnée, 0 quand le système
-coupe les animations. Les seuils de 10° et de 7° sont des valeurs de départ, à régler sur le téléphone.
-L'inclinaison est fixe, et tout l'écran reste sous l'horizon. Le calcul est en mètres Web Mercator
-(`PointMercator`), et `ProjectionAuSol` donne le sol sous un point de l'écran ; la caméra y est à deux largeurs
-d'une tuile web du centre, comme celle du SDK 3.2.0.
+suivi aussitôt, puis glisse au point, nord en haut, en gardant un zoom d'au moins 14, sinon vers 16 ; un
+doigt posé en route l'interrompt et rend l'état d'avant. La durée des retours lui est donnée, 0 quand le
+système coupe les animations. `LeverTous` rattrape les levées que le système perd. Les seuils de 10° et de 7°
+sont des valeurs de départ, à régler sur le téléphone. L'inclinaison est fixe, et tout l'écran reste sous
+l'horizon. Le calcul est en mètres Web Mercator (`PointMercator`), et `ProjectionAuSol` donne le sol sous un
+point de l'écran ; la caméra y est à deux largeurs d'une tuile web du centre, comme celle du SDK 3.2.0.
 
 `Compte/` porte la session vue du C# (« Le compte »), et `Pseudo`, le format du pseudo, seule règle
 que le client en vérifie : de 3 à 16 caractères, `A-Z`, `a-z`, `0-9`, tiret et souligné, ASCII seul

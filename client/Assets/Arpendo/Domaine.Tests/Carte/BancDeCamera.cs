@@ -21,7 +21,7 @@ namespace Arpendo.Domaine.Tests.Carte
 
         public BancDeCamera(double zoom = 16, double inclinaison = 60)
         {
-            Camera = new CameraDeCarte(Republique, zoom, inclinaison, () => DureeDuRetourMs);
+            Camera = new CameraDeCarte(Republique, zoom, inclinaison, () => DureeIllisible ? throw new InvalidOperationException() : DureeDuRetourMs);
             Camera.Changee += () => Changements++;
         }
 
@@ -29,6 +29,9 @@ namespace Arpendo.Domaine.Tests.Carte
 
         /// <summary>Ce que vaut la durée d'un retour, à l'instant où la caméra la lit.</summary>
         public int DureeDuRetourMs { get; set; } = 600;
+
+        /// <summary>Vrai quand lire la durée d'un retour lève une exception.</summary>
+        public bool DureeIllisible { get; set; }
 
         /// <summary>Le nombre de <see cref="CameraDeCarte.Changee"/> levés.</summary>
         public int Changements { get; set; }

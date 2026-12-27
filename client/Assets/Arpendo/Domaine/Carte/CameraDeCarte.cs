@@ -67,7 +67,7 @@ namespace Arpendo.Domaine.Carte
         /// <param name="dureeDuRetourMs">La durée d'un retour, en millisecondes, relue à chacun ; 0 quand
         /// le système coupe les animations.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="inclinaison"/> dépasse 90°, ou
-        /// montrerait l'horizon.</exception>
+        /// montrerait l'horizon ; ou <paramref name="zoom"/> est infini ou <c>NaN</c>.</exception>
         /// <exception cref="ArgumentNullException"><paramref name="dureeDuRetourMs"/> est
         /// <c>null</c>.</exception>
         public CameraDeCarte(PointDeCarte pointSuivi, double zoom, double inclinaison, Func<int> dureeDuRetourMs)
@@ -77,12 +77,15 @@ namespace Arpendo.Domaine.Carte
             this.dureeDuRetourMs = dureeDuRetourMs ?? throw new ArgumentNullException(nameof(dureeDuRetourMs));
             this.pointSuivi = pointSuivi;
             Inclinaison = inclinaison;
-            Vue = new VueDeCarte(PointMercator.DansLeCarre(pointSuivi), Math.Clamp(zoom, ZoomMinimal, ZoomMaximal), 0);
+            Vue = new VueDeCarte(
+                PointMercator.DansLeCarre(pointSuivi),
+                Math.Clamp(Mesure.Finie(zoom, nameof(zoom)), ZoomMinimal, ZoomMaximal),
+                0);
         }
 
         /// <summary>
-        /// La vue, le point suivi, l'état ou la visibilité de « Recentrer » a changé. Jamais levé si rien
-        /// n'a changé.
+        /// La vue, le point suivi, l'état ou la visibilité de « Recentrer » a changé, ou un retour commence ou
+        /// finit. Jamais levé si rien n'a changé.
         /// </summary>
         public event Action Changee;
 
@@ -134,7 +137,7 @@ namespace Arpendo.Domaine.Carte
         public bool EnRetour => retour != null;
 
         // Ce dont un changement lève Changee.
-        (VueDeCarte, PointDeCarte, EtatDeCamera, bool) Constat => (Vue, pointSuivi, Etat, RecentrerVisible);
+        (VueDeCarte, PointDeCarte, EtatDeCamera, bool, bool) Constat => (Vue, pointSuivi, Etat, RecentrerVisible, EnRetour);
 
         /// <summary>
         /// Un doigt se pose sur la carte. Il interrompt un retour, là où il en est ; si c'est celui de
@@ -143,13 +146,15 @@ namespace Arpendo.Domaine.Carte
         /// <param name="doigt">L'identifiant du doigt.</param>
         /// <param name="x">Sa position, en dp depuis le centre de la vue, vers la droite.</param>
         /// <param name="y">Sa position, en dp depuis le centre de la vue, vers le bas.</param>
+        /// <exception cref="ArgumentOutOfRangeException">La position est infinie ou <c>NaN</c>.</exception>
         public void Poser(int doigt, double x, double y)
         {
+            var position = (Mesure.Finie(x, nameof(x)), Mesure.Finie(y, nameof(y)));
             var avant = Constat;
             Interrompre();
             // Le système a pu perdre sa levée.
             doigts.RemoveAll(pose => pose.Doigt == doigt);
-            doigts.Add((doigt, (x, y)));
+            doigts.Add((doigt, position));
             CommencerUnGeste();
             Signaler(avant);
         }
@@ -158,13 +163,15 @@ namespace Arpendo.Domaine.Carte
         /// <param name="doigt">L'identifiant du doigt.</param>
         /// <param name="x">Sa position, en dp depuis le centre de la vue, vers la droite.</param>
         /// <param name="y">Sa position, en dp depuis le centre de la vue, vers le bas.</param>
+        /// <exception cref="ArgumentOutOfRangeException">La position est infinie ou <c>NaN</c>.</exception>
         public void Bouger(int doigt, double x, double y)
         {
+            var position = (Mesure.Finie(x, nameof(x)), Mesure.Finie(y, nameof(y)));
             var rang = Rang(doigt);
-            if (rang < 0 || doigts[rang].Position == (x, y))
+            if (rang < 0 || doigts[rang].Position == position)
                 return;
             var avant = Constat;
-            doigts[rang] = (doigt, (x, y));
+            doigts[rang] = (doigt, position);
             if (pincement == null)
                 Glisser();
             else if (rang < 2)
@@ -179,15 +186,18 @@ namespace Arpendo.Domaine.Carte
         /// <param name="doigt">L'identifiant du doigt.</param>
         public void Lever(int doigt)
         {
-            var rang = Rang(doigt);
-            if (rang < 0)
-                return;
-            var avant = Constat;
-            doigts.RemoveAt(rang);
-            CommencerUnGeste();
-            if (doigts.Count == 0 && Vue.Orientation != 0 && Math.Abs(Vue.Orientation) < SeuilDeRetourAuNord)
-                Lancer(RetourDeCamera.VersLeNord(Vue, dureeDuRetourMs()));
-            Signaler(avant);
+            if (Rang(doigt) >= 0)
+                Oublier(pose => pose.Doigt == doigt);
+        }
+
+        /// <summary>
+        /// Lève tous les doigts, comme un par un : le système peut en perdre les levées. Un doigt resté posé
+        /// ferait un pincement du prochain glissement. Sans doigt posé, ne fait rien.
+        /// </summary>
+        public void LeverTous()
+        {
+            if (doigts.Count > 0)
+                Oublier(_ => true);
         }
 
         /// <summary>
@@ -198,19 +208,25 @@ namespace Arpendo.Domaine.Carte
         {
             if (EnRecentrage)
                 return;
+            // D'abord : si la lire lève une exception, rien n'a changé.
+            var dureeMs = dureeDuRetourMs();
             var avant = Constat;
             doigts.Clear();
             var zoom = Vue.Zoom >= ZoomGarde ? Vue.Zoom : ZoomDeRecentrage;
             var etatAvant = Etat;
             Etat = EtatDeCamera.Suivi;
-            Lancer(RetourDeCamera.VersLePoint(Vue, etatAvant, zoom, dureeDuRetourMs()));
+            Lancer(RetourDeCamera.VersLePoint(Vue, etatAvant, zoom, dureeMs));
             Signaler(avant);
         }
 
         /// <summary>Fait avancer le retour en cours ; sans retour, ne fait rien.</summary>
         /// <param name="ms">Le temps passé depuis l'appel précédent, en millisecondes.</param>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="ms"/> est négatif, infini ou
+        /// <c>NaN</c>.</exception>
         public void Avancer(double ms)
         {
+            if (Mesure.Finie(ms, nameof(ms)) < 0)
+                throw new ArgumentOutOfRangeException(nameof(ms), ms, "Le temps ne recule pas.");
             if (!EnRetour)
                 return;
             var avant = Constat;
@@ -245,6 +261,19 @@ namespace Arpendo.Domaine.Carte
                     Centrer(pointSuivi);
             }
             retour = null;
+        }
+
+        void Oublier(Predicate<(int Doigt, (double X, double Y) Position)> leve)
+        {
+            var retourAuNord = doigts.TrueForAll(leve) && Vue.Orientation != 0 && Math.Abs(Vue.Orientation) < SeuilDeRetourAuNord;
+            // Avant toute écriture : si la lire lève une exception, rien n'a changé.
+            var dureeMs = retourAuNord ? dureeDuRetourMs() : 0;
+            var avant = Constat;
+            doigts.RemoveAll(leve);
+            CommencerUnGeste();
+            if (retourAuNord)
+                Lancer(RetourDeCamera.VersLeNord(Vue, dureeMs));
+            Signaler(avant);
         }
 
         int Rang(int doigt) => doigts.FindIndex(pose => pose.Doigt == doigt);
@@ -314,7 +343,7 @@ namespace Arpendo.Domaine.Carte
         void Centrer(PointDeCarte centre) =>
             Vue = new VueDeCarte(PointMercator.DansLeCarre(centre), Vue.Zoom, Vue.Orientation);
 
-        void Signaler((VueDeCarte, PointDeCarte, EtatDeCamera, bool) avant)
+        void Signaler((VueDeCarte, PointDeCarte, EtatDeCamera, bool, bool) avant)
         {
             if (!avant.Equals(Constat))
                 Changee?.Invoke();

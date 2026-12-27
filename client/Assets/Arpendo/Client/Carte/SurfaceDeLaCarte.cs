@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using Arpendo.Domaine.Carte;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -15,7 +13,6 @@ namespace Arpendo.Client.Carte
     public sealed class SurfaceDeLaCarte : VisualElement
     {
         readonly CameraDeCarte _camera;
-        readonly HashSet<int> _doigts = new HashSet<int>();
 
         /// <summary>La surface de cette caméra, qu'elle mène tant qu'elle est dans un panneau.</summary>
         public SurfaceDeLaCarte(CameraDeCarte camera)
@@ -31,7 +28,11 @@ namespace Arpendo.Client.Carte
             RegisterCallback<PointerCaptureOutEvent>(perte => Lever(perte.pointerId));
             RegisterCallback<GeometryChangedEvent>(_ => SuivreLaHauteur());
             RegisterCallback<AttachToPanelEvent>(_ => Application.focusChanged += SurLeFocus);
-            RegisterCallback<DetachFromPanelEvent>(_ => Application.focusChanged -= SurLeFocus);
+            RegisterCallback<DetachFromPanelEvent>(_ =>
+            {
+                Application.focusChanged -= SurLeFocus;
+                LeverTous();
+            });
             // À chaque image, retour en cours ou non : le premier pas d'un retour ne compte que la sienne.
             schedule.Execute(temps => _camera.Avancer(temps.deltaTime)).Every(0);
         }
@@ -39,7 +40,6 @@ namespace Arpendo.Client.Carte
         void Poser(PointerDownEvent appui)
         {
             this.CapturePointer(appui.pointerId);
-            _doigts.Add(appui.pointerId);
             var (x, y) = DepuisLeCentre(appui);
             _camera.Poser(appui.pointerId, x, y);
         }
@@ -52,20 +52,22 @@ namespace Arpendo.Client.Carte
 
         void Lever(int doigt)
         {
-            if (!_doigts.Remove(doigt))
-                return;
             this.ReleasePointer(doigt);
             _camera.Lever(doigt);
         }
 
-        // L'Input System oublie alors ses doigts sans envoyer leur levée (InputSystemProvider.OnFocusChanged) :
-        // resté posé, l'un d'eux ferait un pincement du prochain glissement.
+        void LeverTous()
+        {
+            for (var doigt = 0; doigt < PointerId.maxPointers; doigt++)
+                this.ReleasePointer(doigt);
+            _camera.LeverTous();
+        }
+
+        // L'Input System oublie alors ses doigts sans envoyer leur levée (InputSystemProvider.OnFocusChanged).
         void SurLeFocus(bool auPremierPlan)
         {
-            if (auPremierPlan)
-                return;
-            foreach (var doigt in _doigts.ToArray())
-                Lever(doigt);
+            if (!auPremierPlan)
+                LeverTous();
         }
 
         // La caméra refuse 0 et NaN, les hauteurs d'avant la mise en page et d'un élément masqué.
