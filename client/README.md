@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `Carte/FondDeCarte`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton, et les deux shaders du fond (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Le démarrage fini (« Le démarrage »), `Amorce` attend le premier jeton de carte ; dans l'éditeur, elle
 n'attend rien. Elle choisit alors la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
@@ -530,6 +530,20 @@ bandeau tant que la carte n'est pas ouverte (spec UX §2.4 et §3.2) : pas de r�
 injoignable, ou aucune quand l'issue ne tient ni à l'un ni à l'autre — aucune session, session
 perdue, compte banni, mise à jour requise. `CouleursDuFond` est la table des dix couleurs du fond de
 carte, cinq surfaces dans deux modes (spec UX §3.2).
+
+`CameraDeCarte` est la logique de la caméra (spec UX §7.2), sans vue ni moteur : elle reçoit le point à
+suivre, les doigts — posés, bougés, levés, en dp depuis le centre de la vue —, « Recentrer » et le temps qui
+passe ; elle rend la vue, son centre, son zoom et son orientation, l'état, suivi ou libre, et la visibilité de
+« Recentrer », et lève `Changee` quand l'un d'eux ou le point suivi change. Rien ne l'emploie encore : la
+carte du jeu garde la caméra du SDK (« La carte »). Un doigt la libère à 24 dp, puis tient le sol sous lui. Deux
+doigts zooment, de 6 à 18, et tournent, passé 10°, sans jamais changer l'état : en suivi autour du point, en libre autour du
+sol sous leur milieu. Sous 7° au dernier doigt levé, la carte revient au nord seule. « Recentrer » reprend le
+suivi aussitôt, puis glisse au point, nord en haut, en gardant un zoom d'au moins 14, sinon vers 16 ; un doigt
+posé en route l'interrompt et rend l'état d'avant. La durée des retours lui est donnée, 0 quand le système
+coupe les animations. Les seuils de 10° et de 7° sont des valeurs de départ, à régler sur le téléphone.
+L'inclinaison est fixe, et tout l'écran reste sous l'horizon. Le calcul est en mètres Web Mercator
+(`PointMercator`), et `ProjectionAuSol` donne le sol sous un point de l'écran ; la caméra y est à deux largeurs
+d'une tuile web du centre, comme celle du SDK 3.2.0.
 
 `Compte/` porte la session vue du C# (« Le compte »), et `Pseudo`, le format du pseudo, seule règle
 que le client en vérifie : de 3 à 16 caractères, `A-Z`, `a-z`, `0-9`, tiret et souligné, ASCII seul
