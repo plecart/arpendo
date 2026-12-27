@@ -6,7 +6,7 @@ namespace Arpendo.Client.Carte
 {
     /// <summary>
     /// Pose la caméra principale sur la vue de la <see cref="CameraDeCarte"/>, le centre de la vue à l'origine
-    /// du monde : aussitôt, puis à la fin de chaque image où la vue a changé.
+    /// du monde : aussitôt, puis à la fin de chaque image où la vue ou les proportions de l'écran ont changé.
     /// </summary>
     public sealed class SuiviDeLaVue : MonoBehaviour
     {
@@ -25,6 +25,7 @@ namespace Arpendo.Client.Carte
         Camera _oeil;
         Action<VueDeCarte> _montrer;
         VueDeCarte _posee;
+        float _proportions;
 
         /// <summary>Prend la caméra principale, et la pose. À appeler une fois.</summary>
         /// <param name="camera">La caméra du domaine, dont la vue est suivie.</param>
@@ -39,13 +40,14 @@ namespace Arpendo.Client.Carte
 
         void LateUpdate()
         {
-            if (!_camera.Vue.Equals(_posee))
+            // Les proportions : le SDK tire ses tuiles de ce que voit la caméra d'Unity.
+            if (!_camera.Vue.Equals(_posee) || _oeil.aspect != _proportions)
                 Poser();
         }
 
         void Poser()
         {
-            _posee = _camera.Vue;
+            (_posee, _proportions) = (_camera.Vue, _oeil.aspect);
             var distance = (float)_camera.Distance / Echelle;
             var rotation = Quaternion.Euler((float)_camera.Inclinaison, (float)_posee.Orientation, 0f);
             _oeil.transform.SetPositionAndRotation(rotation * (Vector3.back * distance), rotation);

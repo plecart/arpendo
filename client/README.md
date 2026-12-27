@@ -92,10 +92,10 @@ par la normale. Aucun matériau ne porte de couleur : `Client/Carte/FondDeCarte`
 espace gamma, sans conversion. Une surface de plus allonge ce tableau dans les deux shaders.
 
 La vue est celle de `CameraDeCarte` (« Le domaine »), jamais celle du SDK. `Client/Carte/SuiviDeLaVue`,
-commun aux deux cartes, pose la caméra d'Unity dessus, au plus une fois par image : le centre de la vue à
-l'origine du monde, 1 unité pour 1 000 m Mercator, et les plans de coupe à 0,5 et 2 fois la distance au
-centre. Il donne ensuite la vue à la carte, dont le SDK tire les tuiles de la caméra déjà posée. Avant la fin
-de l'initialisation du SDK, la caméra seule bouge.
+commun aux deux cartes, pose la caméra d'Unity dessus, au plus une fois par image, quand la vue ou les
+proportions de l'écran ont changé : le centre de la vue à l'origine du monde, 1 unité pour 1 000 m Mercator,
+et les plans de coupe à 0,5 et 2 fois la distance au centre. Il donne ensuite la vue à la carte, dont le SDK
+tire les tuiles de la caméra déjà posée. Avant la fin de l'initialisation du SDK, la caméra seule bouge.
 
 `Client/Carte/SurfaceDeLaCarte` est ce que les doigts touchent : tout l'écran, au rang 0 des calques. Ce qui
 est au-dessus et capte le toucher garde ses gestes ; le reste arrive à la caméra, à qui elle donne aussi la
