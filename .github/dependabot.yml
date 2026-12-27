@@ -133,3 +133,9 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "chore(client)"
+    ignore:
+      # Le téléphone (h3-java) et le serveur (h3-py) tiennent la même version de H3, et h3-py
+      # s'arrête à 4.5.1 (PyPI, 28 décembre 2026). Réexamen : quand h3-py publie la 4.6 — les deux
+      # montent alors ensemble ; `api/tests/test_dependabot.py` rougit si `api/uv.lock` monte seul.
+      - dependency-name: "com.uber:h3"
+        versions: [">=4.6.0"]
