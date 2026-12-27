@@ -932,7 +932,7 @@ la carte directement.
   étape.
 - `Partie/PiloteDeLAccueil` mène l'Accueil et sa feuille (spec UX §5 à §6) : une `EntreeEnPartie` et une
   `FeuilleDuParcours` neuves par arrivée. Il lui donne la frappe, les gestes et le retour au premier plan
-  (`Application.focusChanged`, tant que l'écran est affiché), recompose l'encart chaque seconde, à l'heure et au
+  (`OnApplicationPause`, que lui passe `Amorce`, et non le focus, que le clavier prend aussi), recompose l'encart chaque seconde, à l'heure et au
   fuseau du téléphone, et annonce chaque échec au lecteur d'écran. Un échec s'y dit sous son action, jamais dans
   un bandeau. « Créer une partie », la feuille qui s'ouvre et le départ ferment le clavier. Le joueur entré en
   partie, la feuille est retirée et la séquence se redéroule : elle trouve sa partie et mène à la carte.

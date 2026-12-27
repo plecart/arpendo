@@ -118,7 +118,7 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That((feuilles, focalise), Is.EqualTo((0, false)));
         }
 
-        // Un abonnement que le départ ne défait pas relirait les couleurs sous l'écran suivant.
+        // Le clavier qui se ferme rend le focus à l'application : ce n'est pas un retour au premier plan.
         [Test]
         public void Le_retour_au_premier_plan_relit_les_couleurs_tant_que_l_ecran_est_affiche()
         {
@@ -126,19 +126,21 @@ namespace Arpendo.Client.Rendu.Tests
             Toucher("Rejoindre");
             var ouverture = _partie.Code;
             ouverture.SetResult(new ReponseDInvitation(Issue(new Jeton("jeton", 1)), new[] { 3 }));
-            RevenirAuPremierPlan();
+            RendreLeFocusALApplication();
+            Assert.That(_partie.Code, Is.SameAs(ouverture));
+            _pilote.RevenirAuPremierPlan();
             var relecture = _partie.Code;
             Assert.That(relecture, Is.Not.SameAs(ouverture));
 
             relecture.SetResult(new ReponseDInvitation(Issue(new Jeton("jeton", 1)), new[] { 3 }));
             Calques[Calque.Ecran].Clear();
-            RevenirAuPremierPlan();
+            _pilote.RevenirAuPremierPlan();
             Assert.That(_partie.Code, Is.SameAs(relecture));
         }
 
         // Seul le moteur lève l'événement ; ici, sa réflexion.
-        static void RevenirAuPremierPlan() =>
-            ((Action<bool>)typeof(Application).GetField(nameof(Application.focusChanged), BindingFlags.NonPublic | BindingFlags.Static).GetValue(null))(true);
+        static void RendreLeFocusALApplication() =>
+            ((Action<bool>)typeof(Application).GetField(nameof(Application.focusChanged), BindingFlags.NonPublic | BindingFlags.Static).GetValue(null))?.Invoke(true);
 
         static IssueAuthentifiee PerteDeSession => Issue(new SessionPerdue("session_remplacee"));
 
