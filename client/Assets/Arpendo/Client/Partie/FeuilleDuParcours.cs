@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Partie;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Partie
 {
@@ -31,7 +30,8 @@ namespace Arpendo.Client.Partie
             _grille.CouleurTouchee += colorId => CouleurTouchee?.Invoke(colorId);
             _grille.ReessayerDemande += () => ReessayerDemande?.Invoke();
             _grille.AddToClassList("parcours__grille");
-            _entrer = new ActionEtMessage(Bouton.DAction(textes["couleurAction"]));
+            // Le message sous « Entrer dans la partie » prend sa place au corps : la grille reste en vue.
+            _entrer = new ActionEtMessage(Bouton.DAction(textes["couleurAction"]), enVue: _grille);
             _entrer.Bouton.clicked += () => EntrerDemande?.Invoke();
             _avertissement = Avertissement(textes, () => (ouvrir ?? Application.OpenURL)(adresseDesCgu));
             _couleur = new ContenuDeFeuille(textes["couleurTitre"], new Bloc("parcours__couleur", _apercu, _grille), _entrer, hierarchie =>
@@ -39,8 +39,6 @@ namespace Arpendo.Client.Partie
                 _grille.AjouterA(hierarchie);
                 _entrer.AjouterA(hierarchie);
             });
-            // Le message sous « Entrer dans la partie » prend sa place au corps : la grille reste en vue.
-            _entrer.RegisterCallback<GeometryChangedEvent>(_ => _entrer.schedule.Execute(MontrerLaGrille));
             _feuille = new FeuilleModale(_avertissement);
             _feuille.FermetureDemandee += () => FermetureDemandee?.Invoke();
         }
@@ -114,12 +112,6 @@ namespace Arpendo.Client.Partie
                 lien.AjouterA(hierarchie);
                 compris.AjouterA(hierarchie);
             });
-        }
-
-        void MontrerLaGrille()
-        {
-            if (_entrer.Message.Length > 0)
-                _grille.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(_grille);
         }
     }
 }

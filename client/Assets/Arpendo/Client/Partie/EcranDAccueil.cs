@@ -89,7 +89,6 @@ namespace Arpendo.Client.Partie
         /// <summary>Le joueur a touché « Créer une partie ».</summary>
         public event Action CreerDemande;
 
-        /// <summary>Le champ du code.</summary>
         public ChampDuCode Champ { get; }
 
         /// <summary>L'encart de la durée choisie, composé (<see cref="EncartDeLaDuree"/>).</summary>

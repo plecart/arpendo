@@ -17,8 +17,6 @@ namespace Arpendo.Client.Partie
         bool _choisie;
         Action _annoncer;
 
-        /// <param name="colorId">Le <c>color_id</c>.</param>
-        /// <param name="textes">La table des textes.</param>
         public PastilleDeCouleur(int colorId, IReadOnlyDictionary<string, string> textes)
         {
             ColorId = colorId;
@@ -39,7 +37,6 @@ namespace Arpendo.Client.Partie
             Add(coche);
         }
 
-        /// <summary>Le <c>color_id</c>.</summary>
         public int ColorId { get; }
 
         /// <summary>Montre l'état de la couleur.</summary>

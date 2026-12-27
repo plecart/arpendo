@@ -61,7 +61,6 @@ namespace Arpendo.Client.Partie
         /// feuille est retirée et le clavier, fermé.</summary>
         public event Action SequenceAReprendre;
 
-        /// <summary>L'écran.</summary>
         public EcranDAccueil Ecran { get; }
 
         /// <summary>Repart d'un champ vide et de la durée présélectionnée, l'écran dans son panneau.</summary>
@@ -102,20 +101,16 @@ namespace Arpendo.Client.Partie
         // Le message de cette action est sous elle, loin du champ : le clavier le cacherait.
         void SurCreer()
         {
-            FermerLeClavier();
+            Ecran.Champ.FermerLeClavier();
             Suivre(_entree.Creer());
         }
 
-        // Un champ retiré de son panneau avec le focus n'est pas prévenu qu'il le perd (sources d'Unity
-        // 6000.3, FocusController.IsLocalElement) : le clavier resterait ouvert sur l'écran suivant.
         void Quitter()
         {
-            FermerLeClavier();
+            Ecran.Champ.FermerLeClavier();
             _feuille.Retirer();
             SequenceAReprendre?.Invoke();
         }
-
-        void FermerLeClavier() => Ecran.Champ.Saisie.Blur();
 
         void Afficher()
         {
@@ -128,7 +123,7 @@ namespace Arpendo.Client.Partie
                 _feuille.AfficherLaCouleur(_entree.Grille, _entree.CouleursPrises, _entree.CouleurChoisie, _entree.MessageDeLaGrille,
                     _entree.PeutEntrer, _entree.ActionEnCours == ActionDeLAccueil.Entree, _entree.MessageDEntrer);
             if (_entree.Feuille != FeuilleDEntree.Fermee)
-                FermerLeClavier();
+                Ecran.Champ.FermerLeClavier();
             _feuille.Montrer(_calques, _entree.Feuille, _entree.PeutFermer);
             AnnoncerLesEchecs();
         }

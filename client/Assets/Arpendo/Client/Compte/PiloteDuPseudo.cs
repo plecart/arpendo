@@ -102,11 +102,9 @@ namespace Arpendo.Client.Compte
             Suivre(_choix.Tic(_maintenant(), reseauPresent));
         }
 
-        // Un champ retiré de son panneau avec le focus n'est pas prévenu qu'il le perd (sources d'Unity
-        // 6000.3, FocusController.IsLocalElement) : le clavier resterait ouvert sur l'écran suivant.
         void Quitter()
         {
-            Ecran.Champ.Saisie.Blur();
+            Ecran.Champ.FermerLeClavier();
             SequenceAReprendre?.Invoke();
         }
 
