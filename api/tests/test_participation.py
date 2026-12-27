@@ -308,8 +308,8 @@ async def test_revenir_dans_la_partie_quittee_donne_une_participation_neuve_qui_
 
 
 async def test_seul_le_dernier_depart_clot_la_partie(app: FastAPI, inscrire: Inscrire) -> None:
-    """Une autre partie, en cours, n'y change rien."""
-    await creer_partie(app, await inscrire())
+    """Une autre partie, en cours, n'y change rien et le reste."""
+    autre = await creer_partie(app, await inscrire())
     createur, invite = await inscrire(), await inscrire()
     partie = await creer_partie(app, createur, couleur=1)
     await rejoindre_partie(app, invite, partie.code, 2)
@@ -320,6 +320,7 @@ async def test_seul_le_dernier_depart_clot_la_partie(app: FastAPI, inscrire: Ins
 
     await faire_partir(app, invite, partie)
     assert await statut_de(app, partie) == "abandoned"
+    assert await statut_de(app, autre) == "active"
     assert await refus_de(rejoindre_partie(app, createur, partie.code, 1)) == "partie_terminee"
 
 
