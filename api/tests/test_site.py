@@ -222,8 +222,13 @@ def test_la_politique_dit_ce_que_le_cadrage_exige(ancre: str) -> None:
 @pytest.mark.parametrize(
     "point",
     [
-        pytest.param("voient les zones que tu as capturées", id="zones-visibles"),
-        pytest.param("le moment de (tes captures|chaque capture)", id="moment-des-captures"),
+        pytest.param(
+            "Les joueurs de ta partie voient les zones que tu as capturées", id="zones-visibles"
+        ),
+        pytest.param(
+            "(capturées, et|Ils voient aussi) le moment de (tes captures|chaque capture)",
+            id="moment-des-captures",
+        ),
         pytest.param("environ 130 mètres, jamais ta position GPS", id="granularite"),
         pytest.param(
             "quittes définitivement une partie, tes zones redeviennent libres et ton historique "
