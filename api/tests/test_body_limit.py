@@ -1,5 +1,5 @@
-"""La borne des corps (ADR `backend-09`, décision 4) : 4 Kio au plus sur les routes du compte, et
-sur celles de la partie."""
+"""La borne des corps (ADR `backend-09`, décision 4) : 4 Kio au plus sur les routes du compte et de
+la partie, 64 Kio sur celle des lots de positions."""
 
 from collections.abc import AsyncIterator, Iterator
 
@@ -13,15 +13,16 @@ from starlette.types import Message, Receive, Scope, Send
 
 from arpendo_api.core.body_limit import BodyLimitMiddleware
 
-BORNES = [
-    "/v1/auth/google",
-    "/v1/compte",
-    "/v1/compte/pseudo",
-    "/v1/partie",
-    "/v1/invitation",
-]
+BORNES = {
+    "/v1/auth/google": 4_096,
+    "/v1/compte": 4_096,
+    "/v1/compte/pseudo": 4_096,
+    "/v1/partie": 4_096,
+    "/v1/invitation": 4_096,
+    "/v1/positions": 65_536,
+}
 """Un chemin par racine bornée — elle-même quand elle est une route —, et `/v1/compte/pseudo`,
-sous la sienne."""
+sous la sienne, avec le plus grand corps qu'il admet."""
 
 TROP_GROS = refus("corps_trop_volumineux")
 
@@ -55,9 +56,12 @@ CADRAGES = ["content-length", "chunked"]
 
 
 @pytest.mark.parametrize("cadrage", CADRAGES)
-@pytest.mark.parametrize("chemin", BORNES)
-async def test_4096_octets_passent_et_arrivent_intacts(chemin: str, cadrage: str) -> None:
-    corps = bytes(range(256)) * 16
+@pytest.mark.parametrize(("chemin", "borne"), BORNES.items())
+async def test_un_corps_a_la_borne_passe_et_arrive_intact(
+    chemin: str, borne: int, cadrage: str
+) -> None:
+    corps = bytes(range(256)) * (borne // 256)
+    assert len(corps) == borne, "témoin : le corps est à la borne"
 
     reponse = await _envoyer(chemin, corps, cadrage)
 
@@ -65,9 +69,11 @@ async def test_4096_octets_passent_et_arrivent_intacts(chemin: str, cadrage: str
 
 
 @pytest.mark.parametrize("cadrage", CADRAGES)
-@pytest.mark.parametrize("chemin", BORNES)
-async def test_4097_octets_rendent_413(chemin: str, cadrage: str) -> None:
-    reponse = await _envoyer(chemin, b"x" * 4097, cadrage)
+@pytest.mark.parametrize(("chemin", "borne"), BORNES.items())
+async def test_un_octet_de_plus_que_la_borne_rend_413(
+    chemin: str, borne: int, cadrage: str
+) -> None:
+    reponse = await _envoyer(chemin, b"x" * (borne + 1), cadrage)
 
     assert reponse.status_code == 413
     assert reponse.json() == TROP_GROS
@@ -76,11 +82,11 @@ async def test_4097_octets_rendent_413(chemin: str, cadrage: str) -> None:
 @pytest.mark.parametrize("cadrage", CADRAGES)
 @pytest.mark.parametrize(
     "chemin",
-    ["/v1/parties/positions", "/health", "/v1/comptoir", "/v1/compteur", "/v1/authentique"],
+    ["/health", "/v1/comptoir", "/v1/compteur", "/v1/authentique", "/v1/positionsX"],
 )
 async def test_un_chemin_non_borne_n_est_pas_touche(chemin: str, cadrage: str) -> None:
-    """Un lot de positions a sa propre borne, 64 Kio (ADR `backend-03`) : pas celle-ci. Une racine
-    bornée ne borne que ce qui est dessous : `/v1/compteur` n'est pas sous `/v1/compte`."""
+    """Une racine bornée ne borne que ce qui est dessous : `/v1/compteur` n'est pas sous
+    `/v1/compte`."""
     corps = b"y" * 70_000
 
     reponse = await _envoyer(chemin, corps, cadrage)
@@ -209,9 +215,14 @@ async def test_le_limiteur_compte_et_refuse_avant_la_borne(client: AsyncClient) 
     assert (premiere.status_code, seconde.status_code) == (413, 429)
 
 
-async def test_l_application_borne_le_corps_de_la_connexion(client: AsyncClient) -> None:
-    """Le middleware est bien posé par `create_app`, sur le corps de `POST /v1/auth/google`."""
-    reponse = await client.post("/v1/auth/google", content=_par_morceaux(b"x" * 4097))
+@pytest.mark.parametrize(
+    ("chemin", "borne"), [("/v1/auth/google", 4_096), ("/v1/positions", 65_536)]
+)
+async def test_l_application_borne_le_corps_de_ses_routes(
+    client: AsyncClient, chemin: str, borne: int
+) -> None:
+    """Le middleware est bien posé par `create_app`, devant l'authentification."""
+    reponse = await client.post(chemin, content=_par_morceaux(b"x" * (borne + 1)))
 
     assert reponse.status_code == 413
     assert reponse.json() == TROP_GROS

@@ -395,7 +395,8 @@ donnée voyageant à côté de lui. Un argument seul y reste, même nommé par l
 **Le corps d'une requête en erreur est joint** à l'événement, jusqu'à 10 000 octets : un JSON
 décodé ou un formulaire ; tout autre corps est remplacé par une annotation du SDK. Les coordonnées
 d'un lot y sont retirées par leur clé, quel que soit leur nombre de décimales.
-`tests/test_sentry_positions.py` l'éprouve de bout en bout, avec la ligne de journal de l'erreur.
+`tests/test_sentry_positions.py` l'éprouve de bout en bout, avec la ligne de journal de l'erreur,
+jusque sur `POST /v1/positions`.
 
 ### Deux filets d'assainissement, parce qu'aucun ne suffit seul
 
@@ -553,11 +554,11 @@ Chaque refus a la forme `{"detail": {"code": "…"}}` (ADR `backend-09`, décisi
 | `404 aucun_compte` | la suppression web : aucun compte n'est lié au `sub` du jeton — vérifié, son nonce consommé |
 | `409 pseudo_deja_choisi` | le compte a déjà son pseudo |
 | `409 pseudo_indisponible` | la forme en minuscules du pseudo a déjà été attribuée — à un compte vivant ou supprimé : un pseudo n'est jamais libéré |
-| `413 corps_trop_volumineux` | un corps de plus de 4 096 octets sous `/v1/auth`, `/v1/compte`, `/v1/partie` ou `/v1/invitation` |
+| `413 corps_trop_volumineux` | un corps de plus de 4 096 octets sous `/v1/auth`, `/v1/compte`, `/v1/partie` ou `/v1/invitation`, de plus de 65 536 sous `/v1/positions` |
 | `422 pseudo_format` | le pseudo n'a pas de 3 à 16 caractères `A-Z`, `a-z`, `0-9`, `-` et `_` |
 | `422 pseudo_refuse` | le pseudo porte une entrée du filtre de grossièretés — jamais laquelle (spec UX §4.1) |
 | `422 requete_invalide` | un corps ou un paramètre malformé — JSON illisible, champ absent ou d'un autre type —, refusé par FastAPI avant la route ; la réponse ne recopie rien de l'entrée, qui peut porter un jeton |
-| `429 trop_de_requetes` | 20 requêtes par minute, par adresse et par route, sur `POST /v1/auth/nonce`, `POST /v1/auth/google` et la suppression web ; le débit par adresse de toute l'api (`RATE_LIMIT_IP_REQUESTS`), le seul qui borne la déconnexion ; le magasin de nonces plein ; ou le débit d'un compte dépassé — rafraîchissement, choix du pseudo, disponibilité, jeton Mapbox, codes de partie inconnus |
+| `429 trop_de_requetes` | 20 requêtes par minute, par adresse et par route, sur `POST /v1/auth/nonce`, `POST /v1/auth/google` et la suppression web ; le débit par adresse de toute l'api (`RATE_LIMIT_IP_REQUESTS`), le seul qui borne la déconnexion ; le magasin de nonces plein ; ou le débit d'un compte dépassé — rafraîchissement, choix du pseudo, disponibilité, jeton Mapbox, codes de partie inconnus, lots de positions |
 | `503 mapbox_injoignable` | `GET /v1/map-token` : la Tokens API de Mapbox n'a pas rendu de jeton (voir « Jeton Mapbox ») |
 
 Sur une route à jeton d'accès, chaque 401 porte en outre l'en-tête `WWW-Authenticate: Bearer`
@@ -627,18 +628,21 @@ du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge hora
 - **La disponibilité** juge comme le choix, sans rien réserver ni lire le compte : `motif` vaut
   `null`, `pseudo_format`, `pseudo_refuse` ou `pseudo_indisponible`.
 - **La suppression** est un service, `delete_account` — le `supprimer_compte` de l'ADR
-  `backend-10`, décision 5 —, en une transaction : le verrou du compte, le départ définitif de sa
-  partie active (voir « Partie »), puis `DELETE FROM account` ; identités et sessions partent en
-  cascade, `pseudo_claim` reste. Ses deux entrées :
+  `backend-10`, décision 5 —, en une transaction : le verrou du compte ; celui de ses parties
+  actives, dans l'ordre de leur identifiant et sans regarder leur terme — un lot arrivé juste avant
+  peut être encore en vol ; le départ définitif de sa partie active (voir « Partie ») ; l'effacement
+  de ses lots de positions, dans toutes ses participations ; puis `DELETE FROM account`. Identités et
+  sessions partent en cascade, `pseudo_claim` reste. Ses deux entrées :
   `DELETE /v1/compte`, et la suppression web, qui passe par le même vérificateur que la connexion,
   ignore `banned` (décision 7) et rend `404 aucun_compte` sans compte lié au `sub`. Un téléphone
   qui tournerait encore reçoit `401 session_inconnue` à sa requête suivante — et dès la requête
   en cours si elle attendait un verrou de la suppression : rafraîchissement, choix du pseudo,
   lecture de l'avertissement, création d'une partie, rejoint, départ ; la connexion crée alors un
-  compte neuf, la déconnexion et les deux suppressions rendent 204 (`tests/test_suppression.py`,
-  route par route). Les participations du compte restent, `player_game.account_id` vidé par la clé
-  étrangère ; celle d'une partie finie reste `active`, puisqu'elle ne se quitte plus. Les lots de
-  positions et les instantanés entreront dans le service avec leurs tables.
+  compte neuf, la déconnexion et les deux suppressions rendent 204, et un lot de positions `409
+  aucune_partie_active` (`tests/test_suppression.py`, route par route). Les participations du compte
+  restent, `player_game.account_id` vidé par la clé étrangère, avec leurs captures et leurs tuiles ;
+  celle d'une partie finie reste `active`, puisqu'elle ne se quitte plus. Les instantanés entreront
+  dans le service avec leur table.
 
 **Révoquer les sessions d'un compte** — pas de back-office (cadrage §12.6), une commande, dans un
 conteneur éphémère de l'`api`, depuis la racine :
@@ -673,7 +677,8 @@ substituent leur horloge, leur magasin, leur source de clés et la liste du filt
 `app.state`.
 
 **La borne des corps** est un middleware ASGI pur (`core/body_limit.py`), le plus intérieur : une
-426 et un 429 passent avant elle. Un `Content-Length` trop grand est refusé sans rien lire ; sinon
+426 et un 429 passent avant elle. Chaque racine a la sienne, dans `MAX_BODY_BYTES_BY_ROOT` : 4 Kio,
+et 64 Kio pour les lots de positions. Un `Content-Length` trop grand est refusé sans rien lire ; sinon
 le corps est lu jusqu'à la borne — un corps `chunked` n'annonce pas sa taille —, puis rejoué à
 l'application.
 
@@ -774,11 +779,30 @@ téléphone.
 
 ## Territoire
 
-Un téléphone envoie ses positions par lots ; `apply_batch` (`domains/territoire/positions.py`) en
-rejoue un dans la partie active du joueur, et décide seul des captures. Aucune route ne l'appelle
-encore.
+Un téléphone envoie ses positions par lots, à une route de jeu (`domains/territoire/routes.py`) :
 
-Dans l'ordre, en une transaction que l'appelant commet :
+```
+POST /v1/positions   {"id": "<uuid>", "sent_at": "2026-12-27T10:00:00Z",
+                      "points": [{"recorded_at": "2026-12-27T09:59:55Z",
+                                  "latitude": 48.86745, "longitude": 2.3635,
+                                  "accuracy": 10.0, "is_mock": false}]}
+  →  200  {"captures": [{"cell": "8a1fb4662b17fff", "captured_at": "2026-12-27T09:59:55Z"}],
+           "trop_rapide": false, "tuiles": 1, "score": 100}
+```
+
+- `id` est choisi par le téléphone : un réessai le garde et refait son `sent_at`, l'heure de cette
+  tentative ; il reçoit la même réponse, à l'octet près.
+- De 1 à 300 points. `accuracy` est la marge d'erreur, en mètres. `cell` est l'index H3 en
+  hexadécimal ; `tuiles` et `score` sont ceux du joueur après le lot.
+- Une date est une chaîne ISO 8601 avec son fuseau, de 1970 à 2099 : une horloge fausse passe, le
+  serveur date à la sienne. Un nombre en chaîne, un booléen en nombre ou l'inverse, une latitude
+  hors de ±90, une longitude hors de ±180 rendent `422 requete_invalide`, sans rien écrire.
+- `409 aucune_partie_active` : le joueur n'a pas de partie, l'a quittée, ou son terme est atteint à
+  l'arrivée du lot.
+- 30 lots par minute et par compte, et 64 Kio par lot.
+
+`apply_batch` (`domains/territoire/positions.py`) rejoue le lot dans la partie active du joueur, et
+décide seul des captures. Dans l'ordre, en une transaction que l'appelant commet :
 
 1. les tuiles des positions se calculent, puis la partie active se cherche ;
 2. la ligne de la partie se verrouille (`FOR UPDATE`, ADR `backend-03`, « Décision », point 3) ;
@@ -796,9 +820,6 @@ Dans l'ordre, en une transaction que l'appelant commet :
 | `steal_lock` | l'heure du dernier vol, par couple voleur-victime |
 | `position_batch` | le lot : ses positions brutes, marquées acceptées ou non, et sa réponse. Purgé à 72 h (voir « Le worker ») |
 | `game`, `player_game` | `capture_count`, et `last_batch_at` |
-
-La réponse porte `captures` — `cell`, l'index H3 en hexadécimal, et `captured_at` —, `trop_rapide`,
-`tuiles` et `score`, ceux du joueur après le lot.
 
 **Le plafond.** À 500 000 captures (`MAX_CAPTURES`), la partie continue mais les captures en trop
 sont refusées, et une ligne `captures.plafond_atteint` dit la partie, la participation et leur
@@ -840,10 +861,11 @@ vérifie que chacune existe dans l'application.
 se comptent les débits ») : le compte n'est connu qu'après l'authentification. Ils se posent par
 `limit_per_account(request, action, account_id, quota, window)`, sur le même compteur, sous
 `account:<action>:<compte>` — dans une dépendance de route, `rate_limited_account(action,
-quota, window)` (`dependencies.py`), qui remplace `CurrentAccount`, ou dans la route : le
+quota, window)` (`dependencies.py`), qui remplace `CurrentAccount`, ou celle du domaine, derrière
+`PlayerAccount`, pour les lots de positions ; ou dans la route : le
 rafraîchissement ne connaît son compte qu'après avoir lu la session, et un code de partie n'est
 compté que s'il est inconnu. Au-delà du quota, elle lève `RateLimited` : le même 429, avec son
-`Retry-After`. Derrière `rate_limited_account`, chaque requête authentifiée compte, que la route la
+`Retry-After`. Derrière une dépendance, chaque requête authentifiée compte, que la route la
 serve ou la refuse : un compte n'essaie pas plus de pseudos que son débit. Le rafraîchissement, lui,
 ne compte que ce qui émet un jeton. Un code de partie est compté **avant** d'être lu, puis rendu, par
 `refund_per_account(request, action, account_id)`, s'il n'était pas inconnu : une rafale simultanée
@@ -858,6 +880,7 @@ inconnus voient donc la seconde refusée, même sur un code connu ; la suivante 
 | `disponibilite` | 30 par minute — `GET /v1/compte/pseudo/disponibilite` |
 | `map_token` | 10 par heure — `GET /v1/map-token` |
 | `code_inconnu` | 10 codes inconnus par heure — `GET` et `POST /v1/invitation` ensemble |
+| `positions` | 30 par minute — `POST /v1/positions` ; un lot refusé en 409 ou en 422 compte aussi, sauf un JSON illisible, que FastAPI refuse avant l'authentification |
 | `session_perdue` | 1 alerte par heure (voir « Sentry ») ; au-delà, elle se tait, et le refus du rafraîchissement ne change pas |
 
 | Réglage | Rôle |
@@ -867,7 +890,7 @@ inconnus voient donc la seconde refusée, même sur un code connu ; la suivante 
 | `FORWARDED_ALLOW_IPS` | lue par **uvicorn**, pas par `Settings` — voir plus bas |
 
 **Le compteur** est un `FixedWindowCounter` (`core/fixed_window.py`), que partagent les axes du
-middleware et les débits par compte, et que réutilisera le débit des lots de positions. La fenêtre
+middleware et les débits par compte. La fenêtre
 d'une clé s'ouvre à son premier passage et ne glisse pas ; à sa clôture, la clé est purgée au
 passage suivant, quelle que soit la clé qui passe — un tas des échéances évite de balayer toutes les clés à chaque requête. Il est
 synchrone, donc juste sans verrou sur la boucle d'événements, et son horloge est injectable : les
@@ -1105,7 +1128,7 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   l'assainissement, l'échantillonneur et les alertes), `redaction.py` (ce qu'est un jeton, ce
   qu'est une position, et leur masquage, pour les journaux et Sentry),
   `resources.py` (les ressources partagées et leur cycle de vie),
-  `body_limit.py` (la borne des corps des routes du compte et de la partie), `errors.py` (la forme d'erreur
+  `body_limit.py` (la borne des corps, par racine), `errors.py` (la forme d'erreur
   `{"detail": {"code": …}}` et le 422 de FastAPI à cette forme), `mapbox.py` (le client de la
   Tokens API et le cache du jeton Mapbox temporaire), `map_token.py` (sa route, `GET
   /v1/map-token` — le seul module de `core/` qui importe un domaine : elle est authentifiée ;
@@ -1132,8 +1155,8 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   distance —, seul module à importer `h3` ; `rules.py` les règles de capture, sans base ni horloge :
   dater une position à l'heure du serveur, rejouer un lot — `contrats/regles-de-capture.json`
   l'épingle —, compter les points ; `models.py` les tables `tile`, `capture_event`, `steal_lock` et
-  `position_batch` ; `positions.py` l'application d'un lot sous le verrou de sa partie (voir
-  « Territoire ») ; `purge.py` la purge des lots.
+  `position_batch` ; `positions.py` l'application d'un lot sous le verrou de sa partie ; `routes.py`
+  sa route, montée sous `/v1` (voir « Territoire ») ; `purge.py` la purge des lots.
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, la clé des jetons d'accès et le secret Mapbox d'émission. Les afficher, les

@@ -1,8 +1,8 @@
 """Aucune position dans Sentry ni au journal, de bout en bout (#226, décision 12).
 
 Trois voies que le SDK ou une bibliothèque ouvre seul : une ligne de journal et ses arguments, une
-erreur de base, le corps d'une requête en erreur. Le client Sentry a ses intégrations par défaut,
-comme en production ; il est local à la portée du test.
+erreur de base, le corps d'une requête en erreur. Puis la route des lots elle-même. Le client Sentry
+a ses intégrations par défaut, comme en production ; il est local à la portée du test.
 
 Les coordonnées ont une ou deux décimales, le cas où la paire ne se reconnaît pas. Aucune de leurs
 valeurs ne ressemble à des secondes ni à une version : l'événement en porte."""
@@ -11,13 +11,22 @@ import json
 import logging
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 import sentry_sdk
-from conftest import Lignes, TransportEnMemoire, client_sentry
+from conftest import (
+    Inscrire,
+    Lignes,
+    TransportEnMemoire,
+    autorisation,
+    client_sentry,
+    creer_partie,
+)
 from fastapi import FastAPI, Request
 from httpx import ASGITransport, AsyncClient, Response
+from lots import corps_de, lot, point
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
@@ -25,6 +34,7 @@ from arpendo_api.core.logs import JsonHandler, configure_logging
 from arpendo_api.core.redaction import REDACTED
 from arpendo_api.core.settings import Settings
 from arpendo_api.db.engine import create_engine
+from arpendo_api.domains.territoire import routes
 from arpendo_api.main import create_app
 
 LATITUDES = ("87.6", "-87.65", "87.654321")
@@ -220,10 +230,7 @@ async def test_le_corps_d_une_requete_en_erreur_perd_ses_coordonnees(
         async with AsyncClient(transport=hote, base_url="http://test") as client:
             with pytest.raises(RuntimeError) as levee:
                 await _envoyer(client, corps, type_mime)
-    # La ligne d'uvicorn 0.58.0 (`protocols/http/h11_impl.py`, `run_asgi`), sans son serveur.
-    logging.getLogger("uvicorn.error").error(
-        "Exception in ASGI application\n", exc_info=levee.value
-    )
+    _journaliser_comme_uvicorn(levee.value)
 
     (evenement,) = transport.evenements
     assert "data" in evenement["request"], "témoin : le SDK ne joint plus le corps"
@@ -231,6 +238,11 @@ async def test_le_corps_d_une_requete_en_erreur_perd_ses_coordonnees(
     ecrites = lignes()
     assert "lot refusé" in str(ecrites[-1]["exception"])
     assert _sans_coordonnee(ecrites)
+
+
+def _journaliser_comme_uvicorn(erreur: BaseException) -> None:
+    """La ligne d'uvicorn 0.58.0 (`protocols/http/h11_impl.py`, `run_asgi`), sans son serveur."""
+    logging.getLogger("uvicorn.error").error("Exception in ASGI application\n", exc_info=erreur)
 
 
 def _poser_la_route(app: FastAPI, recevoir: Recevoir) -> None:
@@ -241,3 +253,64 @@ def _poser_la_route(app: FastAPI, recevoir: Recevoir) -> None:
 
 async def _envoyer(client: AsyncClient, corps: str, type_mime: str) -> Response:
     return await client.post("/essai", content=corps, headers={"Content-Type": type_mime})
+
+
+# ─── La route des lots de positions ───────────────────────────────────────────
+
+
+@pytest.mark.parametrize("cas", ["applique", "malforme", "sans-partie", "en-erreur"])
+async def test_la_route_des_lots_n_ecrit_aucune_coordonnee(
+    app: FastAPI,
+    settings: Settings,
+    inscrire: Inscrire,
+    lignes: Lignes,
+    monkeypatch: pytest.MonkeyPatch,
+    cas: str,
+) -> None:
+    """L'erreur recopie le lot, comme plus haut. Le message envoyé après la requête porterait ce
+    qu'elle a laissé au fil d'Ariane."""
+    joueur = await inscrire()
+    if cas != "sans-partie":
+        await creer_partie(app, joueur)
+    maintenant = datetime.now(UTC)
+    lieux = [(float(la), float(lo)) for la, lo in zip(LATITUDES, LONGITUDES, strict=True)]
+    corps = corps_de(lot(maintenant, *(point(maintenant, lieu) for lieu in lieux)))
+    if cas == "malforme":
+        corps["points"][0]["longitude"] = "167.3"
+        corps["points"][1]["latitude"] = -187.65
+
+    async def echouer(_: object, __: object, recu: object, *___: object) -> None:
+        raise RuntimeError(f"lot refusé : {recu}")
+
+    if cas == "en-erreur":
+        monkeypatch.setattr(routes, "apply_batch", echouer)
+
+    configure_logging()
+    with _sentry_local() as transport:
+        servie = create_app(settings)
+        async with (
+            servie.router.lifespan_context(servie),
+            AsyncClient(transport=ASGITransport(app=servie), base_url="http://test") as client,
+        ):
+            try:
+                rendu: int | RuntimeError = (
+                    await client.post(
+                        "/v1/positions", json=corps, headers=autorisation(settings, joueur)
+                    )
+                ).status_code
+            except RuntimeError as levee:
+                rendu = levee
+        sentry_sdk.capture_message("témoin")
+
+    if cas == "en-erreur":
+        assert isinstance(rendu, RuntimeError)
+        assert "87.6" in str(rendu), "témoin : l'erreur ne recopie plus le lot"
+        _journaliser_comme_uvicorn(rendu)
+    else:
+        assert rendu == {"applique": 200, "malforme": 422, "sans-partie": 409}[cas]
+    *erreurs, temoin = transport.evenements
+    assert temoin["message"] == "témoin"
+    assert ["data" in erreur["request"] for erreur in erreurs] == [True] * (cas == "en-erreur")
+    ecrites = lignes()
+    assert ecrites, "témoin : aucune ligne écrite"
+    assert _sans_coordonnee(transport.evenements, ecrites)

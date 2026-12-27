@@ -5,7 +5,7 @@ la partie du joueur, et, route par route, ce que rend une requête qui perd la c
 import hashlib
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from conftest import (
@@ -32,6 +32,7 @@ from conftest import (
 )
 from fastapi import FastAPI
 from httpx import AsyncClient, Response
+from lots import REPUBLIQUE, corps_de, lignes_de, lot, point
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,6 +42,7 @@ from arpendo_api.domains.compte.models import Account, AuthIdentity, AuthSession
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.compte.suppression import delete_account
 from arpendo_api.domains.partie.participation import ActiveGame
+from arpendo_api.domains.territoire.models import PositionBatch
 from arpendo_api.main import create_app
 
 
@@ -298,6 +300,14 @@ def _rafraichir(client: AsyncClient, ouverte: OpenedSession) -> Awaitable[Respon
     return client.post("/v1/auth/refresh", json={"refresh_token": ouverte.refresh_token})
 
 
+def _envoyer_un_lot(
+    client: AsyncClient, settings: Settings, ouverte: OpenedSession
+) -> Awaitable[Response]:
+    maintenant = datetime.now(UTC)
+    corps = corps_de(lot(maintenant, point(maintenant, REPUBLIQUE)))
+    return client.post("/v1/positions", json=corps, headers=autorisation(settings, ouverte))
+
+
 PENDANT_UNE_SUPPRESSION: dict[tuple[str, str], tuple[Requete, int, str | None, str | None]] = {
     ("POST", "/v1/auth/google"): (
         lambda c, s, o, f: c.post("/v1/auth/google", json={"id_token": f.jeton()}),
@@ -365,6 +375,12 @@ PENDANT_UNE_SUPPRESSION: dict[tuple[str, str], tuple[Requete, int, str | None, s
         "session_inconnue",
         "Bearer",
     ),
+    ("POST", "/v1/positions"): (
+        lambda c, s, o, f: _envoyer_un_lot(c, s, o),
+        409,
+        "aucune_partie_active",
+        None,
+    ),
 }
 """Les routes qui relisent ou écrivent le compte ou sa session après le contrôle de leur jeton, et
 ce que chacune rend quand la suppression du compte gagne la course : son statut, son code de refus,
@@ -374,7 +390,7 @@ Le rafraîchissement, le choix du pseudo, la lecture de l'avertissement, la cré
 rejoint et le départ rendent le refus de la requête suivante, `401 session_inconnue`. La connexion
 crée un compte neuf, comme après une suppression achevée. La déconnexion rend 204, toujours (ADR
 `backend-09`, décision 4). Les deux suppressions rendent 204 : le compte qu'elles devaient supprimer
-n'est plus."""
+n'est plus. Un lot de positions attend la partie, pas le compte : il n'y trouve plus son joueur."""
 
 SANS_RELECTURE = {
     ("POST", "/v1/auth/nonce"),
@@ -428,6 +444,7 @@ async def test_une_route_qui_perd_la_course_contre_la_suppression_rend_son_resul
     defi: str | None,
 ) -> None:
     ouverte = await inscrire(forge.sub)
+    await creer_partie(app, ouverte)
 
     reponse = await _pendant_une_suppression(
         app, ouverte, lambda: requete(client, settings, ouverte, forge)
@@ -439,6 +456,7 @@ async def test_une_route_qui_perd_la_course_contre_la_suppression_rend_son_resul
         code,
         defi,
     )
+    assert await lignes_de(app, PositionBatch) == []
 
 
 async def test_le_rafraichissement_qui_perd_la_course_ecrit_sa_ligne_avec_la_session(
