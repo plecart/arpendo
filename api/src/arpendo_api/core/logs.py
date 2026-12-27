@@ -4,12 +4,13 @@ Un seul rendu pour **tous** les loggers du processus — le nôtre, celui d'uvic
 ceux des bibliothèques. Docker collecte la sortie standard ; il n'y a donc ni fichier, ni rotation,
 ni second flux à déclarer quelque part.
 
-**Une exception, et une seule** : le refus de démarrage. Les points d'entrée lisent leur
-configuration *avant* d'appeler ``configure_logging``, donc la ``ConfigurationError`` de
-``core.settings`` sort en traceback sur stderr — c'est délibéré, et c'est ce qui garantit que la
-valeur fautive ne traverse jamais cette chaîne de rendu.
+**Deux exceptions**, sur stderr : une ligne perdue, réduite à ``LOST_LINE``, et le refus de
+démarrage. Les points d'entrée lisent leur configuration *avant* d'appeler ``configure_logging``,
+donc la ``ConfigurationError`` de ``core.settings`` sort en traceback — c'est délibéré, et c'est ce
+qui garantit que la valeur fautive ne traverse jamais cette chaîne de rendu.
 """
 
+import contextlib
 import logging
 import sys
 from collections.abc import MutableMapping
@@ -18,7 +19,7 @@ from typing import TextIO
 import structlog
 from structlog.typing import Processor
 
-from arpendo_api.core.redaction import redact_line
+from arpendo_api.core.redaction import REDACTED, redact_line
 
 UVICORN_LOGGERS = ("uvicorn", "uvicorn.error", "uvicorn.access")
 """Les loggers qu'uvicorn configure **avant** d'appeler la fabrique d'application.
@@ -77,8 +78,13 @@ def _rename_stack_info(
     return event
 
 
+LOST_LINE = '{"event": "ligne de journal perdue", "level": "error"}\n'
+"""Ce qui part sur stderr quand une ligne ne peut ni se rendre ni s'écrire. Fixe : rien de ce qui a
+échoué n'y figure."""
+
+
 class JsonHandler(logging.StreamHandler[TextIO]):
-    """Le handler que ce module pose — reconnaissable, et c'est là son unique raison d'être.
+    """Le handler que ce module pose : reconnaissable, et muet sur les arguments d'une ligne ratée.
 
     Un ``StreamHandler`` nu obligerait à reconnaître le nôtre à son *formateur*, or un
     ``ProcessorFormatter`` n'a rien qui nous appartienne : le SDK Sentry, un agrégateur ou un
@@ -90,6 +96,27 @@ class JsonHandler(logging.StreamHandler[TextIO]):
     C'est aussi ce qui permet aux tests de désinstaller *notre* handler sans toucher aux leurs,
     sans réécrire le prédicat d'idempotence de leur côté.
     """
+
+    def handleError(self, record: logging.LogRecord) -> None:
+        """Réémet une fois, sans ses arguments, une ligne qui n'a pas pu s'écrire.
+
+        Le cas courant est un gabarit qui ne s'accorde pas avec ses arguments. La méthode d'origine
+        écrit alors sur stderr une trace et « Arguments: (…) » (``logging/__init__.py``, Python
+        3.13), hors de la chaîne, donc hors du masquage. Ici la ligne garde son gabarit, et
+        ``positional_args``, la clé où structlog range les siens, dit qu'ils sont retirés.
+
+        La copie laisse l'enregistrement intact aux handlers suivants. Un second échec — flux fermé,
+        valeur liée que rien ne rend — ne laisse que ``LOST_LINE`` sur stderr, et ne lève jamais.
+        """
+        try:
+            bare = logging.makeLogRecord({**record.__dict__, "args": ()})
+            with structlog.contextvars.bound_contextvars(positional_args=REDACTED):
+                line = self.format(bare)
+            self.stream.write(line + self.terminator)
+            self.flush()
+        except Exception:
+            with contextlib.suppress(Exception):
+                sys.stderr.write(LOST_LINE)
 
 
 def _already_configured(root: logging.Logger) -> bool:

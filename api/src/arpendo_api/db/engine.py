@@ -16,6 +16,10 @@ def create_engine(settings: Settings) -> AsyncEngine:
     C'est ici, et nulle part ailleurs, qu'on déballe le DSN de son ``Secret`` : il porte le mot de
     passe de la base, et ne prend sa forme lisible que pour être remis à SQLAlchemy.
 
+    ``hide_parameters`` : une erreur SQLAlchemy recopie sinon dans son texte les paramètres de la
+    requête, dont les points d'un lot de positions. Il ne couvre pas ce que PostgreSQL cite
+    lui-même dans son message ; le masquage (``core/redaction.py``) y retire ce qu'il reconnaît.
+
     Args:
         settings: les réglages validés, dont ``database_url`` fournit le DSN
             ``postgresql+asyncpg://…``.
@@ -23,4 +27,4 @@ def create_engine(settings: Settings) -> AsyncEngine:
     Returns:
         Le moteur, à fermer par ``await moteur.dispose()``.
     """
-    return create_async_engine(settings.database_url.get_secret_value())
+    return create_async_engine(settings.database_url.get_secret_value(), hide_parameters=True)

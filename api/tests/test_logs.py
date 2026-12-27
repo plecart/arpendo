@@ -3,13 +3,18 @@
 import io
 import json
 import logging
+import sys
+from collections.abc import Callable
+from typing import Any
 
+import pytest
 import structlog
 from alembic import command
 from alembic.config import Config
 from conftest import Lignes, reglages_surcharges
 
-from arpendo_api.core.logs import UVICORN_LOGGERS, configure_logging
+from arpendo_api.core.logs import LOST_LINE, UVICORN_LOGGERS, JsonHandler, configure_logging
+from arpendo_api.core.redaction import REDACTED
 from arpendo_api.core.settings import Settings
 
 
@@ -145,6 +150,129 @@ def test_le_handler_d_un_tiers_ne_fait_pas_passer_la_configuration_pour_faite(
 
     (ligne,) = lignes()
     assert ligne["event"] == "GET /health 200"
+
+
+def _notre_handler_seul() -> JsonHandler:
+    """Pose le rendu JSON et retire le handler de capture de pytest, qui **lève** sur un gabarit
+    fautif (`LogCaptureHandler.handleError`), avant que le nôtre ne soit appelé."""
+    configure_logging()
+    racine = logging.getLogger()
+    (notre,) = [handler for handler in racine.handlers if isinstance(handler, JsonHandler)]
+    racine.handlers[:] = [notre]
+    return notre
+
+
+LATITUDE, LONGITUDE = 48.858370, 2.294481
+
+GABARITS_FAUTIFS: dict[str, tuple[str, tuple[object, ...]]] = {
+    "argument-de-trop": ("position %s", (LATITUDE, LONGITUDE)),
+    "argument-manquant": ("position %s %s %s", (LATITUDE, LONGITUDE)),
+    "type-faux": ("position %d", (f"{LATITUDE}, {LONGITUDE}",)),
+    "format-inconnu": ("position %y", (f"{LATITUDE}, {LONGITUDE}",)),
+    "cle-absente": ("position %(x)s", ({"lat": LATITUDE, "lon": LONGITUDE},)),
+}
+"""Les façons dont un gabarit et ses arguments ne s'accordent pas."""
+
+ORIGINES: dict[str, Callable[[], Any]] = {
+    "structlog": lambda: structlog.get_logger("arpendo_api.essai"),
+    "stdlib": lambda: logging.getLogger("arpendo_api.essai"),
+}
+
+
+@pytest.mark.parametrize("origine", ORIGINES.values(), ids=ORIGINES)
+@pytest.mark.parametrize("avec_trace", [False, True], ids=["info", "exception"])
+@pytest.mark.parametrize(("gabarit", "arguments"), GABARITS_FAUTIFS.values(), ids=GABARITS_FAUTIFS)
+def test_un_gabarit_fautif_rend_une_ligne_sans_ses_arguments(
+    lignes: Lignes,
+    capsys: pytest.CaptureFixture[str],
+    origine: Callable[[], Any],
+    avec_trace: bool,
+    gabarit: str,
+    arguments: tuple[object, ...],
+) -> None:
+    """La stdlib écrirait sinon sur stderr une trace et « Arguments: (…) », hors de la chaîne.
+
+    structlog ne rend jamais le gabarit : ses arguments partent sous `positional_args`, où la règle
+    des positions les lit. La ligne reprise de la stdlib dit la même chose sous la même clé."""
+    _notre_handler_seul()
+    journal = origine()
+
+    try:
+        raise RuntimeError("lot refusé")
+    except RuntimeError:
+        (journal.exception if avec_trace else journal.info)(gabarit, *arguments)
+
+    sortie, erreur = capsys.readouterr()
+    assert erreur == ""
+    (ligne,) = [json.loads(texte) for texte in sortie.splitlines()]
+    assert ligne["event"] == gabarit
+    assert REDACTED in json.dumps(ligne["positional_args"], ensure_ascii=False)
+    assert ("RuntimeError: lot refusé" in ligne.get("exception", "")) is avec_trace
+    assert str(LATITUDE) not in sortie
+    assert str(LONGITUDE) not in sortie
+
+
+def test_un_gabarit_fautif_perd_aussi_un_argument_que_la_regle_ne_reconnait_pas(
+    lignes: Lignes,
+) -> None:
+    _notre_handler_seul()
+
+    logging.getLogger("arpendo_api.essai").info("position", 48.8)
+
+    (ligne,) = lignes()
+    assert (ligne["event"], ligne["positional_args"]) == ("position", REDACTED)
+
+
+def test_un_gabarit_fautif_laisse_l_enregistrement_intact_aux_autres_handlers(
+    lignes: Lignes,
+) -> None:
+    enregistrement = logging.LogRecord("x", logging.INFO, "x.py", 1, "position", (LATITUDE,), None)
+
+    _notre_handler_seul().handle(enregistrement)
+
+    assert enregistrement.args == (LATITUDE,)
+
+
+class Illisible:
+    """Un objet que le rendu ne sait pas écrire, et dont l'erreur porte une position."""
+
+    def __repr__(self) -> str:
+        raise ValueError(f"illisible : {LATITUDE}, {LONGITUDE}")
+
+
+def _flux_ferme() -> None:
+    flux = io.StringIO()
+    flux.close()
+    _notre_handler_seul().setStream(flux)
+
+
+def _objet_illisible() -> None:
+    _notre_handler_seul()
+    structlog.contextvars.bind_contextvars(objet=Illisible())
+
+
+@pytest.mark.parametrize("panne", [_flux_ferme, _objet_illisible])
+@pytest.mark.parametrize("arguments", [(LATITUDE, LONGITUDE), ()], ids=["fautif", "sans-argument"])
+def test_une_ligne_que_rien_ne_rend_laisse_une_ligne_fixe_sur_stderr(
+    lignes: Lignes,
+    capsys: pytest.CaptureFixture[str],
+    panne: Callable[[], None],
+    arguments: tuple[object, ...],
+) -> None:
+    panne()
+
+    logging.getLogger("arpendo_api.essai").info("position", *arguments)
+
+    assert capsys.readouterr() == ("", LOST_LINE)
+
+
+def test_une_ligne_perdue_sans_stderr_ne_leve_pas(
+    lignes: Lignes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _flux_ferme()
+    monkeypatch.setattr(sys, "stderr", None)
+
+    logging.getLogger("arpendo_api.essai").info("position", LATITUDE, LONGITUDE)
 
 
 TEMOINS = {

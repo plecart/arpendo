@@ -9,6 +9,7 @@ tables reprises de `test_sentry.py`.
 import copy
 import json
 import logging
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -19,6 +20,7 @@ import pytest
 import structlog
 from conftest import JETONS, Jeton, Lignes
 from cryptography.hazmat.primitives.asymmetric import rsa
+from pydantic import BaseModel, Field, ValidationError
 from test_sentry import (
     COORDONNEES,
     FORMES_DE_POSITION,
@@ -166,6 +168,32 @@ def test_une_paire_repartie_entre_le_contexte_et_l_appel_est_retiree(lignes: Lig
 
 
 @par_origine
+@pytest.mark.parametrize(
+    "texte",
+    [
+        "lat=48.8",
+        "Point(latitude=48.85)",
+        '{"longitude": 2.3}',
+        "{'lat': -48.8}",
+        "latitude=Decimal('48.85')",
+        "start_lat=48.8",
+        "GET /v1/tuiles?lat=48.8&lon=2.3",
+    ],
+)
+def test_une_decimale_nommee_part_meme_seule_et_meme_a_une_decimale(
+    lignes: Lignes, texte: str, lier: Lier
+) -> None:
+    """Les bords du motif sont dans `contrats/filtrage-sentry.json`, sur `scrub` qui le partage."""
+    configure_logging()
+
+    lier({"texte": texte})
+
+    ligne, _ = _ecrite(lignes)
+    assert REDACTED in str(ligne["texte"])
+    assert not re.search(r"\d\.\d", str(ligne["texte"]))
+
+
+@par_origine
 @pytest.mark.parametrize("cle", ["lat", "lon", "latitude", "longitude", "Lat", "LONGITUDE"])
 @pytest.mark.parametrize("valeur", [48.8, 48, "48.8", None, [48.8]], ids=repr)
 def test_une_cle_de_position_perd_sa_valeur_quelle_qu_elle_soit(
@@ -192,6 +220,7 @@ LEGITIMES: dict[str, dict[str, Any]] = {
     "un entier n'est pas un degré": {"mesures": [48, 12.345678]},
     "au-delà de 180": {"mesures": [180.12345, 12.345678]},
     "clé qui contient une clé de position": {"latence": 1.5, "plateforme": "android"},
+    "mot qui contient un nom de coordonnée": {"texte": "latence: 12.5, plateforme 1.5"},
 }
 """Ce qui ressemble à une position sans en être une, repris de `scrub`, plus les bords propres à une
 ligne de journal."""
@@ -220,6 +249,18 @@ class Capture:
     x: float
 
 
+class Mesure(BaseModel):
+    """Un modèle qui refuse sa valeur : pydantic la recopie sous `input_value`, loin de son nom."""
+
+    latitude: float = Field(le=90)
+
+
+def _erreur_de_validation() -> str:
+    with pytest.raises(ValidationError) as refus:
+        Mesure(latitude=95.858370)
+    return str(refus.value)
+
+
 LIMITES: dict[str, dict[str, Any]] = {
     "deux chaînes": {"y": str(LATITUDE), "x": str(LONGITUDE)},
     "deux Decimal": {"y": Decimal(str(LATITUDE)), "x": Decimal(str(LONGITUDE))},
@@ -229,6 +270,14 @@ LIMITES: dict[str, dict[str, Any]] = {
     "virgule encodée d'une URL": {"url": f"/tuile?p={LATITUDE}%2C{LONGITUDE}"},
     "séparateur de 21 caractères": {"texte": f"{LATITUDE}{' ' * 21}{LONGITUDE}"},
     "clé d'une correspondance": {"tuiles": {COORDONNEES: 1}},
+    "nombre isolé": {"y": LATITUDE},
+    "valeur citée par pydantic": {"texte": _erreur_de_validation()},
+    "argument nommé par le gabarit seul": {"gabarit": "lat=%s", "positional_args": [LATITUDE]},
+    "paire sous quatre décimales": {"texte": "48.85, 2.29", "nombres": [48.85, 2.29]},
+    "degré nommé sans décimale": {"texte": "lat=48, lon=2"},
+    "nom collé à une lettre": {"texte": "startLat=48.8, latitudes=[48.8]"},
+    "nom suivi d'un chiffre": {"texte": "lat1=48.8, lon%3D2.3"},
+    "clé qui n'est pas exactement un nom": {"start_lat": 48.8},
 }
 """Les limites que `api/README.md` énonce (« Ce que cette garantie ne couvre pas »). Un cas qui
 rougit ici est une bonne nouvelle : la règle couvre une forme de plus, et le README la retire."""
@@ -243,24 +292,22 @@ def test_les_limites_enoncees_au_readme_sont_celles_de_la_regle(
 
     lier(valeurs)
 
-    _, rendu = _ecrite(lignes)
-    assert str(LATITUDE) in rendu
-    assert str(LONGITUDE) in rendu
+    ligne, rendu = _ecrite(lignes)
+    assert valeurs.keys() <= ligne.keys()
+    assert REDACTED not in rendu
 
 
 @par_origine
-@pytest.mark.parametrize("devant", ["12.3456", "2026-09-03T08:41:35.751365Z"])
-def test_une_decimale_fine_devant_la_paire_laisse_la_longitude_seule(
-    lignes: Lignes, devant: str, lier: Lier
+def test_d_une_paire_grossiere_nommee_une_seule_fois_la_seconde_reste(
+    lignes: Lignes, lier: Lier
 ) -> None:
-    """L'autre limite du README : la règle retire les décimales deux par deux."""
+    """L'autre limite du README : le nom n'emporte que la décimale qui le suit."""
     configure_logging()
 
-    lier({"texte": f"{devant}, {COORDONNEES}"})
+    lier({"texte": "lat/lon : 48.85, 2.29"})
 
-    _, rendu = _ecrite(lignes)
-    assert str(LATITUDE) not in rendu
-    assert str(LONGITUDE) in rendu
+    ligne, _ = _ecrite(lignes)
+    assert ligne["texte"] == f"{REDACTED}, 2.29"
 
 
 @par_origine

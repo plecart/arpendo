@@ -7,8 +7,8 @@ Deux filets superposés, parce qu'aucun ne suffit seul (cadrage §13.10 — « l
 - ``EventScrubber``, fourni par le SDK, travaille **par clé** — il vide ``password``, ``token``,
   ``authorization``, et les clés de position et de jeton qu'on lui ajoute. Il ne regarde ni le
   message, ni la valeur d'une exception : mesuré, il les laisse passer entiers. Il est posé sous la
-  forme de ``TokenScrubber``, qui retire d'abord tout jeton de l'événement entier
-  (``core/redaction.py``), comme la chaîne des journaux.
+  forme de ``TokenScrubber``, qui retire d'abord tout jeton et la valeur de toute clé de position de
+  l'événement entier (``core/redaction.py``), comme la chaîne des journaux.
 - ``scrub``, en ``before_send``, travaille **par motif** sur tout le corps de l'événement. C'est
   lui qui attrape une coordonnée noyée dans un message, ou le secret qu'une ``ValidationError``
   de pydantic recopie en clair dans son texte.
@@ -23,8 +23,8 @@ from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
 from sentry_sdk.types import Event, Hint
 
 from arpendo_api.core.redaction import (
-    COORDINATE_PAIR,
     POSITION_KEYS,
+    POSITION_PATTERNS,
     redact,
     redact_degree_pair,
     redact_text,
@@ -65,8 +65,13 @@ qu'on ne lui passe pas et dont le défaut est faux ; ce n'est pas l'option homon
 
 
 class TokenScrubber(EventScrubber):
-    """``EventScrubber``, précédé du masquage des jetons (``core/redaction.py``) sur l'événement
-    entier.
+    """``EventScrubber``, précédé du masquage des jetons et des clés de position
+    (``core/redaction.py``) sur l'événement entier.
+
+    Les clés de position y sont, bien qu'au denylist : le SDK ne le lit que sous ``request``,
+    ``extra``, ``user``, les fils d'Ariane, les variables et les spans, et jamais dans un corps JSON
+    dont la racine est une liste (``scrub_event`` et ``scrub_request``, ``scrubber.py``, SDK
+    2.68.1). Les arguments d'une ligne de journal et un contexte lui échappent.
 
     Posé en ``event_scrubber`` et non en ``before_send``, où ``scrub`` reste seul : sa table de
     cas est partagée avec le client (``contrats/filtrage-sentry.json``). Le client du SDK appelle
@@ -85,14 +90,15 @@ class TokenScrubber(EventScrubber):
 
 
 PATTERNS = (
-    COORDINATE_PAIR,
     re.compile(r"\bBearer\s+[\w\-._~+/]+=*", re.IGNORECASE),
+    *POSITION_PATTERNS,
     re.compile(r"\b[\w.%+-]+@[\w.-]+\.[A-Za-z]{2,}\b"),
 )
 """Les motifs retirés des **chaînes**, quel que soit l'endroit de l'événement où elles logent.
 
-La position et le choix de son séparateur sont ceux de ``COORDINATE_PAIR`` (``core/redaction.py``),
-que les journaux partagent.
+Les positions sont celles de ``POSITION_PATTERNS`` (``core/redaction.py``), que les journaux
+partagent, et passent après le jeton, comme là-bas. L'adresse e-mail vient en dernier : elle
+emporterait la longitude d'une paire qui lui est collée, et laisserait la latitude.
 
 Les motifs sont recopiés caractère pour caractère dans le domaine du client
 (``client/Assets/Arpendo/Domaine/Rapports/FiltrageSentry.cs``), sans y être strictement
@@ -102,8 +108,9 @@ le serveur retire seul des chiffres hors du plan multilingue de base, un sépara
 émojis, un exposant (²) dans un jeton porteur ou une adresse e-mail, un séparateur d'information
 (``\\x1c``–``\\x1f``) après « Bearer » ; le client retire seul une marque combinante (catégorie
 ``Mn``) dans une adresse e-mail — mesuré sous .NET 10 contre Python le 15 décembre 2026
-(remarques de ``FiltrageSentry``). Pas de ``re.ASCII`` pour les rapprocher : ce serait réduire la
-protection du serveur.
+(remarques de ``FiltrageSentry``). Au contact d'un nom de coordonnée, le serveur retire seul après
+une marque combinante, le client après un exposant (mesuré de même le 27 décembre 2026). Pas de
+``re.ASCII`` pour les rapprocher : ce serait réduire la protection du serveur.
 
 Une position voyage aussi sous forme de **nombres** : ``redact_degree_pair`` les retire.
 """
@@ -218,9 +225,11 @@ def configure_sentry(settings: Settings) -> None:
     message, pile, fichier et ligne restent.
 
     **Ce n'est pas la seule voie, et il ne faut pas le croire.** Les autres sont fermées par
-    ``scrub``, dont la règle de la paire vaut pour les chaînes *et* pour les nombres — le détail
-    est dans ``COORDINATE_PAIR`` et ``redact_degree_pair`` (``core/redaction.py``), et la population
-    complète des formes connues est épinglée par ``FORMES_DE_POSITION`` dans les tests. Reste
+    ``TokenScrubber``, qui lit les clés, et par ``scrub``, dont la règle de la paire vaut pour les
+    chaînes *et* pour les nombres — le détail est dans ``POSITION_PATTERNS`` et
+    ``redact_degree_pair`` (``core/redaction.py``). Les formes connues sont épinglées par
+    ``FORMES_DE_POSITION`` dans les tests, le corps d'une requête et une erreur de base par
+    ``test_sentry_positions.py`` ; ce que la règle laisse est au README (« Journaux »). Reste
     ouvert, et documenté : le **contexte source** des frames, que le SDK joint aussi
     (``include_source_context``) — il porte du code, donc une donnée d'utilisateur ne peut pas s'y
     trouver, mais une valeur écrite en dur dans le code, si.

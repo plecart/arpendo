@@ -625,8 +625,8 @@ message d'un champ, que la vue dessine. Et, pour les tests,
 `LocaleAllongee`, la locale `fr-XA`, qui dérive d'une table la même table allongée de 30 % (spec UX
 §0), sans fichier.
 
-`Rapports/` porte `FiltrageSentry`, ce qu'un événement Sentry perd avant de partir : les paires de
-coordonnées, les jetons `Bearer` et les adresses e-mail, partout où ils logent. Sa règle est celle de
+`Rapports/` porte `FiltrageSentry`, ce qu'un événement Sentry perd avant de partir : les coordonnées
+voisines ou nommées, les jetons `Bearer` et les adresses e-mail, partout où ils logent. Sa règle est celle de
 `scrub` dans `api/src/arpendo_api/core/sentry.py`, qui fait foi (ADR `client-07`) ; leurs bornes
 sont épinglées des deux côtés par la table `contrats/filtrage-sentry.json`. La fonction
 reçoit l'événement en arbre neutre — cartes à clés textuelles, listes, chaînes, nombres, booléens,

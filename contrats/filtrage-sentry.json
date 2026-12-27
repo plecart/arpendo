@@ -255,6 +255,206 @@
       "nom": "paire de nombres répartie sur deux conteneurs",
       "entree": {"extra": {"a": 48.8583, "b": {"c": 2.2944}}},
       "sortie": {"extra": {"a": 48.8583, "b": {"c": 2.2944}}}
+    },
+    {
+      "nom": "suite de trois décimales",
+      "entree": {"message": "12.3456, 48.858370, 2.294481"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "suite de quatre décimales",
+      "entree": {"message": "12.3456, 48.8583, 2.2944, 35.1234 m"},
+      "sortie": {"message": "[retiré] m"}
+    },
+    {
+      "nom": "suite dont la troisième a trois décimales",
+      "entree": {"message": "48.8583, 2.2944, 35.123"},
+      "sortie": {"message": "[retiré], 35.123"}
+    },
+    {
+      "nom": "suite dont la troisième est séparée par vingt et un caractères",
+      "entree": {"message": "48.8583, 2.2944abcdefghijklmnopqrstu35.1234"},
+      "sortie": {"message": "[retiré]abcdefghijklmnopqrstu35.1234"}
+    },
+    {
+      "nom": "jeton porteur qui contient la forme d'une paire",
+      "entree": {"message": "Bearer a1.23456-b7.65432.signature"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "jeton porteur qui contient la forme d'une décimale nommée",
+      "entree": {"message": "Bearer a.lat-1.5.signature"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "adresse e-mail qui commence par la forme d'une paire",
+      "entree": {"message": "48.8583,2.2944@b.fr"},
+      "sortie": {"message": "[retiré]@b.fr"}
+    },
+    {
+      "nom": "décimale nommée lat",
+      "entree": {"message": "lat=48.8"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "décimale nommée lon",
+      "entree": {"message": "lon=2.3"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "décimale nommée latitude dans un repr",
+      "entree": {"message": "Point(latitude=48.85)"},
+      "sortie": {"message": "Point([retiré])"}
+    },
+    {
+      "nom": "décimale nommée longitude dans un JSON",
+      "entree": {"message": "{\"longitude\": 2.3}"},
+      "sortie": {"message": "{\"[retiré]}"}
+    },
+    {
+      "nom": "décimale nommée négative",
+      "entree": {"message": "{'lat': -48.8}"},
+      "sortie": {"message": "{'[retiré]}"}
+    },
+    {
+      "nom": "décimale nommée dans un Decimal",
+      "entree": {"message": "latitude=Decimal('48.85')"},
+      "sortie": {"message": "[retiré]')"}
+    },
+    {
+      "nom": "décimale nommée en capitales",
+      "entree": {"message": "LAT=48.8"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "décimale nommée après un souligné",
+      "entree": {"message": "start_lat=48.8"},
+      "sortie": {"message": "start_[retiré]"}
+    },
+    {
+      "nom": "décimale nommée après un chiffre",
+      "entree": {"message": "2lat=48.8"},
+      "sortie": {"message": "2[retiré]"}
+    },
+    {
+      "nom": "décimale nommée lat après une lettre",
+      "entree": {"message": "plat 48.8"},
+      "sortie": {"message": "plat 48.8"}
+    },
+    {
+      "nom": "décimale nommée lon après une lettre",
+      "entree": {"message": "selon 48.8"},
+      "sortie": {"message": "selon 48.8"}
+    },
+    {
+      "nom": "décimale nommée lat après une lettre accentuée",
+      "entree": {"message": "élat 48.8"},
+      "sortie": {"message": "élat 48.8"}
+    },
+    {
+      "nom": "décimale nommée latitude après une lettre",
+      "entree": {"message": "maLatitude=48.8"},
+      "sortie": {"message": "ma[retiré]"}
+    },
+    {
+      "nom": "décimale nommée longitude après une lettre",
+      "entree": {"message": "maLongitude=2.3"},
+      "sortie": {"message": "ma[retiré]"}
+    },
+    {
+      "nom": "décimale après un mot qui commence par lat",
+      "entree": {"message": "latence: 12.5"},
+      "sortie": {"message": "latence: 12.5"}
+    },
+    {
+      "nom": "décimale après un mot qui contient lat",
+      "entree": {"message": "plateforme 1.5"},
+      "sortie": {"message": "plateforme 1.5"}
+    },
+    {
+      "nom": "décimale après un mot qui commence par lat puis une lettre accentuée",
+      "entree": {"message": "latéral 12.5"},
+      "sortie": {"message": "latéral 12.5"}
+    },
+    {
+      "nom": "décimale nommée d'un nom suivi d'un souligné",
+      "entree": {"message": "lat_min=48.8"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "décimale nommée d'un nom suivi d'un chiffre",
+      "entree": {"message": "lat1=48.8"},
+      "sortie": {"message": "lat1=48.8"}
+    },
+    {
+      "nom": "degré nommé sans décimale",
+      "entree": {"message": "lat=48"},
+      "sortie": {"message": "lat=48"}
+    },
+    {
+      "nom": "degré nommé qui finit par un point",
+      "entree": {"message": "lat=48."},
+      "sortie": {"message": "lat=48."}
+    },
+    {
+      "nom": "décimale nommée à virgule décimale",
+      "entree": {"message": "lat=48,8"},
+      "sortie": {"message": "lat=48,8"}
+    },
+    {
+      "nom": "décimale nommée sans chiffre entier",
+      "entree": {"message": "lat=.8"},
+      "sortie": {"message": "lat=.8"}
+    },
+    {
+      "nom": "décimale nommée à trois chiffres entiers",
+      "entree": {"message": "lon=123.4"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "décimale nommée à quatre chiffres entiers",
+      "entree": {"message": "lon=1234.5"},
+      "sortie": {"message": "lon=1234.5"}
+    },
+    {
+      "nom": "décimale nommée à quinze décimales",
+      "entree": {"message": "lat=48.858370123456789"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "décimale nommée en chiffres pleine chasse",
+      "entree": {"message": "lat=４８.８"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "décimale nommée sans séparateur",
+      "entree": {"message": "lat48.8"},
+      "sortie": {"message": "lat48.8"}
+    },
+    {
+      "nom": "décimale nommée séparée par vingt caractères",
+      "entree": {"message": "lat                    48.8"},
+      "sortie": {"message": "[retiré]"}
+    },
+    {
+      "nom": "décimale nommée séparée par vingt et un caractères",
+      "entree": {"message": "lat                     48.8"},
+      "sortie": {"message": "lat                     48.8"}
+    },
+    {
+      "nom": "décimale nommée séparée par un chiffre",
+      "entree": {"message": "lat 1 48.8"},
+      "sortie": {"message": "lat 1 48.8"}
+    },
+    {
+      "nom": "paire nommée à quatre décimales",
+      "entree": {"message": "lat=48.8583&lon=2.2944"},
+      "sortie": {"message": "lat=[retiré]"}
+    },
+    {
+      "nom": "paire nommée à une décimale",
+      "entree": {"message": "lat=48.8&lon=2.3"},
+      "sortie": {"message": "[retiré]&[retiré]"}
     }
   ]
 }
