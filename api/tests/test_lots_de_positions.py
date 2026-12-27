@@ -8,7 +8,7 @@ les reçoit avec le bon état et en garde tout le résultat.
 import json
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -40,27 +40,26 @@ from lots import (
     prises,
     s,
 )
-from sqlalchemy import event, func, select, update
+from sqlalchemy import event, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.core.logs import configure_logging
 from arpendo_api.core.redaction import REDACTED
 from arpendo_api.core.sentry import ALERT
 from arpendo_api.domains.compte.sessions import OpenedSession
-from arpendo_api.domains.partie.models import MAX_CAPTURES, Game, PlayerGame
+from arpendo_api.domains.partie.models import MAX_CAPTURES, Game
+from arpendo_api.domains.partie.participation import active_game, leave_game
 from arpendo_api.domains.territoire.grid import cell_at, cell_to_hex, parent_cells
 from arpendo_api.domains.territoire.models import CaptureEvent, PositionBatch, StealLock, Tile
 from arpendo_api.domains.territoire.positions import NoActiveGame, alert_many_captures
 
 
-async def faire_partir(session: AsyncSession, joueur: OpenedSession) -> None:
-    """Le départ définitif réduit à ce qu'un lot en lit : le verrou de la partie, puis le statut."""
-    du_joueur = PlayerGame.account_id == joueur.account_id
-    partie = select(PlayerGame.game_id).where(du_joueur).scalar_subquery()
-    await session.execute(select(Game.id).where(Game.id == partie).with_for_update())
-    await session.execute(
-        update(PlayerGame).where(du_joueur).values(status="left", left_at=func.now())
-    )
+async def quitter(session: AsyncSession, joueur: OpenedSession) -> None:
+    """Le départ définitif, sans commettre : une course a besoin qu'il tienne ses verrous."""
+    instant = datetime.now(UTC)
+    partie = await active_game(session, joueur.account_id, instant)
+    assert partie is not None
+    await leave_game(session, joueur.account_id, partie.id, instant)
 
 
 # ─── Ce qu'un lot écrit et rend ───────────────────────────────────────────────
@@ -407,7 +406,7 @@ async def test_la_tuile_d_un_joueur_parti_se_prend_sans_verrou_ni_victime(
     await marcher(app, alice, maintenant, REPUBLIQUE, TEMPLE)
     await marcher(app, moi, maintenant + s(10), REPUBLIQUE)
     async with fabrique_de(app)() as session:
-        await faire_partir(session, alice)
+        await quitter(session, alice)
         await session.commit()
 
     prise = await marcher(app, moi, maintenant + s(150), TEMPLE)
@@ -473,12 +472,13 @@ async def test_un_lot_arrive_au_terme_de_la_partie_est_refuse(
 
 
 async def test_un_joueur_parti_est_refuse_meme_pour_un_lot_deja_recu(
-    app: FastAPI, moi: OpenedSession, maintenant: datetime
+    app: FastAPI, moi: OpenedSession, alice: OpenedSession, maintenant: datetime
 ) -> None:
+    """Alice reste : la partie n'est pas close, seul le départ refuse le lot."""
     envoye = lot(maintenant, point(maintenant, REPUBLIQUE))
     await appliquer(app, moi, envoye)
     async with fabrique_de(app)() as session:
-        await faire_partir(session, moi)
+        await quitter(session, moi)
         await session.commit()
 
     await refuser(app, moi, maintenant)
@@ -490,7 +490,7 @@ async def _clore(session: AsyncSession, joueur: OpenedSession) -> None:
     await session.execute(update(Game).values(status="ended_by_timer"))
 
 
-@pytest.mark.parametrize("fin", [_clore, faire_partir], ids=["partie-close", "joueur-parti"])
+@pytest.mark.parametrize("fin", [_clore, quitter], ids=["partie-close", "joueur-parti"])
 async def test_ce_qui_finit_pendant_l_attente_du_verrou_refuse_le_lot(
     app: FastAPI,
     moi: OpenedSession,
@@ -637,7 +637,7 @@ async def test_aucune_position_ni_tuile_n_atteint_une_ligne_de_journal(
     await compter(app, MAX_CAPTURES)
     await marcher(app, moi, maintenant + s(1), TEMPLE)
     async with fabrique_de(app)() as session:
-        await faire_partir(session, moi)
+        await quitter(session, moi)
         await session.commit()
     await refuser(app, moi, maintenant + s(2))
 
