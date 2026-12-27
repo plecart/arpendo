@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Partie;
-using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Partie
@@ -53,8 +52,6 @@ namespace Arpendo.Client.Partie
             Ecran.CreerDemande += SurCreer;
             // Hors d'un panneau, le planificateur s'arrête.
             Ecran.schedule.Execute(ActualiserLEncart).Every(SecondeMs);
-            Ecran.RegisterCallback<AttachToPanelEvent>(_ => Application.focusChanged += SurLePremierPlan);
-            Ecran.RegisterCallback<DetachFromPanelEvent>(_ => Application.focusChanged -= SurLePremierPlan);
         }
 
         /// <summary>La séquence de démarrage est à reprendre (<see cref="EntreeEnPartie.SequenceAReprendre"/>) ; la
@@ -81,14 +78,12 @@ namespace Arpendo.Client.Partie
             Afficher();
         }
 
-        /// <summary>L'application revient au premier plan ; <see cref="Application.focusChanged"/> l'appelle tant que
-        /// l'écran est affiché.</summary>
-        public void RevenirAuPremierPlan() => Suivre(_entree.RevenirAuPremierPlan());
-
-        void SurLePremierPlan(bool auPremierPlan)
+        /// <summary>L'application sort de sa pause ; sans effet si l'écran n'est pas affiché. Le focus de
+        /// l'application ne le dit pas : le clavier logiciel le prend aussi (ADR client-05, « Contexte »).</summary>
+        public void RevenirAuPremierPlan()
         {
-            if (auPremierPlan)
-                RevenirAuPremierPlan();
+            if (Ecran.panel != null)
+                Suivre(_entree.RevenirAuPremierPlan());
         }
 
         void SurLaFrappe()

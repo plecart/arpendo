@@ -33,6 +33,7 @@ namespace Arpendo.Client
         static readonly VueDeCarte VueDeDepart = new VueDeCarte(48.86745, 2.36350, zoom: 16f, inclinaison: 60f);
 
         Calques _calques;
+        PiloteDeLAccueil _accueil;
 
         /// <summary>La carte retenue, ou <c>null</c> tant qu'elle n'est pas ouverte.</summary>
         public ICarte Carte { get; private set; }
@@ -51,6 +52,12 @@ namespace Arpendo.Client
                 OuvrirLaCarte(new HabillageDeLaCarte(_calques, Textes.Fr), jetonCourant: null);
         }
 
+        void OnApplicationPause(bool enPause)
+        {
+            if (!enPause)
+                _accueil?.RevenirAuPremierPlan();
+        }
+
         void Demarrer(Configuration configuration)
         {
             var android = new RelaisAndroid(configuration);
@@ -62,8 +69,8 @@ namespace Arpendo.Client
             var sequence = SequenceDeDemarrage.DuJeu(client, configuration.RacineApi, relais, compte, partie, reprises);
             var connexion = new PiloteDeConnexion(_calques, Textes.Fr, configuration, relais);
             var pseudo = new PiloteDuPseudo(_calques, Textes.Fr, compte);
-            var accueil = new PiloteDeLAccueil(_calques, Textes.Fr, configuration, partie);
-            var pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, client, connexion, pseudo, accueil);
+            _accueil = new PiloteDeLAccueil(_calques, Textes.Fr, configuration, partie);
+            var pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, client, connexion, pseudo, _accueil);
             pilote.Termine += () => AttendreLeJeton(new ClientDuJetonDeCarte(relais, client, configuration.RacineApi), reprises);
             pilote.Derouler();
         }
