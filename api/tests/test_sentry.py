@@ -223,9 +223,8 @@ def test_aucune_forme_de_position_n_atteint_sentry(evenement: dict[str, Any]) ->
 
     Dénombrement, à compléter à chaque forme ajoutée : à l'écriture (#42), onze formes, dont sept
     fuyaient pendant qu'une forme couverte servait de preuve ; #102 en ajoute trois, dont deux
-    fuyaient (« tiret nu », « tiret espacé ») ; #226 en ajoute quatre, qui fuyaient toutes en
-    partie. Les ajouter une à une au fil des incidents
-    reviendrait à découvrir chacune en production.
+    fuyaient (« tiret nu », « tiret espacé ») ; #226 en ajoute quatre, qui fuyaient toutes.
+    Les ajouter une à une au fil des incidents reviendrait à découvrir chacune en production.
     """
     rendu = json.dumps(scrub(evenement))
 
