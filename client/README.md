@@ -26,7 +26,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `Carte/FondDeCarte`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `Carte/FondDeCarte`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton, et les deux shaders du fond (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/CodeDePartie`, `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
@@ -212,7 +212,8 @@ perdrait l'appui.
 `Arpendo.Client.Rendu.Tests` vérifie chaque écran en `fr-XA`, la police du système à 200 %, dans les deux
 modes, à 360 × 800 : tout texte entier, rien hors de son parent, aucun recouvrement — sauf, sous le
 bandeau, le bloc de marque, ou le titre et le sous-titre du choix du pseudo —, et chaque bouton
-atteignable. Un écran de plus est une ligne de la table `Ecrans` de `LocaleAllongeeTests`.
+atteignable, en défilant s'il le faut. Un écran de plus est une ligne de la table `Ecrans` de
+`LocaleAllongeeTests`.
 
 Les champs de saisie, celui du choix du pseudo (spec UX §4.1), et celui que l'Accueil reprendra (§5.2) :
 
@@ -237,6 +238,22 @@ Les champs de saisie, celui du choix du pseudo (spec UX §4.1), et celui que l'A
 les marges et le trait du thème par défaut, remis à zéro. La saisie du code est en `type-mono` : Roboto
 Mono, interlettrée de 0,20 em.
 
+Les trois autres composants de l'entrée en partie, sous `Partie/`. Chacun affiche l'état qu'on lui donne et
+n'en change pas de lui-même : il lève le geste du joueur, et qui le tient répond.
+
+- `CurseurDeDuree` (`Curseur.uss`, §5.1) : les huit crans, la durée choisie en clair. Toute la ligne du rail
+  se saisit ; `CranLePlusProche` aimante l'appui comme le glissement. Un `ScrollView` reprend le doigt que
+  capture l'un de ses éléments : le curseur arrête l'événement avant lui. Flèches au clavier, un seul nœud
+  `AccessibilityRole.Slider` au lecteur d'écran, qui lit la durée en toutes lettres et l'incrémente ;
+- `GrilleDesCouleurs` (`Couleurs.uss`, §5.3) : les dix `PastilleDeCouleur`, 5 × 2, et le message sous elles,
+  amené en vue quand il paraît. En lecture, l'indicateur les remplace après 600 ms, aussitôt si c'est
+  « Réessayer » qui relit ; en échec, le message et « Réessayer ». Le cadre garde sa hauteur. La coche prend
+  celui des deux jetons, `surface` ou `on-surface`, qui se lit sur la couleur ;
+- `ApercuDeLaCouleur` (`Couleurs.uss`, §5.3) : trois hexagones jointifs dessinés au `Painter2D`, d'un seul
+  tour, sans arête entre eux (§3.3) ; en `outline` sans couleur choisie. Un décor pour le lecteur d'écran.
+
+Les couleurs des joueurs viennent de `PaletteDesJoueurs`, par `CouleurDuJoueur`, jamais d'une feuille de style.
+
 Trois outils, réutilisables par les vues :
 
 - `Accessibilite.AjouterLeChamp` : le nœud `AccessibilityRole.TextField` d'un champ, son libellé et
@@ -244,8 +261,8 @@ Trois outils, réutilisables par les vues :
   lecteur d'écran l'active. UI Toolkit n'a pas de pont vers TalkBack : la hiérarchie se construit à
   la main (ADR `client-05`, « Contexte »), par le module intégré `com.unity.modules.accessibility`
   du manifeste. `Accessibilite.AjouterLeTexte` et `Bouton.AjouterA` donnent le leur à un texte et à
-  un bouton ; celui d'un élément masqué est inactif, et le lecteur d'écran passe outre.
-  `Accessibilite.Annoncer` lui fait lire un texte apparu, sans déplacer son focus ;
+  un bouton, `Accessibilite.Ajouter` à un élément d'un autre rôle ; celui d'un élément masqué est inactif,
+  et le lecteur d'écran passe outre. `Accessibilite.Annoncer` lui fait lire un texte apparu, sans déplacer son focus ;
 - `EchelleDePolice.Suivre` : la taille que l'USS donne à un texte, multipliée par l'échelle de police
   de `Systeme`, à chaud. UI Toolkit ne suit pas celle d'Android, que la spec UX §1.2 veut suivie
   jusqu'à 200 % ;

@@ -1,0 +1,151 @@
+/*
+ * Le choix de la couleur : l'aperçu, la grille et ses pastilles (ApercuDeLaCouleur, GrilleDesCouleurs,
+ * PastilleDeCouleur) : spec UX §5.3. Les couleurs des joueurs sont posées en C# (PaletteDesJoueurs).
+ */
+
+/* Le contour d'une tuile (§3.3) : 25 % en mode clair, 30 % en mode sombre. */
+.apercu {
+    align-self: center;
+    width: 96px;
+    height: 96px;
+    border-radius: var(--radius-md);
+    background-color: var(--surface-dim);
+    --apercu-sans-couleur: var(--outline);
+    --apercu-contour: var(--on-surface);
+    --apercu-contour-opacite: 0.25;
+}
+
+.sombre .apercu {
+    --apercu-contour-opacite: 0.3;
+}
+
+/* La hauteur de deux rangées, gardée par ce qui remplace la grille. */
+.couleurs__cadre {
+    min-height: 120px;
+    justify-content: center;
+    align-items: center;
+}
+
+/* 5 × 2, à space-2 les unes des autres : chaque pastille en porte la moitié autour d'elle. */
+.couleurs__grille {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 320px;
+    max-width: 100%;
+    margin: -4px 0;
+}
+
+.couleurs__cadre > .indicateur {
+    width: var(--space-6);
+    height: var(--space-6);
+    color: var(--on-surface-muted);
+}
+
+.couleurs__echec {
+    align-items: center;
+}
+
+.couleurs__echec > .texte {
+    -unity-text-align: upper-center;
+}
+
+.couleurs__echec > .bouton {
+    margin-top: var(--space-3);
+}
+
+.couleurs__message {
+    margin-top: var(--space-3);
+}
+
+.pastille {
+    width: var(--touch-target-fab);
+    height: var(--touch-target-fab);
+    margin: var(--space-1);
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    align-items: center;
+    justify-content: center;
+    transition-property: scale;
+    transition-duration: var(--motion-press-sortie);
+    transition-timing-function: var(--ease-sortie);
+}
+
+.pastille:active {
+    scale: var(--motion-press-echelle);
+    transition-duration: var(--motion-press-entree);
+    transition-timing-function: var(--ease-entree);
+}
+
+/* Prise, son disque seul s'estompe, et non la pastille entière, que le thème d'Unity estomperait. */
+.pastille:disabled {
+    opacity: 1;
+}
+
+.pastille__disque,
+.pastille__contour {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: var(--radius-full);
+}
+
+.pastille__disque {
+    transition-property: opacity;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-entree);
+}
+
+.pastille--prise > .pastille__disque {
+    opacity: 0.3;
+}
+
+.pastille__contour {
+    border-width: 1px;
+    border-color: var(--on-surface);
+    opacity: 0.25;
+}
+
+.pastille--choisie > .pastille__contour {
+    border-width: 3px;
+    opacity: 1;
+}
+
+/* La diagonale d'une couleur prise. */
+.pastille__barre {
+    position: absolute;
+    width: 100%;
+    height: 2px;
+    background-color: var(--on-surface);
+    rotate: -45deg;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-entree);
+}
+
+.pastille--prise > .pastille__barre {
+    opacity: 1;
+}
+
+.pastille > .icone {
+    visibility: hidden;
+}
+
+.pastille--choisie > .icone {
+    visibility: visible;
+}
+
+/* La coche se lit sur sa couleur dans les deux modes : le plus foncé des deux jetons, ou le plus clair. */
+.pastille__coche--foncee,
+.sombre .pastille__coche--claire {
+    color: var(--on-surface);
+}
+
+.pastille__coche--claire,
+.sombre .pastille__coche--foncee {
+    color: var(--surface);
+}

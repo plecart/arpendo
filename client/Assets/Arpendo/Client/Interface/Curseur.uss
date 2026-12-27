@@ -1,0 +1,66 @@
+/*
+ * Le curseur de durée (CurseurDeDuree) : spec UX §5.1. Pas de transition : aucune position n'existe entre
+ * deux crans, pas même le temps d'une image.
+ */
+
+/* À 200 %, la durée passe sous son libellé. */
+.curseur__entete {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.curseur__libelle {
+    margin-right: var(--space-2);
+}
+
+/* type-body, graisse 500. */
+.curseur__valeur {
+    margin-left: auto;
+    -unity-font-definition: url("Polices/Roboto-Medium.asset");
+}
+
+/* La ligne entière se saisit. Le rail s'y arrête à un demi-diamètre de poignée des bords. */
+.curseur__ligne {
+    height: var(--touch-target-min);
+    padding: 0 11px;
+    justify-content: center;
+}
+
+.curseur__rail {
+    height: 2px;
+    background-color: var(--outline);
+}
+
+.curseur__cran,
+.curseur__poignee {
+    position: absolute;
+    top: 50%;
+    border-radius: var(--radius-full);
+    translate: -50% -50%;
+}
+
+.curseur__cran {
+    width: var(--space-2);
+    height: var(--space-2);
+    background-color: var(--outline);
+}
+
+.curseur__cran--choisi {
+    background-color: var(--accent);
+}
+
+/* 22 dp dessinés. */
+.curseur__poignee {
+    width: 22px;
+    height: 22px;
+    background-color: var(--accent);
+}
+
+.curseur__bornes {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.curseur__bornes > .texte {
+    color: var(--on-surface-muted);
+}

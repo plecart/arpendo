@@ -6,7 +6,9 @@ using Arpendo.Client.Carte;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
+using Arpendo.Client.Partie;
 using Arpendo.Domaine.Interface;
+using Arpendo.Domaine.Partie;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -57,6 +59,9 @@ namespace Arpendo.Client.Rendu.Tests
                     string.Format(textes["pseudoConfirmationCorps"], "Alexandre-le-1er"),
                     Bouton.DAction(textes["pseudoConfirmationAction"]),
                     Bouton.Secondaire(textes["pseudoConfirmationAnnuler"])).Ouvrir(calques),
+                ["curseur de durée"] = (calques, textes) => calques[Calque.Ecran].Add(new CurseurDeDuree(textes) { style = { marginLeft = 16f, marginRight = 16f } }),
+                ["feuille, couleur prise"] = (calques, textes) => Couleurs(calques, textes).Afficher(EtatDeLaGrille.Prete, new[] { 3 }, 7, textes["couleurVientDEtrePrise"]),
+                ["feuille, couleurs en échec"] = (calques, textes) => Couleurs(calques, textes).Afficher(EtatDeLaGrille.Erreur, new int[0], null, textes["couleursErreur"]),
             };
 
         // Mesures en unités entières après arrondi au pixel : un demi-pixel n'est pas un débordement.
@@ -90,7 +95,11 @@ namespace Arpendo.Client.Rendu.Tests
             foreach (var (un, autre) in blocs.SelectMany((un, rang) => blocs.Skip(rang + 1).Select(autre => (un, autre))).Where(paire => !SousLeBandeau(paire.un, paire.autre)))
                 Assert.That(Visible(un).Overlaps(Visible(autre)), Is.False, $"{Decrire(un)} et {Decrire(autre)} se recouvrent");
             foreach (var bouton in boutons)
+            {
+                bouton.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(bouton);
+                yield return MiseEnPage();
                 VerifierAtteignable(bouton);
+            }
         }
 
         // Le bandeau passe au-dessus de l'écran (spec UX §2.2) : à 200 %, il peut couvrir le bloc de marque,
@@ -157,6 +166,13 @@ namespace Arpendo.Client.Rendu.Tests
             var ecran = new EcranDuPseudo(textes);
             calques[Calque.Ecran].Add(ecran);
             return ecran;
+        }
+
+        static GrilleDesCouleurs Couleurs(Calques calques, IReadOnlyDictionary<string, string> textes)
+        {
+            var (feuille, _, grille) = GrilleDesCouleursTests.Feuille(textes);
+            feuille.Ouvrir(calques);
+            return grille;
         }
 
         static EcranDAttente EnEchec(EcranDAttente attente)
