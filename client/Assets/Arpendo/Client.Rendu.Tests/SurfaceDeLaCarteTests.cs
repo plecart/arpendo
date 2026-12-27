@@ -190,6 +190,20 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Panneau.GetCapturingElement(PointerId.mousePointerId), Is.Not.Null);
         }
 
+        // L'Input System ne relit pas la place d'un doigt reposé où il s'était levé : l'événement porte celle d'un
+        // autre, et deux doigts confondus au départ zoomaient à fond en s'écartant.
+        [UnityTest]
+        public IEnumerator Un_appui_a_la_place_d_un_autre_doigt_ne_zoome_pas()
+        {
+            yield return MiseEnPage();
+            PoserSurLEcranTactile(ADroite(-100f));
+            ToucherLEcran(TouchPhase.Began, ADroite(100f), touche: 2);
+            Doigt.Poser(Panneau, ADroite(-100f), doigt: 1);
+            yield return MiseEnPage();
+
+            Assert.That(_camera.Vue.Zoom, Is.EqualTo(16).Within(0.01));
+        }
+
         void PoserSurLEcranTactile(Vector2 place)
         {
             _ecran = InputSystem.AddDevice<Touchscreen>();
@@ -198,9 +212,9 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         // Un pixel de l'écran vaut une unité du panneau, son origine en bas à gauche.
-        void ToucherLEcran(TouchPhase phase, Vector2 place)
+        void ToucherLEcran(TouchPhase phase, Vector2 place, int touche = 1)
         {
-            InputSystem.QueueStateEvent(_ecran, new TouchState { touchId = 1, phase = phase, position = new Vector2(place.x, Screen.height - place.y) });
+            InputSystem.QueueStateEvent(_ecran, new TouchState { touchId = touche, phase = phase, position = new Vector2(place.x, Screen.height - place.y) });
             InputSystem.Update();
         }
 
