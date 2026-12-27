@@ -19,8 +19,8 @@ namespace Arpendo.Client
     /// La seule racine de composition (ADR client-02, décision 4.2) : elle construit le graphe en
     /// code au démarrage de <c>Jeu.unity</c>, sans <c>UnityEvent</c> câblé dans l'inspecteur. Elle
     /// lance la séquence de démarrage, puis le pilote du jeton de carte : au premier jeton, elle choisit
-    /// la carte, l'affiche sur la vue de départ et pose son habillage. Dans l'éditeur, la carte s'ouvre
-    /// tout de suite.
+    /// la carte, l'affiche sur la vue de départ, pose son habillage et règle le rythme du rendu. Dans
+    /// l'éditeur, la carte s'ouvre tout de suite.
     /// </summary>
     public sealed class Amorce : MonoBehaviour
     {
@@ -96,6 +96,7 @@ namespace Arpendo.Client
             Carte = Cartes.Choisir(Cartes.Fabrique);
             Carte.Afficher(CameraDeLaCarte, jetonCourant);
             habillage.Ouvrir(CameraDeLaCarte, Carte.Logo);
+            gameObject.AddComponent<RythmeDuRendu>().Suivre(_calques, CameraDeLaCarte);
         }
     }
 }

@@ -68,6 +68,7 @@ namespace Arpendo.Carte.Tests
                     yield return null;
 
                 Assert.That(Object.FindFirstObjectByType<Amorce>().Carte, Is.InstanceOf<CarteMapbox>());
+                Assert.That(Application.targetFrameRate, Is.EqualTo(30), "le rythme du rendu, carte ouverte");
                 // La demande du SDK l'accorde dans l'éditeur (LocationPermissionHandler) : elle se verrait ici.
                 Assert.That(Object.FindFirstObjectByType<CarteDuSdk>().UnityContext.LocationPermissionState,
                     Is.EqualTo(LocationPermissionState.Waiting));
