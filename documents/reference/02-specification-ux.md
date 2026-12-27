@@ -793,7 +793,7 @@ toujours son toit, à la couleur exacte.
 **La contrainte est vérifiée pour les deux modes** (table ci-dessus) : le plancher de 15 tient pour
 chaque surface en vision normale, de 15,6 à 30,8.
 
-**États.** Normal : tel que décrit. Chargement : les tuiles Mapbox arrivent progressivement, comportement natif, rien à spécifier. Hors ligne : les tuiles en cache s'affichent, les zones non mises en cache restent à la couleur du sol — **la carte reste navigable, jamais bloquée** (§10.2). Erreur (jeton invalide, quota dépassé) : fond `surface-dim` + bandeau priorité 5. Vide, désactivé : sans objet.
+**États.** Normal : tel que décrit. Chargement : les tuiles Mapbox arrivent progressivement, comportement natif, rien à spécifier. Hors ligne : les tuiles en cache s'affichent, les zones non mises en cache restent à la couleur du sol — **la carte reste navigable, jamais bloquée** (§10.2). Erreur (jeton invalide, quota dépassé) : bandeau priorité 5 ; avant l'ouverture de la carte, sur le fond `surface-dim` ; carte ouverte, elle reste, les zones chargées affichées et les autres à la couleur du sol, comme hors ligne. Vide, désactivé : sans objet.
 
 ### 3.3 La couche hexagones
 
@@ -878,7 +878,10 @@ Le rendu SVG de référence est dans `03-identite-visuelle.md` §1.6.
 qui puisse mal s'animer**. Elle **flotte** à 0,25 fois sa hauteur au-dessus du sol, **immobile au
 repos** : une animation continue imposerait le rendu continu, qui ajoute 70 % à la consommation de
 l'écran de jeu, pour 10 % admis (essai 3). Le flottement remplace la marche : c'est ce qui
-permet de suivre les coordonnées GPS sans jamais avoir à poser un pied.
+permet de suivre les coordonnées GPS sans jamais avoir à poser un pied. Elle est **penchée vers
+l'arrière, toujours face à la caméra** : vue d'en haut, à l'inclinaison de la carte, elle paraîtrait
+trapue et son bandeau se réduirait à un liseré. Les proportions et la répartition ci-dessous sont celles
+qu'on voit à l'écran.
 
 **Budget et matériau.**
 
@@ -919,7 +922,7 @@ matériau du bandeau. Un seul fichier suffit.
 
 **Point d'ancrage pour la personnalisation post-MVP.** Le sommet de la capsule est **plat sur 6 px
 de diamètre** — imperceptible à l'œil, mais c'est une surface d'appui. Un accessoire futur
-(chapeau, casque) s'y fixe par un nœud nommé **`socket_top`** dans le glTF, sans retoucher la mesh
+(chapeau, casque) s'y fixe par un nœud nommé **`socket_top`** dans le prefab du marqueur, sans retoucher la mesh
 de base. Le prévoir maintenant coûte une face ; le rétrofitter coûterait le modèle entier.
 **Rien d'autre n'est livré au MVP** — aucun accessoire, aucun sélecteur.
 
@@ -1338,8 +1341,8 @@ deux dispositions qui semblent plus jolies :
   tabulaires précisément pour que le score ne danse pas ; le centrer réintroduit la danse un cran
   plus haut.
 - **Un score centré *entre* deux ancres dérive une seconde fois**, parce que le timer change de
-  largeur lui aussi : il a **cinq formats** (« 27 j », « 2 j 04 h », « 18 h », « 1 h 12 »,
-  « 09:47 »). Chaque bascule de format déplacerait le score — au moment précis où le joueur
+  largeur lui aussi : il a **six formats** (« 27 j », « 2 j 04 h », « 18 h », « 1 h 12 »,
+  « 47 min », « 09:47 »). Chaque bascule de format déplacerait le score — au moment précis où le joueur
   regarde l'écran parce que la fin approche.
 
 Ancrées chacune à son bord, les deux puces ne bougent jamais : celle de gauche grandit vers la
@@ -1418,7 +1421,8 @@ prennent le bandeau priorité 13 — la cause y est, l'effet ici.
 | **> 7 j** | jours seuls | *« 27 j »* |
 | **48 h à 7 j** | jours + heures | *« 2 j 04 h »* |
 | **2 h à 48 h** | heures seules | *« 18 h »* |
-| 10 min à 2 h | heures + minutes | *« 1 h 12 »* |
+| 1 h à 2 h | heures + minutes | *« 1 h 12 »* |
+| 10 min à 1 h | minutes seules | *« 47 min »* |
 | < 10 min | minutes + secondes, **rafraîchi à la seconde**, en `warning` | *« 09:47 »* |
 | Écoulé | — | *« Terminée »* en attendant la clôture serveur |
 

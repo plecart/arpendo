@@ -1169,3 +1169,22 @@ Il ne disait rien, par ailleurs, d'une tuile qui recouvre de l'eau. Tranché par
 **Option écartée.** Garder les murs neutres partout, comme le disait le §3.2.
 
 **§ répercuté :** `02-specification-ux.md` §3.2.
+
+## 18.26 Amendement des §3.2, §3.4.1 et §7.1 du 27 décembre 2026 — l'écran Jeu : Mapbox en panne, temps restant, marqueur
+
+**Le constat.** Au tri de #214. Le §3.2 voulait le fond `surface-dim` quand Mapbox refuse les tuiles, même
+carte ouverte : le joueur aurait perdu une carte déjà affichée. Le §7.1 donnait un seul format de 10 min à
+2 h, « 1 h 12 », qui ne dit pas comment écrire 47 minutes. Le §3.4.1 dessine le marqueur de face, alors
+qu'à l'inclinaison retenue pour la carte, 30° depuis la verticale, on le voit d'en haut. Tranché par le
+mainteneur le 27 décembre 2026.
+
+| Décision | Motif |
+|---|---|
+| Mapbox refuse les tuiles, carte ouverte : le bandeau s'affiche et la carte reste | Comme hors ligne : ce qui est chargé garde sa valeur |
+| De 10 min à 1 h, le temps restant s'écrit en minutes seules, « 47 min » | Un format par palier, sans « 0 h 47 » |
+| Le marqueur est penché vers l'arrière, toujours face à la caméra | La silhouette 1 : 1,7 et le bandeau de couleur se voient à l'écran |
+
+`[T]` : `socket_top` est un nœud du prefab du marqueur, et non plus d'un glTF, qu'Unity ne lit pas sans
+paquet (ADR `client-02`, « Décision », point 4.5).
+
+**§§ répercutés :** `02-specification-ux.md` §3.2, §3.4.1, §7.1 ; `03-identite-visuelle.md` §1.6.
