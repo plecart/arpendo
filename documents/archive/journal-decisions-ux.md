@@ -1064,6 +1064,24 @@ texte hors partie : le §2.4 veut un texte par condition.
 **§§ répercutés :** `02-specification-ux.md` §5.1, §5.2, §5.3. Le cadrage §10.3, qui parle de la
 capture en partie, est inchangé.
 
+## 18.28 Amendement du §6 du 27 décembre 2026 — « Joue prudemment » sans poignée
+
+Rangé ici, à côté de l'Accueil dont elle dépend, et non à la fin du journal.
+
+**Le constat.** À l'arrêt visuel de #190 : le §2.5 donne à toute feuille une « Poignée de 32 × 4 dp centrée
+en haut », et le §6 interdit de fermer celle-ci en la glissant. La poignée y promettait un geste sans
+effet. Tranché par le mainteneur le 27 décembre 2026.
+
+| Décision | Motif |
+|---|---|
+| « Joue prudemment » n'a pas de poignée (§6) | Rien ne s'y glisse |
+| Sa place reste vide | Le contenu ne bouge pas quand le choix de la couleur la remplace |
+
+**Options écartées.** Garder la poignée : elle invite à un geste ignoré. La griser : un état de plus à
+dessiner, pour dire la même chose.
+
+**§ répercuté :** `02-specification-ux.md` §6.
+
 ## 18.21 Amendement des §1.4, §2.2, §2.4, §7.0, §7.2, §7.2.1 et §7.4 du 25 décembre 2026 — l'attribution Mapbox
 
 **Le constat.** Au tri de #212 : Mapbox exige sur toute carte de son SDK Unity son logo et trois liens

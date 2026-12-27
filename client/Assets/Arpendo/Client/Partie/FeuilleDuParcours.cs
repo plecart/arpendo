@@ -111,7 +111,7 @@ namespace Arpendo.Client.Partie
                 Accessibilite.AjouterLeTexte(hierarchie, corps);
                 lien.AjouterA(hierarchie);
                 compris.AjouterA(hierarchie);
-            });
+            }, poignee: false);
         }
     }
 }

@@ -15,9 +15,11 @@ namespace Arpendo.Client.Interface
         /// <param name="action">Ce qui reste au bas de la feuille, ou <c>null</c>.</param>
         /// <param name="decrire">Ajoute à la hiérarchie le corps, puis l'action, dans l'ordre de
         /// lecture ; le titre y est déjà.</param>
-        public ContenuDeFeuille(string titre, VisualElement corps, VisualElement action, Action<AccessibilityHierarchy> decrire)
+        /// <param name="poignee">Faux pour une étape que le joueur ne ferme pas : une poignée promettrait un geste
+        /// sans effet (spec UX §6).</param>
+        public ContenuDeFeuille(string titre, VisualElement corps, VisualElement action, Action<AccessibilityHierarchy> decrire, bool poignee = true)
         {
-            (Corps, Action) = (corps, action);
+            (Corps, Action, Poignee) = (corps, action, poignee);
             if (titre != null)
             {
                 Titre = new Texte(Texte.Titre, titre);
@@ -32,6 +34,8 @@ namespace Arpendo.Client.Interface
         internal VisualElement Corps { get; }
 
         internal VisualElement Action { get; }
+
+        internal bool Poignee { get; }
 
         internal AccessibilityHierarchy Hierarchie { get; } = new AccessibilityHierarchy();
     }

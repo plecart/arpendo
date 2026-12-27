@@ -188,7 +188,7 @@ de la spec UX §2.5, ancrée en bas à 55 % de l'écran, quel que soit son conte
 sa hiérarchie du lecteur d'écran : un par étape, gardé d'une ouverture à l'autre. `Montrer` remplace l'un par
 l'autre sans fermer. Le glissement de la poignée, le voile et le retour Android ne la ferment pas : ils lèvent
 `FermetureDemandee`, et qui la tient appelle `Fermer` ou non. `Annulable` à faux coupe les trois, et la
-poignée ne bouge plus. Fermée, sur un autre contenu ou rendue non annulable sous le doigt, elle abandonne le
+poignée ne bouge plus ; une étape que le joueur ne ferme jamais n'en montre pas (`ContenuDeFeuille`). Fermée, sur un autre contenu ou rendue non annulable sous le doigt, elle abandonne le
 glissement en cours ; rouverte ou sur un autre contenu, son corps repart du haut. `GlissementDeFermeture`
 porte le geste et son seuil, que la spec ne fixe pas : un tiers de la hauteur, ou un geste vif. Le clavier ne la fait pas grandir : il prend sa place sur le corps.
 
