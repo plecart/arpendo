@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 from conftest import fabrique_de
 from fastapi import FastAPI
-from sqlalchemy import insert, select
+from sqlalchemy import insert, select, text
 
 from arpendo_api.core.resources import open_resources
 from arpendo_api.core.settings import Settings
@@ -58,6 +58,25 @@ async def test_la_purge_supprime_les_lots_recus_depuis_plus_de_72_heures(
         await session.commit()
 
     assert await restants(app) == {terme, terme + SECONDE}
+
+
+async def test_la_purge_laisse_un_lot_verrouille_au_tour_suivant_sans_l_attendre(
+    app: FastAPI, partie: uuid.UUID
+) -> None:
+    """Une suppression de compte en cours tient ses lots : l'attendre pourrait interbloquer."""
+    maintenant = datetime.now(UTC)
+    tenu, libre = maintenant - RETENTION - 2 * SECONDE, maintenant - RETENTION - SECONDE
+    await recevoir(app, partie, tenu, libre)
+
+    async with fabrique_de(app)() as suppression, fabrique_de(app)() as session:
+        await suppression.execute(
+            select(PositionBatch.id).where(PositionBatch.received_at == tenu).with_for_update()
+        )
+        await session.execute(text("SET LOCAL lock_timeout = '1s'"))
+        await purge_batches(session, maintenant)
+        await session.commit()
+
+    assert await restants(app) == {tenu}
 
 
 async def test_la_purge_des_positions_est_une_tache_horaire_du_worker(
