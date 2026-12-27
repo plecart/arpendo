@@ -1517,8 +1517,8 @@ physiquement. Le besoin est réel et il est déjà enregistré : le cadrage §7.
 « Mes hexagones », reportée après le MVP.
 
 **Il est laissé vide volontairement, et pas par oubli.** Ajouter un tap sur la carte demande de
-trancher ce qu'il ouvre, ce qu'il affiche pour une tuile neutre, et comment il coexiste avec le
-double-tap de zoom de la carte — trois décisions pour une fonction dont le §7.6 du cadrage dit qu'elle
+trancher ce qu'il ouvre, ce qu'il affiche pour une tuile neutre, et comment il coexiste avec les
+gestes de la carte — trois décisions pour une fonction dont le §7.6 du cadrage dit qu'elle
 n'est pas nécessaire pour jouer. **Aucun geste de tap n'est donc réservé sur la couche hexagones**,
 et le jour venu il n'y aura rien à défaire.
 
@@ -2406,6 +2406,7 @@ Phone (1) de 2022, achevé le 12 décembre 2026
 | **Lecteur d'écran** : chaque nœud prononcé avec son rôle, double tap reçu sur chaque nœud activable, focus gardé dans une modale et rendu à la fermeture. Le test d'accessibilité reste obligatoire : le point ne se vérifie pas à l'œil | Essais 1 et 3 |
 | Taille de police système à 200 %, appliquée à chaud : l'écran d'essai passe à la ligne, sans troncature | Essais 1 et 3 |
 | Capture app fermée, `isMock` lu sur chaque position ; 47 h sur le téléphone sans que le système tue le service, reprise seule au redémarrage | Essais 2 et 3 |
+| **Gestes de la carte** (§7.2) : déplacement, pincement, rotation, bascule en caméra libre, « Recentrer » | Essayés avec l'écran Jeu sur le même téléphone, le 27 décembre 2026 (PR #242) |
 | Notification permanente de service de premier plan, texte modifiable | Android standard |
 
 ### 15.2 À vérifier au démarrage de l'implémentation
@@ -2419,7 +2420,6 @@ l'écran de jeu, pas avant de valider ce document.
 | **Saisie de texte Android** | Pseudo (§4.1), code de partie (§5.2) | Ces deux champs seuls passent aux replis de saisie de l'ADR `client-05`, « Prototype 2 — la saisie en UI Toolkit » |
 | **Direction réelle de la carte** : fond en couleurs globales, palette joueur, contour absent entre deux tuiles du même joueur, mode sombre (§3.2, §3.3) | L'essai 3 a dessiné une grille régulière, pas la grille H3, aux couleurs indicatives : ni le contour du mode sombre ni son estompage n'y sont | Les regarder sur le téléphone, à l'arrêt visuel de l'écran Jeu |
 | **Lisibilité au soleil** | Les mesures de l'essai 3 ont été faites de nuit | La juger dehors, aux premiers tests de jeu |
-| **Gestes de la carte** : déplacement, pincement, rotation (§7.2, bascule de mode caméra) | Non essayés sur le téléphone | Les essayer avec l'écran Jeu |
 | **Mode jeu de Nothing OS** | Il ajoute une fenêtre système à bouton sans libellé, que le lecteur d'écran parcourt, modale ouverte comprise | Hors de portée de l'app : à surveiller au test d'accessibilité |
 | **Motifs `pattern_id`** | Le passage à 50 joueurs (cadrage §5.2) | **Rien n'est livré au MVP** (§15.3) |
 
