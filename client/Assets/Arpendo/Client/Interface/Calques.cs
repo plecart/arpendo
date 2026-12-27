@@ -21,6 +21,9 @@ namespace Arpendo.Client.Interface
         /// <summary>L'emplacement unique du bandeau (spec UX §2.4).</summary>
         Bandeau = 200,
 
+        /// <summary>La feuille modale et son voile (spec UX §2.5).</summary>
+        Feuille = 300,
+
         /// <summary>La boîte modale et son voile (spec UX §2.6).</summary>
         Modale = 400,
 
@@ -41,11 +44,16 @@ namespace Arpendo.Client.Interface
     /// La pile est seule à poser la hiérarchie active du lecteur d'écran (<see cref="Offrir"/>). Unity la
     /// retire quand le lecteur s'éteint, et ne la garde que s'il est allumé : elle se repose à chaque
     /// allumage (doc Unity 6000.3, « AssistiveSupport.activeHierarchy »).
+    ///
+    /// Le panneau n'envoie le retour Android qu'à l'élément qui a le focus : le calque qui se lit garde le
+    /// sien sur son porteur, s'il en a un. Un bouton qui se désactive, un toucher à côté ou une boîte qui se
+    /// ferme au-dessus le lui rendent.
     /// </remarks>
     public sealed class Calques : VisualElement
     {
         readonly Dictionary<Calque, VisualElement> _plans = new Dictionary<Calque, VisualElement>();
-        readonly SortedDictionary<Calque, AccessibilityHierarchy> _offertes = new SortedDictionary<Calque, AccessibilityHierarchy>();
+        readonly SortedDictionary<Calque, (AccessibilityHierarchy Hierarchie, Focusable Porteur)> _offertes =
+            new SortedDictionary<Calque, (AccessibilityHierarchy, Focusable)>();
 
         /// <summary>La pile, tous ses calques vides.</summary>
         public Calques()
@@ -60,6 +68,11 @@ namespace Arpendo.Client.Interface
                 Add(plan);
             }
             Apparence.Suivre(this);
+            RegisterCallback<FocusOutEvent>(perte =>
+            {
+                if (perte.relatedTarget == null)
+                    Dessus.Porteur?.Focus();
+            });
             RegisterCallback<AttachToPanelEvent>(_ => AssistiveSupport.screenReaderStatusChanged += SurLeLecteurDEcran);
             RegisterCallback<DetachFromPanelEvent>(_ =>
             {
@@ -71,16 +84,26 @@ namespace Arpendo.Client.Interface
         /// <summary>Le calque <paramref name="calque"/>, où une vue s'ajoute.</summary>
         public VisualElement this[Calque calque] => _plans[calque];
 
+        (AccessibilityHierarchy Hierarchie, Focusable Porteur) Dessus => _offertes.Values.LastOrDefault();
+
         /// <summary>
-        /// Offre au lecteur d'écran ce que montre un calque. Il ne lit que le plus haut de ceux qui
+        /// Offre au lecteur d'écran ce que montre un calque, affiché. Il ne lit que le plus haut de ceux qui
         /// offrent : une boîte modale remplace l'écran, qui revient quand elle se retire.
         /// </summary>
         /// <param name="calque">Le calque.</param>
         /// <param name="hierarchie">Sa hiérarchie, à la place de la précédente ; <c>null</c> la retire.</param>
-        public void Offrir(Calque calque, AccessibilityHierarchy hierarchie)
+        /// <param name="porteur">L'élément qui a le focus quand rien d'autre ne l'a, tant que ce calque est le
+        /// plus haut ; <c>null</c> pour un calque qui n'attend pas le retour Android.</param>
+        public void Offrir(Calque calque, AccessibilityHierarchy hierarchie, Focusable porteur = null)
         {
-            _offertes[calque] = hierarchie;
+            var precedente = Dessus.Hierarchie;
+            if (hierarchie == null)
+                _offertes.Remove(calque);
+            else
+                _offertes[calque] = (hierarchie, porteur);
             Poser();
+            if (Dessus.Hierarchie != precedente)
+                Dessus.Porteur?.Focus();
         }
 
         void SurLeLecteurDEcran(bool allume)
@@ -89,6 +112,6 @@ namespace Arpendo.Client.Interface
                 Poser();
         }
 
-        void Poser() => AssistiveSupport.activeHierarchy = _offertes.Values.LastOrDefault(hierarchie => hierarchie != null);
+        void Poser() => AssistiveSupport.activeHierarchy = Dessus.Hierarchie;
     }
 }

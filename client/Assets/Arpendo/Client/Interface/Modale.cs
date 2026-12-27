@@ -9,10 +9,10 @@ namespace Arpendo.Client.Interface
     /// la ferme pas quand on le touche.
     /// </summary>
     /// <remarks>
-    /// Ouverte, elle est seule offerte au lecteur d'écran (<see cref="Calques.Offrir"/>), et elle a le
-    /// focus : le panneau n'envoie le retour Android qu'à l'élément qui l'a. Le retour vaut l'annulation ;
-    /// sans elle, il ne fait rien. Une boîte ne change pas de texte : une par ouverture, s'il en change.
-    /// Des textes trop hauts défilent au-dessus des boutons.
+    /// Ouverte, elle est seule offerte au lecteur d'écran, et elle garde le focus, donc le retour Android
+    /// (<see cref="Calques.Offrir"/>). Le retour vaut l'annulation ; sans elle, il ne fait rien. Une boîte ne
+    /// change pas de texte : une par ouverture, s'il en change. Des textes trop hauts défilent au-dessus des
+    /// boutons.
     /// </remarks>
     public sealed class Modale : VisualElement
     {
@@ -67,9 +67,6 @@ namespace Arpendo.Client.Interface
                 _action.EnCours = value;
                 if (_annulation != null)
                     _annulation.Actif = !value;
-                // Le bouton appuyé avait le focus : désactivé, il le perd, et le retour avec lui.
-                if (_ouverture.Ouverte)
-                    Focus();
             }
         }
 
@@ -81,9 +78,8 @@ namespace Arpendo.Client.Interface
             _calques = calques;
             calques[Calque.Modale].Add(this);
             Rendre(tactile: true);
-            calques.Offrir(Calque.Modale, _hierarchie);
             _ouverture.Ouvrir();
-            Focus();
+            calques.Offrir(Calque.Modale, _hierarchie, this);
         }
 
         /// <summary>

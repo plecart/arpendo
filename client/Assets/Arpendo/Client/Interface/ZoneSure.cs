@@ -5,7 +5,8 @@ namespace Arpendo.Client.Interface
 {
     /// <summary>
     /// Le cadre où vit tout ce qui se lit ou se touche, hors des encoches et des barres du système (spec
-    /// UX §2.3) : il remplit son parent, et ses marges intérieures en écartent son contenu.
+    /// UX §2.3) : il remplit son parent, au bord de l'écran, et ses marges intérieures en écartent son
+    /// contenu.
     /// </summary>
     /// <remarks>
     /// Le clavier logiciel ne redimensionne pas la fenêtre et Unity ne signale pas sa hauteur : la zone qui
@@ -17,12 +18,16 @@ namespace Arpendo.Client.Interface
     {
         const int ImageMs = 16;
 
+        readonly bool _enHaut;
         float _clavier;
 
         /// <summary>Un cadre vide.</summary>
         /// <param name="suitLeClavier">Vrai pour garder le contenu au-dessus du clavier logiciel.</param>
-        public ZoneSure(bool suitLeClavier = false)
+        /// <param name="enHaut">Faux pour un parent qui ne touche pas le haut de l'écran : pas de marge en
+        /// haut.</param>
+        public ZoneSure(bool suitLeClavier = false, bool enHaut = true)
         {
+            _enHaut = enHaut;
             pickingMode = PickingMode.Ignore;
             AddToClassList("zone-sure");
             RegisterCallback<GeometryChangedEvent>(_ => Appliquer());
@@ -54,8 +59,9 @@ namespace Arpendo.Client.Interface
             if (pixelsParUnite <= 0f)
                 return;
             var systeme = Systeme.Courant;
+            var marges = Marges(systeme.ZoneSure, systeme.TailleDeLEcran, _clavier, pixelsParUnite);
             (style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft) =
-                Marges(systeme.ZoneSure, systeme.TailleDeLEcran, _clavier, pixelsParUnite);
+                (_enHaut ? marges.Haut : 0f, marges.Droite, marges.Bas, marges.Gauche);
         }
     }
 }
