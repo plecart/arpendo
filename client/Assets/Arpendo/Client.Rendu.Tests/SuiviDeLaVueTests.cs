@@ -1,4 +1,5 @@
 using System.Collections;
+using Arpendo.Client.Carte;
 using Arpendo.Domaine.Carte;
 using NUnit.Framework;
 using UnityEngine;
@@ -74,6 +75,23 @@ namespace Arpendo.Client.Rendu.Tests
             var cap = _oeil.transform.eulerAngles.y;
             Assert.That(Mathf.DeltaAngle(cap, (float)camera.Vue.Orientation), Is.Zero.Within(0.01f));
             Assert.That(Mathf.Abs(Mathf.DeltaAngle(cap, 0f)), Is.GreaterThan(45f), "la carte a tourné");
+        }
+
+        // Le SDK tire ses tuiles de ce que voit la caméra d'Unity : un écran plus large en demande d'autres.
+        [UnityTest]
+        public IEnumerator Aux_proportions_de_l_ecran_changees_elle_montre_la_vue_une_fois_de_plus()
+        {
+            var montrees = 0;
+            _oeil.aspect = 0.5f;
+            _oeil.gameObject.AddComponent<SuiviDeLaVue>().Suivre(CameraDEssai.Creer(), _ => montrees++);
+            yield return null;
+            yield return null;
+            Assert.That(montrees, Is.EqualTo(1), "rien n'a changé");
+
+            _oeil.aspect = 1f;
+            yield return null;
+            yield return null;
+            Assert.That(montrees, Is.EqualTo(2));
         }
 
         static CameraDeCarte Ouvrir(double zoom)
