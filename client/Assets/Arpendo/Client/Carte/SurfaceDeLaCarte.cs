@@ -7,8 +7,8 @@ namespace Arpendo.Client.Carte
     /// <summary>
     /// Ce que les doigts touchent de la carte (spec UX §7.2) : tout l'écran, sous le reste de l'interface. Elle
     /// les donne à la <see cref="CameraDeCarte"/>, avec sa hauteur et le temps qui passe. Un doigt posé sur un
-    /// élément qui capte le toucher ne lui parvient pas. Ni tap, ni double tap, ni appui long : rien ne leur
-    /// répond.
+    /// élément qui capte le toucher ne lui parvient que s'il le cède (<see cref="CessionDuDoigt"/>). Ni tap, ni double
+    /// tap, ni appui long : rien ne leur répond.
     /// </summary>
     public sealed class SurfaceDeLaCarte : VisualElement
     {
@@ -37,6 +37,18 @@ namespace Arpendo.Client.Carte
             schedule.Execute(temps => _camera.Avancer(temps.deltaTime)).Every(0);
         }
 
+        /// <summary>
+        /// Prend à un contrôle, qui en perd la capture, le doigt qui y a glissé de
+        /// <see cref="CameraDeCarte.SeuilDeGlissement"/> : la carte le suit à partir de là.
+        /// </summary>
+        /// <param name="geste">Le mouvement qui passe le seuil.</param>
+        internal void Prendre(PointerMoveEvent geste)
+        {
+            this.CapturePointer(geste.pointerId);
+            var (x, y) = DepuisLeCentre(geste);
+            _camera.PoserEnGlissant(geste.pointerId, x, y);
+        }
+
         void Poser(PointerDownEvent appui)
         {
             this.CapturePointer(appui.pointerId);
@@ -56,10 +68,11 @@ namespace Arpendo.Client.Carte
             _camera.Lever(doigt);
         }
 
+        // Ceux des contrôles compris : un doigt oublié y mènerait le tap suivant.
         void LeverTous()
         {
             for (var doigt = 0; doigt < PointerId.maxPointers; doigt++)
-                this.ReleasePointer(doigt);
+                panel.ReleasePointer(doigt);
             _camera.LeverTous();
         }
 
@@ -77,10 +90,11 @@ namespace Arpendo.Client.Carte
                 _camera.Hauteur = layout.height;
         }
 
-        // Une unité du panneau vaut 1 dp (client/README.md, « La scène »).
+        // Une unité du panneau vaut 1 dp (client/README.md, « La scène »). La position dans le panneau : celle
+        // qu'un événement donne dans l'élément est dans le contrôle, quand le doigt en vient.
         (double X, double Y) DepuisLeCentre(IPointerEvent geste)
         {
-            var place = (Vector2)geste.localPosition - layout.size / 2f;
+            var place = this.WorldToLocal((Vector2)geste.position) - layout.size / 2f;
             return (place.x, place.y);
         }
     }

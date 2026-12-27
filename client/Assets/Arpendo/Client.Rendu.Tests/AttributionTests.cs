@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Arpendo.Client.Carte;
 using Arpendo.Client.Interface;
+using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
 using UnityEngine;
@@ -17,6 +18,7 @@ namespace Arpendo.Client.Rendu.Tests
     {
         readonly List<string> _ouvertes = new List<string>();
         Texture2D _logo;
+        CameraDeCarte _camera;
         VueDeLAttribution _vue;
 
         [SetUp]
@@ -25,7 +27,10 @@ namespace Arpendo.Client.Rendu.Tests
             _ouvertes.Clear();
             // Les dimensions du logo du SDK.
             _logo = new Texture2D(254, 63);
-            _vue = new VueDeLAttribution(Textes.Fr, _logo, _ouvertes.Add);
+            _camera = new CameraDeCarte(new PointDeCarte(48.86745, 2.36350), 16, 60, () => 0);
+            var surface = new SurfaceDeLaCarte(_camera);
+            Calques[Calque.Ecran].Add(surface);
+            _vue = new VueDeLAttribution(Textes.Fr, _logo, surface, _ouvertes.Add);
             Calques[Calque.Attribution].Add(_vue);
         }
 
@@ -35,6 +40,16 @@ namespace Arpendo.Client.Rendu.Tests
         Rect Plaque => _vue.Plaque.worldBound;
 
         List<Bouton> Liens => _vue.Query<Bouton>().ToList();
+
+        IPanel Panneau => Calques.panel;
+
+        // « © OpenStreetMap », assez large pour y glisser de 23 dp.
+        Vector2 SurLeLien => Liens[1].worldBound.min + new Vector2(8f, 16f);
+
+        // Le logo, sur la plaque et hors des liens.
+        Vector2 SurLaPlaque => _vue.Q<Image>().worldBound.min + new Vector2(8f, 16f);
+
+        List<Bouton> Presses => _vue.Query<Bouton>().Active().ToList();
 
         // 24 dp de barre de gestes : elle est au bas de la zone sûre, et non de l'écran.
         [UnityTest]
@@ -83,8 +98,8 @@ namespace Arpendo.Client.Rendu.Tests
             yield return MiseEnPage();
 
             Assert.That(Calques.panel.Pick(_vue.Q<Image>().worldBound.center), Is.SameAs(_vue.Plaque));
-            Assert.That(Calques.panel.Pick(new Vector2(180f, Plaque.yMin - 1f)), Is.Null);
-            Assert.That(Calques.panel.Pick(new Vector2(8f, Plaque.center.y)), Is.Null);
+            Assert.That(Calques.panel.Pick(new Vector2(180f, Plaque.yMin - 1f)), Is.InstanceOf<SurfaceDeLaCarte>());
+            Assert.That(Calques.panel.Pick(new Vector2(8f, Plaque.center.y)), Is.InstanceOf<SurfaceDeLaCarte>());
         }
 
         [UnityTest]
@@ -103,6 +118,80 @@ namespace Arpendo.Client.Rendu.Tests
                 "https://www.openstreetmap.org/copyright",
                 "https://apps.mapbox.com/feedback/",
             }));
+        }
+
+        [UnityTest]
+        public IEnumerator Un_tap_sur_un_lien_l_ouvre_et_sur_la_plaque_ne_fait_rien()
+        {
+            yield return MiseEnPage();
+
+            Doigt.Glisser(Panneau, SurLeLien, SurLeLien + new Vector2(23f, 0f));
+            Doigt.Lever(Panneau, SurLeLien + new Vector2(23f, 0f));
+            Assert.That(_ouvertes, Is.EqualTo(new[] { "https://www.openstreetmap.org/copyright" }));
+
+            Doigt.Glisser(Panneau, SurLaPlaque, SurLaPlaque + new Vector2(23f, 0f));
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.SameAs(_vue.Plaque));
+            Doigt.Lever(Panneau, SurLaPlaque + new Vector2(23f, 0f));
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.Null);
+            Assert.That((_ouvertes.Count, _camera.Etat), Is.EqualTo((1, EtatDeCamera.Suivi)));
+
+            // Posé ailleurs, il ne fait que passer.
+            Doigt.Bouger(Panneau, SurLaPlaque + new Vector2(25f, 0f));
+            Assert.That(_camera.Etat, Is.EqualTo(EtatDeCamera.Suivi));
+        }
+
+        [UnityTest]
+        public IEnumerator La_plaque_relache_aussi_la_souris_de_l_editeur()
+        {
+            yield return MiseEnPage();
+
+            using (var appui = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, mousePosition = SurLaPlaque }))
+                Panneau.visualTree.SendEvent(appui);
+            Assert.That(Panneau.GetCapturingElement(PointerId.mousePointerId), Is.SameAs(_vue.Plaque));
+            using (var levee = PointerUpEvent.GetPooled(new Event { type = EventType.MouseUp, mousePosition = SurLaPlaque }))
+                Panneau.visualTree.SendEvent(levee);
+            Assert.That(Panneau.GetCapturingElement(PointerId.mousePointerId), Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator A_24_dp_un_glissement_va_a_la_carte_et_n_ouvre_rien([Values] bool duLien)
+        {
+            yield return MiseEnPage();
+            var depart = duLien ? SurLeLien : SurLaPlaque;
+            Doigt.Poser(Panneau, depart);
+            Assert.That(Presses.Contains(Liens[1]), Is.EqualTo(duLien), "pressé à l'appui");
+
+            // Vers le bas, hors du lien et de la plaque : le contrôle suit le doigt qu'il tient.
+            Doigt.Bouger(Panneau, depart + new Vector2(0f, 23f));
+            Assert.That(_camera.Etat, Is.EqualTo(EtatDeCamera.Suivi));
+            var vue = _camera.Vue;
+            Doigt.Bouger(Panneau, depart + new Vector2(0f, 24f));
+            Assert.That((_camera.Etat, _camera.Vue), Is.EqualTo((EtatDeCamera.Libre, vue)), "la carte part de là");
+            Assert.That(Presses, Is.Empty);
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.InstanceOf<SurfaceDeLaCarte>());
+
+            // Le doigt revient sur le lien : il est toujours à la carte.
+            Doigt.Bouger(Panneau, depart);
+            Assert.That(_camera.Vue, Is.Not.EqualTo(vue));
+            Doigt.Lever(Panneau, depart);
+            Assert.That(_ouvertes, Is.Empty);
+
+            Doigt.Toucher(Panneau, SurLeLien);
+            Assert.That(_ouvertes, Is.EqualTo(new[] { "https://www.openstreetmap.org/copyright" }), "le tap suivant");
+        }
+
+        [UnityTest]
+        public IEnumerator Un_glissement_parti_d_un_lien_rejoint_le_doigt_deja_sur_la_carte()
+        {
+            yield return MiseEnPage();
+            Doigt.Poser(Panneau, new Vector2(SurLeLien.x, 400f), doigt: 1);
+
+            Doigt.Glisser(Panneau, SurLeLien, SurLeLien + new Vector2(0f, -24f));
+            Assert.That((_camera.Etat, _camera.Vue.Zoom), Is.EqualTo((EtatDeCamera.Suivi, 16d)));
+            Doigt.Bouger(Panneau, new Vector2(SurLeLien.x, (SurLeLien.y - 24f + 400f) / 2f));
+
+            Assert.That(_camera.Vue.Zoom, Is.EqualTo(15).Within(1e-6), "l'écart divisé par deux");
+            Assert.That(_camera.Etat, Is.EqualTo(EtatDeCamera.Suivi));
         }
     }
 }

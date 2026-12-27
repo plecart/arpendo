@@ -1,0 +1,56 @@
+using System.Collections.Generic;
+using Arpendo.Domaine.Carte;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Arpendo.Client.Carte
+{
+    /// <summary>
+    /// Un contrôle posé sur la carte ne garde que le tap (spec UX §7.2.1, « Le geste ») : un doigt qui y glisse
+    /// de <see cref="CameraDeCarte.SeuilDeGlissement"/> passe à la <see cref="SurfaceDeLaCarte"/>, et le contrôle
+    /// ne s'actionne pas. Un enfant qui capture ses doigts, comme un bouton, prend la sienne.
+    /// </summary>
+    public sealed class CessionDuDoigt : Manipulator
+    {
+        readonly SurfaceDeLaCarte _surface;
+        // Où chaque doigt s'est posé en dernier ; seule la capture dit s'il est encore au contrôle.
+        readonly Dictionary<int, Vector2> _poses = new Dictionary<int, Vector2>();
+
+        /// <param name="surface">La surface qui prend les doigts.</param>
+        public CessionDuDoigt(SurfaceDeLaCarte surface) => _surface = surface;
+
+        // En descente : un bouton arrête l'appui sur lui-même.
+        /// <inheritdoc/>
+        protected override void RegisterCallbacksOnTarget()
+        {
+            target.RegisterCallback<PointerDownEvent>(Prendre, TrickleDown.TrickleDown);
+            target.RegisterCallback<PointerMoveEvent>(Suivre);
+            target.RegisterCallback<PointerUpEvent>(Relacher);
+        }
+
+        /// <inheritdoc/>
+        protected override void UnregisterCallbacksFromTarget()
+        {
+            target.UnregisterCallback<PointerDownEvent>(Prendre, TrickleDown.TrickleDown);
+            target.UnregisterCallback<PointerMoveEvent>(Suivre);
+            target.UnregisterCallback<PointerUpEvent>(Relacher);
+        }
+
+        // La capture, pour suivre le doigt hors du contrôle. Un enfant qui la prend, après lui, garde le doigt.
+        void Prendre(PointerDownEvent appui)
+        {
+            _poses[appui.pointerId] = appui.position;
+            target.CapturePointer(appui.pointerId);
+        }
+
+        void Suivre(PointerMoveEvent geste)
+        {
+            if (target.HasPointerCapture(geste.pointerId)
+                && Vector2.Distance(geste.position, _poses[geste.pointerId]) >= CameraDeCarte.SeuilDeGlissement)
+                _surface.Prendre(geste);
+        }
+
+        // Le panneau relâche de lui-même un doigt levé, pas la souris de l'éditeur.
+        void Relacher(PointerUpEvent levee) => target.ReleasePointer(levee.pointerId);
+    }
+}

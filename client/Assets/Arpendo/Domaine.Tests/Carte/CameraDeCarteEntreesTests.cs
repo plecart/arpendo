@@ -23,6 +23,8 @@ namespace Arpendo.Domaine.Tests.Carte
             ["hauteur"] = (banc, valeur) => banc.Camera.Hauteur = valeur,
             ["x d'un doigt posé"] = (banc, valeur) => banc.Camera.Poser(1, valeur, 0),
             ["y d'un doigt posé"] = (banc, valeur) => banc.Camera.Poser(1, 0, valeur),
+            ["x d'un doigt qui glisse déjà"] = (banc, valeur) => banc.Camera.PoserEnGlissant(1, valeur, 0),
+            ["y d'un doigt qui glisse déjà"] = (banc, valeur) => banc.Camera.PoserEnGlissant(1, 0, valeur),
             ["x d'un doigt bougé"] = (banc, valeur) => banc.Camera.Bouger(0, valeur, 0),
             ["y d'un doigt bougé"] = (banc, valeur) => banc.Camera.Bouger(0, 0, valeur),
             ["temps passé"] = (banc, valeur) => banc.Camera.Avancer(valeur),
