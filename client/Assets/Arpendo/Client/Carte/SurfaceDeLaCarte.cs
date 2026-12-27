@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Carte;
 using UnityEngine;
@@ -14,6 +15,11 @@ namespace Arpendo.Client.Carte
     public sealed class SurfaceDeLaCarte : VisualElement
     {
         readonly CameraDeCarte _camera;
+        // Les doigts à la surface, et le début du toucher de chacun sur l'écran tactile, null sans lui : un doigt reposé en
+        // commence un autre.
+        readonly Dictionary<int, double?> _suivis = new Dictionary<int, double?>();
+        // Par doigt, le début du dernier toucher que l'écran a dit levé, à une image précédente.
+        readonly double?[] _leves = new double?[PointerId.maxPointers];
 
         /// <summary>La surface de cette caméra, qu'elle mène tant qu'elle est dans un panneau.</summary>
         public SurfaceDeLaCarte(CameraDeCarte camera)
@@ -49,22 +55,30 @@ namespace Arpendo.Client.Carte
         /// <param name="geste">Le mouvement qui passe le seuil.</param>
         internal void Prendre(PointerMoveEvent geste)
         {
-            this.CapturePointer(geste.pointerId);
-            var (x, y) = PlaceReelle(geste);
+            var (x, y) = Accueillir(geste);
             _camera.PoserEnGlissant(geste.pointerId, x, y);
         }
 
         void Poser(PointerDownEvent appui)
         {
-            this.CapturePointer(appui.pointerId);
-            var (x, y) = PlaceReelle(appui);
+            var (x, y) = Accueillir(appui);
             _camera.Poser(appui.pointerId, x, y);
+        }
+
+        // Rend la place du doigt. Celle de l'événement n'est pas sûre : l'appui d'un doigt reposé où il s'était levé
+        // porte celle du dernier doigt qui a bougé (InputSystemProvider.OnClickPerformed).
+        (double X, double Y) Accueillir(IPointerEvent geste)
+        {
+            MettreEnPlace();
+            this.CapturePointer(geste.pointerId);
+            _suivis[geste.pointerId] = EcranTactile.Lire(geste.pointerId, panel)?.Debut;
+            return DepuisLeCentre(EcranTactile.Place(geste, panel));
         }
 
         void Bouger(PointerMoveEvent geste)
         {
             // SuivreLesDoigts le mène.
-            if (EcranTactile.Lire(geste.pointerId) != null)
+            if (EcranTactile.Lire(geste.pointerId, panel) != null)
                 return;
             var (x, y) = DepuisLeCentre(geste.position);
             _camera.Bouger(geste.pointerId, x, y);
@@ -75,29 +89,38 @@ namespace Arpendo.Client.Carte
         // (InputSystemProvider.Update, Input System 1.20.1), et la carte zoomait à fond.
         void SuivreLesDoigts()
         {
+            MettreEnPlace();
             for (var doigt = 0; doigt < PointerId.maxPointers; doigt++)
             {
-                if (!this.HasPointerCapture(doigt) || !(EcranTactile.Lire(doigt) is (var pose, var pixels)))
+                if (!(EcranTactile.Lire(doigt, panel) is (var debut, false, _, _)))
                     continue;
-                if (!pose)
-                {
+                if (_suivis.ContainsKey(doigt))
                     Lever(doigt);
+                // Un contrôle qui a reçu la levée avant l'appui le garderait. Une image de plus : la levée d'un tap peut
+                // n'arriver qu'à la suivante.
+                else if (debut == _leves[doigt])
+                    panel.ReleasePointer(doigt);
+                _leves[doigt] = debut;
+            }
+        }
+
+        // Avant tout doigt qui arrive ou s'en va : la caméra commence alors un geste neuf, qu'une place de l'image
+        // précédente fausserait.
+        void MettreEnPlace()
+        {
+            foreach (var (doigt, suivi) in _suivis)
+            {
+                if (!(EcranTactile.Lire(doigt, panel) is (var debut, _, _, var place)) || debut != suivi)
                     continue;
-                }
-                var (x, y) = DepuisLePixel(pixels);
+                var (x, y) = DepuisLeCentre(place);
                 _camera.Bouger(doigt, x, y);
             }
         }
 
-        // L'appui d'un doigt reposé où il s'était levé porte la place du dernier doigt qui a bougé
-        // (InputSystemProvider.OnClickPerformed). Un doigt déjà levé n'a plus que celle de l'événement.
-        (double X, double Y) PlaceReelle(IPointerEvent geste) =>
-            EcranTactile.Lire(geste.pointerId) is (true, var pixels) ? DepuisLePixel(pixels) : DepuisLeCentre(geste.position);
-
-        (double X, double Y) DepuisLePixel(Vector2 pixels) => DepuisLeCentre(RuntimePanelUtils.ScreenToPanel(panel, pixels));
-
         void Lever(int doigt)
         {
+            MettreEnPlace();
+            _suivis.Remove(doigt);
             this.ReleasePointer(doigt);
             _camera.Lever(doigt);
         }
@@ -107,6 +130,7 @@ namespace Arpendo.Client.Carte
         {
             for (var doigt = 0; doigt < PointerId.maxPointers; doigt++)
                 panel.ReleasePointer(doigt);
+            _suivis.Clear();
             _camera.LeverTous();
         }
 
