@@ -50,14 +50,14 @@ namespace Arpendo.Client.Carte
         internal void Prendre(PointerMoveEvent geste)
         {
             this.CapturePointer(geste.pointerId);
-            var (x, y) = DepuisLeCentre(geste.position);
+            var (x, y) = PlaceReelle(geste);
             _camera.PoserEnGlissant(geste.pointerId, x, y);
         }
 
         void Poser(PointerDownEvent appui)
         {
             this.CapturePointer(appui.pointerId);
-            var (x, y) = DepuisLeCentre(appui.position);
+            var (x, y) = PlaceReelle(appui);
             _camera.Poser(appui.pointerId, x, y);
         }
 
@@ -84,10 +84,17 @@ namespace Arpendo.Client.Carte
                     Lever(doigt);
                     continue;
                 }
-                var (x, y) = DepuisLeCentre(RuntimePanelUtils.ScreenToPanel(panel, pixels));
+                var (x, y) = DepuisLePixel(pixels);
                 _camera.Bouger(doigt, x, y);
             }
         }
+
+        // L'appui d'un doigt reposé où il s'était levé porte la place du dernier doigt qui a bougé
+        // (InputSystemProvider.OnClickPerformed). Un doigt déjà levé n'a plus que celle de l'événement.
+        (double X, double Y) PlaceReelle(IPointerEvent geste) =>
+            EcranTactile.Lire(geste.pointerId) is (true, var pixels) ? DepuisLePixel(pixels) : DepuisLeCentre(geste.position);
+
+        (double X, double Y) DepuisLePixel(Vector2 pixels) => DepuisLeCentre(RuntimePanelUtils.ScreenToPanel(panel, pixels));
 
         void Lever(int doigt)
         {
