@@ -7,6 +7,7 @@ dependencies = [
     "alembic>=1.19.1",
     "asyncpg>=0.31.0",
     "fastapi>=0.141.1",
+    "h3>=4.5.1",
     "httpx>=0.28.1",
     "pydantic-settings>=2",
     "pyjwt[crypto]>=2.15.1",
@@ -36,6 +37,12 @@ plugins = ["pydantic.mypy"]
 # d'où cette ligne. Le drapeau `--strict` lui-même et la portée (`src`, `tests`) vivent dans la
 # recette `typecheck` du justfile, comme les chemins des recettes voisines.
 enable_error_code = ["ignore-without-code"]
+
+# h3 4.5.1 ne publie ni annotations ni `py.typed` ; `domains/territoire/grid.py`, seul à l'importer,
+# annote ce qu'il en rend.
+[[tool.mypy.overrides]]
+module = "h3.*"
+ignore_missing_imports = true
 
 # Le test d'intégration du worker exécute du code du paquet dans un SECOND processus. Sans cette
 # option, ses lignes ne sont pas comptées : pytest-cov 7 a retiré son support des sous-processus et
