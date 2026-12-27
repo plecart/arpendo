@@ -79,7 +79,7 @@ async def test_une_tache_qui_leve_ne_fait_tomber_ni_sa_boucle_ni_les_autres(
     cette trace est la seule chose qui reste. Mesuré —
     un `except Exception: pass` laisserait tout le reste de ce test au vert, et une tâche
     définitivement cassée boucherait alors dans le vide en silence. La trace **nomme la tâche** :
-    avec trois tâches réelles, un message identique pour toutes obligerait à lire la pile.
+    avec plusieurs tâches réelles, un message identique pour toutes obligerait à lire la pile.
     """
     arret = asyncio.Event()
     tours: list[str] = []

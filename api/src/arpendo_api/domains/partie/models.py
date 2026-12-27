@@ -104,3 +104,4 @@ class PlayerGame(Base):
     pattern_id: Mapped[str] = mapped_column(server_default=text("'plein'"))
     joined_at: Mapped[datetime]
     left_at: Mapped[datetime | None]
+    last_batch_at: Mapped[datetime | None]

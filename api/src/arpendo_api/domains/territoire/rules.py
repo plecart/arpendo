@@ -21,7 +21,7 @@ _MAX_LEAD = timedelta(seconds=2)
 _MAX_SPEED = 25_000 / 3600
 """Le plafond de vitesse, 25 km/h (cadrage §4.3), en mètres par seconde."""
 
-_SPEED_WINDOW = timedelta(seconds=30)
+SPEED_WINDOW = timedelta(seconds=30)
 """L'écart minimal entre les deux positions d'une vitesse (cadrage §4.3)."""
 
 _TOO_FAST_WINDOW = timedelta(seconds=30)
@@ -117,7 +117,7 @@ def _is_too_fast(position: Position, trail: Sequence[Position]) -> bool:
     pas."""
     for anchor in reversed(trail):
         elapsed = position.at - anchor.at
-        if elapsed >= _SPEED_WINDOW:
+        if elapsed >= SPEED_WINDOW:
             distance = distance_m(
                 (anchor.latitude, anchor.longitude), (position.latitude, position.longitude)
             )

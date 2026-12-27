@@ -15,6 +15,7 @@ from pathlib import Path
 from arpendo_api.core.resources import Resources, open_resources
 from arpendo_api.core.settings import Settings, load_settings
 from arpendo_api.domains.compte.purge import PURGE_INTERVAL, purge_dead_sessions
+from arpendo_api.domains.territoire.purge import purge_old_batches
 from arpendo_api.worker.backups import WATCH_INTERVAL, watch_backups
 
 _journal = logging.getLogger(__name__)
@@ -70,14 +71,16 @@ TASKS: Mapping[str, tuple[float, Task]] = {
     "battement": (HEARTBEAT_INTERVAL, _heartbeat),
     "sauvegardes": (WATCH_INTERVAL, watch_backups),
     "sessions": (PURGE_INTERVAL, purge_dead_sessions),
+    "positions": (PURGE_INTERVAL, purge_old_batches),
 }
 """Les tâches périodiques du worker, sous le nom qui les désigne.
 
 **Ajouter une tâche planifiée, c'est ajouter une entrée ici** (§13.9 règle 2) — ni la boucle, ni
 l'ouverture des ressources, ni l'arrêt n'ont à changer. Le battement, la surveillance des
-sauvegardes, horaire (``backups``), puis la purge horaire des sessions mortes depuis 90 jours
-(``domains/compte/purge.py``). Les tâches du jeu — fin de partie, purges de rétention, bilans du
-flux, envoi des push — arrivent avec les domaines Territoire et Flux.
+sauvegardes, horaire (``backups``), puis deux purges horaires : les sessions mortes depuis 90 jours
+(``domains/compte/purge.py``) et les lots de positions reçus depuis 72 h
+(``domains/territoire/purge.py``). Les autres tâches du jeu — fin de partie, bilans du flux, envoi
+des push — arrivent avec leurs domaines.
 
 Le nom sert **au journal** : c'est lui qui dit quelle tâche a raté son tour, sans quoi il faudrait
 lire la trace pour le savoir. Le dictionnaire interdit par ailleurs deux entrées homonymes.

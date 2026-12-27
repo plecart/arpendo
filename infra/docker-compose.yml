@@ -58,6 +58,9 @@ x-env: &env
   # Le tag que `GET /version` publie, `dev` sur le poste. Sans garde, comme les seuils : `Settings`
   # l'exige.
   ARPENDO_VERSION: ${ARPENDO_VERSION}
+  # La marge d'erreur maximale d'une position qui capture. Sans garde, comme les seuils : `Settings`
+  # l'exige.
+  CAPTURE_MAX_ACCURACY_METERS: ${CAPTURE_MAX_ACCURACY_METERS}
 
 services:
   postgres:

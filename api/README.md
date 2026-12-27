@@ -489,14 +489,14 @@ HTTP est sérialisée *après* le commit.
 
 ## Journal des parties
 
-Le journal est la table `game_event` (ADR `backend-03`, « Les quatre tables »), modèle `GameEvent`
-de `core/journal.py`. Ce qui arrive à une partie hors des captures s'y écrit — arrivées et départs,
-tuiles neutralisées, fin —, en ajout seul : c'est la source de l'audit, du débogage et du flux
-d'activité.
+Le journal tient en deux tables (ADR `backend-03`, « Les quatre tables »), numérotées par une même
+séquence. Les captures sont dans `capture_event` (voir « Territoire »). Tout le reste — arrivées et
+départs, tuiles neutralisées, fin — est dans `game_event`, modèle `GameEvent` de `core/journal.py`,
+décrite ici. En ajout seul, c'est la source de l'audit, du débogage et du flux d'activité.
 
 | Colonne | Ce que la base y met |
 |---|---|
-| `seq` | la position dans le journal entier, tirée de la séquence `journal_seq` (`bigint`) que partagera `capture_event` : le curseur du flux est une position dans le journal, pas dans une table |
+| `seq` | la position dans le journal entier, tirée de la séquence `journal_seq` (`bigint`) que partage `capture_event` : le curseur du flux est une position dans le journal, pas dans une table |
 | `game_id` | la partie, clé étrangère vers `game` |
 | `type` | l'un des cinq de `GAME_EVENT_TYPES` — `player_joined`, `player_left`, `tiles_neutralized`, `game_ending`, `game_ended` —, contrôlé par la contrainte `ck_game_event_type`, et par elle seule |
 | `payload` | le détail propre au type, `{}` par défaut ; pour `player_joined` et `player_left`, `{"player_game_id": "…"}`, sans pseudo ni compte ; pour `game_ended`, `{"status": "abandoned"}`, le statut de fin de la partie |
@@ -772,6 +772,44 @@ Aucune route ne clôt une partie directement : seul le dernier départ la clôt 
 L'avertissement garde la date de sa première lecture, et vaut pour le compte, quel que soit le
 téléphone.
 
+## Territoire
+
+Un téléphone envoie ses positions par lots ; `apply_batch` (`domains/territoire/positions.py`) en
+rejoue un dans la partie active du joueur, et décide seul des captures. Aucune route ne l'appelle
+encore.
+
+Dans l'ordre, en une transaction que l'appelant commet :
+
+1. les tuiles des positions se calculent, puis la partie active se cherche ;
+2. la ligne de la partie se verrouille (`FOR UPDATE`, ADR `backend-03`, « Décision », point 3) ;
+3. **ensuite seulement**, par d'autres instructions, la partie et la participation se relisent —
+   closes ou quittées pendant l'attente, le lot est refusé (`NoActiveGame`) sans rien écrire —, puis
+   le lot : déjà reçu de ce joueur, sa réponse gardée repart telle quelle ;
+4. l'état se lit : tuiles touchées, verrous de vol, et les positions acceptées des lots précédents,
+   juste assez loin pour mesurer la vitesse ;
+5. le lot se rejoue (`rules.py`) et s'écrit.
+
+| Table | Ce qu'un lot y écrit |
+|---|---|
+| `capture_event` | une ligne par capture, dans l'ordre du rejeu : leurs `seq` suivent, dans une partie, l'ordre des validations. En ajout seul : un déclencheur refuse `UPDATE`, `DELETE` et `TRUNCATE`, au rôle de l'`api` aussi |
+| `tile` | le propriétaire de la tuile et le `seq` de sa capture |
+| `steal_lock` | l'heure du dernier vol, par couple voleur-victime |
+| `position_batch` | le lot : ses positions brutes, marquées acceptées ou non, et sa réponse. Purgé à 72 h (voir « Le worker ») |
+| `game`, `player_game` | `capture_count`, et `last_batch_at` |
+
+La réponse porte `captures` — `cell`, l'index H3 en hexadécimal, et `captured_at` —, `trop_rapide`,
+`tuiles` et `score`, ceux du joueur après le lot.
+
+**Le plafond.** À 500 000 captures (`MAX_CAPTURES`), la partie continue mais les captures en trop
+sont refusées, et une ligne `captures.plafond_atteint` dit la partie, la participation et leur
+nombre. Le lot qui atteint 150 000 le dit à l'appelant (`many_captures_in`), qui émet l'alerte
+Sentry `captures-nombreuses` par `alert_many_captures`, **après son commit** : un retour arrière ne
+laisse pas d'alerte fausse.
+
+| Réglage | Rôle |
+|---|---|
+| `CAPTURE_MAX_ACCURACY_METERS` | la marge d'erreur, en mètres, au-delà de laquelle une position ne compte ni pour la capture ni pour la vitesse, 30 ; un nombre fini strictement positif |
+
 ## Limitation de débit
 
 Chaque requête est comptée en mémoire, par **dimension** et par clé, en fenêtre fixe. Au-delà du
@@ -958,6 +996,7 @@ TASKS: Mapping[str, tuple[float, Task]] = {
     "battement": (HEARTBEAT_INTERVAL, _heartbeat),
     "sauvegardes": (WATCH_INTERVAL, watch_backups),
     "sessions": (PURGE_INTERVAL, purge_dead_sessions),
+    "positions": (PURGE_INTERVAL, purge_old_batches),
 }
 ```
 
@@ -971,7 +1010,7 @@ laissées à tourner sur des ressources déjà fermées. L'attente entre deux to
 l'**événement d'arrêt** et non sur le temps — sans quoi un `docker compose stop` devrait patienter
 jusqu'au prochain réveil, ce qui deviendra insupportable à la première tâche horaire.
 
-Trois tâches aujourd'hui. Le **battement** repose toutes les 10 secondes la date de
+Quatre tâches aujourd'hui. Le **battement** repose toutes les 10 secondes la date de
 `/tmp/arpendo-worker-battement` ; le fichier n'a pas de contenu — c'est sa date que lit la sonde
 du conteneur. La **surveillance des sauvegardes** (`worker/backups.py`, ADR `backend-03`,
 décision 2) tourne toutes les heures : elle lit `archive_mode` et `pg_stat_archiver`, puis la date
@@ -991,8 +1030,10 @@ La **purge des sessions** (`domains/compte/purge.py`, ADR `backend-09`, décisio
 les heures : elle supprime les sessions révoquées depuis plus de 90 jours, et celles expirées —
 `last_refreshed_at` + `AUTH_REFRESH_IDLE_SECONDS` — depuis plus de 90 jours : l'ADR les garde 90
 jours, le temps de mesurer le critère 4 de « MVP fini » aux sessions créées par compte.
-Les tâches du jeu (fin de partie, purges de rétention, bilans du flux, envoi des push) arrivent avec
-les domaines Territoire et Flux.
+La **purge des positions** (`domains/territoire/purge.py`, cadrage §12.3) tourne toutes les heures :
+elle supprime les lots reçus depuis plus de 72 h. Les captures qu'ils ont faites restent.
+Les autres tâches du jeu (fin de partie, bilans du flux, envoi des push) arrivent avec leurs
+domaines.
 
 **L'arrêt passe par `signal.signal`, jamais par `loop.add_signal_handler`** : le second lève
 `NotImplementedError` sous Windows, où ce projet se développe. Le gestionnaire s'exécute hors du
@@ -1090,7 +1131,9 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `territoire/` (Territoire) : `grid.py` la grille H3 — tuile d'une position, cellules parentes,
   distance —, seul module à importer `h3` ; `rules.py` les règles de capture, sans base ni horloge :
   dater une position à l'heure du serveur, rejouer un lot — `contrats/regles-de-capture.json`
-  l'épingle —, compter les points.
+  l'épingle —, compter les points ; `models.py` les tables `tile`, `capture_event`, `steal_lock` et
+  `position_batch` ; `positions.py` l'application d'un lot sous le verrou de sa partie (voir
+  « Territoire ») ; `purge.py` la purge des lots.
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, la clé des jetons d'accès et le secret Mapbox d'émission. Les afficher, les

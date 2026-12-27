@@ -47,6 +47,7 @@ REQUISES = {
     "MAPBOX_USERNAME": "arpendo-de-test",
     "MAPBOX_TOKENS_SECRET": SECRET_MAPBOX,
     "ARPENDO_VERSION": "v0.1.0",
+    "CAPTURE_MAX_ACCURACY_METERS": "30.0",
 }
 
 FACULTATIVES = ("SENTRY_DSN",)
@@ -317,6 +318,17 @@ def test_un_dsn_sentry_pose_est_lu_et_masque(
     assert reglages.sentry_dsn is not None
     assert reglages.sentry_dsn.get_secret_value() == dsn
     assert dsn not in repr(reglages)
+
+
+@pytest.mark.parametrize("hors_bornes", ["0", "-1", "nan", "inf"])
+def test_une_marge_d_erreur_maximale_qui_n_est_pas_un_nombre_fini_positif_empeche_le_demarrage(
+    environnement_complet: None, monkeypatch: pytest.MonkeyPatch, hors_bornes: str
+) -> None:
+    """À zéro ou « nan », rien ne se capturerait ; à l'infini, le seuil n'existerait plus."""
+    monkeypatch.setenv("CAPTURE_MAX_ACCURACY_METERS", hors_bornes)
+
+    with pytest.raises(ValidationError):
+        Settings()
 
 
 @pytest.mark.parametrize("hors_bornes", ["0", "0.0", "1.5", "-0.1"])
