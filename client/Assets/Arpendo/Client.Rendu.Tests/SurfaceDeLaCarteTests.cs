@@ -6,8 +6,11 @@ using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace Arpendo.Client.Rendu.Tests
 {
@@ -19,6 +22,7 @@ namespace Arpendo.Client.Rendu.Tests
         Texture2D _logo;
         CameraDeCarte _camera;
         HabillageDeLaCarte _habillage;
+        Touchscreen _ecran;
 
         [SetUp]
         public void OuvrirLaCarte()
@@ -30,7 +34,13 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         [TearDown]
-        public void Retirer() => Object.DestroyImmediate(_logo);
+        public void Retirer()
+        {
+            if (_ecran != null)
+                InputSystem.RemoveDevice(_ecran);
+            _ecran = null;
+            Object.DestroyImmediate(_logo);
+        }
 
         IPanel Panneau => Calques.panel;
 
@@ -121,6 +131,77 @@ namespace Arpendo.Client.Rendu.Tests
             Doigt.Poser(Panneau, ADroite(50f), doigt: 1);
             Doigt.Bouger(Panneau, ADroite(74f), doigt: 1);
             Assert.That((_camera.Etat, _camera.Vue.Zoom), Is.EqualTo((EtatDeCamera.Libre, 16d)));
+        }
+
+        // L'événement dit à qui est le doigt, l'écran tactile où il est : l'ordre des événements d'une image
+        // longue n'est pas sûr.
+        [UnityTest]
+        public IEnumerator Avec_un_ecran_tactile_la_carte_suit_le_doigt_sans_evenement_de_mouvement()
+        {
+            yield return MiseEnPage();
+            PoserSurLEcranTactile(Centre);
+
+            ToucherLEcran(TouchPhase.Moved, ADroite(24f));
+            yield return MiseEnPage();
+
+            Assert.That(_camera.Etat, Is.EqualTo(EtatDeCamera.Libre));
+        }
+
+        [UnityTest]
+        public IEnumerator Avec_un_ecran_tactile_un_mouvement_perime_ne_la_bouge_pas()
+        {
+            yield return MiseEnPage();
+            PoserSurLEcranTactile(Centre);
+
+            Doigt.Bouger(Panneau, ADroite(100f));
+            yield return MiseEnPage();
+
+            Assert.That(_camera.Etat, Is.EqualTo(EtatDeCamera.Suivi));
+        }
+
+        [UnityTest]
+        public IEnumerator Avec_un_ecran_tactile_un_doigt_leve_sans_evenement_n_est_plus_sur_la_carte()
+        {
+            yield return MiseEnPage();
+            PoserSurLEcranTactile(ADroite(-50f));
+
+            ToucherLEcran(TouchPhase.Ended, ADroite(-50f));
+            yield return MiseEnPage();
+
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.Null);
+            _camera.Poser(1, 50, 0);
+            _camera.Bouger(1, 74, 0);
+            Assert.That((_camera.Etat, _camera.Vue.Zoom), Is.EqualTo((EtatDeCamera.Libre, 16d)), "un doigt fantôme pincerait");
+        }
+
+        [UnityTest]
+        public IEnumerator Avec_un_ecran_tactile_la_souris_de_l_editeur_tire_encore_la_carte()
+        {
+            yield return MiseEnPage();
+            _ecran = InputSystem.AddDevice<Touchscreen>();
+
+            using (var appui = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, mousePosition = Centre }))
+                Panneau.visualTree.SendEvent(appui);
+            using (var geste = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseDrag, mousePosition = ADroite(24f) }))
+                Panneau.visualTree.SendEvent(geste);
+            yield return MiseEnPage();
+
+            Assert.That(_camera.Etat, Is.EqualTo(EtatDeCamera.Libre));
+            Assert.That(Panneau.GetCapturingElement(PointerId.mousePointerId), Is.Not.Null);
+        }
+
+        void PoserSurLEcranTactile(Vector2 place)
+        {
+            _ecran = InputSystem.AddDevice<Touchscreen>();
+            ToucherLEcran(TouchPhase.Began, place);
+            Doigt.Poser(Panneau, place);
+        }
+
+        // Un pixel de l'écran vaut une unité du panneau, son origine en bas à gauche.
+        void ToucherLEcran(TouchPhase phase, Vector2 place)
+        {
+            InputSystem.QueueStateEvent(_ecran, new TouchState { touchId = 1, phase = phase, position = new Vector2(place.x, Screen.height - place.y) });
+            InputSystem.Update();
         }
 
         // Resté à la plaque, le doigt y mènerait le tap suivant, où qu'il soit.

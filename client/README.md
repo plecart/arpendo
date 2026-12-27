@@ -99,8 +99,11 @@ de l'initialisation du SDK, la caméra seule bouge.
 
 `Client/Carte/SurfaceDeLaCarte` est ce que les doigts touchent : tout l'écran, au rang 0 des calques. Ce qui
 est au-dessus et capte le toucher garde ses gestes ; le reste arrive à la caméra, à qui elle donne aussi la
-hauteur de la vue et le temps qui passe. Elle lève elle-même les doigts dont le système perd la levée. Un tap,
-un double tap et un appui long ne font rien.
+hauteur de la vue et le temps qui passe. UI Toolkit dit quels doigts sont à elle ; où ils sont, et s'ils sont
+encore posés, elle le lit à chaque image sur l'écran tactile de l'Input System (`Client/Interface/EcranTactile`),
+car les événements accumulés pendant une image longue arrivent mélangés. Sans écran tactile, à la souris de
+l'éditeur, les événements suffisent. Elle lève elle-même les doigts dont le système perd la levée. Un tap, un
+double tap et un appui long ne font rien.
 
 Un contrôle posé sur la carte ne garde que le tap : `Client/Carte/CessionDuDoigt`, un manipulateur qu'on lui
 ajoute, donne à la surface un doigt qui y glisse de 24 dp, et le contrôle ne s'actionne pas. « Recentrer »,
@@ -406,8 +409,8 @@ d'Unity, « OnDemandRendering »), et il figeait l'application près d'une secon
 
 Les entrées passent par l'Input System seul, « Input System Package (New) » : le paquet, que le SDK
 Mapbox tire, propose sinon à chaque ouverture de l'éditeur d'activer ses entrées, en gardant
-celles de l'Input Manager. Le code du projet n'en lit aucune lui-même : UI Toolkit lui donne les doigts, sur
-la carte comme ailleurs. Une lecture de l'Input Manager par `UnityEngine.Input` y lève une
+celles de l'Input Manager. UI Toolkit donne les doigts au code du projet, qui ne lit lui-même que leur
+place, et s'ils sont posés, pour la carte (`EcranTactile`, « La carte »). Une lecture de l'Input Manager par `UnityEngine.Input` y lève une
 `InvalidOperationException` (CHANGELOG du SDK, 3.1.1).
 
 ## Build

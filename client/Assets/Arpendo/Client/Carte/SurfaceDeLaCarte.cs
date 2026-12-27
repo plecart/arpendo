@@ -1,3 +1,4 @@
+using Arpendo.Client.Interface;
 using Arpendo.Domaine.Carte;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -34,7 +35,11 @@ namespace Arpendo.Client.Carte
                 LeverTous();
             });
             // À chaque image, retour en cours ou non : le premier pas d'un retour ne compte que la sienne.
-            schedule.Execute(temps => _camera.Avancer(temps.deltaTime)).Every(0);
+            schedule.Execute(temps =>
+            {
+                SuivreLesDoigts();
+                _camera.Avancer(temps.deltaTime);
+            }).Every(0);
         }
 
         /// <summary>
@@ -45,21 +50,43 @@ namespace Arpendo.Client.Carte
         internal void Prendre(PointerMoveEvent geste)
         {
             this.CapturePointer(geste.pointerId);
-            var (x, y) = DepuisLeCentre(geste);
+            var (x, y) = DepuisLeCentre(geste.position);
             _camera.PoserEnGlissant(geste.pointerId, x, y);
         }
 
         void Poser(PointerDownEvent appui)
         {
             this.CapturePointer(appui.pointerId);
-            var (x, y) = DepuisLeCentre(appui);
+            var (x, y) = DepuisLeCentre(appui.position);
             _camera.Poser(appui.pointerId, x, y);
         }
 
         void Bouger(PointerMoveEvent geste)
         {
-            var (x, y) = DepuisLeCentre(geste);
+            // SuivreLesDoigts le mène.
+            if (EcranTactile.Lire(geste.pointerId) != null)
+                return;
+            var (x, y) = DepuisLeCentre(geste.position);
             _camera.Bouger(geste.pointerId, x, y);
+        }
+
+        // Les événements disent à qui est un doigt, l'écran tactile où il est et s'il est encore posé : quand une
+        // image traîne, l'Input System mélange ceux qu'elle a accumulés, par un tri instable
+        // (InputSystemProvider.Update, Input System 1.20.1), et la carte zoomait à fond.
+        void SuivreLesDoigts()
+        {
+            for (var doigt = 0; doigt < PointerId.maxPointers; doigt++)
+            {
+                if (!this.HasPointerCapture(doigt) || !(EcranTactile.Lire(doigt) is (var pose, var pixels)))
+                    continue;
+                if (!pose)
+                {
+                    Lever(doigt);
+                    continue;
+                }
+                var (x, y) = DepuisLeCentre(RuntimePanelUtils.ScreenToPanel(panel, pixels));
+                _camera.Bouger(doigt, x, y);
+            }
         }
 
         void Lever(int doigt)
@@ -92,9 +119,9 @@ namespace Arpendo.Client.Carte
 
         // Une unité du panneau vaut 1 dp (client/README.md, « La scène »). La position dans le panneau : celle
         // qu'un événement donne dans l'élément est dans le contrôle, quand le doigt en vient.
-        (double X, double Y) DepuisLeCentre(IPointerEvent geste)
+        (double X, double Y) DepuisLeCentre(Vector2 dansLePanneau)
         {
-            var place = this.WorldToLocal((Vector2)geste.position) - layout.size / 2f;
+            var place = this.WorldToLocal(dansLePanneau) - layout.size / 2f;
             return (place.x, place.y);
         }
     }

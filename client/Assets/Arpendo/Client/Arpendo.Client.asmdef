@@ -2,7 +2,8 @@
     "name": "Arpendo.Client",
     "rootNamespace": "Arpendo.Client",
     "references": [
-        "Arpendo.Domaine"
+        "Arpendo.Domaine",
+        "Unity.InputSystem"
     ],
     "autoReferenced": false
 }

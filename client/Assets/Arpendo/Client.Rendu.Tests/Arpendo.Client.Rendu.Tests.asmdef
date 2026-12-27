@@ -4,6 +4,7 @@
     "references": [
         "Arpendo.Client",
         "Arpendo.Domaine",
+        "Unity.InputSystem",
         "UnityEngine.TestRunner"
     ],
     "overrideReferences": true,
