@@ -1,7 +1,8 @@
 """Les routes de la partie (décision 8 de #190) : lire sa partie active, en créer une, vérifier un
-code, rejoindre — et le débit des codes inconnus."""
+code, rejoindre, quitter — et le débit des codes inconnus."""
 
 import asyncio
+import uuid
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from typing import Any
@@ -38,7 +39,7 @@ AUCUNE_PARTIE = {"partie": None, "avertissement_lu": False}
 
 
 class Joueur:
-    """Un joueur inscrit, et les quatre gestes de l'app sur l'api."""
+    """Un joueur inscrit, et les gestes de l'app sur l'api."""
 
     def __init__(self, client: AsyncClient, settings: Settings, session: OpenedSession) -> None:
         self.session = session
@@ -62,6 +63,9 @@ class Joueur:
         corps = {"code": code, "color_id": couleur}
         return await self.envoyer("POST", "/v1/invitation", json=corps)
 
+    async def quitter(self, partie: object) -> Response:
+        return await self.envoyer("PUT", f"/v1/partie/{partie}/depart")
+
 
 Arriver = Callable[[], Awaitable[Joueur]]
 """Fait arriver un joueur neuf, inscrit et connecté."""
@@ -75,8 +79,11 @@ def arriver(client: AsyncClient, settings: Settings, inscrire: Inscrire) -> Arri
     return arriver_un
 
 
-def test_les_routes_de_la_partie_sont_ces_quatre_la_et_aucune_n_en_clot_une(app: FastAPI) -> None:
-    """Le préfixe prend aussi `/v1/parties` : une route de clôture y rougirait."""
+def test_les_routes_de_la_partie_sont_ces_cinq_la_et_aucune_n_en_clot_une_directement(
+    app: FastAPI,
+) -> None:
+    """Seul le dernier départ clôt une partie (cadrage §4.5). Le préfixe prend aussi `/v1/parties` :
+    une route de clôture y rougirait."""
     servies = {r for r in routes_v1(app) if r[1].startswith(("/v1/partie", "/v1/invitation"))}
 
     assert servies == {
@@ -84,6 +91,7 @@ def test_les_routes_de_la_partie_sont_ces_quatre_la_et_aucune_n_en_clot_une(app:
         ("POST", "/v1/partie"),
         ("GET", "/v1/invitation"),
         ("POST", "/v1/invitation"),
+        ("PUT", "/v1/partie/{game_id}/depart"),
     }
 
 
@@ -245,6 +253,53 @@ async def test_un_corps_malforme_rend_422_et_n_ecrit_rien(
 
 async def test_une_verification_sans_code_rend_422(arriver: Arriver) -> None:
     reponse = await (await arriver()).envoyer("GET", "/v1/invitation")
+
+    assert (reponse.status_code, reponse.json()) == (422, refus("requete_invalide"))
+
+
+# ─── Quitter ──────────────────────────────────────────────────────────────────
+
+
+async def test_quitter_rend_le_joueur_au_menu_et_se_rejoue(arriver: Arriver) -> None:
+    joueur = await arriver()
+    partie = (await joueur.creer()).json()["id"]
+
+    depart, rejoue = await joueur.quitter(partie), await joueur.quitter(partie)
+
+    assert [(r.status_code, r.content) for r in (depart, rejoue)] == [(204, b"")] * 2
+    assert (await joueur.lire()).json() == AUCUNE_PARTIE
+
+
+@pytest.mark.parametrize("partie", ["inconnue", "d-un-autre", "d-un-autre-et-finie"])
+async def test_un_non_participant_recoit_le_meme_refus_que_la_partie_existe_ou_non(
+    arriver: Arriver, horloge_utc: HorlogeUtc, partie: str
+) -> None:
+    joueur = await arriver()
+    visee: object = uuid.uuid4()
+    if partie != "inconnue":
+        visee = (await (await arriver()).creer(DEMI_HEURE)).json()["id"]
+    if partie == "d-un-autre-et-finie":
+        horloge_utc.instant += timedelta(seconds=DEMI_HEURE)
+
+    reponse = await joueur.quitter(visee)
+
+    assert (reponse.status_code, reponse.json()) == (403, refus("non_participant"))
+
+
+async def test_une_partie_au_terme_ne_se_quitte_plus(
+    arriver: Arriver, horloge_utc: HorlogeUtc
+) -> None:
+    joueur = await arriver()
+    partie = (await joueur.creer(DEMI_HEURE)).json()["id"]
+    horloge_utc.instant += timedelta(seconds=DEMI_HEURE)
+
+    reponse = await joueur.quitter(partie)
+
+    assert (reponse.status_code, reponse.json()) == (409, refus("partie_terminee"))
+
+
+async def test_quitter_une_partie_mal_nommee_rend_422(arriver: Arriver) -> None:
+    reponse = await (await arriver()).quitter("K7MP2Q")
 
     assert (reponse.status_code, reponse.json()) == (422, refus("requete_invalide"))
 

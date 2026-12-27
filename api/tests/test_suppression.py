@@ -246,14 +246,20 @@ PENDANT_UNE_SUPPRESSION: dict[tuple[str, str], tuple[Requete, int, str | None, s
         "session_inconnue",
         "Bearer",
     ),
+    ("PUT", "/v1/partie/{game_id}/depart"): (
+        lambda c, s, o, f: c.put(f"/v1/partie/{uuid.uuid4()}/depart", headers=autorisation(s, o)),
+        401,
+        "session_inconnue",
+        "Bearer",
+    ),
 }
 """Les routes qui relisent ou écrivent le compte ou sa session après le contrôle de leur jeton, et
 ce que chacune rend quand la suppression du compte gagne la course : son statut, son code de refus,
 son défi `WWW-Authenticate`.
 
-Le rafraîchissement, le choix du pseudo, la lecture de l'avertissement, la création d'une partie et
-le rejoint rendent le refus de la requête suivante, `401 session_inconnue`. La connexion crée un
-compte neuf, comme après une suppression achevée. La déconnexion rend 204, toujours (ADR
+Le rafraîchissement, le choix du pseudo, la lecture de l'avertissement, la création d'une partie, le
+rejoint et le départ rendent le refus de la requête suivante, `401 session_inconnue`. La connexion
+crée un compte neuf, comme après une suppression achevée. La déconnexion rend 204, toujours (ADR
 `backend-09`, décision 4). Les deux suppressions rendent 204 : le compte qu'elles devaient supprimer
 n'est plus."""
 

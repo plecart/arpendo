@@ -36,6 +36,10 @@ DDL_DES_MODELES = [
     (PlayerGame, "CONSTRAINT pk_player_game PRIMARY KEY (id)"),
     (PlayerGame, "status TEXT DEFAULT 'active' NOT NULL"),
     (PlayerGame, "CONSTRAINT ck_player_game_status CHECK (status IN ('active', 'left'))"),
+    (
+        PlayerGame,
+        "CONSTRAINT ck_player_game_left_at CHECK ((status = 'left') = (left_at IS NOT NULL))",
+    ),
     (PlayerGame, "CONSTRAINT ck_player_game_color_id CHECK (color_id BETWEEN 1 AND 10)"),
     (PlayerGame, "pattern_id TEXT DEFAULT 'plein' NOT NULL"),
     (PlayerGame, "CONSTRAINT ck_player_game_pattern_id CHECK (pattern_id IN ('plein'))"),
@@ -137,6 +141,9 @@ async def test_un_code_ne_sert_qu_une_fois_meme_apres_la_fin_de_sa_partie(
 # ─── player_game ──────────────────────────────────────────────────────────────
 
 
+QUITTEE = {"status": "left", "left_at": CREATION}
+
+
 async def participer(transaction: AsyncSession, **valeurs: object) -> uuid.UUID:
     """Insère une participation, de couleur 1 et sans compte sauf à passer ces colonnes."""
     ligne = {"color_id": 1, "joined_at": CREATION, **valeurs}
@@ -161,7 +168,9 @@ async def test_une_participation_qui_tait_le_reste_recoit_un_uuidv7_le_statut_ac
 @pytest.mark.parametrize(
     ("valeurs", "contrainte"),
     [
-        ({"status": "left"}, None),
+        (QUITTEE, None),
+        ({"status": "left"}, "ck_player_game_left_at"),
+        ({"left_at": CREATION}, "ck_player_game_left_at"),
         ({"status": "gone"}, "ck_player_game_status"),
         ({"color_id": 0}, "ck_player_game_color_id"),
         ({"color_id": 1}, None),
@@ -174,6 +183,8 @@ async def test_une_participation_qui_tait_le_reste_recoit_un_uuidv7_le_statut_ac
     ],
     ids=[
         "partie-quittee",
+        "quittee-sans-date",
+        "active-et-datee",
         "statut-inconnu",
         "couleur-0",
         "couleur-1",
@@ -199,8 +210,8 @@ async def test_la_base_tient_les_regles_d_une_participation(
     [
         ({}, {}, "player_game_active_color"),
         ({}, {"color_id": 2}, None),
-        ({"status": "left"}, {}, None),
-        ({"status": "left"}, {"status": "left"}, None),
+        (QUITTEE, {}, None),
+        (QUITTEE, QUITTEE, None),
     ],
     ids=["meme-couleur", "autre-couleur", "couleur-liberee", "deux-departs"],
 )

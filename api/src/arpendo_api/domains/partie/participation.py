@@ -1,10 +1,12 @@
-"""Participer à une partie : lire sa partie active, en créer une, en rejoindre une par son code.
+"""Participer à une partie : lire sa partie active, en créer une, en rejoindre une par son code, la
+quitter pour de bon.
 
 L'instant est toujours un paramètre, celui de l'horloge de l'application, et aucune fonction ne
 commet : l'appelant commet (``db/session.py``).
 
-Créer et rejoindre verrouillent le compte, puis la partie, toujours dans cet ordre : c'est ce qui
-tient « une partie active par compte » et le plafond de joueurs (décision 5 de #190).
+Créer, rejoindre et quitter verrouillent le compte, puis la partie, toujours dans cet ordre : c'est
+ce qui tient « une partie active par compte », le plafond de joueurs (décision 5 de #190) et la
+clôture au dernier départ (cadrage §4.5).
 """
 
 import uuid
@@ -12,7 +14,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any, NamedTuple
 
-from sqlalchemy import ColumnElement, Row, and_, insert, select
+from sqlalchemy import ColumnElement, Row, and_, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,7 +23,14 @@ from arpendo_api.domains.compte.models import Account
 from arpendo_api.domains.compte.sessions import SessionRefused
 from arpendo_api.domains.partie.durees import STEAL_COOLDOWN_BY_DURATION
 from arpendo_api.domains.partie.invitation import new_code, normalize_code
-from arpendo_api.domains.partie.models import ACTIVE, MAX_PLAYERS, Game, PlayerGame
+from arpendo_api.domains.partie.models import (
+    ABANDONED,
+    ACTIVE,
+    LEFT,
+    MAX_PLAYERS,
+    Game,
+    PlayerGame,
+)
 
 
 class ActiveGame(NamedTuple):
@@ -35,12 +44,13 @@ class ActiveGame(NamedTuple):
     pattern_id: str
 
 
-class EntryRefused(Exception):
-    """Une entrée en partie refusée.
+class ParticipationRefused(Exception):
+    """Une entrée en partie, ou un départ, refusés.
 
     Attributs :
         code: ``deja_dans_une_partie``, ``code_inconnu``, ``partie_terminee``,
-            ``partie_complete`` ou ``couleur_prise``.
+            ``partie_complete`` ou ``couleur_prise`` à l'entrée ; ``non_participant`` ou
+            ``partie_terminee`` au départ.
     """
 
     def __init__(self, code: str) -> None:
@@ -80,7 +90,7 @@ async def active_game(
 
 async def _refuse_second_game(session: AsyncSession, account_id: uuid.UUID, now: datetime) -> None:
     if await active_game(session, account_id, now) is not None:
-        raise EntryRefused("deja_dans_une_partie")
+        raise ParticipationRefused("deja_dans_une_partie")
 
 
 async def _open_game(
@@ -89,7 +99,8 @@ async def _open_game(
     """La partie de ce code et ses couleurs prises, si ce joueur peut encore y entrer.
 
     Raises:
-        EntryRefused: tout refus sauf ``couleur_prise``, dans l'ordre de la décision 8 de #190.
+        ParticipationRefused: tout refus d'une entrée sauf ``couleur_prise``, dans l'ordre de la
+            décision 8 de #190.
     """
     await _refuse_second_game(session, account_id, now)
     wanted = select(*_GAME_COLUMNS, _is_active(now).label("active")).where(
@@ -97,9 +108,9 @@ async def _open_game(
     )
     game = (await session.execute(wanted.with_for_update() if lock else wanted)).one_or_none()
     if game is None:
-        raise EntryRefused("code_inconnu")
+        raise ParticipationRefused("code_inconnu")
     if not game.active:
-        raise EntryRefused("partie_terminee")
+        raise ParticipationRefused("partie_terminee")
     taken = await session.scalars(
         select(PlayerGame.color_id)
         .where(PlayerGame.game_id == game.id, PlayerGame.status == ACTIVE)
@@ -107,7 +118,7 @@ async def _open_game(
     )
     colors = list(taken)
     if len(colors) >= MAX_PLAYERS:
-        raise EntryRefused("partie_complete")
+        raise ParticipationRefused("partie_complete")
     return game, colors
 
 
@@ -117,14 +128,14 @@ async def taken_colors(
     """Les couleurs prises de la partie de ce code, triées, sans rien réserver.
 
     Raises:
-        EntryRefused: les refus de ``join_game``, sauf ``couleur_prise``.
+        ParticipationRefused: les refus de ``join_game``, sauf ``couleur_prise``.
     """
     _, colors = await _open_game(session, account_id, code, now, lock=False)
     return colors
 
 
 async def _lock_account(session: AsyncSession, account_id: uuid.UUID) -> None:
-    """Deux entrées en partie du même compte se suivent.
+    """Deux gestes du même compte, entrée ou départ, se suivent.
 
     Raises:
         SessionRefused: ``inconnue``, si le compte a été supprimé depuis que la requête l'a lu.
@@ -132,6 +143,14 @@ async def _lock_account(session: AsyncSession, account_id: uuid.UUID) -> None:
     locked = select(Account.id).where(Account.id == account_id).with_for_update()
     if await session.scalar(locked) is None:
         raise SessionRefused("inconnue")
+
+
+async def _record(
+    session: AsyncSession, game_id: uuid.UUID, event_type: str, payload: dict[str, str]
+) -> None:
+    await session.execute(
+        insert(GameEvent).values(game_id=game_id, type=event_type, payload=payload)
+    )
 
 
 async def _enter(
@@ -146,11 +165,7 @@ async def _enter(
             .returning(PlayerGame.id, PlayerGame.pattern_id)
         )
     ).one()
-    await session.execute(
-        insert(GameEvent).values(
-            game_id=game.id, type="player_joined", payload={"player_game_id": str(player.id)}
-        )
-    )
+    await _record(session, game.id, "player_joined", {"player_game_id": str(player.id)})
     return ActiveGame(
         game.id, game.code, game.ends_at, game.steal_cooldown_seconds, color_id, player.pattern_id
     )
@@ -168,7 +183,7 @@ async def create_game(
 
     Raises:
         KeyError: si la durée n'est pas l'une des huit.
-        EntryRefused: ``deja_dans_une_partie``.
+        ParticipationRefused: ``deja_dans_une_partie``.
         SessionRefused: ``inconnue``, si le compte vient d'être supprimé.
     """
     steal_cooldown_seconds = STEAL_COOLDOWN_BY_DURATION[duration_seconds]
@@ -197,11 +212,57 @@ async def join_game(
     """Fait entrer le joueur dans la partie de ce code, même commencée.
 
     Raises:
-        EntryRefused: le premier refus qui s'applique, dans l'ordre de ses codes.
+        ParticipationRefused: le premier refus qui s'applique, dans l'ordre de ses codes.
         SessionRefused: ``inconnue``, si le compte vient d'être supprimé.
     """
     await _lock_account(session, account_id)
     game, colors = await _open_game(session, account_id, code, now, lock=True)
     if color_id in colors:
-        raise EntryRefused("couleur_prise")
+        raise ParticipationRefused("couleur_prise")
     return await _enter(session, account_id, game, color_id, now)
+
+
+async def _abandon_if_empty(session: AsyncSession, game_id: uuid.UUID) -> None:
+    """Clôt la partie s'il n'y reste aucun joueur (cadrage §4.5). L'appelant la tient sous verrou :
+    aucun rejoint ne passe entre la lecture et la clôture."""
+    remaining = select(PlayerGame.id).where(
+        PlayerGame.game_id == game_id, PlayerGame.status == ACTIVE
+    )
+    if await session.scalar(remaining.limit(1)) is None:
+        await session.execute(update(Game).where(Game.id == game_id).values(status=ABANDONED))
+        await _record(session, game_id, "game_ended", {"status": ABANDONED})
+
+
+async def leave_game(
+    session: AsyncSession, account_id: uuid.UUID, game_id: uuid.UUID, now: datetime
+) -> None:
+    """Le départ définitif (cadrage §4.4) : la couleur et la place du joueur se libèrent, et le
+    dernier départ clôt la partie. Un joueur déjà parti n'en part pas deux fois : sans effet, même
+    si la partie est close depuis.
+
+    Raises:
+        ParticipationRefused: ``non_participant``, partie inconnue comprise, puis
+            ``partie_terminee``.
+        SessionRefused: ``inconnue``, si le compte vient d'être supprimé.
+    """
+    await _lock_account(session, account_id)
+    own = await session.execute(
+        select(PlayerGame.status, PlayerGame.id).where(
+            PlayerGame.account_id == account_id, PlayerGame.game_id == game_id
+        )
+    )
+    # Une ligne par passage dans la partie ; une seule, au plus, est active.
+    player_id_by_status = {status: player_id for status, player_id in own}
+    if not player_id_by_status:
+        raise ParticipationRefused("non_participant")
+    player_id = player_id_by_status.get(ACTIVE)
+    if player_id is None:
+        return
+    open_game = select(_is_active(now)).where(Game.id == game_id).with_for_update()
+    if not await session.scalar(open_game):
+        raise ParticipationRefused("partie_terminee")
+    await session.execute(
+        update(PlayerGame).where(PlayerGame.id == player_id).values(status=LEFT, left_at=now)
+    )
+    await _record(session, game_id, "player_left", {"player_game_id": str(player_id)})
+    await _abandon_if_empty(session, game_id)

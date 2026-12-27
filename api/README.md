@@ -471,7 +471,7 @@ d'activité.
 | `seq` | la position dans le journal entier, tirée de la séquence `journal_seq` (`bigint`) que partagera `capture_event` : le curseur du flux est une position dans le journal, pas dans une table |
 | `game_id` | la partie, clé étrangère vers `game` |
 | `type` | l'un des cinq de `GAME_EVENT_TYPES` — `player_joined`, `player_left`, `tiles_neutralized`, `game_ending`, `game_ended` —, contrôlé par la contrainte `ck_game_event_type`, et par elle seule |
-| `payload` | le détail propre au type, `{}` par défaut ; pour `player_joined`, `{"player_game_id": "…"}`, sans pseudo ni compte |
+| `payload` | le détail propre au type, `{}` par défaut ; pour `player_joined` et `player_left`, `{"player_game_id": "…"}`, sans pseudo ni compte ; pour `game_ended`, `{"status": "abandoned"}`, le statut de fin de la partie |
 | `created_at` | l'instant de l'écriture, `now()` par défaut |
 
 L'application n'envoie ni `seq` ni, quand elle n'a rien à dire, `payload` et `created_at` : la
@@ -605,10 +605,10 @@ du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge hora
   ignore `banned` (décision 7) et rend `404 aucun_compte` sans compte lié au `sub`. Un téléphone
   qui tournerait encore reçoit `401 session_inconnue` à sa requête suivante — et dès la requête
   en cours si elle attendait un verrou de la suppression : rafraîchissement, choix du pseudo,
-  lecture de l'avertissement, création d'une partie, rejoint ; la connexion crée alors un compte
-  neuf, la déconnexion et les deux suppressions rendent 204 (`tests/test_suppression.py`, route par
-  route). La participation d'un compte supprimé reste, `player_game.account_id` vidé par la clé
-  étrangère, et garde sa couleur tant que le départ définitif (#193) n'est pas une étape du
+  lecture de l'avertissement, création d'une partie, rejoint, départ ; la connexion crée alors un
+  compte neuf, la déconnexion et les deux suppressions rendent 204 (`tests/test_suppression.py`,
+  route par route). La participation d'un compte supprimé reste, `player_game.account_id` vidé par
+  la clé étrangère, et garde sa couleur tant que le départ définitif (#193) n'est pas une étape du
   service ; les lots de positions et les instantanés s'y ajouteront avec leurs tables.
 
 **Révoquer les sessions d'un compte** — pas de back-office (cadrage §12.6), une commande, dans un
@@ -692,9 +692,10 @@ dépôt jetable piégé le fait rougir.
 
 ## Partie
 
-Lire sa partie active, en créer une, vérifier un code et rejoindre (`domains/partie/routes.py`) ;
-dater la lecture de l'avertissement « Joue prudemment » (`domains/compte/routes.py`). Toutes sont
-des routes de jeu : un jeton d'accès, et `403 pseudo_requis` sans pseudo.
+Lire sa partie active, en créer une, vérifier un code, rejoindre et quitter
+(`domains/partie/routes.py`) ; dater la lecture de l'avertissement « Joue prudemment »
+(`domains/compte/routes.py`). Toutes sont des routes de jeu : un jeton d'accès, et
+`403 pseudo_requis` sans pseudo.
 
 ```
 GET  /v1/partie                   →  200  {"partie": {"id": "…", "code": "K7MP2Q",
@@ -705,6 +706,7 @@ GET  /v1/partie                   →  200  {"partie": {"id": "…", "code": "K7
 POST /v1/partie      {"duration_seconds": 86400, "color_id": 1}  →  201, la partie
 GET  /v1/invitation?code=K7MP2Q   →  200  {"couleurs_prises": [1, 3]}
 POST /v1/invitation  {"code": "K7MP2Q", "color_id": 2}           →  200, la partie
+PUT  /v1/partie/{id}/depart       →  204
 PUT  /v1/compte/avertissement     →  204
 ```
 
@@ -712,7 +714,7 @@ PUT  /v1/compte/avertissement     →  204
 partie active. `duration_seconds` est l'une des huit durées, `color_id` va de 1 à 10 ; toute autre
 valeur, un nombre écrit en chaîne compris, rend `422 requete_invalide`.
 
-| Refus, dans l'ordre où ils se testent | Quand |
+| Refus d'une entrée, dans l'ordre où ils se testent | Quand |
 |---|---|
 | `429 trop_de_requetes` | sur `/v1/invitation` : dix codes inconnus déjà essayés dans l'heure (voir « Limitation de débit ») |
 | `409 deja_dans_une_partie` | le joueur a une partie active ; le seul refus propre de `POST /v1/partie` |
@@ -721,10 +723,25 @@ valeur, un nombre écrit en chaîne compris, rend `422 requete_invalide`.
 | `409 partie_complete` | elle a déjà dix joueurs |
 | `409 couleur_prise` | au rejoint seulement |
 
-Vérifier un code ne réserve rien : la couleur se joue au rejoint. Aucune route ne prend
-l'identifiant d'une partie, et aucune n'en clôt une (cadrage §4.5) ; `tests/test_partie_routes.py`
-épingle l'ensemble exact des routes `/v1/partie` et `/v1/invitation`. L'avertissement garde la date
-de sa première lecture, et vaut pour le compte, quel que soit le téléphone.
+Vérifier un code ne réserve rien : la couleur se joue au rejoint.
+
+**Quitter** est définitif : la participation passe à `left`, datée par `left_at`, sa couleur et sa
+place se libèrent, et le joueur qui revient reçoit une participation neuve. Le départ nomme la
+partie quittée, pour qu'un rejeu après une réponse perdue ne fasse pas quitter la suivante. Un
+identifiant qui n'est pas un UUID rend `422 requete_invalide` ; puis, dans cet ordre :
+
+| Réponse au départ | Quand |
+|---|---|
+| `403 non_participant` | le joueur n'est jamais entré dans cette partie, ou elle n'existe pas : le même refus |
+| `204`, sans second effet | il en est déjà parti, même si elle est close depuis |
+| `409 partie_terminee` | son terme est atteint, ou elle est close : la participation ne change plus |
+| `204` | il part ; s'il était le dernier, la partie passe à `abandoned` |
+
+Aucune route ne clôt une partie directement : seul le dernier départ la clôt (cadrage §4.5).
+`tests/test_partie_routes.py` épingle l'ensemble exact des routes `/v1/partie` et `/v1/invitation`.
+
+L'avertissement garde la date de sa première lecture, et vaut pour le compte, quel que soit le
+téléphone.
 
 ## Limitation de débit
 
@@ -1037,9 +1054,9 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `invitation.py` le code de partie — le tirer, normaliser une saisie —, `durees.py` les huit
   durées et leur verrou de vol — les tables `code-partie.json` et `durees-partie.json` de
   `contrats/` les épinglent —, `participation.py` les gestes : lire sa partie active, lire les
-  couleurs prises d'un code, créer, rejoindre —, `routes.py` ses routes, montées sous `/v1` (voir
+  couleurs prises d'un code, créer, rejoindre, quitter —, `routes.py` ses routes, montées sous `/v1` (voir
   « Partie »). Une partie dont `ends_at` est atteint n'est plus active, même au statut `active`.
-  Créer et rejoindre verrouillent le compte, puis la partie, toujours dans cet ordre.
+  Créer, rejoindre et quitter verrouillent le compte, puis la partie, toujours dans cet ordre.
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, la clé des jetons d'accès et le secret Mapbox d'émission. Les afficher, les
