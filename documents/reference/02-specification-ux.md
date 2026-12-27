@@ -1245,8 +1245,9 @@ est la ligne de réassurance en pied de la liste des joueurs (§7.4) : *« Le cl
 elle ne dit pas ce qui l'est.
 
 **États.** Normal uniquement. Cette feuille n'est **pas** annulable : ni bouton retour, ni
-glissement, ni tap sur le voile. Elle n'a qu'une sortie, et c'est la seule exception à la règle de
-fermeture du §2.5 — justifiée parce qu'un avertissement esquivé n'a pas été donné.
+glissement, ni tap sur le voile. Elle n'a pas de poignée : rien ne s'y glisse. Elle n'a qu'une
+sortie, et c'est la seule exception à la règle de fermeture du §2.5 — justifiée parce qu'un
+avertissement esquivé n'a pas été donné.
 
 ---
 

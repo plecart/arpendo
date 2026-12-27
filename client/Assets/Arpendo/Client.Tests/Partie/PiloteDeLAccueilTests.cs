@@ -135,12 +135,12 @@ namespace Arpendo.Client.Tests.Partie
             Saisir(LeCode);
             Toucher(Rejoindre);
             var feuille = Feuille;
-            Assert.That(feuille.Annulable, Is.False);
+            Assert.That((feuille.Annulable, feuille.Q(className: "feuille__poignee").visible), Is.EqualTo((false, false)));
             Retour(feuille);
             Assert.That(Affiche("Joue prudemment"), Is.True);
 
             Toucher(Compris);
-            Assert.That((Feuille, feuille.Annulable), Is.EqualTo((feuille, true)));
+            Assert.That((Feuille, feuille.Annulable, feuille.Q(className: "feuille__poignee").visible), Is.EqualTo((feuille, true, true)));
             Assert.That((Affiche("Joue prudemment"), Affiche("Choisis ta couleur")), Is.EqualTo((false, true)));
         }
 
