@@ -17,8 +17,8 @@ async def delete_account(session: AsyncSession, account_id: uuid.UUID, now: date
     de l'appelant, qui commet.
 
     1. Le verrou du compte (``FOR UPDATE``).
-    2. Le départ définitif de sa partie active à ``now``. Une partie finie, même pendant qu'on
-       attendait son verrou, ne se quitte plus : la participation y reste ``active``.
+    2. Le départ définitif de sa partie active à ``now``. Une partie finie à ``now``, ou close
+       pendant qu'on attendait son verrou, ne se quitte plus : la participation y reste ``active``.
     3. ``DELETE FROM account`` : ses identités (le ``sub``) et ses sessions partent en cascade ;
        ``pseudo_claim`` reste — une empreinte sans texte ni compte, qui empêche de reprendre le
        pseudo. Ses participations restent, sans compte : leur clé étrangère vide
