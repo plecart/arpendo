@@ -56,7 +56,8 @@ pages statiques, que `file_server` sert depuis `infra/site/` monté en lecture s
 path matcher de Caddy est exact sans joker (doc Caddy « Request matchers », lue le 22 décembre
 2026) : le reste de l'api ne s'atteint que par `API_DOMAIN`.
 
-`infra/site/` porte les pages, sans étape de construction (#155) :
+`infra/site/` porte les pages — politique de confidentialité, suppression du compte (#155),
+conditions d'utilisation (#223) —, sans étape de construction :
 
 - **Les chemins sont sans extension** : `try_files` rend `suppression-du-compte.html` à
   `/suppression-du-compte`. L'adresse en `.html` de chaque page y renvoie, en 301 : une page
@@ -788,7 +789,7 @@ docker run --rm --name arpendo-site -p 127.0.0.1:8090:8090 --add-host api:host-g
   -e GOOGLE_WEB_CLIENT_ID=<client Web> "$IMAGE_CADDY"
 ```
 
-Les pages sont à http://localhost:8090/confidentialite et
+Les pages sont à http://localhost:8090/confidentialite, http://localhost:8090/cgu et
 http://localhost:8090/suppression-du-compte ; Ctrl+C les arrête. Le bouton Google exige le vrai
 identifiant, le même que celui de l'api, et les deux origines locales du client Web
 (`documents/setup/google-oauth.md` §3). **La suppression y est réelle** : elle efface le compte de la

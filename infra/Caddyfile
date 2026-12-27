@@ -37,7 +37,7 @@
 	}
 }
 
-# `arpendo.fr` : les pages statiques de #155, et deux routes de l'api relayées pour qu'elles
+# `arpendo.fr` : les pages statiques (#155, #223), et deux routes de l'api relayées pour qu'elles
 # s'appellent depuis la même origine, sans CORS (ADR `backend-07`, `backend-10`, `backend-12`).
 {$SITE_DOMAIN} {
 	# Ces deux chemins exacts, et eux seuls — le path matcher de Caddy est exact sans joker : le
@@ -57,6 +57,7 @@
 	# pourrait mener hors du site.
 	redir /confidentialite.html /confidentialite permanent
 	redir /suppression-du-compte.html /suppression-du-compte permanent
+	redir /cgu.html /cgu permanent
 
 	# L'identifiant du client Web, pour la page de suppression : la variable que l'api lit comme
 	# `aud`, jamais recopiée dans une page (#155, décision 9). Pas un secret, l'APK le porte.
