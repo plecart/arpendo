@@ -12,11 +12,12 @@ refus s'écrit en règle `ignore` de `.github/dependabot.yml`, jamais en fermetu
   garde rougit pour qu'un humain la réexamine.
 
 Les refus du client tiennent aussi à une cause plus haute, lue par un test chacune : le NUnit 3.5
-d'Unity pour NUnit, l'éditeur du projet pour AGP et le wrapper.
+d'Unity pour NUnit, l'éditeur du projet pour AGP et le wrapper, le H3 du serveur pour h3-java.
 """
 
 import json
 import re
+import tomllib
 from collections.abc import Callable
 from typing import Any
 from xml.etree import ElementTree
@@ -37,7 +38,6 @@ from packaging.version import Version
 
 DEPENDABOT = RACINE / ".github" / "dependabot.yml"
 CLIENT = RACINE / "client"
-HARNAIS = CLIENT / "android"
 
 REFUS_ATTENDUS = [
     ("docker", "/api", {"dependency-name": "python", "versions": [">=3.14"]}),
@@ -50,10 +50,15 @@ REFUS_ATTENDUS = [
         {"dependency-name": "com.android.library", "versions": [">9.1.1"]},
     ),
     ("gradle", "/client/android", {"dependency-name": "gradle-wrapper", "versions": [">9.3.1"]}),
+    (
+        "gradle",
+        "/client/Assets/Plugins/Android/Capture.androidlib",
+        {"dependency-name": "com.uber:h3", "versions": [">=4.6.0"]},
+    ),
 ]
 """Les règles `ignore` voulues, par écosystème et répertoire — décidées le 07/12/2026, la
 troisième le 13/12/2026 avec l'image `postgres` du dépôt, celles du client le 13/12/2026
-(#156)."""
+(#156), celle de h3-java le 28/12/2026."""
 
 EDITEUR_DES_OUTILS = "6000.3.30f1"
 """L'éditeur dont la page « Gradle version compatibility » d'Unity donne AGP 9.1.1 et Gradle 9.3.1
@@ -93,19 +98,30 @@ def _nunit_epingle() -> Version:
 
 
 def _une_version(chemin: str, motif: str) -> Version:
-    """L'unique version que `motif` capture dans un fichier du harnais."""
-    (version,) = re.findall(motif, (HARNAIS / chemin).read_text(encoding="utf-8"))
+    """L'unique version que `motif` capture dans un fichier Gradle de `client/`."""
+    (version,) = re.findall(motif, (CLIENT / chemin).read_text(encoding="utf-8"))
     return Version(version)
 
 
 def _agp_epingle() -> Version:
     """AGP, tel que le déclare le `build.gradle.kts` du harnais."""
-    return _une_version("build.gradle.kts", r'id\("com\.android\.library"\) version "([^"]+)"')
+    return _une_version(
+        "android/build.gradle.kts", r'id\("com\.android\.library"\) version "([^"]+)"'
+    )
 
 
 def _gradle_epingle() -> Version:
     """Gradle, tel que l'épingle le wrapper du harnais."""
-    return _une_version("gradle/wrapper/gradle-wrapper.properties", r"gradle-([0-9.]+)-bin\.zip")
+    return _une_version(
+        "android/gradle/wrapper/gradle-wrapper.properties", r"gradle-([0-9.]+)-bin\.zip"
+    )
+
+
+def _h3_java_epingle() -> Version:
+    """h3-java, tel que l'épingle le `build.gradle` de `Capture`."""
+    return _une_version(
+        "Assets/Plugins/Android/Capture.androidlib/build.gradle", r"'com\.uber:h3:([^']+)'"
+    )
 
 
 def _mineure_suivante(version: Version) -> Version:
@@ -127,6 +143,10 @@ CAUSES: dict[tuple[str, str], tuple[Callable[[], Version], Callable[[Version], V
     ("/client/dotnet", "NUnit"): (_nunit_epingle, _majeure_suivante),
     ("/client/android", "com.android.library"): (_agp_epingle, _correctif_suivant),
     ("/client/android", "gradle-wrapper"): (_gradle_epingle, _correctif_suivant),
+    ("/client/Assets/Plugins/Android/Capture.androidlib", "com.uber:h3"): (
+        _h3_java_epingle,
+        _mineure_suivante,
+    ),
 }
 """Par répertoire et dépendance refusée : la lecture de sa cause, et la première version à refuser.
 
@@ -193,4 +213,17 @@ def test_l_editeur_est_celui_dont_la_page_de_compatibilite_fixe_agp_et_gradle() 
     assert editeur == EDITEUR_DES_OUTILS, (
         f"l'éditeur est passé de {EDITEUR_DES_OUTILS} à {editeur} : réexaminer AGP et Gradle dans "
         "le harnais et les refus de dependabot.yml"
+    )
+
+
+def test_le_telephone_et_le_serveur_tiennent_la_meme_version_de_h3() -> None:
+    """La cause du refus de h3-java 4.6 : h3-py s'arrête à 4.5.1 (PyPI, lu le 28/12/2026). Le jour
+    où le verrou de l'api monte `h3`, le refus tombe et les deux montent ensemble."""
+    verrou = tomllib.loads((RACINE / "api" / "uv.lock").read_text(encoding="utf-8"))
+    (serveur,) = [Version(p["version"]) for p in verrou["package"] if p["name"] == "h3"]
+    telephone = _h3_java_epingle()
+
+    assert telephone == serveur, (
+        f"h3-java est en {telephone} et h3-py en {serveur} : les monter ensemble et réexaminer le "
+        "refus de com.uber:h3 dans dependabot.yml"
     )
