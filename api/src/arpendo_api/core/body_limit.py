@@ -1,5 +1,5 @@
-"""La borne des corps de requête : 4 Kio au plus sur les routes du compte (ADR ``backend-09``,
-décision 4), et sur celles de la partie."""
+"""La borne des corps de requête : 4 Kio au plus sur les routes du compte, 64 Kio sur celle des lots
+de positions (ADR ``backend-09``, décision 4) ; 4 Kio aussi sur celles de la partie."""
 
 from fastapi import status
 from starlette.datastructures import Headers
@@ -8,27 +8,30 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from arpendo_api.core.errors import error_response
 
-BOUNDED_ROOTS = ("/v1/auth", "/v1/compte", "/v1/partie", "/v1/invitation")
-"""Les racines dont le corps est borné, elles et ce qui est dessous. ``/v1/compteur`` n'est pas sous
-``/v1/compte``.
-
-Un lot de positions a sa propre borne, 64 Kio (ADR ``backend-03``) : pas celle-ci.
-"""
-
-MAX_BODY_BYTES = 4096
-"""La taille d'un corps au-delà de laquelle la requête est refusée en 413."""
+MAX_BODY_BYTES_BY_ROOT = {
+    "/v1/auth": 4_096,
+    "/v1/compte": 4_096,
+    "/v1/partie": 4_096,
+    "/v1/invitation": 4_096,
+    "/v1/positions": 65_536,
+}
+"""Les racines dont le corps est borné, elles et ce qui est dessous, et la taille en octets au-delà
+de laquelle la requête est refusée en 413. ``/v1/compteur`` n'est pas sous ``/v1/compte``."""
 
 
 def _too_large() -> JSONResponse:
     return error_response(status.HTTP_413_CONTENT_TOO_LARGE, "corps_trop_volumineux")
 
 
-def _bounded(path: str) -> bool:
-    """Une racine bornée, ou un chemin sous elle."""
-    return any(path == root or path.startswith(f"{root}/") for root in BOUNDED_ROOTS)
+def _max_bytes(path: str) -> int | None:
+    """La borne de la racine bornée que ce chemin est, ou sous laquelle il est ; sinon ``None``."""
+    for root, max_bytes in MAX_BODY_BYTES_BY_ROOT.items():
+        if path == root or path.startswith(f"{root}/"):
+            return max_bytes
+    return None
 
 
-def _declared_too_large(scope: Scope) -> bool:
+def _declared_too_large(scope: Scope, max_bytes: int) -> bool:
     """Dit si le ``Content-Length`` annonce déjà plus que la borne.
 
     ``isdecimal`` avant ``int`` : derrière uvicorn, h11 n'a laissé passer qu'un entier, mais un
@@ -41,13 +44,11 @@ def _declared_too_large(scope: Scope) -> bool:
     """
     declared = Headers(scope=scope).get("content-length", "")
     digits = declared.lstrip("0") or "0"
-    return declared.isdecimal() and (
-        len(digits) > len(str(MAX_BODY_BYTES)) or int(digits) > MAX_BODY_BYTES
-    )
+    return declared.isdecimal() and (len(digits) > len(str(max_bytes)) or int(digits) > max_bytes)
 
 
 class BodyLimitMiddleware:
-    """Refuse en **413** un corps de plus de ``MAX_BODY_BYTES`` sur les chemins bornés.
+    """Refuse en **413** un corps qui passe la borne de sa racine (``MAX_BODY_BYTES_BY_ROOT``).
 
     Middleware ASGI **pur**, comme le limiteur, et parce qu'il le faut : une dépendance FastAPI
     n'arrive qu'après la lecture du corps, et un corps ``chunked`` n'a pas de ``Content-Length``
@@ -64,9 +65,10 @@ class BodyLimitMiddleware:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Borne les requêtes HTTP des chemins bornés ; laisse passer tout le reste."""
-        if scope["type"] != "http" or not _bounded(scope["path"]):
+        max_bytes = _max_bytes(scope["path"]) if scope["type"] == "http" else None
+        if max_bytes is None:
             return await self.app(scope, receive, send)
-        if _declared_too_large(scope):
+        if _declared_too_large(scope, max_bytes):
             return await _too_large()(scope, receive, send)
 
         body = b""
@@ -76,7 +78,7 @@ class BodyLimitMiddleware:
             if message["type"] == "http.disconnect":
                 return
             body += message.get("body", b"")
-            if len(body) > MAX_BODY_BYTES:
+            if len(body) > max_bytes:
                 return await _too_large()(scope, receive, send)
             more_body = message.get("more_body", False)
 

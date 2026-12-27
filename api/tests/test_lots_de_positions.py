@@ -20,12 +20,27 @@ from conftest import (
     creer_partie,
     en_concurrence,
     fabrique_de,
-    rejoindre_partie,
 )
 from fastapi import FastAPI
+from lots import (
+    MARGE,
+    PORTE_SAINT_MARTIN,
+    REPUBLIQUE,
+    TEMPLE,
+    appliquer,
+    base,
+    compter,
+    hexa,
+    lignes_de,
+    lot,
+    marcher,
+    participation,
+    point,
+    prises,
+    s,
+)
 from sqlalchemy import event, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import DeclarativeBase
 
 from arpendo_api.core.logs import configure_logging
 from arpendo_api.core.redaction import REDACTED
@@ -36,88 +51,10 @@ from arpendo_api.domains.territoire.grid import cell_at, cell_to_hex, parent_cel
 from arpendo_api.domains.territoire.models import CaptureEvent, PositionBatch, StealLock, Tile
 from arpendo_api.domains.territoire.positions import (
     AppliedBatch,
-    Batch,
     NoActiveGame,
-    Point,
     alert_many_captures,
     apply_batch,
 )
-
-MARGE = 30.0
-
-Lieu = tuple[float, float]
-
-REPUBLIQUE: Lieu = (48.86745, 2.3635)
-TEMPLE: Lieu = (48.8648, 2.3607)
-PORTE_SAINT_MARTIN: Lieu = (48.8665, 2.3553)
-"""Trois tuiles à plus de 350 m l'une de l'autre, celles de `regles-de-capture.json`."""
-
-
-def s(secondes: float) -> timedelta:
-    return timedelta(seconds=secondes)
-
-
-def hexa(lieu: Lieu) -> str:
-    return cell_to_hex(cell_at(*lieu))
-
-
-def point(heure: datetime, lieu: Lieu, marge: float = 10.0, simulee: bool = False) -> Point:
-    return Point(heure, *lieu, accuracy=marge, is_mock=simulee)
-
-
-def lot(envoi: datetime, *points: Point, id: uuid.UUID | None = None) -> Batch:
-    return Batch(id or uuid.uuid4(), envoi, points)
-
-
-async def appliquer(
-    app: FastAPI, joueur: OpenedSession, recu: Batch, arrivee: datetime | None = None
-) -> AppliedBatch:
-    """Applique le lot et commet ; sans latence, sauf à dater son arrivée."""
-    async with fabrique_de(app)() as session:
-        rendu = await apply_batch(session, joueur.account_id, recu, arrivee or recu.sent_at, MARGE)
-        await session.commit()
-    return rendu
-
-
-async def marcher(
-    app: FastAPI, joueur: OpenedSession, heure: datetime, *lieux: Lieu
-) -> dict[str, Any]:
-    """Un lot d'une position par lieu, toutes à cette heure, envoyé et reçu aussitôt."""
-    rendu = await appliquer(app, joueur, lot(heure, *(point(heure, lieu) for lieu in lieux)))
-    return rendu.outcome
-
-
-def prises(reponse: dict[str, Any]) -> list[str]:
-    return [capture["cell"] for capture in reponse["captures"]]
-
-
-async def lignes_de(app: FastAPI, modele: type[DeclarativeBase]) -> list[dict[str, Any]]:
-    """Les lignes d'une table, dans l'ordre de sa clé primaire."""
-    table = modele.__table__
-    async with fabrique_de(app)() as session:
-        lues = await session.execute(select(table).order_by(*table.primary_key))
-        return [dict(ligne) for ligne in lues.mappings()]
-
-
-async def base(app: FastAPI) -> dict[str, list[dict[str, Any]]]:
-    """Tout ce qu'un lot peut écrire."""
-    modeles = (Game, PlayerGame, Tile, CaptureEvent, StealLock, PositionBatch)
-    return {modele.__tablename__: await lignes_de(app, modele) for modele in modeles}
-
-
-async def participation(app: FastAPI, joueur: OpenedSession) -> uuid.UUID:
-    async with fabrique_de(app)() as session:
-        lue = await session.scalars(
-            select(PlayerGame.id).where(PlayerGame.account_id == joueur.account_id)
-        )
-        return lue.one()
-
-
-async def compter(app: FastAPI, captures: int) -> None:
-    """Pose le compte de captures de la partie, la seule du test."""
-    async with fabrique_de(app)() as session:
-        await session.execute(update(Game).values(capture_count=captures))
-        await session.commit()
 
 
 async def faire_partir(session: AsyncSession, joueur: OpenedSession) -> None:
@@ -128,35 +65,6 @@ async def faire_partir(session: AsyncSession, joueur: OpenedSession) -> None:
     await session.execute(
         update(PlayerGame).where(du_joueur).values(status="left", left_at=func.now())
     )
-
-
-@pytest.fixture
-async def moi(app: FastAPI, inscrire: Inscrire, horloge_utc: HorlogeUtc) -> OpenedSession:
-    """Un joueur entré dans sa partie il y a une heure, sans position reçue."""
-    joueur = await inscrire()
-    await creer_partie(app, joueur)
-    horloge_utc.instant += timedelta(hours=1)
-    return joueur
-
-
-@pytest.fixture
-def maintenant(moi: OpenedSession, horloge_utc: HorlogeUtc) -> datetime:
-    return horloge_utc.instant
-
-
-@pytest.fixture
-async def alice(app: FastAPI, inscrire: Inscrire, moi: OpenedSession) -> OpenedSession:
-    """Une joueuse entrée à l'instant dans la partie de `moi`."""
-    joueuse = await inscrire()
-    async with fabrique_de(app)() as session:
-        code = await session.scalar(
-            select(Game.code)
-            .join(PlayerGame, PlayerGame.game_id == Game.id)
-            .where(PlayerGame.account_id == moi.account_id)
-        )
-    assert code is not None
-    await rejoindre_partie(app, joueuse, code, 2)
-    return joueuse
 
 
 # ─── Ce qu'un lot écrit et rend ───────────────────────────────────────────────

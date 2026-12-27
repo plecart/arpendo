@@ -724,6 +724,35 @@ async def remplir_partie(
         await rejoindre_partie(app, await inscrire(), code, couleur)
 
 
+@pytest.fixture
+async def moi(app: FastAPI, inscrire: Inscrire, horloge_utc: HorlogeUtc) -> OpenedSession:
+    """Un joueur entré dans sa partie il y a une heure, sans position reçue."""
+    joueur = await inscrire()
+    await creer_partie(app, joueur)
+    horloge_utc.instant += timedelta(hours=1)
+    return joueur
+
+
+@pytest.fixture
+def maintenant(moi: OpenedSession, horloge_utc: HorlogeUtc) -> datetime:
+    return horloge_utc.instant
+
+
+@pytest.fixture
+async def alice(app: FastAPI, inscrire: Inscrire, moi: OpenedSession) -> OpenedSession:
+    """Une joueuse entrée à l'instant dans la partie de `moi`."""
+    joueuse = await inscrire()
+    async with fabrique_de(app)() as session:
+        code = await session.scalar(
+            select(Game.code)
+            .join(PlayerGame, PlayerGame.game_id == Game.id)
+            .where(PlayerGame.account_id == moi.account_id)
+        )
+    assert code is not None
+    await rejoindre_partie(app, joueuse, code, 2)
+    return joueuse
+
+
 async def attendre_un_verrou(app: FastAPI, tache: asyncio.Task[Any]) -> None:
     """Attend qu'une transaction de la base soit en attente d'un verrou — celle de `tache`."""
     async with app.state.engine.connect() as connexion:
