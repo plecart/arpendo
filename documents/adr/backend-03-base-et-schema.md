@@ -8,6 +8,13 @@ sauvegarde relèvent de la voie T.
 `steal_cooldown_seconds`, comme au cadrage §4.2, et non `steal_lock`, qui est une table (#190,
 décision 7). « Les quatre tables » suit.
 
+**Corrigé le** 27 décembre 2026 (#226) : l'ajout seul de `capture_event` est tenu par un
+déclencheur, et non par les droits du rôle applicatif : l'`api` se connecte avec le rôle
+propriétaire de la base, à qui un retrait de droits ne s'applique pas. `position_batch` porte en plus
+`accepted_until`, d'où repart la mesure de la vitesse d'un lot au suivant, et `tile` ses deux
+cellules parentes (cadrage §13.6). L'heure du dernier lot est `player_game.last_batch_at`. La
+décision ne change pas.
+
 ## Contexte
 
 L'étude 04 arrête quatre tables : `capture_event`, en ajout seul et séquencée, chaque lot s'appliquant
@@ -75,7 +82,7 @@ Les arguments présentés au mainteneur le 4 décembre :
 ```sql
 CREATE SEQUENCE journal_seq AS bigint;
 
--- Ajout seul. Le rôle applicatif n'a ni UPDATE ni DELETE.
+-- Ajout seul : un déclencheur refuse UPDATE, DELETE et TRUNCATE, au propriétaire aussi.
 CREATE TABLE capture_event (
     seq                   bigint      PRIMARY KEY DEFAULT nextval('journal_seq'),
     game_id               uuid        NOT NULL REFERENCES game (id),
@@ -114,7 +121,8 @@ CREATE TABLE position_batch (
     player_game_id uuid        NOT NULL REFERENCES player_game (id),
     id             uuid        NOT NULL,                 -- choisi par :capture
     sent_at        timestamptz NOT NULL,
-    received_at    timestamptz NOT NULL DEFAULT now(),
+    received_at    timestamptz NOT NULL,                 -- l'horloge de l'api, qui date les points
+    accepted_until timestamptz,                          -- dernière position acceptée ; NULL : aucune
     points         jsonb       NOT NULL CHECK (jsonb_array_length(points) BETWEEN 1 AND 300),
     outcome        jsonb       NOT NULL,                 -- réponse rendue, renvoyée telle quelle
     PRIMARY KEY (player_game_id, id)
@@ -127,8 +135,8 @@ Ces tables s'appuient sur des **tables voisines**, que le chantier 9 détaillera
   `steal_cooldown_seconds`, qui vaut 180 ou 300, figée à la création ; `capture_count`, avec `CHECK (capture_count <= 500000)` ;
 - `player_game` : `status` parmi `active` et `left` (§4.4) ; `account_id`, effacé à la suppression du
   compte, sans que la ligne disparaisse ;
-- `tile` (`game_id`, `cell`, `owner_player_game_id`, `seq`) : la projection courante que lit la
-  règle, mise à jour sous le même verrou ;
+- `tile` (`game_id`, `cell`, ses deux cellules parentes, `owner_player_game_id`, `seq`) : la
+  projection courante que lit la règle, mise à jour sous le même verrou ;
 - `game_result` : l'instantané.
 
 La limite de 64 Kio par lot et les bornes d'horodatage se contrôlent à l'entrée (Pydantic), pas en
