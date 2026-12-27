@@ -307,9 +307,9 @@ async def read_safety_warning(request: Request, session: Session, account: Playe
 
 
 @router.delete("/compte", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_own_account(account: CurrentAccount, session: Session) -> None:
+async def delete_own_account(request: Request, session: Session, account: CurrentAccount) -> None:
     """Supprime le compte du jeton d'accès, de l'app (ADR ``backend-10``, décision 6)."""
-    await delete_account(session, account.id)
+    await delete_account(session, account.id, request.app.state.clock())
     await session.commit()
 
 
@@ -319,6 +319,6 @@ async def delete_account_from_web(body: GoogleIdToken, request: Request, session
     le même vérificateur que la connexion, puis le même service que l'app. Elle ignore
     ``banned`` ; aucun compte lié à ce ``sub`` : ``404 aucun_compte``."""
     sub = await _google_sub(body.id_token, request)
-    if not await delete_google_account(session, sub):
+    if not await delete_google_account(session, sub, request.app.state.clock()):
         raise HTTPException(status.HTTP_404_NOT_FOUND, {"code": "aucun_compte"})
     await session.commit()
