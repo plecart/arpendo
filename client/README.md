@@ -407,11 +407,12 @@ Le frame pacing optimisé d'Android est coupé : en OpenGL ES, il vise 20, 30 ou
 d'Unity, « OnDemandRendering »), et il figeait l'application près d'une seconde au réveil d'un rendu au repos
 (« La carte » ; mesuré sur le téléphone le 27 décembre 2026).
 
-Les entrées passent par l'Input System seul, « Input System Package (New) » : le paquet, que le SDK
-Mapbox tire, propose sinon à chaque ouverture de l'éditeur d'activer ses entrées, en gardant
-celles de l'Input Manager. UI Toolkit donne les doigts au code du projet, qui ne lit lui-même que leur
-place, et s'ils sont posés, pour la carte (`EcranTactile`, « La carte »). Une lecture de l'Input Manager par `UnityEngine.Input` y lève une
-`InvalidOperationException` (CHANGELOG du SDK, 3.1.1).
+Les entrées passent par l'Input System seul, « Input System Package (New) » : le paquet propose sinon à
+chaque ouverture de l'éditeur d'activer ses entrées, en gardant celles de l'Input Manager. Le manifeste le
+déclare, bien que le SDK Mapbox le tire aussi : `Arpendo.Client` le référence, et compile sans le SDK (ADR
+`client-03`, « Décision », point 3). UI Toolkit donne les doigts au code du projet, qui ne lit lui-même que
+leur place, et s'ils sont posés, pour la carte (`EcranTactile`, « La carte »). Une lecture de l'Input Manager
+par `UnityEngine.Input` y lève une `InvalidOperationException` (CHANGELOG du SDK, 3.1.1).
 
 ## Build
 
