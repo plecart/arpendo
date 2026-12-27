@@ -251,8 +251,8 @@ namespace Arpendo.Client.Rendu.Tests
             VerifierSuivieAuZoom16();
         }
 
-        // Les deux avancent de 24 dp ensemble dans l'image où l'un s'en va : deux doigts ne libèrent pas la carte, et
-        // leur écart n'a pas changé.
+        // Les deux avancent ensemble de 40 dp, en travers de leur écart, dans l'image où l'un s'en va : deux doigts ne
+        // libèrent pas la carte, et leur écart comme leur angle n'ont pas changé.
         [UnityTest]
         public IEnumerator Avec_un_ecran_tactile_un_doigt_qui_s_en_va_laisse_l_autre_a_sa_place(
             [Values("levé", "repris", "capture perdue", "sans événement")] string voie, [Values(0, 1)] int parti)
@@ -265,7 +265,7 @@ namespace Arpendo.Client.Rendu.Tests
             yield return MiseEnPage();
 
             for (var doigt = 0; doigt < 2; doigt++)
-                _ecran.Toucher(doigt == parti ? DernierePhase(voie) : TouchPhase.Moved, ADroite(departs[doigt] + 24f), touche: doigt + 1);
+                _ecran.Toucher(doigt == parti ? DernierePhase(voie) : TouchPhase.Moved, ADroite(departs[doigt]) + new Vector2(0f, 40f), touche: doigt + 1);
             switch (voie)
             {
                 case "levé":
@@ -296,6 +296,7 @@ namespace Arpendo.Client.Rendu.Tests
         {
             Assert.That(_camera.Etat, Is.EqualTo(EtatDeCamera.Suivi));
             Assert.That(_camera.Vue.Zoom, Is.EqualTo(16).Within(1e-3));
+            Assert.That(_camera.Vue.Orientation, Is.Zero);
         }
 
         // L'écran donne au toucher suivant le rang de celui qui s'est levé, et peut lui redonner son numéro, avant que la

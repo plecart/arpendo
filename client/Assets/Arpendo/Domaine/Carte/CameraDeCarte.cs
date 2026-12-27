@@ -168,17 +168,38 @@ namespace Arpendo.Domaine.Carte
         /// <param name="x">Sa position, en dp depuis le centre de la vue, vers la droite.</param>
         /// <param name="y">Sa position, en dp depuis le centre de la vue, vers le bas.</param>
         /// <exception cref="ArgumentOutOfRangeException">La position est infinie ou <c>NaN</c>.</exception>
-        public void Bouger(int doigt, double x, double y)
+        public void Bouger(int doigt, double x, double y) => Bouger(new[] { (doigt, x, y) });
+
+        /// <summary>
+        /// Des doigts posés se déplacent ensemble, dans la même image : le geste se mesure une fois, tous à leur
+        /// place. L'un après l'autre, deux doigts qui glissent côte à côte passeraient pour une rotation.
+        /// </summary>
+        /// <param name="places">Chaque doigt et sa position, comme pour un seul. Un doigt inconnu est ignoré.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Une position est infinie ou <c>NaN</c> : aucun doigt n'a
+        /// bougé.</exception>
+        public void Bouger(IReadOnlyCollection<(int Doigt, double X, double Y)> places)
         {
-            var position = (Mesure.Finie(x, nameof(x)), Mesure.Finie(y, nameof(y)));
-            var rang = Rang(doigt);
-            if (rang < 0 || doigts[rang].Position == position)
-                return;
+            foreach (var (_, x, y) in places)
+            {
+                Mesure.Finie(x, nameof(x));
+                Mesure.Finie(y, nameof(y));
+            }
+
             var avant = Constat;
-            doigts[rang] = (doigt, position);
+            var leGesteBouge = false;
+            foreach (var (doigt, x, y) in places)
+            {
+                var rang = Rang(doigt);
+                if (rang < 0 || doigts[rang].Position == (x, y))
+                    continue;
+                doigts[rang] = (doigt, (x, y));
+                leGesteBouge |= rang < 2;
+            }
+            if (!leGesteBouge)
+                return;
             if (pincement == null)
                 Glisser();
-            else if (rang < 2)
+            else
                 Pincer();
             Signaler(avant);
         }
