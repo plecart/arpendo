@@ -2,7 +2,6 @@
 et la page web."""
 
 import uuid
-from contextlib import suppress
 from datetime import datetime
 
 from sqlalchemy import delete, select
@@ -10,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.domains.compte.models import GOOGLE, Account, AuthIdentity
 from arpendo_api.domains.partie.models import ACTIVE, Game, PlayerGame
-from arpendo_api.domains.partie.participation import ParticipationRefused, active_game, leave_game
+from arpendo_api.domains.partie.participation import active_game, leave_game
 from arpendo_api.domains.territoire.models import PositionBatch
 
 
@@ -23,7 +22,7 @@ async def delete_account(session: AsyncSession, account_id: uuid.UUID, now: date
        simultanées ne s'interbloquent pas. Sans regarder ``ends_at`` : un lot arrivé juste avant le
        terme peut être encore en vol, et écrirait ses positions après l'effacement.
     3. Le départ définitif de sa partie active à ``now``. Une partie finie à ``now``, ou close
-       pendant qu'on attendait son verrou, ne se quitte plus : la participation y reste ``active``.
+       avant que l'étape 2 ne la tienne, ne se quitte plus : la participation y reste ``active``.
     4. L'effacement de ses lots de positions, dans toutes ses participations. Une instruction à
        part : elle voit le lot que le verrou a attendu.
     5. ``DELETE FROM account`` : ses identités (le ``sub``) et ses sessions partent en cascade ;
@@ -49,8 +48,7 @@ async def delete_account(session: AsyncSession, account_id: uuid.UUID, now: date
     )
     game = await active_game(session, account_id, now)
     if game is not None:
-        with suppress(ParticipationRefused):
-            await leave_game(session, account_id, game.id, now)
+        await leave_game(session, account_id, game.id, now)
     own_player_games = select(PlayerGame.id).where(PlayerGame.account_id == account_id)
     await session.execute(
         delete(PositionBatch).where(PositionBatch.player_game_id.in_(own_player_games))
