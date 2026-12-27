@@ -3,10 +3,12 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.Build;
+using UnityEditor.Compilation;
 using UnityEditor.VersionControl;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 
 namespace Arpendo.Editeur.Tests
 {
@@ -157,6 +159,28 @@ namespace Arpendo.Editeur.Tests
         public void Les_fichiers_meta_sont_visibles()
         {
             Assert.That(VersionControlSettings.mode, Is.EqualTo("Visible Meta Files"));
+        }
+
+        // Sans le SDK, le projet compile (ADR client-03, « Décision », point 3) : un paquet que lui seul tire
+        // manquerait à toute assembly qui n'est pas derrière ARPENDO_MAPBOX.
+        [Test]
+        public void Chaque_paquet_reference_hors_de_la_carte_reste_sans_le_SDK_Mapbox()
+        {
+            var sansLeSdk = PackageInfo.GetAllRegisteredPackages()
+                .Where(paquet => paquet.isDirectDependency && paquet.name != "com.mapbox.sdk")
+                .SelectMany(paquet => paquet.resolvedDependencies.Select(tire => tire.name).Append(paquet.name))
+                .ToHashSet();
+            var references = CompilationPipeline.GetAssemblies(AssembliesType.Editor)
+                .Where(assembly => assembly.name.StartsWith("Arpendo.") && !assembly.name.StartsWith("Arpendo.Carte"))
+                .SelectMany(assembly => assembly.assemblyReferences)
+                .Select(reference => PackageInfo.FindForAssetPath(CompilationPipeline.GetAssemblyDefinitionFilePathFromAssemblyName(reference.name)))
+                .Where(paquet => paquet != null)
+                .Select(paquet => paquet.name)
+                .Distinct()
+                .ToList();
+
+            Assert.That(references, Is.Not.Empty);
+            Assert.That(references, Is.SubsetOf(sansLeSdk));
         }
     }
 }

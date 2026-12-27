@@ -1,6 +1,7 @@
 {
   "dependencies": {
     "com.mapbox.sdk": "https://github.com/mapbox/mapbox-unity-sdk.git#v3.2.0",
+    "com.unity.inputsystem": "1.20.1",
     "com.unity.pipeline": "1.1.0",
     "com.unity.render-pipelines.universal": "17.3.0",
     "com.unity.test-framework": "1.6.0",

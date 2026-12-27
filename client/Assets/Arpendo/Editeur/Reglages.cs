@@ -74,10 +74,10 @@ namespace Arpendo.Editeur
         }
 
         // L'Input System seul : l'Input Manager est marqué pour dépréciation (journal d'Unity
-        // 6000.3.30f1), et sans l'Input System actif, son paquet, que tire le SDK Mapbox, propose à
-        // chaque ouverture de l'éditeur de l'activer en gardant l'Input Manager
-        // (InputSystemEditorInitializer, 1.20.1). Aucune propriété publique ne le pose : l'API de
-        // sérialisation, sur l'asset des réglages du joueur, comme le fait ce paquet.
+        // 6000.3.30f1), et sans l'Input System actif, son paquet propose à chaque ouverture de
+        // l'éditeur de l'activer en gardant l'Input Manager (InputSystemEditorInitializer, 1.20.1).
+        // Aucune propriété publique ne le pose : l'API de sérialisation, sur l'asset des réglages du
+        // joueur, comme le fait ce paquet.
         static void AppliquerEntrees()
         {
             var joueur = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset").OfType<PlayerSettings>().Single();
