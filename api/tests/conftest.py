@@ -718,6 +718,9 @@ async def attendre_un_verrou(app: FastAPI, tache: asyncio.Task[Any]) -> None:
             )
             if en_attente:
                 return
+            # PostgreSQL fige `pg_stat_activity` à la première lecture d'une transaction : la
+            # suivante s'y tromperait jusqu'au bout.
+            await connexion.rollback()
             await asyncio.sleep(0.01)
     pytest.fail("la transaction concurrente n'a attendu aucun verrou : la course n'a pas eu lieu")
 
