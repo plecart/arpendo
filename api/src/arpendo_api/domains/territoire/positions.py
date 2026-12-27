@@ -236,6 +236,19 @@ async def _upsert(
     )
 
 
+def _under_cap(player: Row[Any], captures: list[Capture]) -> list[Capture]:
+    """Les premières captures, jusqu'au plafond de la partie ; celles en trop se journalisent."""
+    kept = captures[: MAX_CAPTURES - player.capture_count]
+    if refused := len(captures) - len(kept):
+        log.warning(
+            "captures.plafond_atteint",
+            game_id=str(player.game_id),
+            player_game_id=str(player.id),
+            refusees=refused,
+        )
+    return kept
+
+
 async def _record_captures(
     session: AsyncSession, player: Row[Any], captures: Sequence[Capture], batch_id: uuid.UUID
 ) -> None:
@@ -297,31 +310,27 @@ async def _record_captures(
 async def _outcome(
     session: AsyncSession, player: Row[Any], captures: Sequence[Capture], too_fast: bool
 ) -> dict[str, Any]:
-    tiles = await session.scalar(select(func.count()).where(Tile.owner_player_game_id == player.id))
+    owned = select(func.count()).where(Tile.owner_player_game_id == player.id)
+    tiles = await session.scalar(owned) or 0
     return {
         "captures": [
             {"cell": cell_to_hex(capture.cell), "captured_at": capture.captured_at.isoformat()}
             for capture in captures
         ],
         "trop_rapide": too_fast,
-        "tuiles": tiles or 0,
-        "score": score(tiles or 0),
+        "tuiles": tiles,
+        "score": score(tiles),
     }
 
 
-async def _record_batch(session: AsyncSession, row: dict[str, Any]) -> dict[str, Any]:
-    """Garde le lot, date le dernier du joueur, et rend la réponse telle que la base la garde : un
-    ``jsonb`` range ses clés, et un réessai la relira ainsi."""
-    kept = await session.scalars(
-        insert(PositionBatch).values(**row).returning(PositionBatch.outcome)
-    )
-    outcome: dict[str, Any] = kept.one()
+async def _record_batch(session: AsyncSession, row: dict[str, Any]) -> None:
+    """Garde le lot, et date le dernier du joueur."""
+    await session.execute(insert(PositionBatch).values(**row))
     await session.execute(
         update(PlayerGame)
         .where(PlayerGame.id == row["player_game_id"])
         .values(last_batch_at=row["received_at"])
     )
-    return outcome
 
 
 async def apply_batch(
@@ -353,18 +362,12 @@ async def apply_batch(
     dated = _dated(batch.points, cells, batch.sent_at, received_at, player.joined_at)
     positions = [position for position in dated if position is not None]
     replayed = replay(positions, await _load_state(session, player, positions, max_accuracy))
-    captures = replayed.captures[: MAX_CAPTURES - player.capture_count]
-    if refused := len(replayed.captures) - len(captures):
-        log.warning(
-            "captures.plafond_atteint",
-            game_id=str(player.game_id),
-            player_game_id=str(player.id),
-            refusees=refused,
-        )
+    captures = _under_cap(player, replayed.captures)
     await _record_captures(session, player, captures, batch.id)
 
+    outcome = await _outcome(session, player, captures, replayed.too_fast)
     accepted = set(replayed.accepted)
-    outcome = await _record_batch(
+    await _record_batch(
         session,
         {
             "player_game_id": player.id,
@@ -376,7 +379,7 @@ async def apply_batch(
                 _stored(point, position in accepted)
                 for point, position in zip(batch.points, dated, strict=True)
             ],
-            "outcome": await _outcome(session, player, captures, replayed.too_fast),
+            "outcome": outcome,
         },
     )
     reached = player.capture_count < MANY_CAPTURES <= player.capture_count + len(captures)
