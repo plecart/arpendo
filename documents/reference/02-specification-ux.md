@@ -1889,18 +1889,21 @@ il porte un **libellé de section visible** qui nomme la portée de ce qu'on va 
 pendant du bloc « Ce compte », qui n'apparaît **qu'au Menu** : les deux ne sont jamais visibles
 ensemble, et « Quitter la partie » ne peut donc jamais être confondu avec « Supprimer mon compte ».
 
-**La modale de confirmation** (§2.6, `saisieRequise: true`), inchangée :
+**La modale de confirmation** (§2.6, `saisieRequise: true`) :
 
 > **Titre** — « Quitter définitivement ? »
 > **Corps** — « Tu laisses 1 247 hexagones derrière toi. Ils redeviennent libres, et tu ne les
-> récupéreras pas. » *(le nombre est réel, jamais un exemple)*
-> **Corps 2** — « Tu peux rejoindre à nouveau, mais tu repars de zéro. »
+> récupéreras pas. » *(le nombre est réel, jamais un exemple ; au singulier pour un seul hexagone ;
+> phrase absente si le joueur n'en a aucun)*
+> **Corps 2** — « Tu peux rejoindre à nouveau, mais tu repars de zéro. » Au dernier joueur de la
+> partie : « Tu es le dernier joueur : la partie s'arrête avec toi. »
 > **Champ** — libellé « Écris **définitivement** pour confirmer »
 > **Action** — « Quitter définitivement » — désactivée tant que le champ ne correspond pas
 > **Annuler** — « Annuler »
 
 Le corps 1 dit la conséquence pour les autres ; le corps 2 dit la possibilité de revenir : sans lui,
-le joueur ignore qu'il peut rejoindre, et le message ressemble à une suppression de compte.
+le joueur ignore qu'il peut rejoindre, et le message ressemble à une suppression de compte. Le dernier
+joueur, lui, ne peut pas revenir : son départ clôt la partie (cadrage §4.5).
 
 **Après confirmation :** la modale Paramètres et l'écran Jeu se ferment **immédiatement**, route
 vers le Menu. Le créneau de partie active se libère tout de suite ; la neutralisation continue en
