@@ -12,11 +12,13 @@ namespace Arpendo.Client.Interface
     /// Le clavier logiciel ne redimensionne pas la fenêtre et Unity ne signale pas sa hauteur : la zone qui
     /// le suit la relit à chaque image, par JNI. Seule la vue qui porte une saisie le demande : le bandeau
     /// reste en place d'un écran à l'autre, et la boîte modale, qui ferme le clavier en s'ouvrant,
-    /// descendrait avec lui.
+    /// descendrait avec lui. Clavier ouvert, elle porte la classe <c>zone-sure--clavier</c>, pour la feuille de
+    /// style de l'écran.
     /// </remarks>
     public sealed class ZoneSure : VisualElement
     {
         const int ImageMs = 16;
+        const string ClasseDuClavier = "zone-sure--clavier";
 
         readonly bool _enHaut;
         float _clavier;
@@ -50,6 +52,7 @@ namespace Arpendo.Client.Interface
             if (clavier == _clavier)
                 return;
             _clavier = clavier;
+            EnableInClassList(ClasseDuClavier, clavier > 0f);
             Appliquer();
         }
 

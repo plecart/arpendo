@@ -13,6 +13,10 @@ namespace Arpendo.Client.Rendu.Tests
     {
         public const int Largeur = 360, Hauteur = 800;
 
+        /// <summary>La part de l'écran du Nothing Phone que couvre son clavier, barre de navigation comprise (PR
+        /// #208, mesure du 24 décembre 2026).</summary>
+        public const float Clavier = Hauteur * 788f / 2400f;
+
         readonly GameObject _objet = new GameObject(nameof(PanneauDeRendu));
         readonly PanelSettings _reglages = ScriptableObject.CreateInstance<PanelSettings>();
 

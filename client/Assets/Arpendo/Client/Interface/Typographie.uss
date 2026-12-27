@@ -20,6 +20,11 @@
     -unity-font-definition: url("Polices/Roboto-SemiBold.asset");
 }
 
+.type-headline {
+    font-size: var(--type-headline-size);
+    -unity-font-definition: url("Polices/Roboto-SemiBold.asset");
+}
+
 .type-body {
     font-size: var(--type-body-size);
 }

@@ -23,29 +23,13 @@ namespace Arpendo.Client.Rendu.Tests
         FeuilleModale _feuille;
         GrilleDesCouleurs _grille;
 
-        /// <summary>La feuille du choix de la couleur : l'aperçu, la grille et « Entrer dans la partie ».</summary>
-        public static (FeuilleModale Feuille, ApercuDeLaCouleur Apercu, GrilleDesCouleurs Grille) Feuille(IReadOnlyDictionary<string, string> textes)
-        {
-            var (apercu, grille, entrer) = (new ApercuDeLaCouleur(), new GrilleDesCouleurs(textes), Bouton.DAction(textes["couleurAction"]));
-            var corps = new VisualElement();
-            corps.Add(apercu);
-            corps.Add(grille);
-            grille.style.marginTop = 16f;
-            var contenu = new ContenuDeFeuille(textes["couleurTitre"], corps, entrer, hierarchie =>
-            {
-                grille.AjouterA(hierarchie);
-                entrer.AjouterA(hierarchie);
-            });
-            return (new FeuilleModale(contenu), apercu, grille);
-        }
-
         [SetUp]
         public void Poser()
         {
             _touchees.Clear();
-            (_feuille, _, _grille) = Feuille(Textes.Fr);
+            new FeuilleDuParcours(Textes.Fr, "").Montrer(Calques, FeuilleDEntree.Couleur, annulable: true);
+            (_feuille, _grille) = (Calques.Q<FeuilleModale>(), Calques.Q<GrilleDesCouleurs>());
             _grille.CouleurTouchee += _touchees.Add;
-            _feuille.Ouvrir(Calques);
         }
 
         [UnityTest]

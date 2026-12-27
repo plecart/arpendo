@@ -60,8 +60,20 @@ namespace Arpendo.Client.Rendu.Tests
                     Bouton.DAction(textes["pseudoConfirmationAction"]),
                     Bouton.Secondaire(textes["pseudoConfirmationAnnuler"])).Ouvrir(calques),
                 ["curseur de durée"] = (calques, textes) => calques[Calque.Ecran].Add(new CurseurDeDuree(textes) { style = { marginLeft = 16f, marginRight = 16f } }),
-                ["feuille, couleur prise"] = (calques, textes) => Couleurs(calques, textes).Afficher(EtatDeLaGrille.Prete, new[] { 3 }, 7, textes["couleurVientDEtrePrise"]),
-                ["feuille, couleurs en échec"] = (calques, textes) => Couleurs(calques, textes).Afficher(EtatDeLaGrille.Erreur, new int[0], null, textes["couleursErreur"]),
+                ["accueil"] = (calques, textes) => Accueil(calques, textes, textes["codeAide"]),
+                ["accueil, clavier ouvert"] = (calques, textes) => AuClavier(Accueil(calques, textes, textes["codeAide"])),
+                ["accueil, code refusé"] = (calques, textes) => Accueil(calques, textes, textes["codePartieComplete"], IconeDeMessage.Erreur),
+                ["accueil, code refusé, clavier ouvert"] = (calques, textes) => AuClavier(Accueil(calques, textes, textes["codePartieComplete"], IconeDeMessage.Erreur)),
+                ["accueil, code non vérifié"] = (calques, textes) => Accueil(calques, textes, textes["codeHorsLigne"], IconeDeMessage.Avertissement),
+                ["accueil, rejoindre injoignable"] = (calques, textes) => Accueil(calques, textes, "", messageDeRejoindre: textes["attenteServeurInjoignable"]),
+                ["accueil, créer injoignable"] = (calques, textes) => Accueil(calques, textes, "", messageDeCreer: textes["attenteServeurInjoignable"]),
+                ["accueil, créer hors ligne"] = (calques, textes) => Accueil(calques, textes, "", messageDeCreer: textes["creerHorsLigne"]),
+                ["feuille, avertissement"] = (calques, textes) => new FeuilleDuParcours(textes, "").Montrer(calques, FeuilleDEntree.Avertissement, annulable: false),
+                ["feuille, couleur"] = (calques, textes) => Couleur(calques, textes).AfficherLaCouleur(EtatDeLaGrille.Prete, new[] { 3 }, 7, peutEntrer: true),
+                ["feuille, couleur prise"] = (calques, textes) => Couleur(calques, textes).AfficherLaCouleur(EtatDeLaGrille.Prete, new[] { 3 }, null, textes["couleurVientDEtrePrise"]),
+                ["feuille, couleurs en échec"] = (calques, textes) => Couleur(calques, textes).AfficherLaCouleur(EtatDeLaGrille.Erreur, new int[0], null, textes["couleursErreur"]),
+                ["feuille, entrée injoignable"] = (calques, textes) =>
+                    Couleur(calques, textes).AfficherLaCouleur(EtatDeLaGrille.Prete, new[] { 3 }, 7, peutEntrer: true, messageDEntrer: textes["attenteServeurInjoignable"]),
             };
 
         // Mesures en unités entières après arrondi au pixel : un demi-pixel n'est pas un débordement.
@@ -80,7 +92,7 @@ namespace Arpendo.Client.Rendu.Tests
             yield return Regler(systeme => (systeme.ModeSombre, systeme.EchelleDePolice) = (sombre, 2f));
             yield return FinDeTransition();
 
-            var textes = Calques.Query<Label>().Where(texte => texte.worldBound.height > 0f && !(texte is Icone)).ToList();
+            var textes = Calques.Query<Label>().Where(texte => texte.worldBound.height > 0f && texte.text.Length > 0 && !(texte is Icone)).ToList();
             var boutons = Calques.Query<Bouton>().Where(bouton => bouton.worldBound.height > 0f).ToList();
             Assert.That(textes, Is.Not.Empty);
             foreach (var texte in textes)
@@ -88,6 +100,7 @@ namespace Arpendo.Client.Rendu.Tests
                 Assert.That(texte.text, Does.StartWith("⟦").And.EndsWith("⟧"), "un texte vient entier de la table");
                 VerifierEntier(texte);
             }
+            Assert.That(Calques.Query<ScrollView>().ToList().Select(defilement => defilement.horizontalScroller.resolvedStyle.display), Is.All.EqualTo(DisplayStyle.None), "rien ne défile en largeur");
             foreach (var element in textes.Concat<VisualElement>(boutons))
                 VerifierContenu(element);
 
@@ -168,11 +181,27 @@ namespace Arpendo.Client.Rendu.Tests
             return ecran;
         }
 
-        static GrilleDesCouleurs Couleurs(Calques calques, IReadOnlyDictionary<string, string> textes)
+        // L'encart le plus long : le premier du mois, au plus long de ses noms.
+        static EcranDAccueil Accueil(Calques calques, IReadOnlyDictionary<string, string> textes, string messageDuCode, IconeDeMessage icone = IconeDeMessage.Aucune,
+            string messageDeRejoindre = "", string messageDeCreer = "")
         {
-            var (feuille, _, grille) = GrilleDesCouleursTests.Feuille(textes);
-            feuille.Ouvrir(calques);
-            return grille;
+            var ecran = new EcranDAccueil(textes) { Encart = string.Format(textes["creerEncart"], "1er", "septembre", 18, "42", 3) };
+            ecran.Afficher(DureeDePartie.Preselection, messageDuCode, icone, messageDeRejoindre: messageDeRejoindre, messageDeCreer: messageDeCreer);
+            calques[Calque.Ecran].Add(ecran);
+            return ecran;
+        }
+
+        static void AuClavier(EcranDAccueil ecran)
+        {
+            ((FauxSysteme)Systeme.Courant).HauteurDuClavier = PanneauDeRendu.Clavier;
+            ecran.Champ.Saisie.Focus();
+        }
+
+        static FeuilleDuParcours Couleur(Calques calques, IReadOnlyDictionary<string, string> textes)
+        {
+            var feuille = new FeuilleDuParcours(textes, "");
+            feuille.Montrer(calques, FeuilleDEntree.Couleur, annulable: true);
+            return feuille;
         }
 
         static EcranDAttente EnEchec(EcranDAttente attente)

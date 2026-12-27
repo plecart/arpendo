@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Interface;
+using Arpendo.Client.Partie;
 using Arpendo.Domaine.Demarrage;
 using Arpendo.Domaine.Interface;
 using Arpendo.Domaine.Reseau;
@@ -26,12 +27,14 @@ namespace Arpendo.Client.Demarrage
         readonly Reprises _reprises;
         readonly PiloteDeConnexion _connexion;
         readonly PiloteDuPseudo _pseudo;
+        readonly PiloteDeLAccueil _accueil;
         readonly EcranDAttente _attente;
         // Aucune des conditions du démarrage n'a d'action.
         readonly VueDuBandeau _bandeau = new VueDuBandeau(new Dictionary<ActionDuBandeau, string>());
         readonly AccessibilityHierarchy _hierarchieDeLAttente;
         readonly AccessibilityHierarchy _hierarchieDeConnexion;
         readonly AccessibilityHierarchy _hierarchieDuPseudo;
+        readonly AccessibilityHierarchy _hierarchieDeLAccueil;
         // Celles de l'écran affiché.
         Func<IReadOnlyDictionary<ConditionDuBandeau, string>> _conditions;
         bool _enCours;
@@ -43,13 +46,16 @@ namespace Arpendo.Client.Demarrage
         /// <param name="client">Le client HTTP du processus : la mise à jour requise s'y voit.</param>
         /// <param name="connexion">Ce qui mène l'écran Connexion.</param>
         /// <param name="pseudo">Ce qui mène l'écran du choix du pseudo.</param>
-        public PiloteDuDemarrage(Calques calques, IReadOnlyDictionary<string, string> textes, SequenceDeDemarrage sequence, Reprises reprises, ClientHttp client, PiloteDeConnexion connexion, PiloteDuPseudo pseudo)
+        /// <param name="accueil">Ce qui mène l'Accueil et sa feuille.</param>
+        public PiloteDuDemarrage(Calques calques, IReadOnlyDictionary<string, string> textes, SequenceDeDemarrage sequence, Reprises reprises, ClientHttp client,
+            PiloteDeConnexion connexion, PiloteDuPseudo pseudo, PiloteDeLAccueil accueil)
         {
-            (_calques, _textes, _sequence, _reprises, _connexion, _pseudo) = (calques, textes, sequence, reprises, connexion, pseudo);
+            (_calques, _textes, _sequence, _reprises, _connexion, _pseudo, _accueil) = (calques, textes, sequence, reprises, connexion, pseudo, accueil);
             _attente = new EcranDAttente(textes);
             _hierarchieDeLAttente = Hierarchie(_attente.AjouterA);
             _hierarchieDeConnexion = Hierarchie(connexion.Ecran.AjouterA);
             _hierarchieDuPseudo = Hierarchie(pseudo.Ecran.AjouterA);
+            _hierarchieDeLAccueil = Hierarchie(accueil.Ecran.AjouterA);
             _conditions = ConditionsDeLAttente;
             calques[Calque.Bandeau].Add(_bandeau);
 
@@ -59,6 +65,7 @@ namespace Arpendo.Client.Demarrage
             connexion.ConditionsChangees += ActualiserLeBandeau;
             pseudo.SequenceAReprendre += Derouler;
             pseudo.ConditionsChangees += ActualiserLeBandeau;
+            accueil.SequenceAReprendre += Derouler;
             client.MiseAJourRequiseConstatee += Bloquer;
             reprises.ReseauAbsentChange += ActualiserLeBandeau;
         }
@@ -94,6 +101,11 @@ namespace Arpendo.Client.Demarrage
                 case EcranDeDemarrage.ChoixDuPseudo:
                     Montrer(_pseudo.Ecran, _hierarchieDuPseudo, () => _pseudo.Conditions);
                     _pseudo.Arriver();
+                    break;
+                case EcranDeDemarrage.Accueil:
+                    // Un échec s'y dit sous l'action qui l'a eu, jamais dans un bandeau (spec UX §5).
+                    Montrer(_accueil.Ecran, _hierarchieDeLAccueil, () => Aucune);
+                    _accueil.Arriver(arret.AvertissementLu);
                     break;
             }
         }

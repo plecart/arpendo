@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Interface;
+using Arpendo.Domaine.Partie;
 using Arpendo.Domaine.Reseau;
 
 namespace Arpendo.Domaine.Demarrage
@@ -129,24 +130,26 @@ namespace Arpendo.Domaine.Demarrage
         }
 
         /// <summary>
-        /// La séquence du jeu, dans l'ordre de la spec UX §2.1 : la version, la session, puis le pseudo.
-        /// Une étape de plus — « partie active » (#190), « permissions » — s'ajoute ici d'une ligne.
+        /// La séquence du jeu, dans l'ordre de la spec UX §2.1 : la version, la session, le pseudo, puis
+        /// la partie active. Une étape de plus — « permissions » — s'ajoute ici d'une ligne.
         /// </summary>
         /// <param name="client">Le client HTTP du processus.</param>
         /// <param name="racineApi">La racine de l'api.</param>
         /// <param name="relais">Le relais de la session.</param>
         /// <param name="compte">Le compte du joueur.</param>
+        /// <param name="partie">La partie du joueur.</param>
         /// <param name="reprises">Les reprises du processus, celles du client.</param>
         /// <returns>La séquence, pas encore déroulée.</returns>
-        public static SequenceDeDemarrage DuJeu(ClientHttp client, string racineApi, IRelaisDeSession relais, ICompteDuJoueur compte, Reprises reprises) =>
+        public static SequenceDeDemarrage DuJeu(ClientHttp client, string racineApi, IRelaisDeSession relais, ICompteDuJoueur compte, IPartieDuJoueur partie, Reprises reprises) =>
             new SequenceDeDemarrage(
                 new EtapeDeVersion(client, racineApi),
                 new EtapeDeSession(relais, reprises),
-                new EtapeDuPseudo(compte, reprises));
+                new EtapeDuPseudo(compte, reprises),
+                new EtapeDePartieActive(partie, reprises));
 
         /// <summary>
         /// Déroule la séquence depuis sa première étape : au lancement, puis chaque fois que le joueur
-        /// a levé son arrêt — « Réessayer », la session ouverte, le pseudo choisi.
+        /// a levé son arrêt — « Réessayer », la session ouverte, le pseudo choisi, la partie créée ou rejointe.
         /// Le déroulé en cours est l'attente, sous l'écran d'attente : un second appel rend le
         /// même, sans en lancer un second ; après l'arrêt sur la mise à jour requise, il rend cet
         /// arrêt, sans rien relancer — elle ne se quitte pas (spec UX §11.2).

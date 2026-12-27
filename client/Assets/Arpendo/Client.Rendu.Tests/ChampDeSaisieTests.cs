@@ -113,7 +113,7 @@ namespace Arpendo.Client.Rendu.Tests
         [UnityTest]
         public IEnumerator Le_lecteur_d_ecran_lit_la_valeur_affichee_et_non_la_frappe_brute()
         {
-            var (hierarchie, code) = (new AccessibilityHierarchy(), new ChampDuCode());
+            var (hierarchie, code) = (new AccessibilityHierarchy(), new ChampDuCode(Textes.Fr));
             Calques[Calque.Ecran].Add(code);
             code.AjouterA(hierarchie);
             code.Saisie.value = "k7m";
@@ -125,7 +125,7 @@ namespace Arpendo.Client.Rendu.Tests
         [UnityTest]
         public IEnumerator Le_code_se_saisit_en_chasse_fixe_interlettree([Values(1f, 2f)] float police)
         {
-            var code = new ChampDuCode();
+            var code = new ChampDuCode(Textes.Fr);
             Calques[Calque.Ecran].Add(code);
             yield return Regler(systeme => systeme.EchelleDePolice = police);
             var saisie = code.Q<TextElement>(className: "unity-text-element--inner-input-field-component");

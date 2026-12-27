@@ -14,10 +14,6 @@ namespace Arpendo.Client.Rendu.Tests
     /// <summary>L'écran du choix du pseudo, mis en page (spec UX §4.1).</summary>
     public class EcranDuPseudoTests : TestsDeRendu
     {
-        // La part de l'écran du Nothing Phone que couvre son clavier, barre de navigation comprise (PR
-        // #208, mesure du 24 décembre 2026).
-        const float Clavier = PanneauDeRendu.Hauteur * 788f / 2400f;
-
         EcranDuPseudo _ecran;
 
         [SetUp]
@@ -70,7 +66,7 @@ namespace Arpendo.Client.Rendu.Tests
         {
             _ecran.Afficher(Textes.Fr[injoignable ? "attenteServeurInjoignable" : "pseudoAide"], IconeDeMessage.Avertissement, peutReessayer: injoignable);
             yield return OuvrirLeClavier(police);
-            Assert.That(Continuer.worldBound.yMax, Is.EqualTo(PanneauDeRendu.Hauteur - Clavier - 16f).Within(0.5f));
+            Assert.That(Continuer.worldBound.yMax, Is.EqualTo(PanneauDeRendu.Hauteur - PanneauDeRendu.Clavier - 16f).Within(0.5f));
             foreach (var element in new[] { Saisie, Message }.Concat(injoignable ? new[] { Reessayer } : new VisualElement[0]))
                 VerifierVisible(element);
         }
@@ -150,7 +146,7 @@ namespace Arpendo.Client.Rendu.Tests
 
         IEnumerator OuvrirLeClavier(float police)
         {
-            yield return Regler(systeme => (systeme.EchelleDePolice, systeme.HauteurDuClavier) = (police, Clavier));
+            yield return Regler(systeme => (systeme.EchelleDePolice, systeme.HauteurDuClavier) = (police, PanneauDeRendu.Clavier));
             yield return SuiviDuClavier();
         }
 

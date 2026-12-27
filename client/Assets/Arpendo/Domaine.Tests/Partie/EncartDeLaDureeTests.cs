@@ -29,8 +29,9 @@ namespace Arpendo.Domaine.Tests.Partie
         static TimeZoneInfo.TransitionTime DernierDimanche(int mois, int heure) =>
             TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, heure, 0, 0), mois, 5, DayOfWeek.Sunday);
 
+        // Ses espaces insécables, celles de TextesTests, en espaces simples.
         static string Encart(string maintenant, int secondes) => EncartDeLaDuree.Composer(Textes.Fr,
-            DureeDePartie.Toutes.Single(duree => duree.Secondes == secondes), DateTimeOffset.Parse(maintenant, CultureInfo.InvariantCulture), Paris);
+            DureeDePartie.Toutes.Single(duree => duree.Secondes == secondes), DateTimeOffset.Parse(maintenant, CultureInfo.InvariantCulture), Paris).Replace('\u00A0', ' ');
 
         // L'exemple de la spec, mot pour mot.
         [Test]

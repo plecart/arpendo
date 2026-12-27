@@ -212,8 +212,9 @@ namespace Arpendo.Domaine.Interface
 
             // Cité — spec UX §5.1, ne pas modifier. Encart du bloc « Créer une partie », que compose
             // `EncartDeLaDuree` : {0}, le jour du mois ; {1}, le mois ; {2}, l'heure ; {3}, les minutes sur
-            // deux chiffres ; {4}, le verrou de vol en minutes.
-            { "creerEncart", "La partie démarre tout de suite et se termine le {0} {1} à {2} h {3}. Tu peux voler une tuile au même joueur toutes les {4} min." },
+            // deux chiffres ; {4}, le verrou de vol en minutes. Ses espaces insécables gardent sur une ligne chaque
+            // nombre et son unité.
+            { "creerEncart", "La partie démarre tout de suite et se termine le {0}\u00A0{1} à {2}\u00A0h\u00A0{3}. Tu peux voler une tuile au même joueur toutes les {4}\u00A0min." },
 
             // Le {0} de `creerEncart` au premier du mois ; les autres jours s'écrivent en chiffres.
             { "jourPremier", "1er" },
@@ -266,7 +267,7 @@ namespace Arpendo.Domaine.Interface
             // lecture a échoué.
             { "couleursErreur", "Les couleurs disponibles ne sont pas arrivées." },
 
-            // Cité — spec UX §3.1, colonne « Nom », ne pas modifier. Le nom d'une pastille pour le lecteur
+            // Cité — spec UX §3.1, colonne « Nom (interne) », ne pas modifier. Le nom d'une pastille pour le lecteur
             // d'écran, la clé finissant par le `color_id`.
             { "couleur1", "rouge clair" },
             { "couleur2", "brique" },
