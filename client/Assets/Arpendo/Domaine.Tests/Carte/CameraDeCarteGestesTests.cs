@@ -403,6 +403,43 @@ namespace Arpendo.Domaine.Tests.Carte
             Assert.That(banc.Camera.Vue.Centre, Is.EqualTo(BancDeCamera.Republique));
         }
 
+        // Déplacés l'un après l'autre, les doigts passeraient par un angle et un écart que l'écran n'a jamais vus :
+        // assez pour franchir le seuil de rotation, ou buter à un zoom.
+        [TestCase(16, 100, 18)]
+        [TestCase(16, 40, 8)]
+        [TestCase(16, 150, 100)]
+        [TestCase(17.8, 150, 60)]
+        [TestCase(6.1, 150, 60)]
+        public void Deux_doigts_qui_glissent_ensemble_dans_la_meme_image_ne_zooment_ni_ne_tournent(double zoom, double ecart, double pas)
+        {
+            foreach (var (x, y) in new[] { (0d, pas), (0d, -pas), (pas, 0d), (-pas, 0d) })
+            {
+                var banc = new BancDeCamera(zoom);
+                banc.Camera.Poser(0, 0, 0);
+                banc.Camera.Poser(1, ecart, 0);
+
+                banc.Camera.Bouger(new[] { (0, x, y), (1, ecart + x, y) });
+
+                Assert.That(banc.Camera.Vue.Zoom, Is.EqualTo(zoom).Within(1e-9));
+                Assert.That(banc.Camera.Vue.Orientation, Is.Zero);
+                Assert.That(banc.Camera.Etat, Is.EqualTo(EtatDeCamera.Suivi));
+            }
+        }
+
+        [Test]
+        public void Une_place_non_finie_parmi_celles_d_une_image_n_en_bouge_aucune()
+        {
+            var banc = new BancDeCamera();
+            banc.Liberer();
+            banc.Camera.Poser(0, 0, 0);
+            var avant = banc.Camera.Vue;
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => banc.Camera.Bouger(new[] { (0, 50d, 0d), (1, double.NaN, 0d) }));
+            banc.Camera.Bouger(0, 0, 0);
+
+            Assert.That(banc.Camera.Vue, Is.EqualTo(avant));
+        }
+
         [Test]
         public void En_suivi_la_carte_zoome_et_tourne_autour_du_point_qui_avance()
         {

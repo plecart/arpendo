@@ -108,13 +108,15 @@ namespace Arpendo.Client.Carte
         // précédente fausserait.
         void MettreEnPlace()
         {
+            var places = new List<(int, double, double)>();
             foreach (var (doigt, suivi) in _suivis)
             {
                 if (!(EcranTactile.Lire(doigt, panel) is (var debut, _, _, var place)) || debut != suivi)
                     continue;
                 var (x, y) = DepuisLeCentre(place);
-                _camera.Bouger(doigt, x, y);
+                places.Add((doigt, x, y));
             }
+            _camera.Bouger(places);
         }
 
         void Lever(int doigt)
