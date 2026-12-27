@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Arpendo.Client.Interface;
+using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Interface;
 using UnityEngine;
 using UnityEngine.Accessibility;
@@ -8,8 +9,8 @@ namespace Arpendo.Client.Carte
 {
     /// <summary>
     /// L'interface autour de la carte : avant son ouverture, le bandeau qui dit pourquoi elle tarde (spec
-    /// UX §3.2, « États ») ; ensuite, l'attribution de ses données (§7.0). À créer une fois les écrans du
-    /// démarrage retirés : le bandeau n'a qu'un emplacement (§2.4).
+    /// UX §3.2, « États ») ; ensuite, la surface de ses gestes (§7.2) et l'attribution de ses données (§7.0). À
+    /// créer une fois les écrans du démarrage retirés : le bandeau n'a qu'un emplacement (§2.4).
     /// </summary>
     public sealed class HabillageDeLaCarte
     {
@@ -48,12 +49,14 @@ namespace Arpendo.Client.Carte
             _bandeau.Afficher(vraies);
         }
 
-        /// <summary>La carte s'est ouverte : plus de bandeau, et l'attribution de ses données.</summary>
+        /// <summary>La carte s'est ouverte : plus de bandeau, ses gestes, et l'attribution de ses données.</summary>
+        /// <param name="camera">La caméra que mènent les doigts.</param>
         /// <param name="logo">Le logo de Mapbox (<see cref="ICarte.Logo"/>) ; <c>null</c> sans données de
         /// Mapbox : pas d'attribution.</param>
-        public void Ouvrir(Texture2D logo)
+        public void Ouvrir(CameraDeCarte camera, Texture2D logo)
         {
             Signaler(null);
+            _calques[Calque.Ecran].Add(new SurfaceDeLaCarte(camera));
             if (logo == null)
                 return;
             var attribution = new VueDeLAttribution(_textes, logo);

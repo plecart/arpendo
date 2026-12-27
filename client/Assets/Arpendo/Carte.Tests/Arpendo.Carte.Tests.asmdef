@@ -5,6 +5,7 @@
         "Arpendo.Client",
         "Arpendo.Client.Rendu.Tests",
         "Arpendo.Carte",
+        "Arpendo.Domaine",
         "MapboxBaseModule",
         "MapboxExamples",
         "UnityEngine.TestRunner"

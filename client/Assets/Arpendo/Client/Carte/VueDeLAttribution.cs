@@ -13,11 +13,6 @@ namespace Arpendo.Client.Carte
     /// liens, sur une plaque tout en bas de la zone sûre, dans le calque <see cref="Calque.Attribution"/>.
     /// Hors de la plaque, elle ne capte aucun toucher.
     /// </summary>
-    /// <remarks>
-    /// Limite : la caméra du SDK lit le doigt par l'Input System et n'écarte l'interface que par un
-    /// <c>EventSystem</c> (<c>TouchInputHandler.IsPointerOverUI</c>, SDK 3.2.0), qu'aucune scène n'a : un
-    /// glissement parti de la plaque déplace aussi la carte (constaté sur le téléphone le 26 décembre 2026).
-    /// </remarks>
     public sealed class VueDeLAttribution : VisualElement
     {
         // Chaque lien, par la clé de son texte. « Improve this map » ne porte pas la position de la carte,

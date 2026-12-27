@@ -26,16 +26,16 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `Carte/FondDeCarte`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/FondDeCarte`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton, et les deux shaders du fond (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Le démarrage fini (« Le démarrage »), `Amorce` attend le premier jeton de carte ; dans l'éditeur, elle
 n'attend rien. Elle choisit alors la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
-plan uni, si aucune ne s'y est enregistrée, et l'affiche sur la vue de départ : place de la République,
-zoom 16, comme à l'essai 3, mais inclinée de 30° depuis la verticale — 60° dans le compte du SDK
-(`VueDeCarte.Inclinaison`), qui part de l'horizon.
+plan uni, si aucune ne s'y est enregistrée, et lui fait suivre sa caméra, `Amorce.CameraDeLaCarte` (« Le
+domaine »). Elle part de la place de la République, zoom 16, comme à l'essai 3, mais inclinée de 30° depuis
+la verticale — 60° dans `CameraDeCarte.Inclinaison`, qui part de l'horizon, comme le SDK.
 
 Le symbole `ARPENDO_MAPBOX` est posé par le `versionDefines` des asmdefs `Arpendo.Carte`,
 `Arpendo.Carte.Tests` et `Arpendo.Editeur`, quand le SDK résolu est en 3.2.0 exactement. Sans lui,
@@ -45,12 +45,27 @@ Le symbole `ARPENDO_MAPBOX` est posé par le `versionDefines` des asmdefs `Arpen
 
 `Arpendo.Carte` s'enregistre au chargement (`RuntimeInitializeOnLoadMethod`, avant la première
 scène). `CarteMapbox` construit la carte par le code, sous un objet `Carte` : la carte du SDK
-(`MapboxMapBehaviour`), son module vectoriel avec ses couches (routes, eau, bâti)
-et sa caméra 3D, qui place la caméra principale sur la vue puis la déplace au doigt. Trois
-sous-classes, `CarteDuSdk`, `ModuleDesCouches` et `CameraDeCarte`, ouvrent au code les champs que
-le SDK ne laisse régler que par l'inspecteur.
+(`MapboxMapBehaviour`) et son module vectoriel avec ses couches (routes, eau, bâti). Deux
+sous-classes, `CarteDuSdk` et `ModuleDesCouches`, ouvrent au code les champs que le SDK ne laisse régler
+que par l'inspecteur. `CarteDuSdk` reprend aussi sa séquence d'initialisation, sans la demande de
+localisation qu'elle porte : l'application la fait à son moment (spec UX §12.3). À relire à chaque montée du
+SDK.
 
-Ses réglages — matériaux, couches et courbe de la distance de la caméra — sont les sous-assets de
+La vue est celle de `CameraDeCarte` (« Le domaine »), jamais celle du SDK, dont la caméra d'exemple ne sert
+pas. `Client/Carte/SuiviDeLaVue`, commun aux deux cartes, pose la caméra d'Unity dessus, au plus une fois
+par image et seulement si elle a changé : le centre de la vue à l'origine du monde, 1 unité pour 1 000 m
+Mercator, et les plans de coupe à 0,5 et 2 fois la distance au centre, serrés pour la profondeur. Il donne
+ensuite la vue à la carte : le SDK tire ses tuiles de la caméra déjà posée. Avant la fin de
+l'initialisation du SDK, la caméra seule bouge.
+
+`Client/Carte/SurfaceDeLaCarte` est ce que les doigts touchent : tout l'écran, au rang 0 des calques, sous le
+reste de l'interface. Ce qui est au-dessus et capte le toucher garde donc ses gestes ; le reste arrive à la
+caméra, en dp depuis le centre de l'écran. Elle capture chaque doigt, donne à la caméra sa hauteur et le
+temps qui passe, et lève tous ses doigts quand l'application perd le focus : l'Input System les oublie alors
+sans le dire. Elle n'emploie jamais la position d'une levée, où il met celle du dernier doigt qui a bougé.
+Un tap, un double tap et un appui long ne font rien.
+
+Ses réglages — matériaux et couches — sont les sous-assets de
 `Assets/Carte/Resources/ReglagesCarte.asset`, produits par un script d'éditeur. Il vit dans
 `Arpendo.Carte`, sous `UNITY_EDITOR`, pour ne compiler qu'avec le SDK. Rien n'est copié du SDK :
 ni scène, ni échantillon, ni matériau. Chaque passage garde le GUID de l'asset et réécrit ses
@@ -91,17 +106,15 @@ par la normale. Aucun matériau ne porte de couleur : `Client/Carte/FondDeCarte`
 espace gamma, sans conversion. Une surface de plus allonge ce tableau dans les deux shaders.
 
 `Client/Carte/HabillageDeLaCarte` est l'interface autour de la carte : avant son ouverture, le bandeau
-qui dit pourquoi elle tarde (« Le démarrage ») ; ensuite, `VueDeLAttribution` (`Attribution.uss`), le logo
-de Mapbox et ses trois liens, que Mapbox exige sur toute carte de son SDK (spec UX §7.0). Le logo vient de
+qui dit pourquoi elle tarde (« Le démarrage ») ; ensuite, `SurfaceDeLaCarte` et `VueDeLAttribution`
+(`Attribution.uss`), le logo de Mapbox et ses trois liens, que Mapbox exige sur toute carte de son SDK
+(spec UX §7.0). Le logo vient de
 `ICarte.Logo`, montré tel quel ; `CarteAbsente` n'en a pas, donc pas d'attribution. La plaque est tout en
 bas de la zone sûre : à 360 dp de large, une ligne de 32 dp de haut à la taille de police normale, trois
 lignes à 200 % (mesuré sur le téléphone le 26 décembre 2026).
 `VueDeLAttribution.Plaque` en donne la hauteur (`layout.height`) et chaque changement
 (`GeometryChangedEvent`), pour ce qui se pose au-dessus d'elle. Le bandeau et les trois liens partagent
 une seule hiérarchie de lecteur d'écran, dans le calque de l'écran.
-
-Limite : la caméra du SDK lit le doigt par l'Input System et n'écarte l'interface que par un
-`EventSystem`, que la scène n'a pas. Un glissement parti de la plaque déplace aussi la carte.
 
 ## La scène
 
@@ -371,8 +384,8 @@ niveau, et la température de couleur.
 
 Les entrées passent par l'Input System seul, « Input System Package (New) » : le paquet, que le SDK
 Mapbox tire, propose sinon à chaque ouverture de l'éditeur d'activer ses entrées, en gardant
-celles de l'Input Manager. La caméra du SDK lit alors le doigt par l'Input System
-(`ENABLE_INPUT_SYSTEM`) ; le code du projet ne lit aucune entrée. Une lecture de l'Input Manager
+celles de l'Input Manager. Le code du projet n'en lit aucune lui-même : UI Toolkit lui donne les doigts, sur
+la carte comme ailleurs. Une lecture de l'Input Manager
 par `UnityEngine.Input` y lève une `InvalidOperationException` (CHANGELOG du SDK, 3.1.1).
 
 ## Build
@@ -534,8 +547,8 @@ carte, cinq surfaces dans deux modes (spec UX §3.2).
 `CameraDeCarte` est la logique de la caméra (spec UX §7.2), sans vue ni moteur : elle reçoit le point à
 suivre, les doigts — posés, bougés, levés, en dp depuis le centre de la vue —, « Recentrer » et le temps qui
 passe ; elle rend la vue, son centre, son zoom et son orientation, l'état, suivi ou libre, et la visibilité de
-« Recentrer », et lève `Changee` quand l'un d'eux ou le point suivi change. Rien ne l'emploie encore : la
-carte du jeu garde la caméra du SDK (« La carte »). Un doigt la libère à 24 dp, puis tient le sol sous lui. Deux
+« Recentrer », et lève `Changee` quand l'un d'eux ou le point suivi change. `Amorce` la crée, l'interface la
+mène et la carte la suit (« La carte »). Un doigt la libère à 24 dp, puis tient le sol sous lui. Deux
 doigts zooment, de 6 à 18, et tournent, passé 10°, sans jamais changer l'état : en suivi autour du point, en libre autour du
 sol sous leur milieu. Sous 7° au dernier doigt levé, la carte revient au nord seule. « Recentrer » reprend le
 suivi aussitôt, puis glisse au point, nord en haut, en gardant un zoom d'au moins 14, sinon vers 16 ; un doigt
