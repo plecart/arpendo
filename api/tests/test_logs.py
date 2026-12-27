@@ -11,9 +11,9 @@ import pytest
 import structlog
 from alembic import command
 from alembic.config import Config
-from conftest import Lignes, reglages_surcharges
+from conftest import Lignes, notre_handler_seul, reglages_surcharges
 
-from arpendo_api.core.logs import LOST_LINE, UVICORN_LOGGERS, JsonHandler, configure_logging
+from arpendo_api.core.logs import LOST_LINE, UVICORN_LOGGERS, configure_logging
 from arpendo_api.core.redaction import REDACTED
 from arpendo_api.core.settings import Settings
 
@@ -152,16 +152,6 @@ def test_le_handler_d_un_tiers_ne_fait_pas_passer_la_configuration_pour_faite(
     assert ligne["event"] == "GET /health 200"
 
 
-def _notre_handler_seul() -> JsonHandler:
-    """Pose le rendu JSON et retire le handler de capture de pytest, qui **lève** sur un gabarit
-    fautif (`LogCaptureHandler.handleError`), avant que le nôtre ne soit appelé."""
-    configure_logging()
-    racine = logging.getLogger()
-    (notre,) = [handler for handler in racine.handlers if isinstance(handler, JsonHandler)]
-    racine.handlers[:] = [notre]
-    return notre
-
-
 LATITUDE, LONGITUDE = 48.858370, 2.294481
 
 GABARITS_FAUTIFS: dict[str, tuple[str, tuple[object, ...]]] = {
@@ -194,7 +184,7 @@ def test_un_gabarit_fautif_rend_une_ligne_sans_ses_arguments(
 
     structlog ne rend jamais le gabarit : ses arguments partent sous `positional_args`, où la règle
     des positions les lit. La ligne reprise de la stdlib dit la même chose sous la même clé."""
-    _notre_handler_seul()
+    notre_handler_seul()
     journal = origine()
 
     try:
@@ -215,7 +205,7 @@ def test_un_gabarit_fautif_rend_une_ligne_sans_ses_arguments(
 def test_un_gabarit_fautif_perd_aussi_un_argument_que_la_regle_ne_reconnait_pas(
     lignes: Lignes,
 ) -> None:
-    _notre_handler_seul()
+    notre_handler_seul()
 
     logging.getLogger("arpendo_api.essai").info("position", 48.8)
 
@@ -228,7 +218,7 @@ def test_un_gabarit_fautif_laisse_l_enregistrement_intact_aux_autres_handlers(
 ) -> None:
     enregistrement = logging.LogRecord("x", logging.INFO, "x.py", 1, "position", (LATITUDE,), None)
 
-    _notre_handler_seul().handle(enregistrement)
+    notre_handler_seul().handle(enregistrement)
 
     assert enregistrement.args == (LATITUDE,)
 
@@ -243,11 +233,11 @@ class Illisible:
 def _flux_ferme() -> None:
     flux = io.StringIO()
     flux.close()
-    _notre_handler_seul().setStream(flux)
+    notre_handler_seul().setStream(flux)
 
 
 def _objet_illisible() -> None:
-    _notre_handler_seul()
+    notre_handler_seul()
     structlog.contextvars.bind_contextvars(objet=Illisible())
 
 

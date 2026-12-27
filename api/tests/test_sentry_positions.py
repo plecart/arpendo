@@ -4,8 +4,8 @@ Trois voies que le SDK ou une bibliothèque ouvre seul : une ligne de journal et
 erreur de base, le corps d'une requête en erreur. Puis la route des lots elle-même. Le client Sentry
 a ses intégrations par défaut, comme en production ; il est local à la portée du test.
 
-Les coordonnées ont une ou deux décimales, le cas où la paire ne se reconnaît pas. Aucune de leurs
-valeurs ne ressemble à des secondes ni à une version : l'événement en porte."""
+La plupart des coordonnées ont une ou deux décimales, le cas où la paire ne se reconnaît pas. Aucune
+de leurs valeurs ne ressemble à des secondes ni à une version : l'événement en porte."""
 
 import json
 import logging
@@ -23,14 +23,15 @@ from conftest import (
     autorisation,
     client_sentry,
     creer_partie,
+    notre_handler_seul,
 )
 from fastapi import FastAPI, Request
-from httpx import ASGITransport, AsyncClient, Response
+from httpx import ASGITransport, AsyncClient
 from lots import corps_de, lot, point
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
-from arpendo_api.core.logs import JsonHandler, configure_logging
+from arpendo_api.core.logs import configure_logging
 from arpendo_api.core.redaction import REDACTED
 from arpendo_api.core.settings import Settings
 from arpendo_api.db.engine import create_engine
@@ -82,12 +83,7 @@ def test_un_gabarit_fautif_n_envoie_aucun_argument_a_sentry(
     """Le SDK rend le message avant de construire l'événement et le fil d'Ariane : sur un gabarit
     fautif il n'en construit aucun (`EventHandler.emit` et `BreadcrumbHandler.emit`,
     `sentry_sdk/integrations/logging.py`, 2.68.1). L'alerte qui suit porterait le fil."""
-    configure_logging()
-    racine = logging.getLogger()
-    # Le handler de capture de pytest lève sur un gabarit fautif, avant le nôtre.
-    racine.handlers[:] = [
-        handler for handler in racine.handlers if isinstance(handler, JsonHandler)
-    ]
+    notre_handler_seul()
 
     with _sentry_local() as transport:
         try:
@@ -229,7 +225,7 @@ async def test_le_corps_d_une_requete_en_erreur_perd_ses_coordonnees(
         hote = ASGITransport(app=app)
         async with AsyncClient(transport=hote, base_url="http://test") as client:
             with pytest.raises(RuntimeError) as levee:
-                await _envoyer(client, corps, type_mime)
+                await client.post("/essai", content=corps, headers={"Content-Type": type_mime})
     _journaliser_comme_uvicorn(levee.value)
 
     (evenement,) = transport.evenements
@@ -249,10 +245,6 @@ def _poser_la_route(app: FastAPI, recevoir: Recevoir) -> None:
     @app.post("/essai")
     async def refuser(requete: Request) -> None:
         raise RuntimeError(f"lot refusé : {await recevoir(requete)}")
-
-
-async def _envoyer(client: AsyncClient, corps: str, type_mime: str) -> Response:
-    return await client.post("/essai", content=corps, headers={"Content-Type": type_mime})
 
 
 # ─── La route des lots de positions ───────────────────────────────────────────
