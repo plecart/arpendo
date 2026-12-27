@@ -27,7 +27,7 @@ namespace Arpendo.Client.Rendu.Tests
             _ouvertes.Clear();
             // Les dimensions du logo du SDK.
             _logo = new Texture2D(254, 63);
-            _camera = new CameraDeCarte(new PointDeCarte(48.86745, 2.36350), 16, 60, () => 0);
+            _camera = CameraDEssai.Creer();
             var surface = new SurfaceDeLaCarte(_camera);
             Calques[Calque.Ecran].Add(surface);
             _vue = new VueDeLAttribution(Textes.Fr, _logo, surface, _ouvertes.Add);

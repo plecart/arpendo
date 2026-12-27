@@ -15,6 +15,9 @@ namespace Arpendo.Client.Rendu.Tests
     /// </summary>
     public abstract class TestsDeRendu
     {
+        /// <summary>Le milieu de l'écran.</summary>
+        protected static readonly Vector2 Centre = new Vector2(PanneauDeRendu.Largeur, PanneauDeRendu.Hauteur) / 2f;
+
         PanneauDeRendu _panneau;
 
         protected FauxSysteme Reglages { get; private set; }

@@ -7,7 +7,6 @@ using Arpendo.Client.Compte;
 using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
 using Arpendo.Client.Partie;
-using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Interface;
 using Arpendo.Domaine.Partie;
 using NUnit.Framework;
@@ -55,7 +54,7 @@ namespace Arpendo.Client.Rendu.Tests
                 ["bandeau, serveur injoignable"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.ServeurInjoignable, textes["bandeauServeurInjoignable"]),
                 ["carte, « Recentrer »"] = (calques, textes) =>
                 {
-                    var camera = new CameraDeCarte(new PointDeCarte(48.86745, 2.36350), 16, 60, () => 0);
+                    var camera = CameraDEssai.Creer();
                     camera.PoserEnGlissant(0, 0, 0);
                     new HabillageDeLaCarte(calques, textes).Ouvrir(camera, Texture2D.whiteTexture);
                 },

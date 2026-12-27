@@ -14,7 +14,7 @@ namespace Arpendo.Client.Rendu.Tests
     /// <summary>Ce qui entoure la carte, avant et après son ouverture (spec UX §3.2, « États », et §7.0).</summary>
     public class HabillageDeLaCarteTests : TestsDeRendu
     {
-        readonly CameraDeCarte _camera = new CameraDeCarte(new PointDeCarte(48.86745, 2.36350), 16, 60, () => 0);
+        readonly CameraDeCarte _camera = CameraDEssai.Creer();
         Texture2D _logo;
         HabillageDeLaCarte _habillage;
 

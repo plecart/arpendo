@@ -15,13 +15,11 @@ namespace Arpendo.Client.Rendu.Tests
     /// <summary>Le rendu au repos après une seconde, et ce qui le réveille.</summary>
     public class RythmeDuRenduTests : TestsDeRendu
     {
-        static readonly Vector2 Centre = new Vector2(PanneauDeRendu.Largeur, PanneauDeRendu.Hauteur) / 2f;
-
         // Chaque réveil, sur le banc où il se produit.
         static readonly Dictionary<string, Action<RythmeDuRenduTests>> Reveils = new Dictionary<string, Action<RythmeDuRenduTests>>
         {
             ["un doigt posé"] = banc => Doigt.Poser(banc.Calques.panel, Centre),
-            ["la caméra"] = banc => banc._camera.PointSuivi = new PointDeCarte(48.85319, 2.36920),
+            ["la caméra"] = banc => banc._camera.PointSuivi = CameraDEssai.Bastille,
             ["une transition"] = banc => banc._cible.style.opacity = 0.5f,
             ["un texte"] = banc => banc._texte.text = "autre",
             ["une relecture du système"] = banc => banc.Reglages.Appliquer(),
@@ -40,7 +38,7 @@ namespace Arpendo.Client.Rendu.Tests
         public void OuvrirLaCarte()
         {
             _cadenceDAvant = Application.targetFrameRate;
-            _camera = new CameraDeCarte(new PointDeCarte(48.86745, 2.36350), 16, 60, () => 0);
+            _camera = CameraDEssai.Creer();
             _cible = new VisualElement();
             _cible.AddToClassList("calque");
             _cible.style.transitionProperty = new List<StylePropertyName> { "opacity" };
