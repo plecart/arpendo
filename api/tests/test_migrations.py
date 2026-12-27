@@ -115,21 +115,26 @@ def test_chaque_revision_defait_en_descendant_ce_qu_elle_a_fait_en_montant(
     assert descente == montee[::-1]
 
 
+def inserer_partie(connexion: Connection) -> uuid.UUID:
+    identifiant, maintenant = uuid.uuid4(), datetime.now(UTC)
+    connexion.execute(
+        insert(partie.Game).values(
+            id=identifiant,
+            code="K7MP2Q",
+            created_at=maintenant,
+            ends_at=maintenant + timedelta(hours=1),
+            steal_cooldown_seconds=180,
+        )
+    )
+    return identifiant
+
+
 def test_une_base_qui_a_connu_une_partie_redescend_puis_remonte(alembic_config: Config) -> None:
     """Le journal précède les parties : ses événements ne doivent pas leur survivre, ou la clé
     étrangère ne se reposerait pas."""
 
     def jouer(connexion: Connection) -> None:
-        identifiant, maintenant = uuid.uuid4(), datetime.now(UTC)
-        connexion.execute(
-            insert(partie.Game).values(
-                id=identifiant,
-                code="K7MP2Q",
-                created_at=maintenant,
-                ends_at=maintenant + timedelta(hours=1),
-                steal_cooldown_seconds=180,
-            )
-        )
+        identifiant = inserer_partie(connexion)
         connexion.execute(insert(GameEvent).values(game_id=identifiant, type="player_joined"))
         connexion.commit()
 
@@ -148,6 +153,37 @@ def test_une_base_qui_a_connu_une_partie_redescend_puis_remonte(alembic_config: 
         command.upgrade(alembic_config, "head")
 
     assert "game" in tables()
+
+
+def test_un_depart_dont_la_descente_a_perdu_la_date_en_recoit_une_en_remontant(
+    alembic_config: Config,
+) -> None:
+    """Sans date, il refuserait la contrainte, et la remontée s'arrêterait."""
+
+    def quitter(connexion: Connection) -> None:
+        depart = {"status": "left", "color_id": 1, "joined_at": datetime.now(UTC)}
+        connexion.execute(
+            insert(partie.PlayerGame).values(game_id=inserer_partie(connexion), **depart)
+        )
+        connexion.commit()
+
+    def vider(connexion: Connection) -> None:
+        connexion.execute(delete(partie.PlayerGame))
+        connexion.execute(delete(partie.Game))
+        connexion.commit()
+
+    command.downgrade(alembic_config, "7c41b8e05a92")
+    interroger(quitter)
+    try:
+        command.upgrade(alembic_config, "head")
+        dates = interroger(lambda c: c.scalars(text("SELECT left_at FROM player_game")).all())
+    finally:
+        # Rouge, le test laisserait à la suite un schéma sans date de départ.
+        interroger(vider)
+        command.upgrade(alembic_config, "head")
+
+    assert len(dates) == 1
+    assert dates[0] is not None
 
 
 TABLES_DU_PAQUET = {

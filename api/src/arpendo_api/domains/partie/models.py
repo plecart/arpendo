@@ -15,11 +15,13 @@ from arpendo_api.db.ids import uuid7
 from arpendo_api.domains.partie.invitation import ALPHABET, CODE_LENGTH
 
 ACTIVE = "active"
+ABANDONED = "abandoned"
+LEFT = "left"
 
-GAME_STATUSES = (ACTIVE, "ended_by_timer", "abandoned")
+GAME_STATUSES = (ACTIVE, "ended_by_timer", ABANDONED)
 """Les statuts d'une partie (cadrage §4.5)."""
 
-PLAYER_GAME_STATUSES = (ACTIVE, "left")
+PLAYER_GAME_STATUSES = (ACTIVE, LEFT)
 """Les statuts d'une participation (cadrage §4.4)."""
 
 STEAL_COOLDOWNS_SECONDS = (180, 300)
@@ -70,11 +72,17 @@ class PlayerGame(Base):
 
     Elle reste ``active`` après la fin de sa partie : aucun index ne peut donc tenir « une partie
     active par compte », que tient le verrou du compte (décision 5 de #190).
+
+    Le départ définitif la passe à ``left``, à l'instant ``left_at`` ; le joueur qui revient en
+    reçoit une neuve.
     """
 
     __tablename__ = "player_game"
     __table_args__ = (
         CheckConstraint(column("status").in_(PLAYER_GAME_STATUSES), name="status"),
+        CheckConstraint(
+            (column("status") == LEFT) == column("left_at").is_not(None), name="left_at"
+        ),
         CheckConstraint(column("color_id").between(1, MAX_PLAYERS), name="color_id"),
         CheckConstraint(column("pattern_id").in_(PATTERN_IDS), name="pattern_id"),
         Index(
@@ -95,3 +103,4 @@ class PlayerGame(Base):
     color_id: Mapped[int]
     pattern_id: Mapped[str] = mapped_column(server_default=text("'plein'"))
     joined_at: Mapped[datetime]
+    left_at: Mapped[datetime | None]

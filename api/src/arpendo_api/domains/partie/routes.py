@@ -1,7 +1,8 @@
 """Les routes de la partie (décision 8 de #190) : lire sa partie active, en créer une, vérifier un
-code, rejoindre.
+code, rejoindre, quitter.
 
-Aucune ne prend l'identifiant d'une partie, et aucune n'en clôt une (cadrage §4.5).
+Seul le départ nomme la partie : rejoué après une réponse perdue, il ferait sinon quitter la
+suivante. Aucune ne clôt une partie directement : seul le dernier départ la clôt (cadrage §4.5).
 """
 
 import uuid
@@ -21,10 +22,11 @@ from arpendo_api.domains.partie.durees import STEAL_COOLDOWN_BY_DURATION
 from arpendo_api.domains.partie.models import MAX_PLAYERS
 from arpendo_api.domains.partie.participation import (
     ActiveGame,
-    EntryRefused,
+    ParticipationRefused,
     active_game,
     create_game,
     join_game,
+    leave_game,
     taken_colors,
 )
 
@@ -37,14 +39,15 @@ UNKNOWN_CODES_PER_HOUR = 10
 """Le débit par compte des codes inconnus, commun à la vérification et au rejoint (décision 8 de
 #190)."""
 
-ENTRY_REFUSALS = {
+PARTICIPATION_REFUSALS = {
     "deja_dans_une_partie": status.HTTP_409_CONFLICT,
     UNKNOWN_CODE: status.HTTP_404_NOT_FOUND,
     "partie_terminee": status.HTTP_409_CONFLICT,
     "partie_complete": status.HTTP_409_CONFLICT,
     "couleur_prise": status.HTTP_409_CONFLICT,
+    "non_participant": status.HTTP_403_FORBIDDEN,
 }
-"""Le statut de chaque refus d'une entrée en partie."""
+"""Le statut de chaque refus d'une entrée en partie ou d'un départ."""
 
 
 def _known_duration(seconds: int) -> int:
@@ -91,13 +94,13 @@ def _view(game: ActiveGame) -> GameView:
 
 
 @contextmanager
-def _entry_refusals() -> Iterator[None]:
+def _participation_refusals() -> Iterator[None]:
     """Rend en réponses les refus des services. Le compte supprimé pendant la requête reçoit celui
     que la dépendance aurait rendu une requête plus tard."""
     try:
         yield
-    except EntryRefused as refused:
-        raise HTTPException(ENTRY_REFUSALS[refused.code], {"code": refused.code}) from None
+    except ParticipationRefused as refused:
+        raise HTTPException(PARTICIPATION_REFUSALS[refused.code], {"code": refused.code}) from None
     except SessionRefused as refused:
         raise access_refused(refused) from None
 
@@ -113,7 +116,7 @@ def _counting_unknown_codes(request: Request, account_id: uuid.UUID) -> Iterator
     unknown = False
     try:
         yield
-    except EntryRefused as refused:
+    except ParticipationRefused as refused:
         unknown = refused.code == UNKNOWN_CODE
         raise
     finally:
@@ -140,7 +143,7 @@ async def create(
 ) -> GameView:
     """Crée une partie, son créateur dedans ; son timer part aussitôt."""
     now = request.app.state.clock()
-    with _entry_refusals():
+    with _participation_refusals():
         game = await create_game(session, account.id, body.duration_seconds, body.color_id, now)
     await session.commit()
     return _view(game)
@@ -153,7 +156,7 @@ async def check_code(
     """Les couleurs prises de la partie de ce code, sans rien réserver. Elle sert un joueur qui n'y
     est pas encore : le code est sa preuve d'invitation."""
     now = request.app.state.clock()
-    with _entry_refusals(), _counting_unknown_codes(request, account.id):
+    with _participation_refusals(), _counting_unknown_codes(request, account.id):
         colors = await taken_colors(session, account.id, code, now)
     return TakenColors(couleurs_prises=colors)
 
@@ -164,7 +167,17 @@ async def join(
 ) -> GameView:
     """Fait entrer le joueur dans la partie de ce code, même commencée."""
     now = request.app.state.clock()
-    with _entry_refusals(), _counting_unknown_codes(request, account.id):
+    with _participation_refusals(), _counting_unknown_codes(request, account.id):
         game = await join_game(session, account.id, body.code, body.color_id, now)
     await session.commit()
     return _view(game)
+
+
+@router.put("/partie/{game_id}/depart", status_code=status.HTTP_204_NO_CONTENT)
+async def leave(
+    game_id: uuid.UUID, request: Request, session: Session, account: PlayerAccount
+) -> None:
+    """Fait quitter cette partie au joueur, pour de bon ; le dernier départ la clôt."""
+    with _participation_refusals():
+        await leave_game(session, account.id, game_id, request.app.state.clock())
+    await session.commit()
