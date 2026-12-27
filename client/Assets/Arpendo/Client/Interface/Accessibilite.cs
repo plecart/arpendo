@@ -76,6 +76,17 @@ namespace Arpendo.Client.Interface
             return noeud;
         }
 
+        /// <summary>Appuie un bouton sans le toucher, ce que fait le lecteur d'écran.</summary>
+        /// <returns>Faux si le bouton était désactivé, et rien ne s'est passé.</returns>
+        internal static bool Appuyer(Button bouton)
+        {
+            var actif = bouton.enabledInHierarchy;
+            using var appui = NavigationSubmitEvent.GetPooled();
+            appui.target = bouton;
+            bouton.SendEvent(appui);
+            return actif;
+        }
+
         static AccessibilityNode AjouterLeContenu(AccessibilityHierarchy hierarchie, VisualElement element, AccessibilityRole role, TextElement texte)
         {
             var noeud = Ajouter(hierarchie, element, role, () => texte.text);
@@ -83,7 +94,12 @@ namespace Arpendo.Client.Interface
             return noeud;
         }
 
-        static AccessibilityNode Ajouter(AccessibilityHierarchy hierarchie, VisualElement element, AccessibilityRole role, Func<string> libelle)
+        /// <summary>
+        /// Ajoute à <paramref name="hierarchie"/> le nœud d'un élément, qui suit son cadre et
+        /// <paramref name="libelle"/> à chaque mise en page ; sa valeur, son état et ses actions sont à qui
+        /// l'ajoute.
+        /// </summary>
+        internal static AccessibilityNode Ajouter(AccessibilityHierarchy hierarchie, VisualElement element, AccessibilityRole role, Func<string> libelle)
         {
             var noeud = hierarchie.AddNode(libelle());
             noeud.role = role;

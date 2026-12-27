@@ -100,14 +100,7 @@ namespace Arpendo.Client.Interface
         /// Appuie le bouton sans le toucher, ce que fait le lecteur d'écran.
         /// </summary>
         /// <returns>Faux si le bouton était désactivé, et rien ne s'est passé.</returns>
-        public bool Appuyer()
-        {
-            var actif = enabledInHierarchy;
-            using var appui = NavigationSubmitEvent.GetPooled();
-            appui.target = this;
-            SendEvent(appui);
-            return actif;
-        }
+        public bool Appuyer() => Accessibilite.Appuyer(this);
 
         /// <summary>
         /// Ajoute le nœud du bouton à la hiérarchie d'accessibilité de l'écran qui le porte ; dans chaque

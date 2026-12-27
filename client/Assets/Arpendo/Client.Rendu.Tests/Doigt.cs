@@ -13,6 +13,14 @@ namespace Arpendo.Client.Rendu.Tests
             Lever(panneau, place);
         }
 
+        /// <summary>Appuie, bouge de point en point, et reste posé.</summary>
+        public static void Glisser(IPanel panneau, Vector2 depart, params Vector2[] points)
+        {
+            Poser(panneau, depart);
+            foreach (var point in points)
+                Bouger(panneau, point);
+        }
+
         public static void Poser(IPanel panneau, Vector2 place) => Envoyer(panneau, PointerDownEvent.GetPooled(Toucher(place, TouchPhase.Began)));
 
         public static void Bouger(IPanel panneau, Vector2 place) => Envoyer(panneau, PointerMoveEvent.GetPooled(Toucher(place, TouchPhase.Moved)));

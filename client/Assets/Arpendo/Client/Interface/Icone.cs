@@ -30,8 +30,11 @@ namespace Arpendo.Client.Interface
         /// <summary><c>XCircle</c>, une croix dans un cercle.</summary>
         public const string Invalide = "\uE4F8";
 
+        /// <summary><c>Check</c>, une coche seule.</summary>
+        public const string Coche = "\uE182";
+
         /// <summary>Tous les glyphes ci-dessus, ceux que l'atlas de Phosphor porte.</summary>
-        public const string Glyphes = Info + Avertissement + Bloquant + Valide + Invalide;
+        public const string Glyphes = Info + Avertissement + Bloquant + Valide + Invalide + Coche;
 
         /// <summary>Une icône, sans dessin tant que <see cref="Montrer"/> n'en donne pas.</summary>
         public Icone()
