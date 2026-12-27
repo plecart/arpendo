@@ -65,6 +65,9 @@ namespace Arpendo.Editeur
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            // En OpenGL ES, il vise 20, 30 ou 60 images par seconde (doc Unity, « OnDemandRendering ») : il figeait
+            // l'application au réveil d'un rendu à une image par seconde (RythmeDuRendu).
+            PlayerSettings.Android.optimizedFramePacing = false;
             // Le clair vers l'api du poste, pour UnityWebRequest et en build de développement
             // seulement ; celui de :capture passe par le manifeste (ConfigurationDeBuild).
             PlayerSettings.insecureHttpOption = InsecureHttpOption.DevelopmentOnly;
