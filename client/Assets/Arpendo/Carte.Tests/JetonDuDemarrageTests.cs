@@ -1,4 +1,4 @@
-using Arpendo.Domaine.Carte;
+using Arpendo.Client.Rendu.Tests;
 using Mapbox.BaseModule.Utilities;
 using NUnit.Framework;
 using UnityEngine;
@@ -18,7 +18,7 @@ namespace Arpendo.Carte.Tests
         public void OuvrirLaCarte()
         {
             camera = new GameObject("Caméra", typeof(Camera)) { tag = "MainCamera" };
-            new CarteMapbox().Afficher(new CameraDeCarte(new PointDeCarte(48.86745, 2.36350), 16, 60, () => 0), () => "tk.factice");
+            new CarteMapbox().Afficher(CameraDEssai.Creer(), () => "tk.factice");
             carte = GameObject.Find("Carte");
             carte.GetComponent<CarteDuSdk>().Start();
         }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Arpendo.Client.Rendu.Tests;
 using Arpendo.Domaine.Carte;
 using Mapbox.BaseModule.Data.DataFetchers;
 using Mapbox.BaseModule.Data.Interfaces;
@@ -21,9 +22,6 @@ namespace Arpendo.Carte.Tests
     /// </summary>
     public class CarteDuSdkTests
     {
-        static readonly PointDeCarte Republique = new PointDeCarte(48.86745, 2.36350);
-        static readonly PointDeCarte Bastille = new PointDeCarte(48.85319, 2.36920);
-
         readonly List<(string Vue, float DistanceDeLaCamera)> _couvertures = new List<(string, float)>();
         CameraDeCarte _camera;
         Camera _oeil;
@@ -33,7 +31,7 @@ namespace Arpendo.Carte.Tests
         public void OuvrirLaCarte()
         {
             _couvertures.Clear();
-            _camera = new CameraDeCarte(Republique, 16, 60, () => 0);
+            _camera = CameraDEssai.Creer();
             _oeil = new GameObject("Caméra", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
             new CarteMapbox().Afficher(_camera, jetonCourant: null);
             _carte = Object.FindFirstObjectByType<CarteDuSdk>();
@@ -62,7 +60,7 @@ namespace Arpendo.Carte.Tests
         {
             _carte.MapboxMap.Status = InitializationStatus.Initialized;
 
-            _camera.PointSuivi = Bastille;
+            _camera.PointSuivi = CameraDEssai.Bastille;
             // Un zoom de plus, puis un demi-tour : le premier quart passe le seuil, le second tourne la carte.
             _camera.Poser(0, 0, 0);
             _camera.Poser(1, 100, 0);

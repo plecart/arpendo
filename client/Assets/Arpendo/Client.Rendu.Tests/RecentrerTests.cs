@@ -20,9 +20,6 @@ namespace Arpendo.Client.Rendu.Tests
     {
         const int Autre = 1;
 
-        static readonly PointDeCarte Republique = new PointDeCarte(48.86745, 2.36350);
-        static readonly Vector2 SurLaCarte = new Vector2(PanneauDeRendu.Largeur, PanneauDeRendu.Hauteur) / 2f;
-
         Texture2D _logo;
         CameraDeCarte _camera;
 
@@ -30,7 +27,7 @@ namespace Arpendo.Client.Rendu.Tests
         public void Creer()
         {
             _logo = new Texture2D(254, 63);
-            _camera = new CameraDeCarte(Republique, 16, 60, () => Apparence.Duree(Mouvement.CameraMs));
+            _camera = CameraDEssai.Creer(dureeDuRetourMs: () => Apparence.Duree(Mouvement.CameraMs));
         }
 
         [TearDown]
@@ -165,7 +162,7 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Allure(), Is.EqualTo((1f, 0f)));
 
             Doigt.Toucher(Panneau, LeBouton.worldBound.center);
-            Assert.That((_camera.EnRetour, _camera.Vue.Centre), Is.EqualTo((false, Republique)));
+            Assert.That((_camera.EnRetour, _camera.Vue.Centre), Is.EqualTo((false, CameraDEssai.Republique)));
             yield return MiseEnPage();
             Assert.That(LeBouton.worldBound.height, Is.Zero);
         }
@@ -182,7 +179,7 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That((_camera.Etat, _camera.EnRetour), Is.EqualTo((EtatDeCamera.Suivi, true)));
             yield return new WaitForSecondsRealtime(0.8f);
 
-            Assert.That((_camera.EnRetour, _camera.Vue.Centre), Is.EqualTo((false, Republique)));
+            Assert.That((_camera.EnRetour, _camera.Vue.Centre), Is.EqualTo((false, CameraDEssai.Republique)));
             Assert.That(Panneau.Pick(place), Is.InstanceOf<SurfaceDeLaCarte>());
         }
 
@@ -199,7 +196,7 @@ namespace Arpendo.Client.Rendu.Tests
             Doigt.Toucher(Panneau, place);
             Assert.That((_camera.Etat, _camera.EnRetour), Is.EqualTo((EtatDeCamera.Suivi, true)));
 
-            Doigt.Poser(Panneau, SurLaCarte);
+            Doigt.Poser(Panneau, Centre);
             Assert.That((_camera.Etat, _camera.EnRetour), Is.EqualTo((EtatDeCamera.Libre, false)), "ailleurs, un doigt l'arrête");
         }
 
@@ -226,13 +223,13 @@ namespace Arpendo.Client.Rendu.Tests
             yield return FinDeTransition();
             var depart = LeBouton.worldBound.center;
             if (autreDoigt)
-                Doigt.Poser(Panneau, SurLaCarte, Autre);
+                Doigt.Poser(Panneau, Centre, Autre);
 
             Doigt.Glisser(Panneau, depart, depart + new Vector2(0f, -24f));
             Assert.That(_camera.Etat, Is.EqualTo(autreDoigt ? EtatDeCamera.Suivi : EtatDeCamera.Libre));
             Assert.That(Vue.Query<Bouton>().Active().ToList(), Is.Empty);
-            Doigt.Bouger(Panneau, SurLaCarte + new Vector2(60f, 60f));
-            Assert.That(_camera.Vue, Is.Not.EqualTo(new VueDeCarte(Republique, 16, 180)), "elle suit le doigt");
+            Doigt.Bouger(Panneau, Centre + new Vector2(60f, 60f));
+            Assert.That(_camera.Vue, Is.Not.EqualTo(new VueDeCarte(CameraDEssai.Republique, 16, 180)), "elle suit le doigt");
             Doigt.Lever(Panneau, depart);
 
             Assert.That(_camera.EnRetour, Is.False, "aucun tap");

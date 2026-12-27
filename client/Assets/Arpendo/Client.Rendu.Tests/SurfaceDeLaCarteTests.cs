@@ -16,9 +16,6 @@ namespace Arpendo.Client.Rendu.Tests
     {
         const int DureeDuRetourMs = 600;
 
-        static readonly PointDeCarte Republique = new PointDeCarte(48.86745, 2.36350);
-        static readonly Vector2 Centre = new Vector2(PanneauDeRendu.Largeur, PanneauDeRendu.Hauteur) / 2f;
-
         Texture2D _logo;
         CameraDeCarte _camera;
         HabillageDeLaCarte _habillage;
@@ -27,7 +24,7 @@ namespace Arpendo.Client.Rendu.Tests
         public void OuvrirLaCarte()
         {
             _logo = new Texture2D(254, 63);
-            _camera = new CameraDeCarte(Republique, 16, 60, () => DureeDuRetourMs);
+            _camera = CameraDEssai.Creer(dureeDuRetourMs: () => DureeDuRetourMs);
             _habillage = new HabillageDeLaCarte(Calques, Textes.Fr);
             _habillage.Ouvrir(_camera, _logo);
         }
@@ -51,7 +48,7 @@ namespace Arpendo.Client.Rendu.Tests
 
             // Au milieu de l'écran, un dp vaut D / focale : 1 222,99 m / 692,82 dp au zoom 16.
             Doigt.Bouger(Panneau, ADroite(124f));
-            var versLEst = (_camera.Vue.Centre.Longitude - Republique.Longitude) * 6378137 * System.Math.PI / 180;
+            var versLEst = (_camera.Vue.Centre.Longitude - CameraDEssai.Republique.Longitude) * 6378137 * System.Math.PI / 180;
             Assert.That(versLEst, Is.EqualTo(-176.5).Within(0.5), "mètres vers l'est");
         }
 
@@ -172,7 +169,7 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(_camera.EnRetour, Is.True);
 
             yield return new WaitForSecondsRealtime(DureeDuRetourMs / 1000f + 0.1f);
-            Assert.That((_camera.EnRetour, _camera.Vue.Centre), Is.EqualTo((false, Republique)));
+            Assert.That((_camera.EnRetour, _camera.Vue.Centre), Is.EqualTo((false, CameraDEssai.Republique)));
         }
 
         [UnityTest]

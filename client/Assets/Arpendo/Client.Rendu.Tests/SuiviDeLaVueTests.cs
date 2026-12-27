@@ -9,8 +9,6 @@ namespace Arpendo.Client.Rendu.Tests
     /// <summary>La caméra d'Unity sur la vue de la carte, au-dessus de <see cref="CarteAbsente"/>.</summary>
     public class SuiviDeLaVueTests
     {
-        static readonly PointDeCarte Republique = new PointDeCarte(48.86745, 2.36350);
-
         Camera _oeil;
 
         [SetUp]
@@ -80,7 +78,7 @@ namespace Arpendo.Client.Rendu.Tests
 
         static CameraDeCarte Ouvrir(double zoom)
         {
-            var camera = new CameraDeCarte(Republique, zoom, 60, () => 0);
+            var camera = CameraDEssai.Creer(zoom);
             new CarteAbsente().Afficher(camera, jetonCourant: null);
             return camera;
         }

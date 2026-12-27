@@ -10,8 +10,6 @@ namespace Arpendo.Client.Rendu.Tests
     /// <summary>La pile de calques et la zone sûre, mises en page (spec UX §2.2, §2.3).</summary>
     public class CalquesTests : TestsDeRendu
     {
-        static readonly Vector2 Centre = new Vector2(PanneauDeRendu.Largeur, PanneauDeRendu.Hauteur) / 2f;
-
         [UnityTest]
         public IEnumerator Un_calque_couvre_l_ecran_et_celui_du_plus_haut_rang_prend_le_toucher()
         {
