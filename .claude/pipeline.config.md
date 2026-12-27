@@ -178,7 +178,8 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
   historique, suppression de compte (UX §8) · fin de partie et tableau des scores (UX §9) ·
   notification permanente Android (UX §10) · notifications push et mise à jour forcée (UX §11) ·
   parcours de permissions et état « carte masquée » (UX §12) · états vides / chargement / erreur
-  (UX §13) · pages d'`arpendo.fr` : politique de confidentialité, suppression du compte (#155)
+  (UX §13) · pages d'`arpendo.fr` : politique de confidentialité, suppression du compte (#155),
+  conditions d'utilisation (#223)
 
 ## Langue
 - skills / issues / PRD / descriptions : français

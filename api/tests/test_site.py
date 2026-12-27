@@ -1,11 +1,12 @@
-"""Les pages d'`arpendo.fr`, `infra/site/` (#155) : ce qu'elles disent, ce qu'elles ne chargent pas.
+"""Les pages d'`arpendo.fr`, `infra/site/` (#155, #223) : ce qu'elles disent et ne chargent pas.
 
 Elles sont servies telles quelles par `caddy`, dont `test_compose_prod.py` garde les en-têtes. Ici,
-les fichiers : rien en ligne ni de tiers dans le HTML (décisions 7 et 10) — pas même un style, que
-la politique de la page de suppression n'autorise que pour le bouton de Google —, les textes que
-le mainteneur a validés au mot près (décisions 12 et 13), et ce que la politique de confidentialité
-doit dire, source par source. Les états de la page de suppression se jouent dans un navigateur, au
-plan de test : aucune chaîne JavaScript dans le dépôt (décision 11).
+les fichiers : rien en ligne ni de tiers dans le HTML (#155, décisions 7 et 10) — pas même un style,
+que la politique de la page de suppression n'autorise que pour le bouton de Google —, les textes de
+cette page que le mainteneur a validés au mot près (#155, décisions 12 et 13), et ce que la
+politique de confidentialité et les conditions d'utilisation doivent dire, source par source. Les
+états de la page de suppression se jouent dans un navigateur, au plan de test : aucune chaîne
+JavaScript dans le dépôt (#155, décision 11).
 """
 
 import re
@@ -22,6 +23,7 @@ SITE = COMPOSE_PROD.parent / "site"
 
 SUPPRESSION = SITE / "suppression-du-compte.html"
 CONFIDENTIALITE = SITE / "confidentialite.html"
+CGU = SITE / "cgu.html"
 
 SPEC_UX = RACINE / "documents" / "reference" / "02-specification-ux.md"
 
@@ -102,10 +104,11 @@ def test_une_page_n_a_rien_en_ligne_ni_de_tiers(page: Path) -> None:
     assert _Page(_texte(page)).interdits == []
 
 
-def test_le_site_porte_ses_deux_pages() -> None:
+def test_le_site_porte_ses_pages() -> None:
     """Témoin du paramétrage sur le dossier : les pages y sont, et leurs fichiers avec elles."""
     noms = {fichier.name for fichier in SITE.iterdir()}
-    assert {SUPPRESSION.name, CONFIDENTIALITE.name, "suppression.js", "site.css"} <= noms
+    pages = {SUPPRESSION.name, CONFIDENTIALITE.name, CGU.name}
+    assert pages | {"suppression.js", "site.css"} <= noms
 
 
 def test_seule_la_page_de_suppression_charge_un_script_le_sien() -> None:
@@ -171,17 +174,24 @@ def test_chaque_reponse_a_son_message(cas: str, message: str) -> None:
     assert f'{cas}: "{message}"' in " ".join(_texte(SITE / "suppression.js").split())
 
 
-def test_les_deux_pages_se_renvoient_l_une_a_l_autre() -> None:
+def test_la_politique_et_la_page_de_suppression_se_renvoient_l_une_a_l_autre() -> None:
     assert "/confidentialite" in _Page(_texte(SUPPRESSION)).liens
     assert "/suppression-du-compte" in _Page(_texte(CONFIDENTIALITE)).liens
 
 
-def test_la_politique_se_nomme_et_nomme_arpendo() -> None:
-    """Google Play : la page s'annonce comme une politique de confidentialité et nomme l'app
+@pytest.mark.parametrize(
+    ("page", "nom"),
+    [
+        pytest.param(CONFIDENTIALITE, "Politique de confidentialité", id="politique"),
+        pytest.param(CGU, "Conditions d'utilisation", id="cgu"),
+    ],
+)
+def test_un_texte_juridique_se_nomme_et_nomme_arpendo(page: Path, nom: str) -> None:
+    """Google Play l'exige de la politique : elle s'annonce comme telle et nomme l'app
     (https://support.google.com/googleplay/android-developer/answer/10144311)."""
-    assert _elements(CONFIDENTIALITE, "title") == ["Politique de confidentialité — Arpendo"]
-    assert _elements(CONFIDENTIALITE, "h1") == ["Politique de confidentialité"]
-    assert "Arpendo est un jeu" in _Page(_texte(CONFIDENTIALITE)).texte
+    assert _elements(page, "title") == [f"{nom} — Arpendo"]
+    assert _elements(page, "h1") == [nom]
+    assert "Arpendo est un jeu" in _Page(_texte(page)).texte
 
 
 def test_la_politique_dit_la_localisation_en_arriere_plan_comme_l_app() -> None:
@@ -196,15 +206,6 @@ def test_la_politique_dit_la_localisation_en_arriere_plan_comme_l_app() -> None:
 @pytest.mark.parametrize(
     "ancre",
     [
-        # Cadrage §13.12, les quatre points de la visibilité des zones.
-        pytest.param("voient les zones que tu as capturées", id="zones-visibles"),
-        pytest.param("le moment de tes captures", id="moment-des-captures"),
-        pytest.param("environ 130 mètres, jamais ta position GPS", id="granularite"),
-        pytest.param(
-            "quittes définitivement une partie, tes zones redeviennent libres et ton historique "
-            "disparaît",
-            id="depart-definitif",
-        ),
         # Cadrage §12.1 et #155, décision 16 : le sort de l'adresse Google.
         pytest.param("vérifie ce jeton et n'en garde que l'identifiant", id="adresse-au-serveur"),
         pytest.param("adresse e-mail est aussi gardée sur ton téléphone", id="adresse-a-l-ecran"),
@@ -215,6 +216,59 @@ def test_la_politique_dit_la_localisation_en_arriere_plan_comme_l_app() -> None:
 )
 def test_la_politique_dit_ce_que_le_cadrage_exige(ancre: str) -> None:
     assert ancre in _Page(_texte(CONFIDENTIALITE)).texte
+
+
+@pytest.mark.parametrize("page", [CONFIDENTIALITE, CGU], ids=lambda page: page.stem)
+@pytest.mark.parametrize(
+    "point",
+    [
+        pytest.param("voient les zones que tu as capturées", id="zones-visibles"),
+        pytest.param("le moment de (tes captures|chaque capture)", id="moment-des-captures"),
+        pytest.param("environ 130 mètres, jamais ta position GPS", id="granularite"),
+        pytest.param(
+            "quittes définitivement une partie, tes zones redeviennent libres et ton historique "
+            "disparaît",
+            id="depart-definitif",
+        ),
+    ],
+)
+def test_un_texte_juridique_dit_ce_que_les_autres_voient(page: Path, point: str) -> None:
+    """Cadrage §13.12 : les quatre points de la visibilité des zones, dans les deux documents."""
+    assert re.search(point, _Page(_texte(page)).texte)
+
+
+def test_les_conditions_fixent_l_age_minimum() -> None:
+    """Cadrage §13.12 : 16 ans."""
+    assert "Tu as 16 ans ou plus." in _elements(CGU, "li")
+
+
+def test_les_conditions_portent_leurs_sections_dans_l_ordre() -> None:
+    """Le texte validé de #223."""
+    assert _elements(CGU, "h2") == [
+        "Qui édite Arpendo",
+        "Qui peut jouer",
+        "Joue prudemment",
+        "Ce que les autres joueurs voient",
+        "Les règles du jeu",
+        "Signaler un joueur",
+        "Bannissement",
+        "Ce que nous garantissons, et ce que nous ne garantissons pas",
+        "Changement de ces conditions",
+        "Droit applicable",
+    ]
+
+
+def test_les_conditions_portent_leurs_liens_et_eux_seuls() -> None:
+    """Dans l'ordre de la page : l'éditeur, les autres joueurs, le signalement, le bannissement."""
+    contact = "mailto:arpendo.game@gmail.com"
+    assert _Page(_texte(CGU)).liens == [
+        contact,
+        "/confidentialite",
+        "/confidentialite",
+        contact,
+        contact,
+        "/suppression-du-compte",
+    ]
 
 
 def test_la_politique_nomme_les_quatre_destinataires() -> None:
@@ -280,7 +334,20 @@ def test_la_politique_donne_le_contact_et_la_cnil() -> None:
     assert {"mailto:arpendo.game@gmail.com", "https://www.cnil.fr/fr/plaintes"} <= set(liens)
 
 
-def test_la_politique_nomme_son_responsable() -> None:
-    """#155, décision 3 ; RGPD, article 13."""
-    texte = _Page(_texte(CONFIDENTIALITE)).texte
-    assert "Le responsable d'Arpendo, et de cette page, est Pacôme Bernier" in texte
+@pytest.mark.parametrize(
+    ("page", "mention"),
+    [
+        # #155, décision 3 ; RGPD, article 13.
+        pytest.param(
+            CONFIDENTIALITE,
+            "Le responsable d'Arpendo, et de cette page, est Pacôme Bernier",
+            id="politique",
+        ),
+        # #223, décision 10.
+        pytest.param(
+            CGU, "Arpendo est édité par Pacôme Bernier, un particulier, en France", id="cgu"
+        ),
+    ],
+)
+def test_un_texte_juridique_nomme_qui_en_repond(page: Path, mention: str) -> None:
+    assert mention in _Page(_texte(page)).texte
