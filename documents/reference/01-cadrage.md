@@ -104,6 +104,7 @@ Cette intention justifie plusieurs décisions de conception (verrou de vol, abse
 |---|---|
 | Taille d'hexagone | **H3 résolution 10** (~130 m de large, ~15 000 m²) |
 | Capture | Instantanée en marchant dessus |
+| Position trop imprécise | **Ne capture rien** au-delà d'une marge d'erreur annoncée, réglable sur le serveur : 30 m au départ, à mesurer aux premiers tests de jeu (§13.2) |
 | Capture de tuile neutre | **Illimitée**, aucun temps de recharge |
 | Score | **100 × nombre d'hexagones possédés à l'instant T** |
 | Zone de jeu | **Monde entier**, aucune limite géographique |
@@ -151,6 +152,10 @@ pour une partie de 4 h au plus, 5 min au-delà. Une date de dernier vol par coup
 **Cohérence hors ligne :** le serveur applique le verrou dans l'ordre chronologique en rejouant
 le trajet. Le client applique la même règle en local, sinon il colore plusieurs tuiles puis
 en décolore.
+
+**Entre deux joueurs :** une position ne prend jamais une tuile capturée au même instant ou après
+elle, à l'heure corrigée par le serveur. Un lot envoyé après une coupure ne reprend donc pas une
+tuile qu'un autre joueur a prise depuis, et n'use pas de verrou de vol.
 
 **Note :** ce mécanisme remplace l'ancien « verrou de 5 min sur la tuile fraîchement capturée ».
 Conséquence documentée : deux joueurs proches peuvent se reprendre une tuile alternativement.
