@@ -5,8 +5,10 @@ L'instant est toujours un paramètre, celui de l'horloge de l'application, et au
 commet : l'appelant commet (``db/session.py``).
 
 Créer, rejoindre et quitter verrouillent le compte, puis la partie, toujours dans cet ordre : c'est
-ce qui tient « une partie active par compte », le plafond de joueurs (décision 5 de #190) et la
-clôture au dernier départ (cadrage §4.5).
+ce qui tient « une partie active par compte » et le plafond de joueurs (décision 5 de #190).
+
+Le départ n'écrit que la sortie du joueur : ses tuiles, puis la clôture d'une partie sans joueur,
+sont au worker (``domains/territoire/neutralisation.py``).
 """
 
 import uuid
@@ -18,13 +20,12 @@ from sqlalchemy import ColumnElement, Row, and_, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from arpendo_api.core.journal import GameEvent
+from arpendo_api.core.journal import record_event
 from arpendo_api.domains.compte.models import Account
 from arpendo_api.domains.compte.sessions import SessionRefused
 from arpendo_api.domains.partie.durees import STEAL_COOLDOWN_BY_DURATION
 from arpendo_api.domains.partie.invitation import new_code, normalize_code
 from arpendo_api.domains.partie.models import (
-    ABANDONED,
     ACTIVE,
     LEFT,
     MAX_PLAYERS,
@@ -107,14 +108,15 @@ async def _open_game(
     game = (await session.execute(wanted.with_for_update() if lock else wanted)).one_or_none()
     if game is None:
         raise ParticipationRefused("code_inconnu")
-    if not game.active:
-        raise ParticipationRefused("partie_terminee")
     taken = await session.scalars(
         select(PlayerGame.color_id)
         .where(PlayerGame.game_id == game.id, PlayerGame.status == ACTIVE)
         .order_by(PlayerGame.color_id)
     )
     colors = list(taken)
+    # Sans joueur, elle est finie avant même que le worker ne la close (décision 2 de #227).
+    if not (game.active and colors):
+        raise ParticipationRefused("partie_terminee")
     if len(colors) >= MAX_PLAYERS:
         raise ParticipationRefused("partie_complete")
     return game, colors
@@ -143,14 +145,6 @@ async def _lock_account(session: AsyncSession, account_id: uuid.UUID) -> None:
         raise SessionRefused("inconnue")
 
 
-async def _record(
-    session: AsyncSession, game_id: uuid.UUID, event_type: str, payload: dict[str, str]
-) -> None:
-    await session.execute(
-        insert(GameEvent).values(game_id=game_id, type=event_type, payload=payload)
-    )
-
-
 async def _enter(
     session: AsyncSession, account_id: uuid.UUID, game: Row[Any], color_id: int, now: datetime
 ) -> ActiveGame:
@@ -163,7 +157,7 @@ async def _enter(
             .returning(PlayerGame.id, PlayerGame.pattern_id)
         )
     ).one()
-    await _record(session, game.id, "player_joined", {"player_game_id": str(player.id)})
+    await record_event(session, game.id, "player_joined", {"player_game_id": str(player.id)})
     return ActiveGame(
         game.id, game.code, game.ends_at, game.steal_cooldown_seconds, color_id, player.pattern_id
     )
@@ -220,23 +214,12 @@ async def join_game(
     return await _enter(session, account_id, game, color_id, now)
 
 
-async def _abandon_if_empty(session: AsyncSession, game_id: uuid.UUID) -> None:
-    """Clôt la partie s'il n'y reste aucun joueur (cadrage §4.5). L'appelant la tient sous verrou :
-    aucun rejoint ne passe entre la lecture et la clôture."""
-    remaining = select(PlayerGame.id).where(
-        PlayerGame.game_id == game_id, PlayerGame.status == ACTIVE
-    )
-    if await session.scalar(remaining.limit(1)) is None:
-        await session.execute(update(Game).where(Game.id == game_id).values(status=ABANDONED))
-        await _record(session, game_id, "game_ended", {"status": ABANDONED})
-
-
 async def leave_game(
     session: AsyncSession, account_id: uuid.UUID, game_id: uuid.UUID, now: datetime
 ) -> None:
-    """Le départ définitif (cadrage §4.4) : la couleur et la place du joueur se libèrent, et le
-    dernier départ clôt la partie. Un joueur déjà parti n'en part pas deux fois : sans effet, même
-    si la partie est close depuis.
+    """Le départ définitif (cadrage §4.4) : la couleur et la place du joueur se libèrent aussitôt,
+    ses tuiles après, au worker. Un joueur déjà parti n'en part pas deux fois : sans effet, même si
+    la partie est close depuis.
 
     Raises:
         ParticipationRefused: ``non_participant``, partie inconnue comprise, puis
@@ -262,5 +245,4 @@ async def leave_game(
     await session.execute(
         update(PlayerGame).where(PlayerGame.id == player_id).values(status=LEFT, left_at=now)
     )
-    await _record(session, game_id, "player_left", {"player_game_id": str(player_id)})
-    await _abandon_if_empty(session, game_id)
+    await record_event(session, game_id, "player_left", {"player_game_id": str(player_id)})

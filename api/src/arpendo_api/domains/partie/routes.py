@@ -2,7 +2,8 @@
 code, rejoindre, quitter.
 
 Seul le départ nomme la partie : rejoué après une réponse perdue, il ferait sinon quitter la
-suivante. Aucune ne clôt une partie directement : seul le dernier départ la clôt (cadrage §4.5).
+suivante. Aucune ne clôt une partie : celle que son dernier joueur a quittée se clôt au worker
+(cadrage §4.5).
 """
 
 import uuid
@@ -177,7 +178,7 @@ async def join(
 async def leave(
     game_id: uuid.UUID, request: Request, session: Session, account: PlayerAccount
 ) -> None:
-    """Fait quitter cette partie au joueur, pour de bon ; le dernier départ la clôt."""
+    """Fait quitter cette partie au joueur, pour de bon."""
     with _participation_refusals():
         await leave_game(session, account.id, game_id, request.app.state.clock())
     await session.commit()
