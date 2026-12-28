@@ -1,0 +1,1172 @@
+[
+ {
+  "fichier": "captures/unity/accueil-chargement-clair.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "chargement, vérification du code",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/accueil-chargement-creer-clair.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "chargement, création",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/accueil-chargement-creer-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "chargement, création",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/accueil-chargement-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "chargement, vérification du code",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/accueil-clavier-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "clavier ouvert, champ vide au focus",
+  "mode": "clair",
+  "note": "police à 200 % ; plaque unie « [ clavier du système ] » posée par le banc sur 263 dp : rien de l'app"
+ },
+ {
+  "fichier": "captures/unity/accueil-clavier-clair.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "clavier ouvert, champ vide au focus",
+  "mode": "clair",
+  "note": "plaque unie « [ clavier du système ] » posée par le banc sur 263 dp : rien de l'app"
+ },
+ {
+  "fichier": "captures/unity/accueil-clavier-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "clavier ouvert, champ vide au focus",
+  "mode": "sombre",
+  "note": "police à 200 % ; plaque unie « [ clavier du système ] » posée par le banc sur 263 dp : rien de l'app"
+ },
+ {
+  "fichier": "captures/unity/accueil-clavier-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "clavier ouvert, champ vide au focus",
+  "mode": "sombre",
+  "note": "plaque unie « [ clavier du système ] » posée par le banc sur 263 dp : rien de l'app"
+ },
+ {
+  "fichier": "captures/unity/accueil-code-hors-ligne-clair.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "code non vérifié, hors ligne",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/accueil-code-hors-ligne-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "code non vérifié, hors ligne",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/accueil-code-refuse-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "code refusé, inconnu",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/accueil-code-refuse-clair.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "code refusé, inconnu",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/accueil-code-refuse-clavier-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "code refusé, clavier ouvert",
+  "mode": "clair",
+  "note": "police à 200 % ; plaque unie « [ clavier du système ] » posée par le banc sur 263 dp : rien de l'app"
+ },
+ {
+  "fichier": "captures/unity/accueil-code-refuse-clavier-clair.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "code refusé, clavier ouvert",
+  "mode": "clair",
+  "note": "plaque unie « [ clavier du système ] » posée par le banc sur 263 dp : rien de l'app"
+ },
+ {
+  "fichier": "captures/unity/accueil-code-refuse-clavier-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "code refusé, clavier ouvert",
+  "mode": "sombre",
+  "note": "police à 200 % ; plaque unie « [ clavier du système ] » posée par le banc sur 263 dp : rien de l'app"
+ },
+ {
+  "fichier": "captures/unity/accueil-code-refuse-clavier-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "code refusé, clavier ouvert",
+  "mode": "sombre",
+  "note": "plaque unie « [ clavier du système ] » posée par le banc sur 263 dp : rien de l'app"
+ },
+ {
+  "fichier": "captures/unity/accueil-code-refuse-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "code refusé, inconnu",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/accueil-code-refuse-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "code refusé, inconnu",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/accueil-code-valide-clair.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "code complet, Rejoindre actif",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/accueil-code-valide-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "code complet, Rejoindre actif",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/accueil-creer-injoignable-clair.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "serveur injoignable sous Créer une partie",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/accueil-creer-injoignable-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "serveur injoignable sous Créer une partie",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/accueil-repos-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "repos",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/accueil-repos-clair.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "repos",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/accueil-repos-defile-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "repos, défilé jusqu'en bas",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/accueil-repos-defile-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "repos, défilé jusqu'en bas",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/accueil-repos-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "repos",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/accueil-repos-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "repos",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/accueil-serveur-injoignable-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "serveur injoignable sous Rejoindre",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/accueil-serveur-injoignable-clair.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "serveur injoignable sous Rejoindre",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/accueil-serveur-injoignable-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "serveur injoignable sous Rejoindre",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/accueil-serveur-injoignable-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Accueil",
+  "etat": "serveur injoignable sous Rejoindre",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/attente-echec-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Attente",
+  "etat": "échec, serveur injoignable",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/attente-echec-clair.png",
+  "source": "banc Unity",
+  "ecran": "Attente",
+  "etat": "échec, serveur injoignable",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/attente-echec-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Attente",
+  "etat": "échec, serveur injoignable",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/attente-echec-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Attente",
+  "etat": "échec, serveur injoignable",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/attente-normal-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Attente",
+  "etat": "normal",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/attente-normal-clair.png",
+  "source": "banc Unity",
+  "ecran": "Attente",
+  "etat": "normal",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/attente-normal-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Attente",
+  "etat": "normal",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/attente-normal-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Attente",
+  "etat": "normal",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/attribution-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Attribution Mapbox",
+  "etat": "normal",
+  "mode": "clair",
+  "note": "police à 200 % ; fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires ; zone sûre jusqu'au bord : la plaque touche le bas de l'image, 24 dp plus haut avec une barre de gestes"
+ },
+ {
+  "fichier": "captures/unity/attribution-clair.png",
+  "source": "banc Unity",
+  "ecran": "Attribution Mapbox",
+  "etat": "normal",
+  "mode": "clair",
+  "note": "fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires ; zone sûre jusqu'au bord : la plaque touche le bas de l'image, 24 dp plus haut avec une barre de gestes"
+ },
+ {
+  "fichier": "captures/unity/attribution-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Attribution Mapbox",
+  "etat": "normal",
+  "mode": "sombre",
+  "note": "police à 200 % ; fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires ; zone sûre jusqu'au bord : la plaque touche le bas de l'image, 24 dp plus haut avec une barre de gestes"
+ },
+ {
+  "fichier": "captures/unity/attribution-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Attribution Mapbox",
+  "etat": "normal",
+  "mode": "sombre",
+  "note": "fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires ; zone sûre jusqu'au bord : la plaque touche le bas de l'image, 24 dp plus haut avec une barre de gestes"
+ },
+ {
+  "fichier": "captures/unity/bandeau-action-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Bandeau",
+  "etat": "avec action Réessayer",
+  "mode": "clair",
+  "note": "police à 200 % ; fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires ; condition « coupure de 5 min ou plus », que l'app ne lève pas encore ; texte repris de la table du banc"
+ },
+ {
+  "fichier": "captures/unity/bandeau-action-clair.png",
+  "source": "banc Unity",
+  "ecran": "Bandeau",
+  "etat": "avec action Réessayer",
+  "mode": "clair",
+  "note": "fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires ; condition « coupure de 5 min ou plus », que l'app ne lève pas encore ; texte repris de la table du banc"
+ },
+ {
+  "fichier": "captures/unity/bandeau-action-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Bandeau",
+  "etat": "avec action Réessayer",
+  "mode": "sombre",
+  "note": "police à 200 % ; fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires ; condition « coupure de 5 min ou plus », que l'app ne lève pas encore ; texte repris de la table du banc"
+ },
+ {
+  "fichier": "captures/unity/bandeau-action-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Bandeau",
+  "etat": "avec action Réessayer",
+  "mode": "sombre",
+  "note": "fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires ; condition « coupure de 5 min ou plus », que l'app ne lève pas encore ; texte repris de la table du banc"
+ },
+ {
+  "fichier": "captures/unity/bandeau-deux-lignes-clair.png",
+  "source": "banc Unity",
+  "ecran": "Bandeau",
+  "etat": "pas de réseau, deux lignes",
+  "mode": "clair",
+  "note": "fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires"
+ },
+ {
+  "fichier": "captures/unity/bandeau-deux-lignes-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Bandeau",
+  "etat": "pas de réseau, deux lignes",
+  "mode": "sombre",
+  "note": "fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires"
+ },
+ {
+  "fichier": "captures/unity/bandeau-session-perdue-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Bandeau",
+  "etat": "session perdue, coupé en « reconnecte- / toi. » à 100 %",
+  "mode": "clair",
+  "note": "police à 200 % ; fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires ; dans l'app, ce bandeau paraît sur Connexion"
+ },
+ {
+  "fichier": "captures/unity/bandeau-session-perdue-clair.png",
+  "source": "banc Unity",
+  "ecran": "Bandeau",
+  "etat": "session perdue, coupé en « reconnecte- / toi. » à 100 %",
+  "mode": "clair",
+  "note": "fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires ; dans l'app, ce bandeau paraît sur Connexion"
+ },
+ {
+  "fichier": "captures/unity/bandeau-session-perdue-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Bandeau",
+  "etat": "session perdue, coupé en « reconnecte- / toi. » à 100 %",
+  "mode": "sombre",
+  "note": "police à 200 % ; fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires ; dans l'app, ce bandeau paraît sur Connexion"
+ },
+ {
+  "fichier": "captures/unity/bandeau-session-perdue-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Bandeau",
+  "etat": "session perdue, coupé en « reconnecte- / toi. » à 100 %",
+  "mode": "sombre",
+  "note": "fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires ; dans l'app, ce bandeau paraît sur Connexion"
+ },
+ {
+  "fichier": "captures/unity/bandeau-trois-lignes-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Bandeau",
+  "etat": "serveur injoignable, trois lignes",
+  "mode": "clair",
+  "note": "police à 200 % ; fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires"
+ },
+ {
+  "fichier": "captures/unity/bandeau-trois-lignes-clair.png",
+  "source": "banc Unity",
+  "ecran": "Bandeau",
+  "etat": "serveur injoignable, trois lignes",
+  "mode": "clair",
+  "note": "fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires"
+ },
+ {
+  "fichier": "captures/unity/bandeau-trois-lignes-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Bandeau",
+  "etat": "serveur injoignable, trois lignes",
+  "mode": "sombre",
+  "note": "police à 200 % ; fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires"
+ },
+ {
+  "fichier": "captures/unity/bandeau-trois-lignes-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Bandeau",
+  "etat": "serveur injoignable, trois lignes",
+  "mode": "sombre",
+  "note": "fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires"
+ },
+ {
+  "fichier": "captures/unity/bandeau-une-ligne-clair.png",
+  "source": "banc Unity",
+  "ecran": "Bandeau",
+  "etat": "une ligne",
+  "mode": "clair",
+  "note": "fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires ; texte bandeauMiseAJourDisponible, qui n'est affiché nulle part dans l'app aujourd'hui, posé sur la condition « connexion instable »"
+ },
+ {
+  "fichier": "captures/unity/bandeau-une-ligne-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Bandeau",
+  "etat": "une ligne",
+  "mode": "sombre",
+  "note": "fond uni de la couleur du sol de la carte, posé par le banc : ni tuiles ni territoires ; texte bandeauMiseAJourDisponible, qui n'est affiché nulle part dans l'app aujourd'hui, posé sur la condition « connexion instable »"
+ },
+ {
+  "fichier": "captures/unity/connexion-bandeau-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Connexion",
+  "etat": "bandeau de session remplacée, deux lignes",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/connexion-bandeau-clair.png",
+  "source": "banc Unity",
+  "ecran": "Connexion",
+  "etat": "bandeau de session remplacée, deux lignes",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/connexion-bandeau-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Connexion",
+  "etat": "bandeau de session remplacée, deux lignes",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/connexion-bandeau-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Connexion",
+  "etat": "bandeau de session remplacée, deux lignes",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/connexion-en-cours-clair.png",
+  "source": "banc Unity",
+  "ecran": "Connexion",
+  "etat": "connexion en cours",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/connexion-en-cours-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Connexion",
+  "etat": "connexion en cours",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/connexion-erreur-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Connexion",
+  "etat": "message d'erreur",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/connexion-erreur-clair.png",
+  "source": "banc Unity",
+  "ecran": "Connexion",
+  "etat": "message d'erreur",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/connexion-erreur-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Connexion",
+  "etat": "message d'erreur",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/connexion-erreur-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Connexion",
+  "etat": "message d'erreur",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/connexion-hors-ligne-clair.png",
+  "source": "banc Unity",
+  "ecran": "Connexion",
+  "etat": "hors ligne, bouton désactivé et bandeau",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/connexion-hors-ligne-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Connexion",
+  "etat": "hors ligne, bouton désactivé et bandeau",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/connexion-normal-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Connexion",
+  "etat": "normal",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/connexion-normal-clair.png",
+  "source": "banc Unity",
+  "ecran": "Connexion",
+  "etat": "normal",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/connexion-normal-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Connexion",
+  "etat": "normal",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/connexion-normal-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Connexion",
+  "etat": "normal",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/feuille-avertissement-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "avertissement",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/feuille-avertissement-clair.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "avertissement",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/feuille-avertissement-defile-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "avertissement, défilé jusqu'en bas",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/feuille-avertissement-defile-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "avertissement, défilé jusqu'en bas",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/feuille-avertissement-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "avertissement",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/feuille-avertissement-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "avertissement",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-chargement-clair.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur, chargement",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-chargement-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur, chargement",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-choisie-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur, prête avec choix",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-choisie-clair.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur, prête avec choix",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-choisie-defile-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur, prête avec choix, défilée jusqu'en bas",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-choisie-defile-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur, prête avec choix, défilée jusqu'en bas",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-choisie-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur, prête avec choix",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-choisie-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur, prête avec choix",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-echec-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleurs en échec de lecture",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-echec-clair.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleurs en échec de lecture",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-echec-defile-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleurs en échec, défilé jusqu'en bas",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-echec-defile-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleurs en échec, défilé jusqu'en bas",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-echec-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleurs en échec de lecture",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-echec-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleurs en échec de lecture",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-entree-en-cours-clair.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur, entrée en cours",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-entree-en-cours-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur, entrée en cours",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-entree-injoignable-clair.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur choisie, entrée injoignable",
+  "mode": "clair",
+  "note": "corps défilé de 6 dp par l'app"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-entree-injoignable-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur choisie, entrée injoignable",
+  "mode": "sombre",
+  "note": "corps défilé de 6 dp par l'app"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-prise-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur qui vient d'être prise",
+  "mode": "clair",
+  "note": "police à 200 % ; le titre est hors de vue : l'app fait défiler jusqu'au message"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-prise-clair.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur qui vient d'être prise",
+  "mode": "clair",
+  "note": "le titre est hors de vue : l'app fait défiler jusqu'au message"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-prise-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur qui vient d'être prise",
+  "mode": "sombre",
+  "note": "police à 200 % ; le titre est hors de vue : l'app fait défiler jusqu'au message"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-prise-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur qui vient d'être prise",
+  "mode": "sombre",
+  "note": "le titre est hors de vue : l'app fait défiler jusqu'au message"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-sans-choix-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur, prête sans choix, deux couleurs prises",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-sans-choix-clair.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur, prête sans choix, deux couleurs prises",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-sans-choix-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur, prête sans choix, deux couleurs prises",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/feuille-couleur-sans-choix-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Feuille du parcours",
+  "etat": "couleur, prête sans choix, deux couleurs prises",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/mise-a-jour-normal-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Mise à jour",
+  "etat": "normal",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/mise-a-jour-normal-clair.png",
+  "source": "banc Unity",
+  "ecran": "Mise à jour",
+  "etat": "normal",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/mise-a-jour-normal-defile-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Mise à jour",
+  "etat": "normal, texte défilé jusqu'en bas",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/mise-a-jour-normal-defile-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Mise à jour",
+  "etat": "normal, texte défilé jusqu'en bas",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/mise-a-jour-normal-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Mise à jour",
+  "etat": "normal",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/mise-a-jour-normal-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Mise à jour",
+  "etat": "normal",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/modale-compte-banni-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Modale",
+  "etat": "compte banni",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/modale-compte-banni-clair.png",
+  "source": "banc Unity",
+  "ecran": "Modale",
+  "etat": "compte banni",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/modale-compte-banni-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Modale",
+  "etat": "compte banni",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/modale-compte-banni-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Modale",
+  "etat": "compte banni",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/modale-pseudo-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Modale",
+  "etat": "confirmation du pseudo",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/modale-pseudo-clair.png",
+  "source": "banc Unity",
+  "ecran": "Modale",
+  "etat": "confirmation du pseudo",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/modale-pseudo-en-cours-clair.png",
+  "source": "banc Unity",
+  "ecran": "Modale",
+  "etat": "confirmation du pseudo, envoi en cours",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/modale-pseudo-en-cours-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Modale",
+  "etat": "confirmation du pseudo, envoi en cours",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/modale-pseudo-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Modale",
+  "etat": "confirmation du pseudo",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/modale-pseudo-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Modale",
+  "etat": "confirmation du pseudo",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/pseudo-clavier-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "vide, clavier ouvert",
+  "mode": "clair",
+  "note": "police à 200 % ; plaque unie « [ clavier du système ] » posée par le banc sur 263 dp : rien de l'app"
+ },
+ {
+  "fichier": "captures/unity/pseudo-clavier-clair.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "vide, clavier ouvert",
+  "mode": "clair",
+  "note": "plaque unie « [ clavier du système ] » posée par le banc sur 263 dp : rien de l'app"
+ },
+ {
+  "fichier": "captures/unity/pseudo-clavier-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "vide, clavier ouvert",
+  "mode": "sombre",
+  "note": "police à 200 % ; plaque unie « [ clavier du système ] » posée par le banc sur 263 dp : rien de l'app"
+ },
+ {
+  "fichier": "captures/unity/pseudo-clavier-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "vide, clavier ouvert",
+  "mode": "sombre",
+  "note": "plaque unie « [ clavier du système ] » posée par le banc sur 263 dp : rien de l'app"
+ },
+ {
+  "fichier": "captures/unity/pseudo-disponible-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "disponible",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/pseudo-disponible-clair.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "disponible",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/pseudo-disponible-clavier-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "disponible, clavier ouvert",
+  "mode": "clair",
+  "note": "police à 200 % ; plaque unie « [ clavier du système ] » posée par le banc sur 263 dp : rien de l'app"
+ },
+ {
+  "fichier": "captures/unity/pseudo-disponible-clavier-clair.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "disponible, clavier ouvert",
+  "mode": "clair",
+  "note": "plaque unie « [ clavier du système ] » posée par le banc sur 263 dp : rien de l'app"
+ },
+ {
+  "fichier": "captures/unity/pseudo-disponible-clavier-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "disponible, clavier ouvert",
+  "mode": "sombre",
+  "note": "police à 200 % ; plaque unie « [ clavier du système ] » posée par le banc sur 263 dp : rien de l'app"
+ },
+ {
+  "fichier": "captures/unity/pseudo-disponible-clavier-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "disponible, clavier ouvert",
+  "mode": "sombre",
+  "note": "plaque unie « [ clavier du système ] » posée par le banc sur 263 dp : rien de l'app"
+ },
+ {
+  "fichier": "captures/unity/pseudo-disponible-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "disponible",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/pseudo-disponible-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "disponible",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/pseudo-hors-du-jeu-clair.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "caractère hors du jeu",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/pseudo-hors-du-jeu-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "caractère hors du jeu",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/pseudo-hors-ligne-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "hors ligne, bandeau",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/pseudo-hors-ligne-clair.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "hors ligne, bandeau",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/pseudo-hors-ligne-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "hors ligne, bandeau",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/pseudo-hors-ligne-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "hors ligne, bandeau",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/pseudo-pris-clair.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "déjà pris",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/pseudo-pris-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "déjà pris",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/pseudo-serveur-injoignable-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "serveur injoignable, Réessayer",
+  "mode": "clair",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/pseudo-serveur-injoignable-clair.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "serveur injoignable, Réessayer",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/pseudo-serveur-injoignable-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "serveur injoignable, Réessayer",
+  "mode": "sombre",
+  "note": "police à 200 %"
+ },
+ {
+  "fichier": "captures/unity/pseudo-serveur-injoignable-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "serveur injoignable, Réessayer",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/pseudo-verification-clair.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "vérification en cours",
+  "mode": "clair"
+ },
+ {
+  "fichier": "captures/unity/pseudo-verification-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "vérification en cours",
+  "mode": "sombre"
+ },
+ {
+  "fichier": "captures/unity/pseudo-vide-clair-200.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "vide, sans focus",
+  "mode": "clair",
+  "note": "police à 200 % ; dans l'app le champ prend le focus dès l'arrivée : l'état courant est pseudo-clavier"
+ },
+ {
+  "fichier": "captures/unity/pseudo-vide-clair.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "vide, sans focus",
+  "mode": "clair",
+  "note": "dans l'app le champ prend le focus dès l'arrivée : l'état courant est pseudo-clavier"
+ },
+ {
+  "fichier": "captures/unity/pseudo-vide-sombre-200.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "vide, sans focus",
+  "mode": "sombre",
+  "note": "police à 200 % ; dans l'app le champ prend le focus dès l'arrivée : l'état courant est pseudo-clavier"
+ },
+ {
+  "fichier": "captures/unity/pseudo-vide-sombre.png",
+  "source": "banc Unity",
+  "ecran": "Pseudo",
+  "etat": "vide, sans focus",
+  "mode": "sombre",
+  "note": "dans l'app le champ prend le focus dès l'arrivée : l'état courant est pseudo-clavier"
+ }
+]

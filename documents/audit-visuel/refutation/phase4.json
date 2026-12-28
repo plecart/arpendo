@@ -1,0 +1,460 @@
+{
+ "nbCritiques": 10,
+ "nbConstats": 139,
+ "critiquesPerdues": [],
+ "refutations": [
+  {
+   "n": 139,
+   "ecartes": 5,
+   "synthese": "139 constats jugés, aucun oublié : 111 confirmés, 23 confirmés mais corrigés, 5 écartés parce que des issues ouvertes prévoient déjà ce qui manque. 55 constats en répètent un autre ; il reste 83 sujets distincts.\n\nLes chiffres des critiques sont fiables : presque tous se retrouvent au pixel près. Les corrections portent surtout sur la portée ou sur la cause.\n\nCe qui tombe : l'écran Jeu « vide » (01-1, 02-1, 06-1, 09-1, 10-1), que les cinq critiques notent 4. Le pion, le score et les tuiles attendent #214, #215, #229, #230 et #231. L'argument « toute partie neuve aura ce visage » est faux : le cadrage §4.1 fait capturer la tuile de départ dès l'arrivée. Ce qui reste vrai est gardé en 07-2, 07-3, 07-4 et 07-5.\n\nCauses fausses rectifiées : la spec ne se contredit pas sur la place du logo (02-11, 03-6), elle prévoit deux places et le journal assume le saut. Clavier ouvert, l'Accueil ne défile pas du tout (03-5).\n\nMorceaux écartés comme artefacts : tuiles non chargées (01-5, 07-10), police de remplacement du poste (05-7, 05-12), Pseudo sans clavier (01-3), bandeau « Réessayer » que l'app ne montre pas encore (03-7, 09-6).\n\nMaquettes dépassées : 03-13, 04-5, 05-13, 06-4 et 10-14 visent des choses que la spec a déjà remplacées.\n\nÀ montrer au mainteneur avant de coder : 07-1 (il a confirmé l'aspect des tuiles le 27 décembre sur captures simulées, la vraie carte coupe un territoire de 8 tuiles en 37 morceaux, sur un seul lieu très dense), 02-14 (pastille sur le score, voulue par la spec), 10-7 (forme du pion, #214 prête à coder).\n\nLimites : Connexion, Pseudo, l'avertissement et les modales n'ont été vus qu'au banc. La bande rose n'a été vue que sur un téléphone, cause non prouvée. Les poids « à l'œil flou » sont confirmés dans leur ordre, pas au chiffre près. Le contrôle daltonien des teintes proposées reste à faire.\n\nFichier : E:/Projets/Arpendo/documents/audit-visuel/refutation/1-faits.md"
+  },
+  {
+   "n": 139,
+   "ecartes": 23,
+   "synthese": "139 constats jugés, aucun oublié : 116 tiennent, dont 80 après correction de la cause, de la gravité ou de la piste ; 23 sont écartés (17 goût, 4 déjà prévus, 2 faux). 58 sont des doublons. Rapport : E:/Projets/Arpendo/documents/audit-visuel/refutation/2-gout-et-causes.md.\n\nEXPÉRIENCE SUR LE §1 : l'hypothèse est à moitié vraie. J'ai redessiné l'Accueil clair aux cotes de la capture, puis varié une chose à la fois (tout côte à côte dans refutation/experience/planche.png).\n- Fadeur (rien n'attire l'œil) : le §1 en est la cause principale, mais par une seule de ses interdictions, « aucun bloc de couleur ». Une surface pleine verte agit le plus. Il manque une masse foncée ou colorée, pas une surface en soi : la même en beige ne change rien, en noir elle marche presque autant.\n- Vide (on cherche ce qui manque) : le §1 n'en est pas la cause. Un simple dessin au trait, que le §1 autorise, le supprime presque. Les causes sont la spec UX §1.8, qui réserve le relief à un seul écran, l'app dessinée 22 % trop petite, et toute la place libre donnée au logo.\n- Les séparateurs sont innocents : des blocs à leur place ne changent ni le vide ni la fadeur. Répartir le vide ou grossir les titres aide un peu, écarter les fonds presque pas.\n- Surface verte et dessin ensemble donnent le meilleur essai.\n- En amont, le brief demandait aplats pleins, écran dense, texture et bord à bord (duels 3, 4, 11, 14). 03-identite-visuelle.md ne les cite pas : lever cette interdiction suit le brief.\n- Mesure à ne plus employer seule : « X % d'une seule couleur ». Le beige la fait tomber de 81 à 48 % sans effet à l'œil ; le dessin la laisse à 79 % alors que le vide a disparu.\n\nLimites : un seul regard, le mien, qui connaissait l'hypothèse ; un seul écran, en clair, en image fixe, sur ordinateur ; l'intensité dépend de mes dosages ; le dessin d'essai gêne la lecture du nom. Ce n'est pas une étude.\n\nCAUSES\n- « Toute partie neuve sera vide » (02-1, 06-1, 09-1, 10-1) est faux : le cadrage §4.1 capture la tuile de départ dès l'arrivée.\n- L'échelle (05-8) est la cause commune la plus rentable. À corriger avant de juger tailles et espaces.\n- 07-1 est le constat le plus grave du Jeu : les rues effacent les hexagones. À trancher avant #215.\n- 10-7 (gélule) est à décider avant #214, 02-14 (pastille sur le score) avant #230.\n\nFACE AU BRIEF : 05-1, 05-3, 07-9 et 01-13 tombent, ainsi que toute piste d'ombre. 10-8, 09-12, 10-2, 06-7, 07-1, 07-3 et 07-10 en sortent renforcés.\n\nÀ SAVOIR : les états rares ont été regardés en planches de six, pas une par une. Je n'ai refait que les mesures signalées comme telles ; les autres viennent des critiques. J'ai ajouté mesures.py dans refutation/experience/ pour rejouer les chiffres."
+  }
+ ],
+ "racines": {
+  "causes": [
+   {
+    "rang": 1,
+    "nom": "Hors de la carte, rien n'est peint ni dessiné",
+    "enClair": "Avant d'arriver sur la carte, l'app ne montre que du beige, un petit logo et un formulaire. Une règle écrite interdit toute grande surface de couleur hors de la carte, et une autre limite le seul dessin de la marque à un écran. Rien n'attire l'œil, et rien ne dit qu'il s'agit d'un jeu de territoire.",
+    "preuves": [
+     "Trouvée par 9 critiques sur 10 (tous sauf celui de la carte) ; cinq nomment le §1 de l'identité d'eux-mêmes, trois citent la phrase même de l'interdiction",
+     "Aucune couleur de joueur avant le sixième écran ; un seul beige couvre 99 % de l'attente, 91 % de la connexion, 82 % de l'accueil ; le vert de la marque y pèse 0,5 à 5,6 %",
+     "Expérience (refutation/experience/planche.png, regardée) : une surface verte fait disparaître la fadeur, un dessin au trait fait disparaître le vide, les deux ensemble donnent le meilleur essai ; la même surface en beige ne change rien",
+     "Le seul écran qui a reçu un dessin, le Pseudo, est le seul qui a un visage (captures/unity/pseudo-disponible-clair.png)",
+     "Le site : 0 image, 0 signe, le nom en noir ; la phrase qui explique le jeu n'existe que dans les pages juridiques",
+     "Maquettes : 0,25 % de couleur de joueur sur la liste des joueurs, 0 % sur Inviter ; dans l'app, l'aperçu de la couleur choisie fait 0,67 % de l'écran"
+    ],
+    "origine": "03-identite-visuelle.md §1 (« Aucune surface pleine autre que la carte, aucun bloc de couleur ») et §0.1 (« aucune surface colorée large ») ; 02-specification-ux.md §1.8 et journal-decisions-ux.md §18.19 (le relief du Pseudo, exception « limitée à cet écran ») ; brief-identite-visuelle.md §3, duels 3, 4, 11 et 14, cochés à l'inverse et jamais cités ; infra/site/ (cinq fichiers, aucune image, le logo prévu au §1.5 de l'identité pour l'« usage hors app » ne sert nulle part)",
+    "constats": [
+     "01-2",
+     "02-2",
+     "06-7",
+     "09-7",
+     "10-2",
+     "01-3",
+     "02-5",
+     "03-10",
+     "06-3",
+     "02-13",
+     "02-6",
+     "01-12",
+     "06-5",
+     "10-4",
+     "02-7",
+     "09-2",
+     "06-14",
+     "10-9",
+     "08-7",
+     "01-10",
+     "05-7",
+     "06-13",
+     "09-5",
+     "10-10",
+     "04-14",
+     "10-6"
+    ],
+    "remede": "Autoriser une masse de marque par écran sans carte (le vert sombre en grande surface) et lever la limite du §1.8 : le dessin tiré du signe devient le décor commun de l'attente, de la connexion, de l'accueil, de l'avertissement et de l'en-tête du site. Amendement de l'identité §1 et de la spec §1.8, par la voie decisions-vs-doc."
+   },
+   {
+    "rang": 2,
+    "nom": "La carte a été réglée sur une image qui n'existe pas",
+    "enClair": "Les règles de dessin de la carte ont été choisies sur une maquette plate et presque vide. La vraie carte est dense et vue de biais : ses couleurs sont presque toutes pareilles, et ses rues blanches passent par-dessus les territoires et les découpent. On verra des pâtés de maisons peints, pas des hexagones, et rien ne montre la tuile à prendre.",
+    "preuves": [
+     "Trouvée par 7 critiques sur 10",
+     "outils/kit/carte-spec-clair.png (regardée) : un territoire de 8 tuiles apparaît en 37 morceaux ; la tuile du joueur est couverte à 46 % par des rues ; un seul lieu, très dense",
+     "Toute la carte tient dans un contraste de 1,47 pour 1 en clair et 1,73 en sombre ; eau et toits à 1,01 ; aucune des vingt paires de surfaces n'atteint 2 pour 1",
+     "Rues : 23 % de l'écran réel contre 4 % sur la maquette ; toits : 48 % contre 3 %",
+     "Une tuile libre n'a aucun bord : 27 tuiles à prendre invisibles dans une partie neuve",
+     "Les parcs ont la couleur du sol (captures/telephone/jeu-carte-loin-clair.png) ; un vert-gris tiendrait à 16,2 du joueur le plus proche, plancher 15, daltonisme non vérifié",
+     "Sous le zoom 10, une tuile fait moins de 3 dp (calculé, aucune capture dézoomée)"
+    ],
+    "origine": "documents/maquettes/claude-design-v2/carte-jeu.svg (quatre rues, cinq pavés, vue du dessus) ; spec UX §3.2 (écart vérifié avec les joueurs, jamais entre surfaces ; « les parcs fondent dans le sol ») ; cadrage §7.2 et spec §3.2 (routes opaques, blanches, par-dessus les tuiles) ; client/Assets/Arpendo/Carte/ProductionDeLaCarte.cs:98-112 (une seule largeur de voie) ; spec §3.3 (aucune tuile libre dessinée, « sans agrégation »)",
+    "constats": [
+     "07-1",
+     "07-2",
+     "07-3",
+     "07-4",
+     "07-5",
+     "07-6",
+     "07-7",
+     "07-8",
+     "07-10",
+     "01-6",
+     "01-7",
+     "04-13",
+     "06-2",
+     "02-1",
+     "09-1",
+     "10-1"
+    ],
+    "remede": "Ne plus juger la carte que sur le téléphone, en trois lieux. Écrire la règle qui manque : un écart minimal entre deux surfaces voisines. Dans un territoire, la rue prend la couleur du joueur éclaircie ; la limite entre deux joueurs se trace par-dessus les rues ; les tuiles libres se voient autour du joueur ; trois largeurs de voie ; parcs en vert-gris. À arrêter avant #215 : cela touche le cadrage §7.2."
+   },
+   {
+    "rang": 3,
+    "nom": "Une mise en page faite pour un seul écran",
+    "enClair": "Chaque écran a été réglé pour un téléphone de 360 sur 800 dp, le plus petit cas. Sur un écran plus grand, toute la place en plus tombe dans un seul trou, pendant que le contenu reste tassé. L'app n'est pas trop petite : elle ne sait pas quoi faire de la place.",
+    "preuves": [
+     "Trouvée par 6 critiques sur 10 (7 avec la boîte de 320 dp du constat 04-8)",
+     "Mesure de la session (etat.md) : l'app dessine à 2,344 px par dp, la densité du téléphone est réglée à 375, et 375 / 160 = 2,344 ; l'app suit donc l'échelle d'Android. « 22 % trop petite » est faux : le téléphone affiche 461 × 1024 dp",
+     "Accueil du téléphone : 863 px vides autour du logo (36 % de la hauteur), puis dix écarts de 22 à 53 px dans le formulaire",
+     "Le même vide fait 72 dp au banc et 163 dp au téléphone, alors que les écarts du formulaire ne bougent pas",
+     "Feuille de la couleur : 387 px vides entre les pastilles et le bouton ; avertissement : 351 px ; Connexion au banc : 1 192 px vides d'un seul tenant"
+    ],
+    "origine": "Spec UX §0 (« Écran de référence : 360 × 800 dp », sans règle pour plus grand) ; Accueil.uss:20-22 (seuls deux blancs autour de la marque s'étirent) ; Feuille.uss:25 et spec §2.5 (55 % pour toutes les feuilles, justifié par « la carte restante » alors qu'il n'y a pas de carte derrière l'Accueil) ; Connexion.uss:9-12 et Pseudo.uss:9-13 (place gardée pour un bandeau rare) ; Feuille.uss:46-51 (48 dp pour une poignée absente)",
+    "constats": [
+     "03-1",
+     "02-3",
+     "03-2",
+     "03-3",
+     "03-4",
+     "02-5",
+     "03-10",
+     "05-8",
+     "09-9",
+     "04-8",
+     "02-6",
+     "02-7",
+     "09-2",
+     "01-3"
+    ],
+    "remede": "Écrire où va la place en plus : au dessin et aux écarts entre les groupes, jamais à un seul blanc. Regarder chaque écran à 360 × 800, 411 × 914 et 461 × 1024. Une feuille prend la hauteur de son contenu, 55 % en plafond. L'état normal se compose pour lui-même ; le bandeau pousse ou recouvre."
+   },
+   {
+    "rang": 4,
+    "nom": "Tout a le même poids",
+    "enClair": "Presque tout a la même taille et la même force : les titres dépassent à peine le texte, deux boutons verts identiques se suivent, un message important s'écrit comme une phrase ordinaire. L'œil ne sait pas par où entrer : c'est l'air de formulaire. Sur le site, on peut supprimer son compte sans voir que c'est fait.",
+    "preuves": [
+     "Trouvée par 8 critiques sur 10",
+     "captures/telephone/accueil-code-saisi-clair.png (regardée) : deux barres vertes pareilles, dont l'une crée une autre partie ; au repos, le bouton éteint (1,51 pour 1) pèse plus que le champ à remplir (1,13)",
+     "Hors du logo, tout tient entre 12 et 24 dp ; la date de fin de partie, décision sans retour, est dans le plus petit texte de l'Accueil",
+     "Site : nom 20 px, titre 24, intertitre 20 ; après la suppression, le titre dit encore « Supprimer ton compte Arpendo » et le résultat est la dernière ligne (captures/site/suppression-du-compte-supprime-clair.png, regardée)",
+     "Essai « typographie seule » : effet faible ; ce rang se gagne aussi par la place et la forme"
+    ],
+    "origine": "Spec UX §1.2 (échelle de 12 à 24 dp, « le texte ne prend pas de poids pour exister », aucun style de message) ; spec §1.9 (bouton désactivé en fond plein) ; EcranDAccueil.cs:46 et :51 (deux boutons d'action pleins) ; spec §5.1 (encart en plus petit texte) ; infra/site/site.css:62-82 (échelle d'une boîte de téléphone recopiée sur un long document) ; infra/site/suppression.js:130-133",
+    "constats": [
+     "02-4",
+     "01-4",
+     "04-6",
+     "06-11",
+     "09-4",
+     "02-8",
+     "05-10",
+     "05-2",
+     "05-4",
+     "09-11",
+     "08-1",
+     "08-2",
+     "08-4",
+     "04-12",
+     "08-6",
+     "02-9",
+     "05-12",
+     "03-14",
+     "02-13",
+     "04-4"
+    ],
+    "remede": "Trois rangs visibles par écran. Un seul bouton plein à la fois ; un bouton éteint plus léger que le champ qui le débloque. Quand un message est la raison d'être de l'écran, il en devient le titre. Trois distances bien distinctes (8, 16 et 40 dp). Sur le site : titre à 32 px contre 20, et le résultat à la place du titre."
+   },
+   {
+    "rang": 5,
+    "nom": "Les passages ne sont pas dessinés",
+    "enClair": "Les écrans ont été dessinés au repos, un par un. Ce qui se passe entre deux états n'a pas été dessiné : ouvrir le clavier, attendre, changer d'écran, rater une action. C'est là que l'app sursaute ou paraît cassée.",
+    "preuves": [
+     "Trouvée par 8 critiques sur 10",
+     "captures/telephone/accueil-clavier-sombre.png (regardée) : une bande rose de 135 px en haut, dans les deux modes, et le logo tranché en deux, au geste le plus fréquent (taper un code)",
+     "Écran Unity presque noir en mode clair (captures/telephone/demarrage-unity-clair.png), puis le logo qui saute de 498 px entre l'attente et l'Accueil",
+     "Un échec fait monter de 32 dp le bouton qu'on vient de toucher",
+     "Le message d'échec change de place et d'alignement d'un écran à l'autre ; « Réessayer » a trois formes dans l'app, une quatrième sur le site",
+     "Neuf changements d'écran sans transition (lu dans le code, jamais filmé) ; sur le site, jusqu'à 15 s sans rien à l'écran pendant la suppression"
+    ],
+    "origine": "client/ProjectSettings/ProjectSettings.asset:19-20 (écran Unity) et :73-74 (plein écran ; cause de la teinte rose non prouvée) ; EcranDAccueil.cs:134-138 et Accueil.uss:82-85 (la colonne ne défile pas) ; journal §18.12 (transition du logo promise, jamais livrée) ; ActionEtMessage.cs:29-37 ; PiloteDuDemarrage.cs, Montrer() ; spec §2.1, §4, §4.1, §5.1 à §5.3 (chaque message décrit écran par écran) ; infra/site/suppression.js:88-116",
+    "constats": [
+     "06-12",
+     "01-11",
+     "04-11",
+     "03-5",
+     "02-12",
+     "09-10",
+     "02-11",
+     "03-6",
+     "03-8",
+     "03-7",
+     "09-6",
+     "09-13",
+     "10-12",
+     "01-5",
+     "10-3",
+     "08-3",
+     "08-8",
+     "02-14",
+     "01-9",
+     "03-12",
+     "04-10",
+     "05-9",
+     "07-12",
+     "01-14"
+    ],
+    "remede": "Traiter chaque passage comme un état à dessiner : clavier ouvert, attente, échec, changement d'écran. Un seul composant « message d'échec », à une place réservée. Le signe se déplace au lieu de sauter. La zone de la barre d'état est peinte par l'app."
+   },
+   {
+    "rang": 6,
+    "nom": "Rien ne se détache du fond",
+    "enClair": "Pour qu'un objet se détache, il faut un trait, une différence de teinte ou une ombre. Ici les trois sont presque éteints en même temps, et la même couleur pâle sert à tout : filet, bord de champ, bouton éteint. En mode sombre, les boutons posés sur la carte ont exactement la couleur du sol.",
+    "preuves": [
+     "Trouvée par 6 critiques sur 10",
+     "Bord du champ : 1,51 pour 1 en clair, 1,76 en sombre ; son fond : 1,13 ; aucune ombre dans toute l'app",
+     "captures/telephone/jeu-decentre-sombre.png (regardée) : fond de « Recentrer » à 1,01 du sol, contour à 1,01 des rues ; il reste une icône verte qui flotte. En clair, le bouton est pâle mais se voit",
+     "Plaque Mapbox : 38 px de marge à gauche, 0 en bas",
+     "La spec promet trois hauteurs d'ombre, l'app n'en rend aucune, et la feuille n'a pas reçu le contour qui devait les remplacer",
+     "Essai « contrastes entre fonds » : aucun effet sur la fadeur ; c'est un défaut de lisibilité, pas la cause du fade"
+    ],
+    "origine": "Spec UX §1.5 (jeton outline jamais contrôlé comme bord de contrôle, dix emplois) et §1.9 (outline au champ au repos et en fond du bouton désactivé) ; spec §1.3, §2.5, §2.6 (elev-1 à elev-6) contre identité §0.1 (« aucune ombre portée ») ; Commun.uss:38, Feuille.uss:2-3, Modale.uss:2-3 ; deux tables jamais comparées : Jetons/Sombre.uss et Domaine/Carte/CouleursDuFond.cs ; Attribution.uss:10-15",
+    "constats": [
+     "04-1",
+     "08-10",
+     "04-2",
+     "02-10",
+     "06-9",
+     "07-11",
+     "09-8",
+     "09-3",
+     "03-11",
+     "04-7",
+     "07-13",
+     "09-14",
+     "06-8"
+    ],
+    "remede": "Trois forces de trait, chacune avec son rôle : séparation légère, bord d'un contrôle (3 pour 1 au moins), état actif. Plus de fond outline pour un bouton éteint. Une seule règle pour ce qui est posé au-dessus : un contour, pas d'ombre, et rayer les ombres de la spec. En sombre, tout ce qui flotte sur la carte est plus clair que le sol."
+   },
+   {
+    "rang": 7,
+    "nom": "Les formes viennent d'Android, pas du jeu",
+    "enClair": "Là où personne n'a choisi, les réglages habituels d'Android ont rempli : coins ronds, pastilles rondes, icônes de série. Le jeu, lui, parle hexagone. Si l'on cache le logo, une seule vue sur onze ne pourrait appartenir qu'à Arpendo, et elle n'est pas encore construite.",
+    "preuves": [
+     "Trouvée par 6 critiques sur 10",
+     "Feuille à coins de 28 dp, bandeau et modale à 16, boutons à 8, pastilles et bouton de carte en cercles : le questionnaire refuse les coins très arrondis trois fois (duel 2, rejet 2.2, 8-B)",
+     "On choisit un rond, on possède des hexagones (captures/telephone/feuille-couleur-3-clair.png, regardée)",
+     "Le pion coupé net en deux couleurs se lit comme une gélule (captures/maquettes/jeu-etat-nominal-clair.png, regardée) ; contraste de 1,00 sur sa propre tuile",
+     "Six icônes, toutes de statut, prises telles quelles",
+     "Maquettes : bulles de messagerie, petites capitales et 22 ombres, que le questionnaire écartait"
+    ],
+    "origine": "Spec UX §1.3 (rayons 8, 16, 28 et ∞ ; 28 est la valeur d'office de Material) ; spec §5.3 (« Disque plein ») contre §7.1 (« Hexagone 20 dp ») ; Couleurs.uss:86-94 ; identité §1.6 et spec §3.4.1 (la capsule vient du mainteneur, pas la coupe en deux couleurs) ; spec §1.8 (« pas de jeu d'icônes secondaire ») ; brief 8-D, seule phrase gardée : « les hexagones et l'interface parlent le même langage »",
+    "constats": [
+     "10-8",
+     "04-14",
+     "09-12",
+     "10-4",
+     "10-7",
+     "01-8",
+     "07-6",
+     "10-6",
+     "10-14",
+     "03-13",
+     "06-4"
+    ],
+    "remede": "Une seule forme pour « joueur » (l'hexagone). Baisser tous les rayons, ou tirer de l'hexagone un coin coupé. Deux épaisseurs de trait nommées. Décider le pion avant #214. Ne pas recopier des maquettes les bulles, les capitales espacées ni les ombres."
+   }
+  ],
+  "hypotheseReleve": {
+   "verdict": "confirmée en partie",
+   "raisonnement": "Le §1 cause bien la fadeur, par une seule de ses phrases : « aucun bloc de couleur ». Dans l'expérience (Accueil redessiné, une variable à la fois ; j'ai regardé la planche et je vois le même ordre), une surface pleine verte fait disparaître la fadeur, la même en beige ne change rien, la même en noir marche presque autant : il manque une grande masse foncée ou colorée. Il ne cause pas le vide : le §1 promet « du papier, un trait », et un simple dessin au trait, permis, fait disparaître le vide. Ce dessin a été rationné ailleurs, par la spec UX §1.8 et le journal §18.19 (relief limité à un écran), et par la mise en page (cause 3). Les séparateurs sont innocents ; typographie, répartition du vide et contrastes de fonds agissent peu. Preuve indépendante : sans être prévenus, cinq critiques sur dix ont nommé ce §1 seuls. Limites : un seul écran, en clair, en image fixe, un regard qui connaissait l'hypothèse. Face au questionnaire : l'identité cite 7 duels sur 18. Sur les 18, huit sont suivis, deux à moitié (7 : une seule couleur, mais pas vive ; 16 : l'organique dans le signe seulement), sept retournés ou perdus (2 coins nets, 3 aplats, 4 dense, 11 texture, 12 animations, 14 bord à bord, 15 clin d'œil), un retourné par sa propre réponse 9.3 (duel 18). Les quatre réponses qui auraient rempli l'écran (3, 4, 11, 14) sont toutes retournées et aucune n'est citée. Le §1 a donc suivi ce que le mainteneur dit de lui (calme 2, sobre 2, discret 1, « minimaliste », « apaisé », la direction « Topographique » et son « beaucoup de blanc ») et retourné ce qu'il a coché par réflexe, sans le dire, alors que le §13 laissait la contradiction ouverte. L'aplat avait été proposé avec « Cadastre », écartée pour trois raisons qui ne le concernaient pas (poids d'une police, lisibilité du pion, froideur). Lever l'interdiction ne trahit donc pas le questionnaire, dans la limite qu'il fixe lui-même : une seule couleur vive, pas trop de couleurs à la fois."
+  },
+  "partisLibres": [
+   {
+    "id": "c",
+    "nom": "Plateau",
+    "idee": "Arpendo est un jeu de société posé sur la ville : tout ce qui est à l'écran est une pièce (tuile, pion, bord du plateau). Remplir : un pavage d'hexagones bord à bord couvre le haut des écrans sans carte, coupé par les bords ; tuiles crème à joint fin, un groupe de 7 à 12 tuiles en vert sombre fait la masse, l'hexagone du signe est l'une des tuiles ; sur un écran plus grand, plus de tuiles, jamais plus de vide. Couleur : dix tuiles en nid d'abeille à la place des disques, et le groupe du haut prend la couleur touchée. Formes : plus aucun coin rond ; coin coupé à 120°, bouton en tuile allongée pointue aux deux bouts, bouton éteint en contour seul, trait foncé de 2 dp sur ce qui se touche. Carte et interface : la carte est dans un cadre ; une bande opaque en haut (ma tuile, score, temps) et une en bas (dernière nouvelle, Recentrer, attribution Mapbox enfin assise) ; le bouton Partie est une tuile à moitié sortie du bord bas, sous le pouce. Sur la carte : joint des tuiles libres sur deux couronnes autour du joueur ; dans un territoire la rue prend la couleur du joueur éclaircie ; limite entre joueurs de 2 à 3 dp par-dessus les rues ; pion à section d'hexagone, couleur sur un socle. Typographie : Chakra Petch demi-grasse (angles coupés) pour titres, libellés et chiffres, Roboto pour les phrases ; si elle fait « science-fiction » sur planche, garder Roboto. Texture : grain de toile de plateau de jeu. Mouvement : une tuile se pose, 120 à 200 ms. Site : bande de pavage en tête, petite tuile devant chaque intertitre, résultat dans un panneau à coins coupés. Suit : coins nets, aplats, dense, bord à bord, géométrique. Bouscule : police système (duel 1), organique (duel 16), sérieux ; risque de froideur, comme « Cadastre ». Faisable : Painter2D pour pavage et coins coupés, joints de tuiles dans le shader de la couche hexagones.",
+    "causesVisees": [
+     1,
+     2,
+     3,
+     6,
+     7
+    ],
+    "ouEstLeCaractere": "Le coin coupé à 120° et le pavage : même sans logo, on reconnaît l'écran à ses tuiles. Le geste signé est la tuile Partie à moitié sortie du bord du plateau.",
+    "interdits": "Aucune courbe (ni courbes de niveau, ni couches organiques). Aucun coin rond. Aucune boîte flottante sur la carte : tout est dans les deux bords. Aucune masse plus grande qu'un groupe de tuiles. Aucun sujet géant. Aucune écriture à la main."
+   },
+   {
+    "id": "d",
+    "nom": "Maquette",
+    "idee": "Arpendo est ton quartier en modèle réduit, posé sur une table, que tu peins en marchant ; la carte du téléphone a déjà cet air de maquette d'architecte en carton, il lui manque sa matière. Remplir : des couches de carton empilées, comme le terrain d'une maquette ; chaque couche est un aplat, du crème au vert sombre, cinq tons au plus (mélanges des deux), au bord découpé à la main et souligné d'une « tranche » (trait de 2 dp plus foncé d'un seul côté, qui dit l'épaisseur sans ombre) ; grain de papier partout ; chaque couche est une courbe du signe agrandie, jamais une tache libre. Connexion : les couches montent d'un coin sur plus de la moitié de l'écran, le signe au sommet. Accueil : bande de couches en haut, chaque groupe du formulaire sur sa propre couche. Couleur : l'aperçu est une mini-maquette de sept tuiles en volume dont les toits prennent la couleur. Formes : petits contrôles à angles nets, grandes couches découpées ; le haut d'une feuille est une découpe, pas deux coins de 28 dp. Carte et interface : le même objet ; une feuille est une couche de carton de plus qui glisse sur la maquette, score et temps sont des étiquettes de papier au bord. Sur la carte : eau en couche plus basse, parcs en couche vert-gris, rues en papier un peu plus clair que le sol (plus de blanc pur) ; territoire = peinture, toits à la couleur exacte, sol un cran plus pâle, bande plus foncée de 4 à 6 dp à l'intérieur de la limite ; le pion garde sa forme de « tic-tac », couleur sur un socle. Typographie : Lato, plus ronde et plus chaude que Roboto, en trois graisses. Mouvement : les couches glissent l'une après l'autre, le signe ne saute plus. Site : bande de couches en tête, logo clair sur vert, résultat dans une étiquette. Suit : texture, organique, aplats, bord à bord, à plat, nature, apaisé. Bouscule : « dense », le refus du relief et des dégradés (cinq tons francs d'au moins 24 dp de large, jamais un fondu). Faisable : Painter2D pour les couches, grain en image répétée, tranche en trait.",
+    "causesVisees": [
+     1,
+     2,
+     3,
+     5,
+     6
+    ],
+    "ouEstLeCaractere": "La tranche de carton : ce trait plus foncé d'un seul côté de chaque couche, et les anneaux du signe devenus un terrain en couches empilées.",
+    "interdits": "Aucun pavage d'hexagones hors des tuiles du jeu. Aucune courbe au trait seul : toujours une couche pleine. Aucune couleur de joueur en grande surface hors carte et aperçu. Aucune ombre floue, aucun fondu. Pas plus de cinq tons. Aucune tache décorative qui ne vienne pas du signe. Aucune bande droite pleine largeur."
+   },
+   {
+    "id": "e",
+    "nom": "Balisage",
+    "idee": "Arpendo est une marche balisée ; pour le mainteneur, arpenter, c'est marcher en montagne. Ses signes sont ceux du sentier : la marque de peinture à deux barres, la croix, le panneau de poteau (un lieu, une durée). Remplir : l'écran est une pile de bandes peintes de bord à bord, sans marge de côté (le texte garde 16 dp) ; une bande de marque en vert sombre en haut, qui prend toute la hauteur en plus ; des bandes crème pour le formulaire ; l'action est une bande pleine largeur collée au bas, sans coin rond ; bords peints au pinceau, irréguliers de 2 dp au plus. Signes : réussi = deux barres, refusé = croix, changement = double barre en angle ; ils s'ajoutent aux trois signes des bandeaux, ils ne les remplacent pas. Carte et interface : carte pleine ; des panneaux fixés aux bords de l'écran, pointe à 120° vers l'intérieur : score en haut à gauche, « 2 j 04 h » en haut à droite comme une durée de marche, dernière nouvelle en bas à gauche, Recentrer (petit) et Partie (grand) au bord droit ; attribution Mapbox en bande fine tout en bas. Sur la carte : ne montrer que ce qui sert à un marcheur (un boulevard = une bande, voies de service retirées, parcs en hachures vert-gris) ; mon territoire porte un double liseré à l'intérieur de sa limite, ceux des autres un seul ; tuile adverse en délai de reprise hachurée dans sa couleur ; tuiles libres voisines devinées par de petites marques à leurs coins. Typographie : Roboto gardée (duel 1), en deux graisses seulement, et tous les nombres en Roboto Mono, comme les temps d'un panneau. Mouvement : une bande se peint de gauche à droite en 200 à 300 ms. Site : bande verte en tête, marque à deux barres devant chaque intertitre, filet vert sur les phrases de sécurité, résultat en bande pleine largeur à la place du titre. Suit : bord à bord, aplats, coins nets, texture, organique, police système, chiffres discrets, « une trace, un chemin ». Bouscule : contraste doux et « discret 1 ». Faisable : images en neuf tranches pour les bords peints, Painter2D pour les pointes, hachures et liserés dans le shader.",
+    "causesVisees": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "ouEstLeCaractere": "La marque à deux barres peinte au pinceau, qui sert de signe de réussite, de puce et de liseré de « mon » territoire, et les panneaux à pointe plantés aux bords de la carte.",
+    "interdits": "Aucun hexagone comme boîte ou motif (seulement le signe et les tuiles du jeu). Aucune courbe de niveau ni couche. Aucun bloc centré qui flotte, aucune marge de côté pour une bande. Aucun coin coupé ni rond. Aucune police nouvelle. Aucun objet au milieu de la carte."
+   },
+   {
+    "id": "f",
+    "nom": "Tirage",
+    "idee": "Arpendo est une image imprimée qu'on montre : une sérigraphie en trois encres (crème, noir, vert sombre) plus l'encre du joueur ; chaque écran doit tenir comme une affiche (références du mainteneur : Shine, la pochette de Cult of the Lamb). Remplir : un seul sujet par écran, hors d'échelle et coupé par les bords. Connexion : le signe agrandi trois fois, ses anneaux sortent du cadre, nom et accroche petits dans un coin comme la légende d'une estampe. Accueil : l'hexagone seul, coupé par le coin haut. Couleur : les trois hexagones de l'aperçu sur toute la largeur, dans l'encre choisie. Inviter : le code est le sujet. Texture : la trame (points ou hachures qui font une demi-teinte) remplace toute transparence et tout dégradé et sert à dire un état ; léger décalage d'un demi-dp à un dp entre deux encres sur les grands sujets. Carte et interface : la carte est l'image, l'interface est imprimée dessus, aucune boîte sur la carte ; score, temps et dernière nouvelle composés à même la carte en encre noire avec une réserve crème (contour clair de 2 dp autour des lettres) ; deux tampons en hexagone, Recentrer en contour, Partie plein. Sur la carte : le territoire est une encre posée par-dessus, la rue y devient une teinte plus claire de la même couleur ; trait d'encre épais entre deux joueurs ; un point au centre de chaque tuile libre voisine ; eau en lignes horizontales, parcs en trame vert-gris, délai de reprise en hachures. Typographie : Manrope très grasse en petit pour ce qui est posé sur la carte, moyenne pour le texte ; c'est la forme qui est grande, pas la lettre. Mouvement : les points de trame grossissent jusqu'à l'aplat en 200 ms ; entre attente et accueil on s'approche du signe au lieu de sauter. Site : signe coupé par le coin haut droit, résultat en bloc d'encre noire à la place du titre, rouge sur un seul filet. Suit : aplats, trame (duel 11), bord à bord, une seule couleur vive, « beau plutôt que lisible ». Bouscule : « dense », contraste doux, « discret 1 », et un code plus grand que le reste. Variante si un texte sans boîte échoue au soleil : une plaque crème sans contour. Faisable : contour de texte d'UI Toolkit pour la réserve, trames en images répétées et dans le shader.",
+    "causesVisees": [
+     1,
+     2,
+     3,
+     4,
+     7
+    ],
+    "ouEstLeCaractere": "Le sujet géant coupé par le bord de l'écran, et le texte posé à même la carte avec sa réserve crème, sans aucune boîte.",
+    "interdits": "Aucune boîte sur la carte (ni puce, ni plaque, ni bord opaque). Jamais plus d'un sujet par écran. Aucun motif répété en papier peint (ni pavage, ni courbes). Aucune teinte par transparence : la trame seulement. Aucune couche organique. Aucun cadre autour de la carte. Aucun texte en grande taille, hors le code."
+   }
+  ],
+  "correctionsRapides": [
+   {
+    "quoi": "Après la suppression, la phrase « Ton compte Arpendo a été supprimé. » remplace le titre et la liste des conséquences s'efface",
+    "ou": "infra/site/suppression.js:130-133",
+    "gain": "On voit que c'est fait : le défaut le plus net du site (08-1)"
+   },
+   {
+    "quoi": "Message d'échec au-dessus du bouton, avec un filet rouge à gauche et une graisse plus forte",
+    "ou": "infra/site/suppression-du-compte.html:34-39 ; infra/site/site.css (règle pour #message)",
+    "gain": "Un échec ne ressemble plus à une consigne (08-4)"
+   },
+   {
+    "quoi": "Préparation manquée : écrire « Ton compte n'a pas été supprimé. »",
+    "ou": "infra/site/suppression.js:108",
+    "gain": "Plus de fausse inquiétude quand rien n'est parti (08-8)"
+   },
+   {
+    "quoi": "Pendant la préparation et la suppression : une attente visible à la place du bouton, et le champ grisé",
+    "ou": "infra/site/suppression.js:88-116 ; infra/site/site.css",
+    "gain": "La page ne se tait plus jusqu'à 15 s (08-3)"
+   },
+   {
+    "quoi": "Logo (signe et nom en vert) en tête des trois pages, signe en icône d'onglet",
+    "ou": "infra/site/cgu.html:11, confidentialite.html:11, suppression-du-compte.html:12, site.css:62-66 ; documents/assets/logo-arpendo.svg",
+    "gain": "Les pages sont celles du jeu, surtout celle qui demande une connexion Google (08-7, relevé par 6 critiques)"
+   },
+   {
+    "quoi": "Une adresse par section et le renvoi « Ce qui reste un temps » vers la bonne ; 8 px entre deux puces ; chaque lien étendu au nom de la société ; adresse de contact sur la page de suppression",
+    "ou": "infra/site/confidentialite.html (13 h2, liens :127, :133, :140), suppression-du-compte.html:22, site.css:53-59",
+    "gain": "On trouve la réponse promise (08-5, 08-11, 08-13, 08-12)"
+   },
+   {
+    "quoi": "Titre de page à 32 px, date en petit gris, 48 px avant chaque section",
+    "ou": "infra/site/site.css:62-82 ; spec UX §1.2 à amender (32 y est réservé au score)",
+    "gain": "Une page a une entrée (08-6)"
+   },
+   {
+    "quoi": "Clavier ouvert : retirer le bloc de marque au lieu de compter sur le défilement",
+    "ou": "client/Assets/Arpendo/Client/Partie/EcranDAccueil.cs:134-138 ; Interface/Accueil.uss:82-85",
+    "gain": "Plus de logo tranché en deux (03-5, 02-12)"
+   },
+   {
+    "quoi": "Bande rose : faire peindre la zone de la barre d'état par l'app ; cause non prouvée, à diagnostiquer d'abord sur le téléphone",
+    "ou": "client/ProjectSettings/ProjectSettings.asset:73-74",
+    "gain": "Plus d'écran « cassé » à chaque saisie de code (06-12)"
+   },
+   {
+    "quoi": "Écran de lancement d'Unity : lui donner le fond du mode ; le retirer dépend de la licence, à vérifier",
+    "ou": "client/ProjectSettings/ProjectSettings.asset:19-20",
+    "gain": "Plus d'éclair sombre en mode clair (10-12)"
+   },
+   {
+    "quoi": "Accueil : un seul bouton plein à la fois (« Rejoindre » dès que le code est complet), l'autre en contour",
+    "ou": "client/Assets/Arpendo/Client/Partie/EcranDAccueil.cs:46 et :51",
+    "gain": "On ne crée plus une partie par erreur (02-4)"
+   },
+   {
+    "quoi": "Bouton éteint : contour seul, sans fond",
+    "ou": "Interface/Boutons.uss:85-87 ; spec UX §1.9 à amender",
+    "gain": "La dalle grise ne domine plus le champ à remplir (04-6)"
+   },
+   {
+    "quoi": "Bord du champ au repos dans la couleur du texte secondaire (5,4 pour 1 en clair, 7,0 en sombre)",
+    "ou": "Interface/Champs.uss:33-35 ; infra/site/site.css:161-172 ; spec UX §1.9 à amender",
+    "gain": "On voit où écrire, dehors comme en sombre (04-1, 08-10)"
+   },
+   {
+    "quoi": "Réserver la place du message d'échec : le bouton ne bouge plus",
+    "ou": "Interface/ActionEtMessage.cs:29-37",
+    "gain": "Plus de bouton qui se dérobe sous le doigt (03-8)"
+   },
+   {
+    "quoi": "Accueil : plafonner le blanc au-dessus du logo, donner le reste aux écarts entre groupes",
+    "ou": "Interface/Accueil.uss:20-22 et :38-42",
+    "gain": "L'écran n'est plus coupé en deux (03-1, 03-2)"
+   },
+   {
+    "quoi": "Feuille à la hauteur de son contenu, 55 % en plafond ; pas de bande de 48 dp sans poignée",
+    "ou": "Interface/Feuille.uss:25 et :46-51 ; Partie/FeuilleDuParcours.cs:114 ; spec UX §2.5 à amender",
+    "gain": "Plus de trou entre les pastilles et le bouton (03-4)"
+   },
+   {
+    "quoi": "Plaque Mapbox : la même marge en bas qu'à gauche",
+    "ou": "Interface/Attribution.uss:10-15",
+    "gain": "Elle n'a plus l'air de glisser hors de l'écran (03-11)"
+   },
+   {
+    "quoi": "En sombre, bouton de carte et plaque : un fond plus clair que le sol, un contour dans la couleur du texte secondaire",
+    "ou": "Interface/Boutons.uss (branche de la PR #242), Interface/Attribution.uss:24-26 ; à régler dans #213",
+    "gain": "Le bouton redevient un objet posé sur la carte (04-2)"
+   },
+   {
+    "quoi": "Le signe : même tracé, en couleur pleine déjà mélangée au fond, au lieu d'une transparence",
+    "ou": "client/Assets/Arpendo/Client/Interface/Images/signe-arpendo.svg",
+    "gain": "Plus de petites marques sur la courbe du logo (10-11)"
+   },
+   {
+    "quoi": "Bouton Google en cours : centrer ensemble le « G » et l'indicateur",
+    "ou": "Interface/Connexion.uss:59-90",
+    "gain": "Un détail net sur le premier écran (01-14)"
+   },
+   {
+    "quoi": "Encart de fin de partie en texte courant (16 dp)",
+    "ou": "Interface/Accueil.uss:55-58 ; spec UX §5.1 à amender",
+    "gain": "La décision sans retour se lit (05-4)"
+   },
+   {
+    "quoi": "Souligner « Lire les conditions d'utilisation »",
+    "ou": "Interface/Boutons.uss:61-75",
+    "gain": "On voit que ça se touche (09-13)"
+   },
+   {
+    "quoi": "Apostrophes courbes (12 dans l'app, 88 sur le site) ; pas de mot court seul en fin de phrase",
+    "ou": "client/Assets/Arpendo/Domaine/Interface/Textes.cs ; infra/site/*.html",
+    "gain": "Le fini d'un texte soigné (05-14)"
+   },
+   {
+    "quoi": "Spec seule : le score en 20 dp partout ; l'hexagone pour « joueur » partout ; rayer les ombres",
+    "ou": "documents/reference/02-specification-ux.md §1.2 contre §7.1, §5.3 contre §7.1, §1.3, §2.5 et §2.6",
+    "gain": "Trois contradictions de moins avant #194, #214 et #230 (05-1, 09-12, 09-3)"
+   }
+  ],
+  "aGarder": [
+   "Les dix couleurs franches sur un fond neutre et le territoire lu comme une masse : la maquette du Jeu se comprend en deux secondes, et en sombre avec territoires c'est la meilleure image du projet",
+   "Le relief en courbes de niveau de l'écran Pseudo : la preuve que le remède de la cause 1 marche",
+   "Le ton des textes : tutoiement, phrases courtes, « prends du terrain » ; les mots sont plus joueurs que les images",
+   "La discipline d'exécution : marge de 16 dp partout, un seul bouton d'action, 91 emplois des valeurs communes contre 3 hors échelle, bouton principal toujours au même endroit",
+   "Le champ de saisie : repos, saisie et refus se distinguent ; une erreur a un trait, une icône et un texte ; aucun état ne repose sur la couleur seule",
+   "Les refus tenus : aucun dégradé, aucune ombre, aucun emoji, aucune grille de cartes",
+   "La caméra à 60° et le bâti en volume : un vrai début de plateau de jeu",
+   "Le texte courant (16 dp, interligne de 24, contraste de 14,6), les chiffres de même largeur, le code en police à largeur fixe, les espaces insécables",
+   "Sur le site : lecture de base solide, intertitres dans la langue du lecteur, tableaux qui s'empilent bien sur mobile, mécanisme de suppression sérieux (un mot à écrire), deux modes complets",
+   "La hiérarchie de la modale du pseudo, un bouton plein et un en contour : c'est celle qui manque à l'Accueil",
+   "Le tracé du signe et le nom en vert, justes dans les deux modes sur les écrans pleins"
+  ]
+ }
+}

@@ -1,0 +1,354 @@
+[
+ {
+  "fichier": "captures/site/cgu-bureau-clair.png",
+  "ecran": "cgu",
+  "mode": "clair",
+  "source": "navigateur",
+  "etat": "bureau 1440x900, première vue",
+  "note": "1440x900 px, échelle 1 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/cgu-bureau-pleine-clair.png",
+  "ecran": "cgu",
+  "mode": "clair",
+  "source": "navigateur",
+  "etat": "bureau 1440x900, pleine page",
+  "note": "1440x2344 px, échelle 1 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/cgu-bureau-pleine-sombre.png",
+  "ecran": "cgu",
+  "mode": "sombre",
+  "source": "navigateur",
+  "etat": "bureau 1440x900, pleine page",
+  "note": "1440x2344 px, échelle 1 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/cgu-bureau-sombre.png",
+  "ecran": "cgu",
+  "mode": "sombre",
+  "source": "navigateur",
+  "etat": "bureau 1440x900, première vue",
+  "note": "1440x900 px, échelle 1 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/cgu-mobile-clair.png",
+  "ecran": "cgu",
+  "mode": "clair",
+  "source": "navigateur",
+  "etat": "mobile 390x844, première vue",
+  "note": "780x1688 px, échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/cgu-mobile-pleine-clair.png",
+  "ecran": "cgu",
+  "mode": "clair",
+  "source": "navigateur",
+  "etat": "mobile 390x844, pleine page",
+  "note": "780x6324 px, échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/cgu-mobile-pleine-sombre.png",
+  "ecran": "cgu",
+  "mode": "sombre",
+  "source": "navigateur",
+  "etat": "mobile 390x844, pleine page",
+  "note": "780x6324 px, échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/cgu-mobile-sombre.png",
+  "ecran": "cgu",
+  "mode": "sombre",
+  "source": "navigateur",
+  "etat": "mobile 390x844, première vue",
+  "note": "780x1688 px, échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/confidentialite-bureau-clair.png",
+  "ecran": "confidentialite",
+  "mode": "clair",
+  "source": "navigateur",
+  "etat": "bureau 1440x900, première vue",
+  "note": "1440x900 px, échelle 1 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/confidentialite-bureau-pleine-clair.png",
+  "ecran": "confidentialite",
+  "mode": "clair",
+  "source": "navigateur",
+  "etat": "bureau 1440x900, pleine page",
+  "note": "1440x5455 px, échelle 1 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/confidentialite-bureau-pleine-sombre.png",
+  "ecran": "confidentialite",
+  "mode": "sombre",
+  "source": "navigateur",
+  "etat": "bureau 1440x900, pleine page",
+  "note": "1440x5455 px, échelle 1 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/confidentialite-bureau-sombre.png",
+  "ecran": "confidentialite",
+  "mode": "sombre",
+  "source": "navigateur",
+  "etat": "bureau 1440x900, première vue",
+  "note": "1440x900 px, échelle 1 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/confidentialite-mobile-clair.png",
+  "ecran": "confidentialite",
+  "mode": "clair",
+  "source": "navigateur",
+  "etat": "mobile 390x844, première vue",
+  "note": "780x1688 px, échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/confidentialite-mobile-pleine-clair.png",
+  "ecran": "confidentialite",
+  "mode": "clair",
+  "source": "navigateur",
+  "etat": "mobile 390x844, pleine page",
+  "note": "780x14876 px, échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; recollée de trois tranches (hauteur 7438 px CSS)"
+ },
+ {
+  "fichier": "captures/site/confidentialite-mobile-pleine-sombre.png",
+  "ecran": "confidentialite",
+  "mode": "sombre",
+  "source": "navigateur",
+  "etat": "mobile 390x844, pleine page",
+  "note": "780x14876 px, échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; recollée de trois tranches (hauteur 7438 px CSS)"
+ },
+ {
+  "fichier": "captures/site/confidentialite-mobile-sombre.png",
+  "ecran": "confidentialite",
+  "mode": "sombre",
+  "source": "navigateur",
+  "etat": "mobile 390x844, première vue",
+  "note": "780x1688 px, échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-bureau-clair.png",
+  "ecran": "suppression-du-compte",
+  "mode": "clair",
+  "source": "navigateur",
+  "etat": "bureau 1440x900, première vue",
+  "note": "1440x900 px, échelle 1 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-bureau-pleine-clair.png",
+  "ecran": "suppression-du-compte",
+  "mode": "clair",
+  "source": "navigateur",
+  "etat": "bureau 1440x900, pleine page",
+  "note": "1440x900 px, échelle 1 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; la page tient dans la fenêtre : identique à la première vue"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-bureau-pleine-sombre.png",
+  "ecran": "suppression-du-compte",
+  "mode": "sombre",
+  "source": "navigateur",
+  "etat": "bureau 1440x900, pleine page",
+  "note": "1440x900 px, échelle 1 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; la page tient dans la fenêtre : identique à la première vue"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-bureau-sombre.png",
+  "ecran": "suppression-du-compte",
+  "mode": "sombre",
+  "source": "navigateur",
+  "etat": "bureau 1440x900, première vue",
+  "note": "1440x900 px, échelle 1 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-compte-introuvable-clair.png",
+  "ecran": "suppression-du-compte",
+  "mode": "clair",
+  "source": "reconstitution",
+  "etat": "aucun compte (404)",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice, champ focalisé par le bouchon"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-compte-introuvable-sombre.png",
+  "ecran": "suppression-du-compte",
+  "mode": "sombre",
+  "source": "reconstitution",
+  "etat": "aucun compte (404)",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice, champ focalisé par le bouchon"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-connexion-expiree-clair.png",
+  "ecran": "suppression-du-compte",
+  "mode": "clair",
+  "source": "reconstitution",
+  "etat": "connexion expirée (401)",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice, champ focalisé par le bouchon"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-connexion-expiree-sombre.png",
+  "ecran": "suppression-du-compte",
+  "mode": "sombre",
+  "source": "reconstitution",
+  "etat": "connexion expirée (401)",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice, champ focalisé par le bouchon"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-google-indisponible-clair.png",
+  "ecran": "suppression-du-compte",
+  "mode": "clair",
+  "source": "reconstitution",
+  "etat": "Google ne répond pas (503)",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice, champ focalisé par le bouchon"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-google-indisponible-sombre.png",
+  "ecran": "suppression-du-compte",
+  "mode": "sombre",
+  "source": "reconstitution",
+  "etat": "Google ne répond pas (503)",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice, champ focalisé par le bouchon"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-mobile-clair.png",
+  "ecran": "suppression-du-compte",
+  "mode": "clair",
+  "source": "navigateur",
+  "etat": "mobile 390x844, première vue",
+  "note": "780x1688 px, échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-mobile-pleine-clair.png",
+  "ecran": "suppression-du-compte",
+  "mode": "clair",
+  "source": "navigateur",
+  "etat": "mobile 390x844, pleine page",
+  "note": "780x1688 px, échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; la page tient dans la fenêtre : identique à la première vue"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-mobile-pleine-sombre.png",
+  "ecran": "suppression-du-compte",
+  "mode": "sombre",
+  "source": "navigateur",
+  "etat": "mobile 390x844, pleine page",
+  "note": "780x1688 px, échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; la page tient dans la fenêtre : identique à la première vue"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-mobile-sombre.png",
+  "ecran": "suppression-du-compte",
+  "mode": "sombre",
+  "source": "navigateur",
+  "etat": "mobile 390x844, première vue",
+  "note": "780x1688 px, échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto)"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-mot-ecrit-clair.png",
+  "ecran": "suppression-du-compte",
+  "mode": "clair",
+  "source": "reconstitution",
+  "etat": "mot « supprimer » écrit, bouton Google",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice, champ focalisé par le bouchon"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-mot-ecrit-sombre.png",
+  "ecran": "suppression-du-compte",
+  "mode": "sombre",
+  "source": "reconstitution",
+  "etat": "mot « supprimer » écrit, bouton Google",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice, champ focalisé par le bouchon"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-preparation-en-echec-clair.png",
+  "ecran": "suppression-du-compte",
+  "mode": "clair",
+  "source": "reconstitution",
+  "etat": "préparation du bouton en échec, « Réessayer »",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice, champ focalisé par le bouchon"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-preparation-en-echec-sombre.png",
+  "ecran": "suppression-du-compte",
+  "mode": "sombre",
+  "source": "reconstitution",
+  "etat": "préparation du bouton en échec, « Réessayer »",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice, champ focalisé par le bouchon"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-preparation-trop-d-essais-clair.png",
+  "ecran": "suppression-du-compte",
+  "mode": "clair",
+  "source": "reconstitution",
+  "etat": "préparation refusée (429), « Réessayer »",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice, champ focalisé par le bouchon"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-preparation-trop-d-essais-sombre.png",
+  "ecran": "suppression-du-compte",
+  "mode": "sombre",
+  "source": "reconstitution",
+  "etat": "préparation refusée (429), « Réessayer »",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice, champ focalisé par le bouchon"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-sans-javascript-clair.png",
+  "ecran": "suppression-du-compte",
+  "mode": "clair",
+  "source": "reconstitution",
+  "etat": "sans JavaScript",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie sans script, noscript rendu en bloc ordinaire"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-sans-javascript-sombre.png",
+  "ecran": "suppression-du-compte",
+  "mode": "sombre",
+  "source": "reconstitution",
+  "etat": "sans JavaScript",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie sans script, noscript rendu en bloc ordinaire"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-sort-inconnu-clair.png",
+  "ecran": "suppression-du-compte",
+  "mode": "clair",
+  "source": "reconstitution",
+  "etat": "réponse absente, sort inconnu",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice, champ focalisé par le bouchon"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-sort-inconnu-sombre.png",
+  "ecran": "suppression-du-compte",
+  "mode": "sombre",
+  "source": "reconstitution",
+  "etat": "réponse absente, sort inconnu",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice, champ focalisé par le bouchon"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-supprime-clair.png",
+  "ecran": "suppression-du-compte",
+  "mode": "clair",
+  "source": "reconstitution",
+  "etat": "compte supprimé (204)",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-supprime-sombre.png",
+  "ecran": "suppression-du-compte",
+  "mode": "sombre",
+  "source": "reconstitution",
+  "etat": "compte supprimé (204)",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-trop-d-essais-clair.png",
+  "ecran": "suppression-du-compte",
+  "mode": "clair",
+  "source": "reconstitution",
+  "etat": "trop d'essais (429)",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice, champ focalisé par le bouchon"
+ },
+ {
+  "fichier": "captures/site/suppression-du-compte-trop-d-essais-sombre.png",
+  "ecran": "suppression-du-compte",
+  "mode": "sombre",
+  "source": "reconstitution",
+  "etat": "trop d'essais (429)",
+  "note": "780x1688 px, mobile 390x844 échelle 2 ; police Segoe UI (Roboto non installée sur le poste ; Android afficherait Roboto) ; copie du site avec bouchon local (ni API ni Google), bouton Google factice, champ focalisé par le bouchon"
+ }
+]

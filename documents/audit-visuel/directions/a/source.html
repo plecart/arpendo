@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arpendo — direction a, Relevé, la carte dépliée</title>
+<style>
+@font-face{font-family:Roboto;font-weight:400;src:url({{data:client/Assets/Arpendo/Client/Interface/Polices/Roboto-Regular.ttf}})}
+@font-face{font-family:Roboto;font-weight:500;src:url({{data:client/Assets/Arpendo/Client/Interface/Polices/Roboto-Medium.ttf}})}
+@font-face{font-family:Roboto;font-weight:600;src:url({{data:client/Assets/Arpendo/Client/Interface/Polices/Roboto-SemiBold.ttf}})}
+@font-face{font-family:Roboto;font-weight:700;src:url({{data:client/Assets/Arpendo/Client/Interface/Polices/Roboto-Bold.ttf}})}
+@font-face{font-family:Mono;font-weight:500;src:url({{data:client/Assets/Arpendo/Client/Interface/Polices/RobotoMono-Medium.ttf}})}
+@font-face{font-family:Phosphor;src:url({{data:client/Assets/Arpendo/Client/Interface/Polices/Phosphor.ttf}})}
+
+:root{
+  --relief-lumiere:url({{data:ressources/relief-lumiere.svg}});
+  --relief-ombre:url({{data:ressources/relief-ombre.svg}});
+  --code-lumiere:url({{data:ressources/relief-code-lumiere.svg}});
+  --code-ombre:url({{data:ressources/relief-code-ombre.svg}});
+  --carte-clair:url({{data:ressources/carte-clair.webp}});
+  --carte-sombre:url({{data:ressources/carte-sombre.webp}});
+  --apercu-clair:url({{data:ressources/apercu-clair.webp}});
+  --apercu-sombre:url({{data:ressources/apercu-sombre.webp}});
+  --prise-clair:url({{data:ressources/prise-clair.webp}});
+  --prise-sombre:url({{data:ressources/prise-sombre.webp}});
+  --mapbox:url({{data:ressources/mapbox.webp}});
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#C7C3B5}
+
+/* ---------- Les deux modes ---------- */
+.ecran{
+  --papier:#FDFBF6;--papier2:#F1EDE2;--encre:#1A1D18;--encre2:#5C6157;--filet:#C7C3B5;--cadre:#1A1D18;
+  --couverture:#123D1E;--sur:#FDFBF6;--sur2:#C6D0C4;--signe:#FDFBF6;
+  --lumiere:#F1EDE2;--lumiere-part:.44;--ombre:#041C0B;--ombre-part:1;
+  --action:#123D1E;--sur-action:#FDFBF6;--danger:#B3261E;--voile:rgba(4,28,11,.66);
+  --carte:var(--carte-clair);--prise:var(--prise-clair);--apercu:var(--apercu-clair);
+  --moi:#DDE4F6;--rive:#2C488E;--bord:#1A1D18;
+  color-scheme:light;
+}
+.ecran.sombre{
+  --papier:#1A1E1A;--papier2:#101310;--encre:#EDEAE0;--encre2:#9CA096;--filet:#3A403A;--cadre:#9CA096;
+  --couverture:#0E2B17;--sur:#EDEAE0;--sur2:#A9B8A6;--signe:#C9F7BE;
+  --lumiere:#C9F7BE;--lumiere-part:.42;--ombre:#041008;--ombre-part:1;
+  --action:#C9F7BE;--sur-action:#101310;--danger:#F2B8B5;--voile:rgba(0,0,0,.6);
+  --carte:var(--carte-sombre);--prise:var(--prise-sombre);--apercu:var(--apercu-sombre);
+  --moi:#1F2B47;--rive:#86A2EC;--bord:#EDEAE0;
+  color-scheme:dark;
+}
+
+/* ---------- Socle ---------- */
+.ecran{
+  --t:1;--marge:16px;
+  container-type:size;position:relative;overflow:hidden;width:100%;height:100%;
+  background:var(--papier);color:var(--encre);
+  font:400 calc(16px*var(--t))/1.5 Roboto,sans-serif;font-feature-settings:"tnum";
+  -webkit-font-smoothing:antialiased;
+}
+:where(.ecran) :where(button,input){font:inherit;color:inherit;background:none;border:0;border-radius:0}
+:where(.ecran a){color:inherit}
+.defile{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.colonne{min-height:100%;display:flex;flex-direction:column}
+.ic{font:400 24px/1 Phosphor;font-style:normal;display:inline-block;width:24px;text-align:center;flex:none}
+.t1{font-size:calc(32px*var(--t));line-height:1.15;font-weight:700;letter-spacing:-.022em}
+.t2{font-size:calc(24px*var(--t));line-height:1.2;font-weight:700;letter-spacing:-.015em}
+.gris{color:var(--encre2)}
+
+.barre{position:absolute;z-index:9;top:0;left:0;right:0;height:24px;padding:0 var(--marge);display:flex;justify-content:space-between;align-items:center;font:500 13px/24px Roboto;color:var(--sur);pointer-events:none}
+.barre svg{height:12px;fill:currentColor;display:block}
+.jeu .barre,.partie .barre,.inviter .barre{color:var(--encre)}
+.parametres .barre{color:#FDFBF6}
+.connexion .gestes{color:var(--sur)}
+.gestes{position:absolute;z-index:9;bottom:0;left:0;right:0;height:24px;pointer-events:none}
+.gestes::after{content:"";position:absolute;left:50%;bottom:9px;width:108px;height:4px;margin-left:-54px;border-radius:2px;background:currentColor;opacity:.55}
+
+/* ---------- La couverture : le vert, et le relief qui part du signe ---------- */
+.couverture{position:relative;background:var(--couverture);color:var(--sur);overflow:hidden}
+.relief{position:absolute;width:0;height:0}
+.relief i{position:absolute;--c:calc(var(--s)*13);width:var(--c);height:var(--c);left:calc(var(--c)/-2);top:calc(var(--c)/-2)}
+.relief i:nth-child(1){background:var(--ombre);opacity:var(--ombre-part);-webkit-mask:var(--relief-ombre) center/100% 100%;mask:var(--relief-ombre) center/100% 100%}
+.relief i:nth-child(2){background:var(--lumiere);opacity:var(--lumiere-part);-webkit-mask:var(--relief-lumiere) center/100% 100%;mask:var(--relief-lumiere) center/100% 100%}
+.relief svg{position:absolute;width:var(--s);height:var(--s);left:calc(var(--s)*-.479);top:calc(var(--s)*-.463);color:var(--signe)}
+/* Le relief a trois forces : plein quand il est le seul sujet, deux tons du même vert ailleurs. */
+.tete,.volet{--lumiere-part:.17;--ombre-part:.5}
+.nom{font-weight:500;letter-spacing:.02em;line-height:1;white-space:nowrap}   /* le logotype, tel que l'actif le compose */
+.nom,.accroche{position:relative;z-index:1}
+
+/* ---------- Commandes ---------- */
+.bouton{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:56px;padding:8px 16px;border-radius:4px;font-weight:600;background:var(--action);color:var(--sur-action);text-align:center}
+.bouton.contour{background:none;color:var(--action);box-shadow:inset 0 0 0 1.5px var(--action)}
+.bouton.eteint{background:var(--papier2);color:var(--encre2)}
+.google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:56px;padding:8px 16px;border-radius:4px;background:#FFF;color:#1F1F1F;font-weight:500;box-shadow:inset 0 0 0 1px #747775}
+.sombre .google{background:#F2F2F2;box-shadow:none}   /* le thème neutre de Google : l'action reste l'objet clair, comme partout en sombre */
+.google .g{width:20px;height:20px;background:url({{data:client/Assets/Arpendo/Client/Interface/Images/logo-google.png}}) center/contain no-repeat}
+.champ{position:relative;display:flex;align-items:center;min-height:56px;padding:0 14px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--encre2);background:var(--papier)}
+.champ.actif{box-shadow:inset 0 0 0 2px var(--action)}
+
+/* ---------- Connexion ---------- */
+.connexion .couverture{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--marge) 32px}
+.connexion .relief{--s:min(50cqw,23cqh);left:62%;top:30%}
+.connexion .marque{position:relative;margin-bottom:clamp(28px,5cqh,56px)}
+.connexion .nom{font-size:calc((100cqw - 2*var(--marge))/3.9);margin-left:-.012em}   /* aussi large que le bouton */
+.connexion .accroche{font-size:calc(20px*var(--t));line-height:1.4;margin-top:6px;color:var(--sur)}
+.connexion .liens{position:relative;display:flex;flex-wrap:wrap;gap:0 28px}
+.connexion .liens a{min-height:48px;min-width:48px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.connexion .google{position:relative;margin-bottom:8px}
+
+/* ---------- Pseudo ---------- */
+.pseudo .couverture{flex:1;min-height:max(46cqh,240px);display:flex;flex-direction:column;justify-content:flex-end;padding:56px var(--marge) 24px}
+.pseudo .relief{--s:min(42cqw,24cqh);left:70%;top:37%}
+.pseudo .relief svg g{display:none}
+.pseudo .t1{position:relative;font-size:calc((100cqw - 2*var(--marge))/8.35*var(--t))}
+.pseudo .couverture p{position:relative;margin-top:6px}
+.pseudo .feuillet{padding:clamp(24px,4cqh,44px) var(--marge) calc(24px + clamp(16px,2.6cqh,28px))}
+.sous-champ{display:flex;align-items:flex-start;gap:8px;margin-top:10px}
+.sous-champ .ic{font-size:22px;width:22px;margin-top:calc((24px*var(--t) - 24px)/2 + 1px);color:var(--action)}
+.sous-champ .compteur{margin-left:auto;color:var(--encre2);white-space:nowrap}
+.pseudo .bouton{margin-top:clamp(28px,4.6cqh,52px)}
+
+/* ---------- Accueil ---------- */
+.tete{flex:1 0 auto;min-height:calc(24px + 48px + 120px);display:flex;align-items:flex-end;padding:72px var(--marge) clamp(24px,5cqh,64px)}
+.tete .marque{position:relative;display:flex;align-items:center;gap:calc(12px + .8cqh);--s:clamp(88px,26cqw,132px)}
+.tete .place{width:var(--s);height:var(--s);position:relative;flex:none}
+.tete .relief{left:47.9%;top:46.3%}
+.tete .nom{font-size:min(calc(clamp(40px,12.4cqw,58px)*var(--t)),20cqw)}
+.tete .accroche{font-size:calc(18px*var(--t));line-height:1.35;margin-top:7px;color:var(--sur)}
+.roue{position:absolute;z-index:3;top:28px;right:4px;width:48px;height:48px;display:grid;place-items:center}
+.roue{background:var(--couverture);border-radius:4px}
+.form{--pas:clamp(14px,calc(14px + (100cqh - 800px)*.075),32px);padding:calc(var(--pas) + 6px) var(--marge) calc(24px + var(--pas)*.9);background:var(--papier)}
+.rejoindre{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.rejoindre .champ{flex:1 1 180px}
+.rejoindre .bouton{flex:1 0 auto;width:auto;max-width:100%;padding:8px 20px}
+.six{display:flex;gap:8px;width:100%;align-self:flex-end;padding-bottom:13px}
+.six i{flex:1;height:2px;background:var(--encre2);opacity:.55}
+.aide{margin-top:8px}
+.ou{display:flex;align-items:center;gap:14px;margin:var(--pas) 0 calc(var(--pas)*.8);color:var(--encre2)}
+.ou::before,.ou::after{content:"";flex:1;height:1px;background:var(--filet)}
+.ligne-duree{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;margin-top:6px}
+.echelle{position:relative;height:48px}
+.echelle .rail{position:absolute;left:0;right:0;top:19px;height:10px;display:flex;border:1.5px solid var(--encre)}
+.echelle .rail i{flex:1;border-right:1.5px solid var(--encre)}
+.echelle .rail i.fait{background:var(--encre);border-right-color:var(--papier)}
+.echelle .rail i:last-child{border-right:0}
+.echelle .prise{position:absolute;top:24px;width:48px;height:48px;margin:-24px 0 0 -24px;display:grid;place-items:center}
+.echelle .prise svg{width:32px;height:36px;display:block}
+.crans{position:relative;height:calc(20px*var(--t));font-size:calc(14px*var(--t));line-height:calc(20px*var(--t));color:var(--encre2)}
+.crans span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.crans span:first-child{transform:none}
+.crans span:last-child{transform:translateX(-100%)}
+.crans span.choisi{color:var(--encre);font-weight:700}
+.crans span.tu{visibility:hidden}
+.encart{margin:calc(var(--pas)*.8) 0 calc(var(--pas)*.95);line-height:1.44}
+.encart b{font-weight:700}
+
+/* ---------- Feuilles ---------- */
+.feuille{position:relative;z-index:4;background:var(--papier);border-top:1.5px solid var(--cadre)}
+.poignee{height:16px;display:grid;place-items:center}
+.poignee::after{content:"";width:32px;height:3px;background:var(--encre2);opacity:.7}
+.voile{position:absolute;inset:0;background:var(--voile);z-index:3}
+.hex{display:block;flex:none}
+
+/* ---------- Couleur ---------- */
+.couleur .tete{pointer-events:none}
+.couleur .t1{padding:4px var(--marge) 14px}
+.apercu{height:clamp(196px,calc(196px + (100cqh - 800px)*.62),340px);background:var(--apercu) center 62%/cover;border-block:1.5px solid var(--cadre)}
+.nuancier{--l:min(calc((100cqw - 32px - 5*6px)/5.5),78px);--h:calc(var(--l)*1.1547);display:grid;justify-content:center;padding:20px 0 20px}
+.nuancier div{display:flex;gap:6px}
+.nuancier div+div{margin:calc(var(--h)*-.25 + 6px) 0 0 calc(var(--l)/2 + 3px)}
+.nuancier button{width:var(--l);height:var(--h);display:block;position:relative}
+.nuancier svg{width:100%;height:100%;display:block;overflow:visible}
+.couleur .pied{padding:0 var(--marge) 40px}
+
+/* ---------- Jeu ---------- */
+.carte{position:absolute;inset:0;background:var(--carte) center/cover}
+.bande-haute{position:absolute;z-index:2;top:0;left:0;right:0;height:24px;background:var(--papier);border-bottom:1.5px solid var(--cadre)}
+.entete{--n:24px;--tuile:46px;position:absolute;z-index:3;top:22.5px;left:0;right:0;display:grid;grid-template-columns:auto 1fr auto;align-items:start}
+.onglet{position:relative;background:var(--papier);border:0 solid var(--cadre);display:flex;min-height:49.5px}
+.score{align-items:center;padding:7px 14px 9px var(--marge);gap:11px;border-width:0 1.5px 1.5px 0;border-bottom-right-radius:4px}
+.score .hex{width:var(--tuile);height:auto}
+.score p{line-height:1.16;color:var(--encre2);display:grid}
+.u{white-space:nowrap}
+.score b,.temps{font-size:calc(var(--n)*var(--t));font-weight:700;letter-spacing:-.01em;color:var(--encre)}
+.point{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* le « · » : lu, plus dessiné, le retour à la ligne le remplace */
+.temps{grid-column:3;padding:7px var(--marge) 9px 14px;border-width:0 0 1.5px 1.5px;border-bottom-left-radius:4px;line-height:1.16;white-space:nowrap}
+.delta{grid-row:2;grid-column:1;justify-self:start;margin:-1.5px 0 0 var(--marge);padding:4px 11px 5px 9px;background:var(--encre);color:var(--papier);font-size:calc(16px*var(--t));font-weight:700;line-height:1.35;border-radius:0 0 4px 4px;display:flex;align-items:center;gap:5px}
+.delta .ic{font-size:16px;width:16px}
+.sombre .score p,.sombre .legende{color:var(--encre)}   /* au soleil, le gris du mode sombre s'efface */
+@container (min-width:411px){.entete{--n:28px;--tuile:54px}}
+.nouvelle{display:none;position:absolute;left:0;top:72.25%;width:74.91%;height:27.75%;background:var(--prise) 0 0/100% 100%}
+.pion{position:absolute;left:50%;top:50%;width:62px;height:92px;margin:-74px 0 0 -31px;z-index:1}
+.bas{position:absolute;z-index:2;left:0;right:0;bottom:0}
+.commandes{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.actu{position:relative;display:flex;align-items:center;gap:10px;min-height:48px;padding:0 16px 0 var(--marge);background:var(--papier);border:solid var(--cadre);border-width:1.5px 1.5px 0 0;border-top-right-radius:4px;font-size:calc(16px*var(--t));line-height:1.3;text-align:left;margin-bottom:-1.5px;z-index:1}
+.pouce{display:flex;flex-direction:column;align-items:flex-end;gap:12px;padding-right:var(--marge)}
+.recentrer{width:56px;height:56px;display:grid;place-items:center;background:var(--papier);border:1.5px solid var(--cadre);border-radius:4px;color:var(--action)}
+.recentrer .ic{font-size:28px;width:28px}
+.partie-b{min-width:88px;min-height:72px;padding:10px 14px 8px;background:var(--action);color:var(--sur-action);border-radius:4px 4px 0 0;font-size:calc(16px*var(--t));font-weight:700;line-height:1.25;display:flex;flex-direction:column;align-items:center;gap:2px}
+.partie-b .ic{font-size:30px;width:30px}
+.legende{background:var(--papier);border-top:1.5px solid var(--cadre);padding:5px var(--marge) 25px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:calc(12px*var(--t));color:var(--encre2);position:relative}
+.legende{line-height:calc(18px*var(--t))}
+.legende i{width:54px;height:12.4px;background:var(--encre);-webkit-mask:var(--mapbox) center/contain no-repeat;mask:var(--mapbox) center/contain no-repeat}
+
+/* ---------- Feuille Partie ---------- */
+.partie .carte,.inviter .carte{inset:-21cqh 0 21cqh}
+.partie .pion,.inviter .pion{top:29%}
+.dessous{position:absolute;inset:0}
+.pousse{flex:1 0 170px;position:relative;pointer-events:none}
+.tabs{display:flex;align-items:stretch;padding:0 4px 0 var(--marge);border-bottom:1px solid var(--filet)}
+.tabs button{min-height:48px;padding:0;margin-right:28px;font-size:calc(18px*var(--t));font-weight:500;color:var(--encre2);border-bottom:3px solid transparent;border-top:3px solid transparent}
+.tabs button.la{color:var(--encre);font-weight:700;border-bottom-color:var(--action)}
+.tabs .reglages{margin:0 0 0 auto;width:48px;padding:0;color:var(--encre)}
+.contexte{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:12px var(--marge) 6px;font-size:calc(14px*var(--t));color:var(--encre2)}
+.joueur{display:flex;align-items:center;gap:14px;padding:6px var(--marge);min-height:clamp(58px,7.2cqh,72px);width:100%;text-align:left}
+.joueur .qui{flex:1 1 0;min-width:0}
+.joueur .qui b{display:block;font-weight:500;font-size:calc(18px*var(--t));line-height:1.3}
+.joueur .qui span,.joueur .val span{display:block;font-size:calc(14px*var(--t));line-height:1.35;color:var(--encre2)}
+.joueur .val{text-align:right}
+.joueur .val b{display:block;font-weight:700;font-size:calc(22px*var(--t));line-height:1.15;letter-spacing:-.01em}
+.joueur .val span{font-size:calc(16px*var(--t))}
+.joueur+.joueur{border-top:1px solid var(--filet)}
+/* Ma ligne est un morceau de mon territoire : un bord franc, un filet, mes rives. */
+.joueur.moi{position:relative;background:var(--moi);border-block:3.5px solid var(--rive);margin-block:-1px 0;padding-block:9px}
+.joueur.moi::before{content:"";position:absolute;inset:3px 0;border-block:1.2px solid var(--rive);opacity:.7}
+.joueur.moi .qui b{font-weight:700}
+.joueur.moi .qui span,.joueur.moi .val span{color:var(--encre)}
+.joueur.moi+.joueur{border-top-color:transparent}
+.note{padding:12px var(--marge) 38px;font-size:calc(14px*var(--t));line-height:1.45;color:var(--encre2);border-top:1px solid var(--filet)}
+
+/* ---------- Inviter ---------- */
+.inviter .intro{padding:16px var(--marge) 16px}
+.code{height:auto;min-height:clamp(148px,20cqh,230px);display:grid;place-items:center;padding:20px 0}
+.code{--corps:calc(min(15.6cqw,66px)*min(var(--t),1.15));--relief-lumiere:var(--code-lumiere);--relief-ombre:var(--code-ombre)}
+.code .relief{left:50%;top:50%}
+.code .relief i{--c:calc(var(--corps)*12.857)}   /* le plateau du sommet est à la mesure du code */
+.code .relief svg{display:none}
+.code b{position:relative;font:500 var(--corps)/1 Mono;letter-spacing:.09em;margin-right:-.09em}
+.inviter .suite{padding:12px var(--marge) 40px;display:grid;gap:12px}
+.inviter .suite p{margin-bottom:6px}
+
+/* ---------- Paramètres ---------- */
+.parametres .feuille{border-top:1.5px solid var(--cadre)}
+.identite{background:var(--papier2);display:flex;align-items:center;gap:16px;padding:18px var(--marge);border-block:1px solid var(--filet)}
+.identite .mots{min-width:0;overflow-wrap:anywhere}
+.parametres .t1{padding:4px var(--marge) 14px}
+.rang{display:flex;align-items:center;gap:14px;min-height:64px;padding:8px var(--marge);width:100%;text-align:left}
+.section{padding:16px var(--marge) 0;border-top:1px solid var(--filet)}
+.section h3{font-size:calc(20px*var(--t));font-weight:700;line-height:1.3;letter-spacing:-.01em}
+.section a,.quitter{display:flex;align-items:center;min-height:48px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;color:var(--action)}
+.section>p{margin-top:2px}
+.quitter{color:var(--danger);font-weight:600;text-decoration:none}
+.section.fin{padding-bottom:32px;margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+
+/* ---------- Grande police : les blocs s'empilent, rien ne se coupe ---------- */
+.grand .entete{display:flex;flex-direction:column}
+.partie.grand .temps,.inviter.grand .temps{display:none}   /* la feuille la couperait, et elle écrit déjà cette durée */
+.grand .temps{border-width:0 1.5px 1.5px 0;border-radius:0 0 4px 0;padding:0 14px 4px var(--marge)}
+.grand .tete .marque{flex-direction:column;align-items:flex-start}
+.connexion.grand .couverture{padding-top:276px}
+.connexion.grand .relief{top:140px}
+.pseudo.grand .couverture{padding-top:212px}
+.pseudo.grand .relief{top:116px}
+.grand .couverture{--lumiere-part:.14;--ombre-part:.4}   /* des lignes plus hautes débordent du terrain plat */
+
+/* ---------- Les pages du site ---------- */
+.page{background:var(--papier);font-size:calc(17px*var(--t));line-height:1.6;height:100%;overflow-y:auto;container-type:inline-size}
+.page .volet{position:relative;padding:20px 20px 32px;min-height:292px;display:flex;flex-direction:column;justify-content:space-between;gap:56px}
+.page .logo{position:relative;display:flex;align-items:center;gap:14px;--s:62px;font-size:calc(28px*var(--t))}
+.page .logo .place{width:62px;height:62px;position:relative;flex:none}
+.page .logo .relief{--s:62px;left:47.9%;top:46.3%}
+.page h1{position:relative;font-size:min(calc(38px*var(--t)),16cqw);line-height:1.06;font-weight:700;letter-spacing:-.024em}
+.page .date{position:relative;margin-top:12px;font-size:calc(16px*var(--t));color:var(--sur)}
+.page article{padding:32px 20px 72px;max-width:640px;hyphens:manual;overflow-wrap:break-word}
+.page article>p:first-child{font-size:calc(20px*var(--t));line-height:1.5}
+.page h2{font-size:calc(24px*var(--t));line-height:1.2;font-weight:700;letter-spacing:-.016em;margin:48px 0 10px;text-wrap:balance}
+.page p,.page li{text-wrap:pretty}
+.page p+p,.page ul+p,.page p+ul{margin-top:14px}
+.page ul{list-style:none}
+.page li{position:relative;padding-left:1.5em}
+.page li+li{margin-top:8px}
+.page li::before{content:"";position:absolute;left:2px;top:.44em;width:.64em;height:.74em;background:var(--action);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.page a{color:var(--action);text-underline-offset:3px;text-decoration-thickness:1px}
+.page .effet{border-bottom:1px solid var(--filet);padding:0 0 26px}
+.page .effet>p:first-child{font-size:min(calc(26px*var(--t)),12cqw);line-height:1.18;letter-spacing:-.018em;font-weight:700;color:var(--danger);margin-bottom:14px}
+.page label{display:block;margin:40px 0 10px;font-size:calc(20px*var(--t))}
+.page input{display:block;width:100%;min-height:56px;padding:0 14px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--encre2);background:var(--papier)}
+.page section p{margin-top:14px}
+@container (min-width:900px){
+  .page .feuillets{display:grid;grid-template-columns:minmax(380px,36%) 1fr;min-height:100%}
+  .page .volet{position:sticky;top:0;height:100vh;height:100cqh;min-height:0;padding:40px 48px 56px;justify-content:flex-end;gap:18px}
+  /* La composition de la Connexion : le signe en grand, les mots dessous sur le terrain plat. */
+  .page .logo{position:static;font-size:min(calc(34px*var(--t)),4.2cqw)}
+  .page{font-size:calc(18px*var(--t))}
+  .page .logo .place{position:static;width:0;height:0}
+  .page .logo .nom{margin-left:-14px}
+  .page .logo .relief{--s:min(17cqw,27cqh);left:60%;top:33%}
+  .page h1{font-size:min(calc(56px*var(--t)),5.2cqw);line-height:1.06}
+  .page .date{font-size:calc(17px*var(--t));margin-top:16px}
+  .page article{padding:72px 48px 120px 88px;max-width:760px}
+  .page article>p:first-child{font-size:calc(23px*var(--t))}
+  .suppression .page article{align-self:center;padding-block:56px}
+  .page .effet>p:first-child{font-size:calc(32px*var(--t))}
+}
+
+/* ---------- La planche ---------- */
+.planche{background:#E4DFD1;color:#1A1D18;font-family:Roboto,sans-serif;padding:64px 48px 96px;min-height:100%}
+.planche>header{max-width:1100px;margin-bottom:56px}
+.planche>header h1{font-size:56px;line-height:1.05;font-weight:600;letter-spacing:-.02em}
+.planche>header p{font-size:20px;line-height:1.5;margin-top:16px;max-width:760px}
+.planche>h2{font-size:26px;font-weight:600;margin:72px 0 20px}
+.rangee{display:flex;flex-wrap:wrap;gap:40px 32px}
+.vue{width:var(--w)}
+.vue .cadre{width:var(--w);height:var(--ht);overflow:hidden;position:relative;outline:1px solid #1A1D1833}
+.vue figcaption{font-size:15px;margin-top:10px;color:#5C6157}
+.vue .cadre>.ecran{width:var(--lw);height:var(--lh);transform:scale(var(--k));transform-origin:0 0;position:absolute}
+@media (prefers-reduced-motion:no-preference){
+  .planche .relief i{animation:naitre 1.5s cubic-bezier(.2,.7,.2,1) both}
+  .planche .nouvelle{display:block;animation:prendre 7s linear infinite}
+  .planche .delta{animation:tomber 7s linear infinite}
+  .planche .score{z-index:1}
+  .planche .feuille{animation:monter .3s cubic-bezier(.2,.7,.2,1) .4s both}
+}
+@keyframes naitre{from{clip-path:circle(3%)}to{clip-path:circle(75%)}}
+/* La tuile prend ma couleur en entier, en 300 ms ; le +100 descend de l'onglet, reste 3 s, remonte. */
+@keyframes prendre{0%,20%{opacity:0;animation-timing-function:cubic-bezier(.2,.7,.2,1)}24.3%,95%{opacity:1}100%{opacity:0}}
+@keyframes tomber{0%,22%{transform:translateY(-110%);animation-timing-function:cubic-bezier(.2,.7,.2,1)}26%,69%{transform:none;animation-timing-function:cubic-bezier(.6,0,.9,.4)}72%,100%{transform:translateY(-110%)}}
+@keyframes monter{from{transform:translateY(60px)}to{transform:none}}
+</style>
+</head>
+<body>
+<template id="cgu-texte">{{texte:ressources/cgu.html}}</template>
+<template id="suppression-texte">{{texte:ressources/suppression-du-compte.html}}</template>
+<script>
+const JOUEURS = {1:"#E9878A",2:"#BD3216",3:"#A6841D",4:"#97C425",5:"#007559",6:"#56C4CA",7:"#3B6DF4",8:"#BE85F9",9:"#773B95",10:"#EB31A5"};
+const NOMS = ["","rouge clair","brique","ocre","vert pomme","émeraude","cyan","bleu","lilas","prune","magenta"];
+const HEX = "M50 1 L93.3 26 L93.3 76 L50 101 L6.7 76 L6.7 26 Z";
+const ic = c => `<i class="ic" aria-hidden="true">&#x${c};</i>`;
+const IC = {roue:"e270",viseur:"e1d6",trois:"e68e",haut:"e08e",copier:"e1ca",partager:"e408",bouclier:"e40c",valide:"e184"};
+
+/* Une tuile : la couleur du joueur, bordée comme son territoire sur la carte. La mienne a deux filets de plus. */
+function tuile(couleur, largeur, moi) {
+  const c = JOUEURS[couleur], f = `color-mix(in srgb, ${c} 54%, var(--bord))`;
+  const pan = (k, trait) => `<path d="${HEX}" transform="translate(50 51) scale(${k}) translate(-50 -51)" ${trait}/>`;
+  return `<svg class="hex" width="${largeur}" height="${(largeur * 1.155).toFixed(1)}" viewBox="6 0 88 102" aria-hidden="true">
+    ${pan(1, `fill="${f}"`)}${pan(moi ? .85 : .87, `fill="${c}"`)}
+    ${moi ? pan(.745, `fill="none" stroke="${f}" stroke-width="3"`) + pan(.63, `fill="none" stroke="${f}" stroke-width="2.4" opacity=".6"`) : ""}</svg>`;
+}
+const SIGNE = `<svg viewBox="24.3 22.3 62 62" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path opacity=".5" d="M75.21 73.21 L73.74 74.59 L72.19 75.87 L70.57 77.04 L68.88 78.10 L67.14 79.04 L65.35 79.85 L63.52 80.53 L61.67 81.07 L59.80 81.48 L57.92 81.74 L56.04 81.86 L54.16 81.84 L52.31 81.67 L50.48 81.35 L48.68 80.89 L46.92 80.30 L45.20 79.57 L43.53 78.70 L41.93 77.71 L40.38 76.60 L38.90 75.37 L37.49 74.04 L36.16 72.61 L34.91 71.09 L33.74 69.49 L32.65 67.81 L31.65 66.08 L30.74 64.28 L29.92 62.45 L29.19 60.58 L28.55 58.68 L28.02 56.77 L27.57 54.85 L27.23 52.94 L26.98 51.04 L26.84 49.16 L26.79 47.31 L26.84 45.50 L26.99 43.73 L27.24 42.02 L27.59 40.36 L28.04 38.76 L28.59 37.24 L29.24 35.78 L29.98 34.41 L30.82 33.11 L31.76 31.91 L32.79 30.79 L33.91 29.76 L35.11 28.82 L36.41 27.98 L37.78 27.24 L39.24 26.59 L40.76 26.04 L42.36 25.59 L44.02 25.24 L45.73 24.99 L47.50 24.84 L49.31 24.79 L51.16 24.84 L53.04 24.98 L54.94 25.23 L56.85 25.57 L58.77 26.02 L60.68 26.55 L62.58 27.19 L64.45 27.92 L66.28 28.74 L68.08 29.65 L69.81 30.65 L71.49 31.74 L73.09 32.91 L74.61 34.16 L76.04 35.49 L77.37 36.90 L78.60 38.38 L79.71 39.93 L80.70 41.53 L81.57 43.20 L82.30 44.92 L82.89 46.68 L83.35 48.48 L83.67 50.31 L83.84 52.16 L83.86 54.04 L83.74 55.92 L83.48 57.80 L83.07 59.67 L82.53 61.52 L81.85 63.35 L81.04 65.14 L80.10 66.88 L79.04 68.57 L77.87 70.19 L76.59 71.74 Z"/><circle cx="54" cy="51" r="19" opacity=".75"/></g><path d="M54.0 36.0 L67.0 43.5 L67.0 58.5 L54.0 66.0 L41.0 58.5 L41.0 43.5 Z" fill="currentColor"/></svg>`;
+const RELIEF = `<div class="relief" aria-hidden="true"><i></i><i></i>${SIGNE}</div>`;
+const BARRE = `<div class="barre"><span>11:42</span><svg viewBox="0 0 46 12" aria-hidden="true"><path d="M0 8h3v4H0zM5 5.5h3V12H5zM10 3h3v9h-3zM15 0h3v12h-3z"/><path d="M25 .8h17.5a1.7 1.7 0 0 1 1.7 1.7v7a1.7 1.7 0 0 1-1.7 1.7H25a1.7 1.7 0 0 1-1.7-1.7v-7A1.7 1.7 0 0 1 25 .8Zm.2 1.6a.4.4 0 0 0-.4.4v6.400a.4.4 0 0 0 .4.4h17a.4.4 0 0 0 .4-.4V2.800a.4.4 0 0 0-.4-.4zM26 3.600h11v4.800H26zM45 4h1v4h-1z"/></svg></div>`;
+const GESTES = `<div class="gestes"></div>`;
+
+/* Le pion : le « tic-tac » demandé, bagué comme un jalon d'arpenteur, posé sur une embase. */
+const PION = `<svg class="pion" viewBox="0 0 62 92" aria-hidden="true">
+  <path d="M31 62 L57 70 V80 L31 89 L5 80 V70 Z" fill="#101310" opacity=".36"/>
+  <rect x="11" y="9" width="40" height="70" rx="20" fill="#FDFBF6"/>
+  <clipPath id="corps"><rect x="16" y="14" width="30" height="60" rx="15"/></clipPath>
+  <g clip-path="url(#corps)"><path fill="#FDFBF6" d="M15 13h32v62H15z"/><path fill="#3B6DF4" d="M15 13h32v17.500H15zM15 45h32v14.500H15z"/>
+  <path fill="#1A1D18" opacity=".2" d="M37.500 13h10v62h-10z"/></g>
+  <rect x="14.750" y="12.750" width="32.500" height="62.500" rx="16.250" fill="none" stroke="#1A1D18" stroke-width="2.500"/></svg>`;
+
+const score = delta => `<div class="entete"><div class="onglet score">${tuile(7, 46, true)}<p><span class="u"><b>124</b> hex</span><span class="point"> · </span><span class="u"><b>12 400</b> pts</span></p></div>
+  <div class="onglet temps">2&nbsp;j&nbsp;04&nbsp;h</div>${delta ? `<div class="delta">${ic(IC.haut)}+100</div>` : ""}</div>`;
+const LEGENDE = `<div class="legende"><i role="img" aria-label="mapbox"></i><span>© Mapbox</span><span>© OpenStreetMap</span><span>Improve this map</span></div>`;
+const tete = `<div class="couverture tete"><div class="marque"><div class="place">${RELIEF}</div><div><p class="nom">Arpendo</p><p class="accroche">prends du terrain</p></div></div>
+  <button class="roue" aria-label="Paramètres">${ic(IC.roue)}</button></div>`;
+const tabs = la => `<div class="poignee"></div><div class="tabs"><button class="${la ? "" : "la"}">Joueurs</button><button class="${la ? "la" : ""}">Inviter</button><button class="reglages" aria-label="Paramètres">${ic(IC.roue)}</button></div>`;
+const partie = (onglet, contenu) => `<div class="dessous"><div class="carte"></div><div class="bande-haute"></div>${score()}${PION}</div>
+  <div class="defile"><div class="colonne"><div class="pousse"></div><div class="feuille">${tabs(onglet)}${contenu}</div></div></div>`;
+
+const DUREES = ["30 min","1 h","2 h","4 h","24 h","48 h","1 semaine","1 mois"];
+const echelle = choisi => `<div class="echelle"><div class="rail">${DUREES.slice(1).map((_, i) => `<i${i < choisi ? ' class="fait"' : ""}></i>`).join("")}</div><div class="prise" style="left:${choisi / 7 * 100}%"><svg viewBox="0 0 34 38"><path d="M17 1.500 L32.200 10.200 V27.800 L17 36.500 L1.800 27.800 V10.200 Z" fill="var(--action)" stroke="var(--papier)" stroke-width="3"/></svg></div></div>
+  <div class="crans">${DUREES.map((d, i) => `<span class="${i === choisi ? "choisi" : ""}" style="left:${i / 7 * 100}%">${d}</span>`).join("")}</div>`;
+/* Les deux bouts et le choix s'écrivent toujours ; une autre durée, seulement si elle a 12 dp d'air de chaque côté. */
+function espacer(crans) {
+  const tous = [...crans.children], place = [], k = crans.getBoundingClientRect().width / crans.offsetWidth;
+  const rang = s => s.classList.contains("choisi") ? 0 : s === tous[0] || s === tous.at(-1) ? 1 : 2;
+  for (const s of [...tous].sort((a, b) => rang(a) - rang(b))) {
+    const { left, right } = s.getBoundingClientRect(), gene = place.some(p => left < p.right + 12 * k && right > p.left - 12 * k);
+    s.classList.toggle("tu", gene);
+    if (!gene) place.push({ left, right });
+  }
+}
+
+/* Une couleur prise : la hachure des cartes, celle des zones fermées, dans la couleur elle-même. */
+const HACHURES = (n, c) => `<pattern id="prise-${numero}-${n}" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(-45 50 51)"><path fill="var(--papier)" d="M0 0h13v13H0z"/><path fill="${c}" d="M0 0h13v5.500H0z"/></pattern>`;
+let numero = 0;   // la planche montre l'écran deux fois : chaque hachure garde son propre nom
+function nuancier(choisie, prises) {
+  numero++;
+  const une = n => {
+    const c = JOUEURS[n], pris = prises.includes(n), la = n === choisie;
+    return `<button aria-label="${NOMS[n]}${pris ? ", prise" : ""}"><svg viewBox="6 0 88 102">${la ? `<path d="${HEX}" fill="none" stroke="var(--encre)" stroke-width="13" stroke-linejoin="miter"/><path d="${HEX}" fill="none" stroke="var(--papier)" stroke-width="5"/>` : ""}
+      ${pris ? HACHURES(n, c) : ""}<path d="${HEX}" fill="${pris ? `url(#prise-${numero}-${n})` : c}" stroke="color-mix(in srgb, ${c} 60%, var(--encre))" stroke-width="${pris ? 2.5 : 1.5}"/>
+      ${la ? `<path d="M33 52 L45 64 L68 39" fill="none" stroke="#FDFBF6" stroke-width="7"/>` : ""}</svg></button>`;
+  };
+  return `<div class="nuancier"><div>${[1,2,3,4,5].map(une).join("")}</div><div>${[6,7,8,9,10].map(une).join("")}</div></div>`;
+}
+
+const page = (id, titre, date, corps) => `<div class="page"><div class="feuillets"><header class="couverture volet">
+  <div class="logo"><div class="place">${RELIEF}</div><p class="nom">Arpendo</p></div>
+  <div><h1>${titre}</h1>${date ? `<p class="date">${date}</p>` : ""}</div></header><article>${corps}</article></div></div>`;
+const cgu = () => page("cgu", "Conditions d’utilisation", "Version du 27&nbsp;décembre&nbsp;2026.", document.getElementById("cgu-texte").innerHTML);
+const suppression = () => page("suppression", "Supprimer ton compte Arpendo", "", `<div class="effet">` +
+  document.getElementById("suppression-texte").innerHTML.replace("<section", "</div><section").replace(" hidden", "").replace(/<button.*?<\/button>/s, ""));
+
+const joueurs = [[5,"Alice","312","31 200","il y a 2&nbsp;h"],[3,"Bob","268","26 800","il y a 40&nbsp;min"],[7,"Théo (toi)","124","12 400","il y a 6&nbsp;min"],[10,"Chloé","96","9 600","il y a 3&nbsp;h"],[6,"Nour","41","4 100","hier"]];
+
+const ECRANS = {
+  connexion: () => BARRE + `<div class="defile"><div class="colonne"><div class="couverture">${RELIEF}
+    <div class="marque"><p class="nom">Arpendo</p><p class="accroche">prends du terrain</p></div>
+    <button class="google"><i class="g"></i>Se connecter avec Google</button>
+    <div class="liens"><a href="#">Politique de confidentialité</a><a href="#">CGU</a></div></div></div></div>` + GESTES,
+  pseudo: () => BARRE + `<div class="defile"><div class="colonne"><div class="couverture">${RELIEF}<h1 class="t1">Choisis ton pseudo</h1><p>Il sera visible par les autres joueurs.</p></div>
+    <div class="feuillet"><div class="champ">Théo</div><div class="sous-champ">${ic(IC.valide)}<span>Théo est disponible.</span><span class="compteur">4 / 16</span></div>
+    <button class="bouton">Continuer</button></div></div></div>` + GESTES,
+  accueil: () => BARRE + `<div class="defile"><div class="colonne">${tete}<div class="form">
+    <h2 class="t2">Rejoindre une partie</h2><div class="rejoindre"><div class="champ"><span class="six">${"<i></i>".repeat(6)}</span></div><button class="bouton eteint">Rejoindre</button></div><p class="gris aide">Saisis le code à 6 caractères.</p>
+    <div class="ou">ou</div>
+    <h2 class="t2">Créer une partie</h2><div class="ligne-duree"><span>Durée de la partie</span><b class="t2">24 h</b></div>${echelle(4)}
+    <p class="encart">La partie démarre tout de suite et se termine le <b>28&nbsp;décembre à 11&nbsp;h&nbsp;42</b>. Tu peux voler une tuile au même joueur toutes les&nbsp;5&nbsp;min.</p>
+    <button class="bouton">Créer une partie</button></div></div></div>` + GESTES,
+  couleur: () => BARRE + `<div class="defile"><div class="colonne"><div class="couverture tete">${tete.slice(tete.indexOf(">") + 1, -6)}<div class="voile"></div></div>
+    <div class="feuille"><div class="poignee"></div><h1 class="t1">Choisis ta couleur</h1><div class="apercu" role="img" aria-label="Aperçu, bleu"></div>${nuancier(7, [2, 3])}
+    <div class="pied"><button class="bouton">Entrer dans la partie</button></div></div></div></div>` + GESTES,
+  jeu: () => BARRE + `<div class="carte"><i class="nouvelle"></i></div><div class="bande-haute"></div>${score(true)}${PION}
+    <div class="bas"><div class="commandes"><button class="actu">${tuile(10, 18)}<span>Chloé rejoint la partie.</span></button>
+    <div class="pouce"><button class="recentrer" aria-label="Recentrer">${ic(IC.viseur)}</button><button class="partie-b">${ic(IC.trois)}Partie</button></div></div>${LEGENDE}</div>` + GESTES,
+  partie: () => BARRE + partie(0, `<div class="contexte"><span>5 joueurs · fin dans 2&nbsp;j&nbsp;04&nbsp;h</span><span>hex · pts</span></div>` + joueurs.map(([c, n, h, p, q]) =>
+    `<button class="joueur${c === 7 ? " moi" : ""}">${tuile(c, 38, c === 7)}<span class="qui"><b>${n}</b><span>dernière capture ${q}</span></span><span class="val"><b>${h}</b><span>${p}</span></span></button>`).join("") +
+    `<p class="note">Le classement se met à jour à chaque capture. Personne ne voit la position de personne.</p>`) + GESTES,
+  inviter: () => BARRE + partie(1, `<p class="intro">Donne ce code à tes amis pour qu’ils rejoignent la partie.</p><div class="couverture code">${RELIEF}<b>K7MQ4P</b></div>
+    <div class="suite"><p class="gris">Le code reste valide pendant toute la partie.</p><button class="bouton">${ic(IC.copier)}Copier le code</button><button class="bouton contour">${ic(IC.partager)}Partager</button></div>`) + GESTES,
+  parametres: () => BARRE + `<div class="dessous"><div class="carte"></div><div class="bande-haute"></div>${score()}<div class="voile"></div></div>
+    <div class="defile"><div class="colonne"><div style="flex:1 0 64px"></div><div class="feuille"><div class="poignee"></div><h1 class="t1">Paramètres</h1>
+    <div class="identite">${tuile(7, 68, true)}<div class="mots"><p class="t2">Théo</p><p>compte Google · theo@gmail.com</p><p>Ton pseudo est définitif.</p></div></div>
+    <button class="rang">${ic(IC.bouclier)}<span><span style="display:block;font-weight:500">Permissions</span><span class="gris" style="display:block">Tout est autorisé.</span></span></button>
+    <div class="section"><h3>Informations</h3><p class="gris">Version 1.0.0</p><a href="#">Politique de confidentialité</a><a href="#">Conditions d’utilisation</a><a href="#">Supprimer mon compte depuis le web</a></div>
+    <div class="section fin"><h3>Cette partie</h3><button class="quitter">Quitter la partie</button></div></div></div></div>` + GESTES,
+  cgu, "cgu-bureau": cgu, suppression, "suppression-bureau": suppression,
+};
+const TITRES = {connexion:"Connexion",pseudo:"Choix du pseudo",accueil:"Accueil",couleur:"Choix de la couleur",jeu:"Jeu",partie:"Partie, Joueurs",inviter:"Partie, Inviter",parametres:"Paramètres",cgu:"CGU, mobile","cgu-bureau":"CGU, bureau",suppression:"Suppression, mobile","suppression-bureau":"Suppression, bureau"};
+const FORMATS = {cgu:[390,844],suppression:[390,844],"cgu-bureau":[1440,900],"suppression-bureau":[1440,900]};
+
+function ecran(nom, mode, police) {
+  const e = document.createElement("div");
+  e.className = `ecran ${nom.replace("-bureau", "")} ${mode}${police ? " grand" : ""}`;
+  if (police) e.style.setProperty("--t", police / 100);
+  e.innerHTML = ECRANS[nom]();
+  return e;
+}
+function planche() {
+  const p = document.createElement("div");
+  p.className = "planche";
+  p.innerHTML = `<header><h1>a — Relevé, la carte dépliée</h1><p>La carte de randonnée promise, avec sa couverture. Le relief part toujours de ce qui compte sur l’écran, et le territoire se borde comme un rivage.</p></header>`;
+  for (const [titre, noms] of [["L’application", ["connexion","pseudo","accueil","couleur","jeu","partie","inviter","parametres"]], ["Les pages du site", ["cgu","suppression","cgu-bureau","suppression-bureau"]]]) {
+    const h = document.createElement("h2"); h.textContent = titre; p.append(h);
+    const r = document.createElement("div"); r.className = "rangee"; p.append(r);
+    for (const nom of noms) for (const mode of ["clair", "sombre"]) {
+      const [l, ht] = FORMATS[nom] || [360, 800], k = l> 1000 ? .6 : 1, f = document.createElement("figure");
+      f.className = "vue";
+      f.style.cssText = `--w:${l * k}px;--ht:${ht * k}px;--lw:${l}px;--lh:${ht}px;--k:${k}`;
+      const c = document.createElement("div"); c.className = "cadre"; c.append(ecran(nom, mode)); f.append(c);
+      f.insertAdjacentHTML("beforeend", `<figcaption>${TITRES[nom]}, ${mode}</figcaption>`);
+      r.append(f);
+    }
+  }
+  return p;
+}
+function afficher() {
+  const a = new URLSearchParams(location.hash.slice(1)), nom = a.get("ecran");
+  for (const vieux of document.querySelectorAll("body>.ecran,body>.planche")) vieux.remove();
+  document.body.append(ECRANS[nom] ? ecran(nom, a.get("mode") === "sombre" ? "sombre" : "clair", +a.get("police")) : planche());
+  document.fonts.ready.then(() => document.querySelectorAll(".crans").forEach(espacer));
+}
+addEventListener("hashchange", afficher);
+afficher();
+</script>
+</body>
+</html>

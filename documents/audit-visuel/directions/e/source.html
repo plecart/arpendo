@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arpendo — direction e, « Balisage »</title>
+<style>
+@font-face { font-family: Roboto; font-weight: 400; src: url({{data:client/Assets/Arpendo/Client/Interface/Polices/Roboto-Regular.ttf}}) }
+@font-face { font-family: Roboto; font-weight: 500; src: url({{data:client/Assets/Arpendo/Client/Interface/Polices/Roboto-Medium.ttf}}) }
+@font-face { font-family: Roboto; font-weight: 700; src: url({{data:client/Assets/Arpendo/Client/Interface/Polices/Roboto-Bold.ttf}}) }
+@font-face { font-family: Phosphor; src: url({{data:client/Assets/Arpendo/Client/Interface/Polices/Phosphor.ttf}}) }
+
+:root {
+  --corps: url({{data:ressources/corps.svg}});
+  --bout-1: url({{data:ressources/bout-1.svg}});
+  --bout-2: url({{data:ressources/bout-2.svg}});
+  --bout-3: url({{data:ressources/bout-3.svg}});
+  --bord-peint: url({{data:ressources/bord.svg}});
+  --carte-clair: url({{data:ressources/carte-clair.webp}});
+  --carte-sombre: url({{data:ressources/carte-sombre.webp}});
+  --apercu-clair: url({{data:ressources/apercu-clair.webp}});
+  --apercu-sombre: url({{data:ressources/apercu-sombre.webp}});
+  --avant: url({{data:ressources/prise-avant.webp}});
+  --apres: url({{data:ressources/prise-apres.webp}});
+  --reprise: url({{data:ressources/reprise.webp}});
+  --dix: url({{data:ressources/dix-couleurs.webp}});
+  --j3: #A6841D; --j5: #007559; --j6: #56C4CA; --j7: #3B6DF4; --j10: #EB31A5;
+}
+* { box-sizing: border-box; margin: 0; padding: 0 }
+button, input { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; text-align: left }
+
+/* ---- Les deux jeux de couleurs. Le jour, la bande est verte et la peinture claire ; la nuit, tout s'éteint sauf la peinture.
+   craie et reponse : les deux barres sur le vert. dalle et dalle-2 : les deux barres sur le papier. */
+.clair {
+  --vert: #123D1E; --vert-passe: #052D11; --sur-vert: #FDFBF6; --sur-vert-2: #C6D3C6;
+  --craie: #FDFBF6; --sur-craie: #123D1E; --reponse: #B3CDAD; --sur-reponse: #052D11;
+  --dalle: #123D1E; --sur-dalle: #FDFBF6; --dalle-2: #466F4B; --sur-dalle-2: #FDFBF6;
+  --papier: #FDFBF6; --terre: #EBE7DA; --encre: #1A1D18; --encre-2: #555A50; --champ: #FFFFFF; --eteint: #DDD9CC;
+  --action: #123D1E; --sur-action: #FDFBF6; --lisiere: #123D1E; --signe: #123D1E; --signe-2: #5C875F;
+  --danger: #B3261E; --sur-danger: #FDFBF6; --voile: rgba(20,24,18,.46);
+  --carte: var(--carte-clair); --apercu: var(--apercu-clair);
+}
+.sombre {
+  --vert: #0B2413; --vert-passe: #06180B; --sur-vert: #EDEAE0; --sur-vert-2: #A9B5A7;
+  --craie: #EDEAE0; --sur-craie: #052D11; --reponse: #B4DFAB; --sur-reponse: #052D11;
+  --dalle: #EDEAE0; --sur-dalle: #052D11; --dalle-2: #B4DFAB; --sur-dalle-2: #052D11;
+  --papier: #1A1E1A; --terre: #21301F; --encre: #EDEAE0; --encre-2: #A9AEA3; --champ: #101310; --eteint: #303A2E;
+  --action: #C9F7BE; --sur-action: #052D11; --lisiere: #C9F7BE; --signe: #C9F7BE; --signe-2: #75A576;
+  --danger: #F2B8B5; --sur-danger: #3A0B08; --voile: rgba(5,8,5,.66);
+  --carte: var(--carte-sombre); --apercu: var(--apercu-sombre);
+}
+
+{{texte:ecrans.css}}
+body.seul { position: fixed; inset: 0; background: var(--papier) }
+</style>
+<template data-page="cgu">{{texte:ressources/cgu.fragment.html}}</template>
+<template data-page="suppression">{{texte:ressources/suppression-du-compte.fragment.html}}</template>
+</head>
+<body>
+<script>
+{{texte:ressources/peinture.js}}
+{{texte:ecrans.js}}
+{{texte:pages.js}}
+{{texte:planche.js}}
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Arpendo — direction g, tes choix réunis</title>
+<style>
+@font-face{font-family:Lato;font-weight:400;src:url({{data:../d/polices/Lato-Regular.ttf}})}
+@font-face{font-family:Lato;font-weight:700;src:url({{data:../d/polices/Lato-Bold.ttf}})}
+@font-face{font-family:Marque;font-weight:500;src:url({{data:client/Assets/Arpendo/Client/Interface/Polices/Roboto-Medium.ttf}})}
+@font-face{font-family:Mono;font-weight:500;src:url({{data:client/Assets/Arpendo/Client/Interface/Polices/RobotoMono-Medium.ttf}})}
+@font-face{font-family:Phosphor;src:url({{data:client/Assets/Arpendo/Client/Interface/Polices/Phosphor.ttf}})}
+:root{--lumiere:url({{data:../a/ressources/relief-lumiere.svg}});--ombre:url({{data:../a/ressources/relief-ombre.svg}});--mapbox:url({{data:../f/logo-mapbox.png}});
+--carte-jour:url({{data:ressources/carte-clair.webp}});--carte-nuit:url({{data:ressources/carte-sombre.webp}});--masse-jour:url({{data:ressources/carte-clair-masse.webp}});--masse-nuit:url({{data:ressources/carte-sombre-masse.webp}});--apercu-jour:url({{data:ressources/apercu-clair.webp}});--apercu-nuit:url({{data:ressources/apercu-sombre.webp}})}
+.ecran{--carte:var(--carte-jour);--apercu:var(--apercu-jour)} .sombre{--carte:var(--carte-nuit);--apercu:var(--apercu-nuit)} .masse .ecran{--carte:var(--masse-jour)} .masse .sombre{--carte:var(--masse-nuit)}
+{{texte:style.css}}
+</style></head><body>
+{{texte:ressources/trames.svg}}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><clipPath id="capsule"><rect x="6" y="4" width="48" height="88" rx="24"/></clipPath></svg>
+<div id="scene"></div>
+<script>
+{{texte:script.assemble.js}}
+</script></body></html>
