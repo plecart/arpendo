@@ -48,7 +48,7 @@ PARTICIPATION_REFUSALS = {
     "couleur_prise": status.HTTP_409_CONFLICT,
     "non_participant": status.HTTP_403_FORBIDDEN,
 }
-"""Le statut de chaque refus d'une entrée en partie ou d'un départ."""
+"""Le statut de chaque refus d'une entrée en partie, d'une lecture ou d'un départ."""
 
 
 def _known_duration(seconds: int) -> int:
@@ -95,7 +95,7 @@ def _view(game: ActiveGame) -> GameView:
 
 
 @contextmanager
-def _participation_refusals() -> Iterator[None]:
+def participation_refusals() -> Iterator[None]:
     """Rend en réponses les refus des services. Le compte supprimé pendant la requête reçoit celui
     que la dépendance aurait rendu une requête plus tard."""
     try:
@@ -144,7 +144,7 @@ async def create(
 ) -> GameView:
     """Crée une partie, son créateur dedans ; son timer part aussitôt."""
     now = request.app.state.clock()
-    with _participation_refusals():
+    with participation_refusals():
         game = await create_game(session, account.id, body.duration_seconds, body.color_id, now)
     await session.commit()
     return _view(game)
@@ -157,7 +157,7 @@ async def check_code(
     """Les couleurs prises de la partie de ce code, sans rien réserver. Elle sert un joueur qui n'y
     est pas encore : le code est sa preuve d'invitation."""
     now = request.app.state.clock()
-    with _participation_refusals(), _counting_unknown_codes(request, account.id):
+    with participation_refusals(), _counting_unknown_codes(request, account.id):
         colors = await taken_colors(session, account.id, code, now)
     return TakenColors(couleurs_prises=colors)
 
@@ -168,7 +168,7 @@ async def join(
 ) -> GameView:
     """Fait entrer le joueur dans la partie de ce code, même commencée."""
     now = request.app.state.clock()
-    with _participation_refusals(), _counting_unknown_codes(request, account.id):
+    with participation_refusals(), _counting_unknown_codes(request, account.id):
         game = await join_game(session, account.id, body.code, body.color_id, now)
     await session.commit()
     return _view(game)
@@ -179,6 +179,6 @@ async def leave(
     game_id: uuid.UUID, request: Request, session: Session, account: PlayerAccount
 ) -> None:
     """Fait quitter cette partie au joueur, pour de bon."""
-    with _participation_refusals():
+    with participation_refusals():
         await leave_game(session, account.id, game_id, request.app.state.clock())
     await session.commit()

@@ -23,6 +23,7 @@ from lots import (
     application,
     appliquer,
     hexa,
+    liberer,
     lignes_de,
     lot,
     marcher,
@@ -38,7 +39,7 @@ from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.compte.suppression import delete_account
 from arpendo_api.domains.partie.models import Game
-from arpendo_api.domains.partie.participation import ActiveGame, active_game
+from arpendo_api.domains.partie.participation import ActiveGame
 from arpendo_api.domains.territoire import neutralisation
 from arpendo_api.domains.territoire.grid import cell_to_hex
 from arpendo_api.domains.territoire.models import Tile
@@ -65,21 +66,6 @@ def tour(settings: Settings) -> Tour:
 @pytest.fixture
 def lots_de_deux(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(neutralisation, "BATCH_SIZE", 2)
-
-
-@pytest.fixture
-async def commune(app: FastAPI, moi: OpenedSession, maintenant: datetime) -> ActiveGame:
-    """La partie de `moi`, et d'`alice` quand le test la demande."""
-    async with fabrique_de(app)() as session:
-        partie = await active_game(session, moi.account_id, maintenant)
-    assert partie is not None
-    return partie
-
-
-async def etape(app: FastAPI, partie: ActiveGame) -> bool:
-    """Une étape de la neutralisation, commise."""
-    async with fabrique_de(app).begin() as session:
-        return await neutralize_next(session, partie.id)
 
 
 async def tuiles_de(app: FastAPI, joueur: uuid.UUID) -> list[str]:
@@ -170,7 +156,7 @@ async def test_interrompue_la_neutralisation_reprend_sans_rien_refaire(
     """Arrêtée après un premier lot, puis au milieu du deuxième, avant son commit."""
     await marcher(app, alice, maintenant, *LIEUX)
     await faire_partir(app, alice, commune)
-    await etape(app, commune)
+    await liberer(app, commune)
     async with fabrique_de(app)() as session:
         await neutralize_next(session, commune.id)
     assert len(await liberees(app, commune)) == 2, "témoin : un seul lot commis"
@@ -269,7 +255,7 @@ async def test_la_partie_se_clot_apres_le_dernier_lot_et_une_seule_fois(
 
     for _ in range(3):
         assert await statut_de(app, commune) == "active"
-        await etape(app, commune)
+        await liberer(app, commune)
     assert (await lignes_de(app, Tile), await statut_de(app, commune)) == ([], "active")
     await tour()
     await tour()
@@ -324,7 +310,7 @@ async def test_un_second_depart_entre_deux_lots_libere_ses_tuiles_avant_la_clotu
     await marcher(app, alice, maintenant, *LIEUX[:3])
     await marcher(app, moi, maintenant, *LIEUX[3:])
     await faire_partir(app, alice, commune)
-    await etape(app, commune)
+    await liberer(app, commune)
     await faire_partir(app, moi, commune)
 
     await tour()

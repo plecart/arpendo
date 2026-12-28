@@ -16,7 +16,7 @@ from collections.abc import (
     Iterator,
     Mapping,
 )
-from contextlib import AbstractContextManager, nullcontext
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -36,7 +36,7 @@ from fastapi.routing import iter_route_contexts
 from httpx import ASGITransport, AsyncClient, Response
 from magasins import magasins_de_la_suite
 from sentry_sdk.transport import Transport
-from sqlalchemy import Table, delete, insert, select, text, update
+from sqlalchemy import Table, delete, event, insert, select, text, update
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -57,6 +57,7 @@ from arpendo_api.domains.partie.invitation import new_code
 from arpendo_api.domains.partie.models import Game, PlayerGame
 from arpendo_api.domains.partie.participation import (
     ActiveGame,
+    active_game,
     create_game,
     join_game,
     leave_game,
@@ -761,6 +762,40 @@ async def alice(app: FastAPI, inscrire: Inscrire, moi: OpenedSession) -> OpenedS
     assert code is not None
     await rejoindre_partie(app, joueuse, code, 2)
     return joueuse
+
+
+@pytest.fixture
+async def commune(app: FastAPI, moi: OpenedSession, maintenant: datetime) -> ActiveGame:
+    """La partie de `moi`, et d'`alice` quand le test la demande."""
+    async with fabrique_de(app)() as session:
+        partie = await active_game(session, moi.account_id, maintenant)
+    assert partie is not None
+    return partie
+
+
+@contextmanager
+def apres_la_requete(
+    app: FastAPI, rang: int, geste: Callable[[], Awaitable[object]]
+) -> Iterator[list[str]]:
+    """Joue ce geste juste après la requête de ce rang, avant que son lecteur ne reprenne la main.
+    Rend les requêtes vues, celles du geste exceptées."""
+    moteur, vues, en_cours = app.state.engine.sync_engine, list[str](), False
+
+    def apres(connexion: Any, _: Any, requete: str, *__: Any) -> None:
+        nonlocal en_cours
+        if en_cours:
+            return
+        vues.append(requete)
+        if len(vues) == rang:
+            en_cours = True
+            connexion.connection.dbapi_connection.run_async(lambda _: geste())
+            en_cours = False
+
+    event.listen(moteur, "after_cursor_execute", apres)
+    try:
+        yield vues
+    finally:
+        event.remove(moteur, "after_cursor_execute", apres)
 
 
 async def attendre_un_verrou(app: FastAPI, tache: asyncio.Task[Any]) -> None:

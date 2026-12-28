@@ -1,17 +1,21 @@
-"""La session async par requête : ce qu'elle écrit, et ce qu'elle refuse d'écrire toute seule."""
+"""La session async par requête : ce qu'elle écrit, ce qu'elle refuse d'écrire toute seule, et
+l'instantané qu'elle sait ouvrir."""
 
 import uuid
 from collections.abc import AsyncIterator
 from typing import Any
 
-from conftest import evenements_persistes
+import pytest
+from conftest import evenements_persistes, fabrique_de
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError
 
 from arpendo_api.core.journal import GameEvent
-from arpendo_api.db.session import Session
+from arpendo_api.db.session import Session, open_snapshot
+from arpendo_api.domains.partie.models import Game
 
 CHARGE = {"joueur": "bleu", "hexagones": 3}
 
@@ -127,3 +131,41 @@ async def test_la_connexion_est_rendue_au_pool_avant_l_envoi_de_la_reponse(
 
     assert (await client.get("/_test/flux")).content == b"fin"
     assert prises == [1, 0]
+
+
+# ─── L'instantané ─────────────────────────────────────────────────────────────
+
+
+async def test_un_instantane_ne_voit_pas_ce_qui_se_commet_apres_sa_premiere_lecture(
+    app: FastAPI, partie: uuid.UUID
+) -> None:
+    """La session a déjà lu, comme celle d'une requête authentifiée, et son objet reste lisible. Une
+    seule connexion, rendue sans rien garder de l'instantané."""
+    lecture = select(GameEvent.type).where(GameEvent.game_id == partie)
+    async with fabrique_de(app)() as session:
+        lue = await session.get_one(Game, partie)
+        await open_snapshot(session)
+        assert (await session.scalars(lecture)).all() == []
+        assert app.state.engine.pool.checkedout() == 1
+
+        async with fabrique_de(app).begin() as autre:
+            autre.add(GameEvent(game_id=partie, type="player_joined"))
+
+        assert (await session.scalars(lecture)).all() == []
+        assert lue.status == "active"
+        await session.commit()
+        assert (await session.scalars(lecture)).all() == ["player_joined"]
+
+
+async def test_un_instantane_refuse_d_ecrire_et_ne_l_apprend_pas_a_la_connexion(
+    app: FastAPI, partie: uuid.UUID
+) -> None:
+    ecrire = text("UPDATE game SET capture_count = 1")
+    async with fabrique_de(app)() as session:
+        await open_snapshot(session)
+        with pytest.raises(DBAPIError, match="read-only"):
+            await session.execute(ecrire)
+        await session.rollback()
+
+        await session.execute(ecrire)
+        assert await session.scalar(text("SHOW transaction_isolation")) == "read committed"

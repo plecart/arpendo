@@ -52,14 +52,18 @@ def test_le_modele_porte_les_regles_du_territoire(
     assert fragment in ddl(CreateTable(table_de(modele)))
 
 
-def test_l_index_du_rejeu_range_les_captures_d_une_tuile_de_la_plus_recente() -> None:
-    (index,) = (
-        i for i in table_de(CaptureEvent).indexes if i.name == "capture_event_game_cell_seq"
-    )
+@pytest.mark.parametrize(
+    ("nom", "colonnes"),
+    [
+        ("capture_event_game_cell_seq", "game_id, cell, seq DESC"),
+        ("capture_event_player_seq", "player_game_id, seq DESC"),
+    ],
+    ids=["d-une-tuile", "d-un-joueur"],
+)
+def test_un_index_range_les_captures_de_la_plus_recente(nom: str, colonnes: str) -> None:
+    (index,) = (i for i in table_de(CaptureEvent).indexes if i.name == nom)
 
-    assert ddl(CreateIndex(index)) == (
-        "CREATE INDEX capture_event_game_cell_seq ON capture_event (game_id, cell, seq DESC)"
-    )
+    assert ddl(CreateIndex(index)) == f"CREATE INDEX {nom} ON capture_event ({colonnes})"
 
 
 # ─── Ce que tient la base ─────────────────────────────────────────────────────

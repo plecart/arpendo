@@ -1,20 +1,24 @@
-"""Des lots de positions pour la suite : les composer, les appliquer, relire ce qu'ils écrivent."""
+"""Des lots de positions pour la suite : les composer, les appliquer, relire ce qu'ils écrivent. Et
+de quoi semer des captures par milliers, sans lot."""
 
 import uuid
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Sequence
 from datetime import datetime, timedelta
 from typing import Any
 
+import h3.api.basic_int as h3
 from conftest import fabrique_de
 from fastapi import FastAPI
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import DeclarativeBase
 
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.partie.models import Game, PlayerGame
+from arpendo_api.domains.partie.participation import ActiveGame
 from arpendo_api.domains.territoire.grid import cell_at, cell_to_hex
 from arpendo_api.domains.territoire.models import CaptureEvent, PositionBatch, StealLock, Tile
+from arpendo_api.domains.territoire.neutralisation import neutralize_next
 from arpendo_api.domains.territoire.positions import AppliedBatch, Batch, Point, apply_batch
 
 MARGE = 30.0
@@ -98,12 +102,60 @@ async def compter(app: FastAPI, captures: int) -> None:
         await session.commit()
 
 
+async def liberer(app: FastAPI, partie: ActiveGame) -> bool:
+    """Une étape de la neutralisation, commise."""
+    async with fabrique_de(app).begin() as session:
+        return await neutralize_next(session, partie.id)
+
+
 async def participation(app: FastAPI, joueur: OpenedSession) -> uuid.UUID:
     async with fabrique_de(app)() as session:
         lue = await session.scalars(
             select(PlayerGame.id).where(PlayerGame.account_id == joueur.account_id)
         )
         return lue.one()
+
+
+def voisines(nombre: int) -> list[int]:
+    """Autant de tuiles réelles et voisines, par anneaux autour de `REPUBLIQUE`."""
+    rayon = 0
+    while 1 + 3 * rayon * (rayon + 1) < nombre:
+        rayon += 1
+    disque: list[int] = h3.grid_disk(cell_at(*REPUBLIQUE), rayon)
+    return disque[:nombre]
+
+
+SEMIS = text("""
+    WITH prises AS (
+        INSERT INTO capture_event (game_id, cell, player_game_id, captured_at, batch_id)
+        SELECT :partie, cell, joueur, :heure, gen_random_uuid()
+        FROM unnest(CAST(:cells AS bigint[]), CAST(:joueurs AS uuid[])) AS semis (cell, joueur)
+        RETURNING seq, cell, player_game_id
+    )
+    INSERT INTO tile (game_id, cell, parent_cell_7, parent_cell_5, owner_player_game_id, seq)
+    SELECT :partie, cell, 1, 1, player_game_id, seq FROM prises
+""")
+
+
+async def semer(
+    app: FastAPI,
+    partie: uuid.UUID,
+    joueurs: Sequence[uuid.UUID],
+    cells: Sequence[int],
+    heure: datetime,
+) -> None:
+    """Une capture par cellule, neutre jusque-là, les participations à tour de rôle : le journal et
+    les tuiles, d'un seul ordre, sans passer par la règle."""
+    async with fabrique_de(app).begin() as session:
+        await session.execute(
+            SEMIS,
+            {
+                "partie": partie,
+                "cells": cells,
+                "joueurs": [joueurs[rang % len(joueurs)] for rang in range(len(cells))],
+                "heure": heure,
+            },
+        )
 
 
 def corps_de(envoye: Batch) -> dict[str, Any]:
