@@ -17,6 +17,11 @@ source par valeur »). Celles d'une position ont quitté `core/sentry.py` pour `
 que les journaux partagent (#80, lot 2) ; celles du jeton `Bearer` et de l'adresse e-mail y restent.
 La table `contrats/filtrage-sentry.json` est inchangée. La décision ne change pas.
 
+**Corrigé le** 28 décembre 2026 : les polices embarquées (« Conséquences »). Lato s'ajoute à Roboto et à
+Phosphor, sous la même licence que Roboto et par le même chemin (spec UX §1.2 ; cadrage §18.21). Le rendu
+allongé reste vérifié à 360 × 800, la taille la plus contrainte ; la spec UX §0 y ajoute deux tailles à
+regarder. La décision ne change pas.
+
 ## Contexte
 
 - **Le socle Flutter** (`app/`) sera retiré par un autre chantier. La cartographie du 6 décembre
@@ -91,7 +96,7 @@ attend qu'il soit mergé. Après, le Dart reste lisible dans l'historique git.
 - **Une seule source par valeur** : la spec UX §1 pour les jetons, `core/redaction.py` (position),
   `core/sentry.py` (jeton `Bearer`, adresse e-mail) et leur table pour les bornes du filtrage,
   l'ADR backend-11 pour les statuts.
-- **Polices** : Roboto (SIL OFL 1.1) et Phosphor entrent comme fichiers binaires, sous la garde de
+- **Polices** : Lato et Roboto (SIL OFL 1.1) et Phosphor entrent comme fichiers binaires, sous la garde de
   taille de l'ADR client-01.
 - **Contradiction** : aucune nouvelle.
   - La table par clés, une langue par table, tient la « table de chaînes `fr` » du cadrage §3 sans

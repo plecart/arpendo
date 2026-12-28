@@ -36,7 +36,7 @@
 | Identifiant de package | **`com.arpendo.game`** — définitif sur Google Play, jamais modifiable après la première publication |
 | Vérification marque | TMview, 30 août 2026 : **aucune marque « Arpendo » n'existe.** Six enregistrements voisins, dont **trois vivants sous deux noms** — « Carpendo » (Sellbee GmbH, EUIPO + Royaume-Uni, **classe 35 seule**) et « Harpendore » (UK00003105925, **classes 9 et 41 comprises**). Aucun n'est identique ; seul « Harpendore » couvre nos classes, et seulement au Royaume-Uni. Non bloquant. À réévaluer avant tout dépôt réel |
 | Dépôt de marque | Non fait, non urgent (~190 € INPI 1 classe, ~850 € EUIPO). Classes pertinentes : 9 (logiciels) et 41 (jeux) |
-| **Identité visuelle** | **Direction « Relevé », retenue le 13 août 2026.** Accent `#123D1E` (vert forêt), typographie Roboto (embarquée, SIL OFL 1.1), signe = courbes de niveau refermées sur un hexagone. Produite dans `03-identite-visuelle.md`, intégrée dans `02-specification-ux.md` §1.2, §1.5, §1.6, §3.4.1 et §4 |
+| **Identité visuelle** | **Direction « Relevé », retenue le 13 août 2026, redessinée le 28 décembre 2026.** Accent `#123D1E` (vert forêt), typographie Lato (embarquée, SIL OFL 1.1) — Roboto garde le nom « Arpendo » et le code de partie —, signe = courbes de niveau refermées sur un hexagone. Produite dans `03-identite-visuelle.md`, intégrée dans `02-specification-ux.md` §1.2, §1.5, §1.6, §3.4.1 et §4 |
 | **Cible Android** | **Android 8.0 (API 26) minimum** — `minSdk` 26, posé par le script de réglages d'Unity et par les `build.gradle` des bibliothèques Android du client (ADR `client-01`). Décidé le 26 août 2026 (#50) : un seul adaptive icon vectoriel, aucun `mipmap` PNG ; aucune dépendance n'exige davantage |
 
 L'accroche est une chaîne traduisible : elle vit dans la table des textes (§12.6), jamais en dur.
@@ -256,8 +256,8 @@ dans une même partie, sans recourir à un système de discriminants.
 **Garde-fous nécessaires puisque c'est définitif :**
 
 - Validation stricte à la saisie : longueur, jeu de caractères autorisé, filtre de grossièretés.
-- **Écran de confirmation explicite** (« ce pseudo sera définitif »). Sans lui, une faute de frappe
-  est irréparable autrement que par suppression de compte.
+- **Le mot « Définitif » sous le pseudo**, toujours visible au moment de valider, sans étape de confirmation.
+  Une faute de frappe ne se corrige que par la suppression du compte : c'est accepté.
 - Vérification de disponibilité en temps réel à l'inscription.
 
 **Un pseudo n'est jamais libéré**, même après suppression de compte — sinon quelqu'un pourrait
@@ -271,7 +271,7 @@ Coût : une ligne de pseudo réservé.
 
 - **Couleur choisie au moment de rejoindre**, parmi celles encore disponibles dans la partie.
 - Pas de photo de profil Google.
-- **Personnage 3D pour soi uniquement** ; les autres joueurs sont des pastilles colorées.
+- **Personnage 3D pour soi uniquement** ; les autres joueurs sont des hexagones à leur couleur, dans les listes.
 
 **Le plafond de 10 joueurs est une conséquence de la palette** : au-delà de 10-12 teintes,
 les joueurs deviennent visuellement indistinguables sur une carte, particulièrement pour les
@@ -348,17 +348,19 @@ l'app, sinon elle devient une nuisance quotidienne sur une partie longue.
 **Style minimaliste sans texte**, façon Pokémon Go : routes, rues et chemins visibles en formes
 uniquement. **Aucun libellé, aucun nom de rue.**
 
-**Les hexagones sont insérés comme un calque SOUS les couches de routes et de chemins**
-(par l'ordre de rendu des maillages — pas de transparence).
+**Dans un territoire, le sol et la rue prennent la même teinte, tirée de la couleur du joueur** —
+éclaircie en mode clair, assombrie en mode sombre. Le toit d'un bâtiment garde la couleur exacte. Hors
+territoire, la rue garde la couleur du fond (par l'ordre de rendu des maillages — pas de transparence).
 
 Conséquences :
 
-- Les tuiles sont rendues **opaques**, en couleur franche. Les routes passent par-dessus à 100 %
-  d'opacité. La lisibilité de la carte et la lisibilité des couleurs joueur ne s'arbitrent plus
-  l'une contre l'autre.
-- Le contraste des couleurs joueur ne se valide plus contre les routes, qui passent par-dessus,
-  mais reste à valider contre le fond de carte : c'est la contrainte ΔE 15 ci-dessous.
-  L'empilement simplifie également le futur travail sur les motifs (§5.2).
+- **L'appartenance se lit au sol** : le bord d'une tuile reste droit, par-dessus les rues comme sous les
+  immeubles, et le territoire d'un joueur se lit d'un bloc. Les rues restent visibles : leur teinte
+  tranche avec celle des toits.
+- Le contraste des couleurs joueur se valide contre le fond de carte : c'est la contrainte ΔE 15
+  ci-dessous. L'empilement simplifie également le futur travail sur les motifs (§5.2).
+- **La part d'éclaircissement se règle à l'essai sur téléphone.** Plus elle est forte, plus deux
+  territoires se ressemblent, surtout pour un daltonien (`02-specification-ux.md` §3.3).
 - **L'opacité de 60 % hors ligne est retirée.** Elle rapproche l'ocre et l'émeraude à ΔE 6,1 sur
   sol clair. La coupure se dit par le bandeau et le header figé (§10.1).
 
@@ -413,8 +415,8 @@ Affiche **pseudo / couleur / score / nombre de tuiles** — le classement vivant
 **Au clic sur un joueur : la caméra glisse vers sa dernière tuile capturée** (jamais sa position
 en direct).
 
-- **Fraîcheur affichée obligatoirement** : « dernière capture il y a 2 h ». Sans cela, on croit
-  voir une position actuelle ; sur une partie d'un mois l'écart est énorme.
+- **Fraîcheur affichée obligatoirement** : « il y a 2 h », sous le nom du joueur. Sans cela,
+  on croit voir une position actuelle ; sur une partie d'un mois l'écart est énorme.
 - **Gratuit techniquement** : la donnée existe déjà dans les événements de capture.
   Aucune diffusion de position continue, aucun coût batterie.
 - **Cas vide à prévoir** : un joueur qui vient de rejoindre n'a rien capturé →
@@ -761,20 +763,19 @@ reconstitue un trajet en temps réel — soit exactement ce que §7.5 écarte.
    résume, c'est de l'information de jeu. L'agrégation est de toute façon nécessaire à la
    lisibilité : sans elle, un joueur actif produit ~40 lignes/heure.
 
-> **Surface d'affichage du flux — décision du 13 août 2026.** Le flux n'est pas une liste rangée
-> dans un onglet : il vit **en permanence en bas à gauche de la carte**, sous la forme d'une pile
-> réduite à **une ligne** — la dernière entrée, lue comme un seul nœud —, avec une modale au tap
-> pour l'historique complet. La spécification est en §7.2.1 et §7.2.2 de `02-specification-ux.md`.
+> **Surface d'affichage du flux — décision du 28 décembre 2026.** Chaque nouvelle **flotte en bas à
+> gauche de la carte**, à plusieurs si besoin, **puis s'efface après 8 secondes**. La liste entière est le
+> troisième onglet, **« Activité »**, de la feuille « Partie ». La spécification est en §7.2.1 et §7.4 de
+> `02-specification-ux.md`.
 >
 > Deux motifs. **Le premier tient au §11 lui-même** : ce paragraphe justifie l'existence du flux par
-> le fait que « sur une partie longue entre gens dispersés, il ne se passe visiblement rien ». Un
-> journal qu'il faut aller chercher sous deux tapes ne remplit pas cette fonction. **Le second est
-> architectural** : un chat en direct, envisagé après le MVP, a exactement cette forme — le plus
-> récent en bas, un tap pour tout voir. Le construire ainsi
-> maintenant fait du chat un **changement de source de données**, pas un nouveau composant.
+> le fait que « sur une partie longue entre gens dispersés, il ne se passe visiblement rien ». La
+> nouvelle vient d'elle-même, sans geste ; l'onglet sert à relire. **Le second est architectural** : un
+> chat en direct, envisagé après le MVP, a exactement cette forme — le plus récent en bas, une liste pour
+> tout voir. Il sera un **changement de source de données**, pas un nouveau composant.
 >
-> Les deux règles ci-dessus restent **intégralement en vigueur** : la pile affiche des entrées
-> agrégées et sans lieu, exactement comme la liste qu'elle remplace.
+> Les deux règles ci-dessus restent **intégralement en vigueur** : les nouvelles sont des entrées
+> agrégées et sans lieu, comme celles de la liste.
 
 ### 11.2 Format d'une entrée
 
@@ -1049,7 +1050,7 @@ managé** (ADR `backend-01`).
 graph TB
     subgraph CLIENT["📱 CLIENT — Unity 6.3 (C#), Android d'abord"]
         UI["Écrans<br/>Connexion · Menu · Jeu · Scores<br/>+ Modale Paramètres partagée"]
-        MAP["SDK Mapbox pour Unity v3.2 — module vecteur<br/>Fond sans éclairage ni texte<br/>Hexagones SOUS les routes<br/>Marqueur : modèle de la scène"]
+        MAP["SDK Mapbox pour Unity v3.2 — module vecteur<br/>Fond sans éclairage ni texte<br/>Territoire : sol et rues à la même teinte (§7.2)<br/>Marqueur : modèle de la scène"]
         LOC["LocationProvider (interface abstraite)<br/>└─ impl. plugin Kotlin, processus :capture<br/>Service premier plan + notif. permanente<br/>Kalman · détection isMock · reprise HTTP"]
         LDB["Cache local<br/>Tuiles Mapbox · partie · file de positions"]
     end
@@ -1121,14 +1122,14 @@ deux essais, la carte puis la capture app fermée : seul Unity réunit une vraie
 Raisonnement et essais : `documents/refonte/etudes/01-moteur.md`.
 
 Le SDK fabrique des maillages à partir des tuiles : les hexagones sont des maillages du client,
-dessinés sous les routes, et le marqueur du joueur est un modèle de la scène, pas un élément du
+qui colorent le sol et les rues (§7.2), et le marqueur du joueur est un modèle de la scène, pas un élément du
 SDK. Le dépôt du client, le SDK hors du dépôt public, les tests, la CI, le plugin Kotlin et ce que
 le client impose à la pipeline sont décidés dans les ADR `client-01` à `client-08`.
 
 > **Budget du modèle — arrêté le 13 août 2026 avec l'identité visuelle.**
 > **320 à 400 triangles**, une seule mesh fermée, **un modèle et sa texture**. Aucun éclairage à
 > calculer : le modèle est **ombré en deux tons peints dans sa texture** — sans ombrage, un objet 3D
-> se lit comme un autocollant. Coque inversée intégrée, liseré unique, aucune ombre portée. Le modèle est
+> se lit comme un autocollant. Coque inversée intégrée, deux liserés — sombre, puis crème autour —, aucune ombre portée. Le modèle est
 > **teinté par instance** — remplacement de la couleur de base d'un seul matériau : **un fichier
 > suffit**.
 > **Aucune animation de squelette ni animation continue** : le marqueur est une forme fermée qui
@@ -1631,7 +1632,7 @@ Le brief impose **le moins de pages possible**.
 
 | Écran | Contenu |
 |---|---|
-| **Connexion** | SSO Google uniquement. Puis, à la première connexion : choix du pseudo + confirmation « définitif » |
+| **Connexion** | SSO Google uniquement. Puis, à la première connexion : choix du pseudo, avec la mention « Définitif » |
 | **Menu principal** | **Uniquement** « Créer une partie » et « Rejoindre une partie ». Visible seulement si aucune partie active |
 | **Jeu** | Carte Mapbox vue du dessus. Boutons d'action, liste des participants, code de la partie, flux d'activité, bouton « Quitter » |
 | **Tableau des scores** | À la fin de la partie |
@@ -1664,11 +1665,11 @@ L'historique des parties terminées sort du MVP ; l'instantané de fin reste éc
 
 | Risque | Statut |
 |---|---|
-| **Zones sensibles** (écoles, hôpitaux, autoroutes, voies ferrées) | **Aucune exclusion géographique.** Impossible de distinguer un élève légitimement dans son école d'un intrus ; une exclusion punirait les joueurs légitimes et pourrait aggraver la responsabilité en laissant croire à une protection inexistante. À la place : avertissement de sécurité à l'onboarding + clause CGU. **Atténuation structurelle : la mécanique ne crée aucune incitation à entrer dans une zone précise** — les hexagones sont partout, uniformes, sans bonus (contrairement aux jeux à points d'intérêt fixes). À réexaminer si le jeu grandit |
+| **Zones sensibles** (écoles, hôpitaux, autoroutes, voies ferrées) | **Aucune exclusion géographique.** Impossible de distinguer un élève légitimement dans son école d'un intrus ; une exclusion punirait les joueurs légitimes et pourrait aggraver la responsabilité en laissant croire à une protection inexistante. À la place : un avertissement court à la première entrée en partie, après le choix de la couleur — « Lève la tête », « Jamais au volant », « Jamais dans un lieu privé » — et une clause CGU, qui nomme les écoles et les lieux de soin. **Atténuation structurelle : la mécanique ne crée aucune incitation à entrer dans une zone précise** — les hexagones sont partout, uniformes, sans bonus (contrairement aux jeux à points d'intérêt fixes). À réexaminer si le jeu grandit |
 | **Fiabilité de la capture app fermée** | ~90 % réaliste sur Android. Surcouches constructeur |
 | **Revue Google Play** pour la localisation en arrière-plan | Formulaire + vidéo. Source classique de retard |
 | **Marques voisines** | **Non bloquant pour l'exploitation.** Le risque ne se matérialiserait qu'à un **dépôt de marque**, UE comme Royaume-Uni. Inventaire et motif en §1 ; relevé complet dans `documents/archive/decision-marque-signes-voisins.md` |
-| **Diffusion des zones capturées** | **Mention explicite dans les CGU et la politique de confidentialité** (§13.12) : « les autres joueurs verront les zones que tu captures, **et quand tu les as capturées** ». La granularité est la tuile H3 res. 10, soit **~130 m** — une zone approximative, jamais une coordonnée GPS (arbitrage §7.5). ⚠️ **Révisé le 13 août 2026 :** cette mention était affichée **à l'entrée en partie**, dans une modale dédiée ; elle en a été retirée sur décision du porteur, au motif qu'elle figure déjà dans les documents juridiques. **Elle devient donc une obligation portée par eux seuls, et cesse d'être facultative dans leur rédaction.** Le lien « Lire les conditions d'utilisation » de la modale de sécurité (spec UX §6) devient le seul chemin d'information dans le parcours. Le code n'est partagé qu'à des personnes de confiance ; en cas de fuite ou de perte de confiance, le départ définitif (§4.4) neutralise les tuiles et efface l'historique visible — c'est le mécanisme de sortie, et il suppose que le joueur sache ce qui est visible |
+| **Diffusion des zones capturées** | **Mention explicite dans les CGU et la politique de confidentialité** (§13.12) : « les autres joueurs verront les zones que tu captures, **et quand tu les as capturées** ». La granularité est la tuile H3 res. 10, soit **~130 m** — une zone approximative, jamais une coordonnée GPS (arbitrage §7.5). ⚠️ **Révisé le 13 août 2026 :** cette mention était affichée **à l'entrée en partie**, dans une modale dédiée ; elle en a été retirée sur décision du porteur, au motif qu'elle figure déjà dans les documents juridiques. **Elle devient donc une obligation portée par eux seuls, et cesse d'être facultative dans leur rédaction.** Le lien « Conditions d'utilisation » de l'écran « Lève la tête » (spec UX §6) devient le seul chemin d'information dans le parcours. Le code n'est partagé qu'à des personnes de confiance ; en cas de fuite ou de perte de confiance, le départ définitif (§4.4) neutralise les tuiles et efface l'historique visible — c'est le mécanisme de sortie, et il suppose que le joueur sache ce qui est visible |
 | **Charge de neutralisation** | Dizaines de milliers de lignes sur une partie longue. Traitement asynchrone obligatoire |
 | **Délai MVP** | 6-9 mois à <8 h/semaine. Variante réduite (~3 mois) à proposer |
 | **Plugin de capture maison** | Parades constructeur et filtre de Kalman à écrire ; Doze et les surcouches constructeur peuvent tuer la capture. Les essais se font sur le seul téléphone du mainteneur : le risque propre aux autres constructeurs est accepté (ADR `backend-12`). **Parade : interface `LocationProvider`** et processus `:capture` séparé (§13.2) |
@@ -2100,6 +2101,24 @@ La caméra du client (#213) finit une rotation presque nulle. Le mainteneur a tr
 
 Raisonnement : `documents/archive/decision-retour-au-nord.md`. Répercuté dans le §7.4.
 
+### 18.21 Révision du 28 décembre 2026, le nouveau dessin
+
+Un audit visuel complet a comparé six directions, puis réuni les choix du mainteneur en une septième,
+validée le 28 décembre 2026. Aucune règle du jeu ne change.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §1 : « typographie Roboto (embarquée, SIL OFL 1.1) » | **Lato** pour l'interface ; Roboto pour le nom « Arpendo », Roboto Mono pour le code de partie |
+| §5.1 : « Écran de confirmation explicite » du pseudo | **La mention « Définitif » sous le pseudo**, sans étape de confirmation. Le risque d'une faute de frappe est accepté |
+| §7.2 : hexagones « SOUS les couches de routes et de chemins », routes à « 100 % d'opacité » par-dessus | **Dans un territoire, sol et rue prennent la même teinte**, tirée de la couleur du joueur ; le toit garde la couleur exacte |
+| §7.5 : « dernière capture il y a 2 h » | **« il y a 2 h »** |
+| §11.1 : pile permanente d'une ligne, et modale au tap | **Des nouvelles, à plusieurs, effacées après 8 s** ; la liste entière est un troisième onglet de la feuille « Partie » |
+| §13.1 : « liseré unique » du marqueur | **Deux liserés**, sombre puis crème : le personnage est entièrement à la couleur du joueur |
+| §16 : « avertissement de sécurité à l'onboarding » | **Raccourci, et placé après le choix de la couleur** |
+
+Raisonnement : `documents/archive/decision-dessin-du-28-decembre.md`. Répercuté dans les § cités, §5.2 et
+§15 compris ; dans `02-specification-ux.md`, `03-identite-visuelle.md` et le glossaire.
+
 ---
 
 ## 19. Instruction pour la reprise en session
@@ -2111,14 +2130,15 @@ Raisonnement : `documents/archive/decision-retour-au-nord.md`. Répercuté dans 
    tranche les 10 points que §15 laissait ouverts, fixe la palette joueur (10 valeurs validées) et
    les tokens de conception. **Ne pas rouvrir ses décisions non plus** ; elle a ses propres
    justifications.
-3. **L'identité visuelle est close.** Direction « Relevé », retenue le 13 août 2026. Le
+3. **L'identité visuelle est close.** Direction « Relevé », retenue le 13 août 2026, redessinée le
+   28 décembre 2026 (§18.21). Le
    raisonnement et les directions écartées sont dans `03-identite-visuelle.md` ; ses valeurs
    sont **déjà intégrées** dans la spec UX et ici (§18.3). Ne pas la rouvrir sans élément nouveau —
    et noter que l'accent n'est pas librement choisissable : voir la contrainte 1 du §18.3.
 4. **La passe de ton est faite** (28 août 2026, §18.5) : les textes de `02-specification-ux.md` sont
    dans le registre de l'identité (§1.7), et les clés i18n peuvent être créées.
-5. **Une maquette de référence existe** : `documents/maquettes/claude-design-v2/ecran-jeu.html`,
-   huit planches. **Inspiration, pas norme** — en cas de divergence, la spécification l'emporte.
+5. **Un dessin de référence existe** : la direction « g », dans `documents/audit-visuel/`, avec ses
+   écrans de jour et de nuit. En cas de divergence, la spécification l'emporte.
 6. **Reprendre ensuite au §17 — la rédaction du PDF de spécification complète.**
 7. Le coût mensuel, ses sources et ses réserves vivent dans l'ADR `backend-05`, aux tarifs relevés
    à la source les 4 et 5 décembre 2026 ; `04-chiffrage.md` y renvoie et garde les coûts hors
@@ -2147,7 +2167,7 @@ non. Quand un sujet est repris, sa ligne part d'ici vers le § qui le spécifie.
 | Sujet | Reporté le | Ce qu'il faudra rouvrir |
 |---|---|---|
 | **Animation du logo pendant le chargement** — pulsation ou illumination lente du bloc de marque sur l'écran d'attente du démarrage | 4 septembre 2026 | Spec UX **§1.6** : son exception au réglage d'accessibilité est **nommée et unique**, et interdit d'en ajouter une par analogie — une pulsation perpétuelle en est une. Deux points à instruire d'abord, écrits dans l'archive UX §18.12 : le sort de l'animation quand le système coupe les animations (le bloc de marque est une surface bien plus large qu'un indicateur de 48 dp), et le sens du délai de 600 ms sur un élément **déjà affiché**. Aucun jeton ne définit période ni amplitude |
-| **Animation de transition entre les écrans** | 4 septembre 2026 | Spec UX **§1.6** : les jetons de mouvement couvrent les composants, aucun ne couvre un changement d'écran. Cas concret qui attend : **attente → Connexion**, où le bloc de marque change de place — le §2.1 le centre verticalement, le §4 et le §5 le posent en bande haute. C'est le domaine Compte qui rencontrera ce saut le premier |
+| **Animation de transition entre les écrans** | 4 septembre 2026 | Spec UX **§1.6** : les jetons de mouvement couvrent les composants, aucun ne couvre un changement d'écran. Aucun cas concret n'attend plus : l'attente et la Connexion ont la même composition (§2.1), et le signe garde sa place du pseudo au choix de la couleur (§4) |
 | **Bandeau de mise à jour recommandée fermable** — l'action « Fermer » du bandeau de mise à jour recommandée, et la mémoire de cette fermeture | 4 septembre 2026 | **La version recommandée elle-même est sortie du MVP le 5 décembre 2026** (§14.1) : ce report ne se rouvre qu'avec elle, dans la spec UX (§2.4, table des priorités, et §11.2). Le mécanisme a été **construit puis retiré** au HITL du lot 2c de #46 : il demandait un stockage local (`shared_preferences`, un service de la couche Data) que plus rien d'autre ne réclame au MVP, et la règle de rappel — ne pas revenir pour la **même** version, revenir à la suivante — est une comparaison de **seuils**, jamais d'identifiants. Le rouvrir, c'est rouvrir les deux |
 | **Notifications push** — fin de partie imminente, fin de partie et classement, puis réengagement, avec leurs préférences par catégorie | 5 décembre 2026 | Cadrage **§14.2** et **§12.6** : le MVP n'envoie aucune notification système, **à condition que le push reste ajoutable**. Le rouvrir, c'est ajouter le jeton d'appareil, sa table de préférences par catégorie (comme `auth_identity` pour les fournisseurs) et un service d'envoi : FCM est sorti avec Valkey (ADR `backend-01`) |
 | **Entrées du flux d'activité au-delà de la structure** — bilan périodique, paliers de territoire, changement de tête, vols agrégés, rythme exceptionnel, et la bande de distance avec son centre de gravité | 5 décembre 2026 | Cadrage **§11.2**, **§11.3** et **§11.5**, où chacune est décrite et marquée « hors MVP ». Elles attendent l'étude de leurs textes et du seuil du « rythme exceptionnel » (chantier 6 bis du registre de la refonte) |
