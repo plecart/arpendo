@@ -29,7 +29,7 @@ def create_sessionmaker(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]
 
 
 async def _open_session(request: Request) -> AsyncIterator[AsyncSession]:
-    """Ouvre une session pour la durée d'une requête, et la referme quoi qu'il arrive.
+    """Ouvre la session d'une requête, et la referme quoi qu'il arrive.
 
     **Elle ne commet pas à la sortie, et c'est délibéré.** Committer ici persisterait la moitié
     d'une unité de travail quand une erreur survient à mi-chemin — le pire des deux mondes, car
@@ -51,9 +51,13 @@ async def _open_session(request: Request) -> AsyncIterator[AsyncSession]:
         yield session
 
 
-Session = Annotated[AsyncSession, Depends(_open_session)]
+Session = Annotated[AsyncSession, Depends(_open_session, scope="function")]
 """Le type d'un paramètre de route qui veut une session : ``async def route(session: Session)``.
 
 L'annotation porte l'injection, donc la signature d'une route dit ce dont elle a besoin sans
 répéter comment l'obtenir.
+
+Portée ``function`` : la session se ferme dès que la route a rendu sa réponse, avant l'envoi. À la
+portée par défaut, un flux garderait sa connexion jusqu'à sa fin. Le corps d'une réponse ne lit donc
+jamais la base par cette session.
 """

@@ -1,10 +1,12 @@
 """La session async par requête : ce qu'elle écrit, et ce qu'elle refuse d'écrire toute seule."""
 
 import uuid
+from collections.abc import AsyncIterator
 from typing import Any
 
 from conftest import evenements_persistes
 from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
 from httpx import AsyncClient
 from sqlalchemy import select
 
@@ -103,3 +105,25 @@ async def test_le_commit_de_l_appelant_persiste(
     assert persiste.seq == reponse.json()["seq"]
     assert persiste.payload == CHARGE
     assert persiste.game_id == partie
+
+
+async def test_la_connexion_est_rendue_au_pool_avant_l_envoi_de_la_reponse(
+    app: FastAPI, client: AsyncClient
+) -> None:
+    """Un flux dure des minutes : tenue pendant l'envoi, une connexion par flux viderait le pool."""
+    pool = app.state.engine.pool
+    prises: list[int] = []
+
+    @app.get("/_test/flux")
+    async def _emettre(session: Session) -> StreamingResponse:
+        await session.scalar(select(1))
+        prises.append(pool.checkedout())
+
+        async def corps() -> AsyncIterator[bytes]:
+            prises.append(pool.checkedout())
+            yield b"fin"
+
+        return StreamingResponse(corps())
+
+    assert (await client.get("/_test/flux")).content == b"fin"
+    assert prises == [1, 0]
