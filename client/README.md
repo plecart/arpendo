@@ -117,7 +117,7 @@ dit pourquoi elle tarde (« Le démarrage ») ; ensuite, `SurfaceDeLaCarte`, `Vu
 de son SDK (spec UX §7.0). Le logo vient de `ICarte.Logo`, montré tel quel ; `CarteAbsente` n'en a pas, donc pas
 d'attribution. La mention est centrée dans le cadre du bas (§7.1), une bande collée aux trois bords de
 l'écran, à 30 dp au moins de son bas et hors de ses coins arrondis (`ZoneSure`, « L'interface »). Le cadre fait
-66 dp de haut, 72 à partir de 411 dp de large, ou la zone sûre du bas plus 40 dp si c'est davantage ; il grandit
+66 dp de haut, 72 à partir de 410 dp de large, ou la zone sûre du bas plus 40 dp si c'est davantage ; il grandit
 encore quand la mention passe sur plusieurs lignes, aux grandes polices. `VueDeLAttribution.Cadre` en donne la
 hauteur (`layout.height`) et chaque changement (`GeometryChangedEvent`), pour ce qui se pose au-dessus de lui.
 `Client/Interface/BordDuCadre` dessine son bord, au-dessus de la bande : les deux coins rentrants de 18 dp, au

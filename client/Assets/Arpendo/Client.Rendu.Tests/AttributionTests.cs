@@ -156,8 +156,8 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Mention.Select(contenu => contenu.yMax), Is.All.EqualTo(753f).Within(0.1f));
         }
 
-        // Les tailles où tout écran se regarde (spec UX §0).
-        static readonly Vector2Int[] Ecrans = { new Vector2Int(360, 800), new Vector2Int(411, 914), new Vector2Int(461, 1024) };
+        // Les tailles où tout écran se regarde, et le palier de 410 dp (spec UX §0).
+        static readonly Vector2Int[] Ecrans = { new Vector2Int(360, 800), new Vector2Int(410, 912), new Vector2Int(411, 914), new Vector2Int(461, 1024) };
 
         // L'écart à l'arc des deux coins du bas, négatif au-delà. Un cadre s'en approche le plus par son coin bas ;
         // au-dessus de l'arc, ou entre les deux, c'est l'écart au bord qui compte.
