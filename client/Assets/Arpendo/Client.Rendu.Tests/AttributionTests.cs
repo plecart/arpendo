@@ -51,14 +51,14 @@ namespace Arpendo.Client.Rendu.Tests
 
         List<Bouton> Presses => _vue.Query<Bouton>().Active().ToList();
 
-        // 24 dp de barre de gestes : elle est au bas de la zone sûre, et non de l'écran.
+        // Une barre de gestes de 24 dp laisse 30 dp sous la plaque, une barre à boutons de 48 dp sa hauteur seule.
         [UnityTest]
-        public IEnumerator Elle_tient_sur_une_ligne_de_32_dp_tout_en_bas_de_la_zone_sure()
+        public IEnumerator Elle_tient_sur_une_ligne_de_32_dp_au_dessus_de_la_barre_et_a_30_dp_du_bord([Values(24f, 48f)] float barre)
         {
-            yield return Regler(systeme => systeme.ZoneSure = new Rect(0f, 24f, 360f, 776f));
+            yield return Regler(systeme => systeme.ZoneSure = new Rect(0f, barre, 360f, 800f - barre));
 
             Assert.That(_vue.Plaque.layout.height, Is.EqualTo(32f));
-            Assert.That(Plaque.yMax, Is.EqualTo(776f));
+            Assert.That(Plaque.yMax, Is.EqualTo(barre == 24f ? 770f : 752f));
             Assert.That(Plaque.xMin, Is.EqualTo(16f));
             Assert.That(Plaque.xMax, Is.LessThanOrEqualTo(344f));
             Assert.That(Liens.Select(lien => lien.worldBound.y).Distinct().Count(), Is.EqualTo(1), "une ligne");
@@ -78,6 +78,39 @@ namespace Arpendo.Client.Rendu.Tests
             }
             foreach (var (un, autre) in Liens.Zip(Liens.Skip(1), (un, autre) => (un.worldBound, autre.worldBound)))
                 Assert.That(Mathf.Max(autre.xMin - un.xMax, autre.yMin - un.yMax), Is.GreaterThanOrEqualTo(8f));
+        }
+
+        // Barres du système masquées : la zone sûre descend jusqu'au bord.
+        [UnityTest]
+        public IEnumerator Le_logo_et_les_liens_sont_hors_des_coins_arrondis(
+            [ValueSource(nameof(Ecrans))] Vector2Int ecran,
+            [Values(1f, 2f)] float police,
+            [Values(null, 48f, 80f)] float? rayon)
+        {
+            Redimensionner(ecran);
+            yield return Regler(systeme => (systeme.EchelleDePolice, systeme.RayonDesCoins) = (police, rayon));
+
+            Assert.That(Calques.worldBound.size, Is.EqualTo((Vector2)ecran), "la taille rendue");
+            var contenus = Liens.Prepend<VisualElement>(_vue.Q<Image>()).Select(element => element.worldBound).ToList();
+            Assert.That(contenus.Count, Is.EqualTo(4));
+            foreach (var contenu in contenus)
+            {
+                Assert.That((contenu.xMin >= 0f, contenu.yMin >= 0f, contenu.xMax <= ecran.x), Is.EqualTo((true, true, true)), "entier dans l'écran");
+                Assert.That(ecran.y - contenu.yMax, Is.GreaterThanOrEqualTo(30f), "au bord du bas");
+                Assert.That(EcartALArc(contenu, ecran, rayon ?? 48f), Is.GreaterThanOrEqualTo(8f), "à l'arc");
+            }
+        }
+
+        // Les tailles où tout écran se regarde (spec UX §0).
+        static readonly Vector2Int[] Ecrans = { new Vector2Int(360, 800), new Vector2Int(411, 914), new Vector2Int(461, 1024) };
+
+        // L'écart à l'arc des deux coins du bas, négatif au-delà. Un cadre s'en approche le plus par son coin bas ;
+        // au-dessus de l'arc, ou entre les deux, c'est l'écart au bord qui compte.
+        static float EcartALArc(Rect contenu, Vector2Int ecran, float rayon)
+        {
+            var sousLeCentre = contenu.yMax - (ecran.y - rayon);
+            var versLeCote = Mathf.Max(rayon - contenu.xMin, contenu.xMax - (ecran.x - rayon));
+            return rayon - new Vector2(Mathf.Max(0f, versLeCote), Mathf.Max(0f, sousLeCentre)).magnitude;
         }
 
         [UnityTest]

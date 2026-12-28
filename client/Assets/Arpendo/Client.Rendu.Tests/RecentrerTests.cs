@@ -79,16 +79,16 @@ namespace Arpendo.Client.Rendu.Tests
         // ─── La place ───
 
         [UnityTest]
-        public IEnumerator Il_est_a_16_dp_du_bord_et_96_dp_du_bas_et_monte_avec_l_attribution([Values(1f, 2f)] float echelle)
+        public IEnumerator Il_est_a_16_dp_du_bord_et_monte_avec_l_attribution([Values(1f, 2f)] float echelle, [Values(48f, 80f)] float rayon)
         {
-            yield return Regler(systeme => (systeme.ZoneSure, systeme.EchelleDePolice) = (new Rect(0f, 24f, 360f, 776f), echelle));
+            yield return Regler(systeme => (systeme.ZoneSure, systeme.EchelleDePolice, systeme.RayonDesCoins) = (new Rect(0f, 24f, 360f, 776f), echelle, rayon));
             yield return OuvrirLibre();
 
             var bouton = LeBouton.worldBound;
             Assert.That(bouton.size, Is.EqualTo(new Vector2(56f, 56f)));
             Assert.That(bouton.xMax, Is.EqualTo(344f));
             Assert.That(Plaque.yMin - bouton.yMax, Is.EqualTo(96f - 32f), "au-dessus de l'attribution");
-            Assert.That(Plaque.yMax, Is.EqualTo(776f));
+            Assert.That(Plaque.yMax, Is.EqualTo(rayon == 48f ? 770f : 753f).Within(0.1f));
             Assert.That(Plaque.height, echelle == 1f ? Is.EqualTo(32f) : Is.GreaterThan(32f));
         }
 
@@ -97,7 +97,7 @@ namespace Arpendo.Client.Rendu.Tests
         {
             yield return OuvrirLibre();
             var avant = LeBouton.worldBound.yMax;
-            Assert.That(avant, Is.EqualTo(704f));
+            Assert.That(avant, Is.EqualTo(674f));
 
             yield return Regler(systeme => systeme.EchelleDePolice = 2f);
             Assert.That(LeBouton.worldBound.yMax, Is.EqualTo(avant - (Plaque.height - 32f)).And.LessThan(avant));

@@ -10,9 +10,9 @@ namespace Arpendo.Client.Carte
 {
     /// <summary>
     /// L'attribution que Mapbox exige sur toute carte de son SDK (spec UX §7.0) : son logo et ses trois
-    /// liens, sur une plaque tout en bas de la zone sûre, dans le calque <see cref="Calque.Attribution"/>.
-    /// Hors de la plaque, elle ne capte aucun toucher ; la plaque et ses liens ne gardent que le tap
-    /// (<see cref="CessionDuDoigt"/>).
+    /// liens, sur une plaque au bas de la zone sûre, hors des coins arrondis de l'écran, dans le
+    /// calque <see cref="Calque.Attribution"/>. Hors de la plaque, elle ne capte aucun toucher ; la plaque et ses
+    /// liens ne gardent que le tap (<see cref="CessionDuDoigt"/>).
     /// </summary>
     public sealed class VueDeLAttribution : VisualElement
     {
@@ -53,14 +53,14 @@ namespace Arpendo.Client.Carte
             Plaque = new Bloc("attribution", rangee, new Bloc("attribution__contour")) { pickingMode = PickingMode.Position };
             foreach (var prise in _liens.Prepend(Plaque))
                 prise.AddManipulator(new CessionDuDoigt(surface));
-            var zone = new ZoneSure();
+            var zone = new ZoneSure(horsDesCoins: true);
             zone.AddToClassList("attribution__zone");
             zone.Add(Plaque);
             Add(zone);
         }
 
         /// <summary>
-        /// La plaque. Sa hauteur, <c>layout.height</c>, est celle qu'elle occupe au bas de la zone sûre, et
+        /// La plaque. Sa hauteur, <c>layout.height</c>, est celle qu'elle occupe au bas de l'écran, et
         /// son <see cref="GeometryChangedEvent"/> en dit chaque changement : ce qui est posé au-dessus d'elle
         /// remonte quand elle passe sur plusieurs lignes (spec UX §7.0).
         /// </summary>

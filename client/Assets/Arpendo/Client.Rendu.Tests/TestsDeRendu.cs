@@ -49,6 +49,13 @@ namespace Arpendo.Client.Rendu.Tests
                 InputSystem.AddDevice(ecran);
         }
 
+        /// <summary>Donne à l'écran une autre taille, sûre jusqu'aux bords ; <see cref="Regler"/> la fait lire.</summary>
+        protected void Redimensionner(Vector2Int taille)
+        {
+            _panneau.Redimensionner(taille);
+            (Reglages.TailleDeLEcran, Reglages.ZoneSure) = (taille, new Rect(Vector2.zero, taille));
+        }
+
         /// <summary>Règle le système, puis laisse la mise en page le suivre.</summary>
         protected IEnumerator Regler(Action<FauxSysteme> reglage)
         {

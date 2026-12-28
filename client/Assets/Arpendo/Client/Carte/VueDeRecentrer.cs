@@ -30,7 +30,7 @@ namespace Arpendo.Client.Carte
         /// <param name="camera">La caméra qu'il ramène.</param>
         /// <param name="surface">La surface de la carte, à qui vont les glissements.</param>
         /// <param name="plaque">La plaque de l'attribution (<see cref="VueDeLAttribution.Plaque"/>), dont il suit la
-        /// hauteur ; <c>null</c> sans attribution.</param>
+        /// place et la hauteur ; <c>null</c> sans attribution.</param>
         public VueDeRecentrer(IReadOnlyDictionary<string, string> textes, CameraDeCarte camera, SurfaceDeLaCarte surface, VisualElement plaque)
         {
             _camera = camera;
@@ -44,7 +44,8 @@ namespace Arpendo.Client.Carte
             _place = new Bloc("recentrer__place", cadre);
             _bouton.AddManipulator(new CessionDuDoigt(surface));
             _place.AddManipulator(new CessionDuDoigt(surface));
-            var zone = new ZoneSure();
+            // Avec la plaque, il monte de ce qui l'écarte des coins de l'écran.
+            var zone = new ZoneSure(horsDesCoins: plaque != null);
             zone.AddToClassList("recentrer__zone");
             zone.Add(_place);
             Add(zone);

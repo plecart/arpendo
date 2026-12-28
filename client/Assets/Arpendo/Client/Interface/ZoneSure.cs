@@ -20,16 +20,26 @@ namespace Arpendo.Client.Interface
         const int ImageMs = 16;
         const string ClasseDuClavier = "zone-sure--clavier";
 
+        // La règle des coins arrondis (spec UX §2.3), en dp.
+        const float EcartAuCoin = 8f, EcartAuBas = 30f, RayonParDefaut = 48f;
+
+        // Le retrait latéral du contenu : --space-4, de Jetons/Commun.uss.
+        const float RetraitLateral = 16f;
+
         readonly bool _enHaut;
+        readonly bool _horsDesCoins;
         float _clavier;
 
         /// <summary>Un cadre vide.</summary>
         /// <param name="suitLeClavier">Vrai pour garder le contenu au-dessus du clavier logiciel.</param>
         /// <param name="enHaut">Faux pour un parent qui ne touche pas le haut de l'écran : pas de marge en
         /// haut.</param>
-        public ZoneSure(bool suitLeClavier = false, bool enHaut = true)
+        /// <param name="horsDesCoins">Vrai pour un contenu posé au bas de l'écran, à <c>--space-4</c> de ses côtés :
+        /// la marge du bas l'écarte aussi des coins arrondis, même barre du système masquée.</param>
+        public ZoneSure(bool suitLeClavier = false, bool enHaut = true, bool horsDesCoins = false)
         {
             _enHaut = enHaut;
+            _horsDesCoins = horsDesCoins;
             pickingMode = PickingMode.Ignore;
             AddToClassList("zone-sure");
             RegisterCallback<GeometryChangedEvent>(_ => Appliquer());
@@ -45,6 +55,20 @@ namespace Arpendo.Client.Interface
         /// <param name="pixelsParUnite">Les pixels par unité du panneau, au-dessus de 0.</param>
         public static (float Haut, float Droite, float Bas, float Gauche) Marges(Rect zone, Vector2 ecran, float clavier, float pixelsParUnite) =>
             ((ecran.y - zone.yMax) / pixelsParUnite, (ecran.x - zone.xMax) / pixelsParUnite, Mathf.Max(zone.yMin, clavier) / pixelsParUnite, zone.xMin / pixelsParUnite);
+
+        /// <summary>
+        /// La marge du bas, en dp, qui garde un contenu à 30 dp du bord et à 8 dp de l'arc des coins (spec UX
+        /// §2.3) : son coin bas reste dans le cercle du coin de l'écran, réduit de 8 dp. Fonction pure.
+        /// </summary>
+        /// <param name="retrait">L'écart du contenu au bord latéral de l'écran, en dp.</param>
+        /// <param name="rayon">Le rayon des coins, en dp ; <c>null</c> s'il est inconnu, compté 48.</param>
+        public static float MargeHorsDesCoins(float retrait, float? rayon)
+        {
+            var duCoin = rayon ?? RayonParDefaut;
+            var portee = Mathf.Max(0f, duCoin - EcartAuCoin);
+            var versLeCote = Mathf.Max(0f, duCoin - retrait);
+            return Mathf.Max(EcartAuBas, duCoin - Mathf.Sqrt(Mathf.Max(0f, portee * portee - versLeCote * versLeCote)));
+        }
 
         void SuivreLeClavier()
         {
@@ -63,8 +87,11 @@ namespace Arpendo.Client.Interface
                 return;
             var systeme = Systeme.Courant;
             var marges = Marges(systeme.ZoneSure, systeme.TailleDeLEcran, _clavier, pixelsParUnite);
+            var bas = _horsDesCoins
+                ? Mathf.Max(marges.Bas, MargeHorsDesCoins(RetraitLateral, systeme.RayonDesCoins / pixelsParUnite))
+                : marges.Bas;
             (style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft) =
-                (_enHaut ? marges.Haut : 0f, marges.Droite, marges.Bas, marges.Gauche);
+                (_enHaut ? marges.Haut : 0f, marges.Droite, bas, marges.Gauche);
         }
     }
 }

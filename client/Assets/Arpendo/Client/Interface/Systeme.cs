@@ -34,6 +34,11 @@ namespace Arpendo.Client.Interface
         /// clavier fermé. Unity ne signale pas son changement : qui la suit la relit.
         /// </summary>
         float HauteurDuClavier { get; }
+
+        /// <summary>
+        /// Le plus grand rayon des quatre coins de l'écran, en pixels ; <c>null</c> si le système ne le donne pas.
+        /// </summary>
+        float? RayonDesCoins { get; }
     }
 
     /// <summary>
@@ -92,8 +97,9 @@ namespace Arpendo.Client.Interface
     }
 
     /// <summary>
-    /// Le système du téléphone. Unity 6000.3 n'expose ni le réglage des animations ni la hauteur du
-    /// clavier : ils se lisent par JNI. Hors d'Android, le mode clair, les animations, et aucun clavier.
+    /// Le système du téléphone. Unity 6000.3 n'expose ni le réglage des animations, ni la hauteur du
+    /// clavier, ni les coins de l'écran : ils se lisent par JNI. Hors d'Android, le mode clair, les animations,
+    /// aucun clavier, et des coins inconnus.
     /// </summary>
     public sealed class SystemeDuTelephone : ISysteme
     {
@@ -129,5 +135,9 @@ namespace Arpendo.Client.Interface
         /// <inheritdoc/>
         public float HauteurDuClavier =>
             Application.platform == RuntimePlatform.Android ? (_clavier ??= new ClavierDAndroid()).Hauteur : 0f;
+
+        /// <inheritdoc/>
+        public float? RayonDesCoins =>
+            Application.platform == RuntimePlatform.Android ? CoinsDAndroid.PlusGrandRayon() : null;
     }
 }

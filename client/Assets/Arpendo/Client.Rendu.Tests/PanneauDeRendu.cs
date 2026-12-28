@@ -7,7 +7,7 @@ namespace Arpendo.Client.Rendu.Tests
 {
     /// <summary>
     /// Un panneau au thème du jeu, rendu dans une texture de 360 × 800 à 1 px pour 1 dp : l'écran de
-    /// référence de la spec UX §0.
+    /// référence de la spec UX §0, qu'un test peut redimensionner.
     /// </summary>
     public sealed class PanneauDeRendu : IDisposable
     {
@@ -36,6 +36,13 @@ namespace Arpendo.Client.Rendu.Tests
         public RenderTexture Texture { get; }
 
         public VisualElement Racine { get; }
+
+        /// <summary>Change la taille de l'écran ; la mise en page suivante la suit.</summary>
+        public void Redimensionner(Vector2Int taille)
+        {
+            Texture.Release();
+            (Texture.width, Texture.height) = (taille.x, taille.y);
+        }
 
         public void Dispose()
         {
