@@ -167,6 +167,34 @@ async def test_interrompue_la_neutralisation_reprend_sans_rien_refaire(
     assert await lignes_de(app, Tile) == []
 
 
+async def test_un_tour_arrete_garde_les_lots_deja_liberes(
+    app: FastAPI,
+    alice: OpenedSession,
+    commune: ActiveGame,
+    maintenant: datetime,
+    lots_de_deux: None,
+    monkeypatch: pytest.MonkeyPatch,
+    tour: Tour,
+) -> None:
+    """Chaque lot a sa transaction : le verrou de la partie ne tient pas d'un lot à l'autre."""
+    await marcher(app, alice, maintenant, *LIEUX)
+    await faire_partir(app, alice, commune)
+    etapes = 0
+
+    async def s_arreter_au_deuxieme(session: AsyncSession, game_id: uuid.UUID) -> bool:
+        nonlocal etapes
+        etapes += 1
+        if etapes == 2:
+            raise RuntimeError("arrêt")
+        return await neutralize_next(session, game_id)
+
+    monkeypatch.setattr(neutralisation, "neutralize_next", s_arreter_au_deuxieme)
+    with pytest.raises(RuntimeError, match="arrêt"):
+        await tour()
+
+    assert len(await liberees(app, commune)) == 2
+
+
 @pytest.mark.parametrize(
     ("en_meme_temps", "prises"),
     [(False, 5), (True, 5), (True, 1)],
@@ -348,5 +376,6 @@ async def test_deux_neutralisations_simultanees_ne_font_chaque_geste_qu_une_fois
 # ─── Le worker ────────────────────────────────────────────────────────────────
 
 
-def test_la_neutralisation_est_une_tache_du_worker_toutes_les_cinq_secondes() -> None:
+def test_la_neutralisation_est_une_tache_du_worker_par_lots_de_cinq_cents() -> None:
+    assert neutralisation.BATCH_SIZE == 500
     assert TASKS["neutralisation"] == (5.0, neutralize_departed)
