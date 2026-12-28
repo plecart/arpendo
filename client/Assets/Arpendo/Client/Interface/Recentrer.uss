@@ -1,6 +1,7 @@
 /*
  * Le bouton « Recentrer » (VueDeRecentrer) : spec UX §7.2. À 96 dp du bas de la zone sûre, au-dessus de la place
- * de « Partie » (32 + 56 + 8) ; la vue remonte sa zone quand l'attribution grandit (§7.0).
+ * de « Partie » (32 + 56 + 8) ; la vue remonte sa zone quand l'attribution grandit (§7.0) ou
+ * s'écarte des coins de l'écran (§2.3).
  */
 .recentrer__zone {
     justify-content: flex-end;

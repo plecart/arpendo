@@ -101,6 +101,15 @@ namespace Arpendo.Client.Rendu.Tests
             }
         }
 
+        // Un écran à 2 px par dp : 160 px de rayon en font 80 dp.
+        [UnityTest]
+        public IEnumerator Le_rayon_des_coins_se_lit_en_pixels()
+        {
+            yield return Regler(systeme => (systeme.TailleDeLEcran, systeme.ZoneSure, systeme.RayonDesCoins) = (new Vector2(720f, 1600f), new Rect(0f, 0f, 720f, 1600f), 160f));
+
+            Assert.That(Plaque.yMax, Is.EqualTo(753f).Within(0.1f));
+        }
+
         // Les tailles où tout écran se regarde (spec UX §0).
         static readonly Vector2Int[] Ecrans = { new Vector2Int(360, 800), new Vector2Int(411, 914), new Vector2Int(461, 1024) };
 
