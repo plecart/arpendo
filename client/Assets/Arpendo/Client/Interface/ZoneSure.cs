@@ -27,6 +27,7 @@ namespace Arpendo.Client.Interface
         const float RetraitLateral = 16f;
 
         readonly bool _enHaut;
+        readonly bool _enBas;
         readonly bool _horsDesCoins;
         float _clavier;
 
@@ -34,11 +35,14 @@ namespace Arpendo.Client.Interface
         /// <param name="suitLeClavier">Vrai pour garder le contenu au-dessus du clavier logiciel.</param>
         /// <param name="enHaut">Faux pour un parent qui ne touche pas le haut de l'écran : pas de marge en
         /// haut.</param>
+        /// <param name="enBas">Faux pour un contenu dont la place compte déjà la marge du bas : pas de marge en
+        /// bas.</param>
         /// <param name="horsDesCoins">Vrai pour un contenu posé au bas de l'écran, à <c>--space-4</c> de ses côtés :
         /// la marge du bas l'écarte aussi des coins arrondis, même barre du système masquée.</param>
-        public ZoneSure(bool suitLeClavier = false, bool enHaut = true, bool horsDesCoins = false)
+        public ZoneSure(bool suitLeClavier = false, bool enHaut = true, bool enBas = true, bool horsDesCoins = false)
         {
             _enHaut = enHaut;
+            _enBas = enBas;
             _horsDesCoins = horsDesCoins;
             pickingMode = PickingMode.Ignore;
             AddToClassList("zone-sure");
@@ -92,7 +96,7 @@ namespace Arpendo.Client.Interface
                 ? Mathf.Max(marges.Bas, MargeHorsDesCoins(RetraitLateral, systeme.RayonDesCoins / pixelsParUnite))
                 : marges.Bas;
             (style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft) =
-                (_enHaut ? marges.Haut : 0f, marges.Droite, bas, marges.Gauche);
+                (_enHaut ? marges.Haut : 0f, marges.Droite, _enBas ? bas : 0f, marges.Gauche);
         }
     }
 }

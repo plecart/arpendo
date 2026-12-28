@@ -14,6 +14,9 @@
     --on-accent: #101310;
     --accent-pressed: #D2F8C8;
     --accent-light: #23331F;
+    --frame: #173F21;
+    --on-frame: #EDEAE0;
+    --frame-edge: #7FA386;
     --danger: #F2B8B5;
     --warning: #F5C77E;
 }

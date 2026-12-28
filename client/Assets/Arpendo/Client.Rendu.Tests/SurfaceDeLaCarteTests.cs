@@ -42,9 +42,9 @@ namespace Arpendo.Client.Rendu.Tests
 
         IPanel Panneau => Calques.panel;
 
-        VisualElement Plaque => Calques.Q<VueDeLAttribution>().Plaque;
+        VisualElement CadreDuBas => Calques.Q<VueDeLAttribution>().Cadre;
 
-        Vector2 SurLaPlaque => Plaque.worldBound.min + new Vector2(8f, 16f);
+        Vector2 SurLeCadreDuBas => CadreDuBas.worldBound.min + new Vector2(8f, 16f);
 
         static Vector2 ADroite(float dp) => Centre + new Vector2(dp, 0f);
 
@@ -219,12 +219,12 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(_camera.Vue.Zoom, Is.EqualTo(16).Within(0.01));
         }
 
-        // Le premier avance dans l'image où l'autre arrive, posé sur la carte ou pris à la plaque.
+        // Le premier avance dans l'image où l'autre arrive, posé sur la carte ou pris au cadre du bas.
         [UnityTest]
         public IEnumerator Avec_un_ecran_tactile_un_doigt_qui_arrive_trouve_l_autre_a_sa_place([Values] bool dUnControle)
         {
             yield return MiseEnPage();
-            var arrivee = dUnControle ? SurLaPlaque : new Vector2(SurLaPlaque.x, 550f);
+            var arrivee = dUnControle ? SurLeCadreDuBas : new Vector2(SurLeCadreDuBas.x, 550f);
             var premier = new Vector2(arrivee.x, Centre.y);
             PoserSurLEcranTactile(premier);
             if (dUnControle)
@@ -333,25 +333,25 @@ namespace Arpendo.Client.Rendu.Tests
             [ValueSource(nameof(Glissements))] (string Cas, float Pose, float Glisse, float Appui, float Geste, bool Cede) glissement)
         {
             yield return MiseEnPage();
-            Vector2 SurLaPlaqueA(float dp) => SurLaPlaque + new Vector2(dp, 0f);
+            Vector2 SurLeCadreDuBasA(float dp) => SurLeCadreDuBas + new Vector2(dp, 0f);
             _ecran = new EcranTactileDEssai();
-            _ecran.Toucher(TouchPhase.Began, SurLaPlaqueA(glissement.Pose));
-            _ecran.Toucher(TouchPhase.Moved, SurLaPlaqueA(glissement.Glisse));
+            _ecran.Toucher(TouchPhase.Began, SurLeCadreDuBasA(glissement.Pose));
+            _ecran.Toucher(TouchPhase.Moved, SurLeCadreDuBasA(glissement.Glisse));
 
-            Doigt.Glisser(Panneau, SurLaPlaqueA(glissement.Appui), SurLaPlaqueA(glissement.Geste));
+            Doigt.Glisser(Panneau, SurLeCadreDuBasA(glissement.Appui), SurLeCadreDuBasA(glissement.Geste));
 
-            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), glissement.Cede ? Is.InstanceOf<SurfaceDeLaCarte>() : Is.SameAs(Plaque));
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), glissement.Cede ? Is.InstanceOf<SurfaceDeLaCarte>() : Is.SameAs(CadreDuBas));
         }
 
-        // Resté à la plaque, le doigt garderait le rendu éveillé et y mènerait le toucher suivant.
+        // Resté au cadre du bas, le doigt garderait le rendu éveillé et y mènerait le toucher suivant.
         [UnityTest]
         public IEnumerator Avec_un_ecran_tactile_un_controle_perd_un_doigt_leve_sans_evenement()
         {
             yield return MiseEnPage();
-            PoserSurLEcranTactile(SurLaPlaque);
-            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.SameAs(Plaque));
+            PoserSurLEcranTactile(SurLeCadreDuBas);
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.SameAs(CadreDuBas));
 
-            _ecran.Toucher(TouchPhase.Ended, SurLaPlaque);
+            _ecran.Toucher(TouchPhase.Ended, SurLeCadreDuBas);
             yield return MiseEnPage();
             yield return null;
 
@@ -398,12 +398,12 @@ namespace Arpendo.Client.Rendu.Tests
             Doigt.Poser(Panneau, place);
         }
 
-        // Resté à la plaque, le doigt y mènerait le tap suivant, où qu'il soit.
+        // Resté au cadre du bas, le doigt y mènerait le tap suivant, où qu'il soit.
         [UnityTest]
         public IEnumerator Au_focus_perdu_un_controle_perd_aussi_son_doigt()
         {
             yield return MiseEnPage();
-            Doigt.Poser(Panneau, SurLaPlaque);
+            Doigt.Poser(Panneau, SurLeCadreDuBas);
             Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.Not.Null);
 
             ChangerLeFocus(false);

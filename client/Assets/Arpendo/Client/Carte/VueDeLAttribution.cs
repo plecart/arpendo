@@ -10,9 +10,9 @@ namespace Arpendo.Client.Carte
 {
     /// <summary>
     /// L'attribution que Mapbox exige sur toute carte de son SDK (spec UX §7.0) : son logo et ses trois
-    /// liens, sur une plaque au bas de la zone sûre, hors des coins arrondis de l'écran, dans le
-    /// calque <see cref="Calque.Attribution"/>. Hors de la plaque, elle ne capte aucun toucher ; la plaque et ses
-    /// liens ne gardent que le tap (<see cref="CessionDuDoigt"/>).
+    /// liens, centrés dans le cadre du bas de l'écran (§7.1), hors de ses coins arrondis, dans le calque
+    /// <see cref="Calque.Attribution"/>. Hors du cadre, elle ne capte aucun toucher ; le cadre et ses liens ne
+    /// gardent que le tap (<see cref="CessionDuDoigt"/>).
     /// </summary>
     public sealed class VueDeLAttribution : VisualElement
     {
@@ -24,6 +24,9 @@ namespace Arpendo.Client.Carte
             ("attributionOpenStreetMap", "https://www.openstreetmap.org/copyright"),
             ("attributionAmeliorer", "https://apps.mapbox.com/feedback/"),
         };
+
+        // Les hauteurs du cadre (§7.1), en dp : sur un écran étroit, sur un large, et au-dessus de la zone sûre.
+        const float HauteurEtroite = 66f, HauteurLarge = 72f, LargeurDUnEcranLarge = 411f, AuDessusDeLaZoneSure = 40f;
 
         readonly Bouton[] _liens;
 
@@ -44,33 +47,49 @@ namespace Arpendo.Client.Carte
 
             pickingMode = PickingMode.Ignore;
             AddToClassList("calque");
+            AddToClassList("attribution");
             var image = new Image { image = logo, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
             image.AddToClassList("attribution__logo");
             var rangee = new Bloc("attribution__rangee", image);
             foreach (var lien in _liens)
                 rangee.Add(lien);
-            // Un tap ne traverse pas la plaque vers la carte.
-            Plaque = new Bloc("attribution", rangee, new Bloc("attribution__contour")) { pickingMode = PickingMode.Position };
-            foreach (var prise in _liens.Prepend(Plaque))
-                prise.AddManipulator(new CessionDuDoigt(surface));
-            var zone = new ZoneSure(horsDesCoins: true);
+            var zone = new ZoneSure(enHaut: false, horsDesCoins: true);
             zone.AddToClassList("attribution__zone");
-            zone.Add(Plaque);
-            Add(zone);
+            zone.Add(rangee);
+            // Un tap ne traverse pas le cadre vers la carte.
+            Cadre = new Bloc("attribution__cadre", zone) { pickingMode = PickingMode.Position };
+            foreach (var prise in _liens.Prepend(Cadre))
+                prise.AddManipulator(new CessionDuDoigt(surface));
+            Add(Cadre);
+            Add(new BordDuCadre());
+
+            RegisterCallback<GeometryChangedEvent>(_ => Dimensionner());
+            Systeme.Suivre(this, Dimensionner);
         }
 
         /// <summary>
-        /// La plaque. Sa hauteur, <c>layout.height</c>, est celle qu'elle occupe au bas de l'écran, et
-        /// son <see cref="GeometryChangedEvent"/> en dit chaque changement : ce qui est posé au-dessus d'elle
-        /// remonte quand elle passe sur plusieurs lignes (spec UX §7.0).
+        /// Le cadre du bas. Sa hauteur, <c>layout.height</c>, est celle qu'il occupe au bas de l'écran, zone sûre
+        /// comprise, et son <see cref="GeometryChangedEvent"/> en dit chaque changement : ce qui est posé au-dessus
+        /// de lui suit son bord (spec UX §7.1).
         /// </summary>
-        public VisualElement Plaque { get; }
+        public VisualElement Cadre { get; }
 
         /// <summary>Ajoute à la hiérarchie d'accessibilité un nœud par lien.</summary>
         public void AjouterA(AccessibilityHierarchy hierarchie)
         {
             foreach (var lien in _liens)
                 lien.AjouterA(hierarchie);
+        }
+
+        // La plus petite hauteur du cadre ; la mention, plus haute, l'agrandit.
+        void Dimensionner()
+        {
+            var pixelsParUnite = Ecran.PixelsParUnite(this);
+            if (pixelsParUnite <= 0f)
+                return;
+            var systeme = Systeme.Courant;
+            var normale = systeme.TailleDeLEcran.x / pixelsParUnite < LargeurDUnEcranLarge ? HauteurEtroite : HauteurLarge;
+            Cadre.style.minHeight = Mathf.Max(normale, systeme.ZoneSure.yMin / pixelsParUnite + AuDessusDeLaZoneSure);
         }
     }
 }

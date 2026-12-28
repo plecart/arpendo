@@ -1,14 +1,13 @@
 using System.Collections.Generic;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Carte;
-using UnityEngine;
 using UnityEngine.Accessibility;
 using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Carte
 {
     /// <summary>
-    /// Le bouton « Recentrer » (spec UX §7.2), en bas à droite de la zone sûre, dans le calque
+    /// Le bouton « Recentrer » (spec UX §7.2), en bas à droite, au-dessus du cadre du bas, dans le calque
     /// <see cref="Calque.Controles"/> : affiché tant que <see cref="CameraDeCarte.RecentrerVisible"/>. Il ne garde
     /// que le tap (<see cref="CessionDuDoigt"/>).
     /// </summary>
@@ -18,8 +17,8 @@ namespace Arpendo.Client.Carte
     /// </remarks>
     public sealed class VueDeRecentrer : VisualElement
     {
-        // La plaque de l'attribution à la taille de police normale, que la place du bouton compte déjà (§7.0).
-        const float PlaqueNormale = 32f;
+        // L'écart entre le bouton et le bord haut du cadre du bas, en dp.
+        const float AuDessusDuCadre = 64f;
 
         readonly CameraDeCarte _camera;
         readonly Bouton _bouton;
@@ -29,9 +28,9 @@ namespace Arpendo.Client.Carte
         /// <param name="textes">La table des textes (<see cref="Domaine.Interface.Textes"/>).</param>
         /// <param name="camera">La caméra qu'il ramène.</param>
         /// <param name="surface">La surface de la carte, à qui vont les glissements.</param>
-        /// <param name="plaque">La plaque de l'attribution (<see cref="VueDeLAttribution.Plaque"/>), dont il suit la
-        /// place et la hauteur ; <c>null</c> sans attribution.</param>
-        public VueDeRecentrer(IReadOnlyDictionary<string, string> textes, CameraDeCarte camera, SurfaceDeLaCarte surface, VisualElement plaque)
+        /// <param name="cadreDuBas">Le cadre du bas (<see cref="VueDeLAttribution.Cadre"/>), dont il suit la
+        /// hauteur ; <c>null</c> sans attribution : il se pose alors sur la zone sûre.</param>
+        public VueDeRecentrer(IReadOnlyDictionary<string, string> textes, CameraDeCarte camera, SurfaceDeLaCarte surface, VisualElement cadreDuBas)
         {
             _camera = camera;
             pickingMode = PickingMode.Ignore;
@@ -44,13 +43,13 @@ namespace Arpendo.Client.Carte
             _place = new Bloc("recentrer__place", cadre);
             _bouton.AddManipulator(new CessionDuDoigt(surface));
             _place.AddManipulator(new CessionDuDoigt(surface));
-            // Avec la plaque, il monte de ce qui l'écarte des coins de l'écran.
-            var zone = new ZoneSure(horsDesCoins: plaque != null);
+            // Le cadre du bas contient déjà la marge du bas de la zone sûre.
+            var zone = new ZoneSure(enBas: cadreDuBas == null);
             zone.AddToClassList("recentrer__zone");
             zone.Add(_place);
             Add(zone);
 
-            plaque?.RegisterCallback<GeometryChangedEvent>(_ => zone.style.marginBottom = Mathf.Max(0f, plaque.layout.height - PlaqueNormale));
+            cadreDuBas?.RegisterCallback<GeometryChangedEvent>(_ => _place.style.marginBottom = cadreDuBas.layout.height + AuDessusDuCadre);
             camera.Changee += Suivre;
             Suivre();
         }

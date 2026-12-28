@@ -14,8 +14,9 @@ namespace Arpendo.Client.Interface
         const int NombreDeCoins = 4;
 
         /// <summary>
-        /// Le plus grand rayon des quatre, que la doc d'Android laisse sans unité et qu'on prend en pixels ;
-        /// <c>null</c> avant Android 12, ou si aucun coin n'est arrondi.
+        /// Le plus grand rayon des quatre, en pixels : la doc d'Android n'en dit pas l'unité, et le Nothing Phone (1)
+        /// rend 115 à 2,34375 pixels par dp, soit 49 dp (mesuré le 28 décembre 2026) ; <c>null</c> avant
+        /// Android 12, ou si aucun coin n'est arrondi.
         /// </summary>
         public static float? PlusGrandRayon()
         {

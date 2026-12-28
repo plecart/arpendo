@@ -59,7 +59,7 @@ namespace Arpendo.Client.Carte
             var surface = new SurfaceDeLaCarte(camera);
             _calques[Calque.Ecran].Add(surface);
             var attribution = logo == null ? null : new VueDeLAttribution(_textes, logo, surface);
-            var recentrer = new VueDeRecentrer(_textes, camera, surface, attribution?.Plaque);
+            var recentrer = new VueDeRecentrer(_textes, camera, surface, attribution?.Cadre);
             _calques[Calque.Controles].Add(recentrer);
             recentrer.AjouterA(_hierarchie);
             if (attribution != null)

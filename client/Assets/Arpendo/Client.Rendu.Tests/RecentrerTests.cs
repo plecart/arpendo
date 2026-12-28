@@ -42,7 +42,7 @@ namespace Arpendo.Client.Rendu.Tests
         // Ce qui entre et sort, autour du bouton.
         VisualElement Cadre => LeBouton.parent;
 
-        Rect Plaque => Calques.Q<VueDeLAttribution>().Plaque.worldBound;
+        Rect CadreDuBas => Calques.Q<VueDeLAttribution>().Cadre.worldBound;
 
         void OuvrirLaCarte() => new HabillageDeLaCarte(Calques, Textes.Fr).Ouvrir(_camera, _logo);
 
@@ -79,17 +79,16 @@ namespace Arpendo.Client.Rendu.Tests
         // ─── La place ───
 
         [UnityTest]
-        public IEnumerator Il_est_a_16_dp_du_bord_et_monte_avec_l_attribution([Values(1f, 2f)] float echelle, [Values(48f, 80f)] float rayon)
+        public IEnumerator Il_est_a_16_dp_du_bord_et_a_64_dp_du_cadre_du_bas([Values(24f, 48f)] float barre, [Values(1f, 2f)] float echelle, [Values(48f, 80f)] float rayon)
         {
-            yield return Regler(systeme => (systeme.ZoneSure, systeme.EchelleDePolice, systeme.RayonDesCoins) = (new Rect(0f, 24f, 360f, 776f), echelle, rayon));
+            yield return Regler(systeme => (systeme.ZoneSure, systeme.EchelleDePolice, systeme.RayonDesCoins) = (new Rect(0f, barre, 360f, 800f - barre), echelle, rayon));
             yield return OuvrirLibre();
 
             var bouton = LeBouton.worldBound;
             Assert.That(bouton.size, Is.EqualTo(new Vector2(56f, 56f)));
             Assert.That(bouton.xMax, Is.EqualTo(344f));
-            Assert.That(Plaque.yMin - bouton.yMax, Is.EqualTo(96f - 32f), "au-dessus de l'attribution");
-            Assert.That(Plaque.yMax, Is.EqualTo(rayon == 48f ? 770f : 753f).Within(0.1f));
-            Assert.That(Plaque.height, echelle == 1f ? Is.EqualTo(32f) : Is.GreaterThan(32f));
+            Assert.That(CadreDuBas.yMin - bouton.yMax, Is.EqualTo(64f).Within(0.1f));
+            Assert.That(CadreDuBas.height, (barre, echelle, rayon) == (24f, 1f, 48f) ? Is.EqualTo(66f) : Is.GreaterThan(66f));
         }
 
         [UnityTest]
@@ -97,10 +96,10 @@ namespace Arpendo.Client.Rendu.Tests
         {
             yield return OuvrirLibre();
             var avant = LeBouton.worldBound.yMax;
-            Assert.That(avant, Is.EqualTo(674f));
+            Assert.That(avant, Is.EqualTo(670f));
 
             yield return Regler(systeme => systeme.EchelleDePolice = 2f);
-            Assert.That(LeBouton.worldBound.yMax, Is.EqualTo(avant - (Plaque.height - 32f)).And.LessThan(avant));
+            Assert.That(LeBouton.worldBound.yMax, Is.EqualTo(avant - (CadreDuBas.height - 66f)).And.LessThan(avant));
             Assert.That(Noeud.frame, Is.EqualTo(Ecran.CadreALEcran(LeBouton)));
         }
 
