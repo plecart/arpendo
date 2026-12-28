@@ -60,7 +60,8 @@ namespace Arpendo.Client.Interface
         /// La marge du bas, en dp, qui garde un contenu à 30 dp du bord et à 8 dp de l'arc des coins (spec UX
         /// §2.3) : son coin bas reste dans le cercle du coin de l'écran, réduit de 8 dp. Fonction pure.
         /// </summary>
-        /// <param name="retrait">L'écart du contenu au bord latéral de l'écran, en dp.</param>
+        /// <param name="retrait">L'écart du contenu au bord latéral de l'écran, en dp, 8 au moins : plus près du
+        /// côté, la marge rendue ne suffit plus.</param>
         /// <param name="rayon">Le rayon des coins, en dp ; <c>null</c> s'il est inconnu, compté 48.</param>
         public static float MargeHorsDesCoins(float retrait, float? rayon)
         {
