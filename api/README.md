@@ -489,6 +489,11 @@ explicite persiste.
 après un `commit` déclencherait un rechargement, impossible à attendre en async, et une réponse
 HTTP est sérialisée *après* le commit.
 
+**La connexion est rendue au pool avant l'envoi de la réponse** : la dépendance a la portée
+`function`. À la portée par défaut de FastAPI, `request`, elle ne se fermerait qu'après l'envoi, et
+un flux garderait sa connexion jusqu'à sa fin. Le corps d'une réponse envoyée au fil de l'eau n'a
+donc plus de session : il en ouvre une à lui, par lecture.
+
 ## Journal des parties
 
 Le journal tient en deux tables (ADR `backend-03`, « Les quatre tables »), numérotées par une même
