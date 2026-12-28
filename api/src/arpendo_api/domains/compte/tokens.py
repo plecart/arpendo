@@ -3,7 +3,7 @@
 import hashlib
 import secrets
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import NamedTuple
 
 import jwt
@@ -36,10 +36,12 @@ class InvalidAccessToken(Exception):
 
 
 class AccessClaims(NamedTuple):
-    """Ce qu'un jeton d'accès valide désigne : un compte, et la session qui l'a émis."""
+    """Ce qu'un jeton d'accès valide désigne : un compte, la session qui l'a émis, et
+    l'instant où il cesse de valoir."""
 
     account_id: uuid.UUID
     session_id: uuid.UUID
+    expires_at: datetime
 
 
 def issue_access_token(
@@ -74,7 +76,11 @@ def verify_access_token(token: str, key: str) -> AccessClaims:
         claims = _jwt.decode(
             token, key, algorithms=[ACCESS_ALGORITHM], options={"require": ACCESS_CLAIMS}
         )
-        return AccessClaims(_uuid_claim(claims["sub"]), _uuid_claim(claims["sid"]))
+        return AccessClaims(
+            _uuid_claim(claims["sub"]),
+            _uuid_claim(claims["sid"]),
+            datetime.fromtimestamp(claims["exp"], UTC),
+        )
     except (jwt.PyJWTError, ValueError) as refused:
         raise InvalidAccessToken from refused
 

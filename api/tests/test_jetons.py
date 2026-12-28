@@ -15,6 +15,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 
 from arpendo_api.core.settings import ConfigurationError
 from arpendo_api.domains.compte.tokens import (
+    AccessClaims,
     InvalidAccessToken,
     issue_access_token,
     new_refresh_token,
@@ -67,13 +68,13 @@ def test_le_jeton_d_acces_porte_le_compte_la_session_et_sa_duree() -> None:
     }
 
 
-def test_un_jeton_d_acces_valide_rend_son_compte_et_sa_session() -> None:
+def test_un_jeton_d_acces_valide_rend_son_compte_sa_session_et_son_echeance() -> None:
     """Le témoin des refus ci-dessous : émis il y a presque quinze minutes, il vaut encore."""
-    jeton = issue_access_token(CLE, COMPTE, SESSION, _maintenant() - timedelta(seconds=890), DUREE)
+    emis = _maintenant().replace(microsecond=0) - timedelta(seconds=890)
+    jeton = issue_access_token(CLE, COMPTE, SESSION, emis, DUREE)
 
-    revendications = verify_access_token(jeton, CLE)
-
-    assert (revendications.account_id, revendications.session_id) == (COMPTE, SESSION)
+    echeance = emis + timedelta(seconds=DUREE)
+    assert verify_access_token(jeton, CLE) == AccessClaims(COMPTE, SESSION, echeance)
 
 
 def _expire(_: rsa.RSAPrivateKey) -> str:
