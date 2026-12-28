@@ -166,7 +166,7 @@ async def test_chaque_entree_s_ecrit_au_journal_par_sa_seule_participation(
     ]
 
 
-async def test_un_dernier_depart_s_ecrit_au_journal_avant_la_cloture_de_sa_partie(
+async def test_chaque_depart_s_ecrit_au_journal_par_sa_seule_participation(
     app: FastAPI, inscrire: Inscrire
 ) -> None:
     createur, invite = await inscrire(), await inscrire()
@@ -182,7 +182,6 @@ async def test_un_dernier_depart_s_ecrit_au_journal_avant_la_cloture_de_sa_parti
         ("player_joined", second),
         ("player_left", premier),
         ("player_left", second),
-        ("game_ended", {"status": "abandoned"}),
     ]
 
 
@@ -307,21 +306,27 @@ async def test_revenir_dans_la_partie_quittee_donne_une_participation_neuve_qui_
     ]
 
 
-async def test_seul_le_dernier_depart_clot_la_partie(app: FastAPI, inscrire: Inscrire) -> None:
-    """Une autre partie, en cours, n'y change rien et le reste."""
-    autre = await creer_partie(app, await inscrire())
+async def test_seul_le_dernier_depart_ferme_l_entree_de_la_partie_sans_la_clore(
+    app: FastAPI, inscrire: Inscrire
+) -> None:
+    """Son code est refusé aussitôt ; la clôture est au worker (`test_neutralisation.py`). Une autre
+    partie, en cours, n'y change rien et reste ouverte."""
+    autre = await creer_partie(app, await inscrire(), couleur=1)
     createur, invite = await inscrire(), await inscrire()
     partie = await creer_partie(app, createur, couleur=1)
     await rejoindre_partie(app, invite, partie.code, 2)
 
     await faire_partir(app, createur, partie)
-    assert await statut_de(app, partie) == "active"
+    assert await couleurs_prises(app, createur, partie.code) == [2]
     assert await partie_active(app, invite) == partie._replace(color_id=2)
 
     await faire_partir(app, invite, partie)
-    assert await statut_de(app, partie) == "abandoned"
-    assert await statut_de(app, autre) == "active"
-    assert await refus_de(rejoindre_partie(app, createur, partie.code, 1)) == "partie_terminee"
+    assert [
+        await refus_de(couleurs_prises(app, createur, partie.code)),
+        await refus_de(rejoindre_partie(app, createur, partie.code, 1)),
+    ] == ["partie_terminee"] * 2
+    assert await statut_de(app, partie) == "active"
+    assert await couleurs_prises(app, createur, autre.code) == [1]
 
 
 @pytest.mark.parametrize("reste", [0, 1], ids=["partie-close", "partie-active"])
@@ -333,6 +338,8 @@ async def test_un_depart_rejoue_n_a_pas_de_second_effet(
     await remplir_partie(app, inscrire, partie.code, range(2, 2 + reste))
     parti = horloge_utc.instant
     await faire_partir(app, joueur, partie)
+    if not reste:
+        await poser_statut_de_partie(app, partie, "abandoned")
     journal = await journal_de(app, partie)
     horloge_utc.instant += timedelta(minutes=1)
 
@@ -673,11 +680,11 @@ async def test_un_rejoint_qui_attend_le_dernier_depart_trouve_la_partie_terminee
         app, _depart(app, partant, partie), _rejoint(app, arrivant, partie.code, 2)
     )
 
-    assert (code, await statut_de(app, partie)) == ("partie_terminee", "abandoned")
+    assert (code, await statut_de(app, partie)) == ("partie_terminee", "active")
     assert await partie_active(app, arrivant) is None
 
 
-async def test_un_depart_qui_attend_un_rejoint_ne_clot_pas_la_partie(
+async def test_un_depart_qui_attend_un_rejoint_laisse_la_partie_a_l_arrivant(
     app: FastAPI, inscrire: Inscrire
 ) -> None:
     partant, arrivant = await inscrire(), await inscrire()
@@ -691,7 +698,7 @@ async def test_un_depart_qui_attend_un_rejoint_ne_clot_pas_la_partie(
     assert await partie_active(app, arrivant) == partie._replace(color_id=2)
 
 
-async def test_deux_derniers_departs_simultanes_ne_closent_la_partie_qu_une_fois(
+async def test_deux_derniers_departs_simultanes_s_ecrivent_tous_les_deux(
     app: FastAPI, inscrire: Inscrire
 ) -> None:
     createur, invite = await inscrire(), await inscrire()
@@ -700,9 +707,9 @@ async def test_deux_derniers_departs_simultanes_ne_closent_la_partie_qu_une_fois
 
     code = await _course(app, _depart(app, createur, partie), _depart(app, invite, partie))
 
-    assert (code, await statut_de(app, partie)) == (None, "abandoned")
+    assert code is None
     types = [type_ for type_, _ in await journal_de(app, partie)]
-    assert types == ["player_joined"] * 2 + ["player_left"] * 2 + ["game_ended"]
+    assert types == ["player_joined"] * 2 + ["player_left"] * 2
 
 
 async def test_deux_departs_simultanes_du_meme_joueur_n_en_font_qu_un(
@@ -715,7 +722,7 @@ async def test_deux_departs_simultanes_du_meme_joueur_n_en_font_qu_un(
 
     assert code is None
     types = [type_ for type_, _ in await journal_de(app, partie)]
-    assert types == ["player_joined", "player_left", "game_ended"]
+    assert types == ["player_joined", "player_left"]
 
 
 async def test_lire_les_couleurs_prises_n_attend_pas_une_entree_en_cours(

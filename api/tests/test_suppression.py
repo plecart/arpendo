@@ -221,7 +221,7 @@ async def _etats(app: FastAPI, partie: ActiveGame) -> list[tuple[uuid.UUID | Non
     return [(p.account_id, p.status, p.left_at) for p in await participations_de(app, partie)]
 
 
-async def test_supprimer_le_compte_du_dernier_joueur_le_fait_partir_et_clot_la_partie(
+async def test_supprimer_le_compte_du_dernier_joueur_le_fait_partir_de_sa_partie(
     app: FastAPI, forge: Forge, inscrire: Inscrire, horloge_utc: HorlogeUtc, supprimer: Supprimer
 ) -> None:
     joueur = await inscrire(forge.sub)
@@ -231,13 +231,11 @@ async def test_supprimer_le_compte_du_dernier_joueur_le_fait_partir_et_clot_la_p
     await supprimer(joueur)
 
     assert await _etats(app, partie) == [(None, "left", horloge_utc.instant)]
-    assert await statut_de(app, partie) == "abandoned"
     (participation,) = await participations_de(app, partie)
     sienne = {"player_game_id": str(participation.id)}
     assert await journal_de(app, partie) == [
         ("player_joined", sienne),
         ("player_left", sienne),
-        ("game_ended", {"status": "abandoned"}),
     ]
 
 

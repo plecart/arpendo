@@ -1,16 +1,24 @@
-"""Le journal des parties (ADR `backend-03`, « Les quatre tables ») : séquence et table."""
+"""Le journal des parties (ADR `backend-03`, « Les quatre tables ») : séquence, table, et l'annonce
+de ce qui s'y écrit."""
 
+import asyncio
 import uuid
 
 import pytest
-from conftest import ddl, fabrique_de, table_de
+from conftest import ddl, fabrique_de, inserer_partie, table_de
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.schema import CreateIndex, CreateSequence, CreateTable
 
-from arpendo_api.core.journal import GAME_EVENT_TYPES, JOURNAL_SEQ, GameEvent
+from arpendo_api.core.journal import (
+    GAME_EVENT_TYPES,
+    JOURNAL_CHANNEL,
+    JOURNAL_SEQ,
+    GameEvent,
+    record_event,
+)
 
 TYPES_DE_L_ADR = (
     "player_joined",
@@ -128,3 +136,33 @@ async def test_un_type_hors_des_cinq_est_refuse_par_la_base(
     async with fabrique_de(app)() as session:
         with pytest.raises(IntegrityError, match="ck_game_event_type"):
             await inserer(session, partie, "tile_captured")
+
+
+async def test_un_evenement_annonce_sa_partie_au_commit_et_jamais_apres_un_retour_arriere(
+    app: FastAPI, parties_nettoyees: None
+) -> None:
+    """Trois écritures : en cours, annulée, commise. Seule la commise s'annonce ; celle en cours
+    attend son propre commit."""
+    fabrique, annonces = fabrique_de(app), asyncio.Queue[str]()
+
+    def noter(_: object, __: int, ___: str, charge: object) -> None:
+        annonces.put_nowait(str(charge))
+
+    async with fabrique.begin() as session:
+        en_cours, annulee, commise = [await inserer_partie(session) for _ in range(3)]
+    async with app.state.engine.connect() as connexion, asyncio.timeout(10):
+        ecouteur = (await connexion.get_raw_connection()).driver_connection
+        await ecouteur.add_listener(JOURNAL_CHANNEL, noter)
+        try:
+            async with fabrique() as premiere, fabrique() as deuxieme:
+                await record_event(premiere, en_cours, "game_ending", {})
+                await record_event(deuxieme, annulee, "game_ending", {})
+                await deuxieme.rollback()
+                async with fabrique.begin() as troisieme:
+                    await record_event(troisieme, commise, "game_ending", {})
+                assert await annonces.get() == str(commise)
+
+                await premiere.commit()
+                assert await annonces.get() == str(en_cours)
+        finally:
+            await ecouteur.remove_listener(JOURNAL_CHANNEL, noter)

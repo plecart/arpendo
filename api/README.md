@@ -501,15 +501,17 @@ décrite ici. En ajout seul, c'est la source de l'audit, du débogage et du flux
 | `seq` | la position dans le journal entier, tirée de la séquence `journal_seq` (`bigint`) que partage `capture_event` : le curseur du flux est une position dans le journal, pas dans une table |
 | `game_id` | la partie, clé étrangère vers `game` |
 | `type` | l'un des cinq de `GAME_EVENT_TYPES` — `player_joined`, `player_left`, `tiles_neutralized`, `game_ending`, `game_ended` —, contrôlé par la contrainte `ck_game_event_type`, et par elle seule |
-| `payload` | le détail propre au type, `{}` par défaut ; pour `player_joined` et `player_left`, `{"player_game_id": "…"}`, sans pseudo ni compte ; pour `game_ended`, `{"status": "abandoned"}`, le statut de fin de la partie |
+| `payload` | le détail propre au type, `{}` par défaut ; pour `player_joined` et `player_left`, `{"player_game_id": "…"}`, sans pseudo ni compte ; pour `tiles_neutralized`, `{"player_game_id": "…", "count": 2, "cells": ["8a…", "8a…"]}`, les tuiles d'un lot, en hexadécimal ; pour `game_ended`, `{"status": "abandoned"}`, le statut de fin de la partie |
 | `created_at` | l'instant de l'écriture, `now()` par défaut |
 
 L'application n'envoie ni `seq` ni, quand elle n'a rien à dire, `payload` et `created_at` : la
 base les pose, et `GameEvent` les relit à l'insertion. Un seul index, `game_event_game_seq` sur
 `(game_id, seq)` : le flux d'une partie, dans l'ordre du journal.
 
-Aucun bus ne diffuse ces événements : l'`api` est un processus unique (ADR `backend-01`), et le
-chemin `worker` → `NOTIFY` → `LISTEN` de l'`api` naîtra avec son premier appelant.
+`record_event` est le seul à écrire dans `game_event`, pour l'`api` comme pour le `worker`. Dans la
+même transaction, il annonce l'identifiant de la partie sur le canal PostgreSQL `journal`
+(`JOURNAL_CHANNEL`) : l'annonce part au commit, et jamais après un retour arrière. Personne ne
+l'écoute encore ; le `LISTEN` de l'`api` naîtra avec le flux.
 
 ## Authentification
 
@@ -640,9 +642,10 @@ du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge hora
   d'une partie, rejoint, départ ; la connexion crée alors un compte neuf, la déconnexion et les deux
   suppressions rendent 204, et un lot de positions `409 aucune_partie_active`
   (`tests/test_suppression.py`, route par route). Les participations du compte restent,
-  `player_game.account_id` vidé par la clé étrangère, avec leurs captures et leurs tuiles ; celle
-  d'une partie finie reste `active`, puisqu'elle ne se quitte plus. Les instantanés entreront dans le
-  service avec leur table.
+  `player_game.account_id` vidé par la clé étrangère, avec leurs captures ; les tuiles de celle qui
+  vient de partir se libèrent ensuite, comme à tout départ (voir « Le worker »). Celle d'une partie
+  finie reste `active` et garde les siennes, puisqu'elle ne se quitte plus. Les instantanés entreront
+  dans le service avec leur table.
 
 **Révoquer les sessions d'un compte** — pas de back-office (cadrage §12.6), une commande, dans un
 conteneur éphémère de l'`api`, depuis la racine :
@@ -753,7 +756,7 @@ valeur, un nombre écrit en chaîne compris, rend `422 requete_invalide`.
 | `429 trop_de_requetes` | sur `/v1/invitation` : dix codes inconnus déjà essayés dans l'heure (voir « Limitation de débit ») |
 | `409 deja_dans_une_partie` | le joueur a une partie active ; le seul refus propre de `POST /v1/partie` |
 | `404 code_inconnu` | aucune partie ne porte ce code |
-| `409 partie_terminee` | son terme est atteint, ou elle est close |
+| `409 partie_terminee` | son terme est atteint, elle est close, ou son dernier joueur vient de la quitter |
 | `409 partie_complete` | elle a déjà dix joueurs |
 | `409 couleur_prise` | au rejoint seulement |
 
@@ -769,9 +772,11 @@ identifiant qui n'est pas un UUID rend `422 requete_invalide` ; puis, dans cet o
 | `403 non_participant` | le joueur n'est jamais entré dans cette partie, ou elle n'existe pas : le même refus |
 | `204`, sans second effet | il en est déjà parti, même si elle est close depuis |
 | `409 partie_terminee` | son terme est atteint, ou elle est close : la participation ne change plus |
-| `204` | il part ; s'il était le dernier, la partie passe à `abandoned` |
+| `204` | il part |
 
-Aucune route ne clôt une partie directement : seul le dernier départ la clôt (cadrage §4.5).
+Le départ n'écrit que la sortie du joueur. Le `worker` libère ensuite ses tuiles, puis passe la
+partie à `abandoned` s'il n'y reste personne (`domains/territoire/neutralisation.py`, voir « Le
+worker ») : aucune route ne clôt une partie (cadrage §4.5).
 `tests/test_partie_routes.py` épingle l'ensemble exact des routes `/v1/partie` et `/v1/invitation`.
 
 L'avertissement garde la date de sa première lecture, et vaut pour le compte, quel que soit le
@@ -1014,6 +1019,7 @@ TASKS: Mapping[str, tuple[float, Task]] = {
     "sauvegardes": (WATCH_INTERVAL, watch_backups),
     "sessions": (PURGE_INTERVAL, purge_dead_sessions),
     "positions": (PURGE_INTERVAL, purge_old_batches),
+    "neutralisation": (NEUTRALIZE_INTERVAL, neutralize_departed),
 }
 ```
 
@@ -1027,7 +1033,7 @@ laissées à tourner sur des ressources déjà fermées. L'attente entre deux to
 l'**événement d'arrêt** et non sur le temps — sans quoi un `docker compose stop` devrait patienter
 jusqu'au prochain réveil, ce qui deviendra insupportable à la première tâche horaire.
 
-Quatre tâches aujourd'hui. Le **battement** repose toutes les 10 secondes la date de
+Cinq tâches aujourd'hui. Le **battement** repose toutes les 10 secondes la date de
 `/tmp/arpendo-worker-battement` ; le fichier n'a pas de contenu — c'est sa date que lit la sonde
 du conteneur. La **surveillance des sauvegardes** (`worker/backups.py`, ADR `backend-03`,
 décision 2) tourne toutes les heures : elle lit `archive_mode` et `pg_stat_archiver`, puis la date
@@ -1049,6 +1055,12 @@ les heures : elle supprime les sessions révoquées depuis plus de 90 jours, et 
 jours, le temps de mesurer le critère 4 de « MVP fini » aux sessions créées par compte.
 La **purge des positions** (`domains/territoire/purge.py`, cadrage §12.3) tourne toutes les heures :
 elle supprime les lots reçus depuis plus de 72 h. Les captures qu'ils ont faites restent.
+La **neutralisation** (`domains/territoire/neutralisation.py`, cadrage §4.4 et §4.5) tourne toutes
+les 5 secondes. Elle cherche son travail en base : les joueurs partis qui possèdent encore des
+tuiles, par un départ ou par la suppression de leur compte, et les parties `active` sans joueur,
+même après leur terme. Elle libère ces tuiles par lots de 500, une transaction par lot sous le
+verrou de la partie, chacun écrit au journal en `tiles_neutralized` ; après le dernier, elle passe
+la partie sans joueur à `abandoned` et écrit `game_ended`. Arrêtée, elle reprend où elle en était.
 Les autres tâches du jeu (fin de partie, bilans du flux, envoi des push) arrivent avec leurs
 domaines.
 
@@ -1118,7 +1130,8 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `request_id.py` (l'identifiant de requête et son en-tête), `health.py`,
   `rate_limit.py` (le limiteur et sa table de dimensions), `fixed_window.py` (le compteur à
   fenêtre fixe), `version.py` (le seuil de version du client : `/version` et l'en-tête `X-Client-Build`),
-  `journal.py` (la table `game_event` et la séquence `journal_seq`), `sentry.py` (Sentry,
+  `journal.py` (la table `game_event`, la séquence `journal_seq`, et l'écriture d'un événement avec
+  son annonce), `sentry.py` (Sentry,
   l'assainissement, l'échantillonneur et les alertes), `redaction.py` (ce qu'est un jeton, ce
   qu'est une position, et leur masquage, pour les journaux et Sentry),
   `resources.py` (les ressources partagées et leur cycle de vie),
@@ -1150,7 +1163,9 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   dater une position à l'heure du serveur, rejouer un lot — `contrats/regles-de-capture.json`
   l'épingle —, compter les points ; `models.py` les tables `tile`, `capture_event`, `steal_lock` et
   `position_batch` ; `positions.py` l'application d'un lot sous le verrou de sa partie ; `routes.py`
-  sa route, montée sous `/v1` (voir « Territoire ») ; `purge.py` la purge des lots.
+  sa route, montée sous `/v1` (voir « Territoire ») ; `purge.py` la purge des lots ;
+  `neutralisation.py` la libération des tuiles d'un joueur parti et la clôture d'une partie sans
+  joueur (voir « Le worker »).
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, la clé des jetons d'accès et le secret Mapbox d'émission. Les afficher, les

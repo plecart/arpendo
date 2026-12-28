@@ -79,11 +79,9 @@ def arriver(client: AsyncClient, settings: Settings, inscrire: Inscrire) -> Arri
     return arriver_un
 
 
-def test_les_routes_de_la_partie_sont_ces_cinq_la_et_aucune_n_en_clot_une_directement(
-    app: FastAPI,
-) -> None:
-    """Seul le dernier départ clôt une partie (cadrage §4.5). Le préfixe prend aussi `/v1/parties` :
-    une route de clôture y rougirait."""
+def test_les_routes_de_la_partie_sont_ces_cinq_la_et_aucune_n_en_clot_une(app: FastAPI) -> None:
+    """Une partie vidée de ses joueurs se clôt au worker (cadrage §4.5). Le préfixe prend aussi
+    `/v1/parties` : une route de clôture y rougirait."""
     servies = {r for r in routes_v1(app) if r[1].startswith(("/v1/partie", "/v1/invitation"))}
 
     assert servies == {

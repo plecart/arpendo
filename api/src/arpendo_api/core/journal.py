@@ -19,8 +19,11 @@ from sqlalchemy import (
     Sequence,
     column,
     func,
+    insert,
+    select,
     text,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
 from arpendo_api.db.base import Base
@@ -37,6 +40,9 @@ GAME_EVENT_TYPES = (
 Identifiants techniques, donc en anglais : ils sont stockés en colonne. En ajouter un, c'est une
 migration qui remplace la contrainte, en plus de cette ligne.
 """
+
+JOURNAL_CHANNEL = "journal"
+"""Le canal PostgreSQL où ``record_event`` annonce la partie dont le journal a grandi."""
 
 JOURNAL_SEQ = Sequence("journal_seq", data_type=BigInteger, metadata=Base.metadata)
 """La séquence du journal entier, que ``game_event`` et ``capture_event`` partagent.
@@ -74,3 +80,18 @@ class GameEvent(Base):
     type: Mapped[str]
     payload: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+async def record_event(
+    session: AsyncSession, game_id: uuid.UUID, event_type: str, payload: dict[str, Any]
+) -> None:
+    """Écrit un événement et annonce sa partie sur ``JOURNAL_CHANNEL`` : le seul endroit qui écrit
+    dans ``game_event``. L'appelant tient déjà la partie sous verrou, ou la crée (ADR
+    ``backend-03``, « Décision », point 3).
+
+    PostgreSQL ne délivre l'annonce qu'au commit, et jamais après un retour arrière.
+    """
+    await session.execute(
+        insert(GameEvent).values(game_id=game_id, type=event_type, payload=payload)
+    )
+    await session.execute(select(func.pg_notify(JOURNAL_CHANNEL, str(game_id))))
