@@ -13,6 +13,9 @@
     --on-accent: #FFFFFF;
     --accent-pressed: #052D11;
     --accent-light: #E8EFE9;
+    --frame: #123D1E;
+    --on-frame: #FDFBF6;
+    --frame-edge: #123D1E; /* sans bord en clair (§7.1) : la couleur du cadre */
     --danger: #B3261E;
     --warning: #7A4F00;
 }

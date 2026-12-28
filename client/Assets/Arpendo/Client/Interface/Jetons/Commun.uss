@@ -40,6 +40,7 @@
     --radius-md: 16px;
     --radius-lg: 28px;
     --radius-full: 9999px; /* ∞ */
+    --corner-frame: 18px; /* le coin rentrant du cadre de la carte */
 
     /* §1.4 Cibles tactiles. L'écart entre deux cibles est --space-2 ; la marge de bord, --space-4. */
     --touch-target-min: 48px;
