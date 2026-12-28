@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.Android;
 
 namespace Arpendo.Client.Interface
 {
@@ -23,10 +22,8 @@ namespace Arpendo.Client.Interface
         /// <summary>Le clavier de l'activité courante. Sur Android seulement.</summary>
         public ClavierDAndroid()
         {
-            using var fenetre = AndroidApplication.currentActivity.Call<AndroidJavaObject>("getWindow");
-            _vueRacine = fenetre.Call<AndroidJavaObject>("getDecorView");
-            using var version = new AndroidJavaClass("android.os.Build$VERSION");
-            if (version.GetStatic<int>("SDK_INT") < ApiDesTypesDInsets)
+            _vueRacine = FenetreDAndroid.VueRacine();
+            if (FenetreDAndroid.Api < ApiDesTypesDInsets)
             {
                 _cadreVisible = new AndroidJavaObject("android.graphics.Rect");
                 return;

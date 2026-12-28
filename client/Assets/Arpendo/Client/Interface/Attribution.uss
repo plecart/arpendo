@@ -1,6 +1,7 @@
 /*
- * L'attribution Mapbox (VueDeLAttribution) : spec UX §7.0. Une ligne de 32 dp, tout en bas de la zone
- * sûre ; à une grande police, elle passe sur plusieurs, sans troncature.
+ * L'attribution Mapbox (VueDeLAttribution) : spec UX §7.0. Une ligne de 32 dp, au bas de la zone sûre,
+ * à 30 dp au moins du bas de l'écran et hors de ses coins arrondis (ZoneSure) ; à une grande police, elle
+ * passe sur plusieurs, sans troncature.
  */
 .attribution__zone {
     justify-content: flex-end;

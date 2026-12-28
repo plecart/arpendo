@@ -115,14 +115,16 @@ feuilles et les boîtes modales gardent tous leurs gestes.
 dit pourquoi elle tarde (« Le démarrage ») ; ensuite, `SurfaceDeLaCarte`, `VueDeRecentrer` et
 `VueDeLAttribution` (`Attribution.uss`), le logo de Mapbox et ses trois liens, que Mapbox exige sur toute carte
 de son SDK (spec UX §7.0). Le logo vient de `ICarte.Logo`, montré tel quel ; `CarteAbsente` n'en a pas, donc pas
-d'attribution. La plaque est tout en bas de la zone sûre : à 360 dp de large, une ligne de 32 dp de haut à la
-taille de police normale, trois lignes à 200 % (mesuré sur le téléphone le 26 décembre 2026).
+d'attribution. La plaque est au bas de la zone sûre, à 30 dp au moins du bas de l'écran et hors de ses coins
+arrondis (`ZoneSure`, « L'interface ») : à 360 dp de large, une ligne de 32 dp de haut à la taille de police
+normale, trois lignes à 200 % (mesuré sur le téléphone le 26 décembre 2026).
 `VueDeLAttribution.Plaque` en donne la hauteur (`layout.height`) et chaque changement
 (`GeometryChangedEvent`), pour ce qui se pose au-dessus d'elle. Le bandeau, « Recentrer » et les trois liens
 partagent une seule hiérarchie de lecteur d'écran, dans le calque de l'écran.
 
 `Client/Carte/VueDeRecentrer` (`Recentrer.uss`) est le bouton de la spec UX §7.2, dans le calque des contrôles
-flottants : à 96 dp du bas de la zone sûre, plus ce que l'attribution prend au-delà de 32 dp, affiché tant que
+flottants : à 96 dp du bas de la zone sûre ; avec l'attribution, il monte de ce qui l'écarte des coins de
+l'écran, et de ce qu'elle prend au-delà de 32 dp, pour garder son écart avec elle. Il est affiché tant que
 `CameraDeCarte.RecentrerVisible`. Il se retire dès le tap, et sa place garde le toucher le temps du retour,
 qu'un double tap n'arrête donc pas.
 
@@ -169,7 +171,9 @@ composants.
 celle de la police —, au rattachement d'une vue, à chaque retour au premier plan, et application
 ouverte quand le mode (`AndroidApplication.onConfigurationChanged`) ou l'échelle de police change.
 Les animations se lisent par JNI (`animator_duration_scale`), et rien ne signale leur changement. La
-hauteur du clavier logiciel aussi (`ClavierDAndroid`) : `TouchScreenKeyboard.area` est nul sur Android.
+hauteur du clavier logiciel aussi (`ClavierDAndroid`) : `TouchScreenKeyboard.area` est nul sur Android. Et le
+plus grand rayon des coins de l'écran (`CoinsDAndroid`), à partir d'Android 12 ; `null` si le système ne le
+donne pas.
 Un test y met le sien (`FauxSysteme`), à chaud.
 
 `Apparence` en tire deux classes, sur la racine de l'interface : `sombre`, que `Jetons/Sombre.uss`
@@ -187,7 +191,9 @@ perdrait. `ZoneSure` : le cadre de tout ce qui se lit ou se touche
 (§2.3), dans chaque vue ; les fonds et le voile restent dehors, bord à bord. Sur un écran de saisie,
 `new ZoneSure(suitLeClavier: true)` garde aussi son contenu au-dessus du clavier logiciel, dont la
 hauteur se relit à chaque image ; il porte la classe `zone-sure--clavier` tant que le clavier est ouvert.
-`enHaut: false` ôte la marge du haut, pour un parent qui n'y touche pas.
+`enHaut: false` ôte la marge du haut, pour un parent qui n'y touche pas. `horsDesCoins: true` garde ce qui est
+posé au bas de l'écran, à 16 dp de ses côtés, à 30 dp au moins du bord et à 8 dp de l'arc des coins (§2.3), même
+barre du système masquée ; un rayon inconnu compte 48 dp.
 
 `FondDeLaCamera` : la caméra principale s'efface sur `surface-dim`, unie, et suit le mode à chaud. C'est
 ce qu'on voit avant la carte, et derrière elle. Le C# ne lit une variable

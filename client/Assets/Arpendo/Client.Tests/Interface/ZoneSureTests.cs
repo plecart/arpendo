@@ -24,6 +24,17 @@ namespace Arpendo.Client.Tests.Interface
             Assert.That(ZoneSure.Marges(new Rect(0f, 80f, 1080f, 2320f), new Vector2(1080f, 2400f), clavier, pixelsParUnite: 4f).Bas, Is.EqualTo(bas));
         }
 
+        // Le dernier retrait est trop petit pour jamais dégager l'arc : le contenu passe au-dessus du coin.
+        [TestCase(16f, 0f, 30f, TestName = "Coins_droits_30_dp_du_bord")]
+        [TestCase(16f, 48f, 30f, TestName = "Coins_de_48_dp_l_arc_en_demande_24_le_bord_30")]
+        [TestCase(16f, 80f, 47.02f, TestName = "Coins_de_80_dp_l_arc_l_emporte")]
+        [TestCase(4f, 48f, 48f, TestName = "Trop_pres_du_cote_la_marge_est_le_rayon")]
+        [TestCase(4f, null, 48f, TestName = "Rayon_inconnu_compte_48_dp")]
+        public void La_marge_hors_des_coins_garde_8_dp_a_l_arc_et_30_au_bord(float retrait, float? rayon, float marge)
+        {
+            Assert.That(ZoneSure.MargeHorsDesCoins(retrait, rayon), Is.EqualTo(marge).Within(0.01f));
+        }
+
         // Pas encore mis en page, le panneau n'a pas d'échelle : aucune marge ne se calcule sur elle.
         [Test]
         public void Avant_la_mise_en_page_aucune_marge_n_est_posee()
