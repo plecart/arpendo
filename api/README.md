@@ -866,7 +866,7 @@ GET /v1/partie/{id}/etat
 - `derniere_capture` est la dernière du journal, même volée depuis ; `null` pour qui n'a rien pris.
   C'est la seule heure de capture rendue, et aucune position ne l'est (cadrage §7.5).
 - Le corps est compressé en gzip si le client l'accepte, par la route et non par un middleware, qui
-  toucherait aussi le flux.
+  s'appliquerait à toute l'api.
 - 30 lectures par minute et par compte.
 
 | Refus, dans l'ordre où ils se testent | Quand |
