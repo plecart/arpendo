@@ -20,7 +20,8 @@ Ordre de normativité : **en cas de contradiction, le rang le plus haut l'emport
 **Non normatif :** `documents/archive/` conserve le raisonnement et les options écartées. Rien ne
 s'y décide ; on y **archive** le pourquoi d'un amendement. `documents/refonte/` garde la genèse
 de la refonte de décembre 2026 (études, synthèses d'ADR, inventaire des contradictions).
-`documents/setup/` et `documents/maquettes/` sont des supports, pas des sources.
+`documents/setup/`, `documents/maquettes/` et `documents/audit-visuel/` — l'audit de décembre 2026 et le
+dessin de référence qui en est sorti — sont des supports, pas des sources.
 
 Toute référence croisée cite un **§ ou un titre de section**, jamais un numéro de ligne : une
 position périme à la première édition du document.

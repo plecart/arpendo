@@ -33,6 +33,11 @@ nouvelle reste factuelle.** Les textes cités du cadrage — « Ta progression s
 téléphone redémarre » (cadrage §9.2), « aucune capture pour l'instant » (cadrage §7.5) — et
 l'avertissement de sécurité du §6 ne bougent pas.
 
+**Le moins de texte possible.** Un joueur qui marche ne lit pas : **une phrase au plus, ou une icône**. Ce
+qu'une forme, une couleur accompagnée d'un signe ou un titre dit déjà ne s'écrit pas. Restent en toutes
+lettres : ce que la loi ou Google imposent, les demandes de permission, une perte définitive et les
+erreurs. Ce qui n'est pas écrit reste **dit au lecteur d'écran** : toute icône seule a un nom accessible.
+
 **Convention typographique.** Un texte entre « guillemets français » est **définitif** : il provient
 du cadrage mot pour mot, ou il est arrêté ici. Il devient une clé de ressource i18n (§12.6 du
 cadrage : aucune chaîne en dur). Un texte en *italique* est un exemple d'affichage dynamique.
@@ -44,7 +49,16 @@ Cette règle est vérifiable dès le MVP en dupliquant la locale `fr` en `fr-XA`
 allongées.
 
 **Unités.** Toutes les dimensions sont en **dp** (density-independent pixels). Écran de référence
-de conception : **360 × 800 dp** — la médiane du parc Android, et le cas le plus contraint.
+de conception : **360 × 800 dp** — la médiane du parc Android, et le cas le plus contraint. Tout écran se
+regarde aussi à **411 × 914** et à **461 × 1024 dp**, la taille du téléphone du mainteneur, coins arrondis
+compris (§2.3).
+
+**À partir de 410 dp de large, les textes et les nombres grandissent, pas le vide.** Un seul palier : une
+valeur écrite « 58 / 64 » vaut 58 sous 410 dp, 64 au-delà.
+
+**Dessin de référence.** `documents/audit-visuel/`, direction « g » : seize écrans, de jour et de nuit. En
+cas de divergence, ce document l'emporte. Un état qui n'y est pas dessiné suit les règles écrites ici, et
+se montre au mainteneur avec l'écran qui le porte.
 
 ---
 
@@ -64,65 +78,81 @@ Base **4 dp**. Échelle utilisée, sans valeur intermédiaire :
 | `space-1` | 4 | Écart intra-composant (icône ↔ libellé) |
 | `space-2` | 8 | **Écart minimal entre deux cibles tactiles** |
 | `space-3` | 12 | Rembourrage interne d'une carte |
-| `space-4` | 16 | **Marge d'écran standard** (gauche/droite partout) |
+| `space-4` | 16 | Rembourrage d'un composant, marge du bandeau |
+| `space-5` | 20 | **Marge d'écran standard** (gauche/droite de toute page et de toute feuille) |
 | `space-6` | 24 | Séparation entre blocs |
 | `space-8` | 32 | Séparation entre sections d'une modale |
-| `space-12` | 48 | Respiration avant une action destructive |
+| `space-12` | 48 | Écart entre une action destructive et sa voisine : « Annuler » (§2.6), la déconnexion (§8) |
 
 ### 1.2 Typographie
 
-Famille : **Roboto**, embarquée dans l'APK (SIL OFL 1.1, ADR `client-07`). Décision **définitive** : la direction « Relevé »
-porte son identité par la couleur et le trait, pas par la lettre. Couverture française totale — `œ`, `Œ`,
-`Æ`, guillemets français, capitales accentuées.
+Famille : **Lato**, 400 et 700, embarquée dans l'APK (SIL OFL 1.1, ADR `client-07`). Deux emplois restent
+à une autre police : **Roboto 500** pour le nom « Arpendo » et le bouton Google, **Roboto Mono 500** pour
+le code de partie. Couverture française totale — `œ`, `Œ`, `Æ`, guillemets français, capitales
+accentuées.
 
-| Token | Taille / interligne | Graisse | Emploi |
-|---|---|---|---|
-| `type-display` | 32 / 38 | 700 | Score du header, chiffre du tableau des scores |
-| `type-title` | 24 / 30 | 600 | Titre de modale |
-| `type-headline` | 20 / 26 | 600 | Titre de section, nom d'écran |
-| `type-body` | 16 / 24 | 400 | Texte courant, **taille plancher pour tout texte lisible** |
-| `type-label` | 14 / 20 | 500 | Libellé de bouton, ligne de liste secondaire |
-| `type-caption` | 12 / 16 | 400 | Horodatage, mention de fraîcheur, unité |
-| `type-mono` | 20 / 26 | 500, monospace, interlettrage `0,20 em` | **Saisie** du code de partie (§1.7) |
-| `type-mono-display` | 40 / 48 | 500, monospace, interlettrage `0,20 em` | **Affichage** du code dans l'onglet Inviter (§7.4) |
+| Token | < 410 dp | ≥ 410 dp | Graisse | Emploi |
+|---|---|---|---|---|
+| `type-hero` | 27 % de la largeur au plus | idem | 700 | « Lève la tête » (§6), le pseudo en cours de saisie (§4.1), qui rapetisse avec sa longueur |
+| `type-display` | 25 / 29 | 30 / 34 | 700 | Score, titre d'écran, durée choisie |
+| `type-timer` | 19 / 23 | 23 / 27 | 700 | Temps restant (§7.1) |
+| `type-number` | 23 / 26 | 26 / 29 | 700 | Nombre de tuiles dans une liste, pseudo de la modale Paramètres |
+| `type-headline` | 21 / 25 | 24 / 29 | 700 | Titre de bloc |
+| `type-body` | 17 / 24 | 19 / 27 | 400 ou 700 | Texte courant, bouton, onglet, ligne de liste |
+| `type-news` | 15 / 20 | 17 / 23 | 400 | Nouvelle sur la carte (§7.2.1) |
+| `type-label` | 14 / 18 | 16 / 20 | 400 | Texte secondaire, fraîcheur, unité |
+| `type-caption` | 12 / 16 | 13 / 17 | 400 | Attribution Mapbox |
+| `type-mono` | 24 / 30 | 24 / 30 | 500, monospace | **Saisie** du code de partie (§1.7) |
+| `type-mono-display` | 30 / 36 | 30 / 36 | 500, monospace | **Affichage** du code dans l'onglet Inviter (§7.4) |
 
 Aucun texte sous 12 dp. Le rendu doit suivre le réglage de taille de police du système jusqu'à
-**200 %** sans troncature — c'est la raison de la tolérance +30 % du §0. Une seule exception,
-nommée : la ligne de la pile d'activité (§7.2.1), tronquée à l'ellipse pour ne jamais doubler de
-hauteur. Son texte entier reste annoncé par le lecteur d'écran et affiché dans la modale
-« Activité » (§7.2.2).
+**200 %** sans troncature — c'est la raison de la tolérance +30 % du §0. `type-hero` suit la largeur de
+l'écran, pas ce réglage : il est déjà plus grand que tout texte à 200 %. Une seule exception
+à la règle de troncature, nommée : une nouvelle sur la carte (§7.2.1), dont le pseudo se tronque pour ne jamais
+doubler de hauteur. Son texte entier reste annoncé par le lecteur d'écran et affiché dans l'onglet
+« Activité » (§7.4).
 
 **Traitement propre à l'identité** — il ne touche pas à l'échelle ci-dessus, qui reste invariante :
 
-- **Graisse 400 par défaut** : c'est celle du texte courant et de l'horodatage. Les six autres
-  jetons montent selon le tableau ci-dessus, sans dépasser 600 sauf `type-display`. La direction
-  est sobre ; le texte ne prend pas de poids pour exister.
-- **Chiffres tabulaires** (fonctionnalité OpenType `tnum`) sur **le score du
-  header, le timer, les scores de liste et le tableau des scores**. Sans eux, un score qui passe de
-  12 400 à 12 300 fait danser toute la ligne — un défaut particulièrement visible sur une valeur
-  qui se met à jour en continu.
-- **Interlettrage `+0,01 em` sur `type-caption`** uniquement. Les petites tailles se referment au
-  soleil ; c'est le seul endroit où l'espacement gagne de la lisibilité.
+- **Deux graisses, pas une de plus** : 400 pour lire, 700 pour ce qui compte — un titre, un nombre, une
+  action, un nom.
+- **Chiffres tabulaires** (fonctionnalité OpenType `tnum`) sur **le score, le temps restant, les scores de
+  liste et le tableau des scores**. Sans eux, un score qui passe de 12 400 à 12 300 fait danser toute la
+  ligne — un défaut particulièrement visible sur une valeur qui se met à jour en continu.
+- **Lettres liées coupées** : le moteur de texte d'Unity ne les compose pas, et un « fi » lié à un seul
+  endroit se remarquerait.
 - Le **logotype est composé en Roboto w500**, capitale initiale, interlettrage `+0,02 em` — hors
-  échelle : sa taille se fixe en **hauteur de capitale** (§4), jamais en corps. C'est la
+  échelle : sur l'écran Connexion, il occupe toute la largeur (§4). C'est la
   composition de l'actif `logo-arpendo.svg`, livré avec l'identité (§1.5 de `03-identite-visuelle.md`).
 
-### 1.3 Rayons et élévations
+### 1.3 Formes, contours et élévations
+
+**Quatre formes, un rôle chacune.** Aucune ne vient d'ailleurs que du signe ou de la tuile.
+
+| Forme | Rôle | Où |
+|---|---|---|
+| **Hexagone**, pointe en haut | Un joueur, une tuile, ce qu'on touche sur la carte | « Partie », « Recentrer », couleurs, lignes de liste, poignée du curseur, code partagé |
+| **Pointe à 120°** | L'action, et le code | Boutons, champ du code. La pointe avance de 16 / 18 dp |
+| **Courbe du signe** | La séparation entre deux zones d'une page | Pseudo, Accueil, couleur (§4) |
+| **Coin rentrant**, 18 dp | Le bord de la carte : on la regarde par une fenêtre | Cadre de l'écran Jeu (§7.1), feuilles (§2.5) |
 
 | Token | Valeur | Emploi |
 |---|---|---|
-| `radius-sm` | 8 | Champ de saisie, bouton, pastille de couleur |
-| `radius-md` | 16 | Carte, bandeau |
-| `radius-lg` | 28 | Feuille modale (coins hauts uniquement) |
-| `radius-full` | ∞ | Pastille de delta, FAB, pastille d'alerte |
-| `elev-0` | 0 | Contenu à plat |
-| `elev-1` | 1 dp | Puces de header, bandeau |
-| `elev-3` | 3 dp | Bouton flottant sur la carte |
-| `elev-6` | 6 dp | Feuille modale, modale de confirmation |
+| `corner-frame` | 18 | Coin rentrant du cadre, onglet choisi |
+| `radius-md` | 16 | Bandeau (§2.4), boîte de confirmation (§2.6) |
+| `radius-google` | 4 | Bouton Google |
+| `elev-0` | 0 | Tout le reste : **ni ombre portée, ni relief d'interface** |
+| `elev-1` | 1 dp | Bandeau |
+| `elev-6` | 6 dp | Boîte de confirmation |
+
+Une nouvelle sur la carte est une pilule : son rayon est la moitié de sa hauteur (§7.2.1).
 
 Sur la carte, l'élévation ne suffit pas : une ombre portée disparaît sur un fond de couleur
-franche. **Tout élément flottant au-dessus de la carte porte en plus un contour de 1 dp** dans le
-neutre sombre (§1.5), sans quoi un bouton blanc devient invisible sur un hexagone clair.
+franche. **Tout bouton posé sur la carte porte un contour de 2 dp** à la couleur `frame` (§1.5), sans quoi
+un bouton clair devient invisible sur un hexagone clair.
+
+**Une épaisseur dessinée, à deux endroits seulement** : les dix couleurs du choix (§5.3) et les six
+hexagones du code (§7.4) ont une tranche plus sombre de 4 dp sous eux. C'est un dessin, pas une ombre.
 
 ### 1.4 Cibles tactiles et zones du pouce
 
@@ -130,25 +160,28 @@ Règles dures (`mobile-design`, plateforme Android) :
 
 - **Cible minimale : 48 × 48 dp.** Une seule exception, nommée ci-dessous ; aucune autre, y compris
   pour une icône dessinée en 24 dp — la zone tactile est étendue autour du dessin.
+- **La cible d'un bouton hexagonal est l'hexagone, pas le rectangle qui l'entoure** : « Partie » et
+  « Recentrer » (§7.2) s'emboîtent, leurs rectangles se recouvrent, leurs hexagones non.
 - **Écart minimal entre deux cibles : 8 dp.**
 - **L'exception : les trois liens de l'attribution Mapbox (§7.0).** Imposés par Mapbox et rarement
   touchés, ils font **32 dp de haut**, sans écart avec les contrôles posés au-dessus d'eux ; entre
   eux, l'écart de 8 dp tient. Aucun autre élément ne s'en réclame.
-- **FAB principal : 56 dp.**
-- **Marge de bord : 16 dp minimum** — un contrôle collé au bord entre en conflit avec les gestes
+- **Boutons de la carte** : « Partie » 86 × 99 dp, « Recentrer » 54 × 62 dp.
+- **Marge de bord : 12 dp minimum** — un contrôle collé au bord entre en conflit avec les gestes
   système de retour arrière (balayage depuis le bord, Android 10+).
 
 Découpage vertical de l'écran de référence (360 × 800 dp), pouce d'une main :
 
 | Bande | Hauteur | Accessibilité | Ce qu'on y met |
 |---|---|---|---|
-| **Haute** | 0 → 200 dp | Difficile, nécessite de rattraper le téléphone | **Information à lire, jamais à toucher**, à deux exceptions près, toutes deux rares et non urgentes. **(1)** L'**icône Paramètres de la barre de titre de l'Accueil** (§5) — la convention Android l'y place. **(2)** Les **actions du bandeau** (§2.4) : il occupe l'emplacement unique z 200 sous le header, donc dans cette bande, et sept de ses treize lignes portent un bouton. Elles ne peuvent pas descendre — les séparer de leur message les rendrait illisibles, et déplacer le bandeau rouvrirait le budget vertical du §2.2. La plus critique, « Réglages », est le **seul chemin de sortie** d'une permission refusée (cadrage §9.3, §12.2) : la rendre difficile à atteindre est le prix d'un message qu'on lit avant d'agir. **Hors ces deux cas, la bande haute de l'écran Jeu est inerte** — les puces de header ne portent aucune action (§7.1) |
+| **Haute** | 0 → 200 dp | Difficile, nécessite de rattraper le téléphone | **Information à lire, jamais à toucher**, à deux exceptions près, toutes deux rares et non urgentes. **(1)** L'**icône Paramètres, en haut à droite de l'Accueil** (§5) — la convention Android l'y place. **(2)** Les **actions du bandeau** (§2.4) : il occupe l'emplacement unique z 200 sous le cadre du haut, donc dans cette bande, et sept de ses treize lignes portent un bouton. Elles ne peuvent pas descendre — les séparer de leur message les rendrait illisibles, et déplacer le bandeau rouvrirait le budget vertical du §2.2. La plus critique, « Réglages », est le **seul chemin de sortie** d'une permission refusée (cadrage §9.3, §12.2) : la rendre difficile à atteindre est le prix d'un message qu'on lit avant d'agir. **Hors ces deux cas, la bande haute de l'écran Jeu est inerte** — le cadre du haut ne porte aucune action (§7.1) |
 | **Médiane** | 200 → 520 dp | Correcte | Carte, contenu de liste |
-| **Basse** | 520 → 800 dp | **Zone du pouce** | Toutes les actions fréquentes : le bouton d'action « Partie », le bouton Recentrer |
+| **Basse** | 520 → 800 dp | **Zone du pouce** | Toutes les actions fréquentes : « Partie », Recentrer, le bouton d'une page |
 
-Corollaire appliqué partout : **une action destructive n'est jamais dans la bande basse.**
-« Quitter la partie » et « Supprimer le compte » sont volontairement placés en fin de liste
-défilante, hors du chemin du pouce au repos.
+Corollaire appliqué partout : **une action destructive est la dernière de sa liste, séparée par un filet,
+et ne s'exécute qu'après une confirmation où l'on écrit un mot** (§2.6). « Quitter la partie » et
+« Supprimer mon compte » peuvent donc être visibles sans défiler : c'est la confirmation qui protège, pas
+la distance.
 
 ### 1.5 Couleurs de chrome — définitives
 
@@ -164,11 +197,18 @@ sont dans `03-identite-visuelle.md` ; ce paragraphe n'en porte que le résultat.
 | `on-surface` | `#1A1D18` | Texte principal | 16,47:1 sur `surface` |
 | `on-surface-muted` | `#5C6157` | Texte secondaire, horodatage | 6,15:1 sur `surface` · 5,44:1 sur `surface-dim` |
 | `outline` | `#C7C3B5` | Contours, séparateurs | — |
-| `scrim` | `#1A1D18` à 40 % | Voile derrière une modale | — |
+| `scrim` | `#101310` à 50 % | Voile derrière une modale | — |
 | `accent` | **`#123D1E`** | Action principale | blanc dessus 12,27:1 · **ΔE 18,3** de la couleur joueur la plus proche |
-| `on-accent` | `#FFFFFF` | Texte posé sur `accent` | 12,27:1 sur `accent` |
+| `on-accent` | `#FDFBF6` | Texte posé sur `accent` | 11,86:1 sur `accent` |
 | `accent-pressed` | `#052D11` | État pressé | ΔE 24,2 |
-| `accent-light` | `#E8EFE9` | Fond teinté (sélection, encart) | `on-surface` dessus 14,56:1 · ΔE 20,8 |
+| `accent-light` | `#E3E8DD` | Bouton éteint | `on-surface-muted` dessus 5,10:1 · ΔE 19,1 |
+| `stroke` | `#5C6157` | Contour d'un champ, trait d'une lettre à saisir | 6,15:1 sur `surface` |
+| `band` | `#E2E1D2` | Bande de l'œuf du signe (§4) | ΔE 18,0 |
+| `image` | `#123D1E` | Hexagone et anneau du signe vu de près, tuiles du code | — |
+| `page` | `#123D1E` | Fond des pages vertes (§4, §6) | textes ci-dessous |
+| `frame` | `#123D1E` | Cadre de la carte et des feuilles, contour des boutons de la carte | ΔE 18,3 |
+| `on-frame` | `#FDFBF6` | Texte et icône sur `frame` | 11,86:1 |
+| `on-frame-muted` | `#C3CEC1` | Points, onglet non choisi, horloge | 7,55:1 sur `frame` |
 | `danger` | `#B3261E` | Action destructive, erreur bloquante | 6,32:1 sur `surface` — voir la règle ci-dessous |
 | `warning` | `#7A4F00` | Avertissement non bloquant | 6,89:1 sur `surface` |
 
@@ -182,8 +222,8 @@ sont dans `03-identite-visuelle.md` ; ce paragraphe n'en porte que le résultat.
 > 1. **Un état positif est porté par le glyphe et le texte, jamais par une couleur propre.** Là où
 >    une couleur est nécessaire — le ✓ « pseudo disponible » du §4.1 — c'est **`accent`**, déjà
 >    validé à ΔE 18,3 des dix et à 12,27:1 sur `surface`.
-> 2. **La pastille de delta du §7.1 est neutre dans les deux sens** : fond `surface-dim`, texte
->    `on-surface`, direction portée par la flèche et le signe seuls. C'est l'application littérale
+> 2. **La pastille de delta du §7.1 est neutre dans les deux sens** : fond `on-surface`, texte
+>    `surface`, direction portée par le signe seul. C'est l'application littérale
 >    de la règle du §7.1 — « hausse et baisse ont exactement le même traitement » — que colorer la
 >    hausse en vert et la baisse en `warning` contredisait.
 
@@ -205,28 +245,39 @@ Trois silhouettes distinctes — cercle, triangle, octogone — lisibles sans co
 | `surface` | `#1A1E1A` | — |
 | `surface-dim` | `#101310` | — |
 | `on-surface` | `#EDEAE0` | 14,02:1 sur `surface` |
-| `on-surface-muted` | `#9CA096` | 6,33:1 sur `surface` |
+| `on-surface-muted` | `#A9AEA3` | 7,45:1 sur `surface` |
 | `outline` | `#3A403A` | — |
-| `scrim` | `#000000` à **55 %** | un voile de 40 % ne sépare rien sur fond sombre |
+| `scrim` | `#101310` à 50 % | le même qu'en clair |
 | `accent` | **`#C9F7BE`** | 15,62:1 sur `surface-dim` · **ΔE 19,4** |
 | `on-accent` | `#101310` | 15,62:1 sur `accent` |
 | `accent-pressed` | `#D2F8C8` | ΔE 20,2 |
-| `accent-light` | `#23331F` | ΔE 21,0 |
+| `accent-light` | `#2A3329` | ΔE 20,7 |
+| `stroke` | `#9CA096` | 6,33:1 sur `surface` |
+| `band` | `#202620` | ΔE 25,5 |
+| `image` | `#25512F` | `#EDEAE0` dessus 7,60:1 ; jamais sur la carte (ΔE 11,3 de l'émeraude) |
+| `page` | `#0E2B17` | `on-frame` dessus 12,7:1, `on-frame-muted` 7,5:1 |
+| `frame` | `#173F21` | ΔE 17,5 |
+| `frame-edge` | `#7FA386` | fin bord de 1 dp entre `frame` et la carte, sans lui de même clarté |
+| `on-frame` | `#EDEAE0` | 9,86:1 sur `frame` |
+| `on-frame-muted` | `#A9BBA8` | 5,86:1 sur `frame` |
 | `danger` | `#F2B8B5` | 9,88:1 sur `surface` |
 | `warning` | `#F5C77E` | 10,73:1 sur `surface` |
 
-**Comment ces contrastes se mesurent.** Tous les ratios des deux tableaux ci-dessus valent sur un fond **opaque**. Un texte posé sur une surface translucide
-au-dessus de la carte ne se mesure pas contre `surface` mais contre **le fond composité**, et le
-pire fond possible est l'une des dix couleurs joueur (§3.1) — un aplat de magenta `#EB31A5` ou de
-vert pomme `#97C425` sous une plaque à 88 %.
+**Comment ces contrastes se mesurent.** Tous les ratios des deux tableaux ci-dessus valent sur un fond
+**opaque**. Un texte posé sur une surface translucide au-dessus de la carte se mesure contre **le fond
+composité**, au pire de tous : les dix couleurs joueur (§3.1) et les surfaces du fond de carte (§3.2).
 
 **Conséquence, et c'est une règle dure : toute surface qui porte du texte au-dessus de la carte est
-opaque.** Le header (§7.1) et la plaque de la pile d'activité (§7.2.1) sont en `surface` plein,
-avec le contour de 1 dp du §1.3. **Aucun flou, nulle part** — un flou d'arrière-plan au-dessus d'une
-carte qui se repeint en continu est un coût de rendu permanent que le §3.3 refuse déjà
-ailleurs (« effondre le rendu sur un téléphone bas de gamme »), et il ne rachète rien puisque le
-contraste sous-jacent reste incalculable. L'immersion est portée par le §2.3 — la carte court sous
-l'encoche et occupe tout le reste — pas par un chrome semi-transparent.
+opaque.** Le cadre (§7.1) et le bandeau (§2.4) le sont. **Une seule exception, nommée : les nouvelles**
+(§7.2.1), pour que la carte reste visible quand plusieurs s'affichent. Leur fond est `#0C2613` à 62 %, leur
+texte `#FDFBF6`, dans les deux modes ; mesuré sur le fond composité, le pire cas est la rue la plus claire,
+à **4,59:1**. Un fond plus transparent passerait sous 4,5:1 : cette valeur est un plancher. **Aucun flou,
+nulle part** — un flou d'arrière-plan au-dessus d'une carte qui se repeint en continu est un coût de rendu
+permanent que le §3.3 refuse déjà ailleurs.
+
+**Sur une couleur de joueur, la coche et le texte sont en `#FDFBF6`, sauf sur le rouge clair, le vert
+pomme, le cyan et le lilas, où ils passent à `#1A1D18`** : le crème n'y fait que 2,0 à 2,6:1, l'encre 6,4 à
+8,3:1.
 
 **Trois règles qui accompagnent ces valeurs et ne se déduisent pas du tableau.**
 
@@ -239,42 +290,38 @@ l'encoche et occupe tout le reste — pas par un chrome semi-transparent.
    couleurs globales du §3.2 à poser, pas un second style. Détail en §3.2 ; mécanisme : ADR `client-06`
    (lecture du mode) et `client-02` (shaders).
 
-   **L'accent de mode sombre garde néanmoins son seuil de ΔE 15.** La couche hexagones ne suit pas
-   le mode — elle porte les couleurs joueur, pleines, dans les deux modes.
-   Un bouton « Recentrer » flotte toujours au-dessus d'aplats colorés, quel que soit le fond
-   dessous. Ce qui change est le fond neutre, pas les territoires.
+   **L'accent de mode sombre garde néanmoins son seuil de ΔE 15.** Les toits d'un territoire portent la
+   couleur du joueur exacte dans les deux modes (§3.2), et « Partie » et « Recentrer » flottent au-dessus
+   d'eux.
 
-   **Ce que ça oblige à revalider :** le rapport du validateur du §3.1 a été
-   calculé contre `#F1EDE2`, un fond **clair**. Sur le sol sombre de la carte (`#191D1A`, §3.2),
-   les quatre couleurs en `WARN` de contraste cessent de l'être — ce sont les plus claires — et
-   **ce sont les trois plus sombres (`#BD3216`, `#007559`, `#773B95`) qui passent sous 3:1**,
-   de 2,3 à 3:1. Le contour d'hexagone du §3.3 reste le relief qui traite le cas, comme en mode
-   clair. Rejoué sur ce fond (étude 03 §2), le rapport y demande le contour `#EDEAE0` à **30 %** :
-   c'est la valeur du §3.3 en mode sombre, contre 25 % en mode clair.
+   **Sur le sol sombre de la carte**, les trois couleurs joueur les plus sombres (`#BD3216`, `#007559`,
+   `#773B95`) passent sous 3:1, et leur sol assombri plus encore. Le bord éclairci du territoire (§3.3) est
+   le relief qui traite le cas, comme le bord assombri traite les quatre plus claires en mode clair.
 3. **`danger` et `warning` ne servent jamais de couleur de remplissage sur la couche carte.**
    `#B3261E` est à **ΔE 3,1** du brique joueur `#BD3216` — pratiquement la même couleur. La
    collision est sans conséquence parce que ces deux jetons sont exclusivement des couleurs de
    texte et d'icône sur `surface`, dans des feuilles et des modales, jamais côte à côte avec un
    territoire. Elle n'est pas corrigeable : tout rouge de danger est proche d'un rouge sombre, et
    le brique joueur *est* un rouge sombre. C'est donc la règle d'emploi qui tient lieu de
-   correction, et elle est dure.
+   correction, et elle est dure. Sur `frame`, où `warning` ne se lirait pas, un avertissement prend
+   `#F5C77E` dans les deux modes (7,5:1 au moins).
 
 **Les trois surfaces claires ne se distinguent pas entre elles, et c'est assumé.**
-`surface` `#FDFBF6`, `surface-dim` `#F1EDE2` et `accent-light` `#E8EFE9` sont trois blancs cassés.
+`surface` `#FDFBF6`, `surface-dim` `#F1EDE2` et `accent-light` `#E3E8DD` sont trois blancs cassés.
 Le document mesure des ΔE partout — palette joueur, accent, fond de carte — mais aucun **entre ses
 propres surfaces**, et dehors, au soleil, l'écart entre deux d'entre elles est proche de rien.
 
 **Ce n'est pas un défaut tant qu'aucune information ne repose sur cet écart.** La règle qui le
 garantit :
 
-> **Une surface ne porte jamais un état à elle seule.** Un fond `accent-light` marque une sélection
-> **en plus** d'un second signal non chromatique — contour de 1 dp en `accent`, glyphe, ou graisse.
+> **Une surface ne porte jamais un état à elle seule.** Un fond teinté marque une sélection
+> **en plus** d'un second signal non chromatique — contour, glyphe, forme ou graisse.
 > C'est la règle « jamais la couleur seule » du §2.4, étendue aux fonds. Un joueur qui ne verrait
 > pas la teinte doit voir l'état.
 
-Les seuls emplois de `accent-light` au MVP sont l'encart d'information du §5.1 et le fond de la
-pastille de delta écarté au §7.1 — aucun ne porte d'état seul. Le jour où une sélection
-persistante en aura besoin, c'est cette règle qui s'applique, pas une nouvelle couleur.
+Deux emplois au MVP : `accent-light` sous un bouton éteint, dont le libellé change aussi, et **ma ligne dans
+la liste des joueurs** (§7.4), au fond pâle tiré de ma couleur — 16 % sur `surface` en clair, 20 % en
+sombre —, où le personnage dessiné sur l'hexagone dit déjà que c'est moi.
 
 > **Note de méthode.** L'accent n'appartient pas à la même famille que les couleurs joueur et n'est
 > pas soumis aux mêmes contrôles. Passé au validateur du skill `dataviz` **avec** les dix, il
@@ -292,6 +339,7 @@ persistante en aura besoin, c'est cette règle qui s'applique, pas une nouvelle 
 | `motion-base` | **240 ms entrée / 180 ms sortie** | Ouverture/fermeture de feuille, bandeau |
 | `motion-map` | 300 ms | Transition de couleur d'un hexagone capturé |
 | `motion-camera` | 600 ms | Recentrage, glissement vers la tuile d'un joueur |
+| `motion-news` | 8 s | Durée d'affichage d'une nouvelle (§7.2.1) ; elle entre et sort en `motion-base` |
 
 **Deux courbes, pas une.** Une courbe *ease-out cubic* à **l'entrée**, *ease-in cubic* à la
 **sortie**, et **la sortie dure 75 % de l'entrée**. C'est ce qui fait qu'une interface paraît vive :
@@ -305,8 +353,8 @@ La règle remplace la courbe unique retenue initialement.
 retenue exclut le relief. Un composant qui réclamerait vraiment une profondeur d'appui ne dépasse
 pas **1 dp**.
 
-Toutes les durées passent à **0 ms** si le réglage système d'accessibilité coupe les animations (lu par le
-client, ADR `client-06`). Une animation ne porte jamais seule une information — chaque transition
+Toutes les durées de mouvement passent à **0 ms** si le réglage système d'accessibilité coupe les
+animations (lu par le client, ADR `client-06`) ; `motion-news`, un temps de lecture, ne change pas. Une animation ne porte jamais seule une information — chaque transition
 ci-dessous a un état final lisible à l'arrêt.
 
 **Aucune exception, hormis celle nommée ci-dessous.** Le réglage désactive les animations, il
@@ -348,16 +396,15 @@ Une lettre écartée coûte des combinaisons ; un code illisible coûte un joueu
 par partie. La règle de génération et la vérification côté serveur portent le même alphabet — un
 code généré hors de cet alphabet serait insaisissable, puisque le champ le filtre à la frappe.
 
-- Saisie en `type-mono`, affichage dans l'onglet Inviter en `type-mono-display`, **majuscules
-  forcées** dans les deux cas.
-- **L'interlettrage est exprimé en `em`, jamais en dp** (`0,20 em`). Un interlettrage absolu de 4 dp
-  vaut un cinquième de la chasse à 20 dp et un dixième à 40 dp : le même jeton produirait deux
-  respirations différentes selon l'endroit, ce qui est exactement ce qu'une échelle typographique
-  sert à empêcher.
+- Saisie en `type-mono`, affichage dans l'onglet Inviter en `type-mono-display`, un caractère par
+  hexagone (§7.4), **majuscules forcées** dans les deux cas.
+- **L'écart entre deux caractères saisis est exprimé en `em`, jamais en dp** (`0,30 em`) : il suit la
+  taille de la police.
 - Le champ **filtre à la frappe** : tout caractère hors alphabet est ignoré silencieusement. Ne pas
   afficher d'erreur pour un caractère qu'on refuse déjà.
-- **Un seul champ**, pas six cases. Six cases coûtent un composant de plus, cassent le
-  collage depuis le presse-papiers et n'apportent rien que l'interlettrage ne donne.
+- **Un seul champ**, pas six cases : six cases cassent le collage depuis le presse-papiers. **Six traits
+  dans le champ** disent la longueur attendue, un par caractère à venir, et une icône « coller » à son
+  bout colle le code du presse-papiers.
 
 ### 1.8 Icônes — jeu retenu et inventaire
 
@@ -367,15 +414,17 @@ d'icônes nommé, cette règle n'est pas applicable.
 **Jeu retenu : Phosphor, graisse `Regular`** (police d'icônes embarquée, licence MIT, ADR `client-07`).
 
 Pourquoi celui-là plutôt que les Material Icons : l'identité « Relevé » est portée
-**par le trait** — contour d'hexagone de 1 dp (§3.3), *backface hull* du marqueur (§3.4.1), contour
-de pastille de 1 dp (§3.4). Phosphor est un jeu à trait uniforme dont la graisse se règle, donc il
+**par le trait** — bord d'un territoire (§3.3), *backface hull* du marqueur (§3.4.1), courbes du relief
+(§4). Phosphor est un jeu à trait uniforme dont la graisse se règle, donc il
 parle la même langue que le reste de l'interface. Les Material Icons ont un trait plus épais et des
 raccords arrondis qui jurent avec un fond de carte topographique. Le coût est une police d'icônes
 embarquée, sous la garde de taille de l'ADR `client-01`.
 
 **Règles d'emploi.** Dessin à **24 dp**, zone tactile à **48 dp** (§1.4). Couleur héritée du
-contexte, jamais posée en dur. Une icône ne remplace jamais un libellé sur une action nommée ; elle
-l'accompagne, ou elle est seule là où la convention Android l'autorise (Paramètres, Recentrer).
+contexte, jamais posée en dur. **Une icône remplace un libellé à deux conditions seulement** : le titre
+juste au-dessus nomme déjà l'action — la flèche sous « Rejoindre une partie » et « Créer ta partie » —, ou
+le geste est une convention (Paramètres, Recentrer, copier, coller). Partout ailleurs, elle l'accompagne.
+Seule, elle a toujours un nom accessible.
 
 | Usage | Glyphe Phosphor | § |
 |---|---|---|
@@ -384,13 +433,19 @@ l'accompagne, ou elle est seule là où la convention Android l'autorise (Param�
 | Bandeau — sévérité `bloquant` | `WarningOctagon` (octogone) | 2.4 |
 | Paramètres | `Gear` | 7.4, 5 |
 | Recentrer | `CrosshairSimple` | 7.2 |
-| Bouton d'action « Partie » | `UsersThree` | 7.4 |
-| Delta à la hausse / à la baisse | `ArrowUp` / `ArrowDown` | 7.1 |
+| Bouton « Partie » | `Ranking`, au-dessus du mot « Partie » | 7.2 |
+| Temps restant | `Clock` | 7.1 |
+| Rejoindre, créer | `ArrowRight` | 5 |
+| Coller le code | `ClipboardText` | 5.2 |
+| Pseudo définitif | `Lock` | 4.1 |
+| Jamais au volant / dans un lieu privé | `SteeringWheel` / `HouseLine` | 6 |
 | Pseudo — disponible / invalide / sans réponse ou hors ligne | `CheckCircle` / `XCircle` / `Warning` | 4.1 |
-| Copier le code | `Copy` | 7.4 |
+| Copier le code, puis code copié | `Copy`, puis `CheckCircle` | 7.4 |
 | Partager | `ShareNetwork` | 7.4 |
 | Ligne « Permissions » | `ShieldCheck` | 8.1 |
-| « Se déconnecter de Google » | `SignOut` | 8 |
+| Tout est autorisé | `CheckCircle` | 8.1 |
+| « Quitter la partie », « Se déconnecter de Google » | `SignOut` | 8 |
+| Lien qui sort de l'application | `ArrowUpRight` | 8 |
 | Notification permanente (statut Android) | **silhouette d'hexagone monochrome**, ressource propre — `documents/assets/signe-arpendo.svg` | 10.1 |
 
 **Les trois glyphes de sévérité sont non substituables.** Cercle, triangle et octogone sont trois
@@ -398,25 +453,29 @@ l'accompagne, ou elle est seule là où la convention Android l'autorise (Param�
 Remplacer l'un des trois par une variante de même contour annulerait la règle du §2.4.
 
 **Pas de jeu d'icônes secondaire.** Une seule famille, une seule graisse. Les seuls dessins hors
-Phosphor sont ceux de l'identité — le signe, l'icône d'app, la silhouette de notification —
-livrés avec `03-identite-visuelle.md`, et le relief du choix du pseudo (§4.1), tiré du signe ; le
-logotype, lui, est du texte Roboto (§1.2).
+Phosphor sont ceux de l'identité — le signe, sa version vue de près et sa trame (§4), le relief de la
+Connexion, le personnage (§3.4.1), l'icône d'app, la silhouette de notification —, décrits dans
+`03-identite-visuelle.md` ; le logotype, lui, est du texte Roboto (§1.2).
 
 ### 1.9 Boutons et champ de saisie
 
 | Bouton | Normal | Désactivé |
 |---|---|---|
-| **Action** | 56 dp, fond `accent`, libellé `on-accent` | Fond `outline`, libellé `on-surface-muted` |
-| **Secondaire** | 48 dp minimum, sans fond, contour de 1 dp et libellé en `accent` | Contour `outline`, libellé `on-surface-muted` |
+| **Action** | 58 / 64 dp, pleine largeur, **en pointe des deux côtés**, fond `accent`, libellé `on-accent` en 700 | Fond `accent-light`, libellé `on-surface-muted` |
+| **Flèche** | 84 × 60 / 90 × 66 dp, en pointe, fond `accent`, icône seule | Idem |
+| **Secondaire** | 48 dp minimum, en pointe, sans fond, contour de 2 dp et libellé en `accent` | Contour `outline`, libellé `on-surface-muted` |
 | **Texte** | 48 × 48 dp minimum, sans fond ni contour, libellé `accent`, sauf couleur nommée par son écran (§8) | Libellé `on-surface-muted` |
 
-Tous sont en `radius-sm`. Le bouton Google garde les couleurs de sa marque ; désactivé, il passe à
-38 % d'opacité.
+**Une seule action par page**, sauf l'Accueil, qui en a deux (§5). Sur une page verte (§4, §6), le bouton
+d'action s'inverse : fond `#FDFBF6` et libellé `#123D1E` en clair ; `accent` et `on-accent` en sombre. Son
+texte est en `on-frame`. Le
+bouton Google garde les couleurs de sa marque ; désactivé, il passe à 38 % d'opacité.
 
-**Contour du champ de saisie**, `radius-sm` : 1 dp en `outline` au repos, 2 dp en `accent` au focus,
-`danger` quand la saisie est refusée, focus ou non. Le trait qui s'épaissit ne déplace ni le texte ni la
-hauteur. Le message est à `space-2` sous le champ ; son icône et le compteur se centrent sur sa
-première ligne.
+**Champ du code** : 60 / 66 dp de haut, contour de 2 dp en `stroke` au repos, `accent` au focus, `danger`
+quand la saisie est refusée, focus ou non. Il finit en pointe, et le bouton flèche s'y emboîte, à 4 dp ; les
+4 derniers dp du champ ne se touchent pas, pour garder 8 dp entre les deux cibles (§1.4).
+**Champ du pseudo** (§4.1) : le texte sur un trait de 3 dp, aux mêmes couleurs. Le message est à `space-2`
+sous le champ ; son icône se centre sur sa première ligne.
 
 ---
 
@@ -430,8 +489,9 @@ première ligne.
 | **Menu** | Session valide **et** aucune partie active (§8.3) |
 | **Jeu** | Session valide **et** une partie active (§8.3) |
 
-Le Menu et le Jeu **ne coexistent jamais**. Tout le reste — création, participation, paramètres,
-participants, flux, invitation, scores, confirmations — s'ouvre **par-dessus**.
+Le Menu et le Jeu **ne coexistent jamais**. Entre les deux, le parcours d'entrée en partie est fait de
+**pages** : Accueil → « Choisis ta couleur » (§5.3) → « Lève la tête » (§6) → carte. Le reste —
+paramètres, participants, flux, invitation, scores, confirmations — s'ouvre **par-dessus**.
 
 **Séquence de démarrage**, dans cet ordre exact :
 
@@ -441,8 +501,8 @@ participants, flux, invitation, scores, confirmations — s'ouvre **par-dessus**
 3. Requête « ai-je une partie active ? » → Jeu, ou Menu.
 4. Évaluation des permissions (§13), **à chaque passage au premier plan**, pas seulement ici.
 
-**Pendant les étapes 2 à 3**, l'écran affiché est un **écran d'attente neutre** : le bloc de
-marque du §4 — signe, logotype, accroche « prends du terrain » — et **rien d'autre**. **Aucun
+**Pendant les étapes 2 à 3**, l'écran affiché est un **écran d'attente neutre** : la page Connexion
+(§4) — relief, signe, nom, accroche « prends du terrain » —, sans son bouton ni ses liens. **Aucun
 indicateur de progression** : le bloc affiché est déjà le signe que l'application démarre, et
 l'attente est **bornée par le délai du client HTTP**, 10 s par tentative — l'écran ne peut pas
 rester statique plus longtemps avant de basculer vers l'étape suivante ou vers l'échec. **Une
@@ -453,21 +513,19 @@ bascule vers l'échec. Au renouvellement de la session, un 429 y mène aussitôt
 cette borne qui rend l'absence d'indicateur acceptable : un flux qui allongerait l'attente au-delà
 (téléchargement, migration locale) rouvre la question.
 
-**Le bloc de marque ne bouge pas.** Sa position est la même dans les trois états — attente,
-échec, prêt — et ce qui apparaît sous lui prend sa place **sans le déplacer** : un logo qui
-remonte à chaque changement d'état se lit comme une instabilité de l'application.
+**La marque ne bouge pas.** Relief, signe et nom ont la même position dans les trois états — attente,
+échec, prêt — et sur la page Connexion. Ce qui apparaît sous eux prend sa place **sans les déplacer** : un
+logo qui remonte à chaque changement d'état se lit comme une instabilité de l'application.
 
-Il est **centré dans la zone utile**, et non en bande haute comme au §4 et au §5 : cet écran n'a
-rien à dégager en haut. La zone utile est la hauteur **moins la bande basse** — celle du bouton
-d'action et de sa marge —, et cette bande est **réservée en permanence**, y compris dans les états
-qui n'ont pas de bouton. C'est ce qui donne les deux garanties d'un coup : le bloc ne bouge pas
-quand une action paraît ou disparaît, et ce qui s'écrit sous lui ne peut pas venir recouvrir le
-bouton. Sans cette réservation, le recouvrement est mesuré à **31 dp** sur l'écran de référence.
+La place des boutons et des liens de la Connexion est **réservée en permanence**, y compris dans les états
+qui n'en ont pas : rien ne bouge quand une action paraît ou disparaît. Un message s'écrit entre l'accroche
+et le bouton. **Sa place n'est pas encore dessinée** (§15.2) ; trois contraintes la bornent : la marque ne
+bouge pas, rien ne se recouvre, et à 200 % ce qui est sous l'accroche défile.
 
 Serveur injoignable à l'étape 3 : « Le serveur ne répond pas. » + bouton « Réessayer » (réseau absent :
 bandeau priorité 6).
 Ne jamais router vers le Menu par défaut : un joueur dont la partie est en cours verrait
-« Créer une partie » et croirait sa partie perdue.
+« Créer ta partie » et croirait la sienne perdue.
 
 ### 2.2 Pile de calques — le contrat de mise en page
 
@@ -477,12 +535,11 @@ document entre header, bandeaux d'état et bandeau de mise à jour.
 ```
 ┌─ z 500 · Écran bloquant plein écran (mise à jour obligatoire)
 ├─ z 400 · Modale de confirmation + voile
-├─ z 300 · Feuille modale (Partie, Paramètres) + voile
+├─ z 300 · Feuille modale (Partie, Paramètres), avec son voile sauf pour Partie (§2.5)
 ├─ z 200 · Bandeau — EMPLACEMENT UNIQUE, un seul à la fois (§2.4)
-├─ z 100 · Puces de header (écran Jeu, §7.1) / barre de titre (autres écrans)
-├─ z  50 · Contrôles flottants sur la carte : bouton d'action « Partie » et Recentrer
-├─ z  40 · Pile d'activité (§7.2.1) — sous les contrôles ; sa ligne unique est une cible de tap
-├─ z  40 · Attribution Mapbox (§7.0) — tout en bas, sous la pile et les contrôles
+├─ z 100 · Boutons posés sur la carte : « Partie », dont la pointe mord sur le cadre, et Recentrer (§7.2)
+├─ z  50 · Cadre de l'écran Jeu (§7.1) : score, temps, attribution Mapbox / titre (autres écrans)
+├─ z  40 · Nouvelles (§7.2.1), inertes
 └─ z   0 · Carte Mapbox
 ```
 
@@ -491,30 +548,31 @@ document entre header, bandeaux d'état et bandeau de mise à jour.
 | Élément | Hauteur retirée à la carte |
 |---|---|
 | Encoche / barre d'état (safe area haute) | 24–48 |
-| **Puces de header** (§7.1) | **0** — elles flottent, la carte court dessous |
+| **Cadre, en haut** (§7.1) | **28** au milieu, barre d'état comprise ; **76 / 86** sous le score et le temps ; plus haut si l'encoche l'exige |
 | Bandeau, s'il y en a un | **56 à 136** selon son contenu (§2.4) |
-| Barre de gestes (safe area basse) | 24–48 |
-| **Carte réellement visible** | **≈ 648 à 696 dp (81 à 87 %)** avec un bandeau d'une ligne sans action ; **≈ 568 à 616 dp (71 à 77 %)** dans le cas le plus chargé — deux lignes et une action |
+| **Cadre, en bas** (§7.0) | **66 / 72**, barre de gestes comprise |
+| **Carte réellement visible** | **706 dp de haut au milieu (88 %), 658 dp sur les côtés (82 %)** sans bandeau ; **≈ 522 à 602 dp** sur toute la largeur avec un bandeau |
 
-**Trois surfaces occultent la carte sans la réduire, et il faut les compter à part** — le
-pourcentage ci-dessus ne les déduit pas, exactement comme au §7.2.1 :
+**Deux surfaces occultent la carte sans la réduire, et il faut les compter à part :**
 
 | Surface | Occultation |
 |---|---|
-| Puces de header (§7.1) | ≈ **300 × 40 = 12 000 dp²**, en haut |
-| Pile d'activité (§7.2.1) | ≈ **240 × 30 = 7 200 dp²**, en bas à gauche |
-| Attribution Mapbox (§7.0) | Au plus **328 × 32 ≈ 10 500 dp²**, tout en bas |
+| « Partie » et « Recentrer » (§7.2) | ≈ **9 000 dp²**, en bas à droite |
+| Nouvelles (§7.2.1) | ≈ **196 × 29 dp** chacune, cinq au plus, pendant 8 s, translucides |
 
 C'est ce budget qui impose la règle du §2.4 : **empiler trois bandeaux ramènerait la carte sous
 60 % de l'écran**, et la carte est le jeu.
 
 ### 2.3 Safe areas
 
-- La zone sûre (safe area) enveloppe **tout sauf la carte**. La carte occupe l'écran
-  entier, y compris sous l'encoche — c'est ce qui donne l'impression d'immersion, et rien
-  d'interactif n'y vit.
-- Les contrôles flottants sont positionnés **par rapport à la safe area**, jamais par rapport au
-  bord physique.
+- **Coins arrondis.** Rien d'utile sous l'arc de chaque coin de l'écran, ni à moins de 8 dp de lui : ni
+  texte, ni logo, ni cible. Le texte du bas reste en plus à **30 dp au moins du bord**, même quand la barre du système est
+  masquée, ce qui est le cas sur l'écran Jeu. Le rayon se lit sur Android 12 et plus
+  (`WindowInsets.getRoundedCorner`) ; en dessous, ou s'il manque, on compte 48 dp.
+- La zone sûre (safe area) enveloppe **tout sauf la carte, le cadre et les fonds de page**, qui vont
+  jusqu'aux bords de l'écran, y compris sous l'encoche : rien de ce qui se lit ou se touche n'y vit.
+- Les boutons et les nouvelles sont positionnés **par rapport au cadre du bas** (§7.1), qui contient
+  lui-même la zone sûre, jamais par rapport au bord physique.
 - Le rembourrage bas de toute feuille modale ajoute la hauteur du clavier **et**
   celle de la barre de gestes. Un bouton « Confirmer » sous le clavier est le
   défaut le plus fréquent des feuilles modales.
@@ -526,9 +584,11 @@ réseau (§10), explication d'action sans effet (§4.2 et §4.3). Le cadrage imp
 explicitement **un seul composant** (§9.3, dernière puce) ; ce document l'étend aux trois autres
 familles, parce qu'elles ont la même anatomie et le même emplacement.
 
-**Anatomie.** Largeur pleine moins `space-4` de chaque côté, `radius-md`, `elev-1`, rembourrage
-interne `space-4`. Icône 24 dp à gauche, **`space-3`** d'écart — et non `space-1`, qui vaut pour une
-icône accolée à son libellé dans un même contrôle (§1.1), là où l'icône et le message du bandeau
+**Anatomie.** Sous le cadre du haut, largeur pleine moins `space-4` de chaque côté, `radius-md`, `elev-1`,
+fond `surface`, contour de 1 dp en `outline`, rembourrage interne `space-4`. **Sur une page, qui n'a pas de
+cadre, il se pose sous la ligne du titre**, par-dessus le signe ou le relief : il ne recouvre ni le titre, ni
+l'icône Paramètres de l'Accueil, seule porte vers les Permissions au Menu. Icône 24 dp à gauche,
+**`space-3`** d'écart — et non `space-1`, qui vaut pour une icône accolée à son libellé dans un même contrôle (§1.1), là où l'icône et le message du bandeau
 sont deux éléments distincts —, puis le texte `type-body`. Les actions sont des boutons texte de
 **48 × 48 dp minimum** (§1.4), et **c'est leur nombre qui décide de leur
 place** : une action **seule** partage la rangée du message, à sa droite, séparée de lui par
@@ -537,7 +597,7 @@ du message par `space-2`.
 
 **La hauteur est un résultat, jamais une consigne** (§0 : les conteneurs grandissent, ils ne
 tronquent pas). Elle vaut `space-4` × 2 plus la hauteur du contenu, où une ligne de `type-body`
-compte 24 dp (§1.2) et une rangée d'actions 48 + `space-2` (§1.4). D'où, pour les cas courants :
+compte 24 dp sous 410 dp de large (§1.2) et une rangée d'actions 48 + `space-2` (§1.4). D'où, pour les cas courants :
 
 | Contenu | Hauteur |
 |---|---|
@@ -551,7 +611,7 @@ Ce sont des **illustrations de la règle, pas une énumération** : un message p
 grandir de 24 dp par ligne, et les tests mesurent, ils ne recopient pas.
 
 **La largeur dont on dispose, une fois pour toutes.** Sur l'écran de référence de 360 dp :
-`360 − 2 × 16` de marges d'écran `− 2 × 16` de rembourrage interne = **296 dp** pour le contenu ;
+`360 − 2 × 16` de marges du bandeau `− 2 × 16` de rembourrage interne = **296 dp** pour le contenu ;
 moins l'icône de 24 dp et son écart de 12 = **260 dp** pour le message ; moins `space-2` avant une
 action = **252 dp** à partager. Ces trois nombres reviennent plus bas et dans le code : ils se
 dérivent d'ici, ils ne se recalculent pas.
@@ -640,41 +700,41 @@ principal.
 ### 2.5 La feuille modale — composant unique
 
 **Rôle.** Support de tout contenu secondaire ouvert par-dessus un écran de fond : Partie (§7.4),
-Paramètres (§8), Créer, Rejoindre, Choix de couleur, Tableau des scores.
+Paramètres (§8), Tableau des scores (§9).
 
-**Anatomie.** Feuille glissante ancrée en bas, `radius-lg` sur les coins hauts, `elev-6`, voile
-`scrim` derrière. Poignée de 32 × 4 dp centrée en haut, zone de saisie du geste de **48 dp de
-haut**. **Un seul point d'ancrage, à mi-hauteur (55 %), pour toutes les feuilles** : la carte
-restante rappelle qu'on est au-dessus du jeu et donne une zone de fermeture au tap. Un contenu plus
-haut que la feuille **défile à l'intérieur**, la feuille ne grandit pas. **Il n'existe pas
-d'ancrage replié** : une feuille est ouverte ou fermée, elle ne stationne jamais en bas de l'écran.
+**Anatomie.** Feuille ancrée en bas : **le bord bas du cadre vert monte**. Une bande `frame` de
+**56 / 62 dp** porte les onglets ou le titre ; au-dessus d'elle, la carte garde ses deux coins rentrants
+(§1.3) ; en dessous, le contenu, sur `surface`. **Pas de poignée** : la bande entière se saisit et se
+glisse vers le bas.
 
-**La barre de titre est optionnelle, feuille par feuille.** Les feuilles ouvertes depuis une action
-nommée — « Créer une partie », « Rejoindre une partie », « Choisis ta couleur », le tableau des
-scores — **portent leur titre**, parce que le joueur y arrive par un bouton et doit retrouver ce
-qu'il a demandé. La feuille **Partie** (§7.4) n'en a pas : ses onglets se nomment eux-mêmes et son
-nom accessible est porté par l'arbre d'accessibilité. Une barre qui ne ferait que répéter le nom du composant coûte
-48 dp de contenu pour zéro information.
+**La feuille épouse son contenu, jusqu'à 55 % de la hauteur de l'écran**, clavier fermé. Au-delà, son
+contenu **défile à l'intérieur**. **Il n'existe pas d'ancrage replié** : une feuille est ouverte ou fermée,
+elle ne stationne jamais en bas de l'écran.
 
-**Fermeture** : glissement vers le bas, tap sur le voile, bouton retour Android. Les trois doivent
-fonctionner. Une feuille qui ignore le bouton retour matériel est un défaut Android classique.
+**Avec ou sans voile.** La feuille **Partie** n'en a pas : on la consulte en regardant la carte, qui remonte
+pour garder le personnage au milieu de ce qui reste visible. **Paramètres** et le **tableau des scores**
+posent le voile `scrim` : on n'y regarde plus la carte.
 
-**Pourquoi une feuille et non une modale plein écran** — décision du §15, point 2. Détail et
+**Le titre.** Paramètres et le tableau des scores portent le leur dans la bande verte. La feuille
+**Partie** n'en a pas : ses onglets se nomment eux-mêmes et son nom accessible est porté par l'arbre
+d'accessibilité.
+
+**Fermeture** : glissement de la bande vers le bas, tap au-dessus de la feuille, bouton retour
+Android. Les trois doivent fonctionner. Une feuille qui ignore le bouton retour matériel est un défaut Android classique.
+
+**Pourquoi une feuille et non une page** — décision du §15, point 2. Détail et
 justification en §7.4.
 
 ### 2.6 La modale de confirmation — composant unique
 
-**Rôle.** Toute action irréversible : départ définitif (§4.4), suppression de compte (§12.2),
-confirmation du pseudo (§5.1).
+**Rôle.** Toute action destructive : départ définitif (§4.4), suppression de compte (§12.2).
 
 **Anatomie.** Boîte centrée, largeur `min(320 dp, écran − 2×space-4)`, `radius-md`, `elev-6`.
-Titre `type-title`, corps `type-body`, actions **empilées verticalement** — jamais côte à côte :
+Titre `type-headline`, corps `type-body`, actions **empilées verticalement** — jamais côte à côte :
 deux boutons côte à côte de 48 dp sur 360 dp de large produisent des cibles étroites, et
 l'alignement horizontal met l'action destructive à un pouce de l'annulation.
 
-Ordre imposé, du haut vers le bas : **l'action**, puis **« Annuler »**. L'écart entre les deux est de
-`space-12` quand l'action est **destructive** — départ définitif, suppression de compte —, de `space-3`
-sinon, l'annulation étant alors un bouton secondaire (§1.9) : confirmer un pseudo ne détruit rien.
+Ordre imposé, du haut vers le bas : **l'action**, puis **« Annuler »**, à `space-12` l'une de l'autre.
 L'annulation est en bas parce qu'elle est dans la zone du pouce — c'est l'action qu'on veut rendre
 facile.
 
@@ -738,6 +798,9 @@ Deux conséquences portées dans le rendu :
   §5.2 **est apportée par les motifs `pattern_id`**, pas par la palette — le cadrage a raison sur
   ce point, et ce chiffre est la preuve qu'il n'existe pas de palette de 10 qui s'en dispense.
 
+**Ce que l'éclaircissement du sol coûte à cette palette** est mesuré au §3.3 : la valeur exacte ne vit plus
+que sur les toits et dans l'interface.
+
 **Attribution.** `color_id` est fixe pour toute la durée de la participation. La couleur suit
 l'entité, jamais son rang au classement : un changement de classement ne repeint jamais la carte.
 Une couleur libérée par un départ (§4.4) redevient disponible.
@@ -751,23 +814,23 @@ entre deux parties empêche le joueur d'avoir « sa » couleur.
 
 **Décision :** un fond **sans éclairage, en couleurs globales**, en quatre surfaces — sol, eau,
 bâti, routes. Les parcs fondent dans le sol : leur vert heurte le vert pomme et l'émeraude. Ni bord
-de route, ni libellé. La couche hexagones est dessinée **sous les routes**, par l'ordre de rendu
-(§3.3).
+de route, ni libellé. **Dans un territoire, le sol et la rue prennent la même teinte**, tirée de la
+couleur du joueur ; ailleurs, la rue garde sa couleur (§3.3).
 
 **En mode sombre, les couleurs globales passent à leur jeu sombre** (table ci-dessous), sans
 recharger la carte.
 
-**La couche hexagones ne suit pas le mode.** Elle porte les couleurs joueur, à opacité pleine,
-identiques dans les deux modes (§3.1) — un territoire ne change pas de propriétaire parce qu'il
-fait nuit. Seuls le sol, l'eau, le bâti et les routes s'assombrissent.
+**Les toits d'un territoire ne suivent pas le mode.** Ils portent la couleur du joueur exacte, à opacité
+pleine, dans les deux modes (§3.1) — un territoire ne change pas de propriétaire parce qu'il fait nuit. Son
+sol et ses rues s'éclaircissent le jour et s'assombrissent la nuit.
 
 Hiérarchie visuelle voulue (`mapbox-cartography`) :
 
 | Rang | Élément | Traitement |
 |---|---|---|
-| 1 | Territoires | Couleur franche, opaque : les hexagones au sol, les toits des bâtiments d'une tuile possédée et leurs murs, plus foncés. Toits coupés à la frontière de la tuile — faisabilité établie à l'essai (§15.1) |
+| 1 | Territoires | Opaques : les toits à la couleur exacte du joueur, ses murs plus foncés, le sol et les rues à la même teinte adoucie (§3.3). Toits coupés à la frontière de la tuile — faisabilité établie à l'essai (§15.1) |
 | 2 | Marqueur du joueur | La seule chose vivante : il suit le joueur (§3.4.1) |
-| 3 | Routes et chemins | Formes uniquement, gris neutre, **au-dessus** des hexagones |
+| 3 | Routes et chemins | Formes uniquement ; neutres hors territoire, à la teinte du sol dedans |
 | 4 | Eau | Bleu-gris désaturé, **jamais une teinte de la palette joueur** ; une tuile possédée la couvre |
 | 5 | Bâti | En relief, plafonné vers 15 m ; murs et toit neutres sur une tuile libre — faisabilité établie à l'essai (§15.1) ; sur une tuile possédée, rang 1 |
 
@@ -779,11 +842,11 @@ Couleurs du fond, par mode, et leur plus petite distance aux dix couleurs joueur
 
 | Surface | Clair | Sombre | ΔE min. aux 10 joueurs, clair : normal / pire daltonisme | Sombre : idem |
 |---|---|---|---|---|
-| Sol | `#E9E7E1` | `#191D1A` | 19,8 / 13,4 | 28,9 / 22,3 |
-| Eau | `#DCE2E8` | `#10161C` | 17,7 / 11,7 | 30,8 / 25,5 |
-| Toit d'une tuile libre | `#E3E0D7` | `#232722` | 18,1 / 11,4 | 25,0 / 18,4 |
-| Mur d'une tuile libre | `#D9D5CA` | `#2E332D` | 15,6 / 8,3 | 20,6 / 14,1 |
-| Route | `#FFFFFF` | `#3C403C` | 26,1 / 20,5 | 16,2 / 10,3 |
+| Sol | `#EAE5D8` | `#1B201B` | 19,6 / 12,9 | 27,8 / 21,1 |
+| Eau | `#CCDCE4` | `#142F3D` | 15,0 / 9,6 | 22,8 / 17,2 |
+| Toit d'une tuile libre | `#E3E0D7` | `#2A302A` | 18,1 / 11,4 | 21,7 / 15,2 |
+| Mur d'une tuile libre | `#D7D2C5` | `#171B17` | 15,0 / 7,6 | 29,8 / 23,1 |
+| Route hors territoire | `#FDFBF6` | `#3C433C` | 25,1 / 19,3 | 15,3 / 9,4 |
 
 Sur une tuile possédée, un toit prend exactement la couleur du joueur, et ses murs la même couleur,
 plus foncée ; de combien se règle sur le téléphone (#215). Un mur coloré n'est pas une couleur du fond :
@@ -791,7 +854,8 @@ la contrainte ci-dessus ne le vise pas. Il peut approcher la couleur d'un autre 
 toujours son toit, à la couleur exacte.
 
 **La contrainte est vérifiée pour les deux modes** (table ci-dessus) : le plancher de 15 tient pour
-chaque surface en vision normale, de 15,6 à 30,8.
+chaque surface en vision normale, de 15,0 à 29,8. L'eau et le mur de jour, comme la route de nuit, sont au
+plancher : aucune de ces trois valeurs ne se rapproche d'une couleur joueur sans repasser la mesure.
 
 **États.** Normal : tel que décrit. Chargement : les tuiles Mapbox arrivent progressivement, comportement natif, rien à spécifier. Hors ligne : les tuiles en cache s'affichent, les zones non mises en cache restent à la couleur du sol — **la carte reste navigable, jamais bloquée** (§10.2). Erreur (jeton invalide, quota dépassé) : bandeau priorité 5 ; avant l'ouverture de la carte, sur le fond `surface-dim` ; carte ouverte, elle reste, les zones chargées affichées et les autres à la couleur du sol, comme hors ligne. Vide, désactivé : sans objet.
 
@@ -804,29 +868,59 @@ paquet de cellules, **pas un objet par tuile**. `color_id` passe par les sommets
 globale porte les dix couleurs**, avec `outline` (§1.5) pour une donnée manquante (mécanisme :
 étude 03 §1 ; shaders : ADR `client-02`, « Décision », point 7).
 
-**La couche est ordonnée par file de rendu, jamais par un décalage en hauteur** : c'est ce qui la
-garde sous les routes (§3.2). Posée à 0,4 m au-dessus du sol, elle se bat en profondeur avec lui en
-dézoom, la caméra à une vingtaine de kilomètres du sol (essai 3).
+**L'appartenance se lit au point du sol**, pas à la hauteur du toit : le bord d'une tuile reste droit,
+sous les immeubles comme sur les rues, à la manière d'un calque posé sur la carte.
+
+**La couche est ordonnée par file de rendu, jamais par un décalage en hauteur.** Posée à 0,4 m au-dessus
+du sol, elle se bat en profondeur avec lui en dézoom, la caméra à une vingtaine de kilomètres du sol (essai 3).
 
 Une seule table de couleurs, alimentée par la même source que le reste de l'interface — les
-pastilles de la liste des joueurs lisent la même table (DRY).
+hexagones de la liste des joueurs lisent la même table (DRY).
 
-**Le contour.** Tracé par le shader de la couche, largeur **1 dp**, couleur `on-surface` :
-`#1A1D18` à **25 %** en mode clair, `#EDEAE0` à **30 %** en mode sombre (§1.5, règle 2) — une seule
-source de vérité, celle du §1.5 — sur les mêmes entités. C'est le « relief » exigé par le §3.1. Il
-n'est **pas** dessiné entre deux tuiles du même propriétaire — le territoire d'un joueur se lit
-comme une masse, pas comme un quadrillage.
+**Le remplissage.** Le sol et la rue d'un territoire ont **une seule teinte** : la couleur du joueur
+mêlée de `#FDFBF6` en clair, de `#101310` en sombre. La part de départ, celle du dessin, est de **30 %** en
+clair et de **36 %** en sombre.
 
-**Le contour s'estompe avec la distance.** En dézoom, une cellule ne fait plus que quelques pixels,
-et un contour de 1 dp la mange presque entière (essai 3). La loi d'estompage se règle à l'arrêt
+> **Cette part n'est pas arrêtée : elle se choisit à l'essai sur téléphone.** Éclaircir rapproche les
+> couleurs entre elles. Distances entre les sols de deux joueurs, pire paire, vision normale puis pire
+> daltonisme (rouge-vert), là où le §3.1 demande 15 et 8 :
+>
+> | Part | Clair | Sombre |
+> |---|---|---|
+> | 0 % | 17,1 / 9,1 | 17,1 / 9,1 |
+> | 10 % | 15,4 / 7,7 | 15,7 / 8,4 |
+> | 20 % | 13,6 / 5,7 | 14,3 / 7,6 |
+> | 30 % | 11,9 / 4,2 | 12,8 / 6,8 |
+> | 36 % | — | 11,9 / 6,3 |
+>
+> L'essai compare trois parts, avec les paires les plus proches côte à côte : prune et magenta, ocre et
+> vert pomme. Les toits, à la couleur exacte, et le bord assombri aident ; l'essai dit s'ils suffisent. La
+> valeur retenue s'écrit ici.
+
+**Le bord d'un territoire.** Tracé par le shader, à l'intérieur du territoire, à la couleur du joueur
+**assombrie en clair** (42 % de `#1A1D18`) et **éclaircie en sombre** (38 % de `#EDEAE0`) : **3,6 dp** pour
+mon territoire, **3 dp** pour les autres. Un cheveu de **0,7 dp** le finit du côté du voisin, `#FDFBF6` en
+clair, `#101310` en sombre. C'est le « relief » exigé par le §3.1.
+
+**Entre deux tuiles d'un même joueur, presque rien** : un trait de 0,5 dp, `#1A1D18` à 10 % en clair,
+`#101310` à 22 % en sombre. Le territoire d'un joueur se lit comme une masse, pas comme un quadrillage.
+**Entre deux tuiles libres, rien** : la couche ne contient que les tuiles possédées et celles à prendre.
+
+**La tuile à prendre.** Une tuile libre qui touche mon territoire est dessinée **comme un brouillon** : son
+sol pâlit (55 % de `#FDFBF6` en clair, 14 % de ma couleur en sombre), et un tireté de 1,7 dp à ma couleur —
+éclaircie en sombre — la borde, sauf le long d'un bord déjà tracé. Le tireté dit ce qu'on peut prendre ;
+la teinte seule ne le dirait pas.
+
+**Ces traits s'estompent avec la distance.** En dézoom, une cellule ne fait plus que quelques pixels,
+et le moindre trait la mange presque entière (essai 3). La loi d'estompage se règle à l'arrêt
 visuel de l'écran Jeu.
 
 **Les trois états visuels :**
 
 | État | Rendu | Origine |
 |---|---|---|
-| **Normal** | Remplissage opaque, contour 25 % (30 % en mode sombre) | §7.2 |
-| **Hors ligne** | **Rendu normal**, opacité pleine. La coupure se dit par le bandeau (§2.4, priorités 6 et 7) et le header figé (§7.1) | §10 |
+| **Normal** | Remplissage opaque et bord, tels que ci-dessus | §7.2 |
+| **Hors ligne** | **Rendu normal**, opacité pleine. La coupure se dit par le bandeau (§2.4, priorités 6 et 7) et le cadre figé (§7.1) | §10 |
 | **Carte masquée** | La couche n'existe pas — la carte n'est pas instanciée. Voir §12.2 | §9.3 |
 
 La couche reste **opaque dans tous les états** : ni opacité réduite, ni désaturation. L'une comme
@@ -841,8 +935,8 @@ cellules parentes.
 
 - **La tuile prend la couleur du joueur en entier dès qu'il y entre**, depuis le neutre — ou
   depuis la couleur de l'ancien propriétaire —, en `motion-map`, sans remplissage radial.
-- **Pulsation du contour** : la largeur du contour de la seule tuile capturée passe de 1 à 3 dp
-  puis revient, en 400 ms. Elle attire l'œil sans déplacer la caméra.
+- **Pulsation du bord** : le bord de la seule tuile capturée s'épaissit puis revient, en 400 ms ; de
+  combien se règle sur le téléphone. Elle attire l'œil sans déplacer la caméra.
 - **Un retour haptique léger.** C'est le seul retour perçu quand le
   téléphone est en poche et l'écran allumé dans la même seconde.
 - **Jamais sur un lot.** À la reprise du réseau, ou au rejeu d'un trajet, plusieurs dizaines de
@@ -851,12 +945,12 @@ cellules parentes.
   illisible et effondre le rendu sur un téléphone bas de gamme.
 
 **États de la couche.** Vide : une partie neuve n'a aucune tuile — la couche existe, la couche
-n'a aucune cellule, et la carte est simplement celle du monde. Aucun message ; le vide est
+n'a aucune cellule, et la carte est simplement celle du monde ; sans territoire, rien n'est à prendre. Aucun message ; le vide est
 l'état de départ normal et il est explicite par lui-même. Chargement : voir §13.2. Erreur de
 chargement : la couche conserve les dernières données connues et le bandeau réseau
 prend le relais — ne jamais vider la couche sur une erreur, on effacerait un territoire qui existe.
 
-### 3.4 Marqueur du joueur et pastilles des autres
+### 3.4 Marqueur du joueur, et les autres
 
 **Rôle.** Situer le joueur ; situer les autres uniquement via leur territoire (§5.2, §7.5).
 
@@ -865,9 +959,9 @@ prend le relais — ne jamais vider la couche sur une erreur, on effacerait un t
   seule chose vivante, et c'est ce qui en fait un jeu et pas une carte.
   **Spécification complète du modèle en §3.4.1.**
 - **Les autres joueurs** : **il n'y a pas de pastille de position.** Le cadrage est net : aucune
-  position n'est jamais diffusée (§7.5). Les **pastilles colorées** représentent un joueur **dans
-  les listes** (participants, flux, classement) : une pastille de 16 dp remplie de sa couleur, avec
-  un contour de 1 dp à 25 %. **Aucun marqueur d'autre joueur n'apparaît sur la carte.**
+  position n'est jamais diffusée (§7.5). **Dans les listes** (participants, flux, classement), un joueur est
+  un **hexagone** rempli de sa couleur, **bordé de 1 dp** de cette couleur assombrie en clair, éclaircie en
+  sombre (§3.3) : quatre des dix se perdent sans lui sur `surface` (§3.1). **Aucun marqueur d'autre joueur n'apparaît sur la carte.**
 
 #### 3.4.1 Le modèle du marqueur — spécification
 
@@ -880,7 +974,7 @@ repos** : une animation continue imposerait le rendu continu, qui ajoute 70 % à
 l'écran de jeu, pour 10 % admis (essai 3). Le flottement remplace la marche : c'est ce qui
 permet de suivre les coordonnées GPS sans jamais avoir à poser un pied. Elle est **penchée vers
 l'arrière, toujours face à la caméra** : vue d'en haut, à l'inclinaison de la carte, elle paraîtrait
-trapue et son bandeau se réduirait à un liseré. Les proportions et la répartition ci-dessous sont celles
+trapue. Les proportions et la répartition ci-dessous sont celles
 qu'on voit à l'écran.
 
 **Budget et matériau.**
@@ -889,36 +983,36 @@ qu'on voit à l'écran.
 |---|---|
 | Triangles | **320 à 400**, une seule mesh fermée |
 | Ombrage | **deux tons peints dans sa texture** — sans ombrage, un objet en volume se lit comme un autocollant ; aucun spéculaire, aucune normal map |
-| Contour | **coque inversée intégrée** — *backface hull* : copie de la mesh à **+3 % d'échelle**, normales inversées, `#1A1D18`. **Un liseré unique**, le même dans les deux modes : sur sol sombre, c'est la coque crème qui détache le marqueur (16,5:1) |
+| Contour | **deux coques inversées intégrées** — *backface hull* : copies agrandies de la mesh, normales inversées. La première donne un **liseré `#1A1D18`**, de 3 % de la hauteur ; la seconde, plus grande, un **contour `#FDFBF6`** autour du premier, presque deux fois plus large. Les mêmes dans les deux modes |
 | Ombre portée | **aucune** |
+| Taille | ≈ 83 dp de haut à l'écran, à l'inclinaison de la carte |
 | Disque de contact | ellipse aplatie `#1A1D18` à **18 %**, **sans flou**, ⌀ 20 px à l'écran |
 
 Le contour par *backface hull* est indépendant de l'éclairage de la scène : c'est ce qui donne le
 trait dessiné de la direction, et c'est ce qui rend le marqueur lisible sur n'importe quel fond.
-Il double le nombre de triangles rendus — indolore à ce budget, à surveiller si le modèle
+Les deux coques triplent le nombre de triangles rendus — indolore à ce budget, à surveiller si le modèle
 se complexifie.
 
 **Répartition de la couleur joueur.**
 
-| Zone | Traitement | Part |
-|---|---|---|
-| Coque haute | `surface` `#FDFBF6` | ~55 % |
-| **Bandeau bas** | **couleur du joueur** | ~45 % |
+| Zone | Traitement |
+|---|---|
+| **Corps entier** | **couleur du joueur** |
+| Flanc droit | la même, assombrie : le second ton peint |
+| Reflet | un trait `#FDFBF6` vertical, en haut à gauche |
 
-**Pourquoi pas une teinte intégrale.** Le joueur se tient presque toujours **sur sa propre tuile,
-donc sur sa propre couleur**. Un marqueur entièrement teinté disparaîtrait dans son propre
-territoire à l'instant précis où on le regarde. La coque claire est l'invariant : elle est plus
-claire que les dix couleurs joueur (L 0,98 contre 0,470–0,761), donc le contraste de clarté
-fonctionne même sur la tuile de même teinte. La couleur est placée **en bas**, là où elle touche
-visuellement la tuile.
+**Pourquoi un contour crème.** Le joueur se tient presque toujours **sur sa propre tuile, donc sur sa
+propre couleur** : du corps au sol, le contraste n'est que de 1,6:1. C'est le contour crème, doublé du
+liseré sombre, qui détache le personnage : cette rupture ne dépend ni de la couleur du joueur ni du mode.
+**Il ne se retire ni ne s'amincit** sans revoir la couleur du corps.
 
-**Lisibilité à 40 px** — trois mécanismes, tous indépendants de la teinte : la coque claire (rupture
-de valeur garantie), le contour sombre continu (même principe que le contour d'hexagone du §3.3), et
-le disque de contact (seconde rupture, et ancrage au sol). À 40 px, la silhouette occupe 24 × 40 px
-et se distingue **à la forme avant même la couleur**.
+**Le personnage n'a jamais de socle** : ni hexagone sous lui, ni pion posé. Il se promène.
+
+**Lisibilité à 40 px** — trois mécanismes, tous indépendants de la teinte : le contour crème, le liseré
+sombre continu et le disque de contact. La silhouette se distingue **à la forme avant même la couleur**.
 
 **Teinture.** Le modèle est teinté **par instance**, par remplacement de la couleur de base du
-matériau du bandeau. Un seul fichier suffit.
+matériau du corps. Un seul fichier suffit.
 
 **Point d'ancrage pour la personnalisation post-MVP.** Le sommet de la capsule est **plat sur 6 px
 de diamètre** — imperceptible à l'œil, mais c'est une surface d'appui. Un accessoire futur
@@ -933,26 +1027,39 @@ de base. Le prévoir maintenant coûte une face ; le rétrofitter coûterait le 
 **Rôle.** Authentifier via Google SSO uniquement, puis, à la première connexion, faire choisir le
 pseudo définitif (§12.1, §5.1).
 
-**Contenu et ergonomie.**
+**Contenu et ergonomie.** Une page verte, bord à bord, sur `page`. **Tout ce qui s'y écrit est en `on-frame`**, liens et
+messages compris ; un message d'erreur ou d'avertissement y garde son glyphe (§1.8), en `#F5C77E`. Ni
+`danger`, ni `on-surface-muted` : ils n'y font pas 2:1.
 
 | Élément | Position | Taille |
 |---|---|---|
-| **Signe** — courbes de niveau refermées sur un hexagone | Centré, tiers haut | 96 dp de côté |
-| **Logotype « Arpendo »** | Sous le signe, `space-3` d'écart | hauteur de capitale 24 dp |
-| Accroche « prends du terrain » | Sous le nom, `space-2` d'écart, `type-body`, `on-surface-muted` | — |
-| Bouton **« Se connecter avec Google »** | **Bande basse**, marge 16 dp, pleine largeur | 56 dp de haut |
-| Lien « Politique de confidentialité » · « CGU » | Sous le bouton, `type-caption` | 48 dp de haut chacun |
+| **Relief** — des courbes de niveau, éclairées en haut à gauche, dont le signe est le sommet | Toute la moitié haute ; il s'aplatit sous le nom | Sommet à 58 % de la largeur et 31 % de la hauteur |
+| **Signe** | Au sommet du relief, `#FDFBF6` ; `accent` en sombre | 52 % de la largeur, 25 % de la hauteur au plus |
+| **Logotype « Arpendo »** | Au-dessus du bouton, aligné à gauche | Toute la largeur, marges déduites |
+| Accroche « prends du terrain » | Sous le nom, `space-2` d'écart | `type-body` |
+| Bouton **« Se connecter avec Google »** | **Bande basse**, pleine largeur | 58 dp de haut |
+| « En te connectant, tu acceptes les conditions d'utilisation. » | Sous le bouton, `type-label`, lisible dans tous les états du bouton ; ce n'est pas un lien | — |
+| Liens « Confidentialité » · « CGU » | Dessous, soulignés, à gauche | `type-label`, 48 dp de haut chacun |
 
 Le bouton d'authentification est en bande basse parce que c'est la seule action de l'écran et
 qu'elle est fréquente à la réinstallation. Les liens juridiques sont obligatoires (§13.12) et
 volontairement discrets.
 
-**Hiérarchie de la marque.** Le signe domine, le nom suit,
-l'accroche est **discrète et subordonnée** : elle est en `type-body` et en `on-surface-muted`,
-jamais à la taille du nom, jamais au-dessus de lui. Ce même bloc — signe, nom, accroche — sert
-à l'identique sur l'**écran d'attente du démarrage** (§2.1) et sur l'**écran Accueil** (§5), pour que
-les trois écrans sans carte partagent une seule composition. Les ressources SVG du signe et du
-logotype sont livrées avec `03-identite-visuelle.md` §1.5.
+**La place du signe.** Une fois connecté, on voit le signe **de tout près** : son hexagone plein porte le titre
+de la page, son anneau tramé et son œuf séparent les zones. Aucune ligne droite, aucune forme qui ne
+vienne de lui. **Il a une seule taille et une seule place sur le pseudo, l'Accueil et la couleur : d'une page
+à l'autre, il ne bouge pas.** La trame est faite de points hexagonaux ; elle ne porte aucune information.
+L'attente (§2.1) et la mise à jour obligatoire (§11.2) reprennent la page Connexion.
+
+| Repère du signe vu de près | Place |
+|---|---|
+| Échelle | Une unité du tracé `signe-arpendo.svg` vaut 2,2 % de la hauteur de l'écran |
+| Centre de l'hexagone | À 42 % de la largeur, 12 % de la hauteur **au-dessus** du bord haut |
+| Pointe basse de l'hexagone · bas de l'anneau · bas de l'œuf | À 21 %, 33 % et 59 % de la hauteur |
+| Haut de la ligne du pseudo | À 35,5 % de la hauteur |
+
+ Les ressources sont
+décrites dans `03-identite-visuelle.md` §1.5.
 
 **États du bouton de connexion.**
 
@@ -974,20 +1081,23 @@ logotype sont livrées avec `03-identite-visuelle.md` §1.5.
 **Rôle.** Le pseudo est unique mondialement et **définitivement immuable** (§5.1). Les garde-fous
 sont exigés par le cadrage, pas optionnels.
 
-**Ergonomie.** Écran plein (pas une modale) : c'est une étape du parcours d'inscription, pas une
-digression, et le clavier occupera la moitié de l'écran. Champ en bande médiane haute pour rester
-visible clavier ouvert ; bouton d'action collé au-dessus du clavier.
+**Ergonomie.** Une page (pas une modale) : c'est une étape du parcours d'inscription, pas une
+digression, et le clavier occupera le bas de l'écran. **Le pseudo s'écrit en très grand, entre l'anneau et
+l'œuf du signe, à la même hauteur clavier ouvert ou fermé.** Le bouton d'action est en bas, ou collé
+au-dessus du clavier.
 
 | Élément | Spécification |
 |---|---|
-| Relief | Des courbes de niveau tirées du signe — son œuf à trois échelles, puis un cercle —, 128 dp, trait de 1 dp en `outline`, autour de leur sommet, un hexagone plein de 26 dp de haut en `accent`. En haut à droite, à la marge d'écran (§1.1) ; le sommet est au-dessus du titre, le bas des courbes descend derrière lui, 24 dp sous son haut. Décor : ni touché, ni lu par le lecteur d'écran, ni animé. Un bandeau (§2.4) en couvre le sommet, les courbes en dépassent. Quand le contenu a besoin de la place, il remonte, coupé au bord de la zone sûre (§2.3) : jamais sous la barre d'état |
-| Titre | « Choisis ton pseudo » — `type-title` |
-| Sous-titre | « Il sera visible par les autres joueurs. » — `type-body`, `on-surface-muted` |
-| Champ | 56 dp de haut, `radius-sm`, autofocus, sans majuscule automatique |
-| Compteur | *« 7 / 16 »* aligné à droite sous le champ, `type-caption` |
-| Bouton | « Continuer » — 56 dp, pleine largeur, désactivé tant que le pseudo n'est pas valide **et** disponible |
+| Titre | « Choisis ton pseudo » — `type-display`, sur l'hexagone du signe |
+| Champ | Le pseudo en `type-hero` sur un trait de 3 dp (§1.9) ; sa taille diminue pour que 16 caractères tiennent sur la ligne. Autofocus, sans majuscule automatique |
+| Sous le champ | **« Définitif »**, précédé d'un cadenas, `type-label`, `on-surface-muted` |
+| Bouton | « Continuer » — pleine largeur, désactivé tant que le pseudo n'est pas valide **et** disponible |
 
-**États du champ**, tous distincts visuellement **et** textuellement :
+**« Définitif » est toujours visible quand « Continuer » est actif** : on ne garde pas un pseudo sans l'avoir
+eu sous les yeux. C'est le seul avertissement : il n'y a pas d'étape de confirmation (cadrage §5.1). « Continuer » réserve le pseudo aussitôt.
+
+**États du champ.** L'icône est au bout de la ligne. Un message prend la place de « Définitif », qui revient
+quand le message disparaît :
 
 | État | Icône | Message |
 |---|---|---|
@@ -997,29 +1107,19 @@ visible clavier ouvert ; bouton d'action collé au-dessus du clavier.
 | Format invalide | ✕ `danger` | « Pas de *é* dans un pseudo. » / « Il faut au moins 3 caractères. » |
 | Refusé par le filtre | ✕ `danger` | « Ce pseudo n'est pas autorisé. » — **jamais de détail**, sinon le filtre devient un jeu |
 | Déjà pris | ✕ `danger` | « *Alex* est déjà pris. » |
-| Disponible | ✓ `accent` | « *Alex* est disponible. » — `accent`, jamais `#007559` : c'est la couleur joueur n° 5 (§1.5) |
+| Disponible | ✓ `accent` | Aucun : la coche suffit. Le lecteur d'écran annonce « *Alex* est disponible ». `accent`, jamais `#007559` : c'est la couleur joueur n° 5 (§1.5) |
 | Erreur réseau | ⚠ `warning` | « Le serveur ne répond pas. » + « Réessayer », bouton secondaire (§1.9) de la largeur du champ, à `space-3` sous le message |
 | Hors ligne | ⚠ `warning`, sauf champ vide | « Ton pseudo sera vérifié au retour du réseau. » si le format est valide, sinon le message d'aide. Bouton « Continuer » désactivé — on ne peut pas réserver un pseudo unique hors ligne |
 
 La vérification de disponibilité (§5.1) est déclenchée **400 ms après la dernière frappe**, jamais
 à chaque caractère.
 
-**Confirmation.** Modale de confirmation (§2.6), `saisieRequise: false` :
-
-> **Titre** — « Ce pseudo sera définitif »
-> **Corps** — « Tu ne pourras plus changer *Alex*. Vérifie l'orthographe. »
-> **Action** — « Garder ce pseudo »
-> **Annuler** — « Modifier »
-
-C'est le garde-fou exigé au §5.1 : sans lui, une faute de frappe est irréparable autrement que par
-suppression de compte.
-
 ---
 
 ## 5. Écran Accueil
 
 > **Un seul écran, deux blocs.** Créer et Rejoindre ne sont pas deux feuilles : ce sont **deux
-> blocs de cet écran**, spécifiés en §5.1 et §5.2. Le minimalisme visé porte sur le **nombre de
+> blocs de cet écran**, collés en bas, spécifiés en §5.1 et §5.2. Le minimalisme visé porte sur le **nombre de
 > pages**, pas sur la densité d'une page.
 
 **Rôle.** Rejoindre une partie existante ou en créer une. Visible uniquement si aucune partie
@@ -1029,29 +1129,28 @@ n'est active (§8.3).
 
 | Élément | Position | Taille de cible |
 |---|---|---|
-| Icône **Paramètres** | Haut à droite, dans la barre de titre | 48 dp |
-| Signe + **« Arpendo »** + accroche « prends du terrain » | Centré, bande haute — même composition qu'au §4 | — |
-| **Bloc « Rejoindre »** — champ code + bouton | Bande médiane (§5.2) | 56 dp |
-| Séparateur **« ou »** | Filet horizontal avec le mot centré | — |
-| **Bloc « Créer »** — sélecteur de durée + bouton | Bande basse (§5.1) | 56 dp |
+| Nom **« Arpendo »** et accroche « prends du terrain » | En haut à gauche, sur l'hexagone du signe (§4) | — |
+| Icône **Paramètres** | En haut à droite, sur l'hexagone | 48 dp |
+| **Bloc « Rejoindre une partie »** — champ du code et sa flèche | Bas de l'écran (§5.2) | 60 / 66 dp |
+| **Bloc « Créer ta partie »** — curseur de durée et sa flèche | Juste dessous (§5.1) | 60 / 66 dp |
 
-**Rejoindre est au-dessus de Créer**, et c'est délibéré : le bloc « Créer » porte un curseur et son
-encart d'information, donc il est plus haut ; le mettre en bas met **les deux boutons d'action dans
-la zone du pouce**, là où l'ordre inverse repousserait « Rejoindre » hors d'atteinte.
+**Rejoindre est au-dessus de Créer**, et c'est délibéré : un joueur qui arrive avec un code n'a rien à
+chercher. Les deux blocs se ressemblent — un titre, un réglage, une flèche — pour qu'on lise un choix entre
+deux gestes. Aucun « ou » entre eux.
 
-**Le comportement au clavier.** L'Accueil est un **écran de fond** qui porte un champ de saisie en
-bande médiane, avec un curseur et un bouton d'action en dessous. Ce n'est pas une feuille modale,
+**Le comportement au clavier.** L'Accueil est un **écran de fond** qui porte un champ de saisie dans sa
+moitié basse, avec un curseur et un second bouton en dessous. Ce n'est pas une feuille modale,
 donc la règle du clavier du §2.3 ne suffit pas — et un clavier Android occupe environ
 300 dp sur les 800 de l'écran de référence.
 
-**Règle retenue : le contenu défile, il ne se réorganise pas.**
+**Règle retenue : les blocs montent, le signe ne bouge pas.**
 
 | Aspect | Décision |
 |---|---|
-| Structure | Colonne unique dans un défilement, que le clavier raccourcit |
+| Structure | Les deux blocs, dans l'ordre, dans un défilement que le clavier raccourcit |
 | À l'ouverture du clavier | Le bloc **Rejoindre** est amené en vue, champ **et** bouton visibles ensemble — un champ visible dont le bouton ne l'est pas est le défaut du §2.3 |
 | Rembourrage bas | Hauteur du clavier **et** de la barre de gestes, comme au §2.3 |
-| Le bloc marque (signe, nom, accroche) | **Défile hors de l'écran.** Il est décoratif ; lui garder sa place volerait celle du champ |
+| Le signe, le nom, l'accroche | **Ne bougent pas.** Le bloc Rejoindre passe devant l'œuf du signe, un simple fond |
 | Le bloc **Créer** | Reste en place dans le flux, atteignable par défilement clavier ouvert. **Il ne remonte pas** au-dessus du clavier : deux actions concurrentes à portée du pouce pendant une saisie, c'est une erreur de tap |
 | À la fermeture du clavier | Retour à la disposition de repos, sans saut : `motion-base` |
 
@@ -1060,9 +1159,9 @@ clavier) : l'écran pseudo ne porte **qu'une** action, donc coller son bouton au
 ambiguïté. L'Accueil en porte **deux**, dont une irréversible ; les coller ensemble au-dessus du
 clavier les met à un pouce l'une de l'autre.
 
-**Aucun lien juridique sur cet écran.** « Politique de confidentialité » et « Conditions
-d'utilisation » vivent sur l'écran Connexion (§4) et dans la modale Paramètres (§8) — deux endroits
-suffisent, et l'Accueil est déjà dense.
+**Aucun lien juridique sur cet écran.** La politique de confidentialité et les conditions
+d'utilisation vivent sur l'écran Connexion (§4) et dans la modale Paramètres (§8) — deux endroits
+suffisent.
 
 **États de l'écran.** Normal : ci-dessus. Vide, désactivé : sans objet. Chargement : sans objet, on
 n'arrive ici qu'après avoir su qu'aucune partie n'est active. Erreur / hors ligne : les deux
@@ -1073,44 +1172,43 @@ plutôt que par deux boutons grisés sans explication.
 > rien : il laisse le joueur chercher ce qu'il a mal fait. L'échec se dit au moment de l'action,
 > avec son motif. Les états de §5.1 et §5.2 appliquent cette règle.
 
-### 5.1 Bloc « Créer une partie »
+### 5.1 Bloc « Créer ta partie »
 
 **Rôle.** Choisir la durée, qui fige tout le reste : `ends_at` et le verrou de vol (§8.2, §4.2).
 
 **Contenu.**
 
-- Intitulé de bloc « Créer une partie ».
+- Titre de bloc « Créer ta partie », `type-headline`, et **la durée choisie** en `type-display` au bout de
+  la même ligne.
 - **Sélecteur de durée à 8 paliers fixes** — voir ci-dessous.
-- Encart d'information, `type-caption`, qui se met à jour avec la durée :
-  *« La partie démarre tout de suite et se termine le 14 août à 18 h 42. Tu peux voler une tuile au même joueur toutes les 3 min. »*
-  La durée du verrou de vol suit celle de la partie : 3 min jusqu'à 4 h, 5 min au-delà (cadrage §4.2).
-  Cet encart est ce qui rend intelligible une décision que le joueur ne peut plus modifier ensuite.
-- Bouton « Créer une partie » — 56 dp, pleine largeur, bas de bloc.
+- **La fin de la partie**, qui se met à jour avec la durée : *« fin demain, 11 h 42 »*, en `type-body`,
+  `on-surface-muted`. Le jour s'écrit « aujourd'hui », « demain », sinon la date : *« fin le 14 août, 18 h 42 »*.
+- Bouton flèche (§1.9), à droite de cette ligne, nommé « Créer la partie » au lecteur d'écran.
+
+Le verrou de vol, que la durée fixe aussi, n'est pas annoncé ici : il s'explique au moment où il joue
+(§7.3).
 
 **Le sélecteur de durée — un curseur à huit crans.**
 
 **Ce qu'un curseur doit compenser ici.** Les huit valeurs — 30 min / 1 h / 2 h / 4 h / 24 h / 48 h /
 1 semaine / 1 mois — sont **discrètes et non linéaires** : entre deux crans, l'écart va de trente
 minutes à vingt-deux jours. Un rail continu suggère un continuum qui n'existe pas, et huit crans
-sur 328 dp donnent des zones d'environ 47 dp, donc un geste de glissement peu précis. Quatre règles
+sur 320 dp donnent des zones d'environ 45 dp, donc un geste de glissement peu précis. Quatre règles
 rendent le curseur aussi sûr qu'une grille de puces :
 
 | Règle | Valeur |
 |---|---|
-| **Zone tactile de la poignée** | **48 × 48 dp**, quelle que soit la taille dessinée. La poignée visible fait 22 dp ; sa zone de saisie est étendue autour du dessin, ce que le §1.4 autorise explicitement |
+| **Zone tactile de la poignée** | **48 × 48 dp**, quelle que soit la taille dessinée. La poignée visible est un hexagone de 34 × 39 dp ; sa zone de saisie est étendue autour du dessin, ce que le §1.4 autorise explicitement |
 | **Hauteur de la ligne du curseur** | **48 dp au minimum**, rail compris. C'est la ligne entière qui est saisissable, pas seulement la poignée |
 | **Aimantation stricte** | Le curseur **ne prend que les huit valeurs**. Aucune position intermédiaire n'existe, ni pendant le glissement ni après le relâchement |
 | **Tap sur le rail** | Un tap n'importe où sur le rail saute au cran le plus proche. C'est ce qui rend les huit valeurs atteignables **sans glisser**, et donc ce qui remplace vraiment la grille |
 
-**Trois éléments de lecture, non négociables** — sans eux le curseur redevient un objet imprécis :
+**Deux éléments de lecture, non négociables** — sans eux le curseur redevient un objet imprécis :
 
-1. **Les huit crans sont dessinés** sur le rail, en `outline`, celui qui est sélectionné en
-   `accent`. C'est ce qui dit que les valeurs sont discrètes.
-2. **La valeur courante est affichée en clair**, en `type-body` graisse 500, au-dessus du rail et
-   alignée à droite du libellé « Durée de la partie ». **C'est elle qui porte l'information, pas la
-   position de la poignée.**
-3. **Les deux extrémités sont étiquetées** — « 30 min » à gauche, « 1 mois » à droite, en
-   `type-caption`, `on-surface-muted`. Elles donnent l'amplitude sans encombrer.
+1. **Les huit crans sont dessinés** sur le rail, en points ; la partie parcourue du rail est en `accent`.
+   C'est ce qui dit que les valeurs sont discrètes.
+2. **La valeur courante est affichée en clair**, en `type-display`, au-dessus du rail, au bout de la ligne
+   du titre. **C'est elle qui porte l'information, pas la position de la poignée.**
 
 **Accessibilité.** Le composant expose une sémantique de curseur **à valeurs discrètes**, avec la
 valeur courante annoncée sous forme de texte (« 24 heures »), pas d'index. Les huit valeurs sont
@@ -1119,11 +1217,11 @@ atteignables au clavier et aux services d'accessibilité.
 **Le risque résiduel, assumé.** Glisser d'un cran à l'autre reste moins précis que taper une puce,
 et l'écart entre « 48 h » et « 1 semaine » est de cinq jours. **C'est l'affichage en clair de la
 valeur courante qui rattrape ce risque** : le joueur lit ce qu'il a choisi avant de valider, et
-l'encart d'information ci-dessus lui donne la date de fin en toutes lettres.
+la ligne du dessous lui donne la fin de la partie.
 
 **États.** Normal : un palier présélectionné — **« 24 h »**, la valeur médiane et le cas d'usage
 décrit au §2 du cadrage (des joueurs à distance qui ne se croisent pas). Chargement : après le tap
-sur « Créer une partie », le bouton passe en indicateur et l'écran reste en place — on ne quitte
+sur la flèche, le bouton passe en indicateur et l'écran reste en place — on ne quitte
 pas un écran sur une action non confirmée. Erreur réseau : « Le serveur ne répond pas. » sous le
 bouton, qui redevient actif. La durée choisie est conservée. Hors ligne : le bouton **reste
 actif** ; au tap, il passe en indicateur, échoue, et le message « Pas de réseau. La partie n'est
@@ -1132,7 +1230,8 @@ sans objet.
 
 ### 5.2 Bloc « Rejoindre une partie »
 
-**Contenu.** Intitulé de bloc « Rejoindre une partie » · champ code (§1.7) · bouton « Rejoindre ».
+**Contenu.** Titre de bloc « Rejoindre une partie », `type-headline` · champ du code (§1.7, §1.9), avec six
+traits et une icône « coller » · bouton flèche emboîté, nommé « Rejoindre » au lecteur d'écran.
 
 **Le champ code est le premier élément tappable de l'écran.** Un joueur qui arrive avec un code
 n'a rien à chercher.
@@ -1141,7 +1240,7 @@ n'a rien à chercher.
 
 | État | Message |
 |---|---|
-| Vide | « Saisis le code à 6 caractères. » |
+| Vide | Aucun message : les six traits le disent. Flèche éteinte |
 | Incomplet | Bouton désactivé, aucun message — inutile de gronder quelqu'un qui est en train de taper |
 | Complet | Bouton actif |
 | Vérification | Bouton en indicateur |
@@ -1160,73 +1259,79 @@ joueur à le retaper indéfiniment.
 **Rôle.** Étape commune à la création et à la participation (§5.2). La couleur se choisit au
 moment d'entrer dans une partie, pas à la création du compte.
 
-**Ergonomie.** Grille **5 colonnes × 2 lignes**, pastilles de **56 dp** avec `space-2` d'écart —
-la largeur consommée est de 5×56 + 4×8 = 312 dp, ce qui tient dans 360 dp avec les marges. La
-grille est en bande basse ; le bouton de validation sous elle.
+**Forme.** Une page. Titre sur l'hexagone du signe ; dessous, entre l'anneau et l'œuf, **un vrai morceau
+de carte** avec trois tuiles à la couleur choisie ; dessous, les dix couleurs ; en bas, le bouton. Le retour
+Android ramène à l'Accueil, rien n'est créé ni rejoint. Le signe garde sa couleur : seule la carte change.
 
-**États d'une pastille.**
+**Ergonomie.** Dix hexagones **en quinconce, cinq et cinq**, avec une tranche (§1.3). Largeur : 12,9 % de
+l'écran, **48 dp au moins et 62 au plus** ; écart de 8 à 12 dp. À 360 dp, les deux rangs font 300 dp de
+large et tiennent dans les 320 disponibles.
+
+**États d'une couleur.**
 
 | État | Rendu |
 |---|---|
-| Disponible | Disque plein, contour 1 dp à 25 % |
-| **Sélectionnée** | Contour 3 dp `on-surface` **+ coche** au centre — jamais la couleur seule |
-| **Prise** | Disque à 30 % d'opacité, **barré d'une diagonale**, non tappable, annoncée comme désactivée |
+| Disponible | Hexagone plein, sur sa tranche plus sombre, qui lui tient lieu de contour |
+| **Choisie** | Contour de 3 dp `on-surface`, écarté de l'hexagone, **+ coche** au centre (§1.5) — jamais la couleur seule |
+| **Prise** | Hexagone **rayé en diagonale**, sans tranche, non tappable, annoncé comme désactivé |
 | Chargement | Indicateur (§13.2) pendant la lecture des couleurs libres |
 | Erreur | « Les couleurs disponibles ne sont pas arrivées. » + « Réessayer » |
 
-**Aperçu.** Au-dessus de la grille, un aperçu de **96 dp** montrant un petit fragment de carte avec
-trois hexagones dans la couleur choisie. Il montre ce que le joueur va réellement voir, ce qu'une
-pastille isolée ne fait pas — deux couleurs proches se distinguent mieux en aplat qu'en disque.
+**Aperçu.** Le morceau de carte montre ce que le joueur va réellement voir, ce qu'un hexagone isolé ne fait
+pas — deux couleurs proches se distinguent mieux sur leurs rues et leurs toits. Avant tout choix, ses trois
+tuiles sont libres.
 
-**Textes.** Titre « Choisis ta couleur » · bouton « Entrer dans la partie ».
+**Textes.** Titre « Choisis ta couleur » · bouton **« Suivant »** quand l'avertissement suit (§6),
+**« Jouer »** quand le compte l'a déjà accepté. Les deux gardent la même place et la même forme. **C'est
+« Jouer », sur l'une ou l'autre page, qui crée la partie ou la rejoint, en un seul envoi** : lui seul fait
+entrer. Les flèches de l'Accueil ne font que vérifier : que le joueur n'a pas déjà une partie, que le code
+existe et quelles couleurs restent (§5.1, §5.2).
 
-**Serveur injoignable à la validation.** « Le serveur ne répond pas. » s'affiche sous « Entrer dans
-la partie », qui redevient actif. La feuille reste ouverte, la couleur choisie est conservée.
+**Serveur injoignable à la validation.** « Le serveur ne répond pas. » s'affiche au-dessus de « Jouer »,
+qui redevient actif. La page reste ouverte, la couleur choisie est conservée.
 
 **Deux cas de course, et ce sont deux cas distincts.** Le serveur est autoritaire, le client ne
-réserve rien : entre l'affichage de la grille et la validation, l'état peut avoir changé.
+réserve rien : entre l'affichage des couleurs et la validation, l'état peut avoir changé.
 
 | Ce qui a changé | Ce qui s'affiche | Où l'on se retrouve |
 |---|---|---|
-| **Ma couleur a été prise, d'autres restent libres** — le cas courant, deux joueurs qui rejoignent depuis le même canapé | La pastille concernée bascule en état **Prise** avec sa transition `motion-fast`, un message en ligne sous la grille : *« Cette couleur vient d'être prise. Choisis-en une autre. »*, et le bouton « Entrer dans la partie » redevient **inactif** | **La feuille reste ouverte**, la grille est rafraîchie, aucune sélection n'est faite à ma place |
-| **Toutes les couleurs sont prises** — la partie est pleine, donc à 10 joueurs | « Cette partie a déjà 10 joueurs. » | La feuille **se ferme**, retour à l'Accueil |
+| **Ma couleur a été prise, d'autres restent libres** — le cas courant, deux joueurs qui rejoignent depuis le même canapé | La couleur concernée passe en **Prise** avec sa transition `motion-fast`, un message sous les dix couleurs : *« Cette couleur vient d'être prise. Choisis-en une autre. »*, et le bouton redevient **inactif** | **Sur la page des couleurs** — « Lève la tête » y ramène —, rafraîchie ; aucun choix n'est fait à ma place |
+| **Toutes les couleurs sont prises** — la partie est pleine, donc à 10 joueurs | « Cette partie a déjà 10 joueurs. » | Retour à l'Accueil, sous le champ du code |
 
 **Aucune couleur n'est présélectionnée à ma place** dans le premier cas. Choisir pour le joueur
 au moment où on lui retire son choix est la manière la plus sûre de lui faire valider une couleur
 qu'il n'a pas voulue — et `color_id` est fixe pour toute la partie (§3.1).
 
-**La grille est rafraîchie à l'ouverture de la feuille et au retour au premier plan**, jamais en
-souscription continue : une pastille qui s'éteint sous le doigt au moment du tap est pire que
+**Les couleurs sont rafraîchies à l'ouverture de la page et au retour au premier plan**, jamais en
+souscription continue : une couleur qui s'éteint sous le doigt au moment du tap est pire que
 l'échec à la validation.
 
 ---
 
 ## 6. Entrée en partie — l'avertissement de sécurité
 
-**Rôle.** Avertir sur la conduite dans la rue avant que le joueur s'engage. Il précède le choix de
-la couleur.
+**Rôle.** Avertir sur la conduite dans la rue, au dernier moment avant de jouer.
 
-**Ordre retenu — décision (§15, point 10).** Modale d'entrée → choix de la couleur → carte. On
-consent **avant** de s'engager : une fois la couleur choisie, le joueur se considère dans la partie,
-et un avertissement qui arriverait après serait lu comme une formalité à balayer.
+**Ordre retenu — décision (§15, point 10).** Couleur → **« Lève la tête »** → carte. L'avertissement est la
+dernière chose lue avant la rue, et son bouton est celui qui fait entrer dans la partie : on ne joue pas
+sans l'avoir sous les yeux.
 
-**Forme.** **Une feuille modale** (§2.5), pas un écran. Elle appartient au
-parcours d'entrée en partie, qui se déroule par-dessus l'Accueil.
+**Forme.** **Une page verte**, sur le relief de la Connexion (§4) : la même image ouvre l'application et
+ouvre la partie.
 
-> **Titre** — « Joue prudemment »
->
-> **Corps** — « Arpendo se joue dans la rue. Regarde autour de toi, pas ton téléphone. Ne joue pas
-> au volant. Certains lieux ne sont pas des terrains de jeu : respecte les propriétés privées, les
-> établissements scolaires et les lieux de soin. »
->
-> **Lien** — « Lire les conditions d'utilisation »
-> **Action** — « J'ai compris »
+> **Titre** — « Lève la tête », en `type-hero`, sur deux lignes
+> **Deux règles**, une icône chacune — « Jamais au volant » · « Jamais dans un lieu privé »
+> **Action** — « Jouer »
+> **Lien** — « Conditions d'utilisation », sous le bouton
 
-Le §16 du cadrage exige cet avertissement sans en écrire le texte ; il est arrêté ici.
+Le §16 du cadrage exige cet avertissement ; son texte est arrêté ici. Les écoles et les lieux de soin,
+qu'il ne nomme plus, sont nommés par les conditions d'utilisation.
 
-**Fréquence.** **Une fois par compte.** Cet avertissement porte sur la personne et sa conduite dans
-la rue, pas sur une partie donnée. Le répéter à chaque entrée le transformerait en obstacle à
-balayer, ce qui détruirait sa fonction.
+**Fréquence.** **Une fois par compte** : il est accepté dès que « Jouer » est touché sur cette page, que
+l'entrée réussisse ou non. L'avoir seulement vu ne suffit pas. Cet avertissement porte sur la personne et sa
+conduite dans la rue, pas sur une partie donnée. Le répéter à chaque entrée le transformerait en obstacle à
+balayer, ce qui détruirait sa fonction. Aux parties suivantes, la page des couleurs mène droit à la carte,
+et son bouton dit « Jouer » (§5.3).
 
 ### 6.1 La visibilité des zones — portée par les documents juridiques
 
@@ -1239,20 +1344,17 @@ obligations en découlent :
 2. **La politique de confidentialité et les CGU (cadrage §13.12) couvrent explicitement deux
    choses** : que les autres joueurs voient **les zones capturées**, et qu'ils voient **le moment**
    de la capture.
-3. **Le lien « Lire les conditions d'utilisation » de la modale de sécurité est le seul chemin
+3. **Le lien « Conditions d'utilisation » de « Lève la tête » est le seul chemin
    d'information dans le parcours.** Il n'est pas décoratif et ne peut pas être retiré.
 
 **Ce que ça coûte, et qui est assumé.** Le §4.4 — le départ définitif qui neutralise ses tuiles —
 existe pour le joueur qui perd confiance dans le groupe. Un joueur qui n'a jamais lu les CGU
-ignorera que ses zones sont visibles, donc ne pensera pas à s'en servir. La compensation partielle
-est la ligne de réassurance en pied de la liste des joueurs (§7.4) : *« Le classement se met à jour
-à chaque capture. Personne ne voit la position de personne. »* Elle dit ce qui n'est **pas** vu ;
-elle ne dit pas ce qui l'est.
+ignorera que ses zones sont visibles, donc ne pensera pas à s'en servir. Rien dans l'interface ne le
+compense : la liste des joueurs dit de quand date une capture (§7.4), sans l'expliquer.
 
-**États.** Normal uniquement. Cette feuille n'est **pas** annulable : ni bouton retour, ni
-glissement, ni tap sur le voile. Elle n'a pas de poignée : rien ne s'y glisse. Elle n'a qu'une
-sortie, et c'est la seule exception à la règle de fermeture du §2.5 — justifiée parce qu'un
-avertissement esquivé n'a pas été donné.
+**États.** Normal. Chargement : « Jouer » en indicateur. Erreurs : celles du §5.3. **On n'entre pas dans la
+partie sans passer par cette page** ; le retour Android ramène aux couleurs, et elle réapparaît ensuite tant
+que « Jouer » n'a pas été touché.
 
 ---
 
@@ -1265,29 +1367,28 @@ qui suit découle de là : chaque contrôle posé sur la carte vole des pixels e
 
 | Élément | Position | Persistant ? |
 |---|---|---|
-| **Puces de header** (identité + score à gauche, timer à droite) — **inertes, aucune cible tactile** | Haut, 40 dp, flottantes | Oui — **surfaces d'affichage, pas des contrôles** (§7.1) |
-| Bandeau | Sous le header | Conditionnel, un seul (§2.4) |
-| **Pile d'activité** | Bas gauche, 32 dp du bas | Oui — **surface d'affichage, pas un contrôle** (§7.2.1) |
-| Bouton « Recentrer » | Bas droite, 96 dp du bas | **Conditionnel** — visible ⇔ caméra libre ou carte tournée (§7.3) |
-| **Bouton d'action « Partie »** | Bas droite, 32 dp du bas | Oui — ouvre la feuille Partie (§7.4) |
-| **Attribution Mapbox** — logo, « © Mapbox », « © OpenStreetMap », « Improve this map » | Tout en bas, dans les 32 dp sous la pile et « Partie » | Oui, dès que la carte est ouverte — **mention légale, pas un contrôle du jeu** |
+| **Cadre** (couleur et score en haut à gauche, temps en haut à droite, attribution en bas) | Haut et bas, coins rentrants | Oui — **une surface d'affichage, pas un contrôle** (§7.1) |
+| Bandeau | Sous le cadre du haut | Conditionnel, un seul (§2.4) |
+| **Nouvelles** | Bas gauche, au-dessus du cadre du bas | Non — cinq au plus, 8 s chacune, **inertes** (§7.2.1) |
+| Bouton « Recentrer » | En haut à droite de « Partie » | **Conditionnel** — visible ⇔ caméra libre ou carte tournée (§7.3) |
+| **Bouton « Partie »** | Bas droite | Oui — ouvre la feuille Partie (§7.4) |
+| **Attribution Mapbox** — logo, « © Mapbox », « © OpenStreetMap », « Improve this map » | Dans le cadre du bas, centrée | Oui, dès que la carte est ouverte — **mention légale, pas un contrôle du jeu** |
 | Carte | Tout le reste | Oui |
 
-**Deux contrôles permanents au-dessus de la carte, et un troisième conditionnel. C'est un
-plafond, pas un état de fait.** Les puces de header et la pile d'activité n'entrent pas dans ce
-compte : elles ne consomment aucun geste. L'attribution Mapbox non plus : ses trois liens sont une
-obligation légale, pas une fonction du jeu. Sur 360 dp de large, six boutons de 56 dp occupent une
-colonne entière et interceptent les gestes de déplacement de la carte — exactement le geste dont
-dépend le mode caméra libre (§7.3). Tout ce qui pourrait vouloir un bouton flottant est donc logé
+**Un bouton permanent au-dessus de la carte, et un second conditionnel. C'est un plafond, pas un état de
+fait.** Le cadre et les nouvelles n'entrent pas dans ce compte : ils ne consomment aucun geste.
+L'attribution Mapbox non plus : ses trois liens sont une obligation légale, pas une fonction du jeu. Sur
+360 dp de large, une colonne de boutons intercepte les gestes de déplacement de la carte — exactement le
+geste dont dépend le mode caméra libre (§7.3). Tout ce qui pourrait vouloir un bouton flottant est donc logé
 ailleurs :
 
 | Fonction | Où elle vit |
 |---|---|
-| Paramètres | **Bout de la barre d'onglets de la feuille Partie** (§7.4) |
+| Paramètres | **Bout de la bande de la feuille Partie** (§7.4) |
 | Inviter | **Onglet** de la feuille Partie (§7.4) |
 | Liste des joueurs | **Onglet** de la feuille Partie |
-| Flux d'activité | **Pile d'activité** en bas gauche de la carte, plus une modale au tap (§7.2.1, §7.2.2) |
-| Quitter la partie | **Bloc « Cette partie » de la modale Paramètres** (§8), hors de la zone du pouce |
+| Flux d'activité | **Nouvelles** en bas à gauche de la carte (§7.2.1), et **onglet « Activité »** de la feuille Partie |
+| Quitter la partie | **Dernière ligne de la modale Paramètres** (§8) |
 | Code de la partie | **Onglet Inviter uniquement** |
 | Compte à rebours du verrou de vol | **Bandeau réactif** (§7.3) |
 | Indicateur de vitesse | **Même bandeau réactif** (§7.3) |
@@ -1295,119 +1396,69 @@ ailleurs :
 **Toute fonction ajoutée plus tard passe par ce tableau, jamais par un bouton de plus.**
 
 **L'attribution Mapbox.** Mapbox exige son logo et ces trois liens sur toute carte de son SDK. Ils
-tiennent en `type-caption` sur une plaque `surface` **opaque**, `radius-sm`, avec le contour de 1 dp
-du §1.3 : tout texte posé sur la carte l'exige (§1.5). Chaque lien est un nœud distinct pour le
-lecteur d'écran ; sa zone tactile est l'exception du §1.4.
+tiennent sur une ligne en `type-caption`, `on-frame`, **centrés dans le cadre du bas**, donc sur un fond
+opaque (§1.5) et hors des coins arrondis (§2.3). Le logo est celui du SDK, jamais redessiné. **Rien ne
+recouvre l'attribution** : ni bouton, ni nouvelle. **Feuille Partie ouverte, la carte reste visible, donc la
+mention aussi** : sa place dans ce cas reste à dessiner (§15.2). Chaque lien est un nœud distinct pour le lecteur
+d'écran ; sa zone tactile est l'exception du §1.4.
 
-**Les positions comptées depuis le bas** — 32 dp pour la pile et « Partie », 96 dp pour
-« Recentrer » — valent à la taille de police normale. Quand l'attribution passe sur plusieurs
-lignes, la pile et les deux boutons remontent d'autant : elle ne les recouvre jamais.
+**Aux grandes tailles de police**, l'attribution passe sur plusieurs lignes : le cadre du bas grandit, les
+nouvelles et les deux boutons remontent d'autant.
 
-### 7.1 Header — deux puces flottantes
+### 7.1 Header — le cadre
 
-**Rôle.** Porter en permanence l'état du joueur, **sans rien retirer à la carte**. Absent du §15 du cadrage, mais rendu nécessaire
+**Rôle.** Porter en permanence l'état du joueur. Absent du §15 du cadrage, mais rendu nécessaire
 par §4.1 (score à l'instant T), §8.2 (timer) et §5.2 (identité visuelle du joueur).
 
-**Le header n'est pas une barre : ce sont deux puces flottantes.** Une barre pleine largeur de
-56 dp coupe la carte d'un trait horizontal sur toute sa largeur, et ne peut pas être remplie — le
-contenu du header fait ~300 dp pour 360, donc **une soixantaine de dp reste vide quoi qu'on fasse**.
-Répartir ce vide ne le supprime pas : à gauche il devient une marge de fin, au milieu un trou, aux
-deux extrémités deux demi-trous. **Supprimer la barre le supprime**, parce que l'espace redevient
-de la carte — et la carte est le jeu (§2.2).
+**On regarde la ville par une fenêtre.** Un cadre `frame` entoure la carte en haut et en bas ; ses coins
+sont tournés vers l'intérieur (`corner-frame`). En haut, il descend plus bas aux deux bouts, pour porter le
+score et le temps, et laisse la carte remonter entre eux.
 
-| Puce | Contenu | Largeur |
+| Partie du cadre | Contenu | Hauteur |
 |---|---|---|
-| **Identité + score**, ancrée à **gauche** | Hexagone 20 dp dans la couleur du joueur · `space-2` · « 124 hex · 12 400 pts » | épouse son contenu, ≈ **218 dp** |
-| **Temps restant**, ancrée à **droite** | Le timer seul | épouse son contenu, ≈ **82 dp** |
+| Ligne du haut | La barre d'état du système, si elle est visible | **28 dp, ou la zone sûre du haut si elle est plus grande** |
+| **À gauche** | Hexagone à la couleur du joueur, bordé de crème · **« 124 »** en `type-display` · sous lui **« 12 400 pts »** en `type-label`, `on-frame-muted` | 48 / 58 dp sous la ligne du haut |
+| **À droite** | Horloge, `on-frame-muted` · temps restant, `type-timer` | Idem |
+| Bas | Attribution Mapbox (§7.0) | **66 / 72 dp, ou la zone sûre du bas plus 40 dp si c'est davantage** |
 
-**Traitement commun aux deux.** Hauteur **40 dp**, rembourrage horizontal `space-3`, **`radius-md`**,
-fond `surface` **opaque**, `elev-1`, plus le **contour de 1 dp** qu'impose le §1.3 à tout élément
-flottant au-dessus de la carte.
+En sombre, un fin bord `frame-edge` de 1 dp sépare le cadre de la carte : sans lui, les deux ont la même
+clarté.
 
-**`radius-md` et non `radius-full`.** Le §1.3 réserve `radius-full` à ce qui est **rond par nature**
-— pastille de delta, bouton d'action, pastille d'alerte — et donne `radius-md` à ce qui est une
-**surface de contenu** : carte, bandeau. Les puces portent du texte sur plusieurs valeurs : ce sont
-des surfaces de contenu. En pilule, elles se lisaient comme des jetons flottants sans rapport avec
-le bandeau (§2.4) qui apparaît juste dessous, et qui est en `radius-md` : deux vocabulaires de
-forme empilés à 8 dp d'écart sur le même bord d'écran. **Aucune transparence, aucun flou** : les contrastes du §1.5 ne
-valent que sur fond opaque, et un flou d'arrière-plan au-dessus d'une carte se repeint en
-continu. Marge de 16 dp par rapport aux bords et à la safe area haute.
+**Les cotes « du bas » de l'écran Jeu valent pour ces hauteurs** : quand le cadre grandit, pour une encoche, une
+barre système ou une grande police, les boutons et les nouvelles suivent son bord.
 
-**Chaque puce épouse son contenu, donc rien ne dérive.** C'est la raison de fond, et elle interdit
-deux dispositions qui semblent plus jolies :
+**Chaque partie épouse son contenu, donc rien ne dérive.** Celle de gauche grandit vers la droite, celle de
+droite vers la gauche, et l'écart entre elles est de la carte. Un score centré se décalerait à chaque
+chiffre gagné ou perdu, et à chaque format du temps restant.
 
-- **Un score centré dérive en permanence.** Sa largeur change à chaque chiffre gagné ou perdu —
-  « 124 hex » puis « 1 247 hex », « 12 400 pts » puis « 124 700 pts ». Centré, c'est le bloc entier
-  qui se décale, et sur une valeur qui se met à jour en continu. Le §1.2 impose les chiffres
-  tabulaires précisément pour que le score ne danse pas ; le centrer réintroduit la danse un cran
-  plus haut.
-- **Un score centré *entre* deux ancres dérive une seconde fois**, parce que le timer change de
-  largeur lui aussi : il a **six formats** (« 27 j », « 2 j 04 h », « 18 h », « 1 h 12 »,
-  « 47 min », « 09:47 »). Chaque bascule de format déplacerait le score — au moment précis où le joueur
-  regarde l'écran parce que la fin approche.
+**L'unité du nombre est l'hexagone dessiné à côté de lui.** « ⬢ 124 » se lit comme une possession, donc
+comme quelque chose qui se perd ; le mot « hex » ne s'écrit pas.
 
-Ancrées chacune à son bord, les deux puces ne bougent jamais : celle de gauche grandit vers la
-droite, celle de droite vers la gauche, et l'écart entre elles est de la carte.
-
-```
-     ┌──────────────────────────────┐      ┌───────────┐
-     │ ⬢  124 hex · 12 400 pts      │      │  2 j 04 h │
-     └──────────────────────────────┘      └───────────┘
-      └───────── ≈ 218 dp ──────────┘  ↑    └─ ≈ 82 dp ┘
-                     ▲              la carte
-      la pastille de delta se superpose
-      ici, calée sur le bord droit intérieur
-```
-
-**Ce que ça change au budget vertical.** La carte **court sous les puces** jusqu'à la safe area
-haute : elle n'est plus amputée de 56 dp sur toute sa largeur. L'occultation réelle passe de
-**360 × 56 = 20 160 dp²** à **300 × 40 = 12 000 dp²**, et surtout elle cesse d'être un trait qui
-traverse l'écran. Comme pour la pile d'activité (§7.2.1), **c'est une occultation, pas une
-réduction** : le §2.2 ne décompte plus le header de la hauteur disponible, et dit ce qu'il occulte.
-
-| Où | Contenu | Type |
-|---|---|---|
-| Puce gauche, en tête | Hexagone 20 dp plein dans la couleur du joueur, contour 1 dp | — |
-| Puce gauche, après `space-2` | **« 124 hex · 12 400 pts »** | `type-headline` pour le nombre, `type-caption` pour les unités |
-| Puce droite | Temps restant | `type-label`, `on-surface-muted` |
-| Puce gauche, superposée | Pastille de delta, transitoire, calée sur le bord droit **intérieur** — **elle n'occupe aucune largeur propre** (§ « Le score vivant », point 3) | `type-label` |
-
-**Les deux puces ne portent aucune cible tactile.** Elles sont **entièrement inertes** : de
-l'information à lire, rien à toucher, et elles ne se réclament d'aucune des deux exceptions que le
-§1.4 accorde à cette bande. Elles sont donc transparentes au toucher — le glissement de carte les
-traverse — **et elles restent dans l'arbre
-d'accessibilité**, avec un nom accessible explicite. L'accès aux Paramètres passe par la barre d'onglets
-de la feuille Partie (§7.4).
+**Le cadre ne porte aucune cible tactile**, attribution exceptée. Il laisse passer le glissement de la
+carte, **et il reste dans l'arbre d'accessibilité** : « 124 hexagones, 12 400 points », « Temps restant :
+2 jours et 4 heures ». L'accès aux Paramètres passe par la bande de la feuille Partie (§7.4).
 
 **Le score vivant — traitement (§4.1).** Le cadrage exige que l'interface montre que le score est
 *vivant*, pas *acquis*, sinon la baisse passera pour un bug. Quatre décisions, aucune décorative :
 
-1. **Le nombre d'hexagones est affiché avant les points, et jamais séparément.** C'est le levier
-   principal. « 12 400 points » se lit comme un cumul acquis ; « 124 hex » se lit comme une
-   possession, et une possession, ça se perd. Les points ne sont que 100 × la première valeur — les
-   montrer ensemble enseigne la règle sans un mot d'explication.
+1. **Le nombre d'hexagones est affiché avant les points, plus grand qu'eux, et jamais séparément.** C'est
+   le levier principal. « 12 400 points » se lit comme un cumul acquis ; « ⬢ 124 » se lit comme une
+   possession, et une possession, ça se perd.
 2. **Hausse et baisse ont exactement le même traitement.** Même durée, même emplacement, même
    taille. Un delta discret à la baisse enseignerait que la baisse est anormale.
-3. **La pastille de delta est une surimpression, pas un élément de la ligne.** Elle apparaît à
-   chaque variation, `radius-full`, pendant 3 s :
-   *« ↑ +300 »* ou *« ↓ −200 »*. Elle est posée **par-dessus le bloc de score**, alignée sur son
-   bord droit, et **ne consomme aucune largeur** : le header ne se réorganise pas quand elle
-   apparaît, et sa disparition ne fait rien bouger. C'est ce qui rend l'arithmétique du repli
-   ci-dessous tenable — voir « La largeur, mesurée ».
+3. **La pastille de delta s'affiche au-dessus du personnage**, là où le joueur regarde, à chaque variation,
+   pendant 3 s : *« +100 »* ou *« −200 »*. C'est une petite plaque en pointe (§1.3), fond `on-surface`,
+   texte `surface`, en 700. Elle ne déplace rien. **Quand le personnage est hors de l'écran**, caméra libre,
+   elle s'affiche sous le score.
 
    Entrée : fondu plus translation de 4 dp vers le haut, `motion-fast`. Sortie : fondu,
-   `motion-fast` à 75 % (§1.6). Pendant les 3 s d'affichage, le score reste lisible **sous** la
-   pastille sur toute la partie qu'elle ne couvre pas ; elle est calée à droite précisément parce
-   que c'est le chiffre des points, secondaire, qu'elle peut masquer — **jamais le nombre de
-   tuiles**, qui est la valeur principale (point 1).
+   `motion-fast` à 75 % (§1.6).
 
-   **La direction est portée par la flèche et le signe**, jamais par la couleur. Le fond est
-   **neutre dans les deux sens** — `surface-dim`, texte `on-surface` — ce qui applique le point 2
-   ci-dessus à la lettre. **Aucun vert ici** : le seul vert disponible à cette clarté serait une
-   couleur joueur, et le joueur qui la porte verrait sa pastille d'identité et sa pastille de gain
-   dans la même teinte, à 40 dp l'une de l'autre. Voir §1.5, sur l'absence de jeton `success`.
-4. **Le bilan de retour** : au retour au premier plan après plus de 15 minutes d'absence, la
-   pastille affiche une fois, pendant 6 s : *« Pendant ton absence : ↓ −4 hex »*. C'est le moment
+   **La direction est portée par le signe**, jamais par la couleur : la plaque est la même dans les deux
+   sens. **Aucun vert ici** : voir §1.5, sur l'absence de jeton `success`.
+4. **Le bilan de retour** : au retour au premier plan après plus de 15 minutes d'absence, la même plaque
+   affiche une fois, pendant 6 s : *« −4 ⬢ pendant ton absence »*, en tuiles,
+   l'hexagone dessiné. C'est le moment
    exact où la baisse serait prise pour un bug — le joueur rouvre l'app et voit un chiffre plus
    petit qu'à la fermeture. Rien à cet instant, et le doute s'installe pour toute la partie.
 
@@ -1424,7 +1475,7 @@ prennent le bandeau priorité 13 — la cause y est, l'effet ici.
 | **2 h à 48 h** | heures seules | *« 18 h »* |
 | 1 h à 2 h | heures + minutes | *« 1 h 12 »* |
 | 10 min à 1 h | minutes seules | *« 47 min »* |
-| < 10 min | minutes + secondes, **rafraîchi à la seconde**, en `warning` | *« 09:47 »* |
+| < 10 min | minutes + secondes, **rafraîchi à la seconde**, en `#F5C77E` (§1.5) | *« 09:47 »* |
 | Écoulé | — | *« Terminée »* en attendant la clôture serveur |
 
 Au-dessus de 10 minutes, le timer se rafraîchit **à la minute**. Un compte à rebours à la seconde
@@ -1434,75 +1485,41 @@ pendant un mois n'informe personne et empêche l'écran de se mettre en veille d
 
 Le §1.2 exige de suivre le réglage système jusqu'à **200 %** sans troncature.
 
-**La largeur, mesurée.** Sur l'écran de référence de 360 dp, à l'échelle de texte 1,0, la pastille de
-delta étant une **surimpression** qui ne consomme aucune largeur :
+**Règle de repli.** Tant que les deux parties tiennent côte à côte avec au moins 24 dp de carte entre
+elles, elles y restent. Au-delà, **elles s'empilent à gauche** : le temps passe sous le score, au même bord,
+et le cadre descend d'autant. **Le nombre de tuiles
+ne quitte jamais la première ligne.** Le seuil se mesure sur les métriques réelles de Lato, avec la valeur
+la plus large de chaque partie ; il ne se choisit pas (§15.2).
 
-| Élément | Largeur |
-|---|---|
-| Marge gauche (`space-4`) | 16 |
-| **Puce identité + score** — `space-3` + hexagone 20 + `space-2` + texte ≈ 162 + `space-3` | ≈ 218 |
-| **Écart entre les deux puces — de la carte** | ≈ 28 |
-| **Puce timer** — `space-3` + texte ≈ 58 + `space-3` | ≈ 82 |
-| Marge droite (`space-4`) | 16 |
-| **Total** | **360 dp, exactement** |
-
-**Il ne reste que ~28 dp d'écart entre les deux puces**, et ce n'est plus un vide : c'est de la
-carte, au même titre que le reste de l'écran. Deux décisions rendent cet écart possible, chacune
-valant une trentaine de dp : les puces **ne portent aucune cible tactile**, et la pastille de delta
-est une **surimpression** sans largeur propre. Retirer l'une des deux ferait se toucher les deux
-puces dès les premiers crans du réglage de police.
-
-Seuls les deux blocs de texte suivent ce réglage — l'hexagone reste à 20 dp, les rembourrages
-aussi. Cela fait **220 dp de texte pour 28 dp d'écart**, soit un contact à partir de **≈ 1,12**.
-
-Règle de repli :
-
-| Échelle de texte | Rendu | Hauteur occupée |
-|---|---|---|
-| **≤ 1,1** | **Deux puces côte à côte**, telles que décrites ci-dessus | **40 dp** |
-| **> 1,1** | **Les puces s'empilent.** La puce timer passe **sous** la puce score, ancrée au même bord gauche, `space-2` entre les deux. Chacune continue d'épouser son contenu | **88 dp** |
-| **Débordement résiduel** aux échelles extrêmes | Les **points** passent en seconde ligne **à l'intérieur de la puce score**, qui grandit en hauteur. **Le nombre de tuiles ne quitte jamais la première ligne** | 88 dp et plus |
-
-**Les puces s'empilent à gauche, pas en diagonale.** Une puce ancrée à droite et l'autre à gauche,
-sur deux lignes, produit un escalier que rien ne justifie. Empilées au même bord, elles se lisent
-comme un bloc unique — et le bord gauche est celui du sens de lecture.
-
-> **Le seuil de 1,1 est calculé sur le tableau ci-dessus, pas choisi.** Il est à revérifier sur les
-> métriques réelles de Roboto avant de figer le composant — c'est inscrit au §15.2. Le seuil est bas
-> parce que l'écart entre les puces est mince : c'est le prix d'une carte qui court dessous, et il
-> se paie par un empilement qui reste lisible, pas par une troncature.
-
-**Trois choses que ce repli refuse de faire, et pourquoi.**
+**Deux choses que ce repli refuse de faire, et pourquoi.**
 
 1. **Aucune mise à l'échelle, aucune réduction de taille.** Rapetisser le texte pour le faire entrer
    annule le réglage d'accessibilité que l'utilisateur a délibérément posé, et franchit le plancher
    de 12 dp du §1.2. C'est la solution la plus simple à coder et la seule qui soit inacceptable.
-2. **Les unités « hex » et « pts » ne disparaissent pas.** Elles portent la pédagogie du §7.1 —
-   « 124 hex » se lit comme une possession, donc comme quelque chose qui se perd. Les retirer
-   économiserait de la place en détruisant ce que le header est censé enseigner.
-3. **Le nombre de tuiles ne descend jamais en ligne 2.** C'est la valeur principale ; elle reste
-   en tête de lecture quelle que soit l'échelle.
+2. **L'hexagone et « pts » ne disparaissent pas.** Ils disent ce que comptent les deux nombres.
 
-**Ce que ça coûte, et c'est assumé.** Empilées, les puces occultent **88 dp** de haut au lieu de 40,
-sur leur seule largeur. La carte n'est pas amputée pour autant — elle court toujours dessous — mais
-la zone illisible double. C'est le prix d'un réglage d'accessibilité que l'utilisateur a
-délibérément posé, et il vaut mieux que tronquer du texte, ce que le §1.2 interdit.
-
-**États des puces.** Normal : ci-dessus. Chargement (première entrée, score non encore reçu) :
-« — hex · — pts », **jamais 0** — un zéro affiché est une information fausse. Erreur / hors ligne :
-les valeurs restent affichées, figées, et le bandeau porte l'explication ; le header ne devient
+**États du cadre.** Normal : ci-dessus. Chargement (première entrée, score non encore reçu) :
+« — », « — pts », **jamais 0** — un zéro affiché est une information fausse. Erreur / hors ligne :
+les valeurs restent affichées, figées, et le bandeau porte l'explication ; le cadre ne devient
 jamais gris, il n'y a rien de faux dedans, juste du périmé. Vide, désactivé : sans objet.
 
 ### 7.2 Contrôles flottants sur la carte
+
+Deux hexagones posés sur la carte, fond `surface` en clair et `accent` en sombre, icône en `accent` et en
+`on-accent`, contour de 2 dp en `frame`. **Ils s'emboîtent comme deux tuiles voisines, sans se toucher.**
+
+**Bouton « Partie ».** 86 × 99 dp, une icône et le mot « Partie » en 700, à 58 dp du bord droit et à
+57 / 62 dp du bas : sa pointe mord sur le cadre, jamais sur l'attribution. Il ouvre la feuille (§7.4) et
+reste actionnable dans tous les états dégradés (§8).
 
 **Bouton « Recentrer »** — §7.3 du cadrage.
 
 | Aspect | Décision |
 |---|---|
 | Rôle | Repasser en suivi **et remettre le nord en haut**. **Sert aussi d'indicateur d'état** : visible = caméra libre **ou carte tournée**. Un élément, deux fonctions |
-| Position | **Bas droite**, 16 dp du bord droit, **au-dessus du bouton d'action « Partie »** (32 + 56 + 8 = 96 dp du bas, plus si l'attribution Mapbox grandit, §7.0) |
+| Position | **En haut à droite de « Partie »**, à 12 dp du bord droit et à 133 / 138 dp du bas, plus si l'attribution Mapbox grandit (§7.0) |
 | Pourquoi là | Zone du pouce, côté dominant de la majorité, et il ne recouvre pas le marqueur du joueur qui est au centre |
-| Taille | 56 dp, `elev-3`, **plus contour 1 dp** (§1.3) |
+| Taille | Hexagone de 54 × 62 dp |
 | Apparition | Fondu + translation de 8 dp, `motion-base`. **Jamais un surgissement** : il apparaît pendant que le doigt est sur la carte |
 | Zoom au tap | **Gardé à 14 et plus, ramené à 16 en dessous** : revenir au marqueur depuis une vue de toute la région doit remontrer les rues |
 
@@ -1529,95 +1546,53 @@ parasite. La règle appliquée est donc : **bascule en mode libre uniquement sur
 seul doigt d'au moins 24 dp.** Tout geste à deux doigts (zoom, rotation) est ignoré pour la
 bascule. Sans ce seuil, la règle du cadrage serait vraie sur le papier et fausse à l'usage.
 
-#### 7.2.1 La pile d'activité — surcouche de carte
+#### 7.2.1 La pile d'activité — les nouvelles sur la carte
 
-**Rôle.** Rendre l'activité de la partie **perceptible sans geste**.
+**Rôle.** Rendre l'activité de la partie **perceptible sans geste**, puis rendre la carte.
 
 **Ce qui la justifie.** L'activité est le contenu qui **bouge le plus** de la partie, et le seul qui
-exigerait **deux tapes** pour qu'on découvre qu'il s'est passé quelque chose s'il vivait dans un
-onglet. Sur un jeu dont le cas dominant est le téléphone en poche (§10), rendre le dernier
-événement lisible d'un coup d'œil à la réouverture est la fonction, entière, et elle se défend
-seule. **Aucun usage futur n'entre dans cette justification** : la pile coûte de la carte
-aujourd'hui, elle doit se payer aujourd'hui.
-
-**Anatomie.**
-
-```
-        ┌──────────────────────────────┐
-        │ ⬢ Chloé rejoint la partie.   │  ← l'entrée la plus récente
-        └──────────────────────────────┘
-   ▲ 32 dp du bas — même ligne de base que le bouton d'action « Partie »
-```
+exigerait **deux tapes** pour qu'on découvre qu'il s'est passé quelque chose s'il ne vivait que dans un
+onglet. Une nouvelle vient d'elle-même ; elle ne reste pas, parce que la carte est le jeu.
 
 | Aspect | Décision |
 |---|---|
-| Position | **Bas gauche.** 16 dp du bord gauche, **32 dp du bas** — même ligne de base que le bouton d'action « Partie », qui est en bas **droite**. Les deux ne se rencontrent jamais : la pile est plafonnée à 240 dp de large |
-| Largeur | **240 dp maximum.** Laisse 56 dp au bouton Recentrer plus les marges, sur les 360 dp de l'écran de référence |
-| Profondeur | **Une seule ligne** : l'entrée la plus récente |
-| Ligne | Une seule ligne de texte, `type-caption`, **tronquée à l'ellipse** — jamais deux lignes, sinon la pile double de hauteur sans prévenir |
-| Fond | La ligne porte sa **plaque** `surface` **opaque**, `radius-sm`, plus le contour de 1 dp du §1.3. Sans plaque, du texte de 12 dp sur des hexagones saturés est illisible au soleil ; **et une plaque translucide ne permet pas de mesurer le contraste** (§1.5, règle de composition). Aucune transparence, aucun flou |
-| Pastilles | Les couleurs des joueurs cités, 10 dp, en tête de ligne |
+| Position | **Bas gauche**, à 12 / 14 dp du bord, 12 / 14 dp au-dessus du cadre du bas |
+| Nombre | **Cinq au plus**, la plus récente en bas, à `space-1` l'une de l'autre. Une sixième chasse la plus ancienne |
+| Durée | **`motion-news`, 8 s chacune**, comptées à partir de son affichage |
+| Forme | Une pilule de 29 / 33 dp de haut, qui épouse son texte. **Largeur au plus : celle de l'écran, moins 152 dp et la marge gauche, sans dépasser 272** — 196 dp à 360, 245 à 411 : elle ne touche jamais « Partie » |
+| Fond | `#0C2613` à **62 %** — la seule surface translucide de l'interface, mesurée au §1.5 |
+| Texte | `type-news`, une ligne, dans sa forme courte (§7.4). **Si la place manque, c'est le pseudo qui se tronque**, à l'ellipse, jamais ce qui le suit |
+| En tête | Un hexagone de 15 dp à la couleur du joueur, bordé de crème ; l'horloge (§1.8) quand la nouvelle parle de la partie |
 
-**Le geste — la décision qui rend la chose possible.**
+**Le geste.** Une nouvelle ne se touche pas : elle est transparente au toucher, le glissement de la carte la
+traverse. La même règle gouverne ce qui se touche : « Partie », « Recentrer » et les liens de l'attribution
+ne gardent que le tap, et **un glissement qui démarre dessus est gagné par la carte**.
 
-- **La ligne est une cible de tap uniquement**, hauteur tactile 48 dp (§1.4 autorise
-  explicitement l'extension de la zone autour du dessin), étendue **vers le haut seulement** : en
-  dessous vivent les liens de l'attribution Mapbox (§7.0). Elle ne reconnaît que le tap, et
-  **rien d'autre** : un glissement qui démarre dessus est gagné par le reconnaisseur de la carte,
-  exactement comme entre le bouton d'action « Partie » et la carte. C'est ce qui permet à une
-  surcouche permanente de coexister avec la règle du §7.2, là où un contrôle ordinaire l'aurait
-  cassée.
-- **La pile est un seul nœud d'accessibilité.** Elle est **la seule surface d'activité permanente
-  du jeu**, et un joueur utilisant un lecteur d'écran doit l'entendre. **La règle est explicite et
-  vérifiable :** la ligne est annoncée comme un seul nœud,
-  « Activité récente », avec son texte et son action de tap. Un test d'accessibilité couvre
-  ce point, il ne se vérifie pas à l'œil.
-- **Tap → la modale « Activité »**, qui porte la liste complète (§7.2.2).
+Ce qui s'est effacé se relit dans l'onglet « Activité » (§7.4) ; aucune icône ne rappelle les nouvelles
+passées.
+
+**Accessibilité.** Le lecteur d'écran annonce chaque nouvelle à son arrivée, sans interrompre ce qu'il lit.
+L'onglet « Activité » en garde le texte entier : rien n'est réservé à qui lit vite.
 
 **Comportement.**
 
 | Événement | Rendu |
 |---|---|
-| Nouvelle entrée | Elle **remplace** la précédente, en fondu `motion-base`, jamais de saut |
-| **Lot d'entrées** au retour du réseau | **Sans animation**, comme les tuiles (§3.3) : la ligne montre directement la plus récente |
-| Aucune entrée dans la partie | **La pile n'existe pas.** Aucun état vide sur la carte : le vide se dit dans la modale, pas sur le jeu |
-| Feuille Partie ouverte | La pile est **masquée** — elle serait derrière le voile |
-| Bandeau affiché (§2.4) | La pile est **inchangée** : le bandeau est en haut, elle est en bas |
-| Animations coupées par le système | Les entrées apparaissent sans transition, la pile reste |
+| Nouvelle entrée | Elle entre en bas, en fondu `motion-base` ; les autres montent |
+| **Retour dans l'application** ou au réseau, avec des entrées manquées | **Une fois, les cinq plus récentes au plus**, d'un seul bloc et sans décalage |
+| Aucune entrée | Rien. Aucun état vide sur la carte |
+| Feuille ouverte | Aucune nouvelle ne s'affiche ; celles qui étaient là s'effacent |
+| Bandeau affiché (§2.4) | Inchangé : le bandeau est en haut, elles sont en bas |
+| Animations coupées par le système | Elles paraissent et disparaissent d'un coup, après la même durée |
 
-**États.** Normal : ci-dessus. Vide : absente. Chargement : absente — on n'affiche pas d'indicateur
-sur la carte. Erreur : absente, et la modale porte le message ; une surcouche de carte n'est pas un
-endroit où signaler une panne. Désactivé : sans objet. **Hors ligne** : la pile reste avec sa
-dernière entrée connue, sans mention de fraîcheur — elle est déjà datée par nature, et le
-bandeau réseau dit l'essentiel.
+**États.** Normal : ci-dessus. Vide, chargement, erreur : absentes — une surcouche de carte n'est pas un
+endroit où signaler une panne ; l'onglet porte le message. Désactivé : sans objet. **Hors ligne** : aucune
+nouvelle n'arrive, le bandeau réseau dit l'essentiel.
 
-**Ce que ça coûte.** La pile occupe **≈ 240 × 30 dp**, soit **7 200 dp²** du coin bas-gauche de la
-carte. Les 74-80 % de carte visible annoncés au §2.2 sont exacts **au sens de la mise en page** —
-la pile n'est pas un élément de flux, la carte s'étend jusqu'à la safe area basse sous elle — mais
-ils ne disent rien de la **lisibilité** de ce coin. Il faut le dire ici plutôt que de laisser le
-pourcentage le suggérer.
+#### 7.2.2 La liste entière
 
-**Deux choses limitent le coût réel, et ce sont elles qui font accepter l'échange :**
-
-1. **La pile n'existe que s'il y a quelque chose à dire.** Aucune entrée dans la partie, aucune
-   pile — c'est l'état de départ de toute partie neuve, et il dure jusqu'au premier événement.
-2. **Elle est en bas à gauche, à l'opposé du marqueur du joueur**, qui est au centre. Elle ne
-   couvre jamais la tuile sur laquelle on se trouve, c'est-à-dire la seule dont la couleur change
-   à l'instant où on la regarde (§3.3).
-
-#### 7.2.2 La modale « Activité »
-
-**Rôle.** Porter la liste complète, ce qu'une ligne tronquée ne peut pas faire. C'est
-l'usage du soir : lire ce qui s'est passé dans la journée.
-
-**Forme.** Feuille modale (§2.5), **avec son titre** « Activité » — on y arrive par un tap sur un
-élément nommé, la règle du §2.5 s'applique. Contenu, formats, types d'entrée et états : sous
-« Contenu de la modale « Activité » » (§7.4).
-
-**Pourquoi une feuille et pas un agrandissement de la pile.** La pile est un objet de coup d'œil,
-la modale un objet de lecture. Les faire cohabiter dans une même surface qui grandit aurait produit
-un second point d'ancrage de feuille, en concurrence avec celui de la feuille Partie (§2.5) sur le
-même bord d'écran.
+Elle vit dans l'onglet **« Activité »** de la feuille Partie : contenu, formats, types d'entrée et états en
+§7.4.
 
 ### 7.3 Le bandeau d'explication — verrou de vol et vitesse
 
@@ -1634,7 +1609,7 @@ l'effet cesse. Motifs :
 - Le cadrage exige un compte à rebours **visible**, pas **permanent**. Un compteur affiché en
   continu est du bruit dans plus de 99 % du temps de jeu, puisqu'un joueur ne tente un vol que
   rarement.
-- Il occuperait une position fixe sur la carte, donc un contrôle permanent de plus (§7.0).
+- Il occuperait une position fixe sur la carte, donc un élément permanent de plus (§7.0).
 - Affiché en permanence, il est là **tout le temps sauf** au moment où il faudrait le remarquer :
   le joueur qui marche regarde la rue, pas l'écran. Déclenché par l'événement, il peut porter un
   retour haptique et une notification, ce qu'un compteur passif ne peut pas.
@@ -1643,7 +1618,7 @@ l'effet cesse. Motifs :
 
 | Cas | Déclencheur | Texte | Fin |
 |---|---|---|---|
-| **Verrou de vol** | Le joueur entre dans un hexagone appartenant à un autre joueur moins d'une recharge après son dernier vol **à ce joueur** — 3 min pour une partie de 4 h au plus, 5 min au-delà | **Deux lignes.** *« Cette tuile est à Alice. »* en `type-label`, puis *« Tu pourras la reprendre dans 1 min 12 s. »* en `type-caption`, décompté à la seconde | À 0, le message se remplace 3 s par « Tu peux la reprendre. » puis disparaît |
+| **Verrou de vol** | Le joueur entre dans un hexagone appartenant à un autre joueur moins d'une recharge après son dernier vol **à ce joueur** — 3 min pour une partie de 4 h au plus, 5 min au-delà | **Deux lignes.** *« Cette tuile est à Alice. »* en `type-body` 700, puis *« Tu pourras la reprendre dans 1 min 12 s. »* en `type-body`, décompté à la seconde | À 0, le message se remplace 3 s par « Tu peux la reprendre. » puis disparaît |
 | **Vitesse** | La vitesse, mesurée sur 30 s de déplacement net, dépasse 25 km/h **et** le joueur traverse des hexagones capturables | « Trop vite : tes pas ne comptent pas. » | Dès que la vitesse repasse sous le seuil |
 
 Le second déclencheur est doublement conditionné : afficher « trop rapide » à un passager de train
@@ -1665,107 +1640,87 @@ une autre raison et que le bandeau réseau, plus prioritaire, dit déjà l'essen
 ### 7.4 La feuille « Partie »
 
 **Rôle.** Réunir en un seul composant ce qui se consulte à froid pendant une partie : liste des
-participants (§7.5) et code de partie (§6), plus l'entrée vers la modale Paramètres (§8). Le flux
-d'activité (§11) vit sur la carte (§7.2.1), le départ définitif (§4.4) dans la modale Paramètres.
+participants (§7.5), code de partie (§6) et liste de l'activité (§11), plus l'entrée vers la modale
+Paramètres (§8), où vit le départ définitif (§4.4).
 
 **Décision (§15, points 2 et 3) : un panneau glissant à onglets, pas des modales séparées.**
 
 Pourquoi un panneau glissant plutôt qu'une modale plein écran : le tap sur un joueur fait glisser
 la caméra vers sa dernière tuile capturée (§7.5). Une modale plein écran cacherait le résultat de
-l'action qu'on vient de déclencher — il faudrait la fermer pour voir, puis la rouvrir. Le panneau à
-mi-hauteur laisse la carte visible pendant que la caméra se déplace.
+l'action qu'on vient de déclencher — il faudrait la fermer pour voir, puis la rouvrir. Le panneau, haut
+de 55 % de l'écran au plus, laisse la carte visible pendant que la caméra se déplace.
 
-Pourquoi un seul panneau à onglets plutôt que deux panneaux : ce seraient deux composants
+Pourquoi un seul panneau à onglets plutôt que trois panneaux : ce seraient trois composants
 identiques à la donnée près. Le cadrage impose l'unicité de composant pour les bandeaux (§9.3) ; le
-même raisonnement s'applique ici. Et deux panneaux, c'est deux boutons flottants sur la carte.
+même raisonnement s'applique ici. Et trois panneaux, c'est trois boutons flottants sur la carte.
 
 **Anatomie.**
 
 ```
-╔══════════════════════════════════╗
-║             ───                  ║  poignée 32×4, zone de geste 48 dp
-║  ┌────────────┬───────────┬────┐ ║
-║  │  Joueurs   │  Inviter  │ ⚙  │ ║  onglets 48 dp · Paramètres 48 dp
-║  └────────────┴───────────┴────┘ ║
-║                                  ║
-║        (contenu de l'onglet)     ║
-║                                  ║
-╚══════════════════════════════════╝
+      (la carte, ses coins rentrants)
+╔══════════════════════════════════════╗
+║  Joueurs    Inviter    Activité    ⚙ ║  bande verte, 56 / 62 dp : elle se glisse
+╠──────────────────────────────────────╣
+║         (contenu de l'onglet)        ║
+╚══════════════════════════════════════╝
 ```
 
-**L'entrée Paramètres est au bout de la barre d'onglets.** Elle occupe un emplacement de
-**48 × 48 dp** séparé des deux onglets par un filet vertical en `outline`, glyphe `Gear` (§1.8).
-**Ce n'est pas un troisième onglet** : elle n'a pas d'état sélectionné, elle n'échange pas le
-contenu de la feuille, elle **ouvre la modale Paramètres par-dessus** (§8). C'est la seule porte
-vers les Paramètres pendant une partie, et elle est **en bande basse**, donc atteignable au pouce
-sans rattraper le téléphone (§1.4).
+**La bande.** Trois onglets en 700, `on-frame-muted` ; **l'onglet choisi se fond dans la page** : fond
+`surface`, texte `on-surface`, coins hauts en `corner-frame`. Rembourrage de 13 / 17 dp de chaque côté d'un
+onglet : à 360 dp, les trois onglets et l'icône tiennent sur une ligne. Aux grandes tailles de police, les
+onglets passent sur plusieurs lignes de la bande, qui grandit ; aucun ne se tronque ni ne défile.
 
-**Deux onglets, pas trois.** L'activité ne vit pas ici : elle est posée sur la carte (§7.2.1) avec
-sa modale au tap (§7.2.2), parce que c'est le contenu qui bouge le plus et que deux tapes pour
-découvrir qu'il s'est passé quelque chose sont deux de trop. **Cette feuille porte ce qui se
-consulte à froid** — qui joue, et comment inviter.
+**L'entrée Paramètres est au bout de la bande**, dans un emplacement de **48 × 48 dp**, glyphe `Gear`
+(§1.8). **Ce n'est pas un quatrième onglet** : elle n'a pas d'état choisi, elle n'échange pas le contenu de
+la feuille, elle **ouvre la modale Paramètres** (§8). C'est la seule porte vers les Paramètres pendant une
+partie, et elle est **en bande basse**, donc atteignable au pouce sans rattraper le téléphone (§1.4).
 
-**Ni en-tête, ni pied.**
+**Trois onglets, dans cet ordre : Joueurs, Inviter, Activité.** La nouvelle qui vient de tomber s'affiche
+sur la carte (§7.2.1) ; **cette feuille porte ce qui se consulte à froid** — qui joue, comment inviter, ce
+qui s'est passé. La feuille s'ouvre sur Joueurs.
 
-- **Pas de barre de titre.** La feuille glisse depuis l'écran de jeu, ses deux onglets se nomment
-  eux-mêmes, et un bandeau qui ne ferait que se nommer coûterait **48 dp de contenu** dans un
-  panneau dont la fonction est de **lire des listes** — à mi-hauteur, 5,6 lignes visibles au lieu
-  de 6,3. Son nom accessible est « Partie », porté par l'arbre d'accessibilité, jamais par des pixels.
-  **C'est propre à cette feuille** : les autres — Créer, Rejoindre, Choix de couleur, Tableau des
-  scores — portent leur titre, parce qu'on y arrive par un bouton nommé (§2.5).
-- **Le code de partie ne vit qu'à un seul endroit, l'onglet Inviter.** Le répéter dans un en-tête
+- **Le code de partie ne vit qu'à un seul endroit, l'onglet Inviter.** Le répéter ailleurs
   le dupliquerait, avec un second bouton copier — contraire au principe DRY que le cadrage §2 pose
   explicitement.
-- **Pas de pied.** « Quitter la partie » vit dans la modale Paramètres (§8) ; le raisonnement est
-  au pied de ce paragraphe.
+- **« Quitter la partie » vit dans la modale Paramètres** (§8) ; le raisonnement est au pied de ce
+  paragraphe.
 
-**Ouverture par un bouton d'action.** La feuille s'ouvre par un **bouton d'action rond de 56 dp**,
-en bas à droite, à 32 dp du bas, rempli en `accent`, avec le contour de 1 dp du §1.3. Le bouton
-« Recentrer » se place au-dessus de lui, à 96 dp du bas.
-
-**Rien d'autre ne vit en bas de l'écran que l'attribution Mapbox (§7.0)** — pas de poignée, pas de
-classement permanent : la carte descend jusqu'à la safe area, et c'est ce qui donne les 74-80 % du
-§2.2.
+**Ouverture.** Par le bouton « Partie » (§7.2). La carte remonte, le personnage reste au milieu de ce qui
+est visible, et il n'y a pas de voile (§2.5).
 
 **Ce que ça coûte, et il faut le dire :** le classement n'est pas lisible sans geste. Le §7.5 du
-cadrage réclame un classement vivant ; il l'est, mais il se consulte. **Compensation :** l'onglet
-Joueurs affiche en tête *« 5 joueurs · fin dans 2 j 04 h »*, et le score du joueur est porté par le
-header, qui reste permanent.
+cadrage réclame un classement vivant ; il l'est, mais il se consulte. **Compensation :** le score du joueur
+et le temps restant sont portés par le cadre, qui reste permanent, feuille ouverte comprise.
 
 **Ouverture automatique (§6).** À la **toute première** entrée en partie du créateur, la feuille
-s'ouvre seule à mi-hauteur sur l'onglet **Inviter**. Une seule fois, jamais à la réouverture de
+s'ouvre seule sur l'onglet **Inviter**. Une seule fois, jamais à la réouverture de
 l'app — sinon elle devient une nuisance quotidienne sur une partie longue.
 
-**Aucune pastille de non-lu n'est nécessaire.** Le signal d'activité est porté par la pile de la
-carte (§7.2.1), qui montre la dernière entrée en permanence. Un compteur sur un onglet aurait dit
-« il s'est passé quelque chose » là où la pile dit **quoi**.
+**Aucune pastille de non-lu n'est nécessaire.** Le signal d'activité est la nouvelle elle-même (§7.2.1).
+Un compteur sur un onglet aurait dit « il s'est passé quelque chose » là où elle dit **quoi**.
 
 #### Onglet « Joueurs » (§7.5)
 
-**En-tête de l'onglet.** Une ligne de contexte en `type-caption`, `on-surface-muted` :
-*« 5 joueurs · fin dans 2 j 04 h »*. C'est elle qui porte l'essentiel dès l'ouverture, en l'absence
-de classement permanent (§7.4). Sous elle, un en-tête de colonne discret : *« hex · pts »*, aligné
-à droite.
-
-**En pied de liste**, une ligne de réassurance en `type-caption` :
-*« Le classement se met à jour à chaque capture. Personne ne voit la position de personne. »*
-Elle redit ce que la mention d'entrée en partie (§6) annonce une fois — mais cette page est
-précisément celle où l'on se demande ce que les autres voient de nous.
-
-Une ligne par joueur, hauteur **64 dp**, tappable en entier.
+Une ligne par joueur, **60 à 76 dp** de haut selon l'écran, tappable en entier. **Les hexagones s'emboîtent
+en quinconce**, une ligne à gauche, la suivante d'une demi-tuile à droite : la liste ressemble à la carte.
+Ni en-tête, ni pied : la bande dit déjà ce qu'on regarde.
 
 ```
-⬢  Alice                    312 hex · 31 200 pts
-   dernière capture il y a 2 h
+⬢     Alice                          312
+      il y a 2 h              31 200 pts
 ```
 
 | Élément | Détail |
 |---|---|
-| Pastille | 16 dp, couleur du joueur, contour 1 dp |
-| Pseudo | `type-body`. Le joueur lui-même est en graisse 600 et porte « (toi) » |
-| Score | `type-label`, aligné à droite : tuiles **et** points, même logique qu'au header |
-| Fraîcheur | `type-caption`, `on-surface-muted` : « dernière capture il y a 2 h » — **obligatoire** (§7.5) |
+| Hexagone | Une vraie tuile, à la couleur du joueur |
+| Pseudo | `type-body`, 700 |
+| Score | À droite : tuiles en `type-number`, et sous elles les points en `type-label` |
+| Fraîcheur | Sous le pseudo, `type-label`, `on-surface-muted` : « il y a 2 h », « hier » — **obligatoire** (§7.5) |
+| **Ma ligne** | Le personnage sur son hexagone, et un fond pâle à ma couleur (§1.5). Le lecteur d'écran ajoute « toi » |
 | Tri | Par nombre de tuiles décroissant. Le rang n'influence **jamais** la couleur |
+
+Le lecteur d'écran lit une ligne d'un bloc : « Alice, 312 hexagones, 31 200 points, dernière capture il y a
+2 heures ».
 
 **Interaction.** Tap sur une ligne → la feuille **se ferme** et la caméra **glisse**
 (`motion-camera`, 600 ms) vers la dernière tuile capturée de ce joueur, **jamais sa position en
@@ -1773,14 +1728,14 @@ direct**. La caméra passe en mode libre : le bouton « Recentrer » apparaît, 
 exactement comment revenir.
 
 **Un repère marque l'arrivée.** Pendant que la feuille redescend et que la caméra glisse, un
-repère — la pastille de 16 dp du joueur — apparaît **en fondu** (`motion-fast`) sur la tuile de
+repère — un hexagone de 16 dp à la couleur du joueur — apparaît **en fondu** (`motion-fast`) sur la tuile de
 destination. Motif : un glissement de caméra seul ne relie pas l'action à son résultat — le
 joueur tape une ligne, l'écran bouge, et rien ne dit que ce qu'il voit **est** ce qu'il a demandé.
 Le repère à sa couleur le dit sans un mot. Il disparaît en fondu après 2 s, ou au premier geste
 sur la carte.
 
 **Arrivée de la liste.** Les lignes arrivent avec la feuille, d'un seul bloc : pas d'apparition en
-cascade. La même règle vaut pour la modale Activité (§7.2.2).
+cascade. La même règle vaut pour l'onglet « Activité ».
 
 **États.**
 
@@ -1794,30 +1749,34 @@ cascade. La même règle vaut pour la modale Activité (§7.2.2).
 | Désactivé | Une ligne sans capture, comme ci-dessus |
 | Hors ligne | Dernières valeurs connues + mention en tête de liste : *« Mis à jour il y a 6 min »* |
 
-#### Contenu de la modale « Activité » (§11)
+#### Onglet « Activité » (§11)
 
-Liste chronologique inverse, la plus récente en haut. Chaque entrée porte **un horodatage**
-(§11.2).
+Liste chronologique inverse, la plus récente en haut. Chaque entrée porte **un horodatage** (§11.2). **Les
+hexagones se suivent comme des pas** : l'un à gauche, le suivant à droite, reliés par un trait fin en
+`outline`. Dessin : `documents/audit-visuel/`, écran `activite`.
 
 ```
-⬢  il y a 12 min
-   Chloé rejoint la partie.
+⬢     Sam part, 137 tuiles libres
+ \    il y a 12 min
+  ⬢   Chloé rejoint la partie
+ /    8 h 20
 ```
 
 | Élément | Format |
 |---|---|
-| Horodatage | Relatif sous une heure : *« il y a 12 min »*. Absolu au-delà : *« Hier 18 h 42 »* |
-| Pastilles | Les couleurs des joueurs cités, en tête de ligne |
+| Hexagone | 36 × 42 dp, à la couleur du joueur cité ; en `accent`, avec une horloge, pour la partie elle-même |
+| Texte | `type-body`, 700 |
+| Horodatage | `type-label`, `on-surface-muted`. Relatif sous une heure : *« il y a 12 min »*. Absolu au-delà : *« 8 h 20 »* le jour même, *« Hier 18 h 42 »* |
 
-Les **quatre** types d'entrée — les événements de structure de la partie (§11.3) —, avec leurs
-textes :
+Les **quatre** types d'entrée — les événements de structure de la partie (§11.3) —, sans point final, et leur
+forme courte pour la carte (§7.2.1), où la place est comptée :
 
-| Type | Texte |
-|---|---|
-| Arrivée | *« Chloé rejoint la partie. »* |
-| Départ définitif | *« Bob quitte la partie. 137 tuiles sont libérées. »* — le nombre est obligatoire (§11.3) |
-| Fin imminente | *« La partie se termine dans 1 heure. »* / *« …dans 10 minutes. »* |
-| Fin de partie | *« La partie est terminée. »* |
+| Type | Dans l'onglet | Sur la carte |
+|---|---|---|
+| Arrivée | *« Chloé rejoint la partie »* | Le même |
+| Départ définitif | *« Bob part, 137 tuiles libres »* — le nombre est obligatoire (§11.3) ; *« Bob part »* s'il n'en a aucune | Le même ; sous 410 dp, *« Bob part, 137 libres »* |
+| Fin imminente | *« La partie se termine dans 1 heure »* / *« …dans 10 minutes »* | *« Fin dans 1 h »* / *« Fin dans 10 min »* |
+| Fin de partie | *« La partie est terminée »* | *« Partie terminée »* |
 
 **Aucune entrée ne nomme un lieu** (§11.1), et aucune ne porte de repère spatial.
 
@@ -1834,13 +1793,16 @@ textes :
 
 #### Onglet « Inviter » (§6)
 
-**Contenu.** Le code à 6 caractères en `type-mono`, à **40 dp** de taille, centré, sur un fond
-`surface-dim` de 88 dp de haut, avec un bouton « Copier le code » (56 dp) et un bouton
-« Partager » (56 dp) qui ouvre la feuille de partage Android.
+**Contenu.** Deux éléments, sans phrase d'explication :
 
-**Textes.** « Donne ce code à tes amis pour qu'ils rejoignent la partie. » · « Le code reste valide
-pendant toute la partie. » (§6 : on peut rejoindre en cours). Après copie : *« Code copié »* en
-message bref de 2 s.
+- **Le code, un caractère par hexagone** : six tuiles vertes (`image`, tranche `#04160A` en clair, `#0B1F11`
+  en sombre), en `type-mono-display`, sur un terrain d'hexagones au trait `outline`. À leur droite, une icône
+  « copier ». **Toute la plaque se touche et copie le code** ; l'icône devient une coche pendant 2 s, et le
+  lecteur d'écran dit « Code copié ».
+- **« Partager »**, bouton d'action, avec son icône : il ouvre la feuille de partage Android.
+
+Le lecteur d'écran lit le code lettre à lettre. Que le code reste valide pendant toute la partie (cadrage §6)
+n'est plus écrit : rien, à l'écran, ne laisse croire le contraire.
 
 **Le texte partagé.** C'est, au MVP, **le seul vecteur d'acquisition du jeu** : sans QR ni lien
 profond (§6), tout nouveau joueur arrive par ce message. Il doit donc nommer le jeu, donner le code, et dire où l'installer — un
@@ -1876,26 +1838,23 @@ veut le lire**, avec des amis autour de soi et un réseau saturé. Vide, désact
 
 **Rôle.** Départ définitif et irréversible (§4.4).
 
-**Emplacement.** L'action ne vit **pas** au pied de la feuille Partie, mais dans le bloc **« Cette partie »** de la modale Paramètres (§8), atteignable par l'icône
-Paramètres de la barre d'onglets de la feuille Partie (§7.4). Motifs :
+**Emplacement.** L'action ne vit **pas** au pied de la feuille Partie : c'est la dernière ligne de la modale
+Paramètres (§8), atteignable par l'icône Paramètres de la bande de la feuille Partie. Motifs :
 
 - **Un composant en moins.** Un pied de feuille qui n'existerait que pour porter ce seul bouton,
   avec son filet et son `space-12`, est un composant qui existe pour se justifier.
-- **La garantie ergonomique est la même.** « Quitter la partie » reste hors de portée du pouce au
-  repos, en fin de liste défilante — la règle du §1.4, appliquée où qu'elle vive.
-- **Une seule porte vers les Paramètres, et elle est ici.** L'icône vit dans la barre d'onglets de
-  cette feuille (voir l'anatomie ci-dessus), pas dans le header du Jeu — qui est inerte (§7.1). Une
-  seconde porte aurait recréé le défaut que §7.0 a passé son temps à supprimer.
-- **Les liens juridiques y sont déjà**, dans le bloc « Informations » (§8) : rien à déplacer.
+- **La garantie est la confirmation** : visible sans défiler, « Quitter la partie » demande un mot à écrire
+  (§1.4).
+- **Une seule porte vers les Paramètres, et elle est ici.** L'icône vit dans la bande de cette feuille, pas
+  dans le cadre du Jeu — qui est inerte (§7.1). Une seconde porte aurait recréé le défaut que §7.0 a passé
+  son temps à supprimer.
 
-**Ce que ça coûte, et pourquoi c'est acceptable.** Le chemin est « bouton d'action → icône
-Paramètres → faire défiler jusqu'au bas ». Trois gestes pour une action irréversible, tous dans la
-zone du pouce sauf le dernier : c'est une action qu'on veut **délibérée**, pas fluide.
+**Ce que ça coûte, et pourquoi c'est acceptable.** Le chemin est « Partie → Paramètres → Quitter la partie »,
+puis un mot à écrire : c'est une action qu'on veut **délibérée**, pas fluide.
 
-**Ce que ça impose au §8.** Le bloc « Cette partie » n'apparaît **que si une partie est active**, et
-il porte un **libellé de section visible** qui nomme la portée de ce qu'on va détruire. Il est le
-pendant du bloc « Ce compte », qui n'apparaît **qu'au Menu** : les deux ne sont jamais visibles
-ensemble, et « Quitter la partie » ne peut donc jamais être confondu avec « Supprimer mon compte ».
+**Ce que ça impose au §8.** « Quitter la partie » n'apparaît **que si une partie est active** ;
+« Se déconnecter de Google » et « Supprimer mon compte » dans l'application, **qu'au Menu**. Les deux ne sont
+jamais visibles ensemble.
 
 **La modale de confirmation** (§2.6, `saisieRequise: true`) :
 
@@ -1922,13 +1881,13 @@ de 4 s sur le Menu : *« Tu as quitté la partie. »*
 
 | État | Ce qui est affiché |
 |---|---|
-| Normal | **Puces de header** + carte + **pile d'activité** + bouton d'action « Partie » |
-| Chargement initial | Fond `surface-dim` jusqu'à l'ouverture de la carte, puis couleur du sol tant que les tuiles arrivent (§3.2), puce de score avec « — hex · — pts », bouton d'action présent mais inactif, **pile absente**. **Aucun voile plein écran** : la carte doit apparaître dès qu'elle peut |
-| Vide | Partie neuve, aucune tuile et aucune entrée : état normal, **sans pile**. Le vide n'appelle aucun message ici |
+| Normal | **Cadre** + carte + bouton « Partie », et des **nouvelles** quand il s'en produit |
+| Chargement initial | Fond `surface-dim` jusqu'à l'ouverture de la carte, puis couleur du sol tant que les tuiles arrivent (§3.2), score « — » et « — pts », bouton « Partie » présent mais inactif, **aucune nouvelle**. **Aucun voile plein écran** : la carte doit apparaître dès qu'elle peut |
+| Vide | Partie neuve, aucune tuile et aucune entrée : état normal. Le vide n'appelle aucun message ici |
 | Erreur de chargement | Dernières données conservées + bandeau. **Ne jamais vider la couche** |
 | Hors ligne | Bandeau 6 ou 7, carte navigable, capture selon la phase (§10.1) |
-| Session perdue | Bandeau 4, carte et header figés comme hors ligne, capture arrêtée (§2.4) |
-| Localisation refusée | Carte **non instanciée**, fond `surface-dim`, bandeau bloquant, **bouton d'action « Partie » actionnable** — le seul chemin vers les Permissions (§12.2) |
+| Session perdue | Bandeau 4, carte et cadre figés comme hors ligne, capture arrêtée (§2.4) |
+| Localisation refusée | Carte **non instanciée**, fond `surface-dim`, bandeau bloquant, **bouton « Partie » actionnable** — le seul chemin vers les Permissions (§12.2) |
 | Désactivé | Sans objet — un écran de jeu n'est jamais désactivé, il est expliqué |
 
 ---
@@ -1939,26 +1898,31 @@ de 4 s sur le Menu : *« Tu as quitté la partie. »*
 contextuels** qui s'excluent — voir ci-dessous. C'est le point de rattrapage permanent : un joueur
 sans permission de localisation garde l'accès à cette modale, donc garde accès à ses **Permissions**
 en toutes circonstances, et à la suppression de son compte — depuis le Menu directement, depuis une
-partie par le lien web du bloc Informations (§15, note de cohérence).
+partie par le lien web (§15, note de cohérence).
 
 **Forme.** Feuille modale (§2.5). **Deux points d'ouverture, un par contexte :**
-l'icône de la barre d'onglets de la feuille Partie **en partie** (§7.4), l'icône de la barre de
-titre **au Menu** (§5). Il n'y en a jamais deux à la fois.
+l'icône de la bande de la feuille Partie **en partie** (§7.4), l'icône en haut à droite de l'Accueil
+**au Menu** (§5). Il n'y en a jamais deux à la fois.
 
-**Contenu**, dans cet ordre :
+**Contenu**, dans cet ordre. Les groupes sont séparés par un filet, **sans titre de section**.
 
-| # | Bloc | Contenu | En partie | Au Menu | Cible |
-|---|---|---|---|---|---|
-| 1 | Identité | Pastille de couleur si en partie · pseudo, **lecture seule** · **l'adresse du compte Google**, en `type-caption` et `on-surface-muted` : *« compte Google · theo@gmail.com »* · mention « Ton pseudo est définitif. » | ✔ | ✔ | — |
-| 2 | **Permissions** | Ligne avec **pastille d'alerte** si un niveau manque → réglages système | ✔ | ✔ | 64 dp |
-| 3 | Informations | Version de l'app · « Politique de confidentialité » · « Conditions d'utilisation » · **« Supprimer mon compte depuis le web »** | ✔ | ✔ | 48 dp |
-| **4** | **Cette partie** | Libellé de section, puis, après `space-12`, **« Quitter la partie »** — bouton texte `danger` | ✔ **en dernier** | ✖ | 48 dp |
-| **4** | **Ce compte** | Libellé de section, puis « Se déconnecter de Google » — bouton texte neutre, puis après `space-12` **« Supprimer mon compte »** — bouton texte `danger` | ✖ | ✔ | 48 dp |
+| # | Groupe | Contenu | En partie | Au Menu |
+|---|---|---|---|---|
+| 1 | Identité | Le personnage sur son hexagone, si en partie · pseudo en `type-number`, **lecture seule** · **l'adresse du compte Google**, en `type-label` et `on-surface-muted` : *« theo@gmail.com »* | ✔ | ✔ |
+| 2 | **Permissions** | Icône · « Permissions » · état à droite (§8.1) | ✔ | ✔ |
+| 3 | Liens | « Confidentialité » · « Conditions d'utilisation » · « Signaler un joueur », qui ouvre un e-mail déjà adressé · **« Supprimer mon compte »**, qui ouvre la page web. Chacun porte la flèche « sort de l'application » | ✔ | ✔ |
+| **4** | **Partie** | **« Quitter la partie »** — icône et texte en `danger` | ✔ **en dernier** | ✖ |
+| **4** | **Compte** | « Se déconnecter de Google », en `on-surface`, puis après `space-12` **« Supprimer mon compte »** — `danger`, dans l'application | ✖ | ✔ **en dernier** |
+| 5 | Version | Version de l'app, `type-label`, `on-surface-muted`, sous la dernière ligne | ✔ | ✔ |
 
-> **Les deux blocs contextuels occupent la même position, la dernière**, et ils s'excluent. C'est ce
-> qui rend la modale identique en structure dans les deux contextes : trois blocs communs, puis un
-> quatrième qui nomme la portée de ce qu'on va détruire. Le §1.4 pose que les actions destructives
-> vivent **en fin de liste défilante** ; les placer plus haut les rendrait visibles sans défiler.
+Une ligne fait 56 / 62 dp de haut et se touche en entier. **Au Menu**, où l'action du groupe 4 porte déjà ce
+nom, le lien du groupe 3 dit « Supprimer mon compte depuis le web ».
+
+**« Signaler un joueur » est exigé par Google Play** dès qu'un contenu de joueur, ici le pseudo, est visible
+par d'autres. Sans application d'e-mail sur le téléphone, le joueur n'est pas laissé sans réponse.
+
+> **Les deux groupes contextuels occupent la même position, la dernière action**, et ils s'excluent. C'est
+> ce qui rend la modale identique en structure dans les deux contextes.
 
 **Pourquoi l'adresse du compte Google est affichée.** Le cadrage §5.2 exclut la photo de profil, et
 c'est la seule donnée Google de l'interface. Elle est là pour une raison précise : **un joueur qui
@@ -1969,16 +1933,11 @@ ni aucun classement. À répercuter dans la politique de confidentialité (cadra
 Le libellé de déconnexion devient **« Se déconnecter de Google »** plutôt que « Déconnexion » :
 il nomme ce qu'on quitte, ce qui compte quand on a plusieurs comptes.
 
-Tout ce qui est destructif est en bas de liste défilante, hors de portée du pouce au repos —
-**« Quitter la partie » comme « Supprimer mon compte », sans exception**. Dans la version « au
-Menu », « Supprimer mon compte » est en dernier et séparé de la déconnexion par `space-12` : c'est
-l'action la plus destructive de l'app.
-
-**La modale est contextuelle.** Deux blocs s'excluent mutuellement :
-**« Cette partie » n'existe qu'en partie, « Ce compte » n'existe qu'au Menu.** Ils ne sont donc
-jamais visibles ensemble, et le risque de confondre « Quitter la partie » avec « Supprimer mon
-compte » disparaît par construction. Les libellés de section restent, parce qu'ils nomment la
-portée de ce qu'on va détruire.
+**La modale est contextuelle.** Deux groupes s'excluent mutuellement : « Quitter la partie » n'existe qu'en
+partie, la déconnexion et la suppression dans l'application n'existent qu'au Menu. Le risque de confondre
+« Quitter la partie » avec « Supprimer mon compte » est tenu par trois choses : le premier est seul en
+`danger` et seul à porter une icône de sortie, le second porte la flèche qui dit qu'on quitte l'application,
+et chacun demande son propre mot à écrire.
 
 **Pourquoi la déconnexion et la suppression de compte disparaissent en partie.** Ce n'est pas une
 question d'encombrement, c'est une question d'état. Pendant une partie, un **service de premier
@@ -1997,8 +1956,8 @@ un geste ordinaire du joueur.
 **Ce que ça ne doit surtout pas coûter, et la condition qui l'empêche.** Une partie peut durer
 **un mois**. Retirer « Supprimer mon compte » de la modale en partie sans rien mettre à la place
 reviendrait à dire à un joueur qui veut effacer ses données qu'il doit d'abord quitter sa partie —
-ce qui n'est pas défendable. **La contrepartie est donc obligatoire : le bloc Informations porte,
-en permanence et dans les deux contextes, un lien « Supprimer mon compte depuis le web ».**
+ce qui n'est pas défendable. **La contrepartie est donc obligatoire : le lien vers la page web de
+suppression est présent en permanence, dans les deux contextes.**
 Le cadrage §12.2 garantit déjà cette voie sans installer l'app ; elle cesse ici d'être une note de
 bas de page et devient la porte de secours en partie. Sans elle, ce retrait ne passe pas.
 
@@ -2008,7 +1967,7 @@ refusée voit une carte masquée, et **c'est son seul chemin de retour**. Un poi
 disparaît au moment où on en a besoin n'en est pas un.
 
 **Ce que cela impose à l'écran Jeu.** Puisque l'unique porte vers cette modale en partie est
-l'icône de la barre d'onglets de la feuille Partie, **le bouton d'action « Partie » et la feuille
+l'icône de la bande de la feuille Partie, **le bouton « Partie » et la feuille
 qu'il ouvre restent présents et actionnables dans tous les états dégradés** — carte masquée
 comprise (§12.2), hors ligne, permission retirée en cours de partie. Un bouton d'action désactivé
 dans l'état « carte masquée » enfermerait le joueur : plus de carte, et plus de chemin vers ses
@@ -2018,9 +1977,9 @@ Permissions.
 
 | État | Rendu |
 |---|---|
-| Tout accordé | « Permissions » · sous-titre « Tout est autorisé. » · **aucune pastille** |
-| Un niveau manquant | Pastille d'alerte 8 dp `warning` sur l'icône · sous-titre nommant le manque : *« Localisation en arrière-plan non autorisée »*, *« Notifications non autorisées »* |
-| Plusieurs manquants | Sous-titre : *« 2 autorisations manquantes »* |
+| Tout accordé | À droite, une coche et « Tout est autorisé », en `accent` · **aucune pastille** |
+| Un niveau manquant | Pastille d'alerte 8 dp `warning` sur l'icône · sous « Permissions », le manque : *« Localisation en arrière-plan non autorisée »*, *« Notifications non autorisées »* |
+| Plusieurs manquants | Au même endroit : *« 2 autorisations manquantes »* |
 | Tap | Ouvre l'écran des réglages système de l'app, jamais une boîte de dialogue de l'app |
 
 ### 8.2 Historique des parties — hors MVP
@@ -2032,8 +1991,8 @@ L'écran d'historique n'est pas livré au MVP : la modale Paramètres n'a pas de
 
 Modale de confirmation (§2.6), `saisieRequise: true`, mot attendu « **supprimer** ».
 
-**Accessible depuis le Menu uniquement** (bloc « Ce compte »). En partie, la suppression passe par
-le lien web du bloc Informations — voir le raisonnement au §8.
+**Accessible depuis le Menu uniquement.** En partie, la suppression passe par le lien web — voir le
+raisonnement au §8.
 
 > **Titre** — « Supprimer ton compte ? »
 > **Corps** — « Ton compte est effacé immédiatement. »
@@ -2045,7 +2004,7 @@ le lien web du bloc Informations — voir le raisonnement au §8.
 
 Après confirmation : déconnexion et retour à l'écran Connexion, avec *« Ton compte a été
 supprimé. »* La suppression est aussi accessible par une URL web sans installer l'app (§12.2) —
-hors périmètre de ce document, mais le lien figure dans le bloc Informations.
+hors périmètre de ce document.
 
 ---
 
@@ -2057,7 +2016,7 @@ hors périmètre de ce document, mais le lien figure dans le bloc Informations.
 pas un troisième écran de fond. Motif : à la fin de la partie, il n'y a plus de partie active, donc
 §8.3 route vers le Menu. La feuille s'ouvre par-dessus. C'est cohérent avec la règle des deux
 écrans de fond, et cela veut dire que fermer la feuille laisse le joueur exactement là où il doit
-être — devant « Créer une partie ».
+être — devant « Créer ta partie ».
 
 **Déclenchement.** App au premier plan : à la réception de l'événement de fin (SSE), l'écran Jeu
 se ferme et la feuille s'ouvre. App en arrière-plan ou fermée : aucune notification n'est envoyée
@@ -2070,13 +2029,13 @@ se ferme et la feuille s'ouvre. App en arrière-plan ou fermée : aucune notific
 | **Partie terminée par le timer** | La liste complète, dans l'ordre du classement, sans podium. La ligne du joueur est mise en avant |
 | **Partie abandonnée** | Titre « Partie abandonnée », corps « Tous les joueurs ont quitté la partie. » puis la liste, si elle n'est pas vide (§4.5) |
 
-Chaque ligne : pastille · pseudo · **tuiles** en `type-display` · points en `type-caption` — les
-tuiles avant les points, comme au header (§7.1).
+Chaque ligne est celle de l'onglet « Joueurs » (§7.4) — hexagone, pseudo, **tuiles**, points en dessous —,
+sans la fraîcheur : les tuiles avant les points, comme dans le cadre (§7.1).
 Seuls les joueurs présents à la fin sont listés (§8.4). Un joueur parti n'apparaît pas — ce n'est
 pas un oubli, c'est la décision du §8.4, et le texte de pied le dit : « Les joueurs ayant quitté la
 partie n'apparaissent pas au classement. »
 
-**Actions.** « Fermer » (56 dp, bas de feuille). Pas de bouton « Rejouer » : il n'existe pas de
+**Actions.** « Fermer », bouton d'action, bas de feuille. Pas de bouton « Rejouer » : il n'existe pas de
 mécanisme de revanche au MVP, et proposer une action qui recrée une partie vide avec les mêmes
 personnes serait un composant inventé.
 
@@ -2137,7 +2096,8 @@ vérité, deux rendus : bandeau au premier plan, notification en arrière-plan. 
 métier écrite une seule fois — une divergence entre les deux produirait deux diagnostics
 contradictoires pour un même incident.
 
-Le texte nominal porte le **compte de tuiles et le temps restant**, pas le score en points : c'est
+Le texte nominal porte le **compte de tuiles et le temps restant**, pas le score en points — « hex » y reste
+écrit, faute de pouvoir y dessiner l'hexagone du §7.1 — : c'est
 la valeur qui bouge, elle tient en peu de caractères, et sur un écran verrouillé c'est la seule
 chose qu'on lit. Il est mis à jour **au plus une fois par minute**, jamais à chaque capture — une
 notification qui se réécrit en continu réveille l'écran et vide la batterie, ce que §9.1 interdit.
@@ -2191,22 +2151,21 @@ la notification permanente a déjà son propre canal (§10.1).
 ne sort jamais de l'application.
 
 > **Cette règle porte sur les notifications système**, pas sur ce que l'écran montre pendant qu'on
-> le regarde. La pile d'activité (§7.2.1) est visible en permanence
-> **dans** l'application, et ne contredit donc rien ici : elle n'alerte pas, elle n'interrompt pas,
-> elle ne survit pas à la fermeture de l'app. Un joueur qui range son téléphone n'en entend jamais
+> le regarde. Les nouvelles (§7.2.1) s'affichent quelques secondes
+> **dans** l'application, et ne contredisent donc rien ici : elles n'alertent pas, elles n'interrompent pas,
+> elles ne survivent pas à la fermeture de l'app. Un joueur qui range son téléphone n'en entend jamais
 > parler.
 
 ### 11.2 Mise à jour (§14.1)
 
 **Version minimale — écran bloquant.** `z 500`, plein écran, pas de bouton retour, pas de
-fermeture. Il porte le **bloc de marque du §4 — signe, nom, accroche — centré dans la zone utile**,
-exactement comme l'écran d'attente et **à la même place que lui** : c'est le seul écran qui
-remplace l'attente en cours de séquence, et le logo ne doit pas sauter en le faisant. Même
-définition de la zone utile qu'au §2.1 — hauteur moins la bande basse du bouton. Le reste s'écrit
-**sous** le bloc, sans le déplacer.
+fermeture. Il reprend la **page Connexion du §4 — relief, signe, nom —**, exactement comme l'écran d'attente
+et **à la même place que lui** : c'est le seul écran qui remplace l'attente en cours de séquence, et le
+signe ne doit pas sauter en le faisant. Le texte s'écrit entre le nom et le bouton, qui prend la place de
+celui de Google (§2.1).
 Titre « Mise à jour nécessaire ». Corps « Cette version d'Arpendo n'est plus compatible
 avec le serveur. Installe la dernière version pour continuer à jouer. » Bouton « Mettre à jour »
-(56 dp, bande basse) → Play Store.
+(bouton d'action) → Play Store.
 
 **Pas de réassurance sur les données.** L'écran ne dit **pas** que la partie et la progression sont
 conservées : une mise à jour ne fait perdre les données de personne, et l'écrire attire l'attention
@@ -2252,10 +2211,10 @@ pousserait le joueur à garder l'app ouverte, vidant sa batterie pour rien.
   que l'écran ait une identité, assez peu pour qu'on ne le confonde pas avec une carte.
 - Le **bandeau bloquant** (priorité 1, 2 ou 3), centré verticalement plutôt que collé en haut :
   c'est le seul contenu de l'écran, le mettre en haut laisserait un grand vide sous lui.
-- Les **puces de header restent affichées**, avec leurs valeurs figées. Elles sont inertes (§7.1),
-  elles ne portent donc aucun chemin de sortie.
-- **Le bouton d'action « Partie » reste présent et actionnable**, et c'est lui qui porte la
-  garantie de cohérence du §15 : il ouvre la feuille, dont la barre d'onglets porte l'icône
+- Le **cadre reste affiché**, avec ses valeurs figées, sans attribution Mapbox : il n'y a pas de carte. Il
+  est inerte (§7.1), il ne porte donc aucun chemin de sortie.
+- **Le bouton « Partie » reste présent et actionnable**, et c'est lui qui porte la
+  garantie de cohérence du §15 : il ouvre la feuille, dont la bande porte l'icône
   Paramètres, d'où l'on atteint ses **Permissions** — le seul chemin de retour — et le lien web de
   suppression de compte. Il est en bande basse, donc à portée du pouce d'un joueur qui vient de
   comprendre qu'il ne peut pas jouer.
@@ -2304,8 +2263,8 @@ Récapitulatif consolidé de tous les états vides, de chargement et d'erreur du
 |---|---|---|
 | Liste des participants | « Personne d'autre pour l'instant. » | « Inviter » |
 | Joueur sans capture | « aucune capture pour l'instant » *(§7.5, littéral)* | Ligne non tappable |
-| Modale Activité (§7.2.2) | « Rien à relever pour l'instant. » | — |
-| Pile d'activité sur la carte (§7.2.1) | **Aucun texte** — la pile n'existe pas tant qu'il n'y a rien. Un état vide posé sur le jeu serait du bruit | — |
+| Onglet « Activité » (§7.4) | « Rien à relever pour l'instant. » | — |
+| Nouvelles sur la carte (§7.2.1) | **Aucun texte.** Un état vide posé sur le jeu serait du bruit | — |
 | Couche hexagones | Aucun texte — le vide est l'état de départ normal | — |
 | Tableau des scores d'une partie abandonnée sans joueur | « Cette partie s'est terminée sans joueur. » | « Fermer » |
 
@@ -2325,10 +2284,10 @@ problème :
 | Où | Forme |
 |---|---|
 | Hexagones au pan/zoom (§3.3) | **Rien.** La partie est déjà chargée entière, les deltas arrivent par-dessus. Un indicateur à chaque déplacement de carte serait insupportable |
-| Entrée en partie / création | Indicateur **dans le bouton**, feuille maintenue ouverte |
+| Entrée en partie / création | Indicateur **dans le bouton**, page maintenue ouverte |
 | Vérification du pseudo (§5.1) | Indicateur dans le champ, après 400 ms d'inactivité de frappe |
 | Listes (joueurs, flux) | Indicateur, à la place de la liste |
-| Démarrage de l'app | Écran d'attente (§2.1), **aucun indicateur** — le bloc de marque tient ce rôle, et le client HTTP borne l'attente, pauses demandées par le serveur comprises |
+| Démarrage de l'app | Écran d'attente (§2.1), **aucun indicateur** — la page de marque tient ce rôle, et le client HTTP borne l'attente, pauses demandées par le serveur comprises |
 
 ### 13.3 États d'erreur
 
@@ -2364,21 +2323,21 @@ retrouver où une décision est spécifiée.
 
 | # | Sujet | Décision | Où |
 |---|---|---|---|
-| 1 | Placement des boutons d'action sur l'écran Jeu | Header, bouton d'action « Partie », Recentrer conditionnel, plus la pile d'activité qui n'est pas un contrôle | §7.0, §7.2 |
+| 1 | Placement des boutons d'action sur l'écran Jeu | Un cadre qui porte score, temps et attribution ; bouton « Partie » ; Recentrer conditionnel | §7.0, §7.2 |
 | 2 | Participants : modale ou panneau glissant | **Panneau glissant**, onglet « Joueurs » | §7.4 |
-| 3 | Flux d'activité : modale ou panneau | **Ni l'un ni l'autre** — pile d'une ligne en bas à gauche de la carte, tappable, plus une modale au tap | §7.2.1, §7.2.2 |
+| 3 | Flux d'activité : modale ou panneau | **Des nouvelles** en bas à gauche de la carte, effacées après 8 s, et un **onglet « Activité »** pour la liste entière | §7.2.1, §7.4 |
 | 4 | Dessin des motifs `pattern_id` | Recette de rendu spécifiée, **rien livré au MVP** | §15.2 |
-| 5 | Fond de carte | **Sans éclairage, couleurs globales**, quatre surfaces, sans libellé, hexagones sous les routes | §3.2 |
-| 6 | Traitement visuel de la variation de score | Tuiles avant points · symétrie hausse/baisse · pastille de delta · bilan de retour | §7.1 |
+| 5 | Fond de carte | **Sans éclairage, couleurs globales**, quatre surfaces, sans libellé ; dans un territoire, sol et rue à la même teinte | §3.2 |
+| 6 | Traitement visuel de la variation de score | Tuiles avant points · symétrie hausse/baisse · pastille de delta au-dessus du personnage · bilan de retour | §7.1 |
 | 7 | Rendu de l'agrégation au dézoom | **Sans objet au MVP** — la partie arrive entière, sans agrégation | §3.3 |
 | 8 | Rendu de l'état « carte masquée » | Carte non instanciée | §12.2 |
-| 9 | Animation de capture d'un hexagone | Tuile entière colorée en 300 ms + pulsation de contour + haptique, **jamais sur un lot** | §3.3 |
-| 10 | Réapparition des écrans d'entrée en partie | **Une seule modale, la sécurité, une fois par compte.** La mention de visibilité est retirée de l'interface et portée par les documents juridiques | §6, §6.1 |
+| 9 | Animation de capture d'un hexagone | Tuile entière colorée en 300 ms + pulsation du bord + haptique, **jamais sur un lot** | §3.3 |
+| 10 | Réapparition des écrans d'entrée en partie | **Une seule page, « Lève la tête », après la couleur, une fois par compte.** La mention de visibilité est retirée de l'interface et portée par les documents juridiques | §6, §6.1 |
 | 11 | **Retour visuel du plafond de 25 km/h** | Bandeau réactif partagé avec le verrou de vol | §7.3 |
 | 12 | **Jeu d'icônes** | **Phosphor `Regular`**, 24 dp de dessin, 48 dp de cible ; trois silhouettes de sévérité non substituables | §1.8 |
-| 13 | **Le mode sombre habille-t-il la carte ?** | **Oui** — le fond passe à ses couleurs sombres ; la couche hexagones garde les siennes | §1.5, §3.2 |
-| 14 | **Comportement au clavier de l'écran Accueil** | Défilement, le bloc marque sort de l'écran, le bloc Créer ne remonte pas | §5 |
-| 15 | **Course sur la couleur choisie** | La feuille reste ouverte, la pastille bascule en « Prise », aucune sélection à la place du joueur | §5.3 |
+| 13 | **Le mode sombre habille-t-il la carte ?** | **Oui** — le fond passe à ses couleurs sombres ; les toits d'un territoire gardent la couleur exacte | §1.5, §3.2 |
+| 14 | **Comportement au clavier de l'écran Accueil** | Les blocs montent, le signe ne bouge pas, le bloc Créer ne passe pas devant | §5 |
+| 15 | **Course sur la couleur choisie** | Retour à la page des couleurs, la couleur passe en « Prise », aucun choix à la place du joueur | §5.3 |
 | 16 | **Texte du message de partage** *(seul vecteur d'acquisition au MVP)* | Trois lignes : code en gras, phrase de présentation, lien Play Store | §7.4 |
 | 17 | **Tap sur un hexagone** | **Rien au MVP**, et aucun geste réservé sur la couche | §7.2 |
 
@@ -2416,9 +2375,12 @@ l'écran de jeu, pas avant de valider ce document.
 
 | Point | Risque | Repli |
 |---|---|---|
-| **Mise en page à 200 %**, et métriques réelles de Roboto pour la ligne du header | Le seuil de repli à 1,1 (§7.1), calculé sur des largeurs estimées, tout près du contact (≈ 1,12). L'écran de l'essai 3 n'avait pas ce header | Mesurer la ligne à 1,0 ; si elle déborde, le seuil descend. **Jamais de mise à l'échelle** (§7.1) |
+| **Mise en page à 200 %**, et métriques réelles de Lato pour le cadre et les trois onglets | Le seuil d'empilement du cadre (§7.1) n'est pas encore mesuré. L'écran de l'essai 3 n'avait ni ce cadre ni cette police | Mesurer à 1,0, puis en déduire le seuil. **Jamais de mise à l'échelle** (§7.1) |
+| **Le dessin du 28 décembre 2026 dans Unity** : cadre aux coins rentrants, signe vu de près et sa trame, relief de la Connexion | Dessiné en page web : rien n'a tourné dans Unity | Un essai court avant tout écran ; chaque forme trop coûteuse se redessine, avec le mainteneur |
+| **États pas encore dessinés** : message sous la marque (§2.1, §11.2), attribution Mapbox avec la feuille Partie ouverte (§7.0), Accueil clavier ouvert (§5), bandeau (§2.4), confirmation (§2.6) | Un écran codé sans dessin se refait | Les dessiner avec l'écran qui les porte, et les montrer au mainteneur |
+| **Rayon des coins de l'écran** (§2.3) | Lu par Android 12 et plus ; valeur réelle du Nothing Phone (1) inconnue | 48 dp partout |
 | **Saisie de texte Android** | Pseudo (§4.1), code de partie (§5.2) | Ces deux champs seuls passent aux replis de saisie de l'ADR `client-05`, « Prototype 2 — la saisie en UI Toolkit » |
-| **Direction réelle de la carte** : fond en couleurs globales, palette joueur, contour absent entre deux tuiles du même joueur, mode sombre (§3.2, §3.3) | L'essai 3 a dessiné une grille régulière, pas la grille H3, aux couleurs indicatives : ni le contour du mode sombre ni son estompage n'y sont | Les regarder sur le téléphone, à l'arrêt visuel de l'écran Jeu |
+| **Direction réelle de la carte** : fond, rues à la teinte du territoire et **part d'éclaircissement**, bord, tuile à prendre, mode sombre (§3.2, §3.3) | L'essai 3 a dessiné une grille régulière, pas la grille H3, aux couleurs indicatives, sous les routes. Le dessin n'a été jugé que sur un lieu | Les regarder sur le téléphone, à l'arrêt visuel de l'écran Jeu |
 | **Lisibilité au soleil** | Les mesures de l'essai 3 ont été faites de nuit | La juger dehors, aux premiers tests de jeu |
 | **Mode jeu de Nothing OS** | Il ajoute une fenêtre système à bouton sans libellé, que le lecteur d'écran parcourt, modale ouverte comprise | Hors de portée de l'app : à surveiller au test d'accessibilité |
 | **Motifs `pattern_id`** | Le passage à 50 joueurs (cadrage §5.2) | **Rien n'est livré au MVP** (§15.3) |

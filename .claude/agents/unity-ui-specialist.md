@@ -45,7 +45,8 @@ admis. Le reste du code Unity relève de `unity-specialist`, les shaders de
   dans l'UI Toolkit Debugger ou le Frame Debugger avant toute restructuration.
 - **Accessibilité** : ce que la spec en exige — nom accessible, lecteur d'écran, animations
   coupées par le réglage système — se vérifie dans UI Toolkit ; la vue tient à 360 × 800 avec la
-  police système à 200 % (ADR `client-07`, ligne « `fr-XA` »).
+  police système à 200 % (ADR `client-07`, ligne « `fr-XA` »), et se regarde aussi à 411 × 914 et à
+  461 × 1024, coins arrondis compris (spec UX §0, §2.3).
 
 ## Vérifier une API
 

@@ -1224,3 +1224,15 @@ joueur. Le nombre par le serveur : il contredit la purge.
 Le cadrage ne change pas : son §10.3 demande seulement de l'indiquer « une fois », sobrement.
 
 **§§ répercutés :** `02-specification-ux.md` §2.4, §10.4.
+
+## 18.29 Le dessin du 28 décembre 2026 — la spec suit la direction « g »
+
+**Le constat.** Le mainteneur trouvait l'application plate et générique. Un audit de tout ce qui est affiché,
+six directions, puis une septième qui réunit ses choix : elle change la police, les formes, l'écran Jeu, le
+parcours d'entrée en partie et la moitié des textes. Validée le 28 décembre 2026.
+
+Les décisions, leurs motifs, les mesures et les options écartées sont dans
+`documents/archive/decision-dessin-du-28-decembre.md` : elles touchent aussi le cadrage et l'identité.
+
+**§§ répercutés :** `02-specification-ux.md` §0 à §9, §11 à §15, sauf §1.6 hors `motion-news`, §2.4 hors
+anatomie, §3.1 hors renvoi et §7.3 ; `03-identite-visuelle.md` §1 à §1.8, §1.10, §3, §4.7.

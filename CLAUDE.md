@@ -84,7 +84,8 @@ en amont de l'écriture, le prompt de relecture après. L'un ne dispense pas de 
 
 **La spécification décide, les skills exécutent.** Les jetons (`02-specification-ux.md` §1 :
 espacements, typo, couleurs, mouvement), l'architecture d'écran (§2), la palette joueur (§3) et
-l'identité « Relevé » (`03-identite-visuelle.md`) sont **clos**. Aucun skill ne choisit une
+l'identité « Relevé » (`03-identite-visuelle.md`) sont **clos** ; le dessin de référence est la
+direction « g » de `documents/audit-visuel/`, la spec l'emportant sur lui. Aucun skill ne choisit une
 palette, une police, un style, une durée d'animation ni un rayon d'angle : il les **lit** dans la
 spec. Ne jamais re-dériver la contrainte ΔE (§16) — elle a déjà été calculée.
 
@@ -95,7 +96,7 @@ situation — `better-layout` et `better-ui` ne se lancent pas seuls, `better-in
 
 | Situation | Skill | Ce qu'il fait ici — et pas plus |
 |---|---|---|
-| Structure de l'écran Jeu : contrôles flottants, pile d'activité, feuille, empilement Connexion → Accueil → Avertissement → Jeu → Paramètres | `game-ui-ux` | Ancrage aux safe areas (§2.3), pile d'écrans, **HUD piloté par événements SSE, jamais par sondage**. Ses exemples Unity sont en UGUI (`Canvas`, `CanvasScaler`) et ses textes passent par le paquet Localization : ici, des vues UI Toolkit et la table `Textes` (ADR `client-07`) |
+| Structure de l'écran Jeu : cadre, contrôles flottants, nouvelles, feuille, enchaînement Connexion → Pseudo → Accueil → Couleur → Avertissement → Jeu | `game-ui-ux` | Ancrage aux safe areas (§2.3), pile d'écrans, **HUD piloté par événements SSE, jamais par sondage**. Ses exemples Unity sont en UGUI (`Canvas`, `CanvasScaler`) et ses textes passent par le paquet Localization : ici, des vues UI Toolkit et la table `Textes` (ADR `client-07`) |
 | Étendre les jetons en variables USS — une feuille par thème, plus une feuille commune (ADR `client-07`, « Jetons d'interface ») | `design-system` | Architecture primitif → sémantique → composant, **valeurs recopiées de la spec §1**. Il n'y a **pas** de `tokens.json` : les feuilles USS sont le fichier de jetons machine. Ni Tailwind, ni diapositives |
 | Chercher la composition d'un écran avant de le coder, ou reprendre un écran jugé plat ou générique — hors structure de l'écran Jeu (`game-ui-ux`) | `interface-design` | Point focal, hiérarchie, rythme, élément propre à Arpendo, puis trois de ses contrôles (« The checks ») : *squint*, *signature*, et *swap* sur la seule mise en page — le *token test* ne s'applique pas, les noms des jetons sont clos. Il propose deux ou trois esquisses au mainteneur, **avec les jetons de la spec** : ses étapes de palette, de police, de profondeur et de mouvement ne s'appliquent pas, et il n'écrit pas de `.interface-design/system.md` — la spec en tient lieu. Avant de les montrer, chercher chaque esquisse dans la spec (§2 et le § de l'écran) : celle qui change un § le dit et le cite ; retenue, elle passe par l'arrêt de `decisions-vs-doc` avant tout code |
 | Relire un écran assemblé, avant l'arrêt visuel | `better-interface` | Relecture sur **captures** — chaque état, clair et sombre, police à 200 % — et sur l'UXML, l'USS et le C# de l'écran, constats classés, sans rien modifier. Lui nommer l'écran, jamais la branche ni la PR : `interface-review`, vers qui il renverrait, n'est pas installé. Deux domaines installés : `better-layout` et `better-ui`. Les cinq autres sortent « Not reviewed », c'est voulu : la spec, `design-motion-principles` et TalkBack les couvrent. Ses recettes sont en CSS web : garder le constat, écrire le correctif en USS avec les jetons. Un constat contre une valeur de la spec s'écarte en citant son § ; s'il révèle un vrai défaut de la spec, `decisions-vs-doc` |

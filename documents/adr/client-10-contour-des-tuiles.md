@@ -3,11 +3,17 @@
 **Statut : Accepté** le 27 décembre 2026 · proposé le 27 décembre 2026 · interrogatoire de #215 ·
 voie T, acceptée par le mainteneur au merge de sa PR.
 
+**Corrigé le** 28 décembre 2026 : ce que la couche dessine (« Contexte »), d'après la nouvelle spec UX §3.3.
+Le bord large ne se trace qu'entre deux propriétaires ; un trait presque invisible sépare deux tuiles du même
+joueur. Les sommets et les voisines fournis par cette décision suffisent aux deux. **La tuile à prendre, elle,
+est libre : l'index des voisines libres n'est pas couvert ici.** D'où il vient se décide avec l'issue qui la
+dessine, par un ADR qui complète celui-ci. La décision ne change pas.
+
 ## Contexte
 
 - **La couche des tuiles dessine un maillage** : il faut au processus Unity les sommets de chaque
   tuile, connue par son index H3 de résolution 10 (cadrage §4.1 ; spec UX §3.3). Il lui faut aussi ses
-  voisines, puisque le contour ne se trace pas entre deux tuiles du même propriétaire.
+  voisines, puisque le bord d'un territoire ne se trace qu'entre deux propriétaires.
 - **H3 ne vit aujourd'hui que dans `:capture`**, en Kotlin, par h3-java 4.5.1 (ADR client-06,
   « Décision », point 1), et dans l'API, par h3-py.
 - **Trois endroits calculent la couche** : le téléphone, l'éditeur Unity sous Windows, et `dotnet test`

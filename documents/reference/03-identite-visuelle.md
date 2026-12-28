@@ -1,6 +1,7 @@
 # Arpendo — Identité visuelle
 
-> **Statut : clos.** Direction **« Relevé »** retenue le 13 août 2026, et **ses valeurs sont la
+> **Statut : clos.** Direction **« Relevé »** retenue le 13 août 2026, **redessinée le 28 décembre 2026**
+> (§4.7), et **ses valeurs sont la
 > seule palette du projet** — reprises au §1.5 de `02-specification-ux.md`, qui fait foi. Les deux
 > directions écartées sont résumées au §2 **sans leurs valeurs**, pour qu'aucun autre jeu de
 > couleurs ne subsiste dans le projet. Les répercussions du §4 sont appliquées.
@@ -104,10 +105,14 @@ appliquent cette règle ; elles diffèrent par le registre, pas par le principe.
 > **Principe.** *Une carte de randonnée qu'on aurait apprise par cœur : du papier, un trait, et la
 > couleur réservée à ce qui compte — le territoire.*
 
-Le chrome se retire au maximum. Aucune surface pleine autre que la carte, aucun bloc de couleur,
-des séparateurs plutôt que des cartes, un fond de papier crème qui réchauffe l'écran sans le teinter.
-La couleur, dans cette direction, appartient exclusivement aux joueurs : l'accent vert forêt est si
-sombre qu'il se lit comme de l'encre plutôt que comme une couleur.
+**L'écran est le signe vu de très près.** Son hexagone porte le titre d'une page, son anneau et son œuf en
+séparent les zones ; en jeu, un cadre aux coins tournés vers l'intérieur montre la ville comme par une
+fenêtre. Aucune ligne droite en tête de page, et aucune forme qui ne vienne du signe ou de la tuile
+(`02-specification-ux.md` §1.3).
+
+**Un seul vert, et du papier crème.** Le vert forêt peut couvrir une page — la Connexion, « Lève la tête » —
+ou encadrer la carte ; il reste la seule couleur de l'interface. Toutes les autres appartiennent aux
+joueurs : l'accent est si sombre qu'il se lit comme de l'encre plutôt que comme une couleur.
 
 ### 1.1 Couleur d'accent
 
@@ -115,10 +120,10 @@ sombre qu'il se lit comme de l'encre plutôt que comme une couleur.
 |---|---|---|
 | `accent` | **`#123D1E`** | 0,321 · 0,072 · 150° |
 | `accent-pressed` (état pressé, mode clair) | **`#052D11`** | 0,261 · 0,066 · 150° |
-| `accent-light` (fond teinté, mode clair) | **`#E8EFE9`** | 0,945 · 0,012 · 150° |
+| `accent-light` (bouton éteint, mode clair) | **`#E3E8DD`** | 0,924 · 0,016 · 127° |
 | `accent` (mode sombre) | **`#C9F7BE`** | 0,930 · 0,090 · 140° |
 | `accent-pressed` (mode sombre — voile blanc 16 %) | **`#D2F8C8`** | 0,942 · 0,077 · 140° |
-| `accent-light` (fond teinté, mode sombre) | **`#23331F`** | 0,300 · 0,040 · 140° |
+| `accent-light` (bouton éteint, mode sombre) | **`#2A3329`** | 0,309 · 0,021 · 142° |
 
 ### 1.2 Vérification ΔE — calcul exécuté
 
@@ -139,8 +144,8 @@ sombre qu'il se lit comme de l'encre plutôt que comme une couleur.
 ```
 
 **Accent clair : ΔE min = 18,3. Accent sombre : ΔE min = 19,4. Plancher exigé : 15. PASS.**
-Dérivés vérifiés : `accent-pressed` clair 24,2 · `accent-light` clair 20,8 · `accent-pressed`
-sombre 20,2 · `accent-light` sombre 21,0. Tous ≥ 15.
+Dérivés vérifiés : `accent-pressed` clair 24,2 · `accent-light` clair 19,1 · `accent-pressed`
+sombre 20,2 · `accent-light` sombre 20,7. Tous ≥ 15.
 
 **Sortie du validateur** — `scripts/validate_palette.py` du skill `dataviz`, mode `--pairs all`
 (celui des cartes, où n'importe quelles deux couleurs peuvent se toucher), palette = les 10 couleurs
@@ -185,72 +190,38 @@ valide.**
 
 ### 1.3 Typographie
 
-**Roboto**, embarquée dans l'APK (SIL OFL 1.1). Assumée, sans réserve.
+**Lato**, 400 et 700, embarquée dans l'APK (SIL OFL 1.1). Roboto 500 reste au nom « Arpendo » et au bouton
+Google, Roboto Mono 500 au code de partie.
 
-- **Coût d'APK : un fichier de police.** Aucun chargement à l'exécution, aucun *flash of unstyled
-  text*.
+- **Pourquoi Lato.** Retenue par le mainteneur le 28 décembre 2026, dessin en main : plus ronde et plus
+  chaleureuse que Roboto, elle tient de très grands corps — le pseudo, « Lève la tête » — sans devenir
+  froide. Elle s'efface dans les petits.
+- **Coût d'APK : deux fichiers de police**, 1,2 Mo avant compression. Aucun chargement à l'exécution.
 - **Couverture française : totale**, y compris `œ`, `Œ`, `Æ`, `«` `»`, et les capitales accentuées
-  `À É È Ê Ç Ù`.
-- **Justification par tes réponses :** duel 1 = A (« police système, sobre, invisible ») et
-  10.3 = « la solution la plus simple à mettre en œuvre ». Dans cette direction, l'identité est
-  portée par la couleur et le trait ; la typographie doit se taire.
-- **Échelle inchangée** (§1.2 de la spec). Traitement propre à la direction : graisse 400 par
-  défaut, les autres jetons montant selon le tableau du §1.2 sans dépasser 600 sauf
-  `type-display` ; interlettrage `+0,01 em` sur `type-caption` pour la tenue des petites tailles au
-  soleil ; chiffres **tabulaires** (fonctionnalité OpenType `tnum`) sur le score et le timer, pour que les
-  valeurs ne dansent pas quand elles changent.
+  `À É È Ê Ç Ù`. Vérifiée dans les fichiers.
+- **Échelle** : §1.2 de la spec. Deux graisses, chiffres **tabulaires** — vérifiés dans les fichiers, tous
+  de même largeur — sur le score et le temps, pour que les valeurs ne dansent pas quand elles changent ;
+  lettres liées coupées.
 - Le logotype **est** composé en Roboto w500, capitale initiale, interlettrage `+0,02 em`
   (§1.5) — la composition de l'actif `logo-arpendo.svg`.
 
 ### 1.4 Jetons de chrome
 
-**Mode clair**
-
-| Token | Valeur | Vérification |
-|---|---|---|
-| `surface` | `#FDFBF6` | papier blanc, très légèrement chaud |
-| `surface-dim` | `#F1EDE2` | crème ; rapport joueur revalidé ci-dessus |
-| `on-surface` | `#1A1D18` | **16,47:1** sur `surface` |
-| `on-surface-muted` | `#5C6157` | 6,15:1 sur `surface` · 5,44:1 sur `surface-dim` |
-| `outline` | `#C7C3B5` | contours et séparateurs, 1 dp |
-| `scrim` | `#1A1D18` à 40 % | inchangé en nature |
-| `accent` | `#123D1E` | blanc dessus : **12,27:1** |
-| `accent-pressed` | `#052D11` | — |
-| `accent-light` | `#E8EFE9` | `on-surface` dessus : 14,56:1 |
-| `danger` | `#B3261E` | 6,32:1 sur `surface` — voir §1.9 |
-| `warning` | `#7A4F00` | 6,89:1 sur `surface` — assombri, voir §1.9 |
-
-**Mode sombre**
-
-| Token | Valeur | Vérification |
-|---|---|---|
-| `surface` | `#1A1E1A` | |
-| `surface-dim` | `#101310` | |
-| `on-surface` | `#EDEAE0` | **14,02:1** sur `surface` |
-| `on-surface-muted` | `#9CA096` | 6,33:1 sur `surface` |
-| `outline` | `#3A403A` | |
-| `scrim` | `#000000` à 55 % | plus dense qu'en clair : un voile de 40 % ne sépare rien sur fond sombre |
-| `accent` | `#C9F7BE` | **15,62:1** sur `surface-dim` ; texte `#101310` dessus : 15,62:1 |
-| `accent-pressed` | `#D2F8C8` | 16,03:1 |
-| `accent-light` | `#23331F` | |
-| `danger` | `#F2B8B5` | 9,88:1 sur `surface` |
-| `warning` | `#F5C77E` | 10,73:1 sur `surface` |
+**Les deux tables de la spec §1.5 font foi** et ne sont plus recopiées ici : deux listes de vingt valeurs
+divergent toujours. Ce qui a changé le 28 décembre 2026 : `on-accent`, `accent-light` et `scrim` dans les
+deux modes, `on-surface-muted` en sombre, et six jetons nouveaux — `stroke`, `band`, `image`, `frame`,
+`on-frame`, `on-frame-muted`, plus `frame-edge` en sombre seulement.
 
 > **La carte suit le mode.** En mode sombre, le fond de carte passe à ses couleurs sombres
 > (`02-specification-ux.md` §3.2). Le coût est de quelques couleurs globales, pas d'un second style — et
 > un jeu de marche joué le soir afficherait sans cela une carte blanche plein écran sous un chrome
 > sombre, c'est-à-dire l'exact cas d'usage où le mode sombre sert.
 >
-> **`accent` en mode sombre garde néanmoins son plancher de ΔE 15.** La couche hexagones ne suit
-> **pas** le mode — elle porte les couleurs joueur, pleines, dans les deux modes — donc le bouton
-> « Recentrer » flotte toujours au-dessus d'aplats colorés. Seul le fond neutre s'assombrit.
+> **`accent` en mode sombre garde néanmoins son plancher de ΔE 15** : les toits d'un territoire portent la
+> couleur du joueur exacte dans les deux modes, et « Partie » et « Recentrer » flottent au-dessus d'eux.
 >
-> **Le rapport du validateur de la palette joueur, calculé contre un fond clair (`#F1EDE2`), a été
-> rejoué sur le sol sombre (étude 03 §2).** Sur le sol sombre de la carte (`#191D1A`), les quatre
-> couleurs en `WARN` de contraste cessent de l'être — ce sont les plus claires — et ce sont les
-> trois plus sombres (`#BD3216`, `#007559`, `#773B95`) qui passent sous 3:1. Le contour d'hexagone
-> reste le relief qui traite le cas ; le rapport rejoué le demande en `#EDEAE0` à 30 % : c'est la
-> valeur de la spec §3.3 en mode sombre, contre 25 % en mode clair.
+> Le contraste des dix couleurs sur chaque fond est traité par le bord du territoire
+> (`02-specification-ux.md` §1.5 et §3.3).
 
 ### 1.5 Logotype et icône d'app
 
@@ -283,10 +254,19 @@ dessus, mais il ne doit pas être ce qu'on voit en premier.
 interlettrage `+0,02 em` — la composition de l'actif `logo-arpendo.svg`, que l'app rend en texte
 plutôt qu'en SVG (amendement du 3 septembre 2026, archive §18.8 : le lettrage dessiné envisagé au
 premier jet n'a jamais été réalisé). Dans le **logo horizontal** (`logo-arpendo.svg`, usage hors
-app), le signe se place à gauche du mot, hauteur égale à la hauteur de capitale ; **à l'écran**,
-le bloc de marque suit la spec UX §4 — signe de 96 dp au-dessus du nom.
-L'accroche « prends du terrain » vient **sous** le mot, en `type-body`, `on-surface-muted`, bas de
+app), le signe se place à gauche du mot, hauteur égale à la hauteur de capitale.
+L'accroche « prends du terrain » vient **sous** le mot, en `type-body`, bas de
 casse, sans point final — discrète, conformément à ta réponse 9.2.
+
+**À l'écran, le signe a deux vues** (spec UX §4) :
+
+- **De loin, en relief** — Connexion, attente, « Lève la tête ». Le signe est le sommet d'un terrain en
+  courbes de niveau. Chaque courbe est épaisse là où sa pente regarde la lumière, en haut à gauche, ou lui
+  tourne le dos ; le terrain s'aplatit là où un mot se pose. Deux masques, lumière et ombre, à teinter :
+  les mêmes dans les deux modes. Tracé : `documents/audit-visuel/directions/a/relief.py`.
+- **De tout près** — pseudo, Accueil, couleur. On ne voit que le bas de l'hexagone, un arc de l'anneau et
+  un arc de l'œuf. L'anneau est une **trame** de points hexagonaux, plus dense vers la droite. Tracé :
+  `documents/audit-visuel/directions/g/trames_g.py`.
 
 ```svg
 <svg viewBox="0 0 260 64" xmlns="http://www.w3.org/2000/svg" role="img"
@@ -335,45 +315,39 @@ membre, aucun visage, aucune articulation : rien à animer, donc rien qui puisse
 imposerait le rendu continu, qui ajoute 70 % à la consommation de l'écran de jeu, pour 10 % admis
 (essai 3). Le flottement remplace la marche ; c'est ce qui permet de suivre le GPS sans jamais
 poser un pied. Elle est **penchée vers l'arrière, toujours face à la caméra** : vue d'en haut, à
-l'inclinaison de la carte, elle paraîtrait trapue et son bandeau se réduirait à un liseré.
+l'inclinaison de la carte, elle paraîtrait trapue.
 
 **Niveau de détail.** 320 à 400 triangles. Une seule mesh fermée, un seul matériau, sans normal map.
 Ombré en **deux tons peints dans sa texture** : sans ombrage, un objet en volume se lit comme un
 autocollant. Plus un liseré sombre obtenu par une **coque inversée intégrée** — la technique du
 *backface hull* : une copie de la mesh agrandie de 3 %, normales inversées, matériau `#1A1D18`.
 C'est un contour propre, indépendant de l'éclairage de la scène, et c'est ce qui donne le trait
-dessiné de la direction. **Un liseré unique**, le même dans les deux modes : sur sol sombre, c'est
-la coque crème qui détache le marqueur (16,5:1). Aucune ombre portée, aucun spéculaire : ta
-réponse 2.2 les exclut.
+dessiné de la direction. **Une seconde coque, crème et plus grande, entoure la première** : deux liserés, les
+mêmes dans les deux modes. Aucune ombre portée, aucun spéculaire : ta réponse 2.2 les exclut.
 
-**Comment il porte la couleur du joueur — et pourquoi pas autrement.**
-Tu m'as laissé proposer (6.4). Il y a un piège que la question ne dit pas : **le joueur se tient
-presque toujours sur sa propre tuile, donc sur sa propre couleur.** Un marqueur entièrement teinté
-disparaîtrait dans son propre territoire à l'instant précis où on le regarde.
+**Comment il porte la couleur du joueur.** **Entièrement.** Le corps est à la couleur du joueur, avec un flanc
+plus sombre et un reflet crème. Il y a un piège : **le joueur se tient presque toujours sur sa propre tuile,
+donc sur sa propre couleur** — 1,6:1 entre le corps et le sol. C'est le contour crème qui le détache, quelle
+que soit la tuile.
 
-La répartition retenue :
+| Zone | Traitement |
+|---|---|
+| Corps | couleur du joueur ; flanc droit assombri, reflet `#FDFBF6` en haut à gauche |
+| Premier liseré | `#1A1D18`, 3 % de la hauteur, continu |
+| Contour | `#FDFBF6`, presque deux fois plus large, continu |
+| Disque de contact au sol | `#1A1D18` à 18 %, ellipse aplatie, **sans flou** |
 
-| Zone | Traitement | Part |
-|---|---|---|
-| Coque haute | `surface` — crème `#FDFBF6` | ~55 % |
-| **Bandeau bas** | **couleur du joueur** | ~45 % |
-| Liseré | `#1A1D18`, 3 % d'échelle | contour continu |
-| Disque de contact au sol | `#1A1D18` à 18 %, ellipse aplatie, **sans flou** | 20 px |
-
-La coque crème est l'invariant : quelle que soit la tuile sous lui, le marqueur porte une masse
-claire qui le détache. La couleur est en bas, là où elle touche visuellement la tuile — le marqueur
-semble prendre sa teinte du sol qu'il occupe, ce qui est exactement ce que le jeu raconte.
+**Jamais de socle** : c'est un personnage qui se promène, pas un pion qu'on pose.
 
 **Lisibilité à 40 px sur carte colorée.** Trois mécanismes, tous indépendants de la teinte :
 
-1. **La coque crème** est plus claire que les dix couleurs joueur (L 0,98 contre 0,470–0,761). Le
+1. **Le contour crème** est plus clair que les dix couleurs joueur (L 0,98 contre 0,470–0,761). Le
    contraste de clarté fonctionne même sur la tuile de même teinte.
-2. **Le liseré sombre continu** sépare le marqueur de tout fond, clair comme foncé. C'est le même
-   principe que le contour d'hexagone du §3.3, et pour la même raison.
+2. **Le liseré sombre continu** sépare le corps de son contour. C'est le même principe que le bord d'un
+   territoire (spec §3.3), et pour la même raison.
 3. **Le disque de contact** ancre la forme au sol et crée une seconde rupture de valeur sous elle.
 
-À 40 px, la silhouette occupe 24 × 40 px : la capsule reste une capsule, le bandeau reste lisible
-comme une bande de couleur, et l'ensemble se distingue à la forme avant même la couleur.
+À 40 px, la capsule reste une capsule : l'ensemble se distingue à la forme avant même la couleur.
 
 **Le point d'ancrage pour le MVP 2.** Le sommet de la capsule est **plat sur 6 px de diamètre** —
 imperceptible à l'œil, mais c'est une surface d'appui. Un accessoire futur (chapeau, casque,
@@ -387,21 +361,19 @@ prévoir maintenant coûte une face ; le rétrofitter coûterait le modèle enti
      aria-label="Marqueur Relevé, vue de face, sur une tuile de sa propre couleur">
   <defs>
     <clipPath id="relCaps">
-      <rect x="36" y="18" width="48" height="86" rx="24"/>
+      <rect x="36" y="18" width="48" height="88" rx="24"/>
     </clipPath>
   </defs>
   <path d="M60 6 L104 31 L104 81 L60 106 L16 81 L16 31 Z" fill="#3B6DF4" opacity="0.9"/>
-  <path d="M60 6 L104 31 L104 81 L60 106 L16 81 L16 31 Z" fill="none"
-        stroke="#161616" stroke-opacity="0.25" stroke-width="1.5"/>
-  <ellipse cx="60" cy="116" rx="21" ry="5.5" fill="#1A1D18" opacity="0.18"/>
+  <ellipse cx="60" cy="116" rx="19" ry="4.5" fill="#1A1D18" opacity="0.18"/>
+  <rect x="36" y="18" width="48" height="88" rx="24" fill="none" stroke="#FDFBF6" stroke-width="14"/>
   <g clip-path="url(#relCaps)">
-    <rect x="36" y="18" width="48" height="86" fill="#FDFBF6"/>
-    <rect x="36" y="66" width="48" height="38" fill="#3B6DF4"/>
+    <rect x="36" y="18" width="48" height="88" fill="#3B6DF4"/>
+    <rect x="73" y="18" width="11" height="88" fill="#1A1D18" opacity="0.3"/>
+    <path d="M50 40v34" stroke="#FDFBF6" stroke-width="5" stroke-linecap="round"/>
   </g>
-  <rect x="36" y="18" width="48" height="86" rx="24" fill="none"
-        stroke="#1A1D18" stroke-width="3"/>
-  <line x1="52" y1="19.5" x2="68" y2="19.5" stroke="#1A1D18"
-        stroke-width="1" opacity="0.35"/>
+  <rect x="36" y="18" width="48" height="88" rx="24" fill="none"
+        stroke="#1A1D18" stroke-width="3.2"/>
 </svg>
 ```
 
@@ -423,6 +395,9 @@ d'excuse.
 Les trois obéissent à la règle du §0.3 : la panne dit sa conséquence, la perte se constate sans
 dramatiser, l'attente se date.
 
+**Le moins de texte possible — ajouté le 28 décembre 2026.** Un joueur qui marche ne lit pas : une phrase au
+plus, ou une icône. La règle et ses exceptions sont au §0 de la spec UX.
+
 ### 1.8 Ce que cette direction rend impossible ou difficile
 
 1. **L'accent partage sa famille de teinte avec le joueur émeraude.** ΔE 18,3, donc validé — mais
@@ -439,7 +414,7 @@ dramatiser, l'attente se date.
 4. **C'est la direction la moins immédiatement remarquable des trois.** Sur une fiche Play Store, à
    côté de captures saturées, une carte crème avec des taches de couleur demande une seconde de
    plus pour être comprise. Elle gagne à l'usage, pas à la vignette.
-5. **Le liseré du marqueur 3D est un coût de rendu réel.** La technique du *backface hull* double
+5. **Les deux liserés du marqueur 3D sont un coût de rendu réel.** La technique du *backface hull* triple
    le nombre de triangles du modèle. Sur 400 triangles c'est indolore ; c'est à savoir si le modèle
    se complexifie un jour.
 
@@ -467,6 +442,20 @@ qui ne dit plus « danger » du tout.
 7,05:1 au lieu de 4,58:1, utile au soleil), et **inscrire au §5 la règle qui rend la collision
 inoffensive** : ni `danger` ni `warning` ne peuvent servir de couleur de remplissage sur la couche
 carte. Cette règle vaut pour les trois directions.
+
+### 1.10 Les pages d'`arpendo.fr`
+
+Confidentialité, conditions d'utilisation, suppression du compte : trois pages statiques, qui suivent le
+mode du navigateur. Dessin : `documents/audit-visuel/`, écrans `cgu` et `suppression`, sur téléphone et sur
+ordinateur.
+
+- **Le signe vu de près**, en haut à droite. Sur ordinateur, il est plus grand et reste en place pendant que
+  le texte défile.
+- **Fond et couleurs de la spec UX §1.5**, Lato embarquée dans le site : aucune police n'est demandée à un
+  tiers. Texte à 17 px, 1,58 d'interligne ; colonne de 600 px au plus sur ordinateur.
+- **Chaque titre de section** commence par un petit hexagone ; chaque puce de liste aussi.
+- Un champ et un bouton ont la même forme que dans l'application (spec UX §1.9).
+- **Le texte ne change pas** : la règle du moins de texte ne vaut pas pour un document juridique.
 
 ---
 
@@ -522,13 +511,13 @@ pourquoi, et que la question reviendra.
 1. **Elle correspond à ce que tu as dit ET à ce que tu as coché.** C'est ta réponse 8.1 (« la A »),
    et elle est cohérente avec calme 2, sobre 2, discret 1, nature 1, intemporel 1, ainsi qu'avec
    « intérieur : minimaliste » et « une promenade en montagne ».
-2. **Elle ne coûte rien.** Une police embarquée (§1.3), zéro dépendance, zéro composant supplémentaire — ta
+2. **Elle ne coûte presque rien.** Deux familles de police embarquées (§1.3), zéro dépendance, zéro composant supplémentaire — ta
    réponse 10.3, et le §2 du cadrage (« MVP volontairement petit »).
 3. **Sur la vignette Play Store, elle est plus distinctive que Terrain, pas moins.** Dix couleurs
    franches sur un papier crème, c'est une image qu'aucune autre application de carte ne produit.
    Un indigo sur blanc bleuté, si.
-4. **Son marqueur est le plus sûr à lire** sans être le plus complexe à modéliser, et sa coque
-   claire résout le problème de la tuile de même couleur par construction plutôt que par
+4. **Son marqueur est le plus sûr à lire** sans être le plus complexe à modéliser, et son
+   contour crème résout le problème de la tuile de même couleur par construction plutôt que par
    compensation.
 5. **Le seul reproche sérieux** est la parenté de teinte entre l'accent vert forêt et le joueur
    émeraude. Elle est mesurée à ΔE 18,3 — trois points au-dessus du plancher — et l'écart tient à la
@@ -619,6 +608,22 @@ L'essai 3, en IL2CPP ARM64 sur le Nothing Phone (1) du mainteneur, s'est achevé
 |---|---|
 | **§1.4** (miroir : spec §1.5) | L'écart de contour est tranché : `#EDEAE0` à 30 % en mode sombre, 25 % en mode clair |
 | **§1.6** (miroir : spec §3.4.1) | Le marqueur flotte, **immobile au repos** : la respiration de ±3 % sur 2,4 s est retirée. Elle imposait le rendu continu, qui ajoute 70 % à la consommation de l'écran de jeu, pour 10 % admis |
+
+### 4.7 Le dessin du 28 décembre 2026
+
+Un audit visuel de l'application et du site, six directions, puis une septième qui réunit les choix du
+mainteneur : `documents/audit-visuel/`. Raisonnement :
+`documents/archive/decision-dessin-du-28-decembre.md`.
+
+| § | Modification |
+|---|---|
+| **§1** | Le vert forêt peut couvrir une page ou encadrer la carte ; l'écran est le signe vu de près |
+| **§1.3** (miroir : spec §1.2) | Lato remplace Roboto, qui garde le nom et le bouton Google |
+| **§1.4** (miroir : spec §1.5) | Six jetons nouveaux, quatre valeurs changées ; les tables ne vivent plus que dans la spec |
+| **§1.5** (miroir : spec §4) | Deux vues du signe à l'écran, en relief et de tout près. Le logo et l'icône d'app ne changent pas |
+| **§1.6** (miroir : spec §3.4.1) | Personnage entièrement à la couleur du joueur, deux liserés |
+| **§1.7** | Le moins de texte possible |
+| **§1.10** | Les pages d'`arpendo.fr`, qu'aucun document ne décrivait |
 
 ---
 
