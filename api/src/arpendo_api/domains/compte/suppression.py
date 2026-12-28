@@ -30,9 +30,9 @@ async def delete_account(session: AsyncSession, account_id: uuid.UUID, now: date
        pseudo. Ses participations restent, sans compte : leur clé étrangère vide
        ``player_game.account_id``.
 
-    Les captures, les tuiles et les verrous de vol restent avec les participations. Les lignes
-    d'instantané n'ont pas encore de table : leur étape de la décision 5 se placera avant le
-    ``DELETE``.
+    Les captures et les verrous de vol restent avec les participations ; les tuiles de celle qui
+    vient de partir se libèrent ensuite, au worker. Les lignes d'instantané n'ont pas encore de
+    table : leur étape de la décision 5 se placera avant le ``DELETE``.
     """
     await session.execute(select(Account.id).where(Account.id == account_id).with_for_update())
     await session.execute(

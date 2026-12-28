@@ -494,6 +494,10 @@ HTTP est sérialisée *après* le commit.
 un flux garderait sa connexion jusqu'à sa fin. Le corps d'une réponse envoyée au fil de l'eau n'a
 donc plus de session : il en ouvre une à lui, par lecture.
 
+**Un instantané, pour plusieurs lectures d'un même moment** : `open_snapshot(session)` finit la
+transaction en cours — l'authentification a déjà lu —, puis en ouvre une en `REPEATABLE READ` et en
+lecture seule. Elle commet : à appeler avant toute écriture.
+
 ## Journal des parties
 
 Le journal tient en deux tables (ADR `backend-03`, « Les quatre tables »), numérotées par une même
@@ -826,6 +830,13 @@ positions acceptées des lots précédents, dont `rules.py` a besoin pour le rej
 | `position_batch` | le lot : ses positions brutes, marquées acceptées ou non, et sa réponse. Purgé à 72 h (voir « Le worker ») |
 | `game`, `player_game` | `capture_count`, et `last_batch_at` |
 
+`capture_event` a trois index : `(game_id, cell, seq DESC)` pour le propriétaire d'une tuile,
+`(game_id, seq)` pour le flux, et `(player_game_id, seq DESC)` pour la dernière capture d'un joueur.
+Le troisième évite de remonter tout le journal pour un joueur qui ne prend plus rien : 7,5 ms sans
+lui sur 100 000 captures, 37 ms sur 500 000, moins de 0,1 ms avec (mesuré le 28 décembre 2026). Une
+requête écrite sur l'égalité du joueur l'ignore dès que la table a ses statistiques ; `_players`
+(`domains/flux/lecture.py`) dit pourquoi.
+
 **Le plafond.** À 500 000 captures (`MAX_CAPTURES`), la partie continue mais les captures en trop
 sont refusées, et une ligne `captures.plafond_atteint` dit la partie, la participation et leur
 nombre. Le lot qui atteint 150 000 fait partir l'alerte Sentry `captures-nombreuses`, une fois
@@ -834,6 +845,48 @@ commis.
 | Réglage | Rôle |
 |---|---|
 | `CAPTURE_MAX_ACCURACY_METERS` | la marge d'erreur, en mètres, au-delà de laquelle une position ne compte ni pour la capture ni pour la vitesse, 30 ; un nombre fini strictement positif |
+
+## État et flux
+
+Un joueur présent lit toute sa partie d'un coup, par une route de jeu (`domains/flux/routes.py`) :
+
+```
+GET /v1/partie/{id}/etat
+  →  200  {"curseur": "1042", "heure_serveur": "2026-12-28T10:00:00Z",
+           "joueurs": [{"player_game_id": "…", "pseudo": "Zoé", "color_id": 1,
+                        "pattern_id": "plein", "tuiles": 1, "score": 100,
+                        "derniere_capture": {"cell": "8a1fb4662b17fff",
+                                             "captured_at": "2026-12-28T09:59:55Z"},
+                        "cells": ["8a1fb4662b17fff"]}]}
+```
+
+- `curseur` est la position de l'état dans le journal de la partie, en chaîne : le plus grand `seq`,
+  captures et événements confondus.
+- `joueurs` sont les présents. Les tuiles d'un joueur parti n'y sont plus, libérées ou non.
+- `derniere_capture` est la dernière du journal, même volée depuis ; `null` pour qui n'a rien pris.
+  C'est la seule heure de capture rendue, et aucune position ne l'est (cadrage §7.5).
+- Le corps est compressé en gzip si le client l'accepte, par la route et non par un middleware, qui
+  toucherait aussi le flux.
+- 30 lectures par minute et par compte.
+
+| Refus, dans l'ordre où ils se testent | Quand |
+|---|---|
+| `403 non_participant` | le joueur n'est pas dans cette partie, l'a quittée, ou elle n'existe pas |
+| `409 partie_terminee` | son terme est atteint, ou elle est close |
+
+`domains/flux/lecture.py` porte les deux lectures, chacune dans un instantané que l'appelant ouvre
+(voir « Sessions ») :
+
+- `read_state` : l'état complet ;
+- `read_changes` : ce qui a changé depuis un curseur, en **valeurs du moment** et non en rejeu —
+  pour chaque tuile touchée, son propriétaire présent ou rien ; pour chaque joueur touché, son
+  état ; les départs. L'appliquer deux fois, ou repartir d'un curseur plus ancien, ne change pas le
+  résultat. Un curseur étranger au journal de la partie, ou en retard de plus de 5 000 changements
+  de tuiles (`MAX_CATCH_UP`), lève `UnusableCursor` : l'état complet est à relire. Aucune route ne
+  l'appelle encore ; ce sera celle du flux.
+
+Une partie de 100 000 tuiles pèse 1,8 Mo, 0,3 Mo compressée, et se lit en un à deux dixièmes de
+seconde (mesuré le 28 décembre 2026) ; `tests/test_etat_routes.py` l'affiche à chaque exécution.
 
 ## Limitation de débit
 
@@ -867,15 +920,15 @@ se comptent les débits ») : le compte n'est connu qu'après l'authentification
 `account:<action>:<compte>` — dans une dépendance de route, `rate_limited_account(action, quota,
 window)` (`dependencies.py`), qui remplace `CurrentAccount`, ou celle du domaine, derrière
 `PlayerAccount`, pour les lots de positions ; ou dans la route : le rafraîchissement ne connaît son
-compte qu'après avoir lu la session, et un code de partie n'est compté que s'il est inconnu. Au-delà
-du quota, elle lève `RateLimited` : le même 429, avec son `Retry-After`. Derrière une dépendance,
-chaque requête authentifiée compte, que la route la serve ou la refuse : un compte n'essaie pas plus
-de pseudos que son débit. Le rafraîchissement, lui, ne compte que ce qui émet un jeton. Un code de
-partie est compté **avant** d'être lu, puis rendu, par `refund_per_account(request, action,
-account_id)`, s'il n'était pas inconnu : une rafale simultanée ne passe pas la borne. Le quota
-atteint, tout code est refusé, même connu : le servir dirait lequel existe. Un passage refusé, lui,
-ne compte pas. Deux vérifications simultanées d'un compte à neuf codes inconnus voient donc la
-seconde refusée, même sur un code connu ; la suivante passe.
+compte qu'après avoir lu la session, un code de partie n'est compté que s'il est inconnu, et l'état
+se compte à son entrée. Au-delà du quota, elle lève `RateLimited` : le même 429, avec son
+`Retry-After`. Derrière une dépendance, chaque requête authentifiée compte, que la route la serve ou
+la refuse : un compte n'essaie pas plus de pseudos que son débit. Le rafraîchissement, lui, ne
+compte que ce qui émet un jeton. Un code de partie est compté **avant** d'être lu, puis rendu, par
+`refund_per_account(request, action, account_id)`, s'il n'était pas inconnu : une rafale simultanée
+ne passe pas la borne. Le quota atteint, tout code est refusé, même connu : le servir dirait lequel
+existe. Un passage refusé, lui, ne compte pas. Deux vérifications simultanées d'un compte à neuf
+codes inconnus voient donc la seconde refusée, même sur un code connu ; la suivante passe.
 
 | Action | Quota |
 |---|---|
@@ -885,6 +938,7 @@ seconde refusée, même sur un code connu ; la suivante passe.
 | `map_token` | 10 par heure — `GET /v1/map-token` |
 | `code_inconnu` | 10 codes inconnus par heure — `GET` et `POST /v1/invitation` ensemble |
 | `positions` | 30 par minute — `POST /v1/positions` ; un lot refusé en 409 ou en 422 compte aussi, sauf un JSON illisible, que FastAPI refuse avant l'authentification |
+| `etat` | 30 par minute — `GET /v1/partie/{id}/etat` ; une lecture refusée en 403 ou en 409 compte aussi |
 | `session_perdue` | 1 alerte par heure (voir « Sentry ») ; au-delà, elle se tait, et le refus du rafraîchissement ne change pas |
 
 | Réglage | Rôle |
@@ -1145,9 +1199,9 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   Tokens API et le cache du jeton Mapbox temporaire), `map_token.py` (sa route, `GET
   /v1/map-token` — le seul module de `core/` qui importe un domaine : elle est authentifiée ;
   `tests/test_frontiere_core.py` le vérifie).
-- `src/arpendo_api/db/` — la persistance : `engine.py` (le moteur), `base.py` (la base
-  déclarative et les conventions de schéma — sa docstring en est la référence), `ids.py` (les
-  identifiants UUIDv7, tirés côté Python), `session.py` (la session par requête), `migrations/`
+- `src/arpendo_api/db/` — la persistance : `engine.py` (le moteur), `base.py` (la base déclarative
+  et les conventions de schéma — sa docstring en est la référence), `ids.py` (les identifiants
+  UUIDv7, tirés côté Python), `session.py` (la session par requête et l'instantané), `migrations/`
   (Alembic).
 - `src/arpendo_api/worker/` — le **second point d'entrée** : la boucle de tâches périodiques et
   son point d'entrée `python -m arpendo_api.worker` ; `backups.py`, la surveillance des
@@ -1159,10 +1213,10 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `invitation.py` le code de partie — le tirer, normaliser une saisie —, `durees.py` les huit
   durées et leur verrou de vol — les tables `code-partie.json` et `durees-partie.json` de
   `contrats/` les épinglent —, `participation.py` les gestes : lire sa partie active, lire les
-  couleurs prises d'un code, créer, rejoindre, quitter —, `routes.py` ses routes, montées sous
-  `/v1` (voir « Partie »). Une partie dont `ends_at` est atteint n'est plus active, même au statut
-  `active`. Créer, rejoindre et quitter verrouillent le compte, puis la partie, toujours dans cet
-  ordre.
+  couleurs prises d'un code, créer, rejoindre, quitter, lire sa participation présente —,
+  `routes.py` ses routes, montées sous `/v1` (voir « Partie »). Une partie dont `ends_at` est
+  atteint n'est plus active, même au statut `active`. Créer, rejoindre et quitter verrouillent le
+  compte, puis la partie, toujours dans cet ordre.
   `territoire/` (Territoire) : `grid.py` la grille H3 — tuile d'une position, cellules parentes,
   distance —, seul module à importer `h3` ; `rules.py` les règles de capture, sans base ni horloge :
   dater une position à l'heure du serveur, rejouer un lot — `contrats/regles-de-capture.json`
@@ -1171,6 +1225,8 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   sa route, montée sous `/v1` (voir « Territoire ») ; `purge.py` la purge des lots ;
   `neutralisation.py` la libération des tuiles d'un joueur parti et la clôture d'une partie sans
   joueur (voir « Le worker »).
+  `flux/` (Flux & notifications) : `lecture.py` l'état d'une partie et ses changements depuis un
+  curseur ; `routes.py` la route de l'état, montée sous `/v1` (voir « État et flux »).
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, la clé des jetons d'accès et le secret Mapbox d'émission. Les afficher, les

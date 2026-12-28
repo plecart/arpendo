@@ -397,11 +397,14 @@ SANS_RELECTURE = {
     ("GET", "/v1/map-token"),
     ("GET", "/v1/partie"),
     ("GET", "/v1/invitation"),
+    ("GET", "/v1/partie/{game_id}/etat"),
 }
 """Les routes qui ne relisent ni n'écrivent le compte ou sa session après le contrôle du jeton : le
 nonce n'en contrôle aucun, `GET /v1/compte` rend ce que la dépendance a lu, la disponibilité ne
 lit que `pseudo_claim`, le jeton Mapbox ne lit que la mémoire de l'api, et les deux lectures de la
-partie ne lisent que `game` et `player_game`. Aucune course à perdre."""
+partie ne lisent que `game` et `player_game`. Aucune course à perdre. L'état relit les pseudos, mais
+dans un instantané, sans verrou : d'avant la suppression, ou d'après, et il rend alors
+`403 non_participant`."""
 
 
 async def _pendant_une_suppression(

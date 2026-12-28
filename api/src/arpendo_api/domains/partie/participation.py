@@ -1,5 +1,5 @@
-"""Participer à une partie : lire sa partie active, en créer une, en rejoindre une par son code, la
-quitter pour de bon.
+"""Participer à une partie : lire sa partie active, sa participation à une partie, en créer une, en
+rejoindre une par son code, la quitter pour de bon.
 
 L'instant est toujours un paramètre, celui de l'horloge de l'application, et aucune fonction ne
 commet : l'appelant commet (``db/session.py``).
@@ -45,13 +45,20 @@ class ActiveGame(NamedTuple):
     pattern_id: str
 
 
+class Participation(NamedTuple):
+    """La participation présente d'un joueur, et le terme de sa partie."""
+
+    id: uuid.UUID
+    ends_at: datetime
+
+
 class ParticipationRefused(Exception):
-    """Une entrée en partie, ou un départ, refusés.
+    """Une entrée en partie, une lecture ou un départ, refusés.
 
     Attributs :
         code: ``deja_dans_une_partie``, ``code_inconnu``, ``partie_terminee``,
             ``partie_complete`` ou ``couleur_prise`` à l'entrée ; ``non_participant`` ou
-            ``partie_terminee`` au départ.
+            ``partie_terminee`` à la lecture et au départ.
     """
 
     def __init__(self, code: str) -> None:
@@ -85,6 +92,33 @@ async def active_game(
         )
     ).one_or_none()
     return None if found is None else ActiveGame._make(found)
+
+
+async def present_participation(
+    session: AsyncSession, account_id: uuid.UUID, game_id: uuid.UUID, now: datetime
+) -> Participation:
+    """La participation de ce joueur, s'il est présent dans cette partie et qu'elle dure encore.
+
+    Raises:
+        ParticipationRefused: ``non_participant``, partie inconnue et joueur parti compris, puis
+            ``partie_terminee``.
+    """
+    found = (
+        await session.execute(
+            select(PlayerGame.id, Game.ends_at, is_active(now).label("active"))
+            .join(Game, Game.id == PlayerGame.game_id)
+            .where(
+                PlayerGame.account_id == account_id,
+                PlayerGame.game_id == game_id,
+                PlayerGame.status == ACTIVE,
+            )
+        )
+    ).one_or_none()
+    if found is None:
+        raise ParticipationRefused("non_participant")
+    if not found.active:
+        raise ParticipationRefused("partie_terminee")
+    return Participation(found.id, found.ends_at)
 
 
 async def _refuse_second_game(session: AsyncSession, account_id: uuid.UUID, now: datetime) -> None:

@@ -40,6 +40,7 @@ from arpendo_api.domains.partie.participation import (
     create_game,
     join_game,
     leave_game,
+    present_participation,
     taken_colors,
 )
 
@@ -762,6 +763,51 @@ async def test_deux_entrees_simultanees_du_meme_compte_n_en_font_qu_une(
     async with fabrique_de(app)() as session:
         participations = select(func.count()).where(PlayerGame.account_id == joueur.account_id)
         assert await session.scalar(participations) == 1
+
+
+# ─── Lire sa participation ────────────────────────────────────────────────────
+
+
+async def test_un_joueur_present_lit_sa_participation_et_le_terme_de_la_partie(
+    app: FastAPI, inscrire: Inscrire
+) -> None:
+    """Parti puis revenu, il lit sa participation neuve."""
+    hote, joueur = await inscrire(), await inscrire()
+    partie = await creer_partie(app, hote, couleur=1)
+    await rejoindre_partie(app, joueur, partie.code, 2)
+    await faire_partir(app, joueur, partie)
+    await rejoindre_partie(app, joueur, partie.code, 3)
+
+    async with fabrique_de(app)() as session:
+        lue = await present_participation(session, joueur.account_id, partie.id, app.state.clock())
+
+    _, _, neuve = await participations_de(app, partie)
+    assert lue == (neuve.id, partie.ends_at)
+
+
+@pytest.mark.parametrize("fin", [None, "terme", "ended_by_timer", "abandoned"])
+@pytest.mark.parametrize("lecteur", ["present", "parti", "etranger"])
+async def test_un_joueur_absent_est_refuse_avant_une_partie_finie(
+    app: FastAPI, inscrire: Inscrire, horloge_utc: HorlogeUtc, lecteur: str, fin: str | None
+) -> None:
+    hote, joueur = await inscrire(), await inscrire()
+    partie = await creer_partie(app, hote, couleur=1)
+    if lecteur != "etranger":
+        await rejoindre_partie(app, joueur, partie.code, 2)
+    if lecteur == "parti":
+        await faire_partir(app, joueur, partie)
+    if fin == "terme":
+        horloge_utc.instant = partie.ends_at
+    elif fin is not None:
+        await poser_statut_de_partie(app, partie, fin)
+
+    async with fabrique_de(app)() as session:
+        code = await refus_de(
+            present_participation(session, joueur.account_id, partie.id, app.state.clock())
+        )
+
+    finie = None if fin is None else "partie_terminee"
+    assert code == (finie if lecteur == "present" else "non_participant")
 
 
 # ─── La suppression du compte ─────────────────────────────────────────────────

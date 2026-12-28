@@ -24,6 +24,7 @@ from arpendo_api.domains.compte.google import google_keys
 from arpendo_api.domains.compte.nonces import NonceStore
 from arpendo_api.domains.compte.pseudo import load_profanities
 from arpendo_api.domains.compte.tokens import check_access_token_key
+from arpendo_api.domains.flux import routes as flux_routes
 from arpendo_api.domains.partie import routes as partie_routes
 from arpendo_api.domains.territoire import routes as territoire_routes
 
@@ -133,5 +134,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(compte_routes.router, prefix="/v1")
     app.include_router(partie_routes.router, prefix="/v1")
     app.include_router(territoire_routes.router, prefix="/v1")
+    app.include_router(flux_routes.router, prefix="/v1")
     app.include_router(map_token.router, prefix="/v1")
     return app

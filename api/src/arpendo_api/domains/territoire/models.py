@@ -60,6 +60,7 @@ class CaptureEvent(Base):
         CheckConstraint(column("victim_player_game_id") != column("player_game_id"), name="victim"),
         Index("capture_event_game_cell_seq", "game_id", "cell", column("seq").desc()),
         Index("capture_event_game_seq", "game_id", "seq"),
+        Index("capture_event_player_seq", "player_game_id", column("seq").desc()),
     )
 
     seq: Mapped[int] = mapped_column(

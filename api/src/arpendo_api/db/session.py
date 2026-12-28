@@ -1,4 +1,5 @@
-"""La session de base de données : une par requête, et qui ne commet jamais toute seule."""
+"""La session de base de données : une par requête, et qui ne commet jamais toute seule ; et
+l'instantané, pour des lectures qui doivent voir le même moment."""
 
 from collections.abc import AsyncIterator
 from typing import Annotated
@@ -61,3 +62,17 @@ Portée ``function`` : la session se ferme dès que la route a rendu sa réponse
 portée par défaut, un flux garderait sa connexion jusqu'à sa fin. Le corps d'une réponse ne lit donc
 jamais la base par cette session.
 """
+
+
+async def open_snapshot(session: AsyncSession) -> None:
+    """Ouvre sur cette session une transaction en lecture seule dont toutes les requêtes voient le
+    même moment, celui de la première. Elle finit au prochain ``commit``, ou à la fermeture.
+
+    **Commet d'abord ce qui est en cours** — l'authentification a déjà lu —, ce qui rend la
+    connexion avant d'en reprendre une : à appeler avant toute écriture. Un ``rollback``
+    expirerait le compte déjà chargé.
+    """
+    await session.commit()
+    await session.connection(
+        execution_options={"isolation_level": "REPEATABLE READ", "postgresql_readonly": True}
+    )
