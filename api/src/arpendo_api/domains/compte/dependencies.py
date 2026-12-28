@@ -13,7 +13,11 @@ from arpendo_api.core.settings import Settings
 from arpendo_api.db.session import Session
 from arpendo_api.domains.compte.models import Account
 from arpendo_api.domains.compte.sessions import SessionRefused, authenticate
-from arpendo_api.domains.compte.tokens import InvalidAccessToken, verify_access_token
+from arpendo_api.domains.compte.tokens import (
+    AccessClaims,
+    InvalidAccessToken,
+    verify_access_token,
+)
 
 SESSION_REFUSALS: dict[str, tuple[int, str]] = {
     "inconnue": (status.HTTP_401_UNAUTHORIZED, "session_inconnue"),
@@ -51,11 +55,33 @@ _bearer = HTTPBearer(auto_error=False)
 (``fastapi/security/http.py``, ``HTTPBearer.__call__``) — un jeton invalide pour la dépendance."""
 
 
-async def current_account(
+def _invalid_token() -> HTTPException:
+    return HTTPException(
+        status.HTTP_401_UNAUTHORIZED, {"code": "jeton_invalide"}, headers=_BEARER_CHALLENGE
+    )
+
+
+async def access_claims(
     request: Request,
-    session: Session,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
-) -> Account:
+) -> AccessClaims:
+    """Les revendications du jeton d'accès de la requête, sans lire sa session : ``current_account``
+    en dépend, et reste le seul contrôle d'accès."""
+    settings: Settings = request.app.state.settings
+    try:
+        if credentials is None:
+            raise InvalidAccessToken
+        return verify_access_token(
+            credentials.credentials, settings.auth_access_token_key.get_secret_value()
+        )
+    except InvalidAccessToken:
+        raise _invalid_token() from None
+
+
+Claims = Annotated[AccessClaims, Depends(access_claims)]
+
+
+async def current_account(request: Request, session: Session, claims: Claims) -> Account:
     """Le compte d'une requête à jeton d'accès (ADR ``backend-09``, décisions 1 et 4).
 
     Le jeton d'abord — en-tête, signature, algorithme, revendications, expiration : ``401
@@ -65,18 +91,11 @@ async def current_account(
     """
     settings: Settings = request.app.state.settings
     try:
-        if credentials is None:
-            raise InvalidAccessToken
-        claims = verify_access_token(
-            credentials.credentials, settings.auth_access_token_key.get_secret_value()
-        )
         return await authenticate(
             session, claims, request.app.state.clock(), settings.auth_refresh_idle_seconds
         )
     except InvalidAccessToken:
-        raise HTTPException(
-            status.HTTP_401_UNAUTHORIZED, {"code": "jeton_invalide"}, headers=_BEARER_CHALLENGE
-        ) from None
+        raise _invalid_token() from None
     except SessionRefused as refused:
         raise access_refused(refused) from None
 
