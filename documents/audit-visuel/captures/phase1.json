@@ -1,0 +1,2168 @@
+{
+ "telephone": {
+  "captures": [
+   {
+    "fichier": "captures/telephone/jeu-repos-clair.png",
+    "source": "téléphone",
+    "ecran": "Jeu",
+    "etat": "au repos, carte recentrée",
+    "mode": "clair",
+    "note": "Bouton « Recentrer » absent, normal : il n'apparaît que carte déplacée. Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+   },
+   {
+    "fichier": "captures/telephone/jeu-repos-sombre.png",
+    "source": "téléphone",
+    "ecran": "Jeu",
+    "etat": "au repos, carte recentrée",
+    "mode": "sombre",
+    "note": "Mêmes artefacts."
+   },
+   {
+    "fichier": "captures/telephone/jeu-decentre-clair.png",
+    "source": "téléphone",
+    "ecran": "Jeu",
+    "etat": "carte légèrement déplacée, bouton « Recentrer » visible",
+    "mode": "clair",
+    "note": "Mêmes artefacts."
+   },
+   {
+    "fichier": "captures/telephone/jeu-decentre-sombre.png",
+    "source": "téléphone",
+    "ecran": "Jeu",
+    "etat": "carte légèrement déplacée, bouton « Recentrer » visible",
+    "mode": "sombre",
+    "note": "Mêmes artefacts."
+   },
+   {
+    "fichier": "captures/telephone/jeu-carte-deplacee-clair.png",
+    "source": "téléphone",
+    "ecran": "Jeu",
+    "etat": "après un glissement d'un doigt",
+    "mode": "clair",
+    "note": "Mêmes artefacts."
+   },
+   {
+    "fichier": "captures/telephone/jeu-carte-deplacee-sombre.png",
+    "source": "téléphone",
+    "ecran": "Jeu",
+    "etat": "après un glissement d'un doigt",
+    "mode": "sombre",
+    "note": "Mêmes artefacts."
+   },
+   {
+    "fichier": "captures/telephone/jeu-carte-loin-clair.png",
+    "source": "téléphone",
+    "ecran": "Jeu",
+    "etat": "après plusieurs glissements rapides, tuiles chargées",
+    "mode": "clair",
+    "note": "Mêmes artefacts."
+   },
+   {
+    "fichier": "captures/telephone/jeu-carte-loin-sombre.png",
+    "source": "téléphone",
+    "ecran": "Jeu",
+    "etat": "après plusieurs glissements rapides, tuiles chargées",
+    "mode": "sombre",
+    "note": "Mêmes artefacts. Autre endroit que la version claire."
+   },
+   {
+    "fichier": "captures/telephone/jeu-tuiles-manquantes-clair.png",
+    "source": "téléphone",
+    "ecran": "Jeu",
+    "etat": "juste après des glissements rapides, tuiles du haut pas encore chargées",
+    "mode": "clair",
+    "note": "Transitoire : comblé à la capture suivante, 5 s plus tard."
+   },
+   {
+    "fichier": "captures/telephone/jeu-carte-vide-clair.png",
+    "source": "téléphone",
+    "ecran": "Jeu",
+    "etat": "juste après l'ouverture : plaque d'attribution posée, fond sans carte",
+    "mode": "clair",
+    "note": "Transitoire, le temps entre deux captures."
+   },
+   {
+    "fichier": "captures/telephone/demarrage-unity-clair.png",
+    "source": "téléphone",
+    "ecran": "Démarrage",
+    "etat": "écran de lancement « Made with Unity »",
+    "mode": "clair",
+    "note": "Gris sombre alors que le téléphone est en clair."
+   },
+   {
+    "fichier": "captures/telephone/demarrage-attente-clair.png",
+    "source": "téléphone",
+    "ecran": "Démarrage",
+    "etat": "attente du démarrage, bloc de marque centré",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/telephone/demarrage-attente-sombre.png",
+    "source": "téléphone",
+    "ecran": "Démarrage",
+    "etat": "attente du démarrage, bloc de marque centré",
+    "mode": "sombre",
+    "note": "Encore affiché environ 12 s après le lancement, cette fois-là."
+   },
+   {
+    "fichier": "captures/telephone/accueil-repos-clair.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "au repos, champ vide, durée 24 h",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/telephone/accueil-repos-sombre.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "au repos, champ vide, durée 24 h",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/telephone/accueil-duree-30min-clair.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "curseur au premier cran, 30 min",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/telephone/accueil-duree-30min-sombre.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "curseur au premier cran, 30 min",
+    "mode": "sombre",
+    "note": "Le champ porte déjà le code XY2XY3."
+   },
+   {
+    "fichier": "captures/telephone/accueil-duree-cran3-clair.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "curseur au troisième cran, 2 h",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/telephone/accueil-duree-cran3-sombre.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "curseur au troisième cran, 2 h",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/telephone/accueil-duree-1mois-clair.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "curseur au dernier cran, 1 mois",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/telephone/accueil-duree-1mois-sombre.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "curseur au dernier cran, 1 mois",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/telephone/accueil-clavier-clair.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "clavier ouvert, champ vide au focus",
+    "mode": "clair",
+    "note": "Bande rose pâle en haut, de 0 à 135 px : voir observations. Le clavier et ses couleurs sont au système."
+   },
+   {
+    "fichier": "captures/telephone/accueil-clavier-sombre.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "clavier ouvert, champ vide au focus",
+    "mode": "sombre",
+    "note": "Même bande claire, en mode sombre."
+   },
+   {
+    "fichier": "captures/telephone/accueil-code-partiel-clair.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "clavier ouvert, 3 caractères sur 6, « Rejoindre » inactif",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/telephone/accueil-code-partiel-sombre.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "clavier ouvert, 3 caractères sur 6, « Rejoindre » inactif",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/telephone/accueil-code-complet-clair.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "clavier ouvert, code complet, « Rejoindre » actif",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/telephone/accueil-code-complet-sombre.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "clavier ouvert, code complet, « Rejoindre » actif",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/telephone/accueil-code-faux-clavier-clair.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "code inconnu, clavier ouvert",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/telephone/accueil-code-faux-clavier-sombre.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "code inconnu, clavier ouvert",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/telephone/accueil-code-faux-clair.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "code inconnu, clavier fermé",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/telephone/accueil-code-faux-sombre.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "code inconnu, clavier fermé",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/telephone/accueil-code-saisi-clair.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "code complet, clavier fermé, aucun message",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/telephone/accueil-code-saisi-sombre.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "code complet, clavier fermé, aucun message",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/telephone/accueil-console-developpement-clair.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "code inconnu, à la fermeture du clavier : console de développement d'Unity par-dessus l'écran",
+    "mode": "clair",
+    "note": "La console n'existe que dans une build de développement : à ne pas montrer aux critiques comme du design. L'erreur qu'elle rapporte est un fait."
+   },
+   {
+    "fichier": "captures/telephone/accueil-console-developpement-sombre.png",
+    "source": "téléphone",
+    "ecran": "Accueil",
+    "etat": "code inconnu, à la fermeture du clavier : console de développement d'Unity par-dessus l'écran",
+    "mode": "sombre",
+    "note": "Idem."
+   },
+   {
+    "fichier": "captures/telephone/feuille-couleur-aucune-clair.png",
+    "source": "téléphone",
+    "ecran": "Feuille du parcours",
+    "etat": "choix de la couleur, aucune choisie, « Entrer dans la partie » inactif",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/telephone/feuille-couleur-aucune-sombre.png",
+    "source": "téléphone",
+    "ecran": "Feuille du parcours",
+    "etat": "choix de la couleur, aucune choisie, « Entrer dans la partie » inactif",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/telephone/feuille-couleur-3-clair.png",
+    "source": "téléphone",
+    "ecran": "Feuille du parcours",
+    "etat": "choix de la couleur, troisième pastille choisie (ocre)",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/telephone/feuille-couleur-3-sombre.png",
+    "source": "téléphone",
+    "ecran": "Feuille du parcours",
+    "etat": "choix de la couleur, troisième pastille choisie (ocre)",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/telephone/feuille-couleur-8-clair.png",
+    "source": "téléphone",
+    "ecran": "Feuille du parcours",
+    "etat": "choix de la couleur, huitième pastille choisie (mauve)",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/telephone/feuille-couleur-8-sombre.png",
+    "source": "téléphone",
+    "ecran": "Feuille du parcours",
+    "etat": "choix de la couleur, huitième pastille choisie (mauve)",
+    "mode": "sombre"
+   }
+  ],
+  "nonFaits": [
+   "Feuille « Joue prudemment » : jamais affichée, le compte a déjà lu l'avertissement et l'app va droit au choix de la couleur. La revoir demanderait une écriture en base non permise ou un autre compte. À capturer au banc Unity.",
+   "Zoom de la carte : le pincement n'a pas pu être simulé et le double appui ne zoome pas. On ne sait donc pas si le pincement marche ni à quoi ressemblent les autres niveaux de zoom.",
+   "Pastilles déjà prises dans la grille des couleurs : visibles seulement après la vérification du code d'une partie active. Une autre partie active existe en base, mais je n'ai pas essayé son code, par prudence. À faire au banc Unity.",
+   "États de chargement (« Rejoindre » ou « Créer une partie » en cours) : la réponse arrive avant la capture.",
+   "Hors ligne et serveur injoignable : non demandés, réseau non coupé.",
+   "« Made with Unity », carte vide et tuiles manquantes : en clair seulement.",
+   "Police système agrandie : non demandée, réglage non touché (échelle relevée : 1,0)."
+  ],
+  "replis": [
+   "Pincement simulé par sendevent sur l'écran tactile : « Permission denied ». Abandonné et remplacé par le double appui, sans effet.",
+   "Le serveur adb est tombé quatre fois au moins en cours de route (« daemon not running »), avec coupure du téléphone. Cause non établie. Commandes relancées après wait-for-device ; les captures vides ou refusées ont été refaites ou retirées.",
+   "Retour depuis Chrome après l'appui sur « © Mapbox » : adb est tombé au même moment, le KEYCODE_BACK n'est pas confirmé. L'app est revenue au premier plan par son lancement ; un onglet Mapbox peut rester ouvert dans Chrome.",
+   "Console de développement d'Unity par-dessus l'Accueil après la fermeture du clavier : fermée par son bouton « Close ». L'état « code faux, clavier fermé » a été recapturé sans elle, en touchant « Rejoindre » clavier fermé.",
+   "En listant les processus pour chercher la cause des coupures d'adb, la sortie a montré un jeton d'accès Unity Hub, dans la ligne de commande de l'éditeur Unity lancé par une autre session. Je ne l'ai ni utilisé ni recopié, mais il figure dans la transcription de cet agent."
+  ],
+  "observations": [
+   "À mon premier relevé, vers 13 h 48, le téléphone ne correspondait plus à etat.md : écran en veille, uimode night = yes, stay_on_while_plugged_in = 0. Il n'était pas verrouillé. J'ai rétabli les valeurs d'etat.md (no et 2), pas celles que j'ai trouvées.",
+   "Batterie entre 6 et 7 % pendant toute la tâche, en charge par USB, écran maintenu allumé.",
+   "Hypothèse du brief à corriger : « Entrer dans la partie » n'est pas le premier bouton qui écrit. D'après EntreeEnPartie.cs, « J'ai compris » enregistre la lecture de l'avertissement (DaterLAvertissement). « Créer une partie » ne fait que lire la partie du joueur et « Rejoindre » ne fait que vérifier le code. Je n'ai touché ni « J'ai compris » ni « Entrer dans la partie ».",
+   "Écran Jeu : on n'y voit que la carte, la plaque d'attribution et, carte déplacée, « Recentrer ». Aucun hexagone, repère de joueur, chrono, score ni accès aux paramètres. La permission de localisation n'est pas accordée, ce qui peut expliquer l'absence de repère ; le reste, je ne l'ai pas vérifié dans le code.",
+   "Le mot « recentrer » n'apparaît dans aucun fichier de client/ sur origin/main, alors que le bouton existe dans la build installée le 27 décembre à 13 h 43 : elle vient sans doute d'une autre branche.",
+   "Barre d'état (0 à 136 px) et barre de navigation (2287 à 2400 px) masquées sur l'écran Jeu, et absentes de toutes les captures sans clavier. Aucune icône système à lire.",
+   "Clavier ouvert, la barre de navigation revient (3 boutons), et une bande unie rose pâle, RVB 255,237,235, couvre le haut de 0 à 135 px, dans les deux modes. Aucune icône n'y est visible. Elle coupe le bloc de marque : l'hexagone et ses anneaux sont tronqués.",
+   "Clavier ouvert, les deux blocs tiennent en entier au-dessus de lui (« Créer une partie » finit à 1574 px, le clavier commence à 1612 px). Le commentaire d'EcranDAccueil.cs annonce le bloc « Rejoindre une partie » en haut et le bloc de marque hors de l'écran : ici, « Arpendo » et « prends du terrain » restent visibles.",
+   "La fermeture du clavier par le retour Android a fait surgir deux fois sur deux, en clair et en sombre, l'erreur Unity « Layout update is struggling to process current layout (consider simplifying to avoid recursive layout) ». Le journal du téléphone en compte 474 lignes, sans filtre de date.",
+   "Un appui sur « Close » de cette console traverse jusqu'au bouton « Créer une partie » placé dessous et ouvre la feuille.",
+   "« Créer une partie » (Accueil) et « Entrer dans la partie » (feuille) sont exactement au même endroit, de 38 à 1042 px en x et d'environ 2231 à 2362 px en y. Le second est inactif tant qu'aucune couleur n'est choisie.",
+   "Plaque d'attribution : de 38 à 797 px en x, de 2325 à 2399 px en y. Son contour bas occupe les deux dernières lignes de l'écran, sans marge, alors qu'elle en a 38 à gauche.",
+   "Bouton « Recentrer » : cercle d'environ 131 px, de 911 à 1042 px en x et de 2044 à 2174 px en y, soit 38 px du bord droit.",
+   "Le bloc de marque de l'Accueil commence vers 480 px : le haut de l'écran est vide au-dessus de lui.",
+   "Artefact système : poignée au bord gauche, d'environ 300 à 547 px en y et 20 px de large.",
+   "Un glissement d'un doigt déplace la carte. Après six glissements rapides, le tiers haut de l'écran est resté uni, puis s'est comblé en 5 s au plus.",
+   "« Recentrer » : la carte est déjà recentrée sur la capture prise environ 0,3 s après l'appui, et le bouton a disparu.",
+   "Double appui : essayé, image identique au pixel près. Appui long de 2 s : aucun effet non plus.",
+   "« © Mapbox » ouvre Chrome. Les deux autres liens n'ont pas été touchés.",
+   "Feuille de la couleur : elle se ferme par le retour Android et par un glissement vers le bas depuis la poignée. Le code saisi reste, le message d'erreur s'efface.",
+   "Curseur de durée : un appui sur un cran y place le curseur. Durées relevées : 30 min (1er), 2 h (3e), 24 h (5e, au départ), 1 mois (8e). L'encart annonce un vol toutes les 3 min à 30 min et 2 h, toutes les 5 min à 24 h et 1 mois.",
+   "Changer la durée efface le message « Ce code n'existe pas. ».",
+   "Contrastes approchés, mesurés sur les pixels des captures : logo Mapbox en clair 2,6 pour 1, en sombre 15,1 ; « © Mapbox » en clair 6,2 ; texte de « Rejoindre » inactif 3,6 en clair et 4,0 en sombre ; encart de durée 5,4 en clair et 7,0 en sombre ; coche sur ocre 4,8, sur mauve 6,4.",
+   "Démarrage : écran « Made with Unity » gris sombre même en mode clair, puis bloc de marque centré, puis plaque d'attribution sur fond vide, puis carte. Premier lancement après l'arrêt forcé : encore en attente vers 12 s ; les suivants montraient l'Accueil ou la carte en 5 s environ.",
+   "Gboard a retenu le faux code XY2XY3 et le propose maintenant en suggestion."
+  ],
+  "etatFinal": "ends_at de KDDNJF a retrouvé sa valeur, relue deux fois en base : 2026-12-28 12:32:06.971027+00. L'app relancée est revenue à l'écran Jeu et y est toujours. Relus à la fin : uimode night = no, stay_on_while_plugged_in = 2, comme dans etat.md. Seules écritures en base faites à la main : les deux UPDATE de ends_at sur cette ligne. Aucune partie créée ni rejointe, aucune permission accordée. Aucun processus arrêté, hors l'app du téléphone, relancée. Mon dossier temporaire est supprimé. Dans le dépôt, je n'ai écrit que dans documents/audit-visuel/captures/telephone/ : 41 images et index.json. Batterie du téléphone à 7 %, à surveiller s'il doit resservir."
+ },
+ "unity": {
+  "captures": [
+   {
+    "fichier": "captures/unity/attente-normal-clair.png",
+    "source": "banc Unity",
+    "ecran": "Attente",
+    "etat": "normal",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/attente-normal-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Attente",
+    "etat": "normal",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/attente-normal-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Attente",
+    "etat": "normal",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/attente-normal-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Attente",
+    "etat": "normal",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/attente-echec-clair.png",
+    "source": "banc Unity",
+    "ecran": "Attente",
+    "etat": "échec",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/attente-echec-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Attente",
+    "etat": "échec",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/attente-echec-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Attente",
+    "etat": "échec",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/attente-echec-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Attente",
+    "etat": "échec",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/mise-a-jour-normal-clair.png",
+    "source": "banc Unity",
+    "ecran": "Mise à jour",
+    "etat": "normal",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/mise-a-jour-normal-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Mise à jour",
+    "etat": "normal",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/mise-a-jour-normal-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Mise à jour",
+    "etat": "normal",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/mise-a-jour-normal-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Mise à jour",
+    "etat": "normal",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/mise-a-jour-normal-defile-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Mise à jour",
+    "etat": "normal, défilé en bas",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/mise-a-jour-normal-defile-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Mise à jour",
+    "etat": "normal, défilé en bas",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/connexion-normal-clair.png",
+    "source": "banc Unity",
+    "ecran": "Connexion",
+    "etat": "normal",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/connexion-normal-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Connexion",
+    "etat": "normal",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/connexion-normal-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Connexion",
+    "etat": "normal",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/connexion-normal-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Connexion",
+    "etat": "normal",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/connexion-en-cours-clair.png",
+    "source": "banc Unity",
+    "ecran": "Connexion",
+    "etat": "en cours",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/connexion-en-cours-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Connexion",
+    "etat": "en cours",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/connexion-erreur-clair.png",
+    "source": "banc Unity",
+    "ecran": "Connexion",
+    "etat": "message d'erreur",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/connexion-erreur-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Connexion",
+    "etat": "message d'erreur",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/connexion-erreur-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Connexion",
+    "etat": "message d'erreur",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/connexion-erreur-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Connexion",
+    "etat": "message d'erreur",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/connexion-hors-ligne-clair.png",
+    "source": "banc Unity",
+    "ecran": "Connexion",
+    "etat": "hors ligne, bouton désactivé, bandeau",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/connexion-hors-ligne-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Connexion",
+    "etat": "hors ligne, bouton désactivé, bandeau",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/connexion-bandeau-clair.png",
+    "source": "banc Unity",
+    "ecran": "Connexion",
+    "etat": "bandeau, session remplacée",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/connexion-bandeau-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Connexion",
+    "etat": "bandeau, session remplacée",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/connexion-bandeau-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Connexion",
+    "etat": "bandeau, session remplacée",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/connexion-bandeau-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Connexion",
+    "etat": "bandeau, session remplacée",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/pseudo-vide-clair.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "vide, sans focus",
+    "mode": "clair",
+    "note": "dans l'app le champ prend le focus à l'arrivée : l'état courant est pseudo-clavier"
+   },
+   {
+    "fichier": "captures/unity/pseudo-vide-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "vide, sans focus",
+    "mode": "sombre",
+    "note": "dans l'app le champ prend le focus à l'arrivée : l'état courant est pseudo-clavier"
+   },
+   {
+    "fichier": "captures/unity/pseudo-vide-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "vide, sans focus",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/pseudo-vide-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "vide, sans focus",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/pseudo-verification-clair.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "vérification",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/pseudo-verification-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "vérification",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/pseudo-disponible-clair.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "disponible",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/pseudo-disponible-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "disponible",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/pseudo-disponible-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "disponible",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/pseudo-disponible-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "disponible",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/pseudo-hors-du-jeu-clair.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "caractère hors du jeu",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/pseudo-hors-du-jeu-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "caractère hors du jeu",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/pseudo-pris-clair.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "déjà pris",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/pseudo-pris-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "déjà pris",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/pseudo-serveur-injoignable-clair.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "serveur injoignable, Réessayer",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/pseudo-serveur-injoignable-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "serveur injoignable, Réessayer",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/pseudo-serveur-injoignable-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "serveur injoignable, Réessayer",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/pseudo-serveur-injoignable-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "serveur injoignable, Réessayer",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/pseudo-hors-ligne-clair.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "hors ligne, bandeau",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/pseudo-hors-ligne-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "hors ligne, bandeau",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/pseudo-hors-ligne-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "hors ligne, bandeau",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/pseudo-hors-ligne-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "hors ligne, bandeau",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/pseudo-clavier-clair.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "vide, clavier ouvert",
+    "mode": "clair",
+    "note": "plaque grise du banc à la place du clavier"
+   },
+   {
+    "fichier": "captures/unity/pseudo-clavier-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "vide, clavier ouvert",
+    "mode": "sombre",
+    "note": "plaque grise du banc à la place du clavier"
+   },
+   {
+    "fichier": "captures/unity/pseudo-clavier-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "vide, clavier ouvert",
+    "mode": "clair",
+    "note": "200 % ; plaque du banc pour le clavier"
+   },
+   {
+    "fichier": "captures/unity/pseudo-clavier-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "vide, clavier ouvert",
+    "mode": "sombre",
+    "note": "200 % ; plaque du banc pour le clavier"
+   },
+   {
+    "fichier": "captures/unity/pseudo-disponible-clavier-clair.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "disponible, clavier ouvert",
+    "mode": "clair",
+    "note": "plaque du banc pour le clavier"
+   },
+   {
+    "fichier": "captures/unity/pseudo-disponible-clavier-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "disponible, clavier ouvert",
+    "mode": "sombre",
+    "note": "plaque du banc pour le clavier"
+   },
+   {
+    "fichier": "captures/unity/pseudo-disponible-clavier-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "disponible, clavier ouvert",
+    "mode": "clair",
+    "note": "200 % ; plaque du banc pour le clavier"
+   },
+   {
+    "fichier": "captures/unity/pseudo-disponible-clavier-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Pseudo",
+    "etat": "disponible, clavier ouvert",
+    "mode": "sombre",
+    "note": "200 % ; plaque du banc pour le clavier"
+   },
+   {
+    "fichier": "captures/unity/accueil-repos-clair.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "repos",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/accueil-repos-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "repos",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/accueil-repos-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "repos",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/accueil-repos-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "repos",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/accueil-repos-defile-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "repos, défilé en bas",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/accueil-repos-defile-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "repos, défilé en bas",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/accueil-clavier-clair.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "clavier ouvert",
+    "mode": "clair",
+    "note": "plaque du banc pour le clavier"
+   },
+   {
+    "fichier": "captures/unity/accueil-clavier-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "clavier ouvert",
+    "mode": "sombre",
+    "note": "plaque du banc pour le clavier"
+   },
+   {
+    "fichier": "captures/unity/accueil-clavier-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "clavier ouvert",
+    "mode": "clair",
+    "note": "200 % ; plaque du banc pour le clavier"
+   },
+   {
+    "fichier": "captures/unity/accueil-clavier-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "clavier ouvert",
+    "mode": "sombre",
+    "note": "200 % ; plaque du banc pour le clavier"
+   },
+   {
+    "fichier": "captures/unity/accueil-code-refuse-clair.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "code refusé",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/accueil-code-refuse-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "code refusé",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/accueil-code-refuse-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "code refusé",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/accueil-code-refuse-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "code refusé",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/accueil-code-refuse-clavier-clair.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "code refusé, clavier ouvert",
+    "mode": "clair",
+    "note": "plaque du banc pour le clavier"
+   },
+   {
+    "fichier": "captures/unity/accueil-code-refuse-clavier-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "code refusé, clavier ouvert",
+    "mode": "sombre",
+    "note": "plaque du banc pour le clavier"
+   },
+   {
+    "fichier": "captures/unity/accueil-code-refuse-clavier-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "code refusé, clavier ouvert",
+    "mode": "clair",
+    "note": "200 % ; plaque du banc pour le clavier"
+   },
+   {
+    "fichier": "captures/unity/accueil-code-refuse-clavier-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "code refusé, clavier ouvert",
+    "mode": "sombre",
+    "note": "200 % ; plaque du banc pour le clavier"
+   },
+   {
+    "fichier": "captures/unity/accueil-code-hors-ligne-clair.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "code non vérifié, hors ligne",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/accueil-code-hors-ligne-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "code non vérifié, hors ligne",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/accueil-code-valide-clair.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "code complet, Rejoindre actif",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/accueil-code-valide-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "code complet, Rejoindre actif",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/accueil-chargement-clair.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "chargement, vérification du code",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/accueil-chargement-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "chargement, vérification du code",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/accueil-chargement-creer-clair.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "chargement, création",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/accueil-chargement-creer-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "chargement, création",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/accueil-serveur-injoignable-clair.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "serveur injoignable sous Rejoindre",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/accueil-serveur-injoignable-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "serveur injoignable sous Rejoindre",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/accueil-serveur-injoignable-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "serveur injoignable sous Rejoindre",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/accueil-serveur-injoignable-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "serveur injoignable sous Rejoindre",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/accueil-creer-injoignable-clair.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "serveur injoignable sous Créer",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/accueil-creer-injoignable-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Accueil",
+    "etat": "serveur injoignable sous Créer",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/feuille-avertissement-clair.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "avertissement",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/feuille-avertissement-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "avertissement",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/feuille-avertissement-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "avertissement",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/feuille-avertissement-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "avertissement",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/feuille-avertissement-defile-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "avertissement, défilé en bas",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/feuille-avertissement-defile-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "avertissement, défilé en bas",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-chargement-clair.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur, chargement",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-chargement-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur, chargement",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-sans-choix-clair.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur, prête sans choix",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-sans-choix-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur, prête sans choix",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-sans-choix-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur, prête sans choix",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-sans-choix-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur, prête sans choix",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-choisie-clair.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur, prête avec choix",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-choisie-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur, prête avec choix",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-choisie-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur, prête avec choix",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-choisie-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur, prête avec choix",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-choisie-defile-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur, prête avec choix, défilé en bas",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-choisie-defile-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur, prête avec choix, défilé en bas",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-entree-en-cours-clair.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur, entrée en cours",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-entree-en-cours-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur, entrée en cours",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-prise-clair.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur prise",
+    "mode": "clair",
+    "note": "titre hors de vue : l'app défile jusqu'au message"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-prise-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur prise",
+    "mode": "sombre",
+    "note": "titre hors de vue : l'app défile jusqu'au message"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-prise-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur prise",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-prise-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleur prise",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-echec-clair.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleurs en échec",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-echec-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleurs en échec",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-echec-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleurs en échec",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-echec-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleurs en échec",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-echec-defile-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleurs en échec, défilé en bas",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-echec-defile-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "couleurs en échec, défilé en bas",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-entree-injoignable-clair.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "entrée injoignable",
+    "mode": "clair",
+    "note": "corps défilé de 6 dp par l'app"
+   },
+   {
+    "fichier": "captures/unity/feuille-couleur-entree-injoignable-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Feuille du parcours",
+    "etat": "entrée injoignable",
+    "mode": "sombre",
+    "note": "corps défilé de 6 dp par l'app"
+   },
+   {
+    "fichier": "captures/unity/modale-pseudo-clair.png",
+    "source": "banc Unity",
+    "ecran": "Modale",
+    "etat": "confirmation du pseudo",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/modale-pseudo-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Modale",
+    "etat": "confirmation du pseudo",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/modale-pseudo-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Modale",
+    "etat": "confirmation du pseudo",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/modale-pseudo-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Modale",
+    "etat": "confirmation du pseudo",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/modale-pseudo-en-cours-clair.png",
+    "source": "banc Unity",
+    "ecran": "Modale",
+    "etat": "confirmation du pseudo, envoi en cours",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/modale-pseudo-en-cours-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Modale",
+    "etat": "confirmation du pseudo, envoi en cours",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/modale-compte-banni-clair.png",
+    "source": "banc Unity",
+    "ecran": "Modale",
+    "etat": "compte banni",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/unity/modale-compte-banni-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Modale",
+    "etat": "compte banni",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/unity/modale-compte-banni-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Modale",
+    "etat": "compte banni",
+    "mode": "clair",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/modale-compte-banni-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Modale",
+    "etat": "compte banni",
+    "mode": "sombre",
+    "note": "200 %"
+   },
+   {
+    "fichier": "captures/unity/bandeau-une-ligne-clair.png",
+    "source": "banc Unity",
+    "ecran": "Bandeau",
+    "etat": "une ligne",
+    "mode": "clair",
+    "note": "fond uni couleur du sol ; texte que l'app n'affiche pas encore"
+   },
+   {
+    "fichier": "captures/unity/bandeau-une-ligne-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Bandeau",
+    "etat": "une ligne",
+    "mode": "sombre",
+    "note": "fond uni couleur du sol ; texte que l'app n'affiche pas encore"
+   },
+   {
+    "fichier": "captures/unity/bandeau-session-perdue-clair.png",
+    "source": "banc Unity",
+    "ecran": "Bandeau",
+    "etat": "session perdue, deux lignes",
+    "mode": "clair",
+    "note": "fond uni couleur du sol ; dans l'app, sur Connexion"
+   },
+   {
+    "fichier": "captures/unity/bandeau-session-perdue-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Bandeau",
+    "etat": "session perdue, deux lignes",
+    "mode": "sombre",
+    "note": "fond uni couleur du sol ; dans l'app, sur Connexion"
+   },
+   {
+    "fichier": "captures/unity/bandeau-session-perdue-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Bandeau",
+    "etat": "session perdue",
+    "mode": "clair",
+    "note": "200 % ; fond uni couleur du sol"
+   },
+   {
+    "fichier": "captures/unity/bandeau-session-perdue-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Bandeau",
+    "etat": "session perdue",
+    "mode": "sombre",
+    "note": "200 % ; fond uni couleur du sol"
+   },
+   {
+    "fichier": "captures/unity/bandeau-deux-lignes-clair.png",
+    "source": "banc Unity",
+    "ecran": "Bandeau",
+    "etat": "pas de réseau, deux lignes",
+    "mode": "clair",
+    "note": "fond uni couleur du sol"
+   },
+   {
+    "fichier": "captures/unity/bandeau-deux-lignes-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Bandeau",
+    "etat": "pas de réseau, deux lignes",
+    "mode": "sombre",
+    "note": "fond uni couleur du sol"
+   },
+   {
+    "fichier": "captures/unity/bandeau-trois-lignes-clair.png",
+    "source": "banc Unity",
+    "ecran": "Bandeau",
+    "etat": "serveur injoignable, trois lignes",
+    "mode": "clair",
+    "note": "fond uni couleur du sol"
+   },
+   {
+    "fichier": "captures/unity/bandeau-trois-lignes-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Bandeau",
+    "etat": "serveur injoignable, trois lignes",
+    "mode": "sombre",
+    "note": "fond uni couleur du sol"
+   },
+   {
+    "fichier": "captures/unity/bandeau-trois-lignes-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Bandeau",
+    "etat": "serveur injoignable",
+    "mode": "clair",
+    "note": "200 % ; six lignes ; fond uni couleur du sol"
+   },
+   {
+    "fichier": "captures/unity/bandeau-trois-lignes-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Bandeau",
+    "etat": "serveur injoignable",
+    "mode": "sombre",
+    "note": "200 % ; six lignes ; fond uni couleur du sol"
+   },
+   {
+    "fichier": "captures/unity/bandeau-action-clair.png",
+    "source": "banc Unity",
+    "ecran": "Bandeau",
+    "etat": "avec action Réessayer",
+    "mode": "clair",
+    "note": "fond uni couleur du sol ; état que l'app ne lève pas encore"
+   },
+   {
+    "fichier": "captures/unity/bandeau-action-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Bandeau",
+    "etat": "avec action Réessayer",
+    "mode": "sombre",
+    "note": "fond uni couleur du sol ; état que l'app ne lève pas encore"
+   },
+   {
+    "fichier": "captures/unity/bandeau-action-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Bandeau",
+    "etat": "avec action Réessayer",
+    "mode": "clair",
+    "note": "200 % ; état que l'app ne lève pas encore"
+   },
+   {
+    "fichier": "captures/unity/bandeau-action-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Bandeau",
+    "etat": "avec action Réessayer",
+    "mode": "sombre",
+    "note": "200 % ; état que l'app ne lève pas encore"
+   },
+   {
+    "fichier": "captures/unity/attribution-clair.png",
+    "source": "banc Unity",
+    "ecran": "Attribution Mapbox",
+    "etat": "normal",
+    "mode": "clair",
+    "note": "fond uni couleur du sol ; sans barre de gestes, la plaque touche le bas"
+   },
+   {
+    "fichier": "captures/unity/attribution-sombre.png",
+    "source": "banc Unity",
+    "ecran": "Attribution Mapbox",
+    "etat": "normal",
+    "mode": "sombre",
+    "note": "fond uni couleur du sol ; sans barre de gestes, la plaque touche le bas"
+   },
+   {
+    "fichier": "captures/unity/attribution-clair-200.png",
+    "source": "banc Unity",
+    "ecran": "Attribution Mapbox",
+    "etat": "normal",
+    "mode": "clair",
+    "note": "200 % ; trois lignes"
+   },
+   {
+    "fichier": "captures/unity/attribution-sombre-200.png",
+    "source": "banc Unity",
+    "ecran": "Attribution Mapbox",
+    "etat": "normal",
+    "mode": "sombre",
+    "note": "200 % ; trois lignes"
+   }
+  ],
+  "nonFaits": [
+   "Aucun écran ni état demandé ne manque. À 200 %, seuls l'état normal et les états les plus chargés sont rendus, comme demandé.",
+   "Barres du système non simulées : le banc a une zone sûre jusqu'aux bords (360 × 800 dp entiers). Sur un téléphone, le contenu perd la hauteur de la barre d'état et de la barre de gestes.",
+   "Le clavier n'est pas rendu : une plaque unie nommée « [ clavier du système ] » occupe ses 263 dp. Le vrai clavier est dans captures/telephone/.",
+   "Bandeau à deux actions (Réglages / Masquer) non rendu : ses textes n'existent pas encore dans Textes.Fr.",
+   "Relecture : les 154 images ont été relues sur planches réduites à 360 × 800 par écran, et deux seulement en pleine définition par Read (accueil-repos-clair, feuille-couleur-choisie-sombre), plus des agrandissements du signe, de l'attribution et du bandeau avec action."
+  ],
+  "replis": [
+   "Premier lancement du test : erreur de compilation dans mon fichier temporaire, corrigée. Second lancement : 142 cas sur 142 passés.",
+   "Captures refaites après relecture : les états au clavier (code sélectionné en bleu ou curseur en début de saisie, artefacts de la prise de focus par le banc ; curseur mis en fin de saisie comme après une frappe) et bandeau-une-ligne, dont le premier texte tenait en fait sur deux lignes (gardé sous le nom bandeau-session-perdue). Troisième lancement : 28 cas sur 28 passés.",
+   "« git worktree remove --force » a échoué sur « Filename too long » : fini par l'effacement Python au préfixe \\\\?\\, limité à E:/Projets/arpendo-audit-rendu. « worktree prune » n'a pas été nécessaire.",
+   "index.json a été écrit une fois après la seconde série de rendus, et non au fil de l'eau : le rendu a duré trois minutes.",
+   "La reconstitution HTML n'a pas servi."
+  ],
+  "observations": [
+   "GAMME : projet en espace gamma. Sur les 154 images, le pixel de contrôle (bord gauche, mi-hauteur) tombe exactement sur une couleur attendue : #F1EDE2 et #101310 (fond), #FDFBF6 et #1A1E1A (feuille), sol de la carte #E9E7E1 et #191D1A, ou le fond sous le voile de la modale, #9B9A91 en clair (égal au calcul du voile à 40 %). Écart nul sur les fonds.",
+   "ÉCHELLE DU TÉLÉPHONE : ses captures ne sont pas à 3 px par dp. Sur telephone/accueil-repos-clair.png, la marge de 16 dp fait 38 px, le bouton de 56 dp 131 px, le signe de 96 dp 225 px : environ 2,35 px par dp, soit un écran d'environ 460 × 1020 dp et non 360 × 800. Tout y est donc environ 22 % plus petit que dans le banc, avec plus de vide. Cause non vérifiée ; piste : Panneau.asset est en taille physique constante (référence 160 dpi), qui suit la densité physique et non celle d'Android.",
+   "MARGES : 16 dp à gauche et à droite sur tous les écrans ; colonne et boutons de 328 dp. Modale : boîte de 320 dp (x = 20), boutons de 272 dp. Bandeau : 328 dp, à 16 dp du haut.",
+   "BOUTONS : action 56 dp de haut, secondaire 48 dp, libellés à 14 dp (type-label) contre 16 dp pour le corps du texte : le libellé d'un bouton est plus petit que le texte courant. Pleine largeur partout, sauf « Réessayer » dans la feuille en échec (99 dp, centré).",
+   "MÊME RÔLE, POSITIONS DIFFÉRENTES — bloc de marque : haut du signe à y = 277 sur Attente et Mise à jour, 104 sur Connexion, 56 sur Accueil au repos, 40 sur Accueil avec « Le serveur ne répond pas. » (la marque saute de 16 dp quand ce message paraît).",
+   "MÊME RÔLE — bouton principal du bas : y = 728 sur Attente, Mise à jour, Pseudo, Accueil et feuille ; 672 sur Connexion (liens légaux dessous) ; 696 sur Accueil et la feuille quand le message d'échec s'affiche sous le bouton (monte de 32 dp).",
+   "MÊME RÔLE — « Réessayer » : bouton d'action plein de 56 dp en bas de l'écran (Attente), secondaire de 48 dp pleine largeur sous le champ (Pseudo), secondaire de 99 dp centré (feuille), bouton texte à droite (bandeau).",
+   "MÊME MESSAGE, « Le serveur ne répond pas. » : centré, sans icône, en couleur de texte pleine sur Attente, Accueil et la feuille ; aligné à gauche, gris, avec triangle ambre sous le champ du pseudo ; en bandeau sur la carte.",
+   "MESSAGES D'ERREUR : « La connexion a échoué. Réessaie. », « Le serveur ne répond pas. » (Accueil, feuille, Attente) et « Cette couleur vient d'être prise… » n'ont ni icône ni couleur d'alerte. Les refus sous un champ ont icône et rouge. Alignement : centré sous un bouton, à gauche sous la grille des couleurs.",
+   "TITRES : centrés sur Mise à jour, à gauche sur Pseudo, Accueil, feuille et modale. Titre de 24 dp (Pseudo, feuille, modale, mise à jour), intertitres de 20 dp sur Accueil, qui n'a pas de titre d'écran.",
+   "VIDE (lignes de pixels unies, et plus grand vide vertical) : Attente 82 % ; Connexion 74 %, 397 dp d'un seul tenant entre l'accroche et le bouton ; Pseudo sans clavier 64 à 65 %, jusqu'à 452 dp ; Mise à jour 67 % ; Accueil au repos 43 %, 71 dp. Avec le clavier, le vide du Pseudo tombe à 166 dp : c'est son état courant, le champ prend le focus à l'arrivée.",
+   "ACCUEIL, écarts verticaux au repos : 64 dp entre la marque et « Rejoindre une partie », 8 titre-champ, 8 champ-message, 12 message-bouton, 12 autour de « ou », 8 titre-durée, 12 encart-bouton, 16 en bas. L'écran tient juste dans 800 dp, sans barres du système.",
+   "ACCUEIL : « Créer une partie » est à la fois l'intertitre et le libellé du bouton du même bloc. Avec un code complet, les deux boutons pleins ont le même poids visuel (328 × 56, même couleur) ; au repos, seul « Créer une partie » est plein et « Rejoindre » est désactivé.",
+   "ACCUEIL, code complet : la ligne de message sous le champ est vide mais garde ses 24 dp ; aucun signe ne dit que le code est complet, hors l'activation du bouton. Champ vide sans exemple ni cases : une boîte de 328 × 56 pour six caractères.",
+   "ACCUEIL, encart : dans le banc, à 360 dp, la première ligne se coupe tôt (« … se termine le / 28 décembre à 18 h 42. ») à cause des espaces insécables, et il fait trois lignes de 12 dp ; deux lignes sur le téléphone.",
+   "CONNEXION : le bandeau de deux lignes finit à y = 96, le signe commence à 104, soit 8 dp. À 200 %, le bandeau couvre presque tout le signe et laisse dépasser le bas de sa courbe.",
+   "CONNEXION en cours : le logo Google reste à sa place (x = 84) et l'indicateur tourne au centre du bouton, sans libellé ; 66 dp environ séparent les deux.",
+   "CONNEXION à 200 % : le libellé passe sur deux lignes centrées, le logo reste à 20 dp, collé au bord gauche (x = 29), détaché du texte ; « CGU » passe seul sur sa ligne.",
+   "CONNEXION en sombre : le bouton Google (#131314) et le fond (#101310) sont presque de la même valeur ; seul le contour le dessine.",
+   "PSEUDO : le relief (128 × 128, x = 216 à 344, y = 0 à 128) descend sous le haut du titre (y = 104) ; ses courbes longent la fin de « Choisis ton pseudo ». Le bandeau hors ligne le recouvre et laisse dépasser des arcs au-dessus et au-dessous. À 200 %, le même bandeau couvre la première ligne du titre et coupe la seconde (« pseudo » tronqué par le haut).",
+   "PSEUDO : l'aide (« 3 à 16 caractères… ») tient sur deux lignes, le verdict sur une ; le bloc sous le champ change de hauteur de 24 dp d'un état à l'autre.",
+   "FEUILLE : panneau fixe de 440 dp (55 %), à y = 360. Il coupe le champ du code derrière lui au milieu des lettres. Avertissement : pas de poignée, mais sa bande de 48 dp reste vide au-dessus du titre ; 117 dp vides entre le lien et le bouton.",
+   "FEUILLE, couleur : aperçu de 96 dp centré alors que le titre est à gauche ; grille de 5 × 2 pastilles de 56 dp, pas de 64 dp, en retrait de 8 dp par rapport aux boutons (x = 24 à 336). Les couleurs prises sont pâlies en clair, assombries en sombre, avec une barre diagonale. Aucun nom de couleur n'est écrit.",
+   "FEUILLE, couleur prise : le message fait défiler le corps, le titre « Choisis ta couleur » disparaît et rien n'indique qu'on peut remonter. À 200 %, la seconde rangée de couleurs est hors de vue à l'ouverture, et la couleur choisie n'est visible que par l'aperçu ; aucun indice de défilement.",
+   "FEUILLE à 200 % : le texte est coupé net au milieu d'une ligne au bas du corps (avertissement) ; le lien « Lire les conditions d'utilisation » passe sur deux lignes centrées, alors qu'il est aligné à gauche à 100 %.",
+   "FEUILLE, chargement : l'aperçu gris et le bouton désactivé restent, seul un indicateur de 24 dp remplace la grille.",
+   "MODALE : boîte centrée, 278 dp (pseudo) et 176 dp (banni). « Compte banni » n'a pas de titre : une phrase et « Fermer ». Le pseudo définitif n'est pas mis en valeur dans la phrase. La boîte coupe la ligne de message derrière elle. En sombre, elle n'a pas de contour.",
+   "BANDEAU : le texte dispose de 260 dp à 100 %. Aucun des quatre messages que l'app affiche aujourd'hui n'y tient sur une ligne. « Capture interrompue : reconnecte-toi. » se coupe au trait d'union (« reconnecte- / toi. »). Hauteurs : 56, 80 et 104 dp pour une, deux et trois lignes.",
+   "BANDEAU avec action : le texte tombe à 171 dp et passe à trois lignes, avec un grand blanc avant « Réessayer ». À 200 %, il n'a plus que 106 dp : sept lignes, 368 dp de haut, et le mot « automatique » coupé en « autom / atique ». L'app ne lève pas encore cet état.",
+   "BANDEAU et ATTRIBUTION en sombre : leur fond #1A1E1A et le sol de la carte #191D1A diffèrent d'une unité par canal : seul le contour les sépare du sol.",
+   "ATTRIBUTION : plaque de 326 × 32 dp ; en clair, le logo Mapbox (blanc à liseré gris) est très peu lisible sur la plaque claire, net en sombre. « Improve this map » est en anglais dans une interface française. À 200 %, trois lignes, 124 dp, le logo ne grandit pas.",
+   "SIGNE : de fins traits radiaux parasites marquent la courbe extérieure, visibles en agrandissant, dans le banc et sur le téléphone : ils viennent du rendu vectoriel de l'app, pas de la capture. L'hexagone est décalé d'environ 2 dp à gauche du centre du bloc, le logotype est centré.",
+   "ICÔNES à 200 % : elles restent à 24 dp à côté d'un texte de 32 dp ; le signe et le logotype ne grandissent pas non plus, si bien que l'accroche (32 dp) devient presque aussi grande que le nom (34 dp)."
+  ],
+  "etatFinal": "Travail fini à 14 h 09, en 10 minutes environ. 154 images et index.json (complet, avec toutes les notes) dans documents/audit-visuel/captures/unity/, 23 Mo. Worktree E:/Projets/arpendo-audit-rendu supprimé du disque et de la liste, avec le test temporaire. Les cinq worktrees des autres sessions sont présents et répondent ; eager-keller-6c0033 et happy-easley-0e6763 sont passés de e2dde70 à 6b06db0 pendant ce temps, sans geste de ma part. Je n'ai arrêté aucun processus, et mes éditeurs Unity en batch se sont fermés seuls (aucun processus ne nommait encore ce dossier avant l'effacement). Une autre session testait dans son propre éditeur, je n'y ai pas touché. Dossier temporaire supprimé, 5,5 Go libres sur C:. Aucun commit, aucune branche ; git status du clone principal montre les deux mêmes entrées non suivies qu'au départ. Je n'ai pas écrit dans etat.md."
+ },
+ "site": {
+  "captures": [
+   {
+    "fichier": "captures/site/cgu-mobile-clair.png",
+    "source": "navigateur",
+    "ecran": "cgu",
+    "etat": "mobile 390x844, première vue",
+    "mode": "clair",
+    "note": "échelle 2 ; police Segoe UI (Roboto absente du poste)"
+   },
+   {
+    "fichier": "captures/site/cgu-mobile-sombre.png",
+    "source": "navigateur",
+    "ecran": "cgu",
+    "etat": "mobile 390x844, première vue",
+    "mode": "sombre",
+    "note": "échelle 2 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/cgu-mobile-pleine-clair.png",
+    "source": "navigateur",
+    "ecran": "cgu",
+    "etat": "mobile, pleine page (3162 px CSS)",
+    "mode": "clair",
+    "note": "échelle 2 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/cgu-mobile-pleine-sombre.png",
+    "source": "navigateur",
+    "ecran": "cgu",
+    "etat": "mobile, pleine page (3162 px CSS)",
+    "mode": "sombre",
+    "note": "échelle 2 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/cgu-bureau-clair.png",
+    "source": "navigateur",
+    "ecran": "cgu",
+    "etat": "bureau 1440x900, première vue",
+    "mode": "clair",
+    "note": "échelle 1 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/cgu-bureau-sombre.png",
+    "source": "navigateur",
+    "ecran": "cgu",
+    "etat": "bureau 1440x900, première vue",
+    "mode": "sombre",
+    "note": "échelle 1 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/cgu-bureau-pleine-clair.png",
+    "source": "navigateur",
+    "ecran": "cgu",
+    "etat": "bureau, pleine page (2344 px)",
+    "mode": "clair",
+    "note": "échelle 1 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/cgu-bureau-pleine-sombre.png",
+    "source": "navigateur",
+    "ecran": "cgu",
+    "etat": "bureau, pleine page (2344 px)",
+    "mode": "sombre",
+    "note": "échelle 1 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/confidentialite-mobile-clair.png",
+    "source": "navigateur",
+    "ecran": "confidentialite",
+    "etat": "mobile 390x844, première vue",
+    "mode": "clair",
+    "note": "échelle 2 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/confidentialite-mobile-sombre.png",
+    "source": "navigateur",
+    "ecran": "confidentialite",
+    "etat": "mobile 390x844, première vue",
+    "mode": "sombre",
+    "note": "échelle 2 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/confidentialite-mobile-pleine-clair.png",
+    "source": "navigateur",
+    "ecran": "confidentialite",
+    "etat": "mobile, pleine page (7438 px CSS)",
+    "mode": "clair",
+    "note": "échelle 2, 780x14876, recollée de trois tranches ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/confidentialite-mobile-pleine-sombre.png",
+    "source": "navigateur",
+    "ecran": "confidentialite",
+    "etat": "mobile, pleine page (7438 px CSS)",
+    "mode": "sombre",
+    "note": "échelle 2, 780x14876, recollée de trois tranches ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/confidentialite-bureau-clair.png",
+    "source": "navigateur",
+    "ecran": "confidentialite",
+    "etat": "bureau 1440x900, première vue",
+    "mode": "clair",
+    "note": "échelle 1 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/confidentialite-bureau-sombre.png",
+    "source": "navigateur",
+    "ecran": "confidentialite",
+    "etat": "bureau 1440x900, première vue",
+    "mode": "sombre",
+    "note": "échelle 1 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/confidentialite-bureau-pleine-clair.png",
+    "source": "navigateur",
+    "ecran": "confidentialite",
+    "etat": "bureau, pleine page (5455 px)",
+    "mode": "clair",
+    "note": "échelle 1 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/confidentialite-bureau-pleine-sombre.png",
+    "source": "navigateur",
+    "ecran": "confidentialite",
+    "etat": "bureau, pleine page (5455 px)",
+    "mode": "sombre",
+    "note": "échelle 1 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-mobile-clair.png",
+    "source": "navigateur",
+    "ecran": "suppression-du-compte",
+    "etat": "mobile, première vue (champ vide)",
+    "mode": "clair",
+    "note": "échelle 2 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-mobile-sombre.png",
+    "source": "navigateur",
+    "ecran": "suppression-du-compte",
+    "etat": "mobile, première vue (champ vide)",
+    "mode": "sombre",
+    "note": "échelle 2 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-mobile-pleine-clair.png",
+    "source": "navigateur",
+    "ecran": "suppression-du-compte",
+    "etat": "mobile, pleine page",
+    "mode": "clair",
+    "note": "identique à la première vue : la page tient dans la fenêtre"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-mobile-pleine-sombre.png",
+    "source": "navigateur",
+    "ecran": "suppression-du-compte",
+    "etat": "mobile, pleine page",
+    "mode": "sombre",
+    "note": "identique à la première vue"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-bureau-clair.png",
+    "source": "navigateur",
+    "ecran": "suppression-du-compte",
+    "etat": "bureau 1440x900, première vue",
+    "mode": "clair",
+    "note": "échelle 1 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-bureau-sombre.png",
+    "source": "navigateur",
+    "ecran": "suppression-du-compte",
+    "etat": "bureau 1440x900, première vue",
+    "mode": "sombre",
+    "note": "échelle 1 ; Segoe UI"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-bureau-pleine-clair.png",
+    "source": "navigateur",
+    "ecran": "suppression-du-compte",
+    "etat": "bureau, pleine page",
+    "mode": "clair",
+    "note": "identique à la première vue"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-bureau-pleine-sombre.png",
+    "source": "navigateur",
+    "ecran": "suppression-du-compte",
+    "etat": "bureau, pleine page",
+    "mode": "sombre",
+    "note": "identique à la première vue"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-mot-ecrit-clair.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "mot écrit, bouton Google",
+    "mode": "clair",
+    "note": "copie avec bouchon local, bouton Google factice"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-mot-ecrit-sombre.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "mot écrit, bouton Google",
+    "mode": "sombre",
+    "note": "bouchon local, bouton factice"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-preparation-en-echec-clair.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "préparation en échec, Réessayer",
+    "mode": "clair",
+    "note": "bouchon local"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-preparation-en-echec-sombre.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "préparation en échec, Réessayer",
+    "mode": "sombre",
+    "note": "bouchon local"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-preparation-trop-d-essais-clair.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "préparation refusée (429), Réessayer",
+    "mode": "clair",
+    "note": "bouchon local"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-preparation-trop-d-essais-sombre.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "préparation refusée (429), Réessayer",
+    "mode": "sombre",
+    "note": "bouchon local"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-supprime-clair.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "compte supprimé (204)",
+    "mode": "clair",
+    "note": "bouchon local"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-supprime-sombre.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "compte supprimé (204)",
+    "mode": "sombre",
+    "note": "bouchon local"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-compte-introuvable-clair.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "aucun compte lié (404)",
+    "mode": "clair",
+    "note": "bouchon local, bouton factice"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-compte-introuvable-sombre.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "aucun compte lié (404)",
+    "mode": "sombre",
+    "note": "bouchon local, bouton factice"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-google-indisponible-clair.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "Google ne répond pas (503)",
+    "mode": "clair",
+    "note": "bouchon local, bouton factice"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-google-indisponible-sombre.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "Google ne répond pas (503)",
+    "mode": "sombre",
+    "note": "bouchon local, bouton factice"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-trop-d-essais-clair.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "trop d'essais (429)",
+    "mode": "clair",
+    "note": "bouchon local, bouton factice"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-trop-d-essais-sombre.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "trop d'essais (429)",
+    "mode": "sombre",
+    "note": "bouchon local, bouton factice"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-connexion-expiree-clair.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "connexion expirée (401)",
+    "mode": "clair",
+    "note": "bouchon local, bouton factice"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-connexion-expiree-sombre.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "connexion expirée (401)",
+    "mode": "sombre",
+    "note": "bouchon local, bouton factice"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-sort-inconnu-clair.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "réseau coupé à l'envoi, sort inconnu",
+    "mode": "clair",
+    "note": "bouchon local, bouton factice"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-sort-inconnu-sombre.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "réseau coupé à l'envoi, sort inconnu",
+    "mode": "sombre",
+    "note": "bouchon local, bouton factice"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-sans-javascript-clair.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "sans JavaScript",
+    "mode": "clair",
+    "note": "copie sans script, noscript rendu en bloc ordinaire"
+   },
+   {
+    "fichier": "captures/site/suppression-du-compte-sans-javascript-sombre.png",
+    "source": "reconstitution",
+    "ecran": "suppression-du-compte",
+    "etat": "sans JavaScript",
+    "mode": "sombre",
+    "note": "copie sans script"
+   },
+   {
+    "fichier": "captures/maquettes/jeu-etat-nominal-clair.png",
+    "source": "navigateur",
+    "ecran": "jeu",
+    "etat": "état nominal (delta et recentrer)",
+    "mode": "clair",
+    "note": "planche isolée 360x800 échelle 2, animations figées"
+   },
+   {
+    "fichier": "captures/maquettes/jeu-etat-nominal-sans-delta-clair.png",
+    "source": "navigateur",
+    "ecran": "jeu",
+    "etat": "nominal, showDelta=false",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/maquettes/jeu-etat-nominal-sans-recentrer-clair.png",
+    "source": "navigateur",
+    "ecran": "jeu",
+    "etat": "nominal, showRecentrer=false",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/maquettes/jeu-etat-nominal-sans-delta-ni-recentrer-clair.png",
+    "source": "navigateur",
+    "ecran": "jeu",
+    "etat": "nominal, au repos (ni delta ni recentrer)",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/maquettes/jeu-mode-sombre-sombre.png",
+    "source": "navigateur",
+    "ecran": "jeu",
+    "etat": "planche « mode sombre » (delta et recentrer)",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/maquettes/jeu-mode-sombre-sans-delta-sombre.png",
+    "source": "navigateur",
+    "ecran": "jeu",
+    "etat": "mode sombre, showDelta=false",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/maquettes/jeu-mode-sombre-sans-recentrer-sombre.png",
+    "source": "navigateur",
+    "ecran": "jeu",
+    "etat": "mode sombre, showRecentrer=false",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/maquettes/jeu-mode-sombre-sans-delta-ni-recentrer-sombre.png",
+    "source": "navigateur",
+    "ecran": "jeu",
+    "etat": "mode sombre, au repos",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/maquettes/jeu-tuile-adverse-en-delai-de-reprise-clair.png",
+    "source": "navigateur",
+    "ecran": "jeu",
+    "etat": "tuile adverse en délai de reprise",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/maquettes/partie-joueurs-ouvert-par-le-bouton-d-action-clair.png",
+    "source": "navigateur",
+    "ecran": "partie",
+    "etat": "joueurs",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/maquettes/partie-inviter-clair.png",
+    "source": "navigateur",
+    "ecran": "partie",
+    "etat": "inviter",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/maquettes/accueil-rejoindre-ou-creer-apres-connexion-clair.png",
+    "source": "navigateur",
+    "ecran": "accueil",
+    "etat": "rejoindre ou créer",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/maquettes/connexion-nominal-clair.png",
+    "source": "navigateur",
+    "ecran": "connexion",
+    "etat": "nominal",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/maquettes/journal-modale-depuis-la-pile-d-activite-clair.png",
+    "source": "navigateur",
+    "ecran": "journal",
+    "etat": "modale depuis la pile d'activité",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/maquettes/parametres-modale-depuis-la-partie-clair.png",
+    "source": "navigateur",
+    "ecran": "parametres",
+    "etat": "depuis la partie",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/maquettes/parametres-modale-au-menu-hors-partie-clair.png",
+    "source": "navigateur",
+    "ecran": "parametres",
+    "etat": "au menu, hors partie",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/maquettes/entree-en-partie-non-annulable-clair.png",
+    "source": "navigateur",
+    "ecran": "entree-en-partie",
+    "etat": "avertissement de sécurité, non annulable",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/maquettes/vue-d-ensemble-planches-clair.png",
+    "source": "navigateur",
+    "ecran": "toutes les planches",
+    "etat": "vue d'ensemble",
+    "mode": "clair",
+    "note": "échelle 1, fenêtre 1612 px"
+   },
+   {
+    "fichier": "captures/maquettes/logo-arpendo-sur-fond-clair.png",
+    "source": "navigateur",
+    "ecran": "logo-arpendo",
+    "etat": "sur #F1EDE2",
+    "mode": "clair",
+    "note": "SVG rendu en image, sans Roboto : texte en police de repli (Arial)"
+   },
+   {
+    "fichier": "captures/maquettes/logo-arpendo-roboto-sur-fond-clair.png",
+    "source": "reconstitution",
+    "ecran": "logo-arpendo",
+    "etat": "sur #F1EDE2, avec Roboto",
+    "mode": "clair",
+    "note": "SVG incorporé dans une page qui charge la police qu'il demande"
+   },
+   {
+    "fichier": "captures/maquettes/signe-arpendo-sur-fond-clair.png",
+    "source": "navigateur",
+    "ecran": "signe-arpendo",
+    "etat": "sur #F1EDE2",
+    "mode": "clair",
+    "note": "les deux signe-arpendo.svg (assets et maquettes) sont identiques"
+   },
+   {
+    "fichier": "captures/maquettes/signe-arpendo-sur-fond-sombre.png",
+    "source": "navigateur",
+    "ecran": "signe-arpendo",
+    "etat": "sur #101310",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/maquettes/icone-app-sur-fond-clair.png",
+    "source": "navigateur",
+    "ecran": "icone-app",
+    "etat": "sur #F1EDE2",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/maquettes/marqueur-face-sur-fond-clair.png",
+    "source": "navigateur",
+    "ecran": "marqueur-face",
+    "etat": "sur #F1EDE2",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/maquettes/marqueur-carte-sur-fond-clair.png",
+    "source": "navigateur",
+    "ecran": "marqueur-carte",
+    "etat": "sur #F1EDE2",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/maquettes/svg-carte-jeu-clair.png",
+    "source": "navigateur",
+    "ecran": "carte-jeu (SVG)",
+    "etat": "carte seule",
+    "mode": "clair"
+   },
+   {
+    "fichier": "captures/maquettes/svg-carte-jeu-sombre.png",
+    "source": "navigateur",
+    "ecran": "carte-jeu-sombre (SVG)",
+    "etat": "carte seule",
+    "mode": "sombre"
+   },
+   {
+    "fichier": "captures/maquettes/svg-carte-jeu-cooldown-clair.png",
+    "source": "navigateur",
+    "ecran": "carte-jeu-cooldown (SVG)",
+    "etat": "carte seule",
+    "mode": "clair"
+   }
+  ],
+  "nonFaits": [
+   "Vrai bouton Google et vraies réponses de l'API sur la page de suppression : aucun compte ni API, remplacés par un bouchon et un bouton factice.",
+   "Les dix états reconstitués de la page de suppression ne sont capturés qu'en mobile 390 (clair et sombre), pas en bureau.",
+   "Rendu du site avec Roboto (police d'Android) : Roboto n'est pas installée sur le poste et le site ne la télécharge pas ; toutes les captures du site sont en Segoe UI.",
+   "Planches de maquette en sombre autres que le Jeu : elles n'existent pas dans ecran-jeu.html.",
+   "Police à 200 %, survol et focus des liens et boutons du site : non demandés, non capturés."
+  ],
+  "replis": [
+   "Mesure de la hauteur en --pleine-page : la lecture de l'iframe avec --disable-web-security (profil jetable) ne rendait rien ; remplacée par le protocole DevTools. L'outil final ne désactive aucune sécurité de Chrome.",
+   "Capture très haute sortie blanche (confidentialite mobile, 780x14876) : l'outil capture désormais par tranches de 6000 px au plus puis recolle ; images refaites et relues.",
+   "Un appel Bash a été rejeté par le classificateur du mode auto (« no verdict », lié à un autre appel du même lot) ; relancé seul une fois, comme il le demandait, il est passé.",
+   "Images relues par planches contact réduites et vues en colonnes pour les longues pages, plutôt qu'un fichier à la fois.",
+   "index.json écrits à la fin du lot et non au fil de l'eau, contrairement à la consigne."
+  ],
+  "observations": [
+   "Outil : python documents/audit-visuel/outils/capture.py --url <url|fichier> --sortie x.png [--largeur 390 --hauteur 844 --echelle 2 --sombre --pleine-page]. Vérifié sur page témoin : bord droit non coupé, prefers-color-scheme sombre appliqué, pleine page complète, quatre lancements en parallèle. Windows seulement (taskkill). Une page qui refuse l'iframe sort en erreur.",
+   "Site, colonne de texte : 358 px à 390 de large (marges de 16) ; 576 px à 1440, à 432 px du bord gauche (max-width 36rem, centrée).",
+   "Site, longueur des lignes pleines en Segoe UI : mobile 31 à 58 caractères, moyenne 47 à 49 ; bureau 55 à 89, moyenne 79 à 80.",
+   "Site, hauteurs de page : cgu 3162 px (390) et 2344 px (1440) ; confidentialite 7438 et 5455 ; suppression-du-compte tient dans 844 et 900.",
+   "Site, écarts : 24 px au-dessus du logotype (padding), logotype vers h1 16 px, h1 vers texte 24, texte vers h2 32, h2 vers texte 12. Constants sur les trois pages.",
+   "Site, typo : corps 16/24 w400, logotype 20/30 w500, h1 24/30 w600, h2 20/26 w600, aucun h3. Le logotype (20 px) a la taille d'un h2 ; « Arpendo » est un simple paragraphe.",
+   "Site, absents : aucune image, signe ou logo SVG, header, nav, footer, hr ni favicon (GET /favicon.ico rend 404). Les trois pages ne se relient que par des liens dans le texte.",
+   "Site, éléments au style du navigateur : puces des listes, graisse de strong (700), soulignement des liens (seule la couleur est posée), code (police monospace de repli, sur confidentialite).",
+   "Site, tableaux de confidentialite : en bureau, colonnes de 232/175/169 px et 292/284 px, filets horizontaux seuls ; en mobile, empilés avec libellés « Pourquoi » et « Base légale » en 14 px atténué ; le tableau des durées s'empile sans libellé « Durée ».",
+   "Page de suppression : le champ porte le même style vide ou invalide ; après succès la section disparaît et le message en texte courant est le seul retour (aucun lien de sortie). En échec, le message s'affiche sous le bouton, en texte courant sans style d'alerte.",
+   "Maquette, Jeu : la pastille « 200 » recouvre « pts » et une partie de « 12 400 » pendant sa phase visible (7 à 34 % de 8 s) : l'animation delta remplace translateY(-50%) par translateY(0).",
+   "Maquette : une seule planche sombre (Jeu nominal). La planche Connexion montre un carré pointillé à la place du logo Google.",
+   "Vocabulaire visible : « tuiles » dans la pile d'activité et le Journal, « hex » dans le score et la liste des joueurs, « zones » et « hexagones » sur le site.",
+   "Signe (#123D1E) sur fond sombre #101310 : contraste 1,52:1, les courbes sont à peine visibles ; sur #F1EDE2 : 10,49:1. Les assets ne contiennent pas de variante sombre.",
+   "icone-app.svg a un fond #F1EDE2 identique au fond clair demandé : son carré arrondi ne s'y distingue pas.",
+   "logo-arpendo.svg : le texte est un élément text en Roboto puis Arial, non vectorisé ; la viewBox 260x64 laisse environ un tiers de sa largeur vide à droite du texte."
+  ],
+  "etatFinal": "Les deux serveurs http lancés par moi (ports 53445 et 51064) sont arrêtés ; vérifié : aucun port en écoute, aucun processus Chrome ou Python à moi. Dossier temporaire scratchpad/site-maquettes supprimé (profils Chrome compris), aucun __pycache__ laissé. Aucune valeur d'environnement modifiée. Dans le dépôt, écrit seulement dans E:/Projets/Arpendo/documents/audit-visuel/ (outils/capture.py, captures/site/ avec 44 PNG et index.json, captures/maquettes/ avec 28 PNG et index.json) ; infra/site et documents/maquettes inchangés ; etat.md non touché ; aucun commit. Les autres fichiers présents dans outils/ (assembler.py, capturer_directions.py, carte.py, kit/) ne sont pas de moi."
+ }
+}

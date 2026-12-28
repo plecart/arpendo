@@ -26,5 +26,6 @@
 *.png  binary
 *.jpg  binary
 *.jpeg binary
+*.webp binary
 *.fbx  binary
 *.glb  binary

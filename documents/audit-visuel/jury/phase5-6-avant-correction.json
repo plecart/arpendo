@@ -1,0 +1,2322 @@
+{
+ "auteurs": {
+  "a": {
+   "id": "a",
+   "nom": "Relevé, la carte dépliée",
+   "partiPris": "Relevé promettait une carte de randonnée et n'en avait livré que le papier blanc : cette direction garde le papier, le trait et Roboto, et ajoute la couverture (un vert sombre plein, avec un vrai relief) et une carte vraiment dessinée. Hors de la carte, des courbes de niveau (les lignes de même altitude) partent toujours de ce qui compte sur l'écran, le signe, l'hexagone du joueur ou le code ; sur la carte, chaque territoire est bordé comme un rivage de carte ancienne, par des filets qui s'espacent vers l'intérieur. D'écran en écran la carte se déplie, fermée à la Connexion, ouverte à l'Accueil, et la place en plus d'un grand téléphone va au dessin, jamais à un trou.",
+   "ecrans": [
+    {
+     "ecran": "connexion",
+     "changement": "Couverture verte sur tout l'écran, relief éclairé dont le signe est le sommet, nom en grand calé à gauche, bouton Google comme seul objet clair."
+    },
+    {
+     "ecran": "pseudo",
+     "changement": "Même relief vu de plus près autour d'un hexagone nu, titre posé sur la couverture, « Continuer » remonté sous le champ : le trou de 300 dp disparaît."
+    },
+    {
+     "ecran": "accueil",
+     "changement": "Couverture en tête, formulaire sur papier ; champ et « Rejoindre » sur une ligne, un seul bouton plein ; le curseur devient la barre d'échelle d'une carte, ses huit durées écrites ; date de fin en gras."
+    },
+    {
+     "ecran": "couleur",
+     "changement": "La feuille s'arrête au bas de la couverture ; l'aperçu devient une bande de vraie carte bord à bord ; dix hexagones en quinconce à la place des ronds."
+    },
+    {
+     "ecran": "jeu",
+     "changement": "L'interface devient la marge de la feuille : cadre à l'encre, trois onglets de papier, légende Mapbox en bas. Le « +100 » pend sous le score, « Partie » est le gros geste. Sur la carte : rues teintées dans les territoires, hexagones lisibles, bord à filets, trait clair autour du mien, tuiles à prendre en blanc bordé d'un tireté. Pion bagué comme un jalon d'arpenteur."
+    },
+    {
+     "ecran": "partie",
+     "changement": "Feuille à la hauteur de son contenu, sans voile : la carte reste vive au-dessus. Pastilles dessinées comme les territoires, ma ligne teintée de ma couleur."
+    },
+    {
+     "ecran": "inviter",
+     "changement": "Le code en corps 56 sur la couverture, de bord à bord, au sommet du relief ; un bouton plein, un en contour."
+    },
+    {
+     "ecran": "parametres",
+     "changement": "En tête, mon hexagone sur un relief gaufré (deux tons du papier) ; liens soulignés ; « Quitter la partie » isolé sous un filet."
+    },
+    {
+     "ecran": "cgu",
+     "changement": "Couverture avec logo, titre en 38 et date ; premier paragraphe agrandi ; 48 px avant chaque section ; puces en petits hexagones."
+    },
+    {
+     "ecran": "cgu-bureau",
+     "changement": "La couverture occupe le tiers gauche et y reste au défilement ; le texte à droite, à la place des deux vides de 432 px."
+    },
+    {
+     "ecran": "suppression",
+     "changement": "Même couverture ; « Ton compte est effacé immédiatement. » est la seule phrase en rouge ; filet et blanc entre lire et agir."
+    },
+    {
+     "ecran": "suppression-bureau",
+     "changement": "Même demi-page verte, contenu centré en hauteur."
+    }
+   ],
+   "transgressions": [
+    {
+     "regle": "Aucune surface pleine autre que la carte, aucun bloc de couleur",
+     "ou": "03-identite-visuelle.md §1 et §0.1",
+     "gain": "La fadeur disparaît : chaque écran sans carte a une masse de marque",
+     "perte": "Un peu de discrétion"
+    },
+    {
+     "regle": "Relief limité au choix du pseudo",
+     "ou": "02-specification-ux.md §1.8 et §4.1 ; journal §18.19",
+     "gain": "Le vide disparaît et la marque a un visage partout",
+     "perte": "Un motif vu souvent peut lasser",
+     "variante": "Courbes claires à 30 % au lieu de 44 %"
+    },
+    {
+     "regle": "Même bloc de marque centré, signe de 96 dp, sur l'attente, la Connexion et l'Accueil",
+     "ou": "02-specification-ux.md §2.1, §4, §5",
+     "gain": "Une vraie composition par écran",
+     "perte": "L'identité au pixel entre les écrans ; le signe doit glisser de l'un à l'autre"
+    },
+    {
+     "regle": "Routes opaques, d'une seule couleur, par-dessus les tuiles",
+     "ou": "01-cadrage.md §7.2 ; 02-specification-ux.md §3.2 et §3.3",
+     "gain": "Le territoire se lit comme une masse, plus comme des morceaux",
+     "perte": "La rue se repère moins dans un territoire : 1,26 à 2,11 de contraste avec son toit",
+     "variante": "45 % de blanc dans la rue au lieu de 33 %"
+    },
+    {
+     "regle": "Contour unique de 1 dp à 25 %, rien entre deux tuiles d'un même joueur",
+     "ou": "02-specification-ux.md §3.3",
+     "gain": "Frontières et hexagones se voient, et le mien se distingue",
+     "perte": "Carte plus chargée ; les filets doivent s'estomper en dézoom",
+     "variante": "Retirer les traits entre mes propres tuiles"
+    },
+    {
+     "regle": "Aucune tuile libre dessinée",
+     "ou": "02-specification-ux.md §3.3",
+     "gain": "On voit quoi prendre, même dans une partie neuve",
+     "perte": "Un signe de plus à comprendre",
+     "variante": "Le blanc seul, sans tireté"
+    },
+    {
+     "regle": "Écart de couleur (ΔE) de 15 au moins entre le fond et les joueurs",
+     "ou": "02-specification-ux.md §3.2",
+     "gain": "Le bâti et les rues se distinguent enfin",
+     "perte": "Mur clair à 12,1 et rue sombre à 12,9",
+     "variante": "Reprendre les valeurs actuelles pour ces deux surfaces"
+    },
+    {
+     "regle": "Puces flottantes, rayon 16, marge de 16",
+     "ou": "02-specification-ux.md §7.1 et §1.3",
+     "gain": "Barre d'état lisible et bordures qui ont un sens : le cadre de la carte",
+     "perte": "Environ 21 000 dp² de carte cachés en plus (7 % de l'écran), dont la moitié sous les barres du système",
+     "variante": "Onglets seuls, sans la bande du bas"
+    },
+    {
+     "regle": "Pastille de variation ronde et neutre, posée sur le score",
+     "ou": "02-specification-ux.md §7.1",
+     "gain": "Le score n'est plus jamais couvert",
+     "perte": "27 dp de carte pendant 3 s"
+    },
+    {
+     "regle": "Bouton « Partie » rond de 56 dp, icône seule",
+     "ou": "02-specification-ux.md §7.4",
+     "gain": "Le geste principal se lit et se trouve",
+     "perte": "88 × 72 dp de carte au lieu de 56 × 56"
+    },
+    {
+     "regle": "Feuille à 55 %, coins de 28, voile derrière Partie",
+     "ou": "02-specification-ux.md §2.5 et §1.3",
+     "gain": "Plus de trou dans les feuilles, carte vive derrière",
+     "perte": "Le voile disait où toucher pour fermer",
+     "variante": "Voile à 15 %"
+    },
+    {
+     "regle": "Disques pour choisir une couleur",
+     "ou": "02-specification-ux.md §5.3",
+     "gain": "L'hexagone partout, cibles de 54 × 62 dp",
+     "perte": "Rien de mesuré"
+    },
+    {
+     "regle": "Curseur : seules les deux extrémités étiquetées, crans pâles",
+     "ou": "02-specification-ux.md §5.1",
+     "gain": "Les huit durées se lisent sans glisser",
+     "perte": "Une ligne de plus",
+     "variante": "À 200 %, retour aux extrémités et à la durée choisie (déjà fait)"
+    },
+    {
+     "regle": "Bord du champ et bouton éteint en couleur de filet ; encart de fin en 12",
+     "ou": "02-specification-ux.md §1.9 et §5.1",
+     "gain": "Champ à 6,1 de contraste contre 1,5 ; le bouton éteint pèse moins que le champ",
+     "perte": "Rien"
+    },
+    {
+     "regle": "Pion : crème en haut, couleur en bas",
+     "ou": "02-specification-ux.md §3.4.1 ; 03-identite-visuelle.md §1.6",
+     "gain": "Ne ressemble plus à une gélule et se détache de sa propre tuile",
+     "perte": "Moins de crème en haut ; c'est le bord crème qui le détache",
+     "variante": "Bague du haut en crème"
+    },
+    {
+     "regle": "Échelle de tailles fermée, 32 réservé au score, code en 40",
+     "ou": "02-specification-ux.md §1.2",
+     "gain": "Trois rangs visibles par écran, le code devient le sujet du sien",
+     "perte": "Une échelle un peu plus longue"
+    }
+   ],
+   "risques": [
+    "Un fond de courbes de niveau est un motif connu : ce qui le sauve est qu'il part du signe et qu'il est éclairé. Mal posé ou trop répété, il redeviendrait du papier peint.",
+    "Le shader lit sept fois la table des propriétaires par pixel : coût à mesurer sur un téléphone modeste.",
+    "La carte est dense : sans loi d'estompage au dézoom, les filets et les traits la satureraient.",
+    "Le tireté des tuiles à prendre peut se confondre avec celui de la maquette pour le délai de reprise : ce dernier devrait passer en hachures.",
+    "Les réserves autour des mots reposent sur le contour de texte d'UI Toolkit ; repli prévu, une plaque de la couleur du fond.",
+    "Les écrans Connexion, Pseudo, Accueil et Couleur sont déjà livrés : il faut une issue neuve, et l'amendement du cadrage §7.2 doit précéder #215."
+   ],
+   "nonVerifie": [
+    "Rien n'a tourné dans Unity, sur le téléphone, ni dehors au soleil.",
+    "La carte n'est jugée que sur un lieu (place de la République) et à un seul zoom.",
+    "Les parcs ne sont pas dessinés : l'outil ne les distingue pas du sol.",
+    "Vision des daltoniens non recalculée pour les fonds et les rues colorées.",
+    "États non dessinés : clavier ouvert, erreurs, attente, hors ligne, tuile en délai de reprise, compte supprimé.",
+    "Le repli de la couverture et le glissement du signe entre deux écrans sont décrits, pas montrés.",
+    "Logo Mapbox teinté en encre en mode clair : à vérifier dans ses règles de marque.",
+    "Hypothèses prises : « Partie » écrit sous son icône, huit durées affichées sous le curseur, six tirets dans le champ de code, apostrophes courbes."
+   ]
+  },
+  "c": {
+   "id": "c",
+   "nom": "Plateau",
+   "partiPris": "Arpendo est un jeu de société posé sur la ville : chaque chose à l'écran est une pièce, une tuile, un pion ou le bord du plateau. L'écran se remplit d'un pavage (des hexagones posés bord à bord, coupés par les bords), où un groupe de tuiles vert sombre fait la masse ; sur un écran plus grand, il y a plus de tuiles, jamais un trou. On reconnaît l'app sans logo à ses angles à 120° et à la tuile « Partie » à moitié sortie du bord du plateau.",
+   "ecrans": [
+    {
+     "ecran": "connexion",
+     "changement": "Le pavage prend plus de la moitié de l'écran. Douze tuiles vertes sortent par la droite et une treizième, de travers, est en train de se poser. L'hexagone du signe est l'une des tuiles. Le nom, l'accroche et le bouton Google sont en bas à gauche."
+    },
+    {
+     "ecran": "pseudo",
+     "changement": "Le groupe vert entoure une place vide, où la tuile claire du joueur se pose. Le champ a la forme d'une tuile allongée, et la réponse « Théo est disponible. » est juste dessous."
+    },
+    {
+     "ecran": "accueil",
+     "changement": "Le nom est dans le groupe vert et les Paramètres sont une tuile du pavage. Le champ du code est fait de six tuiles vides. Deux surfaces séparent les deux choix. Le bouton éteint n'a qu'un contour, donc un seul bouton est plein. Le curseur de durée est une rangée de huit tuiles."
+    },
+    {
+     "ecran": "couleur",
+     "changement": "Le groupe de l'Accueil ne bouge pas et prend la couleur choisie. L'aperçu est un vrai morceau de carte, d'un bord à l'autre. Les dix pastilles deviennent dix tuiles en nid d'abeille."
+    },
+    {
+     "ecran": "jeu",
+     "changement": "La carte est dans un cadre vert. En haut : ma tuile, le score et le temps. En bas : la dernière nouvelle, Recentrer et l'attribution Mapbox. Il ne reste aucune boîte flottante sur la carte. Les hexagones ont un bord droit, la rue prend la couleur du joueur éclaircie, un trait foncé sépare deux joueurs et les tuiles libres voisines sont cernées. Le pion est clair, sur un socle à la couleur du joueur."
+    },
+    {
+     "ecran": "partie",
+     "changement": "Les pastilles deviennent une chaîne de tuiles jointives au bord gauche. Mon pion est posé sur ma tuile. L'onglet ouvert a la forme d'une tuile qui sort du bord."
+    },
+    {
+     "ecran": "inviter",
+     "changement": "Le code est le groupe vert du pavage, une lettre par tuile : la même forme que le champ où l'ami le tapera."
+    },
+    {
+     "ecran": "parametres",
+     "changement": "Ma tuile et mon pion sont en tête, puis viennent trois blocs séparés par un filet. « Quitter la partie » est en contour rouge. Tout est aligné sur la marge de 16."
+    },
+    {
+     "ecran": "cgu",
+     "changement": "Une bande de pavage avec le logo est en tête. Le titre fait 32 px, la date est en petit gris, une petite tuile précède chaque intertitre. Le plateau reprend sous le texte et sort par le bas de la page."
+    },
+    {
+     "ecran": "cgu-bureau",
+     "changement": "Même en-tête, avec un titre de 54 px. Les intertitres sont à gauche et le texte à droite : la page n'est plus une colonne de téléphone."
+    },
+    {
+     "ecran": "suppression",
+     "changement": "Ce qu'on perd est dans un panneau à coins coupés, avec une seule phrase rouge ; l'action est à part, dessous. La planche montre aussi l'état « supprimé », où le résultat devient le titre."
+    },
+    {
+     "ecran": "suppression-bureau",
+     "changement": "Les conséquences sont à gauche et la confirmation à droite. Le plateau remonte dans les marges et ferme le bas de la page, qui était vide."
+    }
+   ],
+   "transgressions": [
+    {
+     "regle": "Aucune surface pleine autre que la carte, aucun bloc de couleur",
+     "ou": "03-identite-visuelle.md §1 et §0.1",
+     "gain": "La fadeur disparaît : une masse verte ou colorée par écran",
+     "perte": "Le côté « papier », l'extrême discrétion",
+     "variante": "Réduire le groupe à la fleur de sept tuiles"
+    },
+    {
+     "regle": "Le dessin de marque est réservé à l'écran Pseudo",
+     "ou": "02-specification-ux.md §1.8 et §4.1",
+     "gain": "Une vraie famille d'écrans",
+     "perte": "La rareté de ce dessin"
+    },
+    {
+     "regle": "Rayons de 8, 16, 28 et cercles",
+     "ou": "02-specification-ux.md §1.3",
+     "gain": "Des formes propres au jeu, tirées de l'hexagone",
+     "perte": "La familiarité d'Android et un peu de douceur",
+     "variante": "Garder le champ en rectangle à coins coupés"
+    },
+    {
+     "regle": "Roboto partout",
+     "ou": "03-identite-visuelle.md §1.3 et 02-specification-ux.md §1.2",
+     "gain": "Des titres et des nombres reconnaissables (Chakra Petch)",
+     "perte": "La police invisible qu'il avait cochée ; des chiffres sans largeur fixe",
+     "variante": "Nombres en Roboto, ou Roboto partout : une seule variable à changer"
+    },
+    {
+     "regle": "La marque centrée, signe au-dessus du nom",
+     "ou": "02-specification-ux.md §4 et §5",
+     "gain": "Un point d'entrée net et moins de vide",
+     "perte": "La même composition exacte sur trois écrans"
+    },
+    {
+     "regle": "Bouton éteint en fond plein, bord de champ pâle",
+     "ou": "02-specification-ux.md §1.9",
+     "gain": "On voit où écrire et quoi faire",
+     "perte": "Rien"
+    },
+    {
+     "regle": "Le champ du code d'un seul tenant",
+     "ou": "02-specification-ux.md §1.7 et §5.2",
+     "gain": "On compte les six cases d'un coup d'œil ; même forme que le code reçu",
+     "perte": "Un composant de plus à coder",
+     "variante": "Accessibilité : un seul vrai champ transparent sous les six tuiles ; TalkBack (le lecteur d'écran d'Android) n'annonce qu'un champ, et coller un code marche"
+    },
+    {
+     "regle": "Curseur avec rail et poignée",
+     "ou": "02-specification-ux.md §5.1",
+     "gain": "Une cible plus grande, une durée qui se voit",
+     "perte": "L'idée habituelle du curseur ; une case fait 41 dp de large à 360 dp",
+     "variante": "Garder le rôle de curseur à huit valeurs pour TalkBack ; la rangée entière se glisse"
+    },
+    {
+     "regle": "Pastilles rondes de 56 dp, aperçu de 96 dp",
+     "ou": "02-specification-ux.md §5.3",
+     "gain": "Une seule forme pour « joueur » ; on voit le vrai résultat",
+     "perte": "L'aperçu demande une image à teinter"
+    },
+    {
+     "regle": "Feuille limitée à 55 % de l'écran",
+     "ou": "02-specification-ux.md §2.5",
+     "gain": "Plus de trou, tout tient sans défiler",
+     "perte": "Moins d'Accueil visible derrière"
+    },
+    {
+     "regle": "Deux puces flottantes ; « le header n'est pas une barre »",
+     "ou": "02-specification-ux.md §7.1",
+     "gain": "Plus aucune boîte sur la carte ; le score se lit sur un fond uni",
+     "perte": "La carte perd environ 14 % de hauteur",
+     "variante": "Une bande du haut plus fine, de 48 dp"
+    },
+    {
+     "regle": "Bouton Partie rond de 56 dp, icône seule",
+     "ou": "02-specification-ux.md §7.4",
+     "gain": "Le geste principal est grand, nommé et sous le pouce",
+     "perte": "94 × 108 dp, dont la moitié sur la carte"
+    },
+    {
+     "regle": "Recentrer au-dessus de Partie, visible seulement au besoin",
+     "ou": "02-specification-ux.md §7.2",
+     "gain": "Une place fixe dans le bord",
+     "perte": "Au repos, sa place serait vide : à trancher",
+     "variante": "L'y laisser éteint, en contour gris"
+    },
+    {
+     "regle": "Pastille de variation posée sur le score",
+     "ou": "02-specification-ux.md §7.1",
+     "gain": "Elle ne cache plus un chiffre",
+     "perte": "Elle couvre 25 dp de carte pendant 3 secondes"
+    },
+    {
+     "regle": "Routes opaques par-dessus les tuiles",
+     "ou": "Cadrage §7.2 et 02-specification-ux.md §3.2",
+     "gain": "Un territoire tient en un seul morceau",
+     "perte": "La rue se voit un peu moins chez un joueur",
+     "variante": "Remonter la rue à 50 % de clair"
+    },
+    {
+     "regle": "Un seul trait de 1 dp à 25 %, tuiles libres invisibles",
+     "ou": "02-specification-ux.md §3.3",
+     "gain": "On voit les hexagones et la tuile à prendre",
+     "perte": "Une carte plus chargée, à alléger en vue lointaine",
+     "variante": "Une seule couronne de tuiles libres"
+    },
+    {
+     "regle": "Pion en capsule coupée en deux couleurs",
+     "ou": "03-identite-visuelle.md §1.6 et 02-specification-ux.md §3.4.1",
+     "gain": "Il se voit sur sa propre tuile et dit « jeu »",
+     "perte": "Le « tic-tac » du mainteneur",
+     "variante": "Garder la capsule, en crème, sur le même socle"
+    },
+    {
+     "regle": "Icônes de la bibliothèque Phosphor",
+     "ou": "02-specification-ux.md §1.8",
+     "gain": "Des icônes à angles, de la même famille que les tuiles",
+     "perte": "Huit icônes à dessiner et à tenir à jour",
+     "variante": "Garder Phosphor en trait fin"
+    }
+   ],
+   "risques": [
+    "En mode sombre, Chakra Petch tire vers la science-fiction : c'est le point le plus discutable. Repli prêt : Roboto partout, les formes portent l'idée seules.",
+    "Froideur géométrique, la raison qui avait fait écarter « Cadastre ». Le crème et la toile la réchauffent, moins en mode sombre.",
+    "Les couleurs de joueur pleines sont très vives en grande surface : fatigue possible la nuit.",
+    "La carte perd environ 14 % de hauteur à cause des deux bandes.",
+    "Trois goûts du mainteneur sont bousculés : police système, organique, discret et sérieux.",
+    "Le pion prend une silhouette de pion de jeu à la place du « tic-tac ».",
+    "La couche des tuiles (#215), l'en-tête et le marqueur (#214) et « Recentrer » (#213) seraient à revoir avant d'être codés."
+   ],
+   "nonVerifie": [
+    "Rien n'a été vu sur un téléphone, ni dehors au soleil.",
+    "Une seule carte a servi, la place de la République, à un seul zoom : banlieue, campagne et vue lointaine restent à voir, et aucun parc n'y figure.",
+    "Le coût réel du shader (le programme qui colore la carte) et les API d'Unity 6.3 citées, écrites de mémoire.",
+    "La limite entre deux joueurs pour une personne daltonienne : les clartés sont mesurées, la vision n'est pas simulée.",
+    "Le trait foncé autour du bouton Google face à ses règles de marque, qui décrivent un trait gris fin.",
+    "Le mouvement est écrit et montré sur la planche, mais je ne l'ai contrôlé que sur des images fixes.",
+    "Les états non demandés : erreurs, clavier ouvert, bandeaux, hors ligne, tuile en délai de reprise.",
+    "Hypothèses prises en l'absence du mainteneur : « Recentrer » est montré comme le demande le contrat, alors que la spec le cache en suivi ; sur la page mobile de suppression, le bouton Google est sous la première vue."
+   ]
+  },
+  "b": {
+   "id": "b",
+   "nom": "Emprise",
+   "partiPris": "L'interface est un territoire vu de très près : sur chaque écran, une seule masse de tuiles hexagonales géantes (40 % de la largeur de l'écran chacune) entre par un bord et prend la place, avec un bord en dents et, juste à côté, une tuile encore libre dessinée au contour. Cette masse est au vert d'Arpendo avant la partie, puis à la couleur du joueur pendant, où elle porte exactement le même bord que son territoire sur la carte (une bande soutenue, puis un filet clair). Les mots s'écrivent gros et gras, en bas de casse, directement dessus, et le reste se tait : fond uni, angles droits, aucun dégradé, aucune ombre, aucun gros chiffre.",
+   "ecrans": [
+    {
+     "ecran": "connexion",
+     "changement": "La masse verte descend du haut et couvre 62 % de l'écran (il était beige à 91 %). « prends du terrain » y est écrit en géant (52 dp à 360, 66 dp à 461), juste au-dessus du bouton Google ; une tuile libre au contour sous le bord en dents. Vise les causes 1 (rien n'est peint), 3 (le trou) et 4 (tout a le même poids)."
+    },
+    {
+     "ecran": "pseudo",
+     "changement": "Même masse, jusqu'au champ : le titre et « Théo » sont écrits dessus, le champ est un trait épais sans boîte ; le verdict et « Continuer » sont sur le papier, sous le bord en dents. Clavier ouvert, c'est la masse qui se tasse (décrit, non dessiné). Causes 1 et 3."
+    },
+    {
+     "ecran": "accueil",
+     "changement": "Deux moitiés nettes : « Rejoindre une partie » sur le papier, « Créer une partie » écrit sur la masse verte qui monte en escalier vers la droite ; « ou » se tient dans la tuile libre à gauche de la première marche ; pouce du curseur hexagonal ; bouton éteint plus léger que le champ. À 461 × 1024 l'escalier gagne une marche et une seconde tuile libre : la place en plus va au dessin. Causes 3, 4 et 1."
+    },
+    {
+     "ecran": "couleur",
+     "changement": "Trois tuiles géantes à la couleur choisie débordent du haut de la feuille : c'est l'aperçu. Dix pastilles hexagonales en nid d'abeille ; couleur prise pâlie, cernée et barrée ; couleur choisie à double contour et coche. La feuille prend la hauteur de son contenu. À 200 %, les tuiles passent au-dessus du titre. Causes 3, 7 et 1."
+    },
+    {
+     "ecran": "jeu",
+     "changement": "Bandeau bord à bord à ma couleur, barre d'état comprise, fini en dents avec le bord de mon territoire ; score et temps en 20 dp gras ; pastille « ↑ +100 » accrochée à une dent. En bas : la nouvelle dans une boîte au contour franc, « Recentrer », bouton « Partie » plein avec son libellé, attribution Mapbox en bande assise. Carte repeinte : rues à la couleur du territoire éclaircie, joints entre tuiles, limite en bande intérieure par-dessus les rues, signe de plus sur le mien, tuiles libres visibles, anneau sur la tuile à prendre, eau distincte, pion à double contour. Causes 2, 6 et 7."
+    },
+    {
+     "ecran": "partie",
+     "changement": "En-tête de feuille : une bande à ma couleur dont le haut est un bord en dents, onglets en 22 dp. Classement en tableau sobre (hexagone, nom, dernière capture, « hex · pts ») ; ma ligne est une bande pleine à l'encre, bord à bord. Causes 1, 4 et 6."
+    },
+    {
+     "ecran": "inviter",
+     "changement": "Le code K7MQ4P devient le sujet : 43 dp à 360, 55 dp à 461, sur une bande bord à bord ; « Copier le code » plein, « Partager » au contour. Cause 4."
+    },
+    {
+     "ecran": "parametres",
+     "changement": "La même feuille que « Partie », titre « Paramètres » sur la bande à ma couleur ; identité avec un hexagone, trois sections titrées, liens soulignés (cibles de 48 dp), « Quitter la partie » au contour rouge. Causes 7 et 6."
+    },
+    {
+     "ecran": "cgu",
+     "changement": "Bandeau vert avec signe, logotype et titre en 38 dp, fini en dents ; chapeau plus grand, intertitres gras, puces hexagonales. Causes 1 et 4."
+    },
+    {
+     "ecran": "cgu-bureau",
+     "changement": "La masse devient une colonne à gauche sur toute la hauteur (35 % de la surface), qui reste en place pendant la lecture ; bord en dents vertical avec une tuile libre ; texte en 17 px sur 660 px de large. Causes 1 et 4."
+    },
+    {
+     "ecran": "suppression",
+     "changement": "Même page ; « Ton compte est effacé immédiatement. » devient la première phrase, en rouge et gras (22 dp) ; la confirmation est séparée par un filet épais ; le champ a le contour de 2 dp de l'app. Cause 4."
+    },
+    {
+     "ecran": "suppression-bureau",
+     "changement": "Même colonne verte à gauche ; la phrase rouge passe à 28 px. La page est courte : le bas de la colonne de droite reste vide. Cause 4."
+    }
+   ],
+   "transgressions": [
+    {
+     "regle": "« Aucune surface pleine autre que la carte, aucun bloc de couleur » ; « aucune surface colorée large »",
+     "ou": "03-identite-visuelle.md §1 et §0.1",
+     "gain": "La fadeur disparaît ; l'app dit « territoire » dès la première seconde (la masse couvre 50 à 71 % des écrans sans carte, contre 0,5 à 5,6 % de vert aujourd'hui).",
+     "perte": "Le calme du papier ; la Connexion n'est plus « apaisée », elle est affirmée.",
+     "variante": "Garder la masse sur Connexion, Pseudo et Accueil, et laisser les feuilles sur papier."
+    },
+    {
+     "regle": "La couleur appartient exclusivement aux joueurs : rien dans l'interface ne prend une couleur de joueur",
+     "ou": "03-identite-visuelle.md §1 ; 02-specification-ux.md §1.5",
+     "gain": "« C'est à moi » se lit partout : bandeau du Jeu, en-tête des feuilles, carte.",
+     "perte": "Dix couleurs donnent dix humeurs ; le texte du bandeau passe à l'encre sur six couleurs ; bleu (4,34) et magenta (4,47) sont sous 4,5, donc jamais de texte de moins de 20 dp gras sur le bandeau.",
+     "variante": "Bandeau à l'encre, avec seulement le bord en dents et un hexagone à la couleur du joueur."
+    },
+    {
+     "regle": "Le dessin de marque est limité à l'écran du Pseudo",
+     "ou": "02-specification-ux.md §1.8 ; journal-decisions-ux.md §18.19",
+     "gain": "Un décor commun à tous les écrans sans carte et au site.",
+     "perte": "Le Pseudo n'a plus rien de particulier."
+    },
+    {
+     "regle": "Police Roboto « définitive », graisse 600 au plus, « la typographie doit se taire »",
+     "ou": "02-specification-ux.md §1.2 ; 03-identite-visuelle.md §1.3",
+     "gain": "Des titres en Manrope 800 qui tiennent sur un aplat et se lisent de loin.",
+     "perte": "Une police de plus dans l'APK ; le duel 1 du questionnaire (« police système ») est retourné.",
+     "variante": "Tout en Roboto, titres en Bold 700."
+    },
+    {
+     "regle": "Échelle typographique de 12 à 32 dp",
+     "ou": "02-specification-ux.md §1.2",
+     "gain": "Trois rangs visibles et un texte géant (46 à 68 dp) sur la Connexion.",
+     "perte": "Le mot géant doit se réduire sur un écran très étroit (plafonné à 25 % de la largeur).",
+     "variante": "Plafonner à 44 dp."
+    },
+    {
+     "regle": "Rayons de 8, 16, 28 dp et cercles ; trois hauteurs d'ombre",
+     "ou": "02-specification-ux.md §1.3, §2.5, §2.6",
+     "gain": "Angles nets et tout à plat (duels 2 et 10) ; ce qui flotte se détache par un fond plein et un contour de 2 dp.",
+     "perte": "La douceur et l'air d'Android.",
+     "variante": "Rayon de 2 dp sur les boutons."
+    },
+    {
+     "regle": "Bouton d'action sur fond vert ; bouton éteint sur fond « outline »",
+     "ou": "02-specification-ux.md §1.9",
+     "gain": "Le vert devient la masse ; le bouton à l'encre se voit sur tout ; le bouton éteint ne pèse plus que son champ.",
+     "perte": "Le vert ne dit plus « action ».",
+     "variante": "Bouton vert sur papier, papier sur la masse."
+    },
+    {
+     "regle": "Feuille : coins de 28 dp, poignée, hauteur fixe de 55 %",
+     "ou": "02-specification-ux.md §2.5",
+     "gain": "La feuille a la hauteur de son contenu ; son haut est un bord en dents.",
+     "perte": "La poignée, signe connu qu'on peut tirer la feuille ; la carte se voit entre les dents.",
+     "variante": "Remettre une poignée de 32 × 4 dp sur la bande."
+    },
+    {
+     "regle": "Paramètres est une modale, boîte au centre",
+     "ou": "02-specification-ux.md §8 et §2.6",
+     "gain": "Une seule famille de panneaux.",
+     "perte": "L'écart entre feuille de partie et réglages du compte.",
+     "variante": "Garder la boîte au centre, avec la même bande en tête."
+    },
+    {
+     "regle": "« Le header n'est pas une barre : ce sont deux puces flottantes »",
+     "ou": "02-specification-ux.md §7.1",
+     "gain": "Score et temps lisibles à bout de bras ; la barre d'état est peinte par l'app.",
+     "perte": "68 dp de carte en haut, plus 42 dp de dents ; si mon territoire passe dessous, les deux bleus se touchent (seule la bande foncée les sépare).",
+     "variante": "Bandeau sans dents, de 68 dp."
+    },
+    {
+     "regle": "Bouton « Partie » en icône seule ; « Recentrer » rond de 56 dp ; attribution Mapbox en plaque flottante",
+     "ou": "02-specification-ux.md §7.2 et §7.0",
+     "gain": "Le geste principal a un nom et une taille ; l'attribution est assise au bas de l'écran.",
+     "perte": "110 dp de large pour « Partie » (près de la moitié de la largeur à 200 %) ; 24 dp de carte en bas ; en clair le logo Mapbox reste pâle.",
+     "variante": "Icône seule au-delà de 130 % de taille de police ; bande d'attribution à l'encre dans les deux modes."
+    },
+    {
+     "regle": "Routes au-dessus des hexagones, en gris neutre ; valeurs du fond de carte",
+     "ou": "02-specification-ux.md §3.2 ; 01-cadrage.md §7.2",
+     "gain": "Un territoire reste d'un seul tenant ; l'eau se voit (1,88 avec le sol en clair, 1,43 en sombre).",
+     "perte": "La rue blanche qui aidait à se repérer dans un territoire n'est plus qu'un ton plus clair (1,15 à 1,58 avec les toits en clair).",
+     "variante": "Rue à 40 % de papier au lieu de 20 %."
+    },
+    {
+     "regle": "Contour de 1 dp à 25 % commun à tous ; pas de trait entre tuiles d'un même joueur ; aucune tuile libre dessinée ; les territoires ne se distinguent que par la couleur",
+     "ou": "02-specification-ux.md §3.3",
+     "gain": "Limites lisibles sur les dix couleurs (bande contre sol : 4,06 au moins en clair, 5,57 en sombre) ; tuiles qu'on compte ; tuile à prendre visible (anneau à 3,16) ; le mien a un signe de plus.",
+     "perte": "Plus de traits : la carte est moins calme ; l'estompage en vue lointaine reste à régler.",
+     "variante": "Joints éteints sous le zoom 14 ; bande plus large seule, sans filet, pour le mien."
+    },
+    {
+     "regle": "Pastilles de couleur en disques de 56 dp, grille 5 × 2",
+     "ou": "02-specification-ux.md §5.3",
+     "gain": "Une seule forme pour « joueur » : l'hexagone, en nid d'abeille.",
+     "perte": "Cible de 49 × 56 dp au lieu de 56 × 56 ; plus d'alignement en colonnes.",
+     "variante": "Hexagones de 56 dp de large, sur trois rangs."
+    },
+    {
+     "regle": "Marqueur : capsule coupée en deux couleurs",
+     "ou": "02-specification-ux.md §3.4.1 ; 03-identite-visuelle.md §1.6",
+     "gain": "Le pion se lit sur sa propre couleur (contour à l'encre, anneau de papier, cœur à ma couleur).",
+     "perte": "Le « tic-tac » à deux couleurs."
+    },
+    {
+     "regle": "Icônes Phosphor, « pas de jeu d'icônes secondaire »",
+     "ou": "02-specification-ux.md §1.8",
+     "gain": "Six icônes à angles vifs ; « Recentrer » et l'engrenage partent de l'hexagone.",
+     "perte": "Six dessins à tenir à la main.",
+     "variante": "Garder Phosphor."
+    },
+    {
+     "regle": "Site : une colonne étroite, sans image ni couleur",
+     "ou": "infra/site/site.css",
+     "gain": "Le site a le même visage que l'app.",
+     "perte": "Sur bureau, la colonne verte prend 35 % de la largeur.",
+     "variante": "Bandeau en tête sur bureau aussi."
+    }
+   ],
+   "risques": [
+    "Trop affirmé pour un mainteneur qui a coché « discret », « calme » et une Connexion « apaisée » : la Connexion est une affiche.",
+    "Dix couleurs, dix humeurs : un bandeau vert pomme, cyan ou magenta n'a pas été dessiné ; seul le bleu l'est.",
+    "Le bandeau plein du Jeu prend de la carte et contredit un choix écrit et motivé de la spec (§7.1).",
+    "Si mon territoire passe sous le bandeau, les deux surfaces à ma couleur se touchent ; seule la bande foncée du bord les sépare.",
+    "L'hexagone partout peut lasser : il n'a que deux formes (le bord en dents, la tuile libre), il ne faut pas en ajouter.",
+    "La carte a plus de traits qu'aujourd'hui (joints, bandes, anneau) : à juger dehors, sur le téléphone, et en vue lointaine.",
+    "Manrope est une police de plus dans l'APK et retourne le duel « police système » ; son fichier .ttf n'est pas sur le poste.",
+    "En mode sombre, la masse verte ne tient qu'à 2,01 contre le fond : elle reste lisible comme surface, pas comme bord de contrôle.",
+    "Le tracé des masses (Painter2D) et le shader des rues teintées n'ont pas été mesurés sur le téléphone."
+   ],
+   "nonVerifie": [
+    "Rien n'a été vu sur un téléphone, dehors ou dans Unity : ce sont des pages web capturées (64 images : 24 à la taille du contrat, 16 à 461 × 1024, 24 avec la police à 200 %).",
+    "La carte : un seul lieu très dense, un seul zoom, un seul scénario à quatre joueurs ; ni banlieue, ni campagne, ni partie neuve, ni vue lointaine ; le nombre de morceaux d'un territoire n'a pas été recompté.",
+    "Les neuf autres couleurs de joueur sur le bandeau : contrastes calculés, écrans non dessinés.",
+    "Daltonisme : aucune simulation.",
+    "Les passages de la cause 5 : clavier ouvert, attente, échec, bandeau d'alerte, hors ligne, changement d'écran ; décrits dans les notes, non dessinés (seule l'arrivée des tuiles est montrée sur la planche).",
+    "Les règles de Mapbox sur une attribution posée dans une bande au bas de la carte : non relues.",
+    "Le FontAsset de Manrope n'a pas été fabriqué : seul un .woff2 variable est sur le poste, rien n'a été téléchargé.",
+    "La police à 200 % est simulée en doublant les tailles de la page, pas par le réglage d'Android.",
+    "Cibles tactiles : 48 dp au moins partout, sauf les trois liens de l'attribution Mapbox (24 dp de haut, comme aujourd'hui) et les liens dans le texte des pages web.",
+    "La faisabilité UI Toolkit et shader est raisonnée (Painter2D, image répétée, seuils sur la distance au bord), pas essayée ni confirmée par le consultant.",
+    "Les sections de la spec citées dans le tableau des transgressions viennent de la lecture de leurs titres et d'extraits, pas d'une relecture complète.",
+    "Hypothèses prises à la place du mainteneur, toutes réversibles : Manrope plutôt que Roboto, Paramètres en feuille, pastille « ↑ +100 » accrochée à une dent du bandeau (décision attendue avant #230), aucun texte ajouté."
+   ]
+  },
+  "e": {
+   "id": "e",
+   "nom": "Balisage",
+   "partiPris": "Arpendo est une marche balisée : tout ce qui a un nom (le jeu, ton pseudo, le code, le titre d'une page) est écrit dans la marque de peinture à deux barres des sentiers. Hors de la carte, l'écran est une pile de bandes peintes d'un bord à l'autre, et la bande verte du haut prend toute la place en plus ; sur la carte, des panneaux à pointe sont plantés aux bords. La même marque dit « à moi » (le double trait de mon territoire) et « c'est fait » (deux barres) ; son contraire est une croix.",
+   "ecrans": [
+    {
+     "ecran": "connexion",
+     "changement": "Tout l'écran est vert et peint ; le signe prend jusqu'à 84 % de la largeur ; « Arpendo » et l'accroche sont écrits dans les deux barres ; le bouton Google est une bande pleine largeur."
+    },
+    {
+     "ecran": "pseudo",
+     "changement": "Même place que la marque de la Connexion : le pseudo dans la première barre, la réponse dans la seconde. Refusé : pas de seconde barre, une croix, et rien ne bouge."
+    },
+    {
+     "ecran": "accueil",
+     "changement": "Trois bandes (marque verte, Rejoindre crème, Créer terre), puis l'action collée au bas. Le champ du code est un panneau qui montre vers « Rejoindre », plus léger que lui quand il est éteint. La phrase de fin de partie passe de 12 à 16 dp."
+    },
+    {
+     "ecran": "couleur",
+     "changement": "L'aperçu est la vraie carte avec trois tuiles prises ; dix coups de pinceau ; choisie = deux barres, prise = croix. La feuille prend la hauteur de son contenu."
+    },
+    {
+     "ecran": "jeu",
+     "changement": "Ville simplifiée, rue d'un territoire dans sa couleur éclaircie, double trait pour le mien et simple pour les autres, hachures en délai de reprise, branches aux coins des tuiles libres, pion en poteau balisé. Panneaux aux bords, « +100 » sous le score, attribution en bande fine tout en bas."
+    },
+    {
+     "ecran": "partie",
+     "changement": "Un trait peint par joueur, long comme son nombre de tuiles ; deux traits pour moi ; onglets taillés dans une bande verte."
+    },
+    {
+     "ecran": "inviter",
+     "changement": "Le code est dans la grande barre ; « Partager » est une bande calme au-dessus de « Copier le code »."
+    },
+    {
+     "ecran": "parametres",
+     "changement": "Le pseudo est peint dans ma couleur ; deux barres pour « Tout est autorisé », double barre en angle pour un lien qui sort de l'app, croix pour quitter."
+    },
+    {
+     "ecran": "cgu",
+     "changement": "Titre et version dans les deux barres ; la marque devant chaque intertitre ; un filet vert sur les deux seules phrases de sécurité."
+    },
+    {
+     "ecran": "cgu-bureau",
+     "changement": "Les marques sont peintes au bord de la page, comme sur les arbres d'un chemin ; intertitres dans une colonne à part."
+    },
+    {
+     "ecran": "suppression",
+     "changement": "Seconde barre rouge pour « Ton compte est effacé immédiatement. » ; la place en plus va à la bande verte ; une fois le compte supprimé, le résultat remplace le titre."
+    },
+    {
+     "ecran": "suppression-bureau",
+     "changement": "Ce qui va se passer à gauche, ce qu'il faut faire à droite, sous une grande bande verte."
+    }
+   ],
+   "transgressions": [
+    {
+     "regle": "« Aucune surface pleine autre que la carte, aucun bloc de couleur »",
+     "ou": "03-identite-visuelle.md §1 et §0.1",
+     "gain": "La fadeur disparaît, l'app a un visage.",
+     "perte": "Le calme du papier ; « discret 1 » est bousculé.",
+     "variante": "Garder la bande verte sur la Connexion et l'Accueil seulement."
+    },
+    {
+     "regle": "Marge de 16 dp partout, contrôle à 16 dp du bord",
+     "ou": "02-specification-ux.md §1.1 et §1.4",
+     "gain": "Bord à bord (duel 14) ; les panneaux sont vraiment plantés.",
+     "perte": "Un doigt parti du bord droit peut déclencher le retour d'Android.",
+     "variante": "Écarter Recentrer et Partie de 16 dp."
+    },
+    {
+     "regle": "Rayons de 8, 16 et 28 dp, ronds, ombres",
+     "ou": "02-specification-ux.md §1.3, §2.5, §2.6, §7.1",
+     "gain": "Coins nets (duel 2), une seule forme (la pointe à 120°), un contour franc.",
+     "perte": "L'air familier d'Android."
+    },
+    {
+     "regle": "Échelle de 12 à 32 dp, graisses 500 et 600, chiffres en Roboto",
+     "ou": "02-specification-ux.md §1.2",
+     "gain": "Trois rangs visibles, deux graisses, des nombres comme sur un panneau.",
+     "perte": "Deux polices dans une même phrase.",
+     "variante": "Roboto Mono pour les seuls nombres isolés."
+    },
+    {
+     "regle": "Une seule famille d'icônes ; dessin du signe réservé au Pseudo",
+     "ou": "02-specification-ux.md §1.8, §4.1",
+     "gain": "Trois signes propres au jeu : fait, refusé, ça tourne.",
+     "perte": "Trois dessins de plus à tenir ; coche, croix et bouclier s'effacent.",
+     "variante": "Garder l'icône Phosphor et ajouter le signe."
+    },
+    {
+     "regle": "Bouton éteint en fond gris, champ à trait pâle, un champ sans cases",
+     "ou": "02-specification-ux.md §1.7, §1.9",
+     "gain": "Le champ domine, son bord est à 11,9 pour 1, on voit six signes à taper.",
+     "perte": "Le trait ne s'épaissit plus à la saisie.",
+     "variante": "Trait de 1 dp au repos."
+    },
+    {
+     "regle": "Feuille à 55 % fixes avec poignée",
+     "ou": "02-specification-ux.md §2.5",
+     "gain": "Plus de trou ; tout se voit sans défiler.",
+     "perte": "Paramètres couvre 81 % d'un petit écran.",
+     "variante": "Remettre la poignée dans la bande verte."
+    },
+    {
+     "regle": "Une action destructive n'est jamais dans la bande basse",
+     "ou": "02-specification-ux.md §1.4",
+     "gain": "La liste entière tient à l'écran.",
+     "perte": "« Quitter la partie » se retrouve près du pouce.",
+     "variante": "Remonter le bloc au-dessus d'Informations."
+    },
+    {
+     "regle": "« +100 » posé sur le score, Partie en icône ronde, attribution sur une plaque",
+     "ou": "02-specification-ux.md §7.0, §7.1, §7.4",
+     "gain": "Le score reste lisible, le bouton dit ce qu'il fait, l'attribution est assise.",
+     "perte": "Un peu plus de carte couverte."
+    },
+    {
+     "regle": "Les rues passent par-dessus les tuiles, à 100 %",
+     "ou": "01-cadrage.md §7.2 ; 02-specification-ux.md §3.2",
+     "gain": "Le territoire redevient une masse.",
+     "perte": "On voit un peu moins les rues chez soi.",
+     "variante": "Éclaircir la rue de 40 % au lieu de 27 %."
+    },
+    {
+     "regle": "Les parcs fondent dans le sol ; écart de 15 entre le fond et les joueurs",
+     "ou": "02-specification-ux.md §3.2",
+     "gain": "L'eau et les parcs se voient enfin.",
+     "perte": "Quatre teintes entre 10 et 14,6 ; un daltonien peut hésiter entre l'eau et un cyan pâle.",
+     "variante": "Eau #C4D0DC (12,8), presque confondue avec les maisons."
+    },
+    {
+     "regle": "Contour unique de 1 dp, rien entre deux tuiles d'un joueur, tuiles libres non dessinées",
+     "ou": "02-specification-ux.md §3.3",
+     "gain": "On reconnaît le sien sans se rappeler sa couleur, on compte, on voit où aller.",
+     "perte": "Une image plus chargée.",
+     "variante": "Retirer le trait entre tuiles, garder les branches."
+    },
+    {
+     "regle": "Pion à coque crème et bandeau bas",
+     "ou": "02-specification-ux.md §3.4.1 ; 03-identite-visuelle.md §1.6",
+     "gain": "Il ne se lit plus comme une gélule et ressort sur sa propre tuile.",
+     "perte": "Sa couleur ne touche plus le sol."
+    }
+   ],
+   "risques": [
+    "Simplifier la ville (cours, petites voies) se fait dans la production des maillages : c'est le morceau le plus lourd et le moins sûr. Sans lui, la peinture et les traits portent encore la direction.",
+    "Le geste de retour d'Android part du bord droit, où sont plantés Recentrer et Partie.",
+    "En clair, sur le crème, le trait du classement et le coup de pinceau du choix tombent à 2,0 pour 1 pour le vert pomme et le cyan ; un bord vert sombre de 1 dp règle le cas si besoin.",
+    "La marque à deux barres revient sur tous les écrans : si elle lasse, c'est toute la direction qui lasse.",
+    "mask et clip-path n'existent pas en USS : les barres passent par des images teintées en neuf tranches, les panneaux par Painter2D."
+   ],
+   "nonVerifie": [
+    "Rien n'a tourné dans Unity ni sur un téléphone, et rien n'a été vu dehors, au soleil.",
+    "La carte vient d'une seule capture, un centre dense : ni banlieue, ni campagne, ni vue dézoomée. Un seul parc est hachuré.",
+    "Le coût du shader et celui de la simplification des maillages.",
+    "La lecture par un daltonien est calculée, jamais montrée à quelqu'un.",
+    "Les règles de marque de Google ne nomment pas, à ma connaissance, une bande de bord à bord : non relues.",
+    "Les mouvements sont écrits, mais je n'ai regardé que leur état final ; le passage de la marque de l'attente à l'Accueil est décrit, pas montré.",
+    "Clavier ouvert, attente, hors ligne et bandeaux ne font pas partie des douze écrans : non dessinés.",
+    "À 461 × 1024, la carte de mes images est agrandie ; dans l'app, on verrait plus de carte."
+   ]
+  },
+  "f": {
+   "id": "f",
+   "nom": "Tirage",
+   "partiPris": "Arpendo est une image imprimée qu'on montre : une affiche tirée en trois encres (crème, noir, vert sombre), plus l'encre du joueur. Chaque écran a un seul sujet, trop grand pour lui et coupé par ses bords ; les mots restent petits, comme la légende d'une estampe, sauf le code de partie. Sur la carte il n'y a plus aucune boîte : le score, le temps et la dernière nouvelle sont imprimés à même la ville avec un contour clair autour des lettres, et la teinte passe par des points hexagonaux qui, en grossissant, font une tuile pleine.",
+   "ecrans": [
+    {
+     "ecran": "connexion",
+     "changement": "Le signe entier, environ six fois plus grand qu'aujourd'hui ; ses deux anneaux, en points d'encre, sortent du cadre. Le nom et l'accroche sont une petite légende en bas à gauche."
+    },
+    {
+     "ecran": "pseudo",
+     "changement": "Le même signe, plus gros, qui sort de sous le bouton. Champ à trait noir de 2 dp ; « Théo est disponible » se lit par la coche et la graisse, pas par une couleur."
+    },
+    {
+     "ecran": "accueil",
+     "changement": "L'hexagone du signe seul, plus large que l'écran, coupé par le haut ; de près on y voit des rues en points d'encre. Un seul bouton plein ; « Rejoindre » éteint est une trame pâle collée au champ. Les huit crans du curseur grossissent avec la durée ; la date de fin passe en texte courant et en gras."
+    },
+    {
+     "ecran": "couleur",
+     "changement": "Les trois hexagones de l'aperçu sur toute la largeur, avec les rues du jeu (environ 28 % de l'écran, contre 0,67 % aujourd'hui). Dix tuiles en nid d'abeille ; une couleur prise est hachurée."
+    },
+    {
+     "ecran": "jeu",
+     "changement": "La carte est l'image. Une rue prise devient une teinte plus claire de la couleur du joueur (plus foncée la nuit) ; trait d'encre de 3 dp entre joueurs, liseré crème autour de mon seul territoire, point bleu au centre des tuiles libres voisines, eau en lignes, jardin en points. Texte sans boîte ; deux boutons en forme d'hexagone."
+    },
+    {
+     "ecran": "partie",
+     "changement": "La taille de l'hexagone dit celle du territoire, les plus grands sont coupés par le bord. La ligne « toi » est un bloc d'encre de bord à bord. La carte reste visible derrière une trame."
+    },
+    {
+     "ecran": "inviter",
+     "changement": "Le code K7M / Q4P est le sujet, d'une marge à l'autre sur deux lignes. « Copier le code » plein, « Partager » en contour."
+    },
+    {
+     "ecran": "parametres",
+     "changement": "Ma tuile coupée par le coin haut droit, trois filets noirs entre les groupes ; « Quitter la partie » est le seul rouge."
+    },
+    {
+     "ecran": "cgu",
+     "changement": "Le signe coupé par le coin haut droit, puis une colonne de texte avec des intertitres nets et des puces hexagonales."
+    },
+    {
+     "ecran": "cgu-bureau",
+     "changement": "Texte à gauche sur une colonne étroite ; le signe géant occupe toute la moitié droite."
+    },
+    {
+     "ecran": "suppression",
+     "changement": "Même tête ; un seul filet rouge au-dessus des conséquences, champ à trait noir. Une fois le compte supprimé (montré sur la planche), le résultat remplace le titre en bloc d'encre noire."
+    },
+    {
+     "ecran": "suppression-bureau",
+     "changement": "Même composition que la page CGU de bureau ; le formulaire tient dans la première vue."
+    }
+   ],
+   "transgressions": [
+    {
+     "regle": "Aucune surface pleine autre que la carte, aucun bloc de couleur, aucune surface colorée large",
+     "ou": "03-identite-visuelle.md §1 et §0.1",
+     "gain": "Une masse forte par écran : la fadeur disparaît",
+     "perte": "Le calme du papier nu ; la couleur n'est plus réservée au jeu",
+     "variante": "Le vert seul en grande surface, jamais une couleur de joueur avant l'écran Couleur"
+    },
+    {
+     "regle": "Contraste doux dans le décor",
+     "ou": "03-identite-visuelle.md §0.2 (duel 17)",
+     "gain": "On voit où écrire et où toucher",
+     "perte": "Un caractère plus affirmé que « discret 1 »",
+     "variante": "Filets à 1 dp au lieu de 2"
+    },
+    {
+     "regle": "Roboto partout, graisse 600 au plus",
+     "ou": "02-specification-ux.md §1.2, 03-identite-visuelle.md §1.3, ADR client-07 (duel 1)",
+     "gain": "Des lettres (Manrope très grasse) solides posées sur la carte",
+     "perte": "La police invisible qu'il avait cochée ; deux ou trois fichiers de plus",
+     "variante": "Roboto Bold sur la carte, Roboto ailleurs : l'idée tient"
+    },
+    {
+     "regle": "Code en chasse fixe de 40 dp, centré, sur un fond",
+     "ou": "02-specification-ux.md §1.2, §1.7, §7.4",
+     "gain": "Le code devient l'affiche de l'écran",
+     "perte": "Les lettres de même largeur, et les six signes sur une seule ligne",
+     "variante": "Roboto Mono gras, même taille, même coupe en deux lignes"
+    },
+    {
+     "regle": "Coins de 8, 16 et 28 dp, pastilles rondes",
+     "ou": "02-specification-ux.md §1.3",
+     "gain": "Angles francs (duel 2), une seule forme : l'hexagone",
+     "perte": "La douceur d'Android"
+    },
+    {
+     "regle": "Un seul jeu d'icônes, Phosphor",
+     "ou": "02-specification-ux.md §1.8",
+     "gain": "Sept icônes à angles vifs, un podium pour « Partie »",
+     "perte": "Sept dessins à entretenir",
+     "variante": "Phosphor en gras"
+    },
+    {
+     "regle": "Bouton principal vert, bouton éteint en fond gris",
+     "ou": "02-specification-ux.md §1.9",
+     "gain": "Un seul bloc noir par écran ; l'éteint pèse moins que le champ",
+     "perte": "Le vert n'indique plus l'action"
+    },
+    {
+     "regle": "16 dp de marge de bord, 8 dp entre deux cibles",
+     "ou": "02-specification-ux.md §1.4",
+     "gain": "Le bord à bord (duel 14) et le nid d'abeille des couleurs",
+     "perte": "Les boutons touchent la zone du geste « retour » ; les tuiles de couleur sont presque jointives (cibles d'environ 59 × 55 dp)",
+     "variante": "Arrêter le bouton à 20 dp du bord ; écarter les deux rangées de 8 dp"
+    },
+    {
+     "regle": "Feuille à 55 % de hauteur, coins hauts ronds, poignée",
+     "ou": "02-specification-ux.md §2.5",
+     "gain": "La feuille prend la hauteur de son contenu, plus de trou",
+     "perte": "Moins de carte derrière certaines feuilles ; rien ne montre qu'elle se tire",
+     "variante": "Un trait d'encre de 32 dp comme poignée"
+    },
+    {
+     "regle": "Routes par-dessus les tuiles, opaques, en blanc",
+     "ou": "01-cadrage.md §7.2, 02-specification-ux.md §3.2",
+     "gain": "Le territoire tient en une masse, l'hexagone se lit",
+     "perte": "Une rue prise se voit moins qu'une rue libre",
+     "variante": "Éclaircir davantage la rue (46 % vers 60 %)"
+    },
+    {
+     "regle": "Couleurs du fond à 15 au moins de celles des joueurs ; parcs fondus dans le sol",
+     "ou": "02-specification-ux.md §3.2",
+     "gain": "Des murs, de l'eau et des parcs qu'on distingue",
+     "perte": "Mur à 11,8 en clair et 14,7 en sombre ; lignes et points entre 7,9 et 12,5 ; moins en vision daltonienne (2,7 à 6,1)",
+     "variante": "Mur plus clair ; eau et parcs reconnus par leur motif, jamais par leur teinte seule"
+    },
+    {
+     "regle": "Contour de 1 dp à 25 %, rien entre deux tuiles d'un même joueur, tuiles libres non dessinées",
+     "ou": "02-specification-ux.md §3.3",
+     "gain": "Frontières nettes, tuiles qu'on compte, envie de prendre la suivante",
+     "perte": "Un peu plus de traits",
+     "variante": "Retirer le joint entre mes tuiles, garder le reste"
+    },
+    {
+     "regle": "Pion à bandeau, en deux tons",
+     "ou": "02-specification-ux.md §3.4.1, 03-identite-visuelle.md §1.6",
+     "gain": "Il ne se perd plus sur sa propre tuile",
+     "perte": "Un modèle à refaire"
+    },
+    {
+     "regle": "Signe de 96 dp centré, relief réservé au Pseudo, anneaux en transparence",
+     "ou": "02-specification-ux.md §4 et §1.8, 03-identite-visuelle.md §1.5",
+     "gain": "Un vrai sujet par écran, sans transparence ; tracé intact",
+     "perte": "La symétrie ; en petit, la trame se bouche",
+     "variante": "Le signe d'origine sous 200 dp"
+    },
+    {
+     "regle": "Pastilles rondes, prise à 30 % d'opacité, aperçu de 96 dp",
+     "ou": "02-specification-ux.md §5.3",
+     "gain": "La même forme partout ; « prise » se voit sans couleur",
+     "perte": "Rien de notable"
+    },
+    {
+     "regle": "Score et dernière nouvelle dans des puces",
+     "ou": "02-specification-ux.md §7.1 et §7.2.1",
+     "gain": "Aucune boîte : la carte est l'image",
+     "perte": "Au soleil, un texte sans fond est plus fragile",
+     "variante": "Une plaque crème, sans contour, derrière le texte"
+    },
+    {
+     "regle": "Bouton Partie rond de 56 dp, icône seule",
+     "ou": "02-specification-ux.md §7.4",
+     "gain": "92 × 106 dp, avec son nom",
+     "perte": "Il couvre plus de carte",
+     "variante": "72 dp de large"
+    }
+   ],
+   "risques": [
+    "Le texte posé sur la carte sans boîte peut manquer de lisibilité au soleil ; la variante est une plaque crème sans contour.",
+    "Le contour de texte d'Unity mord sur la lettre : il faudra peut-être superposer deux étiquettes.",
+    "Le rendu de la carte demande une passe de dessin par type de surface, plus des lignes et des points au loin : coût à mesurer sur un téléphone modeste.",
+    "Deux trames superposées font des vagues parasites : une seule trame à la fois.",
+    "Deux sources normatives sont à amender avant #215 : le cadrage §7.2 et la spec UX §3.2 et §3.3.",
+    "L'heure dessinée par Android sur la carte peut tomber à 2,3 de contraste sur une tuile prune en mode clair.",
+    "C'est la direction la plus éloignée de « discret 1 », « dense » et « contraste doux »."
+   ],
+   "nonVerifie": [
+    "Rien n'a tourné sous Unity : contour de texte, passes de stencil, mémoire des grandes images, fluidité.",
+    "Aucun essai dehors, au soleil, ni sur un téléphone.",
+    "Un seul lieu dessiné, la place de la République : à revoir en banlieue et à la campagne.",
+    "Le jardin en haut à droite est une hypothèse, car la capture n'a pas de parc. Deux autres zones sont retouchées à la main dans tirer_la_carte.py.",
+    "Le daltonisme est simulé pour les couleurs du fond, pas pour les écrans ; ma méthode retrouve la table de la spec à un point près.",
+    "À la reprise, source.html ne contenait que des octets nuls (écriture coupée). Je l'ai reconstruit depuis direction.html ; une retouche d'environ 220 octets, faite juste avant l'arrêt, est perdue et je ne sais pas laquelle.",
+    "Les écrans hors contrat (attente, avertissement, mise à jour, tableau des scores, clavier ouvert, erreurs) ne sont pas dessinés.",
+    "Dernier passage : 24 captures sur 24 à la taille normale, 16 sur 16 en 461 × 1024, 24 sur 24 à police 200 %. À 200 %, seuls Accueil, Partie, Inviter et Paramètres ont été relus sur toute la hauteur."
+   ]
+  },
+  "d": {
+   "id": "d",
+   "nom": "Maquette",
+   "partiPris": "Arpendo est ton quartier en modèle réduit, posé sur une table, que tu peins en marchant. Chaque écran est fait de couches de carton empilées, découpées dans la courbe du signe ; la carte et l'interface sont le même objet, une feuille n'est qu'une couche de plus qui glisse sur la maquette. Le caractère tient à un détail répété partout : la tranche, un trait de 2 dp d'un seul côté de chaque couche, qui dit l'épaisseur du carton sans aucune ombre.",
+   "ecrans": [
+    {
+     "ecran": "connexion",
+     "changement": "Une colline de trois couches vertes, centrée sur le signe, monte du coin bas droit et couvre 74 % de l'écran (mesuré sur la capture claire). Signe clair au sommet, nom et accroche alignés à gauche, bouton Google et liens posés sur la table crème. Causes 1 et 3."
+    },
+    {
+     "ecran": "pseudo",
+     "changement": "La même colline vue de plus près, sommet en haut à droite, le titre écrit sur le vert. Champ, verdict et « Continuer » groupés en bas, sous le pouce ; clavier ouvert, c'est la colline qui se tasse. Causes 1, 3, 5."
+    },
+    {
+     "ecran": "accueil",
+     "changement": "Bande de couches en haut (marque et Paramètres). « Rejoindre » sur la couche crème, « Créer » sur la couche de papier plus basse, séparées par une découpe et sa tranche. Le champ du code devient six logements (ceux des six tuiles de l'onglet Inviter). « Rejoindre » éteint n'a qu'un contour : un seul bouton plein. Durée choisie en 22 dp gras, encart en 15 dp. Causes 1, 3, 4, 6."
+    },
+    {
+     "ecran": "couleur",
+     "changement": "Feuille de papier au haut découpé, haute comme son contenu. L'aperçu est une mini-maquette de sept tuiles en volume : toits à la couleur, sol plus pâle, bande plus foncée au bord. Les pastilles sont dix jetons hexagonaux : la choisie se lève (contour, coche), les deux prises ne laissent que leur logement vide. Causes 1, 3, 7."
+    },
+    {
+     "ecran": "jeu",
+     "changement": "Carte pleine, repeinte en maquette de carton : rues en papier teinté (plus de blanc pur), eau en couche basse, parc vert-gris, toits à la couleur exacte, sol plus pâle, bande intérieure de 6 dp pour moi et 4 dp pour les autres, tuiles libres tracées autour du joueur. Score et temps en étiquettes collées aux bords, « +100 » sous le score. En bas, la feuille Partie dépasse déjà : sa lèvre porte la dernière nouvelle et le bouton « Partie » (icône et mot). Pion : capsule claire sur un socle à la couleur. Causes 2, 5, 6, 7."
+    },
+    {
+     "ecran": "partie",
+     "changement": "Deux couches de carton empilées : celle de devant est l'onglet ouvert (titre en 24 dp), celle de derrière dépasse de 48 dp et porte « Inviter ». Joueurs en jetons hexagonaux, ligne « Théo (toi) » en étiquette crème, aucun filet. Causes 4, 6, 7."
+    },
+    {
+     "ecran": "inviter",
+     "changement": "Les deux couches échangent leur place. Le code est le sujet : six tuiles de carton, une lettre chacune, police à largeur fixe gardée. « Copier le code » plein, « Partager » en contour. Causes 1, 4."
+    },
+    {
+     "ecran": "parametres",
+     "changement": "Une couche plus haute sur la carte voilée. Identité en étiquette (jeton, pseudo, compte). « Cette partie » sur une couche crème plus basse, séparée par une découpe ; « Quitter la partie » est le seul rouge. Causes 4, 6."
+    },
+    {
+     "ecran": "cgu",
+     "changement": "Bande de couches en tête, logo clair sur vert. Titre 34 px, date 14 px grise, premier paragraphe en chapeau (20 px, graisse légère), 48 px avant chaque section, liens soulignés en gras. Causes 1, 4."
+    },
+    {
+     "ecran": "cgu-bureau",
+     "changement": "Le tiers gauche reçoit la colline et le logo, fixes pendant la lecture ; texte en colonne de 650 px à droite, titre 52 px. Causes 1, 3."
+    },
+    {
+     "ecran": "suppression",
+     "changement": "Conséquences réunies sur une étiquette de papier ; « Ton compte est effacé immédiatement. » est le seul rouge. 48 px entre lire et agir. Champ en trou, mot écrit, bouton Google dessous (sous la première vue sur mobile). Vignette en plus sur la planche : après la suppression, le résultat prend la place du titre dans l'étiquette. Causes 4, 5."
+    },
+    {
+     "ecran": "suppression-bureau",
+     "changement": "La même, avec la colline à gauche ; étiquette, champ et bouton Google tiennent dans la première vue."
+    },
+    {
+     "ecran": "461 × 1024 (huit écrans d'app)",
+     "changement": "La colline grandit avec l'écran ; sur l'Accueil la place en plus va à la bande (signe de 68 à 113 dp) et aux écarts entre groupes ; mini-maquette, tuiles du code et lignes de joueurs grandissent. 16 captures regardées."
+    },
+    {
+     "ecran": "mode sombre et police à 200 %",
+     "changement": "Sombre dessiné : colline en verts profonds, sommet clair sous le signe, tranche claire au lieu de foncée, feuilles sur la carte en vert profond #23331F. À 200 % tout se replie sans coupure ; le rayon de la colline se calcule sur le texte qu'elle porte. 24 captures à 200 % regardées."
+    }
+   ],
+   "transgressions": [
+    {
+     "regle": "« Aucune surface pleine autre que la carte, aucun bloc de couleur »",
+     "ou": "03-identite-visuelle.md §1 et §0.1",
+     "gain": "La fadeur disparaît : une masse verte par écran sans carte",
+     "perte": "Le « beaucoup de blanc » de « Relevé »",
+     "variante": "Colline en deux tons clairs seulement, nom en vert sur crème"
+    },
+    {
+     "regle": "Le relief limité à l'écran Pseudo",
+     "ou": "02-specification-ux.md §1.8 ; journal-decisions-ux.md §18.19",
+     "gain": "Un décor commun tiré du signe, de la Connexion au site",
+     "perte": "Rien"
+    },
+    {
+     "regle": "Police système Roboto, échelle de 12 à 24 dp",
+     "ou": "02-specification-ux.md §1.2 ; 03-identite-visuelle.md §1.3 ; questionnaire, duel 1",
+     "gain": "Lato, plus ronde et plus chaude, en trois graisses qui font trois rangs",
+     "perte": "Trois fichiers de police à embarquer ; le duel 1 est retourné",
+     "variante": "Garder Roboto en trois graisses, les couches portent seules le caractère"
+    },
+    {
+     "regle": "Rayons de 8, 16, 28 dp et cercles ; trois hauteurs d'ombre",
+     "ou": "02-specification-ux.md §1.3",
+     "gain": "Angles nets, une seule règle pour ce qui est posé : la tranche",
+     "perte": "L'air Android familier",
+     "variante": "Rayon de 2 dp sur les boutons"
+    },
+    {
+     "regle": "Bouton désactivé en fond plein ; bord du champ en outline ; champ du code d'un seul tenant",
+     "ou": "02-specification-ux.md §1.9 et §5.2",
+     "gain": "Un seul bouton plein à la fois ; bord du champ à 5,4 pour 1 ; six logements qui rappellent les six tuiles du code",
+     "perte": "Un champ moins standard, à tester au clavier et au lecteur d'écran",
+     "variante": "Champ d'un seul tenant avec six traits au fond"
+    },
+    {
+     "regle": "Feuille à hauteur fixe de 55 %, coins de 28 dp",
+     "ou": "02-specification-ux.md §2.5",
+     "gain": "Plus de trou sous le contenu ; le haut est une découpe",
+     "perte": "La feuille Couleur monte à 62 % à 360 × 800",
+     "variante": "Plafond à 55 % et défilement dans la feuille"
+    },
+    {
+     "regle": "Barre d'onglets de 48 dp dans la feuille Partie",
+     "ou": "02-specification-ux.md §7.4",
+     "gain": "Les onglets sont deux couches : l'idée de la direction se manipule",
+     "perte": "L'onglet fermé se devine moins qu'une barre",
+     "variante": "Les deux noms côte à côte en tête de la couche de devant"
+    },
+    {
+     "regle": "Header en deux puces flottantes ; pastille de variation sur le score",
+     "ou": "02-specification-ux.md §7.1",
+     "gain": "Étiquettes collées aux bords ; la variation ne cache plus le score",
+     "perte": "Les marges autour des puces"
+    },
+    {
+     "regle": "Bouton « Partie » rond à icône seule ; pile d'activité de quatre lignes",
+     "ou": "02-specification-ux.md §7.2 et §7.2.1",
+     "gain": "Le geste principal a un nom et une place sous le pouce ; une seule nouvelle",
+     "perte": "Environ 75 dp de carte en bas ; trois nouvelles de moins à l'écran",
+     "variante": "Lèvre réduite à 56 dp, sans la nouvelle"
+    },
+    {
+     "regle": "Routes en blanc pur, opaques, par-dessus les tuiles ; parcs de la couleur du sol",
+     "ou": "02-specification-ux.md §3.2 ; 01-cadrage.md §7.2",
+     "gain": "Un territoire tient en une masse ; eau et parcs se distinguent",
+     "perte": "L'écart du fond avec les dix couleurs est à recalculer",
+     "variante": "Rues teintées à 25 % au lieu de 40 %"
+    },
+    {
+     "regle": "Contour unique de 1 dp à 25 % ; aucune tuile libre dessinée",
+     "ou": "02-specification-ux.md §3.3",
+     "gain": "La limite se lit même en gris, mon territoire se reconnaît, les tuiles à prendre se voient",
+     "perte": "Plus de traits sur la carte",
+     "variante": "Tuiles libres sur une seule couronne"
+    },
+    {
+     "regle": "Marqueur coupé en deux couleurs",
+     "ou": "02-specification-ux.md §3.4.1 ; 03-identite-visuelle.md §1.6",
+     "gain": "Capsule claire lisible sur les dix couleurs ; couleur sur un socle cerné d'encre et de crème",
+     "perte": "Un objet 3D à refaire"
+    },
+    {
+     "regle": "Disques pour choisir, aperçu de trois hexagones",
+     "ou": "02-specification-ux.md §5.3",
+     "gain": "Une seule forme pour « joueur » ; l'aperçu montre ce qu'on aura sur la carte",
+     "perte": "Un dessin de plus à produire",
+     "variante": "Trois tuiles au lieu de sept"
+    },
+    {
+     "regle": "Attribution Mapbox en plaque opaque",
+     "ou": "Attribution.uss ; 02-specification-ux.md §7.2",
+     "gain": "Elle tient sur une ligne à côté de « Recentrer »",
+     "perte": "Texte en 10 dp",
+     "variante": "11 dp sur deux lignes"
+    },
+    {
+     "regle": "Le site sans signe ni image, en colonne unique",
+     "ou": "infra/site/site.css ; 03-identite-visuelle.md §1.5",
+     "gain": "Les pages sont celles du jeu ; le bureau emploie son tiers libre",
+     "perte": "Une image de grain (72 Ko), un petit script de dessin et une police à servir",
+     "variante": "Bande de tête seule, sans grain"
+    }
+   ],
+   "risques": [
+    "Le mode sombre des écrans sans carte est le point le plus faible : la colline en verts profonds est cohérente mais moins frappante que la version claire.",
+    "Les onglets en deux couches (feuille Partie) sont moins évidents qu'une barre d'onglets : à faire essayer avant de retenir.",
+    "Les six logements du code sont un champ moins standard : clavier, collage d'un code et lecteur d'écran restent à tester.",
+    "La lèvre de la feuille prend environ 75 dp de carte en bas de l'écran Jeu.",
+    "L'attribution Mapbox est en 10 dp pour tenir sur une ligne : à vérifier contre les conditions de Mapbox.",
+    "Sur le bureau, la colline vue en entier peut rappeler une cible ; les terrasses inégales et la coupe par les bords atténuent, sans supprimer.",
+    "Le duel 1 du questionnaire (police système) est retourné par Lato ; le nom du logo reste en Roboto Medium pour garder son tracé, d'où deux polices côte à côte dans le bloc de marque.",
+    "La direction demande d'amender beaucoup de § (identité §0.1, §1, §1.3 à §1.6 ; spec §0, §1.2, §1.3, §1.5, §1.8, §1.9, §2.5, §3.2 à §3.4.1, §5 à §5.3, §7.1 à §7.4, §8 ; cadrage §7.2) et touche les issues #191, #193, #194, #213, #214, #215, #230."
+   ],
+   "nonVerifie": [
+    "À la reprise, le dossier ne contenait que la carte et les ressources (carte-*.webp, grain.png, logos Mapbox, deux scripts) : source.html, style.css, script.js, direction.html, notes.md et toutes les captures ont été faits dans cette session. Dernier passage du script : 24/24, plus 16 à 461 × 1024 et 24 à 200 %, dans E:/Projets/Arpendo/documents/audit-visuel/captures/directions/d/.",
+    "Rien n'a été essayé dans Unity : ni Painter2D, ni le grain répété, ni le shader de carte. La faisabilité est décrite dans notes.md §6, pas prouvée.",
+    "Le mouvement n'a été vu qu'en images fixes (trois instants capturés par direction.html#mouvement=0.3, 0.55 et 1). La boucle animée de la planche et les animations d'ouverture n'ont pas été vues en continu : le navigateur intégré était interdit.",
+    "La carte n'existe que sur un lieu (place de la République) ; le parc est placé à la main car la capture ne distingue pas les parcs. Banlieue, campagne et vue dézoomée restent à voir.",
+    "Daltonisme : parc vert-gris contre émeraude et pomme, tons de la colline.",
+    "Barre d'état du système sur un territoire qui monterait en haut de l'écran : encre sur bleu 3,8 en clair, texte clair sur bleu 3,7 en sombre (calculé), sous le seuil de 4,5.",
+    "Les 42 contrastes de mesurer_contrastes.py sont calculés sur les valeurs de style.css, pas mesurés sur les pixels ; le grain n'est pas compté. Un repère hors seuil : face d'une étiquette sombre contre le bleu 2,99, le bord utile étant sa tranche claire (4,5).",
+    "La largeur des terrasses (au moins 24 dp) est estimée par le calcul, pas mesurée pixel par pixel.",
+    "Les états d'erreur, d'attente et de bandeau ne sont pas dessinés ; aucun essai dehors, en plein soleil.",
+    "Lato n'était pas à l'adresse du contrat mais dans C:/Windows/Fonts/ (fichiers LatoWeb, licence OFL) ; trois graisses copiées dans E:/Projets/Arpendo/documents/audit-visuel/directions/d/polices/. Les titres des issues ont été lus par une requête de lecture sur le dépôt (gh issue list).",
+    "Hypothèses prises sans le mainteneur, toutes réversibles : apostrophes courbes partout ; page de suppression montrée mot écrit ; mot « Partie » ajouté à l'icône ; une seule nouvelle sur la carte ; aperçu de sept tuiles au lieu de trois ; deux vignettes hors contrat sur la planche (mouvement, compte supprimé)."
+   ]
+  }
+ },
+ "jury": [
+  {
+   "notes": [
+    {
+     "id": "b",
+     "note": 8.3,
+     "detail": [
+      {
+       "critere": "Faisabilité",
+       "note": 9,
+       "pourquoi": "Masses et dents : une vingtaine d'hexagones en Painter2D (l'outil de tracé d'Unity), déjà employé par ApercuDeLaCouleur.cs. Boutons et champs en USS (la feuille de style d'Unity) seul. Carte : couleurs plates et seuils dans le shader. Il manque le .ttf de Manrope sur le poste."
+      },
+      {
+       "critere": "Coût pour l'app",
+       "note": 8.5,
+       "pourquoi": "Environ 4 blocs en plus des issues ouvertes : 3 d'interface, 1 de carte. Un seul composant de masse, réemployé partout."
+      },
+      {
+       "critere": "Coût pour le site",
+       "note": 8.5,
+       "pourquoi": "Environ 0,5 bloc. La règle de sécurité du serveur (Caddyfile) bloque aujourd'hui toute police servie par le site : à ouvrir."
+      },
+      {
+       "critere": "Risque de performance",
+       "note": 8.5,
+       "pourquoi": "Aucune passe de plus, aucun motif fin. La grille des tuiles libres est dessinée sur tout l'écran : à limiter à une couronne."
+      },
+      {
+       "critere": "Réemploi de l'existant",
+       "note": 7,
+       "pourquoi": "Feuille, champ et curseur gardent leur structure. Police, icônes, en-tête et pion changent."
+      },
+      {
+       "critere": "Issues ouvertes",
+       "note": 7.5,
+       "pourquoi": "Simplifie #194 et #191 (une seule sorte de panneau). #214 est à revoir : bandeau au lieu des deux puces."
+      }
+     ],
+     "forces": [
+      "La carte la plus honnête des six : aucune retouche de la ville, et le bord cassé par les immeubles est ce que rendra vraiment #215",
+      "Sol et rue de la même teinte dans un territoire : le boulevard paraît d'un seul tenant, pour une ligne de shader",
+      "Un seul composant neuf de fond, tout le reste en USS ordinaire",
+      "La place en plus se calcule toute seule : la tuile vaut 40 % de la largeur"
+     ],
+     "defauts": [
+      "Le .ttf de Manrope n'est pas sur le poste ; ses titres de 46 à 68 dp demandent un FontAsset (la police convertie par Unity) plus fin, avec crénage (le rapprochement de certaines lettres)",
+      "La grille des tuiles libres couvre tout l'écran : il faut demander à H3 des tuiles que l'app ne connaît pas",
+      "Le bandeau n'est dessiné qu'en bleu ; sur six couleurs le texte passe au foncé",
+      "Logo Mapbox à peine visible en clair"
+     ],
+     "corrections": [
+      "Jeu, carte : limiter les joints des tuiles libres à celles qui touchent mon territoire",
+      "Jeu, bandeau du haut : montrer les dix couleurs, texte compris",
+      "Jeu, bande du bas en clair : logo Mapbox en encre, il est presque invisible",
+      "Connexion, titre géant : prévoir une police de titre à part, avec peu de lettres et leur crénage",
+      "Partie et Paramètres, haut de la feuille : écrire que la zone de toucher est un rectangle droit, pas les dents",
+      "Jeu, sous le bandeau : dessiner le cas où mon territoire bleu passe sous le bandeau bleu"
+     ]
+    },
+    {
+     "id": "a",
+     "note": 7.5,
+     "detail": [
+      {
+       "critere": "Faisabilité",
+       "note": 8,
+       "pourquoi": "Relief : deux images teintées, ce que Pseudo.uss fait déjà. Cadre et onglets : bordures USS. Seul blocage : l'espace vide de 14 dp autour du code, 25 % de la lettre, quand la marge de nos FontAssets s'arrête à 9 %."
+      },
+      {
+       "critere": "Coût pour l'app",
+       "note": 7.5,
+       "pourquoi": "Environ 4,5 blocs en plus des issues : 3 d'interface, 1,5 de carte, dont 0,5 pour les largeurs de voie."
+      },
+      {
+       "critere": "Coût pour le site",
+       "note": 8.5,
+       "pourquoi": "Environ 0,5 bloc. Deux reliefs de 200 Ko, 80 une fois compressés."
+      },
+      {
+       "critere": "Risque de performance",
+       "note": 7.5,
+       "pourquoi": "Les sept lectures par pixel de l'auteur sont évitables : le maillage de #215 peut dire, par tuile, lesquels des six côtés sont des frontières."
+      },
+      {
+       "critere": "Réemploi de l'existant",
+       "note": 8.5,
+       "pourquoi": "Roboto, Phosphor, poignée, barre d'onglets, boutons à coins, champ d'un seul tenant : presque tout reste."
+      },
+      {
+       "critere": "Issues ouvertes",
+       "note": 7,
+       "pourquoi": "#213 presque intacte, #194 garde sa structure, #230 simplifiée. #214 et #215 à reprendre."
+      }
+     ],
+     "forces": [
+      "Le moins de code neuf dans l'interface",
+      "Aucune police à ajouter",
+      "Cadre et onglets du Jeu en simples bordures, sans tracé",
+      "Le pointillé des tuiles à prendre existe tel quel dans Painter2D, pour l'interface"
+     ],
+     "defauts": [
+      "La ville a été retouchée : boulevards fondus, petits volumes des toits à moitié effacés",
+      "Le bord net sur les toits glisse quand la carte tourne : jusqu'à 17 m sur un toit de 15 m après un demi-tour, au centre de l'écran (calculé)",
+      "La réserve des mots est faite de copies d'ombre ; Unity n'accepte qu'une ombre par texte",
+      "Dans Partie et Inviter, la carte est recentrée au-dessus de la feuille : la caméra ne sait pas encore le faire"
+     ],
+     "corrections": [
+      "Jeu, carte : refaire l'image sans retoucher la ville, avec sol et rue de la même teinte comme dans b",
+      "Inviter, code : remplacer la réserve de 14 dp par une plaque verte unie, ou prévoir une police du code à marge large",
+      "Jeu, frontières : décrire les filets par les six côtés de la tuile, sans lire les sept propriétaires",
+      "Partie et Inviter, carte au-dessus de la feuille : dire que la caméra vise plus haut, ou la montrer non recentrée",
+      "Jeu, tuile à prendre : réserver le tireté à une seule couronne et écrire quand il s'efface en dézoom",
+      "Connexion, relief : donner une seule image par teinte, calée sur le signe, avec sa taille à 461 × 1024"
+     ]
+    },
+    {
+     "id": "e",
+     "note": 6,
+     "detail": [
+      {
+       "critere": "Faisabilité",
+       "note": 5.5,
+       "pourquoi": "L'interface est sûre : images étirables en neuf tranches, Painter2D, polices déjà là. La ville simplifiée ne se fait ni dans un shader ni avec le SDK : il faut écrire un programme qui la redessine."
+      },
+      {
+       "critere": "Coût pour l'app",
+       "note": 6,
+       "pourquoi": "Environ 5 blocs sans la ville simplifiée, 8 à 9 avec."
+      },
+      {
+       "critere": "Coût pour le site",
+       "note": 6.5,
+       "pourquoi": "Environ 0,8 bloc : barres, bords et poils en petites images, tout est réel sur le web."
+      },
+      {
+       "critere": "Risque de performance",
+       "note": 6.5,
+       "pourquoi": "Une texture de poils et des hachures en plus sur la carte. La ville simplifiée l'allégerait, mais son calcul tomberait sur le téléphone à chaque tuile chargée."
+      },
+      {
+       "critere": "Réemploi de l'existant",
+       "note": 7,
+       "pourquoi": "Roboto et Roboto Mono suffisent ; le champ du code reste un seul champ."
+      },
+      {
+       "critere": "Issues ouvertes",
+       "note": 5.5,
+       "pourquoi": "#191 et #194 simples, #231 y gagne ses hachures. #213 : les boutons touchent le bord où Android prend le geste « retour »."
+      }
+     ],
+     "forces": [
+      "Du caractère pour quelques Ko : les barres peintes sont de petites images teintées",
+      "Aucune police à ajouter",
+      "Un champ du code qui reste standard, donc sans risque pour le clavier et le lecteur d'écran",
+      "La seule à dessiner la tuile en délai de reprise"
+     ],
+     "defauts": [
+      "La ville est entièrement redessinée hors de l'app : c'est l'image qui ment le plus sur ce qu'Unity rendra",
+      "Les poils et les hachures au sol scintilleront en mouvement, ce qu'une image fixe ne montre pas",
+      "Recentrer et Partie sont collés au bord droit",
+      "Une tuile de Chloé est hachurée, un état que le scénario commun ne donne pas"
+     ],
+     "corrections": [
+      "Jeu, carte : redessiner avec la ville brute de la capture, puis juger si la direction tient",
+      "Jeu, tuile de Chloé : retirer les hachures, ou les montrer seulement sur la planche",
+      "Jeu, bord droit : écarter Recentrer et Partie de 16 dp",
+      "Couleur, aperçu : le refaire aussi avec la ville brute, il promet la même simplification",
+      "Jeu, double trait : écrire à partir de quel zoom il redevient simple",
+      "Accueil, barres : étirer par neuf tranches dans la maquette, pour montrer la vraie forme du bout sec"
+     ]
+    },
+    {
+     "id": "c",
+     "note": 5.3,
+     "detail": [
+      {
+       "critere": "Faisabilité",
+       "note": 7.5,
+       "pourquoi": "Aucun effet impossible : tout est du polygone. Mais les chiffres de Chakra Petch n'ont pas tous la même largeur, et le code en six tuiles demande un champ caché."
+      },
+      {
+       "critere": "Coût pour l'app",
+       "note": 3,
+       "pourquoi": "Environ 7 blocs : bouton, champ, code, curseur, onglets, liste des joueurs, pavage, pion et huit icônes sont à écrire."
+      },
+      {
+       "critere": "Coût pour le site",
+       "note": 6.5,
+       "pourquoi": "Environ 0,8 bloc : pavage en image vectorielle, coins coupés, deux colonnes au bureau."
+      },
+      {
+       "critere": "Risque de performance",
+       "note": 8,
+       "pourquoi": "Les deux bandes opaques cachent 24 % de l'écran : si la caméra ne dessine que le reste, la carte coûte moins qu'aujourd'hui."
+      },
+      {
+       "critere": "Réemploi de l'existant",
+       "note": 3.5,
+       "pourquoi": "Les composants perdent leurs bordures USS ; leur logique et leur accessibilité restent."
+      },
+      {
+       "critere": "Issues ouvertes",
+       "note": 4.5,
+       "pourquoi": "#214 change de structure, #213 perd la place de Recentrer, #194 est à redessiner. #230 est simplifiée."
+      }
+     ],
+     "forces": [
+      "Une ville sans retouche, comme b et presque comme d",
+      "La seule direction qui peut faire gagner du temps de calcul",
+      "Le pavage se calcule : il s'adapte à toute taille d'écran sans image"
+     ],
+     "defauts": [
+      "Presque chaque composant est à réécrire, avec tous ses états",
+      "Six tuiles pour le code : curseur, collage et lecteur d'écran à refaire",
+      "Les scores alignés à droite bougeront quand ils changent",
+      "« hex » et « pts » répétés à chaque ligne du classement, accroche ajoutée en tête du site"
+     ],
+     "corrections": [
+      "Accueil, code : garder un seul champ à coins coupés, avec six traits au fond",
+      "Accueil, durée : garder le curseur d'aujourd'hui avec un pouce en hexagone",
+      "Partie, scores : nombres en Roboto, dont les chiffres ont la même largeur",
+      "Partie, colonne de droite : retirer « hex » et « pts » de chaque ligne, l'en-tête les dit déjà",
+      "Tous les boutons : une seule forme en pointe, réservée à l'action principale, rectangle pour les autres",
+      "Jeu, cadre : écrire que la caméra ne dessine que la fenêtre de la carte, et y recentrer le pion"
+     ]
+    },
+    {
+     "id": "d",
+     "note": 4.8,
+     "detail": [
+      {
+       "critere": "Faisabilité",
+       "note": 6.5,
+       "pourquoi": "Couches, tranche et grain sont sûrs. Neuf : une feuille qui dépasse au repos, que FeuilleModale ne connaît pas. La mini-maquette est un dessin à elle seule."
+      },
+      {
+       "critere": "Coût pour l'app",
+       "note": 3.5,
+       "pourquoi": "Environ 6,5 blocs : 5 d'interface, 1,5 de carte, avec le plus de morceaux des six."
+      },
+      {
+       "critere": "Coût pour le site",
+       "note": 5,
+       "pourquoi": "Environ 1 bloc. La colline est dessinée par un script, que la règle de sécurité bloque sur la page CGU."
+      },
+      {
+       "critere": "Risque de performance",
+       "note": 5.5,
+       "pourquoi": "Un grain sur tout l'écran par-dessus la carte, une couche de parcs, l'eau dessinée deux fois."
+      },
+      {
+       "critere": "Réemploi de l'existant",
+       "note": 4.5,
+       "pourquoi": "Boutons et champs gardent leurs bordures. Feuille, onglets, code, pastilles et police changent."
+      },
+      {
+       "critere": "Issues ouvertes",
+       "note": 3.5,
+       "pourquoi": "#194 devient la plus compliquée des six : la feuille vit sur l'écran Jeu, donc #213, #214 et l'attribution bougent aussi."
+      }
+     ],
+     "forces": [
+      "La tranche, une bordure plus foncée d'un seul côté : du relief en une ligne d'USS",
+      "La couleur lue à la hauteur du toit, comme le prévoit #215",
+      "Les couches se recalculent à toute taille d'écran"
+     ],
+     "defauts": [
+      "À 360 × 800 en clair, les deux liens de la Connexion tombent dans la zone des gestes et la barre du système a disparu (refait à neuf, même résultat)",
+      "La feuille qui dépasse ajoute une position, un geste et un état au lecteur d'écran",
+      "Trois graisses de Lato : environ 3,3 Mo de plus dans le dépôt ; ses lettres liées (« ti ») ne s'afficheront pas",
+      "Le parc est posé à la main, et les zones cachées de la ville sont recopiées en miroir"
+     ],
+     "corrections": [
+      "Connexion en clair, bas de l'écran : remonter les liens de 32 dp et remettre la barre des gestes",
+      "Jeu, bas de l'écran : remplacer la feuille qui dépasse par une bande fixe, même dessin, sans geste",
+      "Partie, onglets : les deux noms côte à côte en tête de la couche de devant",
+      "Couleur, aperçu : trois tuiles à plat au lieu de sept en volume",
+      "Jeu, carte : retirer le grain et limiter les joints des tuiles libres à une couronne",
+      "Site, colline : une image vectorielle fixe à la place du script"
+     ]
+    },
+    {
+     "id": "f",
+     "note": 4.1,
+     "detail": [
+      {
+       "critere": "Faisabilité",
+       "note": 4.5,
+       "pourquoi": "Ses trois idées fortes sont les moins sûres : texte à contour sans boîte, trames de points, ville nettoyée. Un contour de 2 dp sur un texte de 12 à 20 dp fait 10 à 17 % de la lettre ; notre marge est de 9 %."
+      },
+      {
+       "critere": "Coût pour l'app",
+       "note": 4.5,
+       "pourquoi": "Environ 5,5 blocs, 7 à 8 avec la ville nettoyée."
+      },
+      {
+       "critere": "Coût pour le site",
+       "note": 7.5,
+       "pourquoi": "Environ 0,6 bloc : un signe tramé de 574 Ko, 47 une fois compressé, et une colonne de texte."
+      },
+      {
+       "critere": "Risque de performance",
+       "note": 4,
+       "pourquoi": "Les tuiles se redessinent une fois par type de surface, et lignes et points fins scintilleront en mouvement."
+      },
+      {
+       "critere": "Réemploi de l'existant",
+       "note": 4.5,
+       "pourquoi": "Listes, filets et boutons sont simples, mais la police, les icônes et l'ordre de dessin de la carte changent."
+      },
+      {
+       "critere": "Issues ouvertes",
+       "note": 3.5,
+       "pourquoi": "#215 est la plus réécrite des six ; #214 doit prouver qu'un score sans fond se lit. #213 et #230 sont simples."
+      }
+     ],
+     "forces": [
+      "Le plan de carte par numéro de surface est bien pensé et tient dans les limites de l'URP (doc 6000.3)",
+      "Le point au centre de la tuile à prendre : le signe le moins cher des six",
+      "Feuilles et listes en USS seul"
+     ],
+     "defauts": [
+      "Le halo des lettres est tout entier dehors dans le navigateur ; dans Unity il mord sur la lettre",
+      "La ville est nettoyée à la main : cours et édicules retirés, rues prolongées, jardin supposé",
+      "Les anneaux en trame se brouillent si on agrandit l'image, et pèsent lourd si on les trace",
+      "Le code géant demande une police à part : les lettres de la nôtre s'arrondiraient à cette taille"
+     ],
+     "corrections": [
+      "Jeu, score et temps : montrer la variante à plaque crème, elle doit tenir sans le halo",
+      "Jeu, carte : redessiner avec la ville brute, sol et rue de la même teinte",
+      "Jeu, attribution Mapbox : une bande unie, le contour ne tient pas sur du 12 dp",
+      "Connexion et Pseudo, anneaux : une image par taille d'écran, ou un aplat pâle",
+      "Jeu, eau et jardin : des aplats, les motifs seulement de près",
+      "Inviter, code : une seule ligne en Roboto Mono gras, si la police à part est refusée"
+     ]
+    }
+   ],
+   "classement": [
+    "b",
+    "a",
+    "e",
+    "c",
+    "d",
+    "f"
+   ],
+   "aMelanger": [
+    "Le sol et la rue de la même teinte dans un territoire (b), dans toutes les autres : les boulevards se calment sans toucher aux maillages, et a et f peuvent renoncer à leur ville retouchée",
+    "Une frontière décrite par les six côtés de chaque tuile, ajoutée au maillage de #215 : elle suffit pour les filets de a, la bande de b ou le double trait de e, sans lecture de voisins dans le shader",
+    "Le point au centre de la tuile à prendre (f), à la place d'une grille de tuiles libres dans a, b, c ou d",
+    "Les hachures du délai de reprise (e), dans toutes les autres : #231 en aura besoin et les cinq autres ne montrent pas cet état sur leur écran Jeu",
+    "Le cadre opaque de c, si l'on veut alléger la carte : la caméra ne dessine que la fenêtre",
+    "La tranche de d, une bordure plus foncée d'un seul côté, pour donner du corps aux boutons de a ou de b en une ligne d'USS",
+    "Les barres peintes de e, pour un caractère à quelques Ko et sans police à ajouter"
+   ],
+   "aCoteDeLActuel": "L'app actuelle gagne partout sur le coût : zéro bloc, des composants testés, un champ standard, un bouton que le lecteur d'écran lit. Elle perd sur la carte dans tous les cas : telle qu'elle est écrite, #215 donnera des territoires hachés par les rues. Teinter la rue est le premier geste des six directions et le moins cher, moins d'un demi-bloc.\n\nb : mieux, parce que tout le changement tient dans un composant de fond et des couleurs plates (environ 4 blocs) ; moins bien, parce qu'il ajoute une police et un bandeau à éprouver sur dix couleurs.\na : mieux, avec le moins de code neuf dans l'interface (environ 4,5 blocs) ; moins bien, parce que son image de carte a été un peu nettoyée et que l'espace vide autour du code ne passe pas avec nos polices actuelles.\ne : mieux, pour une interface à petites images et sans police neuve (environ 5 blocs) ; moins bien, parce que sa ville n'existe pas dans l'app et coûterait 2,5 à 4 blocs de plus.\nc : mieux, parce que sa carte peut coûter moins de calcul qu'aujourd'hui ; moins bien, parce que presque chaque composant est à réécrire (environ 7 blocs) et que le champ du code devient fragile.\nd : mieux, pour des couches et une tranche faciles à dessiner ; moins bien, à cause d'une feuille qui dépasse en permanence, un geste neuf qui complique quatre issues (environ 6,5 blocs), et de liens posés dans la zone des gestes à la Connexion en clair.\nf : mieux, pour des feuilles très simples et un bon plan de carte ; moins bien, parce que le texte sans boîte, les trames et la ville nettoyée sont les trois effets les moins sûrs (5,5 à 8 blocs).\n\nValable pour les six : montrer les tuiles libres demande de compléter l'ADR client-10 (la bibliothèque H3 n'y donne que le contour d'une tuile connue, pas ses voisines), et le site doit autoriser ses propres polices dans infra/Caddyfile.\n\nLimites : rien n'a tourné dans Unity ; les coûts sont des estimations à un quart près au mieux ; les images à 200 % n'ont pas été regardées, et à 461 × 1024 seulement Connexion, Accueil et Jeu. Les captures ont été regardées réunies par deux ou quatre, sauf deux écrans Jeu vus en pleine taille. Rapport complet : E:/Projets/Arpendo/documents/audit-visuel/jury/faisabilite.md"
+  },
+  {
+   "notes": [
+    {
+     "id": "a",
+     "note": 8.4,
+     "detail": [
+      {
+       "critere": "Bout de bras et coup d'œil d'une seconde (compte double)",
+       "note": 8.5,
+       "pourquoi": "« 124 » en 22 dp, hexagone bagué, limite qui tient le mieux en marchant au soleil (1,85 en clair, la meilleure). Mais « 12 400 » n'est qu'en 16 dp."
+      },
+      {
+       "critere": "Plein soleil (compte double)",
+       "note": 8.5,
+       "pourquoi": "Score à 4,06 en clair et 3,59 en sombre ; aucun texte sous 2 ; seuls les gris du mode sombre tombent à 2,06."
+      },
+      {
+       "critere": "Cibles et pouce, d'une main",
+       "note": 8.5,
+       "pourquoi": "Partie 88 × 72, Recentrer 56 × 56, à 16 dp du bord droit ; pastilles 54 × 63."
+      },
+      {
+       "critere": "Dix couleurs et daltonisme",
+       "note": 8.5,
+       "pourquoi": "Les filets disent « à moi » sans la couleur ; pastilles cernées, prises barrées, couleurs nommées."
+      },
+      {
+       "critere": "Police à 200 %",
+       "note": 8,
+       "pourquoi": "Rien de coupé ; le haut se replie en trois boîtes lisibles, qui prennent un peu plus d'un quart de la hauteur."
+      },
+      {
+       "critere": "Accessibilité",
+       "note": 8,
+       "pourquoi": "0 texte sous 4,5 ; mais durées du curseur en 12 dp et ligne du joueur teintée à 1,14."
+      },
+      {
+       "critere": "Pages web sur mobile",
+       "note": 9,
+       "pourquoi": "Titre 38, chapeau 20, texte 17, contraste de 12 à 16."
+      }
+     ],
+     "forces": [
+      "La limite de territoire la plus solide en marchant : bord foncé, trait clair et filets, lisible même floue",
+      "La tuile à prendre la plus claire des six : tireté bleu et fond pâli, en clair comme en sombre",
+      "Aucun texte sous 4,5, aucun sous 2 au soleil",
+      "Police à 200 % propre sur tous les écrans vus",
+      "Huit durées écrites sous le curseur : on lit sans glisser"
+     ],
+     "defauts": [
+      "« 12 400 » en 16 dp à côté de « 124 » en 22 : la moitié du score ne se lit pas à bout de bras",
+      "« hex », « pts » et l'attribution en gris : 2,06 au soleil en mode sombre",
+      "Durées du curseur en 12 dp, coupées sur deux lignes (« 24 / h »)",
+      "Ligne « Théo (toi) » presque invisible dehors (1,11 au soleil en clair, 1,03 en sombre)"
+     ],
+     "corrections": [
+      "Jeu, onglet du score : « 12 400 » et « 2 j 04 h » en 22 dp comme « 124 », et les trois en 28 dp à partir de 411 dp de large",
+      "Partie, ligne « Théo (toi) » : l'inverser (encre sur papier, papier sur encre) au lieu de la teinter à 1,14",
+      "Jeu, mode sombre : « hex », « pts » et l'attribution en #EDEAE0 au lieu de #9CA096 (2,06 au soleil)",
+      "Accueil, curseur : durées en 14 dp sur une ligne, avec une sur deux si la place manque",
+      "Couleur, pastilles prises : hachures dans la couleur au lieu d'un fond pâle barré"
+     ]
+    },
+    {
+     "id": "b",
+     "note": 6.6,
+     "detail": [
+      {
+       "critere": "Bout de bras et coup d'œil d'une seconde (compte double)",
+       "note": 6.5,
+       "pourquoi": "Trois nombres en 20 dp très gras et ma couleur partout, mais le plus petit pion (26 × 41) et une limite coupée par les toits (un dixième du tracé à 1,30 au soleil)."
+      },
+      {
+       "critere": "Plein soleil (compte double)",
+       "note": 6,
+       "pourquoi": "Score blanc sur bleu : 2,61, le plus faible des six ; le reste (nouvelle, boutons) est à 4,06."
+      },
+      {
+       "critere": "Cibles et pouce, d'une main",
+       "note": 7,
+       "pourquoi": "Partie 109 × 56, mais Recentrer 48 × 48, pastilles 49 × 57 et liens Mapbox de 15 dp de haut."
+      },
+      {
+       "critere": "Dix couleurs et daltonisme",
+       "note": 6.5,
+       "pourquoi": "Bandeau à la couleur du joueur, dessiné pour le bleu seul ; pastilles sans nom de couleur."
+      },
+      {
+       "critere": "Police à 200 %",
+       "note": 6,
+       "pourquoi": "Bandeau sur près d'un tiers de la hauteur, « pts » seul sur sa ligne, dents sur l'heure, « ou » au bord de sa tuile."
+      },
+      {
+       "critere": "Accessibilité",
+       "note": 6.5,
+       "pourquoi": "16 textes à 4,34 sur le bandeau, dont l'heure en 12 dp ; logo Mapbox presque effacé en clair."
+      },
+      {
+       "critere": "Pages web sur mobile",
+       "note": 8.5,
+       "pourquoi": "Titre 38, chapeau 18, liens gras et soulignés, page courte."
+      }
+     ],
+     "forces": [
+      "On sait sa couleur sans chercher : bandeau, feuilles et carte",
+      "Tous les nombres du score ont la même force",
+      "Ligne « Théo (toi) » inversée : contraste 16, encore 4,06 au soleil",
+      "Boutons à l'encre, contour franc de 2 dp, visibles sur toute la carte"
+     ],
+     "defauts": [
+      "Le score, l'information la plus regardée, est la moins contrastée des six au soleil",
+      "La limite est en dents de scie parce que les toits la coupent",
+      "Le pion est petit et bleu sur bleu",
+      "L'hexagone bleu demandé devant le score a disparu",
+      "À 200 %, le bandeau mange la carte et les dents passent sur la barre d'état"
+     ],
+     "corrections": [
+      "Jeu, bandeau : fond à l'encre ou bleu foncé, avec la lisière et un hexagone bleu ; le score passe de 2,61 à environ 4 au soleil",
+      "Jeu, limites : tracer la bande par-dessus les toits, d'un seul trait continu",
+      "Jeu, pion : le porter à 40 × 66 dp au moins, avec un corps clair",
+      "Jeu et feuilles à 200 % : supprimer les dents, garder « 12 400 pts » ensemble et peindre la barre d'état à part",
+      "Jeu, attribution en clair : bande à l'encre pour que le logo Mapbox se voie, liens de 24 dp de haut au moins",
+      "Jeu, Recentrer : 56 × 56 au lieu de 48 × 48"
+     ]
+    },
+    {
+     "id": "c",
+     "note": 8.2,
+     "detail": [
+      {
+       "critere": "Bout de bras et coup d'œil d'une seconde (compte double)",
+       "note": 9,
+       "pourquoi": "Trois nombres en 22 dp sur fond uni, le plus grand pion (56 × 82), un trait franc entre joueurs."
+      },
+      {
+       "critere": "Plein soleil (compte double)",
+       "note": 8.5,
+       "pourquoi": "Score à 3,77 en clair et 3,47 en sombre ; meilleure limite de nuit (2,66) ; en clair le trait noir perd un peu contre le bleu (2,18)."
+      },
+      {
+       "critere": "Cibles et pouce, d'une main",
+       "note": 8.5,
+       "pourquoi": "Partie 94 × 108 sous le pouce, engrenage 59 × 68 ; mais pastilles collées et Recentrer de 48 de large."
+      },
+      {
+       "critere": "Dix couleurs et daltonisme",
+       "note": 8.5,
+       "pourquoi": "Trait foncé ou clair entre toutes les couleurs, sur la carte comme sur les pastilles."
+      },
+      {
+       "critere": "Police à 200 %",
+       "note": 6,
+       "pourquoi": "« Arpendo », l'accroche et le code ne grandissent pas ; engrenage au bord ; Recentrer part en bas à gauche."
+      },
+      {
+       "critere": "Accessibilité",
+       "note": 7.5,
+       "pourquoi": "0 texte sous 4,5, contours de 2 dp à l'encre ; dix couleurs non nommées, ma ligne sans fond."
+      },
+      {
+       "critere": "Pages web sur mobile",
+       "note": 8,
+       "pourquoi": "Chapeau 20, texte 17, une tuile par intertitre ; l'en-tête ne grandit pas à 200 %."
+      }
+     ],
+     "forces": [
+      "Le meilleur score des six : trois nombres égaux en 22 dp, sur un fond uni",
+      "Un pion qu'on ne confond avec rien, même flou",
+      "La meilleure lecture des limites en mode sombre, de jour comme en marchant",
+      "Le bouton « Partie » est le plus grand objet à toucher de l'écran Jeu",
+      "Attribution Mapbox lisible (3,77 au soleil)"
+     ],
+     "defauts": [
+      "La carte n'a plus que 603 dp de haut sur 800",
+      "Tuiles libres peu visibles en clair : un trait gris fin",
+      "À 200 %, trois textes ne grandissent pas et Recentrer quitte la zone du pouce",
+      "Dans le classement, les tuiles de Bob et de Chloé sont coupées de moitié"
+     ],
+     "corrections": [
+      "Tous les écrans à 200 % : faire grandir « Arpendo », l'accroche (Accueil, CGU) et le code (Inviter), figés aujourd'hui",
+      "Jeu à 200 % : garder Recentrer à droite, à côté de « Partie »",
+      "Jeu, bandes du haut et du bas : 48 dp en haut et une bande basse d'une seule ligne, pour rendre environ 60 dp à la carte",
+      "Jeu en clair, tuiles libres voisines : tireté à ma couleur au lieu du trait gris",
+      "Partie, ligne « Théo (toi) » : fond inversé en plus du pion",
+      "Couleur, dix tuiles : 4 dp d'écart entre deux, pour éviter la mauvaise touche en marchant"
+     ]
+    },
+    {
+     "id": "d",
+     "note": 5.7,
+     "detail": [
+      {
+       "critere": "Bout de bras et coup d'œil d'une seconde (compte double)",
+       "note": 6,
+       "pourquoi": "Score en 16 dp, le plus petit ; limite la plus faible (1,43 en marchant au soleil) ; tuiles libres presque invisibles."
+      },
+      {
+       "critere": "Plein soleil (compte double)",
+       "note": 5,
+       "pourquoi": "Limite à 1,46 en sombre, à peine mieux que la spec (1,34) ; 20 textes sous 2."
+      },
+      {
+       "critere": "Cibles et pouce, d'une main",
+       "note": 6.5,
+       "pourquoi": "Recentrer 48 × 48 sans contour ; onglet fermé en haut à gauche ; jetons de couleur d'environ 33 dp de large à l'œil."
+      },
+      {
+       "critere": "Dix couleurs et daltonisme",
+       "note": 5.5,
+       "pourquoi": "Une couleur prise n'est qu'un petit point ; aucun trait franc entre deux joueurs ; couleurs non nommées."
+      },
+      {
+       "critere": "Police à 200 %",
+       "note": 5.5,
+       "pourquoi": "Jeu et Accueil corrects, mais titre des CGU coupé au milieu d'un mot : « d'utilisatio / n »."
+      },
+      {
+       "critere": "Accessibilité",
+       "note": 5.5,
+       "pourquoi": "Mapbox en 10 dp, police maigre, heure perdue sur la carte, liens sous la barre de gestes."
+      },
+      {
+       "critere": "Pages web sur mobile",
+       "note": 6,
+       "pourquoi": "Chapeau en Lato Light : 1,97 après flou et soleil, contre 2,5 à 3,1 ailleurs."
+      }
+     ],
+     "forces": [
+      "Étiquettes opaques : le score reste à 4,06 au soleil en clair",
+      "Carte haute, peu couverte",
+      "« Partie » avec son mot, sous le pouce",
+      "Accueil clair et bien séparé en deux couches"
+     ],
+     "defauts": [
+      "Mon territoire se fond dans celui du voisin dès qu'on marche ou qu'il fait soleil",
+      "On ne voit pas où aller : tuiles libres sans signe visible",
+      "Chiffres et attribution trop petits",
+      "Connexion en clair à 360 × 800 : contenu de 830 dp, liens sous la barre de gestes",
+      "Le grain et la graisse légère usent la lecture dehors"
+     ],
+     "corrections": [
+      "Jeu, limites : un trait clair ou noir de 3 dp par-dessus les toits, en plus de la bande intérieure",
+      "Jeu, étiquettes du haut : nombres en 22 dp au moins au lieu de 16",
+      "Jeu, tuiles libres voisines : tireté à ma couleur, ou fond pâli",
+      "Connexion en clair, bas de l'écran : réduire la colline de 30 dp pour que les liens passent au-dessus de la barre de gestes",
+      "CGU, chapeau : Lato Regular au lieu de Light ; titre à 200 % réduit pour ne plus couper le mot",
+      "Couleur, jetons : 56 dp visibles, et une couleur prise barrée ou hachurée"
+     ]
+    },
+    {
+     "id": "e",
+     "note": 7.9,
+     "detail": [
+      {
+       "critere": "Bout de bras et coup d'œil d'une seconde (compte double)",
+       "note": 8,
+       "pourquoi": "Le double trait blanc dit « à moi » tout de suite ; mais les nombres sont en 17 dp."
+      },
+      {
+       "critere": "Plein soleil (compte double)",
+       "note": 7.5,
+       "pourquoi": "Score à 4,06, panneaux opaques cernés ; mais la seconde barre du mode sombre tombe à 1,94."
+      },
+      {
+       "critere": "Cibles et pouce, d'une main",
+       "note": 8.5,
+       "pourquoi": "Partie 121 × 64, action de 360 × 64 en bas, pastilles 69 × 69 ; tout touche le bord droit, zone du geste « retour »."
+      },
+      {
+       "critere": "Dix couleurs et daltonisme",
+       "note": 8,
+       "pourquoi": "Signes sans couleur : double trait, croix, deux barres. Vert pomme et cyan à 2,0 sur le crème, sans contour."
+      },
+      {
+       "critere": "Police à 200 %",
+       "note": 7.5,
+       "pourquoi": "Le score tient sur une ligne ; « Arpendo » rétrécit à 77 % sur l'Accueil."
+      },
+      {
+       "critere": "Accessibilité",
+       "note": 7.5,
+       "pourquoi": "Champ à 11,9 ; deux textes à 4,49 ; liens des Paramètres non soulignés."
+      },
+      {
+       "critere": "Pages web sur mobile",
+       "note": 8.5,
+       "pourquoi": "Titre et phrase rouge très visibles, consignes de sécurité en gras."
+      }
+     ],
+     "forces": [
+      "Le signe « à moi » le plus reconnaissable, sans se rappeler sa couleur",
+      "Les plus grandes pastilles de couleur et des actions impossibles à rater",
+      "À 200 %, l'écran Jeu le mieux rangé avec celui de a",
+      "La croix et les deux barres se lisent sans la couleur",
+      "Attribution Mapbox bien assise et lisible"
+     ],
+     "defauts": [
+      "Chiffres du score un peu petits, et les six directions ont ce défaut",
+      "Beaucoup de rues ont disparu : on se repère moins en marchant",
+      "Dans le classement, la barre de couleur est sous le nom : on hésite à qui elle est",
+      "« Quitter la partie » est dans la zone du pouce",
+      "Une tuile hachurée montre un délai de reprise qui n'est pas dans le scénario commun"
+     ],
+     "corrections": [
+      "Jeu, panneaux du haut : nombres en 22 dp au lieu de 17",
+      "Mode sombre, seconde barre (Connexion, Pseudo, Accueil, Inviter, CGU) : l'éclaircir pour remonter de 1,94 à 3 au moins au soleil",
+      "Partie, classement : mettre la couleur à gauche du nom, et donner un fond à la ligne « Théo (toi) »",
+      "Jeu, carte : remettre les rues qui servent à se repérer, au moins hors des territoires",
+      "Paramètres, bas de l'écran : remonter « Quitter la partie » hors de la zone du pouce",
+      "Couleur, pastilles : bord vert sombre de 1 dp autour du vert pomme et du cyan"
+     ]
+    },
+    {
+     "id": "f",
+     "note": 6.8,
+     "detail": [
+      {
+       "critere": "Bout de bras et coup d'œil d'une seconde (compte double)",
+       "note": 7.5,
+       "pourquoi": "Limites les plus nettes à l'arrêt (4,3), nombres en 20 dp très gras ; mais texte posé sur la ville et points bleus trompeurs."
+      },
+      {
+       "critere": "Plein soleil (compte double)",
+       "note": 6,
+       "pourquoi": "Score à 3,21 en clair ; la dernière nouvelle et « Improve this map » tombent à 1,68 sur le magenta."
+      },
+      {
+       "critere": "Cibles et pouce, d'une main",
+       "note": 8,
+       "pourquoi": "Partie 92 × 106, Recentrer 58 × 67, les deux jointifs ; boutons jusqu'au bord droit."
+      },
+      {
+       "critere": "Dix couleurs et daltonisme",
+       "note": 8,
+       "pourquoi": "Couleur prise hachurée dans sa couleur, la meilleure réponse des six ; couleurs nommées."
+      },
+      {
+       "critere": "Police à 200 %",
+       "note": 4.5,
+       "pourquoi": "Quatre lignes sans fond sur l'ocre, attribution sur un point bleu, Recentrer au pied du pion."
+      },
+      {
+       "critere": "Accessibilité",
+       "note": 6,
+       "pourquoi": "La lecture dépend de ce qui passe dessous ; la trame derrière les feuilles vibre ; code sur deux lignes."
+      },
+      {
+       "critere": "Pages web sur mobile",
+       "note": 7.5,
+       "pourquoi": "Texte 16 net, mais le dessin prend environ 40 % de la première vue."
+      }
+     ],
+     "forces": [
+      "Les limites les plus franches à l'arrêt, en clair comme en sombre",
+      "Hachures pour une couleur prise : lisible sans couleur",
+      "Ligne « Théo (toi) » en bloc d'encre : 4,06 au soleil",
+      "Le code de partie se lit de très loin",
+      "Icônes pleines, les plus lisibles en marchant"
+     ],
+     "defauts": [
+      "Un texte sans boîte n'est jamais garanti : il change avec la carte",
+      "À 200 %, l'écran Jeu devient confus",
+      "Un point bleu sur une tuile libre se lit « à moi »",
+      "La trame derrière Partie, Inviter et Paramètres scintille",
+      "« +100 » et la nouvelle perdent vite en force dès qu'on bouge"
+     ],
+     "corrections": [
+      "Jeu, score, temps et nouvelle : poser une plaque crème ou encre derrière le texte (la variante déjà prévue)",
+      "Jeu, attribution : une bande unie en bas, au lieu du texte cerné sur la carte",
+      "Jeu à 200 % : ranger score et temps dans une bande, garder Recentrer contre le bord droit",
+      "Jeu, tuiles libres : un contour tireté à ma couleur au lieu d'un hexagone plein",
+      "Partie, Inviter et Paramètres, fond : un voile uni au lieu de la trame",
+      "Partie, tuile « Partie » : mot en 16 dp au lieu de 14"
+     ]
+    }
+   ],
+   "classement": [
+    "a",
+    "c",
+    "e",
+    "f",
+    "b",
+    "d"
+   ],
+   "aMelanger": [
+    "Les trois nombres égaux en 22 dp de c (124, 12 400, 2 j 04 h) dans l'onglet de a : a deviendrait première sans discussion au coup d'œil",
+    "Le double trait blanc « à moi » de e, doublé du bord foncé de a : lisible sur les dix couleurs, de jour et de nuit",
+    "Les hachures de f pour une couleur prise, dans toutes les directions",
+    "La ligne « Théo (toi) » inversée de b ou de f dans le classement de a, c et e, où elle disparaît au soleil",
+    "Le trait noir (blanc la nuit) de c entre deux joueurs, tracé par-dessus les toits, dans b et d",
+    "La tuile à prendre de a (fond pâli et tireté bleu) dans c et d, où l'on ne voit pas où aller",
+    "La bande d'attribution unie de e ou de c dans f et d",
+    "Pour toutes : un score en 28 dp à partir de 411 dp de large ; aucune ne l'agrandit sur le téléphone réel"
+   ],
+   "aCoteDeLActuel": "Mieux dans les six : le bord du champ (5,4 à 16 de contraste contre 1,5), la phrase de fin de partie (14 à 16 dp contre 12), « Partie » avec son nom, et une limite entre joueurs qui se voit (au soleil, contre le magenta, la spec d'aujourd'hui donne 1,22 en clair). a : mieux partout dehors ; il couvre un peu plus de carte. c : meilleur score et meilleure carte de nuit, mais un quart de la hauteur de carte perdu et trois textes qui ne grandissent plus à 200 %. e : mieux pour reconnaître le sien et toucher sans regarder, moins bien pour se repérer (rues effacées). f : carte bien plus nette, mais le texte sans boîte se lit moins bien que les puces opaques prévues par la spec. b : sa couleur saute aux yeux, mais le score passe de 4,06 (puce opaque prévue) à 2,61 au soleil. d : le plus faible gain ; en sombre, la limite reste presque celle de la spec (1,46 contre 1,34 au soleil), et l'attribution (10 dp) comme le chapeau des CGU (police maigre) se lisent moins bien qu'aujourd'hui. Limites de mon avis : le soleil et la marche sont simulés, rien n'a été vu dehors, un seul lieu de carte, et seul le joueur bleu est dessiné."
+  },
+  {
+   "notes": [
+    {
+     "id": "f",
+     "note": 8,
+     "detail": [
+      {
+       "critere": "Composition et emploi du vide",
+       "note": 8.5,
+       "pourquoi": "Un seul sujet par écran, trop grand et coupé par le bord ; rien de centré, aucun vide mort, y compris à 461 × 1024. Moins bon sur les pages mobiles, où le signe repousse le texte."
+      },
+      {
+       "critere": "Typographie",
+       "note": 8,
+       "pourquoi": "Des mots petits et un seul élément géant (signe, code, tuiles) : trois rangs nets. Manrope très gras tient sur la carte. Texte des pages de bureau trop petit, code sans chasse fixe."
+      },
+      {
+       "critere": "Couleur et dosage",
+       "note": 8,
+       "pourquoi": "Trois encres (crème, noir, vert sombre) plus la couleur du joueur, rien d'autre. Le noir domine les boutons, le vert de marque recule sur les formulaires."
+      },
+      {
+       "critere": "Détail et finition",
+       "note": 6.5,
+       "pourquoi": "Hexagones et filet décalé tenus partout, mais voile en trame bruyant sur la carte, texte sans boîte qui chevauche le territoire et l'attribution en bas du Jeu, boutons qui sortent par le bord droit."
+      },
+      {
+       "critere": "Caractère",
+       "note": 9.5,
+       "pourquoi": "La seule reconnue en vignette. L'idée des points qui grossissent jusqu'à faire une tuile, le signe géant, l'hexagone à la taille du territoire n'appartiennent qu'à ce jeu."
+      },
+      {
+       "critere": "Absence d'effet IA",
+       "note": 9,
+       "pourquoi": "Aucun signe de la liste : ni carte arrondie empilée, ni ombre, ni étiquette en capitales, ni détail factice. On voit des choix."
+      },
+      {
+       "critere": "Famille entre app et pages",
+       "note": 8.5,
+       "pourquoi": "Le signe géant de la Connexion revient sur les quatre pages, même police, mêmes filets."
+      },
+      {
+       "critere": "Tempérament voulu, sans fadeur",
+       "note": 6,
+       "pourquoi": "Jamais fade, mais contraste fort, blocs noirs et traits épais : plus affiche que calme et chaleureux. L'auteur le reconnaît."
+      }
+     ],
+     "forces": [
+      "Chaque écran a un sujet qu'on peut nommer : c'est la seule direction qu'on reconnaît en vignette, clair et sombre.",
+      "Partie : la taille de l'hexagone dit la taille du territoire, ma ligne est un bloc d'encre ; la liste la plus élégante des six.",
+      "Jeu : la carte la plus nette (traits d'encre entre joueurs, point bleu au centre des tuiles à prendre), sans aucune boîte.",
+      "Inviter : le code d'une marge à l'autre, on s'en souvient.",
+      "Le verdict du pseudo et les couleurs prises se lisent sans couleur (coche, gras, hachures) : sobre.",
+      "Aucun effet IA relevé."
+     ],
+     "defauts": [
+      "Voile en trame sur la carte (Partie, Inviter, Paramètres, haut de Couleur) : un grillage qui attire plus l'œil que la feuille.",
+      "Jeu, bas de l'écran : la nouvelle et l'attribution Mapbox chevauchent le bord du territoire magenta ; à 200 %, le score couvre le quart haut gauche de la carte.",
+      "Boutons pleins qui sortent par le bord droit : voulu, mais lisible comme un défaut de calage.",
+      "CGU et Suppression mobile : le titre n'arrive qu'à 41 % de la première vue ; l'actuel montre trois intertitres dans la même vue.",
+      "Accueil : le signe n'est plus reconnaissable (un coin de bloc vert) alors que le contrat le demande ; anneaux du signe rendus en trame.",
+      "Le noir domine : moins calme et moins chaleureux que voulu.",
+      "Pages de bureau : texte courant petit (environ 15 px).",
+      "Accueil à 461 × 1024 en sombre non relu par moi."
+     ],
+     "corrections": [
+      "Partie, Inviter, Paramètres, Couleur — la carte derrière la feuille : remplacer la trame par un aplat d'encre à 60-70 % (ou une trame trois fois plus fine) ; garder la trame pour le signe.",
+      "Jeu — bas gauche et haut gauche : poser la nouvelle (et le score à 200 %) sur une plaque crème sans contour, asseoir l'attribution Mapbox dans une bande.",
+      "CGU et Suppression mobile — tête de page : ramener le signe à environ 150 px de haut pour que le premier intertitre et le champ remontent.",
+      "Accueil — bloc vert du haut : laisser voir deux côtés de l'hexagone et un anneau, ou garder un petit signe près du nom.",
+      "Tous les écrans — boutons pleins : les arrêter à la marge droite ou les faire toucher les deux bords, pas un seul.",
+      "Écrans sans carte — bouton principal : vert sombre de marque au lieu du noir pour réchauffer ; garder le noir pour la carte."
+     ]
+    },
+    {
+     "id": "a",
+     "note": 7.6,
+     "detail": [
+      {
+       "critere": "Composition et emploi du vide",
+       "note": 7.5,
+       "pourquoi": "Couverture verte puis papier : les trous sont fermés, les groupes sont nets, la place en plus va au relief. Mais c'est la mise en page la plus attendue (image en tête, formulaire dessous)."
+      },
+      {
+       "critere": "Typographie",
+       "note": 6.5,
+       "pourquoi": "Trois rangs lisibles et un code très grand, mais Roboto en graisse moyenne partout : la voix reste celle d'Android. Texte des formulaires petit, libellés du curseur serrés."
+      },
+      {
+       "critere": "Couleur et dosage",
+       "note": 8,
+       "pourquoi": "Une masse vert sombre, du papier, les couleurs des joueurs sur la carte : le dosage le plus juste. Ma ligne teintée à ma couleur dans le classement."
+      },
+      {
+       "critere": "Détail et finition",
+       "note": 7,
+       "pourquoi": "Cadre à l'encre et bord en rivage soignés, coins constants. Courbes qui touchent le nom, tireté des tuiles libres chargé, barre d'échelle qui brouille le rempli."
+      },
+      {
+       "critere": "Caractère",
+       "note": 7,
+       "pourquoi": "Le relief part toujours du signe et la carte se lit comme une carte ancienne ; mais des courbes de niveau sur vert sombre, on en a vu dans beaucoup de marques de plein air."
+      },
+      {
+       "critere": "Absence d'effet IA",
+       "note": 6.5,
+       "pourquoi": "Pas de signe de la liste, mais le fond de courbes de niveau est un motif par défaut du genre ; il est sauvé par l'éclairage et le lien au signe, tant qu'il n'est pas répété partout."
+      },
+      {
+       "critere": "Famille entre app et pages",
+       "note": 9,
+       "pourquoi": "La même couverture de la Connexion au site, tiers gauche fixe sur bureau, même relief sous le code : la meilleure famille des six."
+      },
+      {
+       "critere": "Tempérament voulu, sans fadeur",
+       "note": 9,
+       "pourquoi": "Calme, sobre, carte de randonnée, papier chaud, et plus rien de fade : c'est la plus fidèle au tempérament demandé."
+      }
+     ],
+     "forces": [
+      "Le tempérament voulu sans fadeur : couverture sombre, papier chaud, carte de randonnée.",
+      "Jeu : le cadre à l'encre donne un sens aux bordures (la marge d'une carte) ; le bord en rivage de mon territoire est le plus beau détail de carte des six.",
+      "Couleur : une bande de vraie carte d'un bord à l'autre, on voit ce qu'on aura.",
+      "Inviter : le code en très grand sur la couverture.",
+      "Famille app et pages la plus tenue ; mode sombre qui tient.",
+      "Connexion : le bouton Google est le seul objet clair, on sait où toucher."
+     ],
+     "defauts": [
+      "Roboto partout en graisse moyenne : des titres grands mais sans voix ; texte de formulaire petit.",
+      "Le relief revient sur huit écrans et sur le site : risque de papier peint, motif déjà vu ailleurs.",
+      "Connexion : des courbes passent derrière « Arpendo » et touchent les lettres.",
+      "Accueil, curseur : huit libellés sur deux lignes, « 1 semaine » et « 1 mois » se touchent ; l'alternance noir et blanc brouille ce qui est rempli.",
+      "Jeu : tireté bleu des tuiles libres chargé ; cadre et bande du bas prennent plus de carte qu'aujourd'hui.",
+      "Partie : l'écran le moins changé, rien de propre à la direction.",
+      "Les 16 captures d'app de a ont été relues à 330 px de large (92 %), ma première lecture en grand n'ayant pas été conservée."
+     ],
+     "corrections": [
+      "Tous les écrans — titres : leur donner une graisse très forte (celle de b ou de f) et passer le texte courant des formulaires de 14 à 16.",
+      "Accueil — curseur de durée : remplissage plein jusqu'au pouce, libellés aux deux bouts et sous le pouce seulement.",
+      "Jeu — tuiles à prendre : remplacer le tireté bleu par un point au centre de la tuile (celui de f).",
+      "Connexion — autour du nom : ménager une zone sans courbes derrière « Arpendo ».",
+      "Accueil, Couleur, Paramètres, pages — relief : le garder entier sur Connexion, Pseudo et Inviter, l'éteindre ailleurs en deux tons du même vert.",
+      "Partie — pastilles des joueurs : leur donner la taille du territoire (idée de f)."
+     ]
+    },
+    {
+     "id": "b",
+     "note": 7.2,
+     "detail": [
+      {
+       "critere": "Composition et emploi du vide",
+       "note": 7.5,
+       "pourquoi": "Une masse qui entre par un bord sur chaque écran, des affiches. Mais près de 300 dp de vert vide en haut du Pseudo et une grande zone de décor au milieu de l'Accueil à 461 × 1024."
+      },
+      {
+       "critere": "Typographie",
+       "note": 8,
+       "pourquoi": "Manrope très gras en bas de casse, écrit sur l'aplat : la voix la plus affirmée, trois rangs francs. Logotype Roboto à côté, paragraphe blanc un peu lourd sur le vert."
+      },
+      {
+       "critere": "Couleur et dosage",
+       "note": 6,
+       "pourquoi": "Vert de marque bien dosé avant la partie. En partie : bandeau saturé, voile bleu nuit, bande de feuille et territoire à la même couleur ; neuf couleurs non dessinées."
+      },
+      {
+       "critere": "Détail et finition",
+       "note": 6,
+       "pourquoi": "Angles nets et dents constantes, mais bords de territoires déchiquetés, double contour des tuiles libres, voile gris sale sur l'Accueil, logo Mapbox effacé en clair."
+      },
+      {
+       "critere": "Caractère",
+       "note": 8.5,
+       "pourquoi": "Le bord en dents et la tuile libre se voient sur tous les écrans, vignette comprise ; « prends du terrain » en géant parle du jeu."
+      },
+      {
+       "critere": "Absence d'effet IA",
+       "note": 8,
+       "pourquoi": "Aucun signe de la liste ; aplats, pas d'ombre, pas d'arrondi. Seules les lignes d'hexagones très pâles dans la masse frôlent le motif de fond."
+      },
+      {
+       "critere": "Famille entre app et pages",
+       "note": 8.5,
+       "pourquoi": "La masse et les dents passent en colonne sur bureau, même police, même rouge pour la phrase qui compte."
+      },
+      {
+       "critere": "Tempérament voulu, sans fadeur",
+       "note": 5,
+       "pourquoi": "Affirmée, coins durs, boutons noirs, bandeau saturé : ni calme ni très chaleureuse. La Connexion affirme au lieu d'apaiser."
+      }
+     ],
+     "forces": [
+      "Silhouette la plus constante : le bord en dents se lit sur tous les écrans, même en vignette.",
+      "Connexion : « prends du terrain » en géant, la tuile libre au contour juste sous les dents.",
+      "Accueil : « ou » logé dans la tuile libre, deux moitiés nettes.",
+      "Couleur : trois tuiles géantes à la couleur choisie.",
+      "Tableau des joueurs sobre, ma ligne en bande d'encre.",
+      "Deux formes seulement, tirées du jeu ; aucun effet."
+     ],
+     "defauts": [
+      "Jeu et feuilles : la couleur du joueur quatre fois (bandeau, voile bleu nuit, bande de feuille, territoire) ; neuf couleurs sur dix non dessinées.",
+      "Carte : bords de territoires déchiquetés (toits qui débordent, haut gauche de l'ocre), double contour des tuiles libres.",
+      "Pseudo et Connexion : grand vert vide au-dessus du titre.",
+      "Couleur : voile gris sale sur l'Accueil derrière la feuille.",
+      "Coins durs et boutons noirs : loin de calme et chaleureux.",
+      "Logo Mapbox presque effacé en clair ; à 200 %, la nouvelle devient une colonne étroite de quatre lignes."
+     ],
+     "corrections": [
+      "Jeu — bandeau du haut : bandeau à l'encre ou au vert de marque, seul le bord en dents à ma couleur (variante de l'auteur).",
+      "Jeu — carte : tracer la limite des territoires en ligne droite par-dessus les toits ; un seul contour aux tuiles libres.",
+      "Partie, Inviter, Paramètres — voile sur la carte : un voile neutre, pas bleu.",
+      "Pseudo et Connexion — haut de la masse : y faire entrer une tuile libre ou des dents, ou remonter le titre.",
+      "Couleur — voile sur l'Accueil : vert sombre plutôt que gris.",
+      "Jeu en clair — bande d'attribution : logo Mapbox à pleine encre."
+     ]
+    },
+    {
+     "id": "d",
+     "note": 6.8,
+     "detail": [
+      {
+       "critere": "Composition et emploi du vide",
+       "note": 7,
+       "pourquoi": "Groupes bien placés sous le pouce, couches qui grandissent avec l'écran. Grande plage de vert uni au milieu de la Connexion et du Pseudo, cercles en cible sur bureau."
+      },
+      {
+       "critere": "Typographie",
+       "note": 7.5,
+       "pourquoi": "Lato en trois graisses, trois rangs, chapeau léger sur les pages : la plus chaude. Trois styles d'intertitre dans Paramètres, logotype Roboto à côté."
+      },
+      {
+       "critere": "Couleur et dosage",
+       "note": 7,
+       "pourquoi": "Verts sauge et crème en harmonie, carte adoucie. Mode sombre olive et terne."
+      },
+      {
+       "critere": "Détail et finition",
+       "note": 6.5,
+       "pourquoi": "La tranche de 2 dp, les découpes à la main, les jetons : soignés. Attribution qui flotte au milieu de la carte, heure sur la carte sans fond, logo Mapbox pâle, hexagones illisibles aux limites."
+      },
+      {
+       "critere": "Caractère",
+       "note": 5.5,
+       "pourquoi": "La mini-maquette et la tranche sont à elle ; le reste (en-tête vert en courbe, grain) pourrait être l'app de quelqu'un d'autre."
+      },
+      {
+       "critere": "Absence d'effet IA",
+       "note": 5,
+       "pourquoi": "Couches courbes, grain de papier, verts sauge sur crème : cousin du réflexe crème et organique que produisent les images par défaut, même sans empattements ni terre cuite."
+      },
+      {
+       "critere": "Famille entre app et pages",
+       "note": 7.5,
+       "pourquoi": "Bande de couches et Lato partout ; la colline de bureau s'écarte du reste."
+      },
+      {
+       "critere": "Tempérament voulu, sans fadeur",
+       "note": 8.5,
+       "pourquoi": "Le plus calme, sobre et chaud, la carte la plus « dehors » ; à la limite de la fadeur sur les écrans sans carte."
+      }
+     ],
+     "forces": [
+      "Tempérament voulu presque à la lettre : doux, chaud, lisible.",
+      "Couleur : la mini-maquette de sept tuiles, objet le plus charmant de l'audit.",
+      "La tranche de 2 dp remplace d'un geste l'ombre et la bordure.",
+      "Accueil : le formulaire le plus lisible, un seul bouton plein.",
+      "Carte adoucie, sans trait noir.",
+      "Partie et Inviter en deux couches de carton."
+     ],
+     "defauts": [
+      "Caractère faible : sans le signe on ne sait pas que c'est Arpendo.",
+      "Jeu : on ne lit plus l'hexagone, les limites suivent les toits ; bande d'attribution flottant au milieu gauche de la carte.",
+      "Mode sombre terne, tache claire en forme d'œuf derrière le signe.",
+      "Pages de bureau : trois cercles en cible.",
+      "Paramètres : trois styles d'intertitre ; onglet fermé de la feuille Partie peu lisible comme onglet.",
+      "Logo Mapbox très pâle en clair, attribution petite."
+     ],
+     "corrections": [
+      "Connexion, Pseudo — plage de vert uni : y faire entrer un objet du jeu, par exemple la mini-maquette de l'écran Couleur en grand.",
+      "Jeu — limites des territoires : une limite droite par-dessus les toits pour relire l'hexagone.",
+      "Jeu — attribution Mapbox : l'asseoir dans la lèvre du bas, pas au milieu de la carte.",
+      "CGU et Suppression de bureau — colonne gauche : couper la colline par deux bords, ne jamais montrer trois cercles entiers.",
+      "Mode sombre — écrans sans carte : un seul vert profond, retirer la tache claire derrière le signe.",
+      "Paramètres — intertitres : un seul style pour Permissions, Informations et Cette partie."
+     ]
+    },
+    {
+     "id": "c",
+     "note": 5.8,
+     "detail": [
+      {
+       "critere": "Composition et emploi du vide",
+       "note": 6,
+       "pourquoi": "Le pavage remplit sans trou et le groupe vert fait une masse, mais l'Accueil est saturé d'hexagones et le cadre du Jeu ne laisse la carte que de 78 à 680 dp sur 800."
+      },
+      {
+       "critere": "Typographie",
+       "note": 4.5,
+       "pourquoi": "Chakra Petch pour titres et chiffres : anguleuse, ton de science-fiction, à côté de Roboto. Lisible, mais ce n'est pas la voix du jeu."
+      },
+      {
+       "critere": "Couleur et dosage",
+       "note": 6.5,
+       "pourquoi": "Groupe vert sur pavage crème réussi, en-tête qui prend la couleur choisie. Contours noirs lourds, mode sombre de jeu vidéo."
+      },
+      {
+       "critere": "Détail et finition",
+       "note": 5.5,
+       "pourquoi": "Angles à 120° tenus partout, bien dessiné ; mais un contour noir de 2 dp sur chaque champ, bouton, case et pastille : plus de bordures qu'aucune autre."
+      },
+      {
+       "critere": "Caractère",
+       "note": 8,
+       "pourquoi": "On pense tout de suite à un jeu de plateau ; tuile qui se pose, tuile « Partie » à demi sortie, code une lettre par tuile."
+      },
+      {
+       "critere": "Absence d'effet IA",
+       "note": 4,
+       "pourquoi": "Pavage d'hexagones en fond, police anguleuse, boutons à pointes : le kit d'interface de jeu que sort une machine pour « jeu à hexagones », surtout en sombre."
+      },
+      {
+       "critere": "Famille entre app et pages",
+       "note": 7.5,
+       "pourquoi": "Même pavage et mêmes coins coupés en tête de page."
+      },
+      {
+       "critere": "Tempérament voulu, sans fadeur",
+       "note": 4.5,
+       "pourquoi": "Vivante, mais ni calme, ni sobre, ni dehors ; froide et futuriste en sombre."
+      }
+     ],
+     "forces": [
+      "Système de formes complet tiré de l'hexagone, tenu partout.",
+      "Inviter : une lettre par tuile, même forme que le champ où l'ami tape le code.",
+      "Couleur : le groupe de l'Accueil prend la couleur choisie ; aperçu sur un vrai morceau de carte.",
+      "Connexion : la tuile de travers en train de se poser.",
+      "Jeu : un vrai plateau, tuile « Partie » à demi sortie du cadre."
+     ],
+     "defauts": [
+      "Chakra Petch, boutons à pointes et pavage : ton de science-fiction, net en mode sombre.",
+      "Contours noirs partout : amplifie les bordures étranges dont se plaint le mainteneur.",
+      "Jeu : un quart de la hauteur pris par les deux bandes, barres du système comprises.",
+      "Pion à tête au lieu d'une capsule (écart au contrat) ; bouton Google en hexagone allongé cerné de noir.",
+      "Accueil : six cases, huit tuiles, deux boutons à pointes, une tuile Paramètres, sur un pavage.",
+      "Pastilles de couleur énormes, cernées de noir, bord à bord ; « hex » et « pts » répétés à chaque ligne."
+     ],
+     "corrections": [
+      "Tous les écrans — titres et chiffres : retirer Chakra Petch, une police ronde ou Roboto.",
+      "Tous les écrans — boutons et champs : rectangles simples, garder l'hexagone pour les tuiles seulement.",
+      "Accueil — durée de la partie : revenir à un curseur ; garder les six cases du code.",
+      "Mode sombre — pavage de fond : presque invisible (deux tons très proches), tuiles au vert sombre.",
+      "Jeu — cadre et pion : bande du haut à 48 dp, pas de bande en bas, garder la tuile « Partie » ; pion en capsule.",
+      "Couleur — dix pastilles : plus petites, sans contour noir, dans les marges."
+     ]
+    },
+    {
+     "id": "e",
+     "note": 5.5,
+     "detail": [
+      {
+       "critere": "Composition et emploi du vide",
+       "note": 5.5,
+       "pourquoi": "La pile de bandes remplit tout et range bien, mais tout parle aussi fort ; six panneaux à pointe autour de la carte."
+      },
+      {
+       "critere": "Typographie",
+       "note": 4.5,
+       "pourquoi": "Roboto et Roboto Mono mêlés dans une même phrase, zéro barré dans les nombres : air technique sans raison. Le nom très grand ne suffit pas."
+      },
+      {
+       "critere": "Couleur et dosage",
+       "note": 4.5,
+       "pourquoi": "Vert menthe du mode sombre en grande bande sur le crème du mode clair : acide. Trop de tons de surface (vert, menthe, crème, terre, couleur du joueur, rouge)."
+      },
+      {
+       "critere": "Détail et finition",
+       "note": 3.5,
+       "pourquoi": "Bords de pinceau et stries qui font bavure numérique, icônes maison ambiguës, boutons-bandes sans bord collés aux zones de geste du système."
+      },
+      {
+       "critere": "Caractère",
+       "note": 8,
+       "pourquoi": "La marque à deux barres des sentiers : la seule idée née de la marche, et un vrai système de signes (à moi, fait, refusé)."
+      },
+      {
+       "critere": "Absence d'effet IA",
+       "note": 5.5,
+       "pourquoi": "Pas de signe de la liste, mais les bandeaux en coup de pinceau sont un gabarit tout fait, et leur rendu a l'air généré."
+      },
+      {
+       "critere": "Famille entre app et pages",
+       "note": 7.5,
+       "pourquoi": "Les deux barres portent le titre des pages comme le nom de l'app ; marques au bord de la page."
+      },
+      {
+       "critere": "Tempérament voulu, sans fadeur",
+       "note": 5,
+       "pourquoi": "Dehors, oui ; calme et sobre, non : c'est la plus bruyante."
+      }
+     ],
+     "forces": [
+      "La meilleure idée liée à la marche, déclinée en signes qui servent.",
+      "Partie : un trait peint par joueur, long comme son nombre de tuiles ; deux traits pour moi.",
+      "Pion à deux barres : garde la capsule et la rattache à la marque.",
+      "Suppression : la phrase qui compte dans une barre rouge.",
+      "Champ du code en panneau qui pointe vers « Rejoindre »."
+     ],
+     "defauts": [
+      "Texture de peinture et stries : bavure numérique sur tous les écrans.",
+      "Chiffres en chasse fixe avec zéro barré au milieu des phrases.",
+      "Vert menthe en mode clair, acide contre le crème.",
+      "Boutons-bandes de bord à bord, texte à gauche, qui ne se lisent pas comme des boutons ; bouton Google sans forme.",
+      "Jeu : six panneaux, hachures, branches ; une tuile en délai de reprise ajoutée au scénario commun (écart au contrat).",
+      "Paramètres : l'icône de lien sortant ressemble à un crayon."
+     ],
+     "corrections": [
+      "Tous les écrans — peinture : fond vert uni, deux ou trois bords de pinceau dessinés nets, plus de stries.",
+      "Tous les écrans — chiffres : une seule police, pas de zéro barré.",
+      "Connexion, Pseudo, Accueil, Inviter — boutons : leur rendre une marge, un bord, un libellé centré.",
+      "Jeu — panneaux : garder la pointe pour « Partie » et le score, le reste en étiquettes simples ; retirer les hachures du scénario commun.",
+      "Mode clair — seconde barre de la marque : vert moyen ou papier, pas vert menthe.",
+      "Paramètres — icônes de lien sortant : la flèche sortante habituelle."
+     ]
+    }
+   ],
+   "classement": [
+    "f",
+    "a",
+    "b",
+    "d",
+    "c",
+    "e"
+   ],
+   "aMelanger": [
+    "f vers a : la mise en page à un seul sujet coupé par le bord ; le relief de a cadré plus près et plus grand ferait une Connexion aussi forte que celle de f sans quitter le tempérament voulu.",
+    "b ou f vers a : la voix des titres (une graisse très forte) ; c'est ce qui manque le plus à a.",
+    "f vers a, b, d : dans la liste des joueurs, l'hexagone dont la taille dit le territoire.",
+    "f vers a, b : le point au centre des tuiles à prendre, à la place du tireté ou du double contour.",
+    "a vers f, b, d : le cadre « marge de carte » du Jeu et le bord en rivage de mon territoire.",
+    "a vers b : le code en très grand sur la masse verte (Inviter).",
+    "c vers f, b : le code montré une lettre par case, dans la même forme que le champ de saisie.",
+    "c vers a, d : l'en-tête de l'Accueil qui prend la couleur choisie quand la feuille Couleur s'ouvre.",
+    "d vers a : la tranche de 2 dp pour dire qu'une chose est posée, à la place des contours ; la mini-maquette comme aperçu de couleur.",
+    "e vers b, d : le trait long comme le nombre de tuiles, dans le classement.",
+    "b vers a, f : « ou » logé dans une tuile libre, à la place du filet « ou » centré.",
+    "f vers f : garder la trame pour le signe seulement et reprendre le voile plein des autres directions derrière les feuilles."
+   ],
+   "aCoteDeLActuel": "L'actuel est vide et pâle : Connexion presque entièrement crème, petit signe au centre, bords de champ presque invisibles, site sans visage. Les six font mieux sur tous les écrans sans carte (Connexion, Pseudo, Accueil, Inviter, pages) et aucune ne laisse de trou à 461 × 1024. Mais pas partout. Jeu : l'actuel laisse toute la carte libre ; c lui en retire un quart, b y pose un aplat saturé, e l'entoure de six panneaux, donc ces trois-là sont plus chargées que l'actuel sur cet écran ; a et d restent calmes ; f retire les boîtes mais son texte sans fond se lira moins bien au soleil que les puces d'aujourd'hui. Partie : la liste actuelle est déjà propre ; a et d l'améliorent à peine, f et e lui ajoutent un sens (taille, longueur), la chaîne de grosses tuiles de c est moins sobre que l'actuel. Couleur : les dix ronds actuels sont clairs ; les coups de pinceau de e et les grosses tuiles cernées de c sont moins lisibles, le voile gris de b est aussi sale qu'aujourd'hui. Paramètres : les icônes maison de e et les trois styles d'intertitre de d sont un recul ; a, b et f sont au moins aussi clairs. Pages : toutes gagnent un visage, mais f (et c dans une moindre mesure) est moins bonne que l'actuel pour lire vite sur mobile, le texte commençant plus bas. Mode sombre : c (science-fiction) et d (terne) y perdent plus qu'elles ne gagnent ; a, b et f y tiennent. Rapport complet : E:/Projets/Arpendo/documents/audit-visuel/jury/elegance.md. Limites : j'ai jugé des pages web capturées, pas l'app ; les 16 captures d'app de a ont été relues à 92 % de leur taille ; l'Accueil sombre à 461 × 1024 n'a été relu que pour a ; hypothèse retenue : le tempérament compte pour un critère sur huit (s'il comptait double, d passerait devant b ; triple, a passerait devant f)."
+  }
+ ]
+}

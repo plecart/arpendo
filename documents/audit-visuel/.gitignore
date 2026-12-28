@@ -1,0 +1,8 @@
+# Se régénère : voir LISEZMOI.md.
+direction.html
+script.assemble.js
+/index.html
+/catalogue.html
+/proposition*.html
+/jury/dehors/
+/captures/**/*.png

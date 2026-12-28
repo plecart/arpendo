@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arpendo — direction b, « Emprise »</title>
+<style>
+@font-face { font-family: "Manrope"; src: url({{data:.claude/skills/schema-architecture/rendu/polices/manrope-latin.woff2}}) format("woff2"); font-weight: 200 800; font-display: block; }
+@font-face { font-family: "Roboto"; src: url({{data:client/Assets/Arpendo/Client/Interface/Polices/Roboto-Medium.ttf}}) format("truetype"); font-weight: 500; font-display: block; }
+@font-face { font-family: "Roboto Mono"; src: url({{data:client/Assets/Arpendo/Client/Interface/Polices/RobotoMono-Medium.ttf}}) format("truetype"); font-weight: 500; font-display: block; }
+
+/* ---------- Jetons ---------- */
+:root { --k: 1; }
+html { font-size: calc(var(--k) * 16px); }
+* { box-sizing: border-box; }
+body { margin: 0; background: #33362F; font-family: "Manrope", sans-serif; -webkit-font-smoothing: antialiased; }
+.ecran {
+  --papier: #FDFBF6; --encre: #1A1D18; --joueur: #3B6DF4; --sur-joueur: #FDFBF6;
+  --fond: #FDFBF6; --fond2: #F1EDE2; --texte: #1A1D18; --texte2: #5C6157; --trait: #C7C3B5;
+  --masse: #123D1E; --sur-masse: #FDFBF6; --sur-masse2: #B6C2B5;
+  --action: #1A1D18; --sur-action: #FDFBF6; --lien: #123D1E; --valide: #123D1E; --danger: #B3261E;
+  --libre: color-mix(in srgb, var(--masse) 52%, var(--fond)); --bande: #1A1D18; --sur-bande: #FDFBF6; --sur-bande2: #C7C3B5;
+  --voile: rgba(26, 29, 24, .72); --voile-vert: rgba(18, 61, 30, .9); /* le voile prolonge la masse de l'écran qu'il couvre : encre en partie, vert avant */
+  --hud: #1A1D18; --sur-hud: #FDFBF6; --attribution: #1A1E1A; --sur-attribution: #C7C3B5;
+  --google-fond: #FFFFFF; --google-bord: #747775; --google-texte: #1F1F1F;
+  --s: calc(23.094cqw); /* le côté de la tuile géante : sa largeur vaut 40 % de l'écran */
+}
+.ecran.sombre {
+  --fond: #101310; --fond2: #1A1E1A; --texte: #EDEAE0; --texte2: #9CA096; --trait: #3A403A;
+  --masse: #24502E; --sur-masse: #EDEAE0; --sur-masse2: #B4C2B0;
+  --action: #EDEAE0; --sur-action: #101310; --lien: #C9F7BE; --valide: #C9F7BE; --danger: #F2B8B5;
+  --libre: color-mix(in srgb, #C9F7BE 36%, var(--fond)); --bande: #EDEAE0; --sur-bande: #101310; --sur-bande2: #3A403A;
+  --voile: rgba(0, 0, 0, .66); --voile-vert: rgba(5, 45, 17, .84);
+  --hud: #1A1E1A; --sur-hud: #EDEAE0; --sur-attribution: #9CA096;
+  --google-fond: #131314; --google-bord: #8E918F; --google-texte: #E3E3E3;
+}
+
+/* ---------- L'écran ---------- */
+.ecran { position: relative; container-type: size; overflow: hidden; background: var(--fond); color: var(--texte);
+  font: 500 1rem/1.5 "Manrope", sans-serif; font-feature-settings: "tnum"; }
+.seul .ecran { width: 100vw; height: 100vh; }
+.double .ecran { overflow-y: auto; scrollbar-width: none; }
+.ecran.web { overflow-y: auto; scrollbar-width: none; }
+.pile { position: relative; min-height: 100cqh; display: flex; flex-direction: column; }
+.pile > * { position: relative; z-index: 1; }
+.champ { position: relative; z-index: 0 !important; color: var(--sur-masse); }
+.champ > * { position: relative; z-index: 1; }
+.champ > svg.masse { position: absolute; left: 0; top: 0; z-index: 0; overflow: visible; pointer-events: none; }
+.m-plein { fill: var(--masse); stroke: var(--masse); stroke-width: .8; }
+.m-maille { stroke: var(--maille); stroke-width: 1; fill: none; } /* le joint entre deux tuiles, là où on les compte */
+.m-libre { stroke: var(--libre); stroke-width: 1.5; fill: var(--fond2); stroke-linejoin: miter; }
+/* Le bord de MON territoire, le même que sur la carte : une bande soutenue, puis un filet clair. */
+.m-bord { fill: none; stroke: color-mix(in srgb, var(--masse) 58%, #1A1D18); stroke-width: 4.5; stroke-linejoin: miter; }
+.m-filet { fill: none; stroke: #FDFBF6; stroke-width: 2; stroke-linejoin: miter; }
+.sombre .m-bord { stroke: color-mix(in srgb, var(--masse) 58%, #EDEAE0); }
+.sombre .m-filet { stroke: #EDEAE0; }
+/* Le bandeau du Jeu est à l'encre ; son bord porte ma couleur : un filet clair, puis une bande de 6 dp. */
+.hud .m-bord, .sombre .hud .m-bord { stroke: var(--joueur); stroke-width: 6; }
+.pousse { flex: 1 1 0; }
+.scene { position: relative; min-height: 100cqh; display: grid; grid-template: 1fr / 1fr; }
+.scene > * { grid-area: 1 / 1; }
+.scene > .dessous { position: sticky; top: 0; height: 100cqh; overflow: hidden; }
+.scene > .voile { position: sticky; top: 0; height: 100cqh; background: var(--voile); z-index: 2; }
+.scene > .feuille { align-self: end; position: relative; z-index: 3; display: flex; flex-direction: column; }
+.scene.avant > .voile { background: var(--voile-vert); }
+.scene.pendant .carte, .scene.pendant .pion { filter: grayscale(1); } /* feuille ouverte : la carte passe en gris, une valeur du shader */
+.double .scene > .feuille { margin-top: 24px; } /* une feuille pleine hauteur laisse la barre d'état */
+
+/* Barres du système */
+.etat { height: 24px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+  font: 600 12px/1 "Manrope", sans-serif; letter-spacing: .01em; }
+.etat svg { height: 11px; width: auto; display: block; fill: currentColor; }
+.etat .pictos { display: flex; gap: 6px; align-items: center; }
+.gestes { height: 24px; flex: none; display: flex; align-items: center; justify-content: center; }
+.gestes i { width: 108px; height: 4px; border-radius: 2px; background: currentColor; opacity: .55; }
+
+/* ---------- Typographie ---------- */
+.geant { font-weight: 800; font-size: min(calc(var(--k) * 23cqw), 25cqw); line-height: .94; letter-spacing: -.035em; margin: 0; overflow-wrap: anywhere; }
+.titre { font-weight: 800; font-size: calc(var(--k) * clamp(32px, 9.4cqw, 44px)); line-height: 1.04; letter-spacing: -.028em; margin: 0; }
+.titre2 { font-weight: 800; font-size: 1.375rem; line-height: 1.2; letter-spacing: -.015em; margin: 0; }
+.titre3 { font-weight: 800; font-size: 1.0625rem; line-height: 1.3; letter-spacing: -.005em; margin: 0; }
+.petit { font-size: .875rem; line-height: 1.45; }
+.discret { color: var(--texte2); }
+.champ .discret { color: var(--sur-masse2); }
+p { margin: 0; }
+a { color: inherit; }
+.logotype { font-family: "Roboto", sans-serif; font-weight: 500; letter-spacing: .0185em; line-height: 1; }
+.code { font-family: "Roboto Mono", monospace; font-weight: 500; }
+
+/* ---------- Contrôles ---------- */
+.btn { min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 20px; border: 0;
+  font: 800 1rem/1.2 "Manrope", sans-serif; letter-spacing: -.005em; text-align: center; background: var(--action); color: var(--sur-action); }
+.btn svg { width: 20px; height: 20px; flex: none; }
+.btn.contour { background: transparent; color: var(--texte); box-shadow: inset 0 0 0 2px var(--texte); }
+.btn.eteint { background: var(--fond2); color: var(--texte2); }
+.champ .btn { background: var(--sur-masse); color: var(--masse); }
+.sombre .champ .btn { color: #101310; }
+.saisie { min-height: 56px; display: flex; align-items: center; padding: 8px 16px; background: var(--fond); box-shadow: inset 0 0 0 2px var(--texte);
+  font-weight: 700; font-size: 1.125rem; }
+.ico { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: butt; }
+.touche { width: 48px; height: 48px; display: grid; place-items: center; flex: none; }
+.hexa { flex: none; display: block; }
+.app .btn, .app .saisie, .app .google { min-height: clamp(56px, 7cqh, 68px); }
+
+/* ---------- Connexion ---------- */
+.marque { display: flex; align-items: center; gap: 10px; padding: 14px 24px 0; }
+.marque .signe { width: clamp(44px, 12.2cqw, 60px); height: clamp(44px, 12.2cqw, 60px); flex: none; }
+.marque .logotype { font-size: calc(var(--k) * clamp(26px, 7.2cqw, 34px)); }
+.signe .h { fill: var(--signe); } .signe .c1 { stroke: var(--signe1); } .signe .c2 { stroke: var(--signe2); }
+.signe { --signe: var(--masse); --signe1: color-mix(in srgb, var(--masse) 26%, var(--fond)); --signe2: color-mix(in srgb, var(--masse) 52%, var(--fond)); }
+.champ .signe { --signe: var(--sur-masse); --signe1: color-mix(in srgb, var(--sur-masse) 30%, var(--masse)); --signe2: color-mix(in srgb, var(--sur-masse) 56%, var(--masse)); }
+.sombre .signe { --signe: #C9F7BE; --signe1: color-mix(in srgb, #C9F7BE 26%, var(--fond)); --signe2: color-mix(in srgb, #C9F7BE 52%, var(--fond)); }
+.sombre .champ .signe { --signe: #C9F7BE; --signe1: color-mix(in srgb, #C9F7BE 30%, var(--masse)); --signe2: color-mix(in srgb, #C9F7BE 56%, var(--masse)); }
+.connexion .champ { flex: 1 1 auto; display: flex; flex-direction: column; padding-bottom: calc(var(--s) * .5 + 20px); }
+.connexion .geant { padding: 20px 24px 0; }
+.connexion .pied { padding: calc(var(--s) * 1.5 + 16px) 24px 4px; display: flex; flex-direction: column; gap: 4px; }
+.google { min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 16px;
+  background: var(--google-fond); color: var(--google-texte); box-shadow: inset 0 0 0 1px var(--google-bord);
+  font: 500 1rem/1.25 "Roboto", sans-serif; text-align: center; }
+.google img { width: 20px; height: 20px; flex: none; }
+.liens { display: flex; flex-wrap: wrap; column-gap: 24px; }
+.liens a { min-height: 48px; display: flex; align-items: center; font-size: .875rem; font-weight: 600; color: var(--texte2); text-underline-offset: 3px; }
+
+/* ---------- Pseudo ---------- */
+.pseudo .champ { flex: 1 1 auto; display: flex; flex-direction: column; padding: 0 0 calc(var(--s) * .5 + 20px); }
+.pseudo .champ > .bloc { padding: 20px 24px 0; }
+.pseudo .sous { margin-top: calc(10px + 3.4cqw); color: var(--sur-masse2); }
+.nom { margin-top: clamp(16px, 3cqh, 36px); display: flex; align-items: flex-end; min-height: 64px; padding-bottom: 8px; border-bottom: 3px solid var(--sur-masse);
+  font-weight: 800; font-size: 2rem; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.pseudo .verdict { display: flex; align-items: flex-start; gap: 8px; padding: 16px 24px 0; color: var(--valide); font-weight: 700; }
+.pseudo .verdict .ico { margin-top: 0; }
+.pseudo .verdict .compte { margin-left: auto; padding-left: 12px; color: var(--texte2); font-weight: 600; font-size: .875rem; line-height: 1.75; white-space: nowrap; }
+.pseudo .pied { padding: clamp(24px, 6cqh, 72px) 24px 12px; display: flex; flex-direction: column; }
+
+/* ---------- Accueil ---------- */
+.accueil { --air: clamp(0px, (100cqh - 800px) * .05, 12px); }
+.accueil .entete { display: flex; align-items: center; gap: 12px; padding: calc(clamp(8px, 2.2cqh, 28px) + var(--air)) 12px clamp(4px, 1.4cqh, 20px) 24px; }
+.accueil .entete .signe { width: clamp(44px, 14cqw, 72px); height: clamp(44px, 14cqw, 72px); }
+.accueil .entete .logotype { font-size: calc(var(--k) * clamp(26px, 7.6cqw, 36px)); color: var(--masse); display: block; }
+.sombre .accueil .entete .logotype { color: #C9F7BE; }
+.accueil .entete .accroche { font-size: .875rem; color: var(--texte2); display: block; margin-top: 4px; }
+.accueil .entete .touche { margin-left: auto; }
+.accueil .rejoindre { padding: calc(clamp(8px, 1.6cqh, 20px) + var(--air)) 24px 0; display: flex; flex-direction: column; gap: calc(10px + var(--air) * .5); }
+.accueil .titre2 { font-size: calc(var(--k) * clamp(22px, 22px + (100cqw - 360px) * .1, 32px)); }
+.accueil .ligne-code { display: flex; flex-wrap: wrap; gap: 8px; }
+.accueil .ligne-code .saisie { flex: 1 1 150px; font-size: 1.25rem; letter-spacing: .3em; }
+.accueil .ligne-code .btn { flex: 0 1 auto; padding: 12px 22px; }
+.accueil .lisiere { flex: 1 1 auto; min-height: calc(var(--s) * 1.5 + 14px); display: flex; align-items: flex-end; padding: 0 24px 2px; }
+.accueil .lisiere span { font-weight: 800; font-size: 1.0625rem; line-height: 1.2; }
+.accueil .creer { padding: calc(var(--s) * .5 + 10px + var(--air)) 24px 0; display: flex; flex-direction: column; }
+.accueil .duree { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: calc(clamp(8px, 1.4cqh, 16px) + var(--air)); font-weight: 600; }
+.accueil .duree b { font-weight: 800; font-size: 1.25rem; letter-spacing: -.01em; white-space: nowrap; }
+.curseur { position: relative; height: 48px; margin: calc(var(--air, 0px) * .5) 6px; }
+.curseur::before { content: ""; position: absolute; left: 0; right: 0; top: 23px; height: 2px; background: var(--sur-masse2); }
+.curseur .fait { position: absolute; left: 0; top: 22px; height: 4px; width: 57.14%; background: var(--sur-masse); }
+.curseur svg { position: absolute; top: 24px; transform: translate(-50%, -50%); fill: var(--sur-masse2); }
+.curseur svg.avant { fill: var(--sur-masse); }
+.curseur svg.pouce { fill: var(--sur-masse); }
+.bornes { display: flex; justify-content: space-between; font-size: .8125rem; color: var(--sur-masse2); margin-top: -4px; }
+.accueil .encart { margin-top: calc(clamp(10px, 1.8cqh, 22px) + var(--air)); font-size: .9375rem; line-height: 1.5; color: color-mix(in srgb, var(--sur-masse) 86%, var(--masse)); }
+.double .accueil .lisiere { padding-left: 10px; } /* « ou » doublé reste dans sa tuile */
+.accueil .creer .btn { margin: calc(clamp(14px, 2.2cqh, 28px) + var(--air)) 0 12px; }
+
+/* ---------- Feuilles ---------- */
+.feuille { color: var(--texte); }
+.feuille .corps { background: var(--fond); display: flex; flex-direction: column; }
+.tete-couleur { position: relative; min-height: calc(var(--s) * 2 + 6px); padding: 22px 24px 8px; background: var(--fond); }
+.tete-couleur .titre { font-size: calc(var(--k) * clamp(30px, 8.6cqw, 40px)); }
+.tete-couleur.champ { color: var(--texte); --masse: var(--joueur); --maille: rgba(253, 251, 246, .5); }
+.double .tete-couleur { padding-top: calc(var(--s) * 2 + 14px); }
+.nuancier { padding: 4px 24px 0; display: flex; flex-direction: column; align-items: flex-start; }
+.nuancier .rang { display: flex; gap: 1.6cqw; }
+.nuancier .rang + .rang { margin-left: calc((13.6cqw + 1.6cqw) / 2); margin-top: calc(13.6cqw * -0.2887 + 1.4cqw); }
+.pastille { width: 13.6cqw; height: calc(13.6cqw * 1.1547); min-width: 48px; display: grid; place-items: center; position: relative; }
+.pastille svg { width: 100%; height: 100%; position: absolute; inset: 0; overflow: visible; }
+.pastille .coche { position: relative; width: 22px; height: 22px; stroke-width: 2.5; }
+.feuille .pied { padding: clamp(20px, 3.4cqh, 36px) 24px 12px; display: flex; flex-direction: column; gap: 10px; }
+
+/* En-tête d'une feuille de partie : une bande à ma couleur, dont le bord haut est une lisière de tuiles. */
+.tete-partie { --masse: var(--joueur); color: var(--sur-joueur);
+  padding: calc(var(--s) * .5 + 2px) 12px 6px 24px; display: flex; align-items: flex-end; gap: 4px 20px; flex-wrap: wrap; }
+.onglet { min-height: 48px; display: flex; align-items: center; font-weight: 800; font-size: 1.375rem; letter-spacing: -.015em; line-height: 1.1; position: relative; }
+.onglet.actif::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 4px; background: currentColor; }
+.onglet:not(.actif) { font-weight: 600; }
+.tete-partie .touche { margin-left: auto; }
+/* À 200 %, plus de dents : le bord est droit, la place va au texte. */
+.double .tete-partie { padding-top: 10px; background: var(--masse); }
+.double .tete-partie > svg.masse, .double .hud > svg.masse { display: none; }
+.tete-partie .titre2 { min-height: 48px; display: flex; align-items: center; font-size: 1.75rem; letter-spacing: -.02em; }
+.resume { display: flex; justify-content: space-between; gap: 12px; padding: 14px 24px 8px; font-size: .8125rem; font-weight: 600; color: var(--texte2); }
+.rang-joueur { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 9px 24px; min-height: 60px; }
+.rang-joueur .qui { flex: 1 1 9.5rem; min-width: 0; }
+.rang-joueur .qui b { display: block; font-weight: 800; font-size: 1.0625rem; line-height: 1.25; }
+.rang-joueur .qui span { display: block; font-size: .8125rem; line-height: 1.35; color: var(--texte2); }
+.rang-joueur .score { font-weight: 700; white-space: nowrap; font-size: .9375rem; margin-left: auto; }
+.rang-joueur.moi { background: var(--bande); color: var(--sur-bande); }
+.rang-joueur.moi .qui span { color: var(--sur-bande2); }
+.note { padding: 12px 24px 4px; font-size: .8125rem; line-height: 1.45; color: var(--texte2); }
+.inviter-corps { padding: 24px 24px 0; }
+.bandeau-code { margin: 18px 0 12px; background: var(--fond2); padding: 30px 24px; font-size: min(calc(var(--k) * clamp(40px, 12cqw, 56px)), 19cqw); line-height: 1.15; letter-spacing: .12em; white-space: nowrap; }
+
+/* ---------- Jeu ---------- */
+.jeu .carte { position: absolute !important; inset: 0; z-index: 0 !important; background: center / cover no-repeat; }
+.clair .jeu .carte { background-image: url({{data:carte-clair.webp}}); }
+.sombre .jeu .carte { background-image: url({{data:carte-sombre.webp}}); }
+.jeu .pion { position: absolute !important; left: 50%; top: 50cqh; width: 44px; height: 76px; transform: translate(-50%, -86.8%); overflow: visible; }
+.hud { --masse: var(--hud); color: var(--sur-hud); padding-bottom: calc(var(--s) * .5); min-height: calc(var(--s) * .5 + 68px); }
+.hud .ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; padding: 6px 16px 0; min-height: 44px;
+  font-weight: 800; font-size: calc(var(--k) * clamp(20px, 5.55cqw, 26px)); letter-spacing: -.01em; line-height: 1.2; }
+.hud .score { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .28em; }
+.hud .score span, .hud .temps { white-space: nowrap; }
+.hud .score .hexa { width: .95em; height: 1.097em; margin-right: .1em; overflow: visible; }
+.hud .score .hexa path { stroke: var(--sur-hud); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.hud .delta { position: absolute; left: 20cqw; top: calc(100% - 4px); transform: translateX(-50%); background: var(--sur-hud); color: var(--hud);
+  font-weight: 800; font-size: .8125rem; letter-spacing: 0; line-height: 1; padding: 5px 8px; white-space: nowrap; }
+/* À 200 % : le bandeau perd ses dents, son bord reste à ma couleur, et le gain tient sur la ligne du temps. */
+.double .hud { background: var(--hud); min-height: 0; padding-bottom: 10px; border-bottom: 6px solid var(--joueur); box-shadow: 0 2px 0 var(--sur-hud); }
+.double .hud .delta { position: static; transform: none; margin-left: auto; }
+.bas-jeu { display: flex; align-items: flex-end; gap: 8px; padding: 0 12px 10px; }
+.double .bas-jeu { flex-direction: column-reverse; align-items: stretch; }
+.double .commandes { flex-direction: row; justify-content: flex-end; }
+.double .nouvelle { margin-right: 0; }
+.nouvelle { flex: 0 1 auto; margin-right: auto; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 14px 8px 12px;
+  background: var(--fond); box-shadow: inset 0 0 0 2px var(--texte); font-weight: 700; font-size: .9375rem; line-height: 1.25; }
+.commandes { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
+.recentrer { width: 56px; height: 56px; display: grid; place-items: center; background: var(--fond); color: var(--texte); box-shadow: inset 0 0 0 2px var(--texte); }
+.app .partie-btn { min-height: 56px; padding: 10px 18px 10px 14px; }
+.attribution { background: var(--attribution); color: var(--sur-attribution); }
+.sombre .attribution { border-top: 2px solid var(--texte); }
+.attribution .mentions { min-height: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding: 0 10px; font: 500 .6875rem/1.4 "Roboto", "Manrope", sans-serif; }
+.attribution img { height: 17px; width: auto; display: block; margin-right: -4px; }
+.attribution a { min-height: 24px; display: flex; align-items: center; text-decoration: none; }
+
+/* ---------- Paramètres ---------- */
+.parametres .identite { display: flex; align-items: flex-start; gap: 14px; padding: 20px 24px 6px; }
+.parametres .identite b { display: block; font-weight: 800; font-size: 1.5rem; line-height: 1.15; letter-spacing: -.02em; }
+.parametres .section { padding: 14px 24px 0; }
+.parametres .section + .section { margin-top: 6px; }
+.parametres .rangee { min-height: 30px; display: flex; align-items: center; gap: 8px; }
+.parametres .lien { min-height: 48px; display: flex; align-items: center; font-weight: 600; text-underline-offset: 3px; color: var(--lien); }
+.parametres .quitter { margin-top: 8px; color: var(--danger); box-shadow: inset 0 0 0 2px var(--danger); background: transparent; }
+
+/* ---------- Pages web ---------- */
+.web .pile { display: block; }
+.web .bandeau { --s: calc(23.094cqw); padding: 0 0 calc(var(--s) * .5 + 22px); }
+.web .bandeau .marque { padding: 20px 24px 0; }
+.web .bandeau .marque .signe { width: 40px; height: 40px; }
+.web .bandeau .marque .logotype { font-size: 1.5rem; }
+.web .bandeau h1 { padding: 28px 24px 0; font-size: min(calc(var(--k) * 38px), 13.2cqw); overflow-wrap: anywhere; }
+.web main { padding: 22px 24px 64px; max-width: 640px; }
+.web main p, .web main li { font-size: 1rem; line-height: 1.6; }
+.web main p { margin: 0 0 14px; }
+.web .date { font-size: .8125rem; font-weight: 600; color: var(--texte2); margin-bottom: 12px; }
+.web .chapeau { font-size: 1.125rem; line-height: 1.55; font-weight: 500; }
+.web h2 { font-weight: 800; font-size: 1.375rem; line-height: 1.2; letter-spacing: -.015em; margin: 44px 0 12px; }
+.web ul { list-style: none; margin: 0 0 14px; padding: 0; }
+.web li { position: relative; padding-left: 22px; margin-bottom: 8px; }
+.web li::before { content: ""; position: absolute; left: 0; top: .5em; width: .625rem; height: .72rem; background: var(--masse);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.sombre.web li::before { background: #C9F7BE; }
+.web main a { color: var(--lien); text-decoration-thickness: 1.5px; text-underline-offset: 3px; font-weight: 600; }
+.web .grave { color: var(--danger); font-weight: 800; font-size: 1.375rem; line-height: 1.25; letter-spacing: -.015em; }
+.web .confirmation { margin-top: 36px; padding-top: 28px; border-top: 2px solid var(--texte); }
+.web .confirmation label { display: block; font-weight: 600; margin-bottom: 10px; }
+.web .confirmation label strong { font-weight: 800; }
+.web .confirmation .saisie { margin-bottom: 14px; font-weight: 600; }
+@container (min-width: 900px) {
+  .web .pile { display: grid; grid-template-columns: 40cqw 1fr; align-items: start; }
+  .web .bandeau { position: sticky !important; top: 0; height: 100cqh; padding: 0 7cqw 0 0; display: flex; flex-direction: column; }
+  .web .bandeau .marque { padding: 56px 64px 0; }
+  .web .bandeau .marque .signe { width: 52px; height: 52px; }
+  .web .bandeau .marque .logotype { font-size: 1.875rem; }
+  .web .bandeau h1 { padding: 72px 0 0 64px; font-size: min(calc(var(--k) * 54px), 4.5cqw); max-width: 33cqw; }
+  .web main { padding: 60px 48px 96px 5cqw; max-width: calc(660px + 5cqw + 48px); }
+  .web .date { margin-bottom: 18px; }
+  .web main p, .web main li { font-size: 1.0625rem; }
+  .web .chapeau { font-size: 1.3125rem; }
+  .web .grave { font-size: 1.75rem; margin-bottom: 20px; }
+  .web h2 { margin-top: 52px; font-size: 1.5rem; }
+  .web .confirmation .saisie { max-width: 420px; }
+}
+
+/* ---------- La preuve des dix couleurs (planche) ---------- */
+.dix .sol { position: absolute !important; inset: 0; z-index: 0 !important; background: linear-gradient(90deg, #F3F0E6 50%, color-mix(in srgb, var(--joueur) 80%, #FDFBF6) 50%); }
+.sombre .dix .sol { background: linear-gradient(90deg, #161A16 50%, color-mix(in srgb, var(--joueur) 74%, #101310) 50%); }
+.planche .dizaine { display: flex; flex-wrap: wrap; gap: 10px; max-width: 960px; margin-bottom: 10px; }
+
+/* ---------- La planche ---------- */
+.planche { padding: 48px 40px 80px; color: #EDEAE0; }
+.planche header { max-width: 980px; margin-bottom: 40px; }
+.planche header h1 { font-weight: 800; font-size: 44px; letter-spacing: -.03em; line-height: 1; margin: 0 0 14px; }
+.planche header p { font-size: 17px; line-height: 1.5; margin: 0; color: #C7C3B5; max-width: 760px; }
+.planche .rangs { display: flex; flex-wrap: wrap; gap: 44px 36px; align-items: flex-start; }
+.planche figure { margin: 0; }
+.planche figcaption { font: 700 14px/1.3 "Manrope", sans-serif; margin-bottom: 10px; color: #EDEAE0; }
+.planche figcaption span { font-weight: 500; color: #9CA096; }
+.planche .paire { display: flex; gap: 12px; }
+.planche .cadre { position: relative; overflow: hidden; }
+.planche .cadre > .ecran { transform-origin: 0 0; }
+.planche .tuile { animation: prise .34s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i) * 55ms + 250ms - var(--ecoule, 0ms)); transform-box: fill-box; transform-origin: center; }
+.planche .m-maille, .planche .m-libre, .planche .m-bord, .planche .m-filet { animation: paraitre .4s ease-out both; animation-delay: calc(900ms - var(--ecoule, 0ms)); }
+@keyframes prise { from { opacity: 0; transform: scale(.72); } }
+@keyframes paraitre { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .planche .tuile, .planche .m-maille, .planche .m-libre, .planche .m-bord, .planche .m-filet { animation: none; } }
+</style>
+</head>
+<body>
+<div id="racine"></div>
+<script>
+"use strict";
+const R3 = Math.sqrt(3);
+const JOUEURS = { 1: "#E9878A", 2: "#BD3216", 3: "#A6841D", 4: "#97C425", 5: "#007559", 6: "#56C4CA", 7: "#3B6DF4", 8: "#BE85F9", 9: "#773B95", 10: "#EB31A5" };
+const ENCRE_SUR = { 1: 1, 3: 1, 4: 1, 6: 1, 8: 1, 10: 1 }; // les couleurs sur lesquelles on écrit à l'encre ; sur les autres, au papier
+const NOMS_DES_COULEURS = ["", "rouge clair", "brique", "ocre", "vert pomme", "émeraude", "cyan", "bleu", "lilas", "prune", "magenta"]; // dits par le lecteur d'écran, jamais écrits
+
+/* ---------- Petits dessins ---------- */
+const points = (cx, cy, s) => [0, 1, 2, 3, 4, 5].map((i) => { const a = Math.PI / 180 * (60 * i - 90); return [cx + s * Math.cos(a), cy + s * Math.sin(a)]; });
+const trace = (pts) => "M" + pts.map((p) => p[0].toFixed(2) + " " + p[1].toFixed(2)).join("L") + "Z";
+const hexa = (taille, couleur, classe = "", style = "") => `<svg class="hexa ${classe}" width="${taille}" height="${(taille * 1.1547).toFixed(1)}" viewBox="-10 -11.547 20 23.094" style="${style}"><path d="${trace(points(0, 0, 11.547))}" ${couleur ? `fill="${couleur}"` : ""}/></svg>`;
+const SIGNE = `<svg class="signe" viewBox="24.3 22.3 62 62" role="img" aria-label="Arpendo"><g fill="none" stroke-width="3" stroke-linejoin="round"><path class="c1" d="M75.21 73.21 L73.74 74.59 L72.19 75.87 L70.57 77.04 L68.88 78.10 L67.14 79.04 L65.35 79.85 L63.52 80.53 L61.67 81.07 L59.80 81.48 L57.92 81.74 L56.04 81.86 L54.16 81.84 L52.31 81.67 L50.48 81.35 L48.68 80.89 L46.92 80.30 L45.20 79.57 L43.53 78.70 L41.93 77.71 L40.38 76.60 L38.90 75.37 L37.49 74.04 L36.16 72.61 L34.91 71.09 L33.74 69.49 L32.65 67.81 L31.65 66.08 L30.74 64.28 L29.92 62.45 L29.19 60.58 L28.55 58.68 L28.02 56.77 L27.57 54.85 L27.23 52.94 L26.98 51.04 L26.84 49.16 L26.79 47.31 L26.84 45.50 L26.99 43.73 L27.24 42.02 L27.59 40.36 L28.04 38.76 L28.59 37.24 L29.24 35.78 L29.98 34.41 L30.82 33.11 L31.76 31.91 L32.79 30.79 L33.91 29.76 L35.11 28.82 L36.41 27.98 L37.78 27.24 L39.24 26.59 L40.76 26.04 L42.36 25.59 L44.02 25.24 L45.73 24.99 L47.50 24.84 L49.31 24.79 L51.16 24.84 L53.04 24.98 L54.94 25.23 L56.85 25.57 L58.77 26.02 L60.68 26.55 L62.58 27.19 L64.45 27.92 L66.28 28.74 L68.08 29.65 L69.81 30.65 L71.49 31.74 L73.09 32.91 L74.61 34.16 L76.04 35.49 L77.37 36.90 L78.60 38.38 L79.71 39.93 L80.70 41.53 L81.57 43.20 L82.30 44.92 L82.89 46.68 L83.35 48.48 L83.67 50.31 L83.84 52.16 L83.86 54.04 L83.74 55.92 L83.48 57.80 L83.07 59.67 L82.53 61.52 L81.85 63.35 L81.04 65.14 L80.10 66.88 L79.04 68.57 L77.87 70.19 L76.59 71.74 Z"/><circle class="c2" cx="54" cy="51" r="19"/></g><path class="h" d="M54.0 36.0 L67.0 43.5 L67.0 58.5 L54.0 66.0 L41.0 58.5 L41.0 43.5 Z"/></svg>`;
+const engrenage = (() => { const p = []; for (let i = 0; i < 6; i++) for (const [da, r] of [[-21, 7.1], [-11, 9.6], [11, 9.6], [21, 7.1]]) { const a = Math.PI / 180 * (60 * i + da - 90); p.push([12 + r * Math.cos(a), 12 + r * Math.sin(a)]); } return trace(p); })();
+const ICONES = {
+  parametres: `<svg class="ico" viewBox="0 0 24 24"><path d="${engrenage}"/><circle cx="12" cy="12" r="2.8"/></svg>`,
+  cible: `<svg class="ico" viewBox="0 0 24 24"><path d="${trace(points(12, 12, 7))}"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5.9M18.1 12h4.4"/></svg>`,
+  classement: `<svg class="ico" viewBox="0 0 24 24"><path d="M5 21V11M12 21V4M19 21v-7M2 21h20"/></svg>`,
+  copier: `<svg class="ico" viewBox="0 0 24 24"><path d="M8 8h12v13H8zM16 8V3H4v13h4"/></svg>`,
+  partager: `<svg class="ico" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4"/></svg>`,
+  coche: `<svg class="ico coche" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg>`,
+};
+const ETAT = `<div class="etat"><span>11:42</span><span class="pictos"><svg viewBox="0 0 17 11"><path d="M0 8h3v3H0zM4.6 5.5h3V11h-3zM9.2 3h3v8h-3zM13.8 0h3v11h-3z"/></svg><svg viewBox="0 0 22 11"><path d="M0 0h19v11H0zM1.5 1.5v8h16v-8z" fill-rule="evenodd"/><path d="M3 3h9v5H3zM20 3.5h2v4h-2z"/></svg></span></div>`;
+const GESTES = `<div class="gestes"><i></i></div>`;
+const MARQUE = `<div class="marque">${SIGNE}<span class="logotype">Arpendo</span></div>`;
+const GOOGLE = `<div class="google" role="button"><img alt="" src="{{data:client/Assets/Arpendo/Client/Interface/Images/logo-google.png}}"><span>Se connecter avec Google</span></div>`;
+const masse = (o) => `data-masse='${JSON.stringify(o)}'`;
+
+/* ---------- Les écrans ---------- */
+const ECRANS = {};
+
+ECRANS.connexion = () => `<div class="pile connexion">
+  <div class="champ" ${masse({ ancre: "haut", saillies: [[2, 1]], libres: [[0, 1]] })}>
+    ${ETAT}${MARQUE}<div class="pousse"></div>
+    <p class="geant">prends<br>du<br>terrain</p>
+  </div>
+  <div class="pied">${GOOGLE}
+    <p class="liens"><a href="#">Politique de confidentialité</a><a href="#">CGU</a></p>
+  </div>${GESTES}
+</div>`;
+
+ECRANS.pseudo = () => `<div class="pile pseudo">
+  <div class="champ" ${masse({ ancre: "haut", x: 0.2 })}>
+    ${ETAT}${MARQUE}<div class="pousse"></div>
+    <div class="bloc">
+      <h1 class="geant">Choisis<br>ton<br>pseudo</h1>
+      <p class="sous">Il sera visible par les autres joueurs.</p>
+      <div class="nom" role="textbox" aria-label="Choisis ton pseudo">Théo</div>
+    </div>
+  </div>
+  <p class="verdict">${ICONES.coche}<span>Théo est disponible.</span><span class="compte">4 / 16</span></p>
+  <div class="pied"><div class="btn" role="button">Continuer</div></div>${GESTES}
+</div>`;
+
+const curseur = () => { let h = `<div class="curseur"><i class="fait"></i>`; for (let i = 0; i < 8; i++) h += hexa(i === 4 ? 26 : 9, "", i === 4 ? "pouce" : i < 4 ? "avant" : "", `left:${(i / 7 * 100).toFixed(2)}%`); return h + `</div>`; };
+ECRANS.accueil = () => `<div class="pile accueil">
+  ${ETAT}
+  <div class="entete">${SIGNE}<div><span class="logotype">Arpendo</span><span class="accroche">prends du terrain</span></div>
+    <span class="touche" role="button" aria-label="Paramètres">${ICONES.parametres}</span></div>
+  <div class="rejoindre">
+    <h2 class="titre2">Rejoindre une partie</h2>
+    <div class="ligne-code"><div class="saisie code" role="textbox" aria-label="Rejoindre une partie"></div><div class="btn eteint" role="button" aria-disabled="true">Rejoindre</div></div>
+    <p class="petit discret">Saisis le code à 6 caractères.</p>
+  </div>
+  <div class="lisiere"><span>ou</span></div>
+  <div class="champ creer" ${masse({ ancre: "bas", x: 0.2, monte: 1 })}>
+    <h2 class="titre2">Créer une partie</h2>
+    <div class="duree"><span>Durée de la partie</span><b>24 h</b></div>
+    ${curseur()}
+    <div class="bornes"><span>30 min</span><span>1 mois</span></div>
+    <p class="encart">La partie démarre tout de suite et se termine le 28&nbsp;décembre à 11&nbsp;h&nbsp;42. Tu peux voler une tuile au même joueur toutes les 5&nbsp;min.</p>
+    <div class="btn" role="button">Créer une partie</div>
+    ${GESTES}
+  </div>
+</div>`;
+
+const pastille = (n, etat) => {
+  const c = JOUEURS[n], pts = trace(points(0, 0, 11.547));
+  let dessin;
+  if (etat === "prise") dessin = `<path d="${pts}" fill="color-mix(in srgb, ${c} 24%, var(--fond))" stroke="${c}" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="M-6 7L6 -7" stroke="var(--texte)" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  else if (etat === "choisie") dessin = `<path d="${trace(points(0, 0, 11.547))}" fill="var(--texte)"/><path d="${trace(points(0, 0, 9.9))}" fill="var(--fond)"/><path d="${trace(points(0, 0, 8.6))}" fill="${c}"/>`;
+  else dessin = `<path d="${pts}" fill="${c}"/>`;
+  return `<span class="pastille" role="radio" aria-label="${NOMS_DES_COULEURS[n]}" aria-checked="${etat === "choisie"}" aria-disabled="${etat === "prise"}"><svg viewBox="-10 -11.547 20 23.094">${dessin}</svg>${etat === "choisie" ? ICONES.coche.replace('class="ico coche"', `class="ico coche" style="color:${ENCRE_SUR[n] ? "#1A1D18" : "#FDFBF6"}"`) : ""}</span>`;
+};
+ECRANS.couleur = () => `<div class="scene avant">
+  <div class="dessous">${ECRANS.accueil()}</div><div class="voile"></div>
+  <div class="feuille">
+    <div class="tete-couleur champ" ${masse({ ancre: "libre", x: 0.2, joints: 1, tuiles: [[1, 0], [2, 0], [1, -1]] })}><h2 class="titre">Choisis<br>ta<br>couleur</h2></div>
+    <div class="corps">
+      <div class="nuancier" role="radiogroup" aria-label="Choisis ta couleur">
+        <div class="rang">${[1, 2, 3, 4, 5].map((n) => pastille(n, n === 2 || n === 3 ? "prise" : "")).join("")}</div>
+        <div class="rang">${[6, 7, 8, 9, 10].map((n) => pastille(n, n === 7 ? "choisie" : "")).join("")}</div>
+      </div>
+      <div class="pied"><div class="btn" role="button">Entrer dans la partie</div></div>${GESTES}
+    </div>
+  </div>
+</div>`;
+
+// Le pion : une capsule de 40 × 66 dp, contour à l'encre, corps clair, et l'hexagone du joueur. Il se lit sur son propre territoire.
+const PION = `<svg class="pion" viewBox="0 0 44 76" aria-label="Théo"><ellipse cx="22" cy="68" rx="15" ry="4.6" fill="#1A1D18" opacity=".32"/><rect x="2" y="2" width="40" height="66" rx="20" fill="#1A1D18"/><rect x="5" y="5" width="34" height="60" rx="17" fill="#FDFBF6"/><path d="${trace(points(22, 25, 11.5))}" fill="#3B6DF4"/></svg>`;
+const bandeau = (n, gain) => `<div class="champ hud" ${masse({ ancre: "haut", x: 0.2, mien: 2 })}>
+    ${ETAT}
+    <div class="ligne"><span class="score">${hexa(20, JOUEURS[n])}<span>124 hex ·</span><span>12 400 pts</span></span><span class="temps">2 j 04 h</span>${gain ? `<span class="delta">↑ +100</span>` : ""}</div>
+  </div>`;
+ECRANS.jeu = () => `<div class="pile jeu">
+  <div class="carte"></div>${PION}
+  ${bandeau(7, true)}
+  <div class="pousse"></div>
+  <div class="bas-jeu">
+    <div class="nouvelle">${hexa(16, JOUEURS[10])}<span>Chloé rejoint la partie.</span></div>
+    <div class="commandes">
+      <span class="recentrer" role="button" aria-label="Recentrer">${ICONES.cible}</span>
+      <div class="btn partie-btn" role="button">${ICONES.classement}<span>Partie</span></div>
+    </div>
+  </div>
+  <div class="attribution">
+    <div class="mentions"><img alt="mapbox" src="{{data:mapbox-sombre.png}}"><a href="#">© Mapbox</a><a href="#">© OpenStreetMap</a><a href="#">Improve this map</a></div>
+    ${GESTES}
+  </div>
+</div>`;
+
+const teteDePartie = (actif) => `<div class="tete-partie champ" ${masse({ ancre: "bande", x: 0.2, mien: 1 })}>
+  <span class="onglet ${actif === 0 ? "actif" : ""}" role="tab">Joueurs</span><span class="onglet ${actif === 1 ? "actif" : ""}" role="tab">Inviter</span>
+  <span class="touche" role="button" aria-label="Paramètres">${ICONES.parametres}</span></div>`;
+const rang = (nom, n, hex, pts, quand, moi) => `<div class="rang-joueur ${moi ? "moi" : ""}">${hexa(22, JOUEURS[n])}<div class="qui"><b>${nom}</b><span>dernière capture ${quand}</span></div><span class="score">${hex} · ${pts}</span></div>`;
+ECRANS.partie = () => `<div class="scene pendant">
+  <div class="dessous">${ECRANS.jeu()}</div><div class="voile"></div>
+  <div class="feuille">${teteDePartie(0)}
+    <div class="corps">
+      <div class="resume"><span>5 joueurs · fin dans 2 j 04 h</span><span>hex · pts</span></div>
+      ${rang("Alice", 5, "312", "31 200", "il y a 2 h")}${rang("Bob", 3, "268", "26 800", "il y a 40 min")}${rang("Théo (toi)", 7, "124", "12 400", "il y a 6 min", true)}${rang("Chloé", 10, "96", "9 600", "il y a 3 h")}${rang("Nour", 6, "41", "4 100", "hier")}
+      <p class="note">Le classement se met à jour à chaque capture. Personne ne voit la position de personne.</p>${GESTES}
+    </div>
+  </div>
+</div>`;
+
+ECRANS.inviter = () => `<div class="scene pendant">
+  <div class="dessous">${ECRANS.jeu()}</div><div class="voile"></div>
+  <div class="feuille">${teteDePartie(1)}
+    <div class="corps">
+      <div class="inviter-corps"><p>Donne ce code à tes amis pour qu’ils rejoignent la partie.</p></div>
+      <div class="bandeau-code code">K7MQ4P</div>
+      <p class="note" style="padding-top:0">Le code reste valide pendant toute la partie.</p>
+      <div class="pied"><div class="btn" role="button">${ICONES.copier}<span>Copier le code</span></div><div class="btn contour" role="button">${ICONES.partager}<span>Partager</span></div></div>${GESTES}
+    </div>
+  </div>
+</div>`;
+
+ECRANS.parametres = () => `<div class="scene pendant">
+  <div class="dessous">${ECRANS.jeu()}</div><div class="voile"></div>
+  <div class="feuille parametres">
+    <div class="tete-partie champ" ${masse({ ancre: "bande", x: 0.2, mien: 1 })}><h2 class="titre2">Paramètres</h2></div>
+    <div class="corps">
+      <div class="identite">${hexa(36, JOUEURS[7])}<div><b>Théo</b><p class="petit">compte Google · theo@gmail.com</p><p class="petit discret">Ton pseudo est définitif.</p></div></div>
+      <div class="section"><h3 class="titre3">Permissions</h3><p class="rangee">${ICONES.coche}<span>Tout est autorisé.</span></p></div>
+      <div class="section"><h3 class="titre3">Informations</h3><p class="rangee discret">Version 1.0.0</p>
+        <a class="lien" href="#">Politique de confidentialité</a><a class="lien" href="#">Conditions d’utilisation</a><a class="lien" href="#">Supprimer mon compte depuis le web</a></div>
+      <div class="section"><h3 class="titre3">Cette partie</h3><div class="btn quitter" role="button">Quitter la partie</div></div>
+      <div style="height:12px"></div>${GESTES}
+    </div>
+  </div>
+</div>`;
+
+const pageWeb = (titre, corps) => `<div class="pile">
+  <header class="champ bandeau" data-masse-etroit='${JSON.stringify({ ancre: "haut", x: 0.2 })}' data-masse-large='${JSON.stringify({ ancre: "gauche", k: 0.1, retraits: [4] })}'>
+    ${MARQUE}<h1 class="titre">${titre}</h1>
+  </header>
+  <main>${corps}</main>
+</div>`;
+ECRANS.cgu = () => pageWeb("Conditions d’utilisation", `
+  <p class="date">Version du 27 décembre 2026.</p>
+  <p class="chapeau">Arpendo est un jeu de territoire pour Android&nbsp;: tu marches, et les zones que tu traverses prennent ta couleur sur la carte. Ces conditions disent ce que tu peux attendre du jeu, et ce que le jeu attend de toi. En te connectant, tu les acceptes.</p>
+  <h2>Qui édite Arpendo</h2>
+  <p>Arpendo est édité par Pacôme Bernier, un particulier, en France. Pour toute question, écris à <a href="#">arpendo.game@gmail.com</a>, en donnant ton pseudo. L’hébergeur est nommé dans la <a href="#">politique de confidentialité</a>.</p>
+  <h2>Qui peut jouer</h2>
+  <ul><li>Tu as 16 ans ou plus.</li><li>Tu te connectes avec ton compte Google.</li><li>Ton pseudo est définitif, et visible des joueurs de ta partie.</li></ul>
+  <h2>Joue prudemment</h2>
+  <p>Arpendo se joue dans la rue. Regarde autour de toi, pas ton téléphone.</p>
+  <ul><li>Ne regarde pas l’application en conduisant&nbsp;: voiture, moto, vélo ou trottinette.</li><li>Respecte le code de la route et les lieux&nbsp;: propriétés privées, écoles, hôpitaux, voies ferrées, chantiers. Une zone sur la carte ne te donne pas le droit d’y entrer.</li><li>Aucune zone ne vaut un risque&nbsp;: le jeu n’en récompense aucune plus qu’une autre.</li></ul>
+  <p>Tu choisis où tu marches, et tu restes responsable de tes déplacements.</p>
+  <h2>Ce que les autres joueurs voient</h2>
+  <ul><li>Les joueurs de ta partie voient les zones que tu as capturées, et le moment de chaque capture. Ils peuvent donc deviner ton trajet, zone après zone.</li><li>Ils voient des zones d’environ 130 mètres, jamais ta position GPS.</li><li>Si tu quittes définitivement une partie, tes zones redeviennent libres et ton historique disparaît pour les autres joueurs.</li></ul>
+  <p>Ne partage le code d’une partie qu’avec des personnes de confiance. Le reste est dans la <a href="#">politique de confidentialité</a>.</p>
+  <h2>Les règles du jeu</h2>
+  <p>Le jeu ne compte pas les zones traversées à plus de 25 km/h.</p>
+  <p>Tu t’engages à ne pas&nbsp;:</p>
+  <ul><li>tricher&nbsp;: fausse position, application modifiée, robot&nbsp;;</li><li>prendre un pseudo insultant, haineux ou sexuel, ou qui te fait passer pour quelqu’un d’autre&nbsp;;</li><li>te servir du jeu pour suivre, harceler ou intimider quelqu’un&nbsp;;</li><li>attaquer ou surcharger le service, ou accéder aux données des autres&nbsp;;</li><li>recréer un compte après un bannissement.</li></ul>
+  <h2>Signaler un joueur</h2>
+  <p>Un pseudo te choque, ou un joueur te harcèle&nbsp;? Écris à <a href="#">arpendo.game@gmail.com</a> avec son pseudo. Nous lisons chaque message et nous te répondons.</p>
+  <h2>Bannissement</h2>
+  <p>Si tu ne respectes pas ces règles, nous pouvons bannir ton compte. C’est une personne qui décide, jamais un programme. Ton accès au jeu s’arrête aussitôt.</p>
+  <p>Tu n’es pas d’accord&nbsp;? Écris à <a href="#">arpendo.game@gmail.com</a> en donnant ton pseudo&nbsp;: nous te dirons pourquoi, et nous réexaminerons la décision. Banni, tu peux toujours supprimer ton compte sur la <a href="#">page de suppression</a>.</p>
+  <h2>Ce que nous garantissons, et ce que nous ne garantissons pas</h2>
+  <p>Arpendo est gratuit, sans publicité ni achat, et développé par un particulier. Nous faisons de notre mieux, sans garantir que le jeu soit toujours disponible, que le GPS soit précis, ni qu’une partie ou un score ne soit jamais perdu.</p>
+  <p>Nous pouvons arrêter Arpendo. Nous l’annoncerons ici 30 jours avant, sauf si c’est impossible.</p>
+  <p>Nous ne répondons pas de ces pannes et de ces pertes, ni de ce qui arrive parce que ces règles n’ont pas été respectées. Rien ici n’écarte une responsabilité que la loi interdit d’écarter.</p>
+  <h2>Changement de ces conditions</h2>
+  <p>Nous pouvons changer ces conditions. La nouvelle version est publiée ici 30 jours avant de s’appliquer, avec un résumé de ce qui change. Un changement exigé par la loi ou par la sécurité s’applique dès sa publication.</p>
+  <p>Si tu n’es pas d’accord, tu peux supprimer ton compte à tout moment.</p>
+  <h2>Droit applicable</h2>
+  <p>Ces conditions suivent le droit français. Si tu vis dans un autre pays, tu gardes les protections que sa loi t’accorde et qu’un contrat ne peut pas écarter.</p>`);
+ECRANS["cgu-bureau"] = ECRANS.cgu;
+ECRANS.suppression = () => pageWeb("Supprimer ton compte Arpendo", `
+  <p class="grave">Ton compte est effacé immédiatement.</p>
+  <ul><li>Ton pseudo devient «&nbsp;Joueur supprimé&nbsp;» dans les classements.</li><li>Ta couleur est libérée.</li><li>Tes hexagones redeviennent libres.</li><li>Ton pseudo ne sera jamais réattribué.</li></ul>
+  <p>Ce qui reste un temps&nbsp;: voir la <a href="#">Politique de confidentialité</a></p>
+  <section class="confirmation">
+    <label>Écris <strong>supprimer</strong> pour confirmer</label>
+    <div class="saisie" role="textbox"></div>
+    <p>Puis connecte-toi avec le compte Google que tu utilises dans Arpendo. Ton compte est supprimé aussitôt.</p>
+  </section>`);
+ECRANS["suppression-bureau"] = ECRANS.suppression;
+
+const FORMATS = { connexion: [360, 800], pseudo: [360, 800], accueil: [360, 800], couleur: [360, 800], jeu: [360, 800], partie: [360, 800], inviter: [360, 800], parametres: [360, 800],
+  cgu: [390, 844], "cgu-bureau": [1440, 900], suppression: [390, 844], "suppression-bureau": [1440, 900] };
+const NOMS = { connexion: "Connexion", pseudo: "Choix du pseudo", accueil: "Accueil", couleur: "Choix de la couleur", jeu: "Jeu", partie: "Partie — Joueurs", inviter: "Partie — Inviter", parametres: "Paramètres",
+  cgu: "CGU, mobile", "cgu-bureau": "CGU, bureau", suppression: "Suppression du compte, mobile", "suppression-bureau": "Suppression du compte, bureau" };
+
+/* ---------- Les masses : des tuiles géantes, dont le bord est une lisière de territoire ---------- */
+function dessinerMasse(champ) {
+  const ecran = champ.closest(".ecran");
+  const large = ecran.clientWidth >= 900;
+  const brut = champ.dataset.masse || (large ? champ.dataset.masseLarge : champ.dataset.masseEtroit);
+  if (!brut) return;
+  const o = JSON.parse(brut);
+  const W = champ.offsetWidth, H = champ.offsetHeight, ref = ecran.clientWidth;
+  if (!W || !H) return;
+  const w = (o.k || 0.4) * ref, s = w / R3, pas = 1.5 * s, x0 = (o.x || 0) * ref;
+  const impair = (r) => ((r % 2) + 2) % 2;
+  const base = o.ancre === "haut" ? H - s : o.ancre === "gauche" ? 0 : s;
+  const centre = (c, r) => [x0 + (c + impair(r) * 0.5) * w, base + r * pas];
+  const pris = new Map(), cle = (c, r) => c + "," + r;
+  const prendre = (c, r, ordre) => pris.set(cle(c, r), { c, r, ordre });
+  const cMin = Math.floor((-x0 - w) / w) - 1, cMax = Math.ceil((W - x0 + w) / w) + 1;
+  let decoupe = `x="-4000" y="-4000" width="9000" height="12000"`;
+  if (o.ancre === "haut") {
+    const rMin = -Math.ceil(H / pas) - 1;
+    for (let r = rMin; r <= 0; r++) for (let c = cMin; c <= cMax; c++) prendre(c, r, r - rMin);
+    (o.saillies || []).forEach(([c, r]) => prendre(c, r, r - rMin + 1));
+    decoupe = `x="-4000" y="0" width="9000" height="12000"`;
+  } else if (o.ancre === "bas" || o.ancre === "bande") {
+    const rMax = Math.ceil(H / pas) + 1;
+    for (let r = 0; r <= rMax; r++) for (let c = cMin; c <= cMax; c++) prendre(c, r, 3 - Math.min(r, 3));
+    (o.saillies || []).forEach(([c, r]) => prendre(c, r, 4 - r));
+    if (o.monte) { // la masse monte en escalier vers la droite, d'autant plus haut que l'écran lui laisse de place
+      const place = champ.previousElementSibling.offsetHeight - 12, rangs = Math.max(0, Math.floor((place + 1) / pas));
+      for (let j = 1; j <= rangs; j++) { let premier = null;
+        for (let c = cMin; c <= cMax; c++) if (centre(c, -j)[0] > ref * (j === rangs && rangs > 1 ? 0.64 : 0.28)) { prendre(c, -j, 3 + j); if (premier === null) premier = c; }
+        if (premier !== null) (o.libres = o.libres || []).push([premier - 1, -j]); } // la tuile d'à côté, encore libre
+    }
+    decoupe = `x="-4000" y="-4000" width="9000" height="${4000 + H}"`;
+  } else if (o.ancre === "gauche") {
+    const rMax = Math.ceil(H / pas) + 1;
+    for (let r = -1; r <= rMax; r++) { let dernier = cMin; for (let c = cMin; c <= cMax; c++) if (centre(c, r)[0] <= W - w / 2 + 1) { prendre(c, r, Math.max(0, c + 2)); dernier = c; }
+      if ((o.retraits || []).includes(r)) { pris.delete(cle(dernier, r)); (o.libres = o.libres || []).push([dernier, r]); } }
+    decoupe = `x="-4000" y="0" width="9000" height="${H}"`;
+  } else (o.tuiles || []).forEach(([c, r], i) => prendre(c, r, i));
+  let tuiles = "", maille = "";
+  for (const { c, r, ordre } of pris.values()) {
+    const [cx, cy] = centre(c, r), p = points(cx, cy, s);
+    if (cx + w / 2 < -2 || cx - w / 2 > Math.max(W, ref) + 2) continue;
+    tuiles += `<path class="tuile m-plein" style="--i:${ordre}" d="${trace(p)}"/>`;
+    const voisins = [[c + 1, r, 1, 2], [impair(r) ? c + 1 : c, r + 1, 2, 3], [impair(r) ? c : c - 1, r + 1, 3, 4]];
+    if (o.joints) for (const [vc, vr, a, b] of voisins) if (pris.has(cle(vc, vr))) maille += `M${p[a][0].toFixed(2)} ${p[a][1].toFixed(2)}L${p[b][0].toFixed(2)} ${p[b][1].toFixed(2)}`;
+  }
+  let libres = "";
+  (o.libres || []).forEach(([c, r]) => { const [cx, cy] = centre(c, r); libres += `<path class="m-libre" d="${trace(points(cx, cy, s * 0.9))}"/>`; });
+  let bord = "";
+  if (o.mien) { // la lisière en dents, décalée vers l'intérieur. Feuilles (1) : bande de 4,5 dp au bord, puis filet de 2 dp. Bandeau du Jeu (2) : filet au bord, puis bande de 6 dp.
+    const haut = o.ancre === "haut", sens = haut ? -1 : 1, yCreux = haut ? base + s / 2 : s / 2, yPointe = haut ? base + s : 0;
+    let d = "";
+    for (let c = cMin; c <= cMax; c++) { const cx = x0 + c * w; d += `${d ? "L" : "M"}${(cx - w / 2).toFixed(2)} ${yCreux.toFixed(2)}L${cx.toFixed(2)} ${yPointe.toFixed(2)}`; }
+    const decale = (dp) => `transform="translate(0 ${(sens * dp / Math.cos(Math.PI / 6)).toFixed(2)})"`;
+    bord = `<path class="m-bord" d="${d}" ${decale(o.mien === 2 ? 4.4 : 2.25)}/><path class="m-filet" d="${d}" ${decale(o.mien === 2 ? 0.4 : 5.5)}/>`;
+  }
+  const id = "d" + Math.random().toString(36).slice(2, 9);
+  let svg = champ.querySelector(":scope > svg.masse");
+  if (!svg) { svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "masse"); champ.prepend(svg); }
+  svg.setAttribute("width", W); svg.setAttribute("height", H);
+  svg.style.setProperty("--ecoule", Math.round(performance.now() - (champ.debut ??= performance.now())) + "ms");
+  svg.innerHTML = `<clipPath id="${id}"><rect ${decoupe}/></clipPath><g clip-path="url(#${id})">${tuiles}${maille ? `<path class="m-maille" d="${maille}"/>` : ""}${bord}</g>${libres}`;
+}
+function dessinerTout(racine) {
+  racine.querySelectorAll(".champ").forEach((champ) => { dessinerMasse(champ); if (!champ.dataset.vu) { champ.dataset.vu = 1; new ResizeObserver(() => dessinerMasse(champ)).observe(champ); const avant = champ.previousElementSibling; if (avant) new ResizeObserver(() => dessinerMasse(champ)).observe(avant); } });
+}
+
+/* ---------- La page ---------- */
+const ecranHtml = (nom, mode, style = "") => `<div class="ecran ${mode} ${FORMATS[nom][0] === 360 ? "app" : "web"}" data-ecran="${nom}" style="${style}">${ECRANS[nom]()}</div>`;
+function rendre() {
+  const p = new URLSearchParams(location.hash.slice(1)), racine = document.getElementById("racine");
+  const nom = p.get("ecran"), mode = p.get("mode") === "sombre" ? "sombre" : "clair";
+  document.documentElement.style.setProperty("--k", p.get("police") === "200" ? 2 : 1);
+  if (nom && ECRANS[nom]) {
+    document.body.className = "seul" + (p.get("police") === "200" ? " double" : "");
+    racine.className = ""; racine.innerHTML = ecranHtml(nom, mode);
+  } else {
+    document.body.className = "";
+    racine.className = "planche";
+    const figure = (n) => { const [l, h] = FORMATS[n], e = l === 1440 ? 0.42 : 0.8; const cadre = (m) => `<div class="cadre" style="width:${l * e}px;height:${h * e}px">${ecranHtml(n, m, `width:${l}px;height:${h}px;transform:scale(${e})`)}</div>`;
+      return `<figure><figcaption>${NOMS[n]} <span>· ${l} × ${h} · clair, sombre</span></figcaption><div class="paire">${cadre("clair")}${cadre("sombre")}</div></figure>`; };
+    const dizaine = (m) => `<div class="dizaine">${Object.keys(JOUEURS).map((n) => `<div class="cadre" style="width:180px;height:116px"><div class="ecran ${m} app" style="width:360px;height:232px;transform:scale(.5);--joueur:${JOUEURS[n]};--sur-joueur:${ENCRE_SUR[n] ? "#1A1D18" : "#FDFBF6"}"><div class="pile dix"><div class="sol"></div>${bandeau(n, false)}<div class="pousse"></div>${teteDePartie(0)}</div></div></div>`).join("")}</div>`;
+    const preuve = `<figure><figcaption>Les dix couleurs <span>· le bandeau du Jeu, sur le sol libre (à gauche) et sur mon propre territoire (à droite), puis l’en-tête d’une feuille · clair, sombre</span></figcaption>${dizaine("clair")}${dizaine("sombre")}</figure>`;
+    racine.innerHTML = `<header><h1>b — Emprise</h1><p>La version audacieuse. L’interface est un territoire vu de très près : sur chaque écran, une seule masse de tuiles géantes entre par un bord et prend la place. Elle est au vert d’Arpendo avant la partie. En partie, la couleur du joueur prend la carte et l’en-tête des feuilles ; le bandeau du haut est à l’encre et ne porte cette couleur que sur son bord. Les mots s’écrivent gros, directement dessus.</p></header>
+      <div class="rangs">${Object.keys(FORMATS).map(figure).join("")}${preuve}</div>`;
+  }
+  const dessiner = () => dessinerTout(racine);
+  dessiner(); document.fonts.ready.then(dessiner);
+}
+addEventListener("hashchange", rendre);
+rendre();
+</script>
+</body>
+</html>

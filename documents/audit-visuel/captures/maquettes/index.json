@@ -1,0 +1,226 @@
+[
+ {
+  "fichier": "captures/maquettes/accueil-rejoindre-ou-creer-apres-connexion-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "accueil",
+  "etat": "rejoindre ou créer",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/connexion-nominal-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "connexion",
+  "etat": "nominal",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/entree-en-partie-non-annulable-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "entree-en-partie",
+  "etat": "avertissement de sécurité",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/icone-app-sur-fond-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "icone-app",
+  "etat": "sur fond clair",
+  "note": "800x800 px, fond #F1EDE2"
+ },
+ {
+  "fichier": "captures/maquettes/jeu-etat-nominal-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "jeu",
+  "etat": "JEU · ÉTAT NOMINAL",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/jeu-etat-nominal-sans-delta-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "jeu",
+  "etat": "JEU · ÉTAT NOMINAL, sans delta",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/jeu-etat-nominal-sans-delta-ni-recentrer-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "jeu",
+  "etat": "JEU · ÉTAT NOMINAL, sans delta ni recentrer",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/jeu-etat-nominal-sans-recentrer-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "jeu",
+  "etat": "JEU · ÉTAT NOMINAL, sans recentrer",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/jeu-mode-sombre-sans-delta-ni-recentrer-sombre.png",
+  "mode": "sombre",
+  "source": "navigateur",
+  "ecran": "jeu",
+  "etat": "JEU · MODE SOMBRE, sans delta ni recentrer",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/jeu-mode-sombre-sans-delta-sombre.png",
+  "mode": "sombre",
+  "source": "navigateur",
+  "ecran": "jeu",
+  "etat": "JEU · MODE SOMBRE, sans delta",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/jeu-mode-sombre-sans-recentrer-sombre.png",
+  "mode": "sombre",
+  "source": "navigateur",
+  "ecran": "jeu",
+  "etat": "JEU · MODE SOMBRE, sans recentrer",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/jeu-mode-sombre-sombre.png",
+  "mode": "sombre",
+  "source": "navigateur",
+  "ecran": "jeu",
+  "etat": "JEU · MODE SOMBRE",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/jeu-tuile-adverse-en-delai-de-reprise-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "jeu",
+  "etat": "tuile adverse en délai de reprise",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/journal-modale-depuis-la-pile-d-activite-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "journal",
+  "etat": "modale",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/logo-arpendo-roboto-sur-fond-clair.png",
+  "mode": "clair",
+  "source": "reconstitution",
+  "ecran": "logo-arpendo-roboto",
+  "etat": "sur fond clair",
+  "note": "1200x480 px, fond #F1EDE2 ; SVG incorporé dans la page avec la police Roboto qu'il demande"
+ },
+ {
+  "fichier": "captures/maquettes/logo-arpendo-sur-fond-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "logo-arpendo",
+  "etat": "sur fond clair",
+  "note": "1200x480 px, fond #F1EDE2 ; rendu en image sans Roboto : mot en police de repli (Arial)"
+ },
+ {
+  "fichier": "captures/maquettes/marqueur-carte-sur-fond-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "marqueur-carte",
+  "etat": "sur fond clair",
+  "note": "720x1040 px, fond #F1EDE2"
+ },
+ {
+  "fichier": "captures/maquettes/marqueur-face-sur-fond-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "marqueur-face",
+  "etat": "sur fond clair",
+  "note": "880x1000 px, fond #F1EDE2"
+ },
+ {
+  "fichier": "captures/maquettes/parametres-modale-au-menu-hors-partie-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "parametres",
+  "etat": "au menu, hors partie",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/parametres-modale-depuis-la-partie-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "parametres",
+  "etat": "depuis la partie",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/partie-inviter-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "partie",
+  "etat": "inviter",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/partie-joueurs-ouvert-par-le-bouton-d-action-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "partie",
+  "etat": "joueurs",
+  "note": "maquette Claude Design ecran-jeu.html, 720x1600 px, planche isolée 360x800 échelle 2, sans le cadre de présentation, animations figées (pastille de delta visible)"
+ },
+ {
+  "fichier": "captures/maquettes/signe-arpendo-sur-fond-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "signe-arpendo",
+  "etat": "sur fond clair",
+  "note": "800x800 px, fond #F1EDE2 ; les deux signe-arpendo.svg (assets et maquettes) sont identiques"
+ },
+ {
+  "fichier": "captures/maquettes/signe-arpendo-sur-fond-sombre.png",
+  "mode": "sombre",
+  "source": "navigateur",
+  "ecran": "signe-arpendo",
+  "etat": "sur fond sombre",
+  "note": "800x800 px, fond #101310 ; les deux signe-arpendo.svg (assets et maquettes) sont identiques"
+ },
+ {
+  "fichier": "captures/maquettes/svg-carte-jeu-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "carte (SVG de maquette)",
+  "etat": "carte-jeu-clair",
+  "note": "720x1600 px, SVG seul ; le fond est celui du SVG"
+ },
+ {
+  "fichier": "captures/maquettes/svg-carte-jeu-cooldown-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "carte (SVG de maquette)",
+  "etat": "carte-jeu-cooldown-clair",
+  "note": "720x1600 px, SVG seul ; le fond est celui du SVG"
+ },
+ {
+  "fichier": "captures/maquettes/svg-carte-jeu-sombre.png",
+  "mode": "sombre",
+  "source": "navigateur",
+  "ecran": "carte (SVG de maquette)",
+  "etat": "carte-jeu-sombre",
+  "note": "720x1600 px, SVG seul ; le fond est celui du SVG"
+ },
+ {
+  "fichier": "captures/maquettes/vue-d-ensemble-planches-clair.png",
+  "mode": "clair",
+  "source": "navigateur",
+  "ecran": "toutes les planches",
+  "etat": "vue d'ensemble",
+  "note": "maquette Claude Design ecran-jeu.html, 1612x3574 px, échelle 1, fenêtre 1612 px, animations figées"
+ }
+]

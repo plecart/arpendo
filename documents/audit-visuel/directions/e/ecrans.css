@@ -1,0 +1,343 @@
+/* ==== Les pièces communes ==== */
+
+/* ---- L'écran */
+.ecran {
+  --p: 1; container-type: size; position: relative; overflow: hidden auto; width: 100%; height: 100%;
+  background: var(--papier); color: var(--encre);
+  font: 400 calc(16px * var(--p))/1.42 Roboto, sans-serif; scrollbar-width: none; -webkit-font-smoothing: antialiased;
+}
+.ecran.p200 { --p: 2 }
+.ecran::-webkit-scrollbar { display: none }
+.pile { position: relative; z-index: 1; min-height: 100%; display: flex; flex-direction: column }
+h1, h2, .fort, b, strong { font-weight: 700 }
+.tres-grand { font-size: calc(32px * var(--p)); line-height: 1.1; letter-spacing: -.01em; font-weight: 700 }
+.grand { font-size: calc(22px * var(--p)); line-height: 1.2; font-weight: 700 }
+.petit { font-size: calc(13px * var(--p)); line-height: 1.38 }
+.doux { color: var(--encre-2) }
+.n { white-space: nowrap; font-variant-numeric: tabular-nums }
+.ph { font: 24px/1 Phosphor; display: inline-block; width: 24px; height: 24px; flex: none }
+.dire { padding: 0 16px }
+
+/* ---- La peinture : un corps qui s'étire, un bout qui garde sa forme. `--c` la couleur, `--bout` et `--a` le bout. */
+.peint { --bout: var(--bout-1); --a: .66; position: absolute; inset: 0 0 0 -12px; display: flex; transform-origin: 0 50% }
+.peint::before, .peint::after { content: ""; background: var(--c); -webkit-mask: var(--trace) 0 0 / 100% 100% no-repeat; mask: var(--trace) 0 0 / 100% 100% no-repeat }
+.peint::before { flex: 1; --trace: var(--corps) }
+.peint::after { --trace: var(--bout); height: 100%; aspect-ratio: var(--a); max-width: 72px; margin-left: -2px }
+.peint.deux { --bout: var(--bout-2); --a: .62 }
+.peint.mince { --bout: var(--bout-3); --a: .9 }
+.barre { position: relative; display: flex; align-items: center }
+.barre > .dit { position: relative; z-index: 1 }
+
+/* Une bande verte est unie. Seul son bord bas est peint : deux dp de tremblement au plus. */
+.verte { position: relative; background: var(--vert); color: var(--sur-vert) }
+.verte > * { position: relative; z-index: 1 }
+.bord { position: absolute !important; z-index: 2 !important; left: 0; right: 0; top: calc(100% - 1px); height: 5px; background: var(--c, var(--vert)); -webkit-mask: var(--bord-peint) 0 0 / 640px 5px repeat-x; mask: var(--bord-peint) 0 0 / 640px 5px repeat-x; pointer-events: none }
+
+/* ---- Les signes du sentier */
+.signe-m { width: 24px; height: 24px; flex: none; display: block }
+.signe-m path { fill: var(--c, var(--signe)) } .signe-m path + path { fill: var(--c2, var(--c, var(--signe-2))) }
+
+/* ---- Barre d'état et zone des gestes : c'est l'app qui les peint. */
+.etat { height: 24px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font: 500 13px/24px Roboto; flex: none }
+.etat svg { height: 12px; display: block; fill: currentColor }
+.gestes { height: 24px; flex: none; position: relative }
+.gestes::after { content: ""; position: absolute; left: 50%; bottom: 8px; width: 108px; height: 4px; margin-left: -54px; border-radius: 2px; background: currentColor; opacity: .55 }
+
+/* ---- Le panneau de poteau : une pointe à 120°. Ce qui se touche est un panneau écarté des bords ; ce qui informe touche le bord. */
+.panneau { --b: 2px; --h: 48px; --q: calc(var(--h) * .2887); --f: var(--papier); --l: var(--lisiere); position: relative; display: inline-flex; align-items: center; min-height: var(--h); color: var(--encre); isolation: isolate; padding: 6px calc(var(--q) + 8px) 6px 16px }
+.panneau::before, .panneau::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--l); clip-path: polygon(0 0, calc(100% - var(--q)) 0, 100% 50%, calc(100% - var(--q)) 100%, 0 100%) }
+.panneau::after { background: var(--f); inset: var(--b) }
+.panneau.gauche { padding: 6px 16px 6px calc(var(--q) + 8px) }
+.panneau.gauche::before, .panneau.gauche::after { clip-path: polygon(var(--q) 0, 100% 0, 100% 100%, var(--q) 100%, 0 50%) }
+.panneau.plante::after { left: 0 } .panneau.gauche.plante::after { left: var(--b); right: 0 }
+.etiquette { --f: var(--papier); --l: var(--lisiere); display: inline-flex; align-items: center; min-height: 48px; padding: 6px 12px; background: var(--f); color: var(--encre); box-shadow: inset 0 0 0 2px var(--l) }
+
+.actions { display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 12px }
+.action { --h: 60px; --f: var(--action); --l: var(--action); display: flex; justify-content: center; gap: 12px; width: 100%; padding: 10px calc(var(--q) + 6px); color: var(--sur-action); font-weight: 700; font-size: calc(18px * var(--p)); line-height: 1.2; text-align: center }
+.action.seconde { --f: var(--papier); --l: var(--lisiere); color: var(--signe) }
+/* Sur la bande verte du jour, le panneau est clair. */
+.clair > .ecran .claire { --action: var(--craie); --sur-action: var(--signe) }
+.action.eteinte { --f: var(--vert-passe); --l: var(--vert-passe); color: var(--sur-vert-2); font-weight: 400 }
+
+/* ==== Les écrans ==== */
+
+/* ---- La bande de marque : le nom est écrit dans la marque à deux barres. */
+.tete { flex: 1 1 auto; min-height: 208px; overflow: hidden }
+.cadre { position: absolute !important; inset: 0; container-type: size }
+.lockup { --s: min(27cqh, 42cqw); --h1: min(26cqh, 31cqw); --h2: min(16cqh, 17cqw); --e: min(3.6cqh, 3.6cqw); --t1: min(16cqh, 16cqw); --t2: max(16px, min(6.4cqh, 6.2cqw)); --l1: 88%; --l2: 74%; position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: min(9cqh, 44px) }
+.lockup .signe { width: var(--s); margin: 0 0 min(5cqh, 28px) 16px; display: block }
+.lieu { --c: var(--craie); color: var(--sur-craie); height: var(--h1); width: var(--l1) }
+.duree { --c: var(--reponse); color: var(--sur-reponse); height: var(--h2); width: var(--l2); margin-top: var(--e) }
+.nom { font: 500 var(--t1)/1 Roboto; letter-spacing: .02em; padding-left: 16px }
+.accroche { font-size: calc(var(--t2) * (1 + (var(--p) - 1) * .5)); line-height: 1; padding-left: 16px; white-space: nowrap }
+.reglage { position: absolute !important; z-index: 3 !important; right: 4px; top: 24px; width: 48px; height: 48px; display: grid; place-items: center; color: var(--sur-vert) }
+
+/* ---- Connexion. Le bouton de Google garde la forme que sa règle de marque connaît : un rectangle, un trait, le « G » devant. */
+.lockup.plein { --s: min(46cqh, 84cqw); --h1: min(26cqh, 35cqw); --h2: min(16cqh, 18cqw); --t1: min(15.5cqh, 18cqw); --l1: 96%; --l2: 82% }
+.google { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 16px 4px; min-height: 60px; padding: 12px 16px; background: #FFFFFF; color: #1F1F1F; box-shadow: inset 0 0 0 1px #747775; font: 500 calc(17px * var(--p))/1.2 Roboto }
+.sombre .google { background: #131314; color: #E3E3E3; box-shadow: inset 0 0 0 1px #8E918F }
+.google img { width: 24px; height: 24px; flex: none }
+.liens { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 0 16px }
+.liens a { min-height: 56px; min-width: 48px; display: flex; align-items: center; font-size: calc(14px * var(--p)); color: var(--sur-vert); text-decoration: underline; text-decoration-color: var(--sur-vert-2); text-underline-offset: 5px; text-decoration-thickness: 1px }
+.liens a:last-child { justify-content: flex-end }
+
+/* ---- Pseudo : la même place que la marque, à la Connexion. Le nom dans la première barre, la réponse dans la seconde. */
+.grand-signe { flex: 1; min-height: 0; padding: 20px 16px 24px; display: flex; align-items: flex-end }
+.grand-signe .signe { height: 100%; max-height: 74cqw; width: auto; aspect-ratio: 1 }
+.champ-pseudo { --c: var(--craie); color: var(--sur-craie); min-height: max(108px, 14.5cqh); width: 96%; margin-top: 22px }
+.champ-pseudo .dit { font-size: 13.3cqw; line-height: 1.1; font-weight: 700; padding-left: 16px; display: flex; align-items: center }
+.champ-pseudo .dit::after { content: ""; width: 3px; height: 1.05em; background: currentColor; margin-left: 4px }
+.verdict { --c: var(--reponse); color: var(--sur-reponse); min-height: max(62px, 8.6cqh); width: 82%; margin-top: 10px }
+.verdict .dit { padding: 8px 16px; font-weight: 700; font-size: calc(18px * var(--p)); line-height: 1.25 }
+.refus { --refus: #F2B8B5; display: flex; align-items: center; gap: 12px; min-height: max(62px, 8.6cqh); margin-top: 10px; padding: 8px 16px; font-weight: 700; font-size: calc(18px * var(--p)) }
+.refus .signe-m { width: 36px; height: 36px }
+.compteur { padding: 10px 16px 6px; color: var(--sur-vert-2) }
+
+/* ---- Accueil */
+.bande { position: relative; padding: 24px 16px }
+.bande.papier { background: var(--papier) }
+.bande.terre { background: var(--terre) }
+.code { display: flex; align-items: stretch; margin-top: 14px; flex-wrap: wrap; row-gap: 10px }
+.code .panneau { --h: 56px }
+.code .champ { --f: var(--champ); flex: 1 1 58% }
+.cases { display: flex; gap: 8px; align-items: flex-end; height: 26px; width: 100% }
+.cases i { flex: 1; max-width: 40px; height: 2px; background: var(--encre-2) }
+/* « Rejoindre » s'emboîte dans la pointe du champ ; éteint, il est plus léger que lui. */
+.rejoindre { --f: var(--eteint); --l: var(--eteint); flex: 0 0 auto; justify-content: center; margin-left: calc(6px - var(--q)); padding: 6px calc(var(--q) + 4px) 6px calc(var(--q) + 10px); font-weight: 700; color: var(--encre-2); white-space: nowrap }
+.rejoindre::before { display: none }
+.rejoindre::after { inset: 0; clip-path: polygon(0 0, calc(100% - var(--q)) 0, 100% 50%, calc(100% - var(--q)) 100%, 0 100%, var(--q) 50%) }
+.aide { margin-top: 10px }
+.ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+.duree-choisie { --h: 40px; margin: 10px -16px 0 auto; font-weight: 700; font-size: calc(20px * var(--p)); line-height: 1.2 }
+.piste { position: relative; height: 48px; margin: 6px 10px 0 }
+.piste .fond { position: absolute; left: 0; right: 0; top: 23px; height: 2px; background: var(--encre-2) }
+.piste .cran { position: absolute; top: 17px; width: 2px; height: 14px; margin-left: -1px; background: var(--encre-2) }
+.piste .fait { position: absolute; left: -26px; top: 19px; height: 10px; background: var(--signe) }
+.piste .curseur { position: absolute; top: 5px; width: 26px; height: 38px; margin-left: -13px; fill: var(--signe); stroke: var(--terre); stroke-width: 2 }
+.bouts { display: flex; justify-content: space-between; margin-top: -2px }
+.encart { margin-top: 12px; text-wrap: balance }
+.bas-terre { background: var(--terre) }
+.bas-terre .actions { padding-top: 0 }
+
+/* ---- Feuilles */
+.dessous { position: absolute; inset: 0; overflow: hidden; z-index: 0; isolation: isolate }
+.dessous .ecran { overflow: hidden }
+.voile { position: absolute; inset: 0; z-index: 9; background: var(--voile) }
+.sur-feuille { justify-content: flex-end }
+.feuille { position: relative; margin-top: 120px; background: var(--papier) }
+.titre-feuille { padding: 16px 16px 14px; background: var(--vert); color: var(--sur-vert); position: relative }
+.sombre .onglets, .sombre .titre-feuille { --vert: #123D1E }
+/* La tête d'une feuille tranche avec ce qu'elle recouvre : verte sur la carte, crème sur la bande verte de l'Accueil. */
+.clair > .ecran .titre-feuille.sur-accueil { --vert: var(--papier); --sur-vert: var(--encre) }
+
+/* ---- Couleur */
+.apercu { position: relative; height: max(150px, 28.9cqh); background: var(--apercu) 62% 50% / cover }
+/* Sur un écran haut, la feuille s'arrête entre les deux barres de la marque, jamais au milieu d'un mot. */
+@container (min-height: 880px) { .apercu { height: calc(205px + 10.64cqh) } }
+.nuancier { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 16px 12px 0 }
+.nuance { position: relative; height: max(60px, 8.2cqh); display: grid; place-items: center }
+.nuance > svg:first-child { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); overflow: visible }
+/* Le trait autour des couleurs trop proches du papier. */
+.clair > .ecran .jour { --tour: #123D1E } .sombre > .ecran .nuit { --tour: #EDEAE0 }
+.touche { fill: var(--c); stroke: var(--tour, none); stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-linejoin: round }
+.nuance.prise .touche { fill-opacity: .3; stroke: none }
+.nuance.choisie > svg:first-child { inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px) }
+.nuance .signe-m { position: relative; width: 32px; height: 32px }
+.nuance.choisie .signe-m { width: 34px; height: 31px; margin-right: 3px }
+
+/* ---- Jeu */
+.jeu { position: absolute; inset: 0; background: var(--carte) 50% 50% / cover; overflow: hidden }
+.haut-jeu { position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: 6px 4px; margin-top: 12px; flex-wrap: wrap; font-size: calc(14px * var(--p)); line-height: 1.2 }
+.haut-jeu b { font-size: calc(22px * var(--p)); letter-spacing: -.01em; font-variant-numeric: tabular-nums }
+.scores { display: flex; flex-direction: column; align-items: flex-start }
+.score { padding-left: 14px; padding-right: calc(var(--q) + 8px) }
+.score .hexa { width: 24px; height: 27px; margin-right: 8px; flex: none }
+.score span, .reste span { white-space: nowrap }
+.reste { padding: 6px 14px 6px 12px; margin-left: auto }
+.gain { min-height: 30px; padding: 2px 12px 2px 14px; margin-top: -2px; background: var(--action); color: var(--sur-action); font-weight: 700; font-size: calc(16px * var(--p)); display: flex; align-items: center }
+/* Le score grandit avec le téléphone : c'est ce qu'on lit à bout de bras. */
+@container (min-width: 400px) {
+  .haut-jeu { font-size: calc(16px * var(--p)) } .haut-jeu b { font-size: calc(28px * var(--p)) }
+  .haut-jeu .score { --h: 56px } .haut-jeu .etiquette { min-height: 56px } .gain { min-height: 34px; font-size: calc(18px * var(--p)) }
+}
+.fleche { width: 12px; height: 14px; fill: currentColor; margin-right: 6px; flex: none }
+.pion { position: absolute; left: 50%; top: 50%; width: 38px; height: 68px; transform: translate(-50%, -78%) }
+.bas-jeu { position: relative; margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 0 16px 16px; flex-wrap: wrap }
+.nouvelle { font-size: calc(14px * var(--p)); line-height: 1.25; padding: 6px 10px; flex: 0 1 auto; min-width: 0 }
+.pastille { width: 16px; height: 16px; margin-right: 8px; flex: none; background: var(--c) }
+.commandes { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; margin-left: auto }
+.recentrer { width: 48px; padding: 0; justify-content: center }
+.partie { --h: 60px; --f: var(--action); --l: var(--papier); color: var(--sur-action); font-weight: 700; font-size: calc(18px * var(--p)); gap: 8px; padding-left: 14px; padding-right: calc(var(--q) + 4px) }
+.sombre .partie { --l: #101310 }
+.mentions { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; padding: 4px 16px; min-height: 32px; font-size: calc(12px * var(--p)); line-height: 1.35; background: var(--vert-passe); color: #EDEAE0 }
+.mentions img { height: 14px; display: block }
+.etat.peinte, .gestes.peinte { background: var(--vert-passe); color: #EDEAE0; position: relative }
+
+/* ---- Partie. Un joueur, une marque plantée au bord, longue comme son nombre de tuiles ; deux barres pour moi. */
+.onglets { display: flex; background: var(--vert); color: var(--sur-vert); position: relative }
+.onglet { flex: 1; min-height: 56px; display: flex; align-items: center; padding: 8px 16px; font-size: calc(18px * var(--p)) }
+.onglet.la { background: var(--papier); color: var(--encre); font-weight: 700 }
+.onglets .roue { width: 56px; min-height: 56px; display: grid; place-items: center }
+.contexte { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 14px 16px 8px }
+.joueur { --long: 25cqw; position: relative; display: block; width: 100%; min-height: 60px; padding: 9px 16px 9px calc(var(--long) + 16px) }
+.joueur .ligne { align-items: baseline; gap: 0 12px }
+.joueur .qui { font-size: calc(18px * var(--p)); line-height: 1.25 }
+.joueur .combien { font-size: calc(16px * var(--p)); font-variant-numeric: tabular-nums; white-space: nowrap; margin-left: auto }
+.joueur .marque { position: absolute; left: -5px; top: 50%; height: 28px; margin-top: -14px; display: flex; flex-direction: column; gap: 4px }
+.joueur .marque i { flex: 1; position: relative; display: block }
+.joueur .marque svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
+.joueur.moi { background: var(--terre) }
+.pied { padding: 12px 16px 14px }
+
+/* ---- Inviter */
+.invite { padding: 22px 0 10px }
+.cle { --c: var(--dalle); color: var(--sur-dalle); min-height: max(108px, 14.5cqh); width: 96%; margin-top: 18px }
+.cle .dit { font: 700 min(calc(15cqw * var(--p)), 17.6cqw)/1 Roboto; letter-spacing: .05em; padding-left: 16px }
+.valide { --c: var(--dalle-2); color: var(--sur-dalle-2); min-height: 60px; width: 88%; margin-top: 10px }
+.valide .dit { text-wrap: balance; padding: 8px 44px 8px 16px; line-height: 1.3 }
+
+/* ---- Paramètres */
+.moi-meme { --c: var(--j7); color: #FFFFFF; min-height: 60px; width: 72%; margin-top: 20px }
+.moi-meme .dit { padding-left: 16px; font-size: calc(28px * var(--p)); font-weight: 700; line-height: 1.1 }
+.moi-meme-2 { --c: var(--j7); height: 14px; width: 60%; margin-top: 7px }
+.rang { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 16px; justify-content: space-between }
+.rang.danger { color: var(--danger); font-weight: 700 }
+.rang .ph { color: var(--signe) }
+.bande.serree { padding: 10px 0 }
+.bande.serree:last-child { padding-bottom: 0 }
+
+/* ==== Les pages du site : une colonne au téléphone, l'intertitre dans la marge sur ordinateur ==== */
+.page { --marge: 20px; background: var(--papier); overflow-wrap: break-word }
+.page a { color: var(--signe); text-underline-offset: 3px; text-decoration-thickness: 1px }
+.entete { flex: none; padding-bottom: 30px }
+.logo { display: flex; align-items: center; gap: 10px; padding: 16px var(--marge); font: 500 calc(22px * var(--p))/1 Roboto; letter-spacing: .02em }
+.logo .signe { width: 40px; height: 40px }
+.titre-page { --c: var(--craie); color: var(--sur-craie); min-height: 104px; width: 96%; margin-top: 10px }
+.titre-page h1 { font-size: calc(32px * var(--p)); line-height: 1.1; letter-spacing: -.01em; padding: 14px 62px 14px var(--marge) }
+.sous-titre { --c: var(--reponse); color: var(--sur-reponse); min-height: 52px; width: 82%; margin-top: 8px }
+.sous-titre .dit { padding: 8px 34px 8px var(--marge) }
+.sous-titre.grave { width: 92%; --c: var(--danger); color: var(--sur-danger); font-weight: 700 }
+.page main { padding: 32px var(--marge) 56px }
+.page main p, .page main ul { margin-bottom: 14px }
+.page ul { list-style: none }
+.page li { position: relative; padding-left: 22px; margin-bottom: 8px }
+.page li::before { content: ""; position: absolute; left: 0; top: .52em; width: 12px; height: 5px; background: var(--signe-2); clip-path: polygon(0 6%, 92% 0, 100% 90%, 3% 100%) }
+.chapeau { font-size: calc(19px * var(--p)); line-height: 1.42; max-width: 34em }
+.page section h2 { display: flex; align-items: flex-start; gap: 10px; font-size: calc(22px * var(--p)); line-height: 1.2; margin: 40px 0 12px }
+.page section h2 .signe-m { width: 26px; height: 26px }
+.securite { position: relative; padding-left: 22px; font-weight: 700 }
+.securite::before { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 6px; background: var(--signe); clip-path: polygon(6% 0, 100% 1%, 90% 100%, 0 99%) }
+.page main.deux { padding: 0; display: flex; flex-direction: column; flex: 1 }
+.consequences { padding: 28px var(--marge) 24px }
+.consequences p:last-child { margin: 18px 0 0 }
+.agir { position: relative; flex: 1; background: var(--terre); padding: 30px var(--marge) 40px }
+.agir label { display: block; font-size: calc(19px * var(--p)); margin-bottom: 14px }
+.champ-mot { --h: 60px; --f: var(--champ); display: flex; margin: 0 0 18px; max-width: 520px }
+.champ-mot input { width: 100%; min-height: calc(48px * var(--p)); outline: 0; font-size: calc(19px * var(--p)); caret-color: var(--signe) }
+/* Une page courte ne laisse pas de vide sous elle : la place en plus va à la bande de marque, comme dans l'app. */
+.courte .entete { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: flex-end }
+.courte .logo { margin-bottom: auto }
+.page.courte main.deux { flex: none }
+/* Le résultat remplace le titre, et la seconde barre est peinte dessous, parce que c'est fait. */
+.titre-page.resultat h1 { font-size: calc(40px * var(--p)); line-height: 1.08; padding-top: 20px; padding-bottom: 22px }
+.acquise { --c: var(--reponse); height: 26px; width: 78%; margin-top: 8px }
+/* La place gagnée va au signe, comme à la Connexion. */
+.fini .logo { flex: 1; min-height: 0; flex-direction: column; align-items: flex-start; justify-content: flex-end; margin-bottom: 8px }
+.fini .logo .signe { width: auto; height: min(100cqw - 110px, 280px); margin-bottom: 24px }
+/* Le bout d'une barre peut dépasser de l'écran : il se coupe là, sans faire défiler de côté. */
+.page, .feuille { overflow-x: clip }
+
+@container (min-width: 900px) {
+  .page { --marge: 96px }
+  .entete { padding-bottom: 40px }
+  .logo { padding-top: 24px; padding-bottom: 24px; font-size: calc(28px * var(--p)); gap: 14px }
+  .logo .signe { width: 56px; height: 56px }
+  .titre-page { min-height: 128px; width: max-content; max-width: 100%; padding-right: 22cqw; margin-top: 4px }
+  .titre-page h1 { font-size: calc(60px * var(--p)); letter-spacing: -.02em; padding-right: 0; line-height: 1.04 }
+  .sous-titre, .sous-titre.grave { min-height: 60px; width: 46% }
+  /* Une page courte : la place en plus va au titre, pas à un aplat vide. */
+  .courte .titre-page:not(.resultat) { min-height: 188px; padding-right: 12cqw; margin-top: 24px }
+  .courte .titre-page:not(.resultat) h1 { font-size: min(calc(80px * var(--p)), 5.6cqw) }
+  .courte .sous-titre.grave { min-height: 84px; width: 54%; margin-top: 12px }
+  .courte .sous-titre.grave .dit { font-size: calc(26px * var(--p)) }
+  .sous-titre .dit { font-size: calc(20px * var(--p)) }
+  .page main { padding: 56px var(--marge) 96px; font-size: calc(17px * var(--p)); line-height: 1.55 }
+  .chapeau { font-size: calc(24px * var(--p)); line-height: 1.4; max-width: 38em; margin-bottom: 24px !important }
+  .page section { display: grid; grid-template-columns: 340px minmax(0, 640px); column-gap: 48px; padding-top: 40px }
+  .page section h2 { position: relative; margin: 0; font-size: calc(24px * var(--p)) }
+  /* Les balises sont peintes sur le bord de la page, comme sur les arbres d'un chemin. */
+  .page section h2 .signe-m { position: absolute; left: calc(-1 * var(--marge) - 4px); top: -2px; width: 76px; height: 34px }
+  .page main.deux { display: grid; grid-template-columns: 1fr 1fr; padding: 0; font-size: calc(20px * var(--p)) }
+  .consequences { padding: 56px 64px 56px var(--marge) }
+  .consequences ul { font-size: calc(24px * var(--p)); line-height: 1.35 }
+  .page main.deux li { margin-bottom: 20px; padding-left: 34px }
+  .page main.deux li::before { width: 20px; height: 8px }
+  .agir { padding: 56px 96px 56px 48px }
+  .agir label { font-size: calc(24px * var(--p)); margin-bottom: 20px }
+  .agir p { max-width: 30em }
+  .champ-mot { --h: 72px; margin-bottom: 26px }
+  .titre-page.resultat { padding-right: 12cqw }
+  .titre-page.resultat h1 { font-size: 72px; padding-top: 34px; padding-bottom: 38px }
+  .acquise { height: 38px; width: 62% }
+}
+
+/* ---- Police à 200 % : le dessin cède la place, les rangées passent à la ligne, rien ne se coupe */
+.p200 .tete { min-height: 300px }
+.p200 .lockup { --l2: 100% }
+.p200 .lockup.plein { --s: min(36cqh, 84cqw) }
+.p200 .score span { white-space: normal } .p200 .score .n { white-space: nowrap } .p200 .score .sep { display: none } .p200 .dessous .score .sep { display: inline }
+.p200 .grand-signe { flex: none; padding: 12px 16px }
+.p200 .grand-signe .signe { height: 72px }
+.p200 .champ-pseudo .dit { font-size: 68px }
+.p200 .verdict { width: 100% }
+.p200 .rejoindre { flex: 1 1 100%; margin-left: 0; padding-left: 16px }
+.p200 .rejoindre::after { clip-path: polygon(0 0, calc(100% - var(--q)) 0, 100% 50%, calc(100% - var(--q)) 100%, 0 100%) }
+.p200 .joueur { --long: 18cqw } .p200 .joueur .marque { top: 34px }
+.p200 .valide, .p200 .titre-page, .p200 .sous-titre { width: 100% }
+.p200 .titre-page h1 { padding: 24px 24px 30px var(--marge) }
+.p200 .sous-titre .dit { padding-top: 14px; padding-bottom: 16px }
+/* Le bout sort de l'écran : ses fentes ne touchent jamais une lettre. */
+.p200 .titre-page .peint, .p200 .sous-titre .peint, .p200 .cle .peint { right: -76px }
+.p200 .titre-page.resultat h1 { font-size: 56px }
+@container (min-width: 900px) {
+  .p200 .titre-page { width: max-content } .p200 .titre-page .peint, .p200 .sous-titre .peint { right: 0 }
+  .p200 .titre-page h1 { padding: 28px 0 38px var(--marge) }
+  .p200 .sous-titre, .p200 .courte .sous-titre.grave { width: 84% }
+  .p200 .courte .titre-page:not(.resultat) h1 { font-size: 120px }
+}
+
+/* ==== Le geste : une barre se peint de gauche à droite, la marque en deux fois. Seulement sur la planche. ==== */
+@media (prefers-reduced-motion: no-preference) {
+  .joue .peint { animation: peindre .28s cubic-bezier(.25, .7, .25, 1) both }
+  .joue .peint.deux, .joue .peint.mince { animation-delay: .22s }
+  .joue .duree .dit, .joue .verdict .dit, .joue .valide .dit { animation: venir .16s .3s both }
+  .joue .signe-m path, .joue .marque i { animation: peindre .14s .1s both }
+  .joue .signe-m path + path, .joue .marque i + i { animation-delay: .26s }
+  .joue .score { animation: planter .24s cubic-bezier(.2, .8, .2, 1) both; --d: -100% }
+  .joue .reste { animation: planter .24s cubic-bezier(.2, .8, .2, 1) both; --d: 100% }
+  .joue .apres { animation: peindre-tuile .28s .7s cubic-bezier(.3, .6, .3, 1) both }
+}
+@keyframes peindre { from { clip-path: inset(-10% 100% -10% 0) } to { clip-path: inset(-10% -10% -10% 0) } }
+@keyframes venir { from { opacity: 0 } }
+@keyframes planter { from { transform: translateX(var(--d)) } }
+@keyframes peindre-tuile { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 0 0 0) } }
+
+/* ==== La planche ==== */
+.planche { background: #DAD9CB; color: var(--encre); font: 400 16px/1.45 Roboto, sans-serif }
+.entete-p { padding: 56px 0 44px }
+.entete-p h1 { font-size: 72px; line-height: 1; letter-spacing: -.02em }
+.lieu-p { --c: var(--craie); color: var(--sur-craie); width: max-content; padding: 34px 150px 36px 48px }
+.duree-p { --c: var(--reponse); color: var(--sur-reponse); width: max-content; padding: 16px 120px 18px 48px; margin-top: 12px; font-size: 22px }
+.intro { margin: 30px 48px 0; max-width: 42em; font-size: 19px }
+.planche .plan { padding: 40px 48px 80px }
+.planche .plan > h2 { display: flex; align-items: center; gap: 14px; font-size: 26px; line-height: 1.2; margin: 72px 0 24px }
+.planche .rangee { display: flex; flex-wrap: wrap; gap: 44px 48px }
+.planche figcaption { font-weight: 700; margin-bottom: 10px }
+.paire { display: flex; gap: 12px; flex-wrap: wrap }
+.cadre-p { overflow: hidden; cursor: pointer; position: relative }
+.tuile-prise { position: relative; width: 100%; aspect-ratio: 1080 / 680; background: var(--avant) 50% 50% / cover; cursor: pointer }
+.tuile-prise .apres { position: absolute; inset: 0; background: var(--apres) 50% 50% / cover }
+.tuile-prise .pion { width: 50px; height: 90px; top: 47% }
+.en-reprise { aspect-ratio: 1080 / 680; background: var(--reprise) 50% 50% / cover }
+.dix { aspect-ratio: 1350 / 440; background: var(--dix) 0 0 / 100% 100% }
+.colonne { display: flex; flex-direction: column; gap: 44px }

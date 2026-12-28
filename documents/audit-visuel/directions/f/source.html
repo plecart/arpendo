@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>f — Tirage</title>
+<style>
+@font-face{font-family:Manrope;font-weight:200 800;src:url({{data:.claude/skills/schema-architecture/rendu/polices/manrope-latin.woff2}}) format("woff2")}
+@font-face{font-family:Marque;font-weight:500;src:url({{data:client/Assets/Arpendo/Client/Interface/Polices/Roboto-Medium.ttf}}) format("truetype")}
+
+*{box-sizing:border-box}
+body{margin:0;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,dl{margin:0}
+
+/* ---------- Les encres ---------- */
+.ecran{
+  --papier:#F1EDE2; --feuille:#FDFBF6; --encre:#1A1D18; --sourd:#5C6157; --image:#123D1E; --frange:#7D927E; --trame:#123D1E;
+  --filet:#C7C3B5; --rouge:#B3261E; --reserve:#FDFBF6;
+  --moi:#3B6DF4; --moi-rue:#94AFF5; --moi-mur:#3155B2;
+  --t:1; --trame-pale:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='10.392'%3E%3Cpath d='M0 -1.766l1.530 0.883v1.766l-1.530 0.883l-1.530-0.883v-1.766zM6 -1.766l1.530 0.883v1.766l-1.530 0.883l-1.530-0.883v-1.766zM0 8.626l1.530 0.883v1.766l-1.530 0.883l-1.530-0.883v-1.766zM6 8.626l1.530 0.883v1.766l-1.530 0.883l-1.530-0.883v-1.766zM3 3.430l1.530 0.883v1.766l-1.530 0.883l-1.530-0.883v-1.766z'/%3E%3C/svg%3E");
+  --hex:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  position:relative;overflow:hidden;display:flex;flex-direction:column;container-type:inline-size;
+  width:360px;height:800px;background:var(--papier);color:var(--encre);
+  font:500 calc(16px*var(--t))/1.45 Manrope,sans-serif;letter-spacing:-.003em;word-spacing:.06em;text-align:left}
+.sombre{
+  --papier:#101310; --feuille:#1A1E1A; --encre:#EDEAE0; --sourd:#A6AA9F; --image:#33603C; --frange:#7DA57F; --trame:#6E9A70;
+  --filet:#3A403A; --rouge:#F2B8B5; --reserve:#101310;
+  --moi-rue:#25408A; --moi-mur:#2C4FAE}
+.seul .ecran{width:100vw;height:100vh}
+.seul .p200{--t:2;height:auto;min-height:100vh;overflow-x:clip;overflow-y:visible}
+.seul .page{height:auto;min-height:100vh}
+.p200{--t:2}
+
+/* ---------- Ce qui revient ---------- */
+.etat{position:absolute;inset:0 0 auto;height:24px;padding:0 20px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;line-height:1;z-index:9}
+.etat span{margin-right:auto}
+.etat svg{height:11px;fill:currentColor}
+.gestes{position:absolute;left:50%;bottom:9px;width:108px;height:4px;margin-left:-54px;background:currentColor;z-index:9}
+.sur-socle .gestes{color:#F1EDE2}
+
+h1,h2,h3{font-size:calc(20px*var(--t));line-height:1.2;font-weight:800;letter-spacing:-.018em;text-wrap:balance}
+.aide{font-size:calc(14px*var(--t));line-height:1.45;color:var(--sourd)}
+.marque b{display:block;font:500 calc(25px*var(--t))/1.1 Marque,sans-serif;letter-spacing:.02em}
+.marque span{display:block;margin-top:4px;font-size:calc(14px*var(--t));font-weight:600;line-height:1.3}
+
+/* L'image : le signe, hors d'échelle. Deux encres, dont une tombe à un dp de l'autre. */
+.signe{position:absolute;overflow:visible;color:var(--trame);fill:currentColor;pointer-events:none}
+.signe .frange{fill:var(--frange)}
+.signe .plein{fill:var(--image)}
+
+/* Un bouton est une bande d'encre, d'un bord à l'autre. Vert tant qu'aucune couleur de joueur n'est à l'écran ; noir ensuite. */
+.bouton{display:flex;width:100%;align-items:center;gap:12px;min-height:56px;padding:8px 20px;margin:0;border:0;border-radius:0;
+  background:var(--encre);color:var(--papier);font:800 calc(16px*var(--t))/1.2 Manrope,sans-serif;letter-spacing:-.01em;text-align:left;cursor:pointer}
+.bouton.vert{background:var(--image);color:#F1EDE2}
+/* Le socle : la bande descend jusqu'au bas de l'écran, sous la barre de gestes ; le libellé reste au-dessus. */
+.bouton.socle{min-height:84px;padding-bottom:36px}
+.sombre.couleur .gestes{color:#101310}
+.bouton.trait{background:none;color:var(--encre);border-bottom:2px solid var(--encre)}
+.bouton svg{width:22px;height:22px;flex:none}
+svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:miter;stroke-linecap:butt}
+.rond{width:48px;height:48px;padding:0;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer}
+.rond svg{width:26px;height:26px}
+.champ{display:flex;align-items:center;min-height:56px;padding:0 14px;background:var(--feuille);border:2px solid var(--encre);font:700 calc(18px*var(--t))/1.2 Manrope,sans-serif;color:inherit;border-radius:0;width:100%;min-width:0}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1.5px}
+.hexa{display:block;clip-path:var(--hex);background:var(--c);flex:none}
+
+/* ---------- Connexion ---------- */
+.connexion .vue{position:relative;flex:1;container-type:size}
+.connexion .signe{--l:min(166cqw,102cqh);width:var(--l);left:calc(60cqw - var(--l)*.479);top:calc(47.800cqh - var(--l)*.463)}
+.connexion .bas{padding:0 20px 24px;position:relative}
+.connexion .marque{color:var(--image);margin-bottom:24px}
+.sombre.connexion .marque,.sombre .marque.nu{color:var(--encre)}
+.google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;border:1px solid #747775;border-radius:0;background:#fff;color:#1F1F1F;font:500 calc(16px*var(--t))/1.25 Marque,sans-serif;letter-spacing:.01em}
+.google[hidden]{display:none}
+.google i{width:20px;height:20px;flex:none;background:url({{data:client/Assets/Arpendo/Client/Interface/Images/logo-google.png}}) center/contain no-repeat}
+.sombre .google{background:#131314;border-color:#8E918F;color:#E3E3E3}
+.liens{display:flex;flex-wrap:wrap;gap:0 24px;font-size:calc(14px*var(--t));color:var(--sourd)}
+.liens a{display:flex;align-items:center;min-width:48px;min-height:48px;font-weight:600}
+
+/* ---------- Pseudo ---------- */
+.pseudo .haut{padding:56px 20px 0;position:relative;z-index:1}
+.pseudo h1+p{margin:6px 0 20px;color:var(--sourd)}
+.pseudo .dessous{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;font-size:calc(14px*var(--t));font-weight:700}
+.pseudo .dessous span:first-child{display:flex;gap:8px;align-items:center;margin-right:auto}
+.pseudo .dessous svg{width:20px;height:20px}
+.pseudo .compte{color:var(--sourd);font-weight:600}
+.pseudo .vue{position:relative;overflow:hidden;flex:1;min-height:300px;container-type:size}
+.pseudo .signe{--l:calc((100cqh - 28px)/.705);width:var(--l);left:calc(77cqw - var(--l)*.479);top:4px}
+.pseudo .bouton{position:relative;z-index:1}
+
+/* ---------- Accueil ---------- */
+.accueil .vue{position:relative;flex:1;min-height:250px;container-type:size}
+/* Le signe vu de près : l'hexagone, 1,2 fois la largeur de l'écran, coupé par le haut, et son premier anneau tout entier dessous. */
+.accueil .signe{--l:293cqw;width:var(--l);left:calc(41cqw - var(--l)*.479);top:calc(100cqh - 12px - var(--l)*.7935)}
+.accueil .marque{position:absolute;left:20px;bottom:calc(62cqw - 18px);color:#F1EDE2}
+.accueil .etat{color:#F1EDE2}
+.accueil .reglages{position:absolute;right:10px;top:28px;z-index:2;color:#F1EDE2}
+.accueil form{position:relative}
+.accueil h2{padding:0 20px;margin-bottom:10px}
+.accueil .code{display:flex;flex-wrap:wrap;padding:0 20px}
+.accueil .code .champ{flex:99 1 calc(170px*var(--t));width:auto}
+.accueil .code .bouton{flex:1 0 auto;width:auto;justify-content:center}
+.accueil .aide{padding:6px 20px 0}
+/* Éteint : le bloc n'est pas encré, seulement tramé, assez pâle pour que le libellé se lise par-dessus sans contour. */
+.eteint{background:none;color:var(--sourd);position:relative;isolation:isolate;border:2px solid var(--sourd);border-left:0;cursor:default}
+.eteint::before{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--filet) 42%,var(--papier));-webkit-mask:var(--trame-pale) 0 0/6px 10.392px;mask:var(--trame-pale) 0 0/6px 10.392px}
+.ou{display:flex;align-items:center;gap:10px;margin:14px 0;font-size:calc(14px*var(--t));font-weight:700;color:var(--sourd)}
+.ou::before,.ou::after{content:"";flex:1;height:2px;background:var(--encre)}
+.ou::before{flex:0 0 12px;margin-right:-2px}
+.duree{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px;padding:0 20px}
+.duree b{font-weight:800;font-size:calc(20px*var(--t));letter-spacing:-.018em}
+.crans{position:relative;display:flex;justify-content:space-between;align-items:center;height:48px;margin:0 20px}
+.crans::before{content:"";position:absolute;left:4px;right:9px;top:23px;height:2px;background:var(--sourd)}
+.crans i{position:relative;width:var(--d);aspect-ratio:.866;clip-path:var(--hex);background:var(--sourd)}
+.crans i.fait{background:var(--encre)}
+.crans .poignee{width:30px;background:var(--encre);margin:0 -8px}
+.bouts{display:flex;justify-content:space-between;padding:0 20px;margin-top:-6px;font-size:calc(12px*var(--t));font-weight:600;color:var(--sourd)}
+.encart{padding:10px 20px 18px;line-height:1.4}
+.encart b{font-weight:800}
+
+/* ---------- Une feuille, par-dessus : ce qui est dessous s'assombrit d'un seul aplat ---------- */
+.voile{position:absolute;inset:0;background:#0F1F14;opacity:.68;z-index:2}
+.voile~.etat{color:#F1EDE2;z-index:2}
+.sombre .voile{background:#0B0D0B;opacity:.6}
+.feuille{position:relative;z-index:3;margin-top:auto;background:var(--feuille);border-top:3px solid var(--encre);display:flex;flex-direction:column;overflow:hidden}
+.dessous-de-feuille{position:absolute;inset:0;display:flex;flex-direction:column}
+/* Sous la feuille, seule l'image reste ; elle remonte avec la feuille, pour que sa coupe se voie encore. */
+.dessous-de-feuille form,.dessous-de-feuille .marque,.dessous-de-feuille .reglages{display:none}
+.dessous-de-feuille .vue .signe{top:calc(23cqh - 26px - var(--l)*.705)}
+.p200 .dessous-de-feuille{height:100vh;bottom:auto}
+.p200 .feuille{margin-top:120px;flex:1 0 auto}
+/* Police agrandie : la page défile, le dessin garde une hauteur fixe au-dessus du texte. */
+.seul .p200 .vue{flex:1 0 92vw;min-height:0}
+.seul .p200.accueil .vue{flex-basis:100vw}
+
+/* ---------- Couleur ---------- */
+.couleur .feuille{padding:20px 0 0;min-height:77%}
+.couleur h2{padding:0 20px}
+.couleur .fragment{flex:1;display:block;width:100%;min-height:210px;margin:16px 0 18px;overflow:visible}
+.nuancier{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));margin:0 auto 24px;width:calc(100% - 34px);max-width:440px;row-gap:0}
+.nuancier button{grid-column:span 2;aspect-ratio:.93;border:0;padding:0;background:none;position:relative;margin-bottom:-11%;cursor:pointer}
+.nuancier button:nth-child(6){grid-column:2/span 2}
+.sombre .teinte{stroke:color-mix(in srgb,var(--c) 62%,#EDEAE0);stroke-width:1.500}
+.nuancier svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+
+/* ---------- La carte ---------- */
+.carte{position:absolute;inset:0;background:#E1DAC9 url({{data:carte-clair.webp}}) center/cover}
+.sombre .carte{background:#2A302A url({{data:carte-sombre.webp}}) center/cover}
+.p200 .carte{height:100vh;bottom:auto}
+.score,.joueurs p{font-variant-numeric:tabular-nums}
+/* La réserve : une bande de papier laissée nue sous la ligne, sans contour, qui part du bord de l'écran et s'arrête à l'angle de l'hexagone. */
+.reserve{position:relative;isolation:isolate;--h:34px;min-height:var(--h);display:flex;align-items:center;gap:10px;padding:0 calc(var(--h)*.289 + 11px) 0 20px}
+.reserve::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--reserve);clip-path:polygon(0 0,100% 0,calc(100% - var(--h)*.577) 100%,0 100%)}
+.score{position:absolute;left:0;right:0;top:30px;display:grid;grid-template-columns:auto auto;justify-content:space-between;justify-items:start;font-weight:800;font-size:calc(20px*var(--t));line-height:1.2;letter-spacing:-.02em;z-index:2}
+.score .temps{justify-self:end;padding:0 20px 0 calc(var(--h)*.289 + 11px)}
+.score .temps::before{clip-path:polygon(calc(var(--h)*.577) 0,100% 0,100% 100%,0 100%)}
+.score .gain{--h:26px;margin-top:-1px;padding-left:52px;font-size:calc(16px*var(--t));align-items:flex-start}
+.score small{font-size:.8em;font-weight:800}
+@container (min-width:400px){.score{font-size:calc(24px*var(--t))}.reserve{--h:40px}.score .gain{--h:30px;padding-left:54px;font-size:calc(18px*var(--t))}}
+.pion{position:absolute;left:50%;top:50%;width:50px;margin:-77px 0 0 -25px;overflow:visible;z-index:2}
+.bas-de-carte{position:absolute;left:0;right:0;bottom:0;z-index:2}
+.jeton{flex:none}
+.nouvelle{--h:40px;margin-bottom:-1px;width:max-content;max-width:calc(100% - 106px);font-weight:800;line-height:1.25;letter-spacing:-.012em}
+.nouvelle::before{clip-path:polygon(0 0,calc(100% - var(--h)*.577) 0,100% 100%,0 100%)}
+/* L'attribution : la marge basse du papier, où une estampe porte son crédit. */
+.mapbox{background:var(--reserve);padding:5px 10px 27px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:0 2.200cqw;font-size:calc(12px*var(--t));font-weight:600;letter-spacing:-.022em;line-height:1.6}
+.mapbox a{text-decoration:none;white-space:nowrap;padding:7px 0 6px;margin:-7px 0 -6px}
+.mapbox i{width:54px;height:18.900px;flex:none;margin-left:-4px;background:var(--encre);-webkit-mask:url({{data:logo-mapbox.png}}) center/100% 100%;mask:url({{data:logo-mapbox.png}}) center/100% 100%}
+.tampons{--k:calc(.6 + .4*var(--t));position:absolute;right:14px;bottom:calc(100% + 8px);width:calc(92px*var(--k));height:calc(170px*var(--k))}
+.tampon{position:absolute;padding:0;border:0;background:none;color:var(--encre);cursor:pointer}
+.tampon svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tampon span{position:relative;font:800 calc(16px*var(--t))/1 Manrope,sans-serif;letter-spacing:-.02em}
+.recentrer{right:calc(59px*var(--k));bottom:calc(93px*var(--k));width:calc(58px*var(--k));height:calc(67px*var(--k))}
+.partie-b{right:0;bottom:0;width:calc(92px*var(--k));height:calc(106px*var(--k));color:var(--papier);display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(25px*var(--k))}
+/* Police à 200 % : les réserves deviennent une bande d'un bord à l'autre, et Recentrer passe au-dessus de Partie, contre le bord. */
+.p200 .score{top:0;padding:30px 20px 8px;background:var(--reserve);gap:0 16px}
+.p200 .score .reserve,.p200 .nouvelle{--h:0px;min-height:0;padding:0}
+.p200 .score .reserve::before,.p200 .nouvelle::before{content:none}
+.p200 .score .points{grid-column:1/-1;align-items:flex-start}
+.p200 .score .points .jeton{margin-top:12px}
+.p200 .score .gain{margin:0;padding-left:32px;grid-area:2/1}
+.p200 .score .temps{grid-area:2/2}
+.p200 .nouvelle{width:auto;max-width:none;padding:10px 20px 6px;background:var(--reserve)}
+.p200 .recentrer{right:0;bottom:calc(112px*var(--k))}
+
+/* ---------- Partie ---------- */
+.onglets{display:flex;flex-wrap:wrap;align-items:stretch;padding:0 6px 0 20px;gap:0 26px;border-bottom:2px solid var(--encre)}
+.onglets button{min-height:56px;padding:4px 0 0;border:0;border-bottom:6px solid transparent;margin-bottom:-2px;background:none;font:600 calc(16px*var(--t))/1.2 Manrope,sans-serif;color:var(--sourd);letter-spacing:-.01em;cursor:pointer}
+.onglets .ici{font-weight:800;color:var(--encre);border-color:var(--encre)}
+.onglets .rond{margin:4px 0 0 auto;padding:0;border:0;min-height:48px;color:var(--encre)}
+.legende{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding:10px 20px 6px;font-size:calc(14px*var(--t));font-weight:600;color:var(--sourd)}
+/* La taille de l'hexagone dit celle du territoire ; tout grandit avec l'écran. */
+.joueurs{--u:calc(100cqw/360);list-style:none;padding:0;position:relative}
+.joueurs li{position:relative;display:flex;flex-wrap:wrap;gap:0 12px;align-items:center;min-height:calc(66*var(--u));padding:8px 20px 8px calc(64*var(--u))}
+.joueurs .hexa{position:absolute;left:calc(11*var(--u));top:50%;height:calc(var(--h)*var(--u));width:calc(var(--h)*var(--u)*.866);transform:translate(-50%,-50%);z-index:1}
+/* De nuit, un trait plus clair cerne la couleur : l'émeraude et la prune tiennent à peine sur le noir. */
+.sombre .joueurs .hexa{background:color-mix(in srgb,var(--c) 62%,#EDEAE0)}
+.sombre .joueurs .hexa::after{content:"";position:absolute;inset:1.500px;clip-path:var(--hex);background:var(--c)}
+.joueurs div{flex:1 1 130px;line-height:1.25}
+.joueurs b{display:block;font-weight:800;letter-spacing:-.012em}
+.joueurs small{font-size:calc(14px*var(--t));color:var(--sourd);font-weight:500}
+.joueurs p{text-align:right;line-height:1.25;white-space:nowrap}
+.joueurs .toi{background:var(--encre);color:var(--feuille)}
+.joueurs .toi small{color:inherit}
+.p200 .joueurs li{align-items:flex-start}
+.partie .fin{padding:12px 20px 44px;font-size:calc(14px*var(--t));color:var(--sourd)}
+
+/* ---------- Inviter ---------- */
+.inviter .phrase{padding:18px 20px 0}
+.inviter .codes{padding:0 20px;margin:18px 0 14px;font-weight:800;line-height:.84;letter-spacing:-.045em;position:relative}
+.inviter .codes svg{display:block;width:100%;overflow:visible}
+.inviter .aide{padding:0 20px 18px}
+.inviter .feuille{padding-bottom:30px}
+
+/* ---------- Paramètres ---------- */
+.parametres .feuille{padding-bottom:36px}
+.parametres .tete{position:relative;padding:22px 20px 18px;min-height:max(206px,57cqw);display:flex;flex-direction:column}
+.parametres .tete svg{position:absolute;right:-23.300cqw;top:-34cqw;width:65.600cqw;overflow:visible}
+.parametres h2{font-size:calc(16px*var(--t));margin-bottom:auto}
+.parametres .nom{font-size:calc(20px*var(--t));font-weight:800;letter-spacing:-.018em;line-height:1.2;margin-top:28px}
+.parametres .tete .aide{position:relative;overflow-wrap:anywhere}
+.parametres section{border-top:2px solid var(--encre);padding:12px 20px 4px}
+.parametres h3{font-size:calc(16px*var(--t))}
+.parametres .permissions{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:64px;padding:8px 20px;text-decoration:none}
+.parametres .permissions svg{width:22px;height:22px;flex:none}
+.parametres .l{display:flex;align-items:center;min-height:48px;font-weight:600}
+.parametres .quitter{color:var(--rouge);font-weight:800}
+
+/* ---------- Pages du site ---------- */
+.page{display:block;--marge:24px}
+.page .signe{z-index:0}
+.page .large,.page.faite .etroit{display:none}.page.faite .large{display:inline}
+.page .tete{position:relative;height:172px;overflow:hidden}
+.page .tete .signe{width:320px;left:calc(100% - 196px);top:-151px}
+.p200.page .tete .signe{left:calc(100% - 148px)}
+.page .marque{position:absolute;left:var(--marge);top:26px;color:var(--encre)}
+.page main{position:relative;padding:0 var(--marge) 72px;max-width:calc(544px + 2*var(--marge))}
+.page h1{font-size:calc(30px*var(--t));line-height:1.12;letter-spacing:-.028em}
+.page h1+p{margin-top:10px;font-size:calc(14px*var(--t));font-weight:600;color:var(--sourd)}
+.page h2{margin:48px 0 10px}
+.page main>p,.page main>ul,.page section p{margin-bottom:16px}
+.page main{line-height:1.6;overflow-wrap:break-word}
+.page ul{padding:0;list-style:none}
+.page li{position:relative;padding-left:22px;margin-bottom:10px}
+.page li::before{content:"";position:absolute;left:0;top:calc(.8em - 5px);width:9px;height:10.4px;clip-path:var(--hex);background:currentColor}
+.page a{color:var(--lien);font-weight:600}
+.page{--lien:#123D1E}.page.sombre{--lien:#C9F7BE}
+.page .graves{border-top:4px solid var(--rouge);padding-top:16px;margin:24px 0 16px}
+.page .graves>p{font-weight:800;margin-bottom:12px}
+.page label{display:block;margin:40px 0 10px;font-weight:600}
+.page label strong{font-weight:800}
+.page .champ{margin-bottom:16px}
+.page .google{width:auto;padding:8px 20px;margin-top:24px}
+.page .resultat{background:var(--encre);color:var(--papier);margin:0 calc(-1*var(--marge)) 24px;padding:28px var(--marge) 32px}
+/* Compte supprimé : il ne reste presque rien à lire, l'image prend la place et s'approche. */
+.faite{display:flex}
+.page.faite .tete{flex:1;height:auto;min-height:330px}
+.page.faite .tete .signe{width:1088px;left:-185px;top:-512px}
+.faite .marque{top:auto;bottom:22px}
+.page.faite main{padding-bottom:28px}
+@container (min-width:900px){
+  .page .tete{position:absolute;inset:0 0 auto;height:900px}
+  .page .large{display:inline}.page .etroit{display:none}
+  .ecran.page .tete .signe{width:1500px;left:716px;top:-590px}
+  .page .marque{left:120px;top:56px}
+  .page main{margin:0 0 0 120px;padding:168px 0 120px;max-width:600px;font-size:calc(18px*var(--t))}
+  .page h2{font-size:calc(22px*var(--t))}
+  .page h1{font-size:calc(34px*var(--t))}
+  .page .resultat{margin:0 0 24px;padding:28px}
+}
+
+/* ---------- La planche ---------- */
+.planche{background:#D9D4C6;color:#1A1D18;font:500 16px/1.5 Manrope,sans-serif;padding:56px 48px 96px;min-width:1500px}
+.planche>header{max-width:760px;margin-bottom:48px}
+.planche>header h1{font-size:32px;letter-spacing:-.03em;margin-bottom:12px}
+.planche h2.t{font-size:20px;margin:64px 0 20px}
+.rang{display:flex;flex-wrap:wrap;gap:32px 28px;align-items:flex-start}
+.rang figure{margin:0}
+.rang figcaption{margin-top:8px;font-size:14px;font-weight:600}
+.planche .mobile .ecran{width:390px;height:844px;zoom:.75}
+.planche .empiles{display:grid;gap:32px}
+.planche .bureau .ecran{width:1440px;height:900px;zoom:.42}
+.etats{display:flex;gap:28px;flex-wrap:wrap}
+.etats figure{margin:0;width:170px;font-size:14px;line-height:1.4}
+.etats svg{width:170px;display:block;margin-bottom:8px}
+.etats b{display:block;font-weight:800}
+
+/* ---------- Le mouvement : l'encre arrive ---------- */
+.trame-prise path{transform:scale(.72);transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:no-preference){
+  .joue .signe .plein,.joue .signe .frange{animation:approche .52s cubic-bezier(.2,.8,.2,1) both;transform-origin:54px 51px}
+  .joue .trame-prise path{animation:grossit 3s cubic-bezier(.3,0,.2,1) infinite}
+  @keyframes approche{from{transform:scale(.55)}}
+  @keyframes grossit{0%{transform:scale(0)}4%,52%{transform:scale(.72)}56%,96%{transform:scale(1.03)}97%,100%{transform:scale(0)}}
+}
+</style>
+</head>
+<body>
+{{texte:trames.svg}}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="reseau" viewBox="0 0 34 11"><path d="M0 7h3v4H0zM5 4h3v7H5zM10 0h3v11h-3zM19 1h12v9H19zM31.5 4H33v3h-1.5z"/></symbol>
+  <symbol id="roue" viewBox="0 0 26 26"><path d="M10.6 1.8h4.8l.8 3.3 2.3 1.3 3.2-1 2.4 4.2-2.4 2.3v2.2l2.4 2.3-2.4 4.2-3.2-1-2.3 1.3-.8 3.3h-4.8l-.8-3.3-2.3-1.3-3.2 1-2.4-4.2 2.4-2.3v-2.2L1.900 9.600l2.4-4.2 3.2 1 2.3-1.3z"/><path d="M13 8.800l3.700 2.100v4.200L13 17.200l-3.700-2.100v-4.200z"/></symbol>
+  <symbol id="coche" viewBox="0 0 24 24"><path d="M4 12.500l5.500 5.500L20 6.500"/></symbol>
+  <symbol id="copier" viewBox="0 0 24 24"><path d="M8 8h12v12H8zM16 8V4H4v12h4"/></symbol>
+  <symbol id="partager" viewBox="0 0 24 24"><path d="M12 15V3.500M7 8l5-5 5 5M4 13v8h16v-8"/></symbol>
+  <symbol id="sortie" viewBox="0 0 24 24"><path d="M6 18L18 6M8 6h10v10"/></symbol>
+</svg>
+
+<!-- ================= Les écrans ================= -->
+<template id="connexion"><div class="ecran connexion">
+  <div class="vue"><svg class="signe" viewBox="24.3 22.3 62 62"><use href="#anneaux-connexion"/><path class="frange" d="M54 36l13 7.500v15L54 66l-13-7.500v-15z" transform="translate(-.14 .11)"/><path class="plein" d="M54 36l13 7.500v15L54 66l-13-7.500v-15z"/></svg></div>
+  <div class="bas">
+    <p class="marque"><b>Arpendo</b><span>prends du terrain</span></p>
+    <button class="google"><i></i>Se connecter avec Google</button>
+    <nav class="liens"><a href="#">Politique de confidentialité</a><a href="#">CGU</a></nav>
+  </div>
+</div></template>
+
+<template id="pseudo"><div class="ecran pseudo sur-socle">
+  <div class="haut">
+    <h1>Choisis ton pseudo</h1><p>Il sera visible par les autres joueurs.</p>
+    <input class="champ" value="Théo" aria-label="Choisis ton pseudo">
+    <p class="dessous"><span><svg class="i" style="stroke-width:3"><use href="#coche"/></svg>Théo est disponible.</span><span class="compte">4 / 16</span></p>
+  </div>
+  <div class="vue"><svg class="signe" viewBox="24.3 22.3 62 62"><use href="#anneaux-pseudo"/><path class="frange" d="M54 36l13 7.500v15L54 66l-13-7.500v-15z" transform="translate(-.13 .1)"/><path class="plein" d="M54 36l13 7.500v15L54 66l-13-7.500v-15z"/></svg></div>
+  <button class="bouton vert socle">Continuer</button>
+</div></template>
+
+<template id="accueil"><div class="ecran accueil sur-socle">
+  <button class="rond reglages" aria-label="Paramètres"><svg class="i"><use href="#roue"/></svg></button>
+  <div class="vue">
+    <svg class="signe" viewBox="24.3 22.3 62 62"><use href="#anneaux-accueil"/><path class="frange" d="M54 36l13 7.500v15L54 66l-13-7.500v-15z" transform="translate(-.07 .075)"/><path class="plein" d="M54 36l13 7.500v15L54 66l-13-7.500v-15z"/></svg>
+    <p class="marque"><b>Arpendo</b><span>prends du terrain</span></p>
+  </div>
+  <form onsubmit="return false">
+    <h2>Rejoindre une partie</h2>
+    <div class="code"><input class="champ" aria-label="Rejoindre une partie"><button class="bouton eteint" aria-disabled="true">Rejoindre</button></div>
+    <p class="aide">Saisis le code à 6&nbsp;caractères.</p>
+    <p class="ou">ou</p>
+    <h2>Créer une partie</h2>
+    <p class="duree"><span>Durée de la partie</span><b>24 h</b></p>
+    <div class="crans" role="slider" aria-label="Durée de la partie" aria-valuetext="24 heures" tabindex="0"><i class="fait" style="--d:7px"></i><i class="fait" style="--d:8px"></i><i class="fait" style="--d:9px"></i><i class="fait" style="--d:10.500px"></i><i class="poignee"></i><i style="--d:13.500px"></i><i style="--d:15.500px"></i><i style="--d:18px"></i></div>
+    <p class="bouts"><span>30 min</span><span>1 mois</span></p>
+    <p class="encart">La partie démarre tout de suite et se termine le <b>28&nbsp;décembre à 11&nbsp;h&nbsp;42</b>. Tu peux voler une tuile au même joueur toutes&nbsp;les&nbsp;5&nbsp;min.</p>
+    <button class="bouton vert socle">Créer une partie</button>
+  </form>
+</div></template>
+
+<template id="couleur"><div class="ecran couleur sur-socle">
+  <div class="dessous-de-feuille" data-sous="accueil"></div>
+  <div class="voile"></div>
+  <div class="feuille">
+    <h2>Choisis ta couleur</h2>
+    <svg class="fragment" data-fragment viewBox="0 0 360 236" preserveAspectRatio="xMidYMid slice"></svg>
+    <div class="nuancier" data-nuancier></div>
+    <button class="bouton socle">Entrer dans la partie</button>
+  </div>
+</div></template>
+
+<template id="jeu"><div class="ecran jeu sur-la-carte">
+  <div class="carte"></div>
+  <div class="score">
+    <p class="reserve points"><svg class="jeton" width="22" height="25" viewBox="0 0 22 25"><path d="M11 0l11 6.200v12.600L11 25 0 18.800V6.200z" fill="var(--moi)"/></svg><span>124&nbsp;<small>hex</small> · 12&nbsp;400&nbsp;<small>pts</small></span></p>
+    <p class="reserve temps">2&nbsp;j&nbsp;04&nbsp;h</p>
+    <p class="reserve gain">↑ +100</p>
+  </div>
+  <svg class="pion" viewBox="0 0 50 96"><g data-pion></g></svg>
+  <div class="bas-de-carte">
+  <div class="tampons">
+  <button class="tampon recentrer" aria-label="Recentrer"><svg viewBox="0 0 60 69"><path d="M30 1.500l28.500 16.500v33L30 67.500 1.500 51V18z" fill="var(--reserve)" stroke="var(--reserve)" stroke-width="8"/><path d="M30 1.500l28.500 16.500v33L30 67.500 1.500 51V18z" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="2.500"><circle cx="30" cy="34.500" r="9"/><path d="M30 19.500v7M30 42.500v7M15 34.500h7M38 34.500h7"/></g><path d="M30 31.500l2.600 1.500v3L30 37.500 27.400 36v-3z" fill="currentColor"/></svg></button>
+  <button class="tampon partie-b"><svg viewBox="0 0 92 106"><path d="M46 0l46 26.500v53L46 106 0 79.500v-53z" fill="var(--encre)" stroke="var(--reserve)" stroke-width="6" paint-order="stroke"/><path d="M32 58V44h7v14zM42.500 58V28h7v30zM53 58V36h7v22z" fill="var(--papier)"/></svg><span>Partie</span></button>
+  </div>
+  <p class="reserve nouvelle"><svg class="jeton" width="19" height="22" viewBox="0 0 22 25"><path d="M11 0l11 6.200v12.600L11 25 0 18.800V6.200z" fill="#EB31A5"/></svg><span>Chloé rejoint la&nbsp;partie.</span></p>
+  <nav class="mapbox"><i role="img" aria-label="mapbox"></i><a href="#">© Mapbox</a><a href="#">© OpenStreetMap</a><a href="#">Improve this map</a></nav>
+  </div>
+</div></template>
+
+<template id="partie"><div class="ecran partie">
+  <div class="sur-la-carte"><div class="carte"></div></div><div class="voile"></div>
+  <div class="feuille">
+    <div class="onglets" role="tablist"><button class="ici" role="tab" aria-selected="true">Joueurs</button><button role="tab">Inviter</button><button class="rond" aria-label="Paramètres"><svg class="i"><use href="#roue"/></svg></button></div>
+    <p class="legende"><span>5 joueurs · fin dans 2&nbsp;j&nbsp;04&nbsp;h</span><span>hex · pts</span></p>
+    <ul class="joueurs">
+      <li><i class="hexa" style="--c:#007559;--h:63"></i><div><b>Alice</b><small>dernière capture il y a 2&nbsp;h</small></div><p><b>312</b><small>31&nbsp;200</small></p></li>
+      <li><i class="hexa" style="--c:#A6841D;--h:58.4"></i><div><b>Bob</b><small>dernière capture il y a 40&nbsp;min</small></div><p><b>268</b><small>26&nbsp;800</small></p></li>
+      <li class="toi"><i class="hexa" style="--c:#3B6DF4;--h:39.7"></i><div><b>Théo (toi)</b><small>dernière capture il y a 6&nbsp;min</small></div><p><b>124</b><small>12&nbsp;400</small></p></li>
+      <li><i class="hexa" style="--c:#EB31A5;--h:34.9"></i><div><b>Chloé</b><small>dernière capture il y a 3&nbsp;h</small></div><p><b>96</b><small>9&nbsp;600</small></p></li>
+      <li><i class="hexa" style="--c:#56C4CA;--h:22.8"></i><div><b>Nour</b><small>dernière capture hier</small></div><p><b>41</b><small>4&nbsp;100</small></p></li>
+    </ul>
+    <p class="fin">Le classement se met à jour à chaque capture. Personne ne voit la position de personne.</p>
+  </div>
+</div></template>
+
+<template id="inviter"><div class="ecran inviter">
+  <div class="sur-la-carte"><div class="carte"></div></div><div class="voile"></div>
+  <div class="feuille">
+    <div class="onglets" role="tablist"><button role="tab">Joueurs</button><button class="ici" role="tab" aria-selected="true">Inviter</button><button class="rond" aria-label="Paramètres"><svg class="i"><use href="#roue"/></svg></button></div>
+    <p class="phrase">Donne ce code à tes amis pour qu’ils rejoignent&nbsp;la&nbsp;partie.</p>
+    <div class="codes" role="img" aria-label="K7MQ4P"><svg viewBox="0 6 320 252"><g font-family="Manrope" font-weight="800" font-size="166" letter-spacing="-4"><g fill="var(--frange)" transform="translate(-1.200 1.200)"><text x="-10" y="122" textLength="338" lengthAdjust="spacing">K7M</text><text x="-6" y="255" textLength="329" lengthAdjust="spacing">Q4P</text></g><g fill="var(--encre)"><text x="-10" y="122" textLength="338" lengthAdjust="spacing">K7M</text><text x="-6" y="255" textLength="329" lengthAdjust="spacing">Q4P</text></g></g></svg></div>
+    <p class="aide">Le code reste valide pendant toute la partie.</p>
+    <button class="bouton"><svg class="i"><use href="#copier"/></svg>Copier le code</button>
+    <button class="bouton trait"><svg class="i"><use href="#partager"/></svg>Partager</button>
+  </div>
+</div></template>
+
+<template id="parametres"><div class="ecran parametres">
+  <div class="sur-la-carte"><div class="carte"></div></div><div class="voile"></div>
+  <div class="feuille">
+    <div class="tete">
+      <svg viewBox="0 0 26 30"><path d="M13 0l13 7.500v15L13 30 0 22.500v-15z" fill="var(--moi-rue)" transform="translate(-.17 .15)"/><path d="M13 0l13 7.500v15L13 30 0 22.500v-15z" fill="var(--moi)"/></svg>
+      <h2>Paramètres</h2>
+      <p class="nom">Théo</p>
+      <p class="aide">compte Google · theo@gmail.com</p>
+      <p class="aide">Ton pseudo est définitif.</p>
+    </div>
+    <section style="padding:0"><a class="permissions" href="#"><span><b style="font-weight:800">Permissions</b><br><span class="aide">Tout est autorisé.</span></span><svg class="i"><use href="#sortie"/></svg></a></section>
+    <section><h3>Informations</h3><p class="aide">Version 1.0.0</p>
+      <a class="l" href="#">Politique de confidentialité</a><a class="l" href="#">Conditions d’utilisation</a><a class="l" href="#">Supprimer mon compte depuis le web</a></section>
+    <section><h3>Cette partie</h3><a class="l quitter" href="#">Quitter la partie</a></section>
+  </div>
+</div></template>
+
+<template id="tete-du-site"><header class="tete">
+  <svg class="signe" viewBox="24.3 22.3 62 62"><use class="large" href="#anneaux-site"/><use class="etroit" href="#anneaux-tete"/><path class="frange" d="M54 36l13 7.500v15L54 66l-13-7.500v-15z" transform="translate(-.11 .1)"/><path class="plein" d="M54 36l13 7.500v15L54 66l-13-7.500v-15z"/></svg>
+  <p class="marque nu"><b>Arpendo</b></p>
+</header></template>
+
+<template id="cgu"><div class="ecran page cgu"><div data-tete></div>{{texte:cgu-texte.html}}</div></template>
+<template id="suppression"><div class="ecran page suppression"><div data-tete></div>{{texte:suppression-texte.html}}</div></template>
+
+<script>
+"use strict";
+{{texte:tirage.js}}
+</script>
+</body>
+</html>

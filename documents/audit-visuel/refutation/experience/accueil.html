@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Accueil — expérience sur le vide et la fadeur</title>
+<!--
+  L'Accueil du téléphone, redessiné, et ses variantes : accueil.html?v=<nom>.
+  1 dp vaut 360 / 459,57 px : l'app se dessine sur 460 dp de large au téléphone, la page en fait 360.
+  Chaque variante est un bloc `body.<nom>` et ne change qu'une chose ; ses effets de bord sont dits à côté.
+-->
+<style>
+  @font-face { font-family: R; font-weight: 400; src: url(../../../../client/Assets/Arpendo/Client/Interface/Polices/Roboto-Regular.ttf); }
+  @font-face { font-family: R; font-weight: 500; src: url(../../../../client/Assets/Arpendo/Client/Interface/Polices/Roboto-Medium.ttf); }
+  @font-face { font-family: R; font-weight: 600; src: url(../../../../client/Assets/Arpendo/Client/Interface/Polices/Roboto-SemiBold.ttf); }
+  @font-face { font-family: R; font-weight: 700; src: url(../../../../client/Assets/Arpendo/Client/Interface/Polices/Roboto-Bold.ttf); }
+  :root {
+    --d: calc(360px / 459.57);
+    --fond: #F1EDE2; --surface: #FDFBF6; --champ: #FDFBF6; --trait: #C7C3B5; --eteint: #C7C3B5;
+    --encre: #1A1D18; --sourdine: #5C6157; --accent: #123D1E;
+    --marque: var(--accent); --accroche: var(--sourdine);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 360px; height: 800px; overflow: hidden; }
+  body { position: relative; background: var(--fond); color: var(--encre); font: 400 calc(16 * var(--d)) / calc(24 * var(--d)) R; letter-spacing: 0; }
+  .decor { position: absolute; inset: 0; width: 360px; height: 800px; display: none; }
+  main { position: absolute; inset: 0; display: flex; flex-direction: column; padding: calc(8 * var(--d)) calc(16 * var(--d)) calc(16 * var(--d)); }
+  .blanc { flex: 1 1 0; } .blanc.haut { flex-grow: 196.7; } .blanc.bas { flex-grow: 136.3; }
+  .marque { text-align: center; }
+  .marque svg { display: block; width: calc(96 * var(--d)); height: calc(96 * var(--d)); margin: 0 auto; color: var(--marque); }
+  .nom { height: calc(34 * var(--d)); margin-top: calc(12 * var(--d)); font: 500 calc(34 * var(--d)) / calc(34 * var(--d)) R; letter-spacing: .02em; color: var(--marque); }
+  .accroche { margin-top: calc(8 * var(--d)); color: var(--accroche); }
+  .bloc { position: relative; } .rejoindre { margin-top: calc(16 * var(--d)); }
+  h2 { font: 600 calc(20 * var(--d)) / calc(26 * var(--d)) R; margin-bottom: calc(8 * var(--d)); }
+  .champ { height: calc(56 * var(--d)); background: var(--champ); border: .67px solid var(--trait); border-radius: calc(8 * var(--d)); }
+  .aide { margin: calc(8 * var(--d)) 0 calc(12 * var(--d)); color: var(--sourdine); }
+  .bouton { height: calc(56 * var(--d)); border-radius: calc(8 * var(--d)); display: grid; place-items: center; background: var(--accent); color: #fff; font: 500 calc(14 * var(--d)) / calc(20 * var(--d)) R; }
+  .bouton.eteint { background: var(--eteint); color: var(--sourdine); }
+  .ou { display: flex; align-items: center; margin: calc(12 * var(--d)) 0; color: var(--sourdine); }
+  .ou i { flex: 1; height: .67px; background: var(--trait); } .ou span { margin: 0 calc(12 * var(--d)); }
+  .entete { display: flex; justify-content: space-between; } .entete b { font-weight: 500; }
+  .ligne { position: relative; height: calc(48 * var(--d)); margin: 0 calc(11 * var(--d)); }
+  .ligne::before { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: calc(2 * var(--d)); translate: 0 -50%; background: var(--trait); }
+  .ligne u { position: absolute; top: 50%; translate: -50% -50%; width: calc(8 * var(--d)); height: calc(8 * var(--d)); border-radius: 50%; background: var(--trait); }
+  .ligne u.p { width: calc(22 * var(--d)); height: calc(22 * var(--d)); background: var(--accent); }
+  .petit { font: 400 calc(12 * var(--d)) / calc(18 * var(--d)) R; letter-spacing: .01em; color: var(--sourdine); }
+  .bornes { display: flex; justify-content: space-between; }
+  .encart { margin: calc(8 * var(--d)) 0 calc(12 * var(--d)); }
+
+  /* 1. Une surface pleine de couleur, derrière la marque, bord à bord. Effet de bord : le signe et le nom passent au clair. */
+  .aplat, .aplat-encre, .aplat-bleu { --marque: #FDFBF6; --accroche: #E8EFE9; }
+  .aplat::before, .aplat-beige::before, .aplat-encre::before, .aplat-bleu::before { content: ""; position: absolute; inset: 0 0 auto; height: calc(500 * var(--d)); background: var(--accent); }
+  /* 1 bis. La même surface, au même endroit : beige (ni foncée ni colorée), encre (foncée, sans couleur), bleue (colorée, le bleu d'un joueur). */
+  .aplat-beige::before { background: #D3CCB9; } .aplat-encre::before { background: #1A1D18; } .aplat-bleu::before { background: #3B6DF4; }
+
+  /* 2. Des blocs posés sur un fond distinct ; les filets du séparateur s'en vont. Effet de bord : le champ prend le fond de l'écran. */
+  .blocs { --champ: #F1EDE2; }
+  .blocs .bloc::before { content: ""; position: absolute; z-index: -1; inset: calc(-10 * var(--d)); border-radius: calc(16 * var(--d)); background: var(--surface); }
+  .blocs .bloc { z-index: 0; } .blocs .ou i { visibility: hidden; }
+
+  /* 3. La typographie seule : un vrai écart de taille et de graisse. Effet de bord : le texte plus haut prend sa place au vide. */
+  .typo h2 { font: 700 calc(32 * var(--d)) / calc(38 * var(--d)) R; }
+  .typo .entete { align-items: baseline; } .typo .entete b { font: 700 calc(32 * var(--d)) / calc(38 * var(--d)) R; }
+  .typo .bouton { font: 600 calc(18 * var(--d)) / calc(24 * var(--d)) R; }
+  .typo .encart { font: 400 calc(16 * var(--d)) / calc(24 * var(--d)) R; letter-spacing: 0; }
+
+  /* 4. La répartition du vide seule : mêmes objets, mêmes tailles, le vide va entre les groupes. */
+  .vide .blanc.haut { flex-grow: 1; } .vide .blanc.bas { flex-grow: 1; }
+  .vide h2 { margin-bottom: calc(18 * var(--d)); } .vide .aide { margin-bottom: calc(24 * var(--d)); }
+  .vide .ou { margin: calc(48 * var(--d)) 0; } .vide .encart { margin: calc(22 * var(--d)) 0 calc(28 * var(--d)); }
+
+  /* 5. Les contrastes entre fonds seuls : écran plus foncé, champ plus clair. Les traits et le bouton éteint gardent leur rapport au fond (1,51). */
+  .fonds { --fond: #D6CEB9; --champ: #FFFFFF; --trait: #B0A993; --eteint: #B0A993; }
+
+  /* 6. Un dessin au trait, sans aucun aplat : ce que le §1 autorise (« du papier, un trait »). */
+  .trait .decor.d-trait { display: block; }
+
+  /* 7. Hors test, pour borner : un territoire aux couleurs des joueurs. Change la surface, la couleur et le dessin à la fois. */
+  .territoire .decor.d-territoire { display: block; }
+  .territoire .marque { visibility: hidden; }
+</style>
+<body>
+<svg class="decor d-trait" viewBox="0 0 1080 2400"></svg>
+<svg class="decor d-territoire" viewBox="0 0 1080 2400"></svg>
+<main>
+  <div class="blanc haut"></div>
+  <div class="marque">
+    <svg viewBox="24.3 22.3 62 62"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path id="oeuf" opacity=".26" d="M75.21 73.21 L73.74 74.59 L72.19 75.87 L70.57 77.04 L68.88 78.10 L67.14 79.04 L65.35 79.85 L63.52 80.53 L61.67 81.07 L59.80 81.48 L57.92 81.74 L56.04 81.86 L54.16 81.84 L52.31 81.67 L50.48 81.35 L48.68 80.89 L46.92 80.30 L45.20 79.57 L43.53 78.70 L41.93 77.71 L40.38 76.60 L38.90 75.37 L37.49 74.04 L36.16 72.61 L34.91 71.09 L33.74 69.49 L32.65 67.81 L31.65 66.08 L30.74 64.28 L29.92 62.45 L29.19 60.58 L28.55 58.68 L28.02 56.77 L27.57 54.85 L27.23 52.94 L26.98 51.04 L26.84 49.16 L26.79 47.31 L26.84 45.50 L26.99 43.73 L27.24 42.02 L27.59 40.36 L28.04 38.76 L28.59 37.24 L29.24 35.78 L29.98 34.41 L30.82 33.11 L31.76 31.91 L32.79 30.79 L33.91 29.76 L35.11 28.82 L36.41 27.98 L37.78 27.24 L39.24 26.59 L40.76 26.04 L42.36 25.59 L44.02 25.24 L45.73 24.99 L47.50 24.84 L49.31 24.79 L51.16 24.84 L53.04 24.98 L54.94 25.23 L56.85 25.57 L58.77 26.02 L60.68 26.55 L62.58 27.19 L64.45 27.92 L66.28 28.74 L68.08 29.65 L69.81 30.65 L71.49 31.74 L73.09 32.91 L74.61 34.16 L76.04 35.49 L77.37 36.90 L78.60 38.38 L79.71 39.93 L80.70 41.53 L81.57 43.20 L82.30 44.92 L82.89 46.68 L83.35 48.48 L83.67 50.31 L83.84 52.16 L83.86 54.04 L83.74 55.92 L83.48 57.80 L83.07 59.67 L82.53 61.52 L81.85 63.35 L81.04 65.14 L80.10 66.88 L79.04 68.57 L77.87 70.19 L76.59 71.74 Z"/><circle cx="54" cy="51" r="19" opacity=".52"/></g><path fill="currentColor" d="M54 36 67 43.5 67 58.5 54 66 41 58.5 41 43.5Z"/></svg>
+    <div class="nom">Arpendo</div><div class="accroche">prends du terrain</div>
+  </div>
+  <div class="blanc bas"></div>
+  <section class="bloc rejoindre"><h2>Rejoindre une partie</h2><div class="champ"></div><div class="aide">Saisis le code à 6 caractères.</div><div class="bouton eteint">Rejoindre</div></section>
+  <div class="ou"><i></i><span>ou</span><i></i></div>
+  <section class="bloc creer"><h2>Créer une partie</h2>
+    <div class="entete"><span>Durée de la partie</span><b>24 h</b></div>
+    <div class="ligne"></div>
+    <div class="bornes petit"><span>30 min</span><span>1 mois</span></div>
+    <div class="encart petit">La partie démarre tout de suite et se termine le 28 décembre à 13 h 55. Tu peux voler une tuile au même joueur toutes les 5 min.</div>
+    <div class="bouton">Créer une partie</div></section>
+</main>
+<script>
+  document.body.className = new URLSearchParams(location.search).get("v") ?? "temoin";
+  const ligne = document.querySelector(".ligne");
+  for (let i = 0; i < 8; i++) ligne.insertAdjacentHTML("beforeend", `<u style="left:${i / 7 * 100}%"></u>`);
+  ligne.insertAdjacentHTML("beforeend", `<u class="p" style="left:${4 / 7 * 100}%"></u>`);
+  // Des courbes de niveau tirées du signe, agrandies jusqu'à sortir du cadre ; trait de 1,5 dp, couleur des traits de l'app.
+  const oeuf = document.getElementById("oeuf").getAttribute("d");
+  document.querySelector(".d-trait").innerHTML = [5.4, 7.4, 9.6, 12, 14.6, 17.4, 20.4, 23.6].map((k, i) =>
+    `<path d="${oeuf}" fill="none" stroke="#C7C3B5" stroke-width="${3.5 / k}" clip-path="url(#c)" transform="translate(${540 - 55.3 * k + i * 14} ${600 - 53.3 * k - i * 18}) scale(${k})"/>`).join("")
+    + `<rect y="1190" width="1080" height="1210" fill="var(--fond)"/>`;
+  // Une grille d'hexagones pointe en haut, de 96 px de rayon ; lettres = joueurs (les dix couleurs de la spec UX §3.1).
+  const couleurs = { b: "#3B6DF4", o: "#A6841D", m: "#EB31A5", e: "#007559", c: "#56C4CA" };
+  const plan = ["..ee...", ".eee..m", "..ebb.mm", "o.bbbbm", "oobbbb.", ".obbb.c", "..b.ccc"];
+  const r = 100, l = r * Math.sqrt(3);
+  document.querySelector(".d-territoire").innerHTML = plan.flatMap((rang, j) => [...rang].map((c, i) => {
+    const x = i * l + (j % 2 ? l / 2 : 0) - 10, y = j * r * 1.5 + 120;
+    const pts = [0, 1, 2, 3, 4, 5].map((k) => [x + r * Math.sin(k * Math.PI / 3), y - r * Math.cos(k * Math.PI / 3)].map((n) => n.toFixed(1)).join()).join(" ");
+    return `<polygon points="${pts}" fill="${couleurs[c] ?? "none"}" stroke="${couleurs[c] ? "rgba(26,29,24,.25)" : "#C7C3B5"}" stroke-width="2.4"/>`;
+  })).join("");
+</script>

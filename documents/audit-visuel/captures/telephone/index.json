@@ -1,0 +1,330 @@
+[
+ {
+  "fichier": "captures/telephone/accueil-clavier-clair.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "clavier ouvert, champ vide au focus",
+  "mode": "clair",
+  "note": "Bande rose pâle de 0 à 135 px en haut : barre d'état laissée par l'ouverture du clavier ; clavier Gboard et ses couleurs appartiennent au système."
+ },
+ {
+  "fichier": "captures/telephone/accueil-clavier-sombre.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "clavier ouvert, champ vide au focus",
+  "mode": "sombre",
+  "note": "Bande rose pâle de 0 à 135 px en haut : barre d'état laissée par l'ouverture du clavier ; clavier Gboard et ses couleurs appartiennent au système."
+ },
+ {
+  "fichier": "captures/telephone/accueil-code-complet-clair.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "clavier ouvert, code complet, « Rejoindre » actif",
+  "mode": "clair",
+  "note": "Bande rose pâle de 0 à 135 px en haut : barre d'état laissée par l'ouverture du clavier ; clavier Gboard et ses couleurs appartiennent au système."
+ },
+ {
+  "fichier": "captures/telephone/accueil-code-complet-sombre.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "clavier ouvert, code complet, « Rejoindre » actif",
+  "mode": "sombre",
+  "note": "Bande rose pâle de 0 à 135 px en haut : barre d'état laissée par l'ouverture du clavier ; clavier Gboard et ses couleurs appartiennent au système."
+ },
+ {
+  "fichier": "captures/telephone/accueil-code-faux-clair.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "code inconnu, clavier fermé",
+  "mode": "clair",
+  "note": "Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/accueil-code-faux-clavier-clair.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "code inconnu, clavier ouvert",
+  "mode": "clair",
+  "note": "Bande rose pâle de 0 à 135 px en haut : barre d'état laissée par l'ouverture du clavier ; clavier Gboard et ses couleurs appartiennent au système."
+ },
+ {
+  "fichier": "captures/telephone/accueil-code-faux-clavier-sombre.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "code inconnu, clavier ouvert",
+  "mode": "sombre",
+  "note": "Bande rose pâle de 0 à 135 px en haut : barre d'état laissée par l'ouverture du clavier ; clavier Gboard et ses couleurs appartiennent au système."
+ },
+ {
+  "fichier": "captures/telephone/accueil-code-faux-sombre.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "code inconnu, clavier fermé",
+  "mode": "sombre",
+  "note": "Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/accueil-code-partiel-clair.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "clavier ouvert, 3 caractères sur 6, « Rejoindre » inactif",
+  "mode": "clair",
+  "note": "Bande rose pâle de 0 à 135 px en haut : barre d'état laissée par l'ouverture du clavier ; clavier Gboard et ses couleurs appartiennent au système."
+ },
+ {
+  "fichier": "captures/telephone/accueil-code-partiel-sombre.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "clavier ouvert, 3 caractères sur 6, « Rejoindre » inactif",
+  "mode": "sombre",
+  "note": "Bande rose pâle de 0 à 135 px en haut : barre d'état laissée par l'ouverture du clavier ; clavier Gboard et ses couleurs appartiennent au système."
+ },
+ {
+  "fichier": "captures/telephone/accueil-code-saisi-clair.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "code complet, clavier fermé, aucun message",
+  "mode": "clair",
+  "note": "Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/accueil-code-saisi-sombre.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "code complet, clavier fermé, aucun message",
+  "mode": "sombre",
+  "note": "Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/accueil-console-developpement-clair.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "code inconnu, à la fermeture du clavier : console de développement d'Unity par-dessus l'écran",
+  "mode": "clair",
+  "note": "La console n'existe que dans une build de développement : ne pas la juger comme design. L'erreur qu'elle rapporte (mise en page récursive) est un fait. Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/accueil-console-developpement-sombre.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "code inconnu, à la fermeture du clavier : console de développement d'Unity par-dessus l'écran",
+  "mode": "sombre",
+  "note": "La console n'existe que dans une build de développement : ne pas la juger comme design. L'erreur qu'elle rapporte (mise en page récursive) est un fait. Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/accueil-duree-1mois-clair.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "curseur au dernier cran, 1 mois",
+  "mode": "clair",
+  "note": "Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/accueil-duree-1mois-sombre.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "curseur au dernier cran, 1 mois",
+  "mode": "sombre",
+  "note": "Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/accueil-duree-30min-clair.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "curseur au premier cran, 30 min",
+  "mode": "clair",
+  "note": "En sombre, le champ porte déjà le code XY2XY3. Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/accueil-duree-30min-sombre.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "curseur au premier cran, 30 min",
+  "mode": "sombre",
+  "note": "En sombre, le champ porte déjà le code XY2XY3. Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/accueil-duree-cran3-clair.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "curseur au troisième cran, 2 h",
+  "mode": "clair",
+  "note": "Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/accueil-duree-cran3-sombre.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "curseur au troisième cran, 2 h",
+  "mode": "sombre",
+  "note": "Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/accueil-repos-clair.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "au repos, champ vide, durée 24 h",
+  "mode": "clair",
+  "note": "Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/accueil-repos-sombre.png",
+  "source": "téléphone",
+  "ecran": "Accueil",
+  "etat": "au repos, champ vide, durée 24 h",
+  "mode": "sombre",
+  "note": "Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/demarrage-attente-clair.png",
+  "source": "téléphone",
+  "ecran": "Démarrage",
+  "etat": "attente du démarrage, bloc de marque centré",
+  "mode": "clair",
+  "note": "En sombre, premier lancement : encore affiché après environ 12 s ; en clair, moins de 5 s. Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/demarrage-attente-sombre.png",
+  "source": "téléphone",
+  "ecran": "Démarrage",
+  "etat": "attente du démarrage, bloc de marque centré",
+  "mode": "sombre",
+  "note": "En sombre, premier lancement : encore affiché après environ 12 s ; en clair, moins de 5 s. Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/demarrage-unity-clair.png",
+  "source": "téléphone",
+  "ecran": "Démarrage",
+  "etat": "écran de lancement « Made with Unity »",
+  "mode": "clair",
+  "note": "Gris sombre même en mode clair. Artefact : poignée au bord gauche."
+ },
+ {
+  "fichier": "captures/telephone/feuille-couleur-3-clair.png",
+  "source": "téléphone",
+  "ecran": "Feuille du parcours",
+  "etat": "choix de la couleur, troisième pastille choisie (ocre)",
+  "mode": "clair",
+  "note": "Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/feuille-couleur-3-sombre.png",
+  "source": "téléphone",
+  "ecran": "Feuille du parcours",
+  "etat": "choix de la couleur, troisième pastille choisie (ocre)",
+  "mode": "sombre",
+  "note": "Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/feuille-couleur-8-clair.png",
+  "source": "téléphone",
+  "ecran": "Feuille du parcours",
+  "etat": "choix de la couleur, huitième pastille choisie (mauve)",
+  "mode": "clair",
+  "note": "Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/feuille-couleur-8-sombre.png",
+  "source": "téléphone",
+  "ecran": "Feuille du parcours",
+  "etat": "choix de la couleur, huitième pastille choisie (mauve)",
+  "mode": "sombre",
+  "note": "Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/feuille-couleur-aucune-clair.png",
+  "source": "téléphone",
+  "ecran": "Feuille du parcours",
+  "etat": "choix de la couleur, aucune choisie, « Entrer » inactif",
+  "mode": "clair",
+  "note": "Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/feuille-couleur-aucune-sombre.png",
+  "source": "téléphone",
+  "ecran": "Feuille du parcours",
+  "etat": "choix de la couleur, aucune choisie, « Entrer » inactif",
+  "mode": "sombre",
+  "note": "Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/jeu-carte-deplacee-clair.png",
+  "source": "téléphone",
+  "ecran": "Jeu",
+  "etat": "après un glissement d'un doigt",
+  "mode": "clair",
+  "note": "Artefacts : poignée au bord gauche, « Development Build »."
+ },
+ {
+  "fichier": "captures/telephone/jeu-carte-deplacee-sombre.png",
+  "source": "téléphone",
+  "ecran": "Jeu",
+  "etat": "après un glissement d'un doigt",
+  "mode": "sombre",
+  "note": "Artefacts : poignée au bord gauche, « Development Build »."
+ },
+ {
+  "fichier": "captures/telephone/jeu-carte-loin-clair.png",
+  "source": "téléphone",
+  "ecran": "Jeu",
+  "etat": "après plusieurs glissements rapides, tuiles chargées",
+  "mode": "clair",
+  "note": "Artefacts : poignée au bord gauche, « Development Build »."
+ },
+ {
+  "fichier": "captures/telephone/jeu-carte-loin-sombre.png",
+  "source": "téléphone",
+  "ecran": "Jeu",
+  "etat": "après plusieurs glissements rapides, tuiles chargées",
+  "mode": "sombre",
+  "note": "Artefacts : poignée au bord gauche, « Development Build »."
+ },
+ {
+  "fichier": "captures/telephone/jeu-carte-vide-clair.png",
+  "source": "téléphone",
+  "ecran": "Jeu",
+  "etat": "juste après l'ouverture : plaque d'attribution posée, fond sans carte",
+  "mode": "clair",
+  "note": "État transitoire, moins d'une seconde. Artefacts : poignée au bord gauche (système), « Development Build » (build)."
+ },
+ {
+  "fichier": "captures/telephone/jeu-decentre-clair.png",
+  "source": "téléphone",
+  "ecran": "Jeu",
+  "etat": "carte légèrement déplacée, bouton « Recentrer » visible",
+  "mode": "clair",
+  "note": "Artefacts : poignée au bord gauche, « Development Build »."
+ },
+ {
+  "fichier": "captures/telephone/jeu-decentre-sombre.png",
+  "source": "téléphone",
+  "ecran": "Jeu",
+  "etat": "carte légèrement déplacée, bouton « Recentrer » visible",
+  "mode": "sombre",
+  "note": "Artefacts : poignée au bord gauche, « Development Build »."
+ },
+ {
+  "fichier": "captures/telephone/jeu-repos-clair.png",
+  "source": "téléphone",
+  "ecran": "Jeu",
+  "etat": "au repos, carte recentrée",
+  "mode": "clair",
+  "note": "Bouton « Recentrer » absent : il n'apparaît que carte déplacée. Poignée au bord gauche (système) et « Development Build » : artefacts."
+ },
+ {
+  "fichier": "captures/telephone/jeu-repos-sombre.png",
+  "source": "téléphone",
+  "ecran": "Jeu",
+  "etat": "au repos, carte recentrée",
+  "mode": "sombre",
+  "note": "Bouton « Recentrer » absent : il n'apparaît que carte déplacée. Poignée au bord gauche (système) et « Development Build » : artefacts."
+ },
+ {
+  "fichier": "captures/telephone/jeu-tuiles-manquantes-clair.png",
+  "source": "téléphone",
+  "ecran": "Jeu",
+  "etat": "juste après des glissements rapides, tuiles du haut pas encore chargées",
+  "mode": "clair",
+  "note": "État transitoire, comblé en moins de 5 s (voir jeu-carte-loin-clair)."
+ }
+]
