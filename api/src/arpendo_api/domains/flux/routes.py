@@ -90,8 +90,8 @@ async def read_game_state(
 ) -> Response:
     """L'état complet de la partie, pour l'un de ses joueurs, compressé s'il l'accepte.
 
-    La compression est ici et non dans un middleware, qui toucherait aussi le flux. Avec la mise en
-    JSON, elle prend des dizaines de millisecondes sur une grande partie : hors de la boucle, une
+    La compression est ici et non dans un middleware, qui s'appliquerait à toute l'api. Avec la mise
+    en JSON, elle prend des dizaines de millisecondes sur une grande partie : hors de la boucle, une
     fois la connexion rendue.
     """
     limit_per_account(request, "etat", account.id, STATES_PER_MINUTE, MINUTE_SECONDS)
