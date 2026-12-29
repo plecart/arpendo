@@ -41,13 +41,14 @@ const mapbox = `<div class="mapbox"><i role="img" aria-label="Mapbox"></i><span>
    derrière elle (UX §7.0) : tout en bas, à sa place de l'écran Jeu, au-dessus du voile. */
 const mention = `<footer class="pied">${mapbox}</footer>`;
 const feuille = (bande, contenu, classe = "", bas = mention) => `<section class="feuille ${classe}">${bande}<div class="contenu">${contenu}</div>${bas}</section>`;
-const titreDeFeuille = titre => `<div class="haut titre">${coin("left:0", "100% 0")}${coin("right:0", "0 0")}${titre}</div>`;
+const coinsDeFeuille = coin("left:0", "100% 0") + coin("right:0", "0 0");
+const titreDeFeuille = titre => `<div class="haut titre">${coinsDeFeuille}${titre}</div>`;
 const carteRemontee = `${carte(-150)}${haut}${etat}`, pionRemonte = () => `<div class="pion-haut" style="--d:150px">${pion()}</div>`;
 const piece = (cl, l, corps, nom) => `<button class="piece ${cl}" style="border:0;background:none;padding:0" aria-label="${nom}"><svg viewBox="0 0 ${l} ${l * 1.1547}">${h(l, "")}</svg><div>${corps}</div></button>`;
 const TERRAIN = (() => { const l = 60, a = l * .57735; let d = ""; for (let y = 0; y < 4; y++) for (let x = -1; x < 9; x++) { const cx = x * l + (y % 2) * l / 2, cy = y * a * 1.5; d += `M${cx} ${cy - a}l${l / 2} ${a / 2}v${a}l${-l / 2} ${a / 2}`; }
   return `<svg class="terrain" viewBox="0 0 420 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--filet)" stroke-width="1.500"/></svg>`; })();
 const nouvelle = (c, texte) => `<div class="nouvelle"><svg viewBox="0 0 17 19.600">${h(17, c, 'stroke="#FDFBF6" stroke-width="1.500"')}</svg><span>${texte}</span></div>`;
-const onglets = ici => `<div class="haut">${coin("left:0", "100% 0")}${coin("right:0", "0 0")}${["Joueurs", "Inviter", "Activité"].map((nom, i) => `<span class="onglet ${i === ici ? "ici" : ""}">${nom}</span>`).join("")}${reglages}</div>`;
+const onglets = ici => `<div class="haut">${coinsDeFeuille}${["Joueurs", "Inviter", "Activité"].map((nom, i) => `<span class="onglet ${i === ici ? "ici" : ""}">${nom}</span>`).join("")}${reglages}</div>`;
 const joueur = (nom, c, n, pts, quand, moi) => `<div class="joueur ${moi ? "moi" : ""}" style="--c:${c}"><svg viewBox="0 0 71.590 82.670">${h(71.59, "var(--papier)")}<g transform="translate(1.800 2.080) scale(.95)">${h(71.59, c)}</g>${moi ? `<g transform="translate(20.800 17.300) scale(.5)"><g class="pion">${pion().replace(/<\/?svg[^>]*>/g, "")}</g></g>` : ""}</svg><p><b>${nom}</b><small>${quand}</small></p><p class="nb"><b>${n}</b><small>${pts} pts</small></p></div>`;
 /* L'activité : les hexagones se suivent comme des pas, le plus récent en haut. */
 const pas = (c, texte, quand) => `<li style="--c:${c}"><svg viewBox="0 0 34 39.300" aria-hidden="true">${h(34, c)}</svg><p><b>${texte}</b><small>${quand}</small></p></li>`;
@@ -100,7 +101,7 @@ const poser = (nom, mode, p) => { if (nom in ETATS) return poserEtat(nom, mode, 
 function montrer(ancre = location.hash) {
   const q = new URLSearchParams(ancre.slice(1)), nom = q.get("ecran"); if (q.get("pion")) PION = q.get("pion");
   document.body.classList.toggle("masse", q.get("carte") !== "fil"); document.body.classList.toggle("seul", !!nom);
-  document.querySelector("#scene").innerHTML = nom ? poser(nom, q.get("mode"), q.get("police"))
+  document.querySelector("#scene").innerHTML = nom ? poser(nom, q.get("mode") || "clair", q.get("police"))
     : `<div class="planche">${["clair", "sombre"].map(m => `<h2>${m === "clair" ? "De jour" : "De nuit"}</h2><div class="rangee">${["connexion", "pseudo", "accueil", "prudence", "couleur", "jeu", "partie", "inviter", "parametres", "cgu", "suppression", "cgu-bureau", "suppression-bureau"].map(n => poser(n, m)).join("")}</div>`).join("")}</div>`;
   descendre(); document.fonts.ready.then(descendre);
 }
