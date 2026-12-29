@@ -18,6 +18,8 @@ function poserEtat(nom, mode, police) {
   const ecran = cadre.content.firstElementChild;
   ecran.classList.add("nouveau"); ecran.dataset.ecran = nom;
   if (ecran.classList.contains("p200")) empiler(ecran);
+  const pionHaut = ecran.querySelector(".pion-haut");
+  if (pionHaut) ecran.querySelector(".feuille").after(ecran.querySelector(".carte"), pionHaut); // une ancre précède ce qui s'y accroche
   if (moi) { ecran.classList.add("a-moi"); for (const [cle, valeur] of Object.entries(maTeinte(moi, mode))) ecran.style.setProperty(cle, valeur); }
   if (situation) ecran.style.setProperty("--carte", `var(--carte-${mode}-${situation})`);
   change(selecteur => { const trouve = ecran.querySelector(selecteur); if (!trouve) throw Error(`${nom} : rien ne répond à « ${selecteur} »`); return trouve; }, ecran);

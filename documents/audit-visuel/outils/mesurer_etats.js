@@ -122,6 +122,14 @@ function mentionMapbox() {
   const liens = [...([...ecran.querySelectorAll(".mapbox")].pop()?.children ?? [])], vu = r => document.elementFromPoint((r.g + r.d) / 2, (r.h + r.b) / 2);
   if (!liens.length || liens.some(e => vu(cadre(e)) !== e)) soucis.add("mention Mapbox couverte ou absente");
 }
+/* Derrière une feuille, le personnage et sa tuile, au centre de la carte 12 dp plus bas. Les écrans validés gardent leur écart. */
+function personnageAuMilieu() {
+  const place = s => cadre(ecran.querySelector(s)), milieu = r => (r.h + r.b) / 2;
+  if (!ecran.matches(".nouveau:has(.pion-haut)")) return;
+  const visible = (place(ecran.querySelector(".bandeau") ? ".bandeau" : ".cadre.score").b + place(".feuille").h) / 2;
+  for (const [qui, ecart] of [["personnage", milieu(place(".pion-haut .pion")) - visible], ["carte", milieu(place(".carte")) - visible - 12]])
+    if (Math.abs(ecart) > 2) soucis.add(`${qui} à ${Math.round(ecart)} dp du milieu de ce qui reste visible`);
+}
 /* L'écran Jeu : ce qui est posé sur la carte. */
 function surLaCarte() {
   const tous = s => [...ecran.querySelectorAll(s)], forme = e => polygone(cadre(e), e.matches(".piece"));
@@ -136,6 +144,7 @@ function surLaCarte() {
 surfaces();
 boutonsEteints();
 mentionMapbox();
+personnageAuMilieu();
 surLaCarte();
 iconesMalCentrees();
 const zones = [...portee.querySelectorAll("*"), portee].filter(e => defile(e) && e.scrollHeight > e.clientHeight + 1);
