@@ -130,7 +130,7 @@
   "jeu-arriere-plan-200-bas": {"famille": "jeu", "dense": true, "annexe": true, "phrase": "Le même avertissement, défilé jusqu’en bas."},
   "nouvelle-fin": {"famille": "jeu", "phrase": "Il reste une heure. La nouvelle paraît en bas à gauche, 8 secondes."},
   "nouvelle-terminee": {"famille": "jeu", "phrase": "La partie vient de finir."},
-  "nouvelles-200": {"famille": "jeu", "dense": true, "phrase": "Les nouvelles avec le texte au plus grand, au-dessus des boutons : deux au plus, une seule sur un petit téléphone."},
+  "nouvelles-200": {"famille": "jeu", "dense": true, "phrase": "Les nouvelles avec le texte au plus grand, au-dessus des boutons : deux au plus, une seule si la place manque."},
   "nouvelles-dix-rue": {"famille": "jeu", "phrase": "Une nouvelle de chaque couleur, sur la rue."},
   "nouvelles-dix-opposee": {"famille": "jeu", "phrase": "Une nouvelle de chaque couleur, sur la couleur la plus opposée."}
  },

@@ -14,7 +14,7 @@ AUDIT = Path(__file__).resolve().parent.parent
 DIRECTION = AUDIT / "directions" / "g"
 PAGE, CAS = DIRECTION / "direction.html", DIRECTION / "cas.json"
 IMAGES = AUDIT / "captures" / "directions" / "g"
-TELEPHONE, DENSE = (461, 1024), (360, 800)
+TELEPHONE, MOYEN, DENSE = (461, 1024), (411, 914), (360, 800)  # les tailles de rendu de UX §0
 MODES = ("clair", "sombre")
 
 # Pose un écran et attend ce qui se charge à part : les polices, puis chaque image des feuilles de style. L'adresse de la page ne

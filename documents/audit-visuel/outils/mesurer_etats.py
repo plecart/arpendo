@@ -5,7 +5,7 @@ Usage
     python outils/mesurer_etats.py --famille pages    # ou --issue 250, ou --ecrans accueil-200,compte-banni
     python outils/mesurer_etats.py --temoins          # sème un défaut de chaque sorte, et vérifie que chacun rougit
 
-De jour (la nuit ne change que les couleurs), à 461 × 1024, et à 360 × 800 pour les cas denses. Une zone qui défile se mesure à ses
+De jour (la nuit ne change que les couleurs), à 461 × 1024 et 411 × 914, et à 360 × 800 pour les cas denses. Une zone qui défile se mesure à ses
 deux bouts : ce qu'elle cache d'un côté n'est pas un souci, ce qu'elle ne montre d'aucun côté en est un. Pour chaque écran :
     - texte tronqué, rogné, ou qui sort de son bouton — sauf le pseudo d'une nouvelle (UX §1.2) ;
     - débordement de l'écran ;
@@ -23,7 +23,7 @@ deux bouts : ce qu'elle cache d'un côté n'est pas un souci, ce qu'elle ne mont
     - sur le Jeu : nouvelle qui touche un bouton, un bandeau ou la plaque ; quoi que ce soit sur la mention (UX §7.0) ; bandeau d'une
       carte masquée ailleurs qu'en son milieu (UX §12.2) ;
     - moins de 48 dp entre une action destructive et sa voisine (UX §2.6, §8).
-Puis, pour la famille Connexion : relief, signe et nom au même pixel dans tous les états, aux deux tailles, à 100 et 200 %,
+Puis, pour la famille Connexion : relief, signe et nom au même pixel dans tous les états, aux trois tailles, à 100 et 200 %,
 et, à 100 %, une place assez haute sous le nom pour que le bouton ne bouge pas non plus.
 Un souci voulu s'écrit dans ACCEPTES, avec sa raison : il s'imprime à la fin, et l'exemption devenue inutile est un souci à son tour.
 Ce que l'outil ne voit pas : un contraste trop faible, un texte posé sur un dessin, la trame du signe comprise, moins de 8 dp entre deux
@@ -35,7 +35,7 @@ import sys
 from itertools import product
 from pathlib import Path
 
-from etats import DENSE, TELEPHONE, choisir, ecrans, lecteur, lire_les_cas, maquette, poser, tailles
+from etats import DENSE, MOYEN, TELEPHONE, choisir, ecrans, lecteur, lire_les_cas, maquette, poser, tailles
 
 MARQUE = ("connexion", "mise-a-jour", "compte-banni")
 # La mesure, dans la page.
@@ -46,7 +46,8 @@ PLACE_DE_LA_MARQUE = """[".relief > i", ".relief > svg", ".ecran > .nom"].map(s 
 TROP_COURT = "(z => z.scrollHeight > z.clientHeight + 1)(document.querySelector('.sous'))"
 
 # Les soucis voulus, au mot près, et pourquoi (UX §2.4, §7.2.1).
-BANDEAU_ENTIER = "à 200 %, un bandeau se lit en entier, même sur le personnage : il dit ce qui bloque"
+BANDEAU_ENTIER = "à 200 %, un bandeau se lit en entier, même sur le personnage"
+UNE_NOUVELLE = "à 200 %, une seule nouvelle quand la seconde toucherait le personnage"
 ACCEPTES = {
     ("jeu-verrou-200", TELEPHONE, "personnage couvert à 58 % par .bandeau"): BANDEAU_ENTIER,
     ("jeu-verrou-200", DENSE, "personnage couvert à 100 % par .bandeau"): BANDEAU_ENTIER,
@@ -54,7 +55,11 @@ ACCEPTES = {
     ("jeu-arriere-plan-200", DENSE, "personnage couvert à 100 % par .bandeau"): BANDEAU_ENTIER,
     ("jeu-arriere-plan-200-bas", TELEPHONE, "personnage couvert à 100 % par .bandeau"): BANDEAU_ENTIER,
     ("jeu-arriere-plan-200-bas", DENSE, "personnage couvert à 100 % par .bandeau"): BANDEAU_ENTIER,
-    ("nouvelles-200", DENSE, "message invisible : Sam part, 137 tuiles libres"): "à 200 % sous 410 dp, une seule nouvelle à la fois",
+    ("nouvelles-200", DENSE, "message invisible : Sam part, 137 tuiles libres"): UNE_NOUVELLE,
+    ("nouvelles-200", MOYEN, "message invisible : Sam part, 137 tuiles libres"): UNE_NOUVELLE,
+    ("jeu-verrou-200", MOYEN, "personnage couvert à 100 % par .bandeau"): BANDEAU_ENTIER,
+    ("jeu-arriere-plan-200", MOYEN, "personnage couvert à 100 % par .bandeau"): BANDEAU_ENTIER,
+    ("jeu-arriere-plan-200-bas", MOYEN, "personnage couvert à 100 % par .bandeau"): BANDEAU_ENTIER,
 }
 
 # Un défaut de chaque sorte : l'écran où on le sème, ce qu'on y abîme, et le début du souci attendu.
@@ -140,7 +145,7 @@ def trier(mesures, complet):
 def mesurer_la_marque(page, noms):
     """La place de la marque dans chaque état de la famille Connexion, comparée à celle de la page Connexion."""
     soucis = []
-    for taille in (TELEPHONE, DENSE):
+    for taille in (TELEPHONE, MOYEN, DENSE):
         page.cadrer(*taille, 1)
         places = {}
         for nom in ("connexion", *noms):
@@ -195,7 +200,7 @@ def main():
         dessines = ecrans(page)
         choisis = choisir(cas, options)
         noms = [nom for nom in choisis if nom in dessines]
-        mesures = {(etat, taille): mesurer_un(page, etat, taille) for nom in noms for etat, taille in product(derriere(page, nom), tailles(cas["ecrans"][nom]))}
+        mesures = {(etat, taille): mesurer_un(page, etat, taille) for nom in noms for etat, taille in product(derriere(page, nom), (MOYEN, *tailles(cas["ecrans"][nom])))}
         soucis, acceptes = trier(mesures, complet=len(choisis) == len(cas["ecrans"]))
         if famille := [nom for nom in noms if nom.startswith(MARQUE)]:
             soucis += mesurer_la_marque(page, famille)
