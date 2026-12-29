@@ -488,6 +488,13 @@ button::before {
   }
 }
 
+/* En contraste forcé, le navigateur efface les fonds : ces formes gardent leurs couleurs. */
+@media (forced-colors: active) {
+  button::before, h2::before, li::before, .message::before, #bouton-google::before {
+    forced-color-adjust: none;
+  }
+}
+
 /* L'encre du jour sur le papier : ni signe, ni la place qu'il prend. */
 @media print {
   html {
