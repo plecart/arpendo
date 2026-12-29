@@ -367,6 +367,13 @@ def test_le_garde_voit_chaque_compression_fautive(ligne: str, fautive: str) -> N
     assert _compression(LE_CADDYFILE.replace(ligne, fautive)) != SITE_COMPRESSE_SANS_LES_RELAIS
 
 
+def test_le_garde_voit_une_compression_sur_l_api() -> None:
+    """Témoin, en mémoire : la seconde moitié du garde ci-dessous."""
+    ouverture = "{$API_DOMAIN} {"
+    fautif = LE_CADDYFILE.replace(f"{ouverture}\n", f"{ouverture}\n\tencode\n")
+    assert "encode" in {nom for nom, *_ in _directives(ouverture, fautif)}
+
+
 def test_le_site_compresse_ses_fichiers_et_pas_ce_que_rend_l_api() -> None:
     """Sans `encode`, le grand signe part en entier : 216 Ko, au lieu de 16 au plus (#249,
     décision 9).
