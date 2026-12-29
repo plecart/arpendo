@@ -80,6 +80,7 @@ class Broadcaster:
         ``MAX_STREAMS_PER_ACCOUNT``, prend celle du plus ancien, qui finit."""
         own = [stream for stream in self._streams if stream.account_id == account_id]
         if len(own) >= MAX_STREAMS_PER_ACCOUNT:
+            self.wake(own[0].game_id)
             self._close(own[0])
         stream = Stream(account_id, game_id)
         self._streams.append(stream)
@@ -90,13 +91,13 @@ class Broadcaster:
             self._close(stream)
 
     def _close(self, stream: Stream) -> None:
-        """Rend la place de ce flux, et le réveille pour qu'il finisse. Sans attendre la fin de sa
-        réponse : vers un client disparu, elle peut ne jamais partir."""
+        """Rend la place de ce flux, sans attendre la fin de sa réponse : vers un client disparu,
+        elle peut ne jamais partir. Ne réveille personne : base coupée, les autres flux de la partie
+        tomberaient avec lui."""
         if stream.closed:
             return
         stream.closed = True
         self._streams.remove(stream)
-        self.wake(stream.game_id)
         if all(other.game_id != stream.game_id for other in self._streams):
             del self._signals[stream.game_id]
 
