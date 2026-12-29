@@ -52,6 +52,11 @@
 	# `/confidentialite` sert `confidentialite.html` ; un chemin inconnu reste un 404.
 	try_files {path} {path}.html
 	file_server
+	# Zstandard ou gzip, au choix du navigateur, sur ce qui s'y prête : HTML, CSS, scripts et SVG sont
+	# dans les types par défaut (doc Caddy « encode », lue le 29 décembre 2026). Les deux routes
+	# relayées en sortent : ce que rend l'api passe tel quel.
+	@hors_relais not path /v1/auth/nonce /v1/compte/suppression-web
+	encode @hors_relais
 	# L'adresse en `.html` renvoie à celle de la page : servie là, la page de suppression n'aurait pas
 	# son script. `redir` passe avant `try_files` (même page de la doc), qui ne fait que réécrire en
 	# interne : aucune boucle. Cibles en toutes lettres, jamais composées du chemin demandé, qui
@@ -82,7 +87,7 @@
 	# script.
 	@suppression path_regexp ^/suppression-du-compte$
 	@hors_suppression not path_regexp ^/suppression-du-compte$
-	header @hors_suppression Content-Security-Policy "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+	header @hors_suppression Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 	header @suppression Content-Security-Policy "default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data:; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 	# La connexion Google s'ouvre dans une fenêtre, qui rend le jeton à la page.
 	header @suppression Cross-Origin-Opener-Policy same-origin-allow-popups

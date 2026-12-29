@@ -57,7 +57,8 @@ path matcher de Caddy est exact sans joker (doc Caddy « Request matchers », lu
 2026) : le reste de l'api ne s'atteint que par `API_DOMAIN`.
 
 `infra/site/` porte les pages — politique de confidentialité, suppression du compte (#155),
-conditions d'utilisation (#223) —, sans étape de construction :
+conditions d'utilisation (#223) —, sans étape de construction. Ses polices et ses images sont
+commitées : « Refaire les polices et le signe » dit d'où elles viennent.
 
 - **Les chemins sont sans extension** : `try_files` rend `suppression-du-compte.html` à
   `/suppression-du-compte`. L'adresse en `.html` de chaque page y renvoie, en 301 : une page
@@ -65,7 +66,8 @@ conditions d'utilisation (#223) —, sans étape de construction :
 - **`/configuration.json`** rend `{"google_web_client_id": …}`, l'identifiant que `caddy` reçoit par
   `GOOGLE_WEB_CLIENT_ID` : la page ne le recopie pas, et ne peut pas diverger de l'`aud` de l'api.
 - **Les en-têtes** — partout, `X-Content-Type-Options: nosniff`, `Referrer-Policy:
-  strict-origin-when-cross-origin` et une politique de sécurité du contenu **sans aucun script**.
+  strict-origin-when-cross-origin` et une politique de sécurité du contenu **sans aucun script**, où
+  polices, images et styles viennent du site seul (la page de suppression n'a pas encore les polices).
   À `/suppression-du-compte`, la politique ajoute le script de la page et ce que demande Google
   Identity Services (`documents/setup/google-oauth.md` §3), avec
   `Cross-Origin-Opener-Policy: same-origin-allow-popups`. Caddy compare le chemin **normalisé** :
@@ -73,10 +75,16 @@ conditions d'utilisation (#223) —, sans étape de construction :
   même page avec la même politique. Une autre casse, une barre finale ou `.html` reçoivent la
   politique sans script (mesuré le 26 décembre 2026, Caddy 2.11.4).
 
+- **La compression** : `encode` rend en Zstandard ou en gzip, au choix du navigateur, les pages, la
+  feuille de style, le script, les licences et les SVG — le grand signe passe de 216 Ko à
+  16 au plus (mesuré le 29 décembre 2026). Les polices, déjà compressées, partent telles quelles. Les deux routes relayées en sortent, et
+  le domaine de l'api n'a pas d'`encode`.
+
 `api/tests/test_compose_prod.py` garde les deux relais et eux seuls, le montage en lecture seule,
-les redirections, les en-têtes et l'ensemble exact des sources de chaque politique, chaque variable du
+les redirections, la compression et ses bornes, les en-têtes et l'ensemble exact des sources de chaque politique, chaque variable du
 `Caddyfile` sous `:?` et la valeur de poste de `SITE_DOMAIN`, distincte d'`API_DOMAIN` ;
-`api/tests/test_site.py`, les pages elles-mêmes : rien en ligne ni de tiers, et leurs textes.
+`api/tests/test_site.py`, les pages elles-mêmes : rien en ligne ni de tiers, leurs textes, les
+caractères que couvrent les polices, les couleurs de la spec UX §1.5 et les licences.
 
 **Let's Encrypt seul.** Par défaut, Caddy essaie Let's Encrypt puis ZeroSSL (doc Caddy « Automatic
 HTTPS », « Issuer fallback », lue le 22 décembre 2026). Le Caddyfile épingle l'émetteur dans ses
@@ -775,6 +783,32 @@ pas dans le fichier :
 docker inspect <conteneur> --format \
   'user={{.Config.User}} ro={{.HostConfig.ReadonlyRootfs}} drop={{.HostConfig.CapDrop}} add={{.HostConfig.CapAdd}} sec={{.HostConfig.SecurityOpt}} mem={{.HostConfig.Memory}} cpus={{.HostConfig.NanoCpus}}'
 ```
+
+### Refaire les polices et le signe
+
+```
+uv run infra/ressources_du_site.py
+```
+
+Le script écrit `infra/site/polices/` et `infra/site/images/`, qui se commitent. Ses dépendances sont
+épinglées dans son en-tête (fontTools 4.69.1, Brotli 1.2.1) et `uv` les pose à part : rien n'entre
+dans `api/`. Deux lancements rendent les mêmes octets.
+
+| Fichier servi | Source |
+|---|---|
+| `arpendo-texte-400.woff2`, `-700.woff2` | Lato, `documents/audit-visuel/directions/d/polices/`, réduite à la plage (`unicode-range`) que déclare `infra/site/site.css`, crénage gardé, lettres liées coupées (UX §1.2) |
+| `roboto-nom.woff2` | Roboto 500, celle du client Unity, réduite aux lettres d'« Arpendo » |
+| `signe-petit-*.svg`, `signe-grand-*.svg` | les tracés de `documents/assets/signe-arpendo.svg` et la trame de la direction « g », aux couleurs de la spec UX §1.5, de jour et de nuit ; le grand sert à partir de 1100 px de large |
+| `warning.svg`, `x-circle.svg` | les icônes `Warning` et `XCircle` de Phosphor, celles du client Unity |
+
+Lato réserve son nom : la clause 3 de sa licence interdit à un fichier réduit de le porter. Il
+s'appelle donc « Arpendo Texte », dans ses tables comme dans la feuille de style. Roboto ne réserve
+aucun nom. Les trois licences sont servies à côté de ce qu'elles couvrent.
+
+À relancer quand une page emploie un caractère neuf — la plage s'élargit d'abord dans la feuille, et
+`api/tests/test_site.py` rougit tant qu'elle ne le couvre pas — ou quand une couleur du signe change
+dans la spec. Ce test lit la plage déclarée, pas le fichier de police : une plage élargie sans
+relancer le script ne se voit pas.
 
 ### Servir les pages sur le poste
 
