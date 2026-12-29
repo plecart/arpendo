@@ -256,11 +256,15 @@ async def test_l_etat_porte_chaque_joueur_ses_tuiles_et_sa_derniere_capture(
     commune: ActiveGame,
     maintenant: datetime,
 ) -> None:
-    """Alice vole à `moi` la dernière tuile qu'il a prise : elle reste sa dernière capture."""
+    """Alice vole à `moi` la dernière tuile qu'il a prise : elle reste sa dernière capture. Il a
+    pris les deux autres dans l'ordre inverse de leurs index, que l'état rend triés."""
     a_moi, a_alice = await participation(app, moi), await participation(app, alice)
-    republique, temple = cell_at(*REPUBLIQUE), cell_at(*TEMPLE)
-    await marcher(app, moi, maintenant, TEMPLE)
-    await marcher(app, moi, maintenant + s(60), REPUBLIQUE)
+    republique = cell_at(*REPUBLIQUE)
+    decroissants = sorted(
+        (TEMPLE, PORTE_SAINT_MARTIN), key=lambda lieu: cell_at(*lieu), reverse=True
+    )
+    await marcher(app, moi, maintenant, *decroissants)
+    await marcher(app, moi, maintenant + s(180), REPUBLIQUE)
     await marcher(app, alice, maintenant + s(400), REPUBLIQUE)
 
     etat = await etat_de(app, commune)
@@ -270,7 +274,7 @@ async def test_l_etat_porte_chaque_joueur_ses_tuiles_et_sa_derniere_capture(
         cursor=prises[-1]["seq"],
         players=[
             PlayerState(
-                a_moi, str(moi.pseudo), 1, "plein", 1, LastCapture(republique, maintenant + s(60))
+                a_moi, str(moi.pseudo), 1, "plein", 2, LastCapture(republique, maintenant + s(180))
             ),
             PlayerState(
                 a_alice,
@@ -281,7 +285,7 @@ async def test_l_etat_porte_chaque_joueur_ses_tuiles_et_sa_derniere_capture(
                 LastCapture(republique, maintenant + s(400)),
             ),
         ],
-        cells={a_moi: [temple], a_alice: [republique]},
+        cells={a_moi: sorted(cell_at(*lieu) for lieu in decroissants), a_alice: [republique]},
     )
 
 
@@ -342,12 +346,17 @@ async def test_l_etat_d_une_partie_ne_dit_rien_d_une_autre(
     commune: ActiveGame,
     maintenant: datetime,
 ) -> None:
-    """La même tuile, prise dans les deux, et l'autre journal plus avancé."""
-    voisin = await inscrire()
+    """La même tuile, prise dans les deux, et l'autre journal plus avancé, par une capture puis par
+    un départ et sa libération."""
+    voisin, partant = await inscrire(), await inscrire()
     ailleurs = await creer_partie(app, voisin)
+    await rejoindre_partie(app, partant, ailleurs.code, 2)
     await marcher(app, moi, maintenant, REPUBLIQUE)
     ici = await etat_de(app, commune)
     await marcher(app, voisin, maintenant, REPUBLIQUE, TEMPLE)
+    await marcher(app, partant, maintenant, PORTE_SAINT_MARTIN)
+    await faire_partir(app, partant, ailleurs)
+    assert await liberer(app, ailleurs), "témoin : aucune libération"
 
     assert await etat_de(app, commune) == ici
     assert [j.tiles for j in (await etat_de(app, ailleurs)).players] == [2]
@@ -417,7 +426,7 @@ async def test_une_tuile_liberee_ou_prise_par_un_joueur_parti_n_a_plus_de_propri
 # ─── Les curseurs inutilisables ───────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("curseur", ["zero", "trou", "ailleurs", "futur"])
+@pytest.mark.parametrize("curseur", ["zero", "trou", "entree-ailleurs", "prise-ailleurs", "futur"])
 async def test_un_curseur_qui_n_est_pas_au_journal_de_la_partie_est_refuse(
     app: FastAPI,
     inscrire: Inscrire,
@@ -426,14 +435,24 @@ async def test_un_curseur_qui_n_est_pas_au_journal_de_la_partie_est_refuse(
     maintenant: datetime,
     curseur: str,
 ) -> None:
-    """Un `seq` brûlé par un retour arrière, celui d'une autre partie, ou un autre pas encore tiré :
-    le cas d'une base restaurée à un instant passé."""
-    ailleurs = await etat_de(app, await creer_partie(app, await inscrire()))
+    """Un `seq` brûlé par un retour arrière, celui d'une autre partie, événement ou capture, ou un
+    autre pas encore tiré : le cas d'une base restaurée à un instant passé."""
+    voisin = await inscrire()
+    ailleurs = await creer_partie(app, voisin)
+    entree = (await etat_de(app, ailleurs)).cursor
+    await marcher(app, voisin, maintenant, REPUBLIQUE)
+    prise = (await etat_de(app, ailleurs)).cursor
     async with fabrique_de(app)() as session:
         trou = (await session.scalars(select(JOURNAL_SEQ.next_value()))).one()
     await marcher(app, moi, maintenant, REPUBLIQUE)
     dernier = (await etat_de(app, commune)).cursor
-    valeurs = {"zero": 0, "trou": trou, "ailleurs": ailleurs.cursor, "futur": dernier + 1}
+    valeurs = {
+        "zero": 0,
+        "trou": trou,
+        "entree-ailleurs": entree,
+        "prise-ailleurs": prise,
+        "futur": dernier + 1,
+    }
 
     with pytest.raises(UnusableCursor):
         await changements_de(app, commune, valeurs[curseur])
@@ -484,3 +503,25 @@ async def test_un_retard_de_plus_de_cinq_mille_cellules_est_refuse(
             await changements_de(app, commune, debut)
     else:
         assert (await changements_de(app, commune, debut)).cursor > debut
+
+
+async def test_un_curseur_a_jour_vaut_quel_que_soit_le_passe_et_les_autres_parties(
+    app: FastAPI, inscrire: Inscrire, moi: OpenedSession, commune: ActiveGame
+) -> None:
+    """Plus de captures et de libérations que le retard permis, avant lui et dans une autre
+    partie."""
+    voisin = await inscrire()
+    ailleurs = await creer_partie(app, voisin)
+    a_moi = await participation(app, moi)
+
+    async def remplir(partie: ActiveGame, joueur: uuid.UUID) -> None:
+        await semer(app, partie.id, [joueur], voisines(MAX_CATCH_UP + 1), partie.ends_at)
+        async with fabrique_de(app).begin() as session:
+            charge = {"player_game_id": str(joueur), "count": MAX_CATCH_UP + 1, "cells": []}
+            await record_event(session, partie.id, "tiles_neutralized", charge)
+
+    await remplir(commune, a_moi)
+    curseur = (await etat_de(app, commune)).cursor
+    await remplir(ailleurs, await participation(app, voisin))
+
+    assert await changements_de(app, commune, curseur) == Changes(curseur, {}, [], set(), {a_moi})
