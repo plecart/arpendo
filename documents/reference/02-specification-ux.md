@@ -518,9 +518,10 @@ cette borne qui rend l'absence d'indicateur acceptable : un flux qui allongerait
 logo qui remonte à chaque changement d'état se lit comme une instabilité de l'application.
 
 La place des boutons et des liens de la Connexion est **réservée en permanence**, y compris dans les états
-qui n'en ont pas : rien ne bouge quand une action paraît ou disparaît. Un message s'écrit entre l'accroche
-et le bouton. **Sa place n'est pas encore dessinée** (§15.2) ; trois contraintes la bornent : la marque ne
-bouge pas, rien ne se recouvre, et à 200 % ce qui est sous l'accroche défile.
+qui n'en ont pas : rien ne bouge quand une action paraît ou disparaît. **Un message prend la place de l'accroche**, avec
+son glyphe (§4) ; l'accroche revient quand il s'efface. Le nom est placé une fois pour toutes, assez haut pour
+que le plus long message, celui de la mise à jour (§11.2), tienne entre lui et le bouton. À 200 %, ce qui est
+sous le nom défile, bouton compris.
 
 Serveur injoignable à l'étape 3 : « Le serveur ne répond pas. » + bouton « Réessayer » (réseau absent :
 bandeau priorité 6).
@@ -707,8 +708,8 @@ Paramètres (§8), Tableau des scores (§9).
 (§1.3) ; en dessous, le contenu, sur `surface`. **Pas de poignée** : la bande entière se saisit et se
 glisse vers le bas.
 
-**La feuille épouse son contenu, jusqu'à 55 % de la hauteur de l'écran**, clavier fermé. Au-delà, son
-contenu **défile à l'intérieur**. **Il n'existe pas d'ancrage replié** : une feuille est ouverte ou fermée,
+**La feuille épouse son contenu, jusqu'à 55 % de la hauteur de l'écran**, clavier fermé, attribution Mapbox
+comprise quand la carte est derrière elle (§7.0). Au-delà, son contenu **défile à l'intérieur**. **Il n'existe pas d'ancrage replié** : une feuille est ouverte ou fermée,
 elle ne stationne jamais en bas de l'écran.
 
 **Avec ou sans voile.** La feuille **Partie** n'en a pas : on la consulte en regardant la carte, qui remonte
@@ -1035,8 +1036,8 @@ messages compris ; un message d'erreur ou d'avertissement y garde son glyphe (§
 |---|---|---|
 | **Relief** — des courbes de niveau, éclairées en haut à gauche, dont le signe est le sommet | Toute la moitié haute ; il s'aplatit sous le nom | Sommet à 58 % de la largeur et 31 % de la hauteur |
 | **Signe** | Au sommet du relief, `#FDFBF6` ; `accent` en sombre | 52 % de la largeur, 25 % de la hauteur au plus |
-| **Logotype « Arpendo »** | Au-dessus du bouton, aligné à gauche | Toute la largeur, marges déduites |
-| Accroche « prends du terrain » | Sous le nom, `space-2` d'écart | `type-body` |
+| **Logotype « Arpendo »** | Au-dessus du bouton, aligné à gauche, à la même place dans tous les états (§2.1) | Toute la largeur, marges déduites |
+| Accroche « prends du terrain » | Sous le nom, `space-2` d'écart ; un message prend sa place (§2.1) | `type-body` |
 | Bouton **« Se connecter avec Google »** | **Bande basse**, pleine largeur | 58 dp de haut |
 | « En te connectant, tu acceptes les conditions d'utilisation. » | Sous le bouton, `type-label`, lisible dans tous les états du bouton ; ce n'est pas un lien | — |
 | Liens « Confidentialité » · « CGU » | Dessous, soulignés, à gauche | `type-label`, 48 dp de haut chacun |
@@ -1398,8 +1399,9 @@ ailleurs :
 **L'attribution Mapbox.** Mapbox exige son logo et ces trois liens sur toute carte de son SDK. Ils
 tiennent sur une ligne en `type-caption`, `on-frame`, **centrés dans le cadre du bas**, donc sur un fond
 opaque (§1.5) et hors des coins arrondis (§2.3). Le logo est celui du SDK, jamais redessiné. **Rien ne
-recouvre l'attribution** : ni bouton, ni nouvelle. **Feuille Partie ouverte, la carte reste visible, donc la
-mention aussi** : sa place dans ce cas reste à dessiner (§15.2). Chaque lien est un nœud distinct pour le lecteur
+recouvre l'attribution** : ni bouton, ni nouvelle. **Feuille ouverte en partie, la carte reste visible, donc la
+mention aussi** : elle ne bouge pas, tout en bas de l'écran, et la feuille se pose au-dessus d'elle. Elle reste
+par-dessus le voile, celui des Paramètres comme celui d'une confirmation. Chaque lien est un nœud distinct pour le lecteur
 d'écran ; sa zone tactile est l'exception du §1.4.
 
 **Aux grandes tailles de police**, l'attribution passe sur plusieurs lignes : le cadre du bas grandit, les
@@ -1875,7 +1877,8 @@ joueur, lui, ne peut pas revenir : son départ clôt la partie (cadrage §4.5).
 **Après confirmation :** la modale Paramètres et l'écran Jeu se ferment **immédiatement**, route
 vers le Menu. Le créneau de partie active se libère tout de suite ; la neutralisation continue en
 tâche de fond (§4.4). Aucun écran d'attente : le joueur attendrait sans comprendre. Un message bref
-de 4 s sur le Menu : *« Tu as quitté la partie. »*
+de 4 s sur le Menu : *« Tu as quitté la partie. »*, en `type-display`, au milieu de l'Accueil, là où s'écrit le
+pseudo (§4.1), sans fond ni icône. *« Cette partie est terminée. »*, au même retour, prend la même place.
 
 ### 7.5 États de l'écran Jeu — synthèse
 
@@ -2003,7 +2006,7 @@ raisonnement au §8.
 > **Annuler** — « Annuler »
 
 Après confirmation : déconnexion et retour à l'écran Connexion, avec *« Ton compte a été
-supprimé. »* La suppression est aussi accessible par une URL web sans installer l'app (§12.2) —
+supprimé. »* à la place de l'accroche (§2.1). La suppression est aussi accessible par une URL web sans installer l'app (§12.2) —
 hors périmètre de ce document.
 
 ---
@@ -2233,6 +2236,9 @@ succès : le retour de la carte **est** le message.
 
 ### 12.3 Séquence de demande
 
+**Une amorce est une page verte**, sur le relief de la Connexion, comme « Lève la tête » (§6) : la phrase, en
+`type-display`, puis un bouton d'action, « Continuer », qui ouvre la boîte d'Android.
+
 1. **Localisation de base** — demandée à la première entrée en partie, avec une amorce interne
    avant la boîte système : « Arpendo a besoin de ta position pour colorer les hexagones où tu
    marches. » Une amorce n'est pas une politesse : c'est ce qui évite le premier refus, et **deux
@@ -2377,7 +2383,6 @@ l'écran de jeu, pas avant de valider ce document.
 |---|---|---|
 | **Mise en page à 200 %**, et métriques réelles de Lato pour le cadre et les trois onglets | Le seuil d'empilement du cadre (§7.1) n'est pas encore mesuré. L'écran de l'essai 3 n'avait ni ce cadre ni cette police | Mesurer à 1,0, puis en déduire le seuil. **Jamais de mise à l'échelle** (§7.1) |
 | **Le dessin du 28 décembre 2026 dans Unity** : cadre aux coins rentrants, signe vu de près et sa trame, relief de la Connexion | Dessiné en page web : rien n'a tourné dans Unity | Un essai court avant tout écran ; chaque forme trop coûteuse se redessine, avec le mainteneur |
-| **États pas encore dessinés** : message sous la marque (§2.1, §11.2), attribution Mapbox avec la feuille Partie ouverte (§7.0), Accueil clavier ouvert (§5), bandeau (§2.4), confirmation (§2.6) | Un écran codé sans dessin se refait | Les dessiner avec l'écran qui les porte, et les montrer au mainteneur |
 | **Rayon des coins de l'écran** (§2.3) | Lu par Android 12 et plus ; valeur réelle du Nothing Phone (1) inconnue | 48 dp partout |
 | **Saisie de texte Android** | Pseudo (§4.1), code de partie (§5.2) | Ces deux champs seuls passent aux replis de saisie de l'ADR `client-05`, « Prototype 2 — la saisie en UI Toolkit » |
 | **Direction réelle de la carte** : fond, rues à la teinte du territoire et **part d'éclaircissement**, bord, tuile à prendre, mode sombre (§3.2, §3.3) | L'essai 3 a dessiné une grille régulière, pas la grille H3, aux couleurs indicatives, sous les routes. Le dessin n'a été jugé que sur un lieu | Les regarder sur le téléphone, à l'arrêt visuel de l'écran Jeu |
