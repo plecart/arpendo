@@ -13,7 +13,7 @@ const CINQ = DIX.filter(([pseudo]) => ["Alice", "Bob", MOI, "Chloé", "Nour"].in
 
 /* Onglet « Joueurs » */
 const joueurs = liste => $ => remplir($, essaim(liste));
-declarer("joueurs-seul", "partie", $ => remplir($, `${essaim(CINQ.filter(([pseudo]) => pseudo === MOI))}<div class="seul-ici"><p>Personne d’autre pour l’instant.</p><button class="action">Inviter</button></div>`));
+declarer("joueurs-seul", "partie", $ => remplir($, `${essaim(CINQ.filter(([pseudo]) => pseudo === MOI))}<div class="seul-ici"><p>Personne d’autre pour l’instant.</p><button class="action">Inviter</button></div>`), { carte: "seul" });
 declarer("joueurs-chargement", "partie", $ => remplir($, enAttente));
 declarer("joueurs-erreur", "partie", $ => remplir($, manque("La liste des joueurs n’est pas arrivée.")));
 declarer("joueurs-hors-ligne", "partie", $ => { remplir($, MIS_A_JOUR + essaim(CINQ)); sousLeCadre($, COUPURE); });
@@ -21,7 +21,7 @@ declarer("joueurs-sans-capture", "partie", joueurs([...CINQ.slice(0, 4), ["Nour"
 declarer("joueurs-dix", "partie", joueurs(DIX));
 /* Un score à cinq chiffres, un pseudo de 16 caractères, dans la liste ; et mon score, dans le cadre. */
 declarer("joueurs-larges", "partie", $ => {
-  joueurs([[PSEUDO_16, 5, 38240, "il y a 40 min"], [MOI, 7, 12475, "il y a 6 min"], ["Grimpeuse-du-lac", 10, 10086, "il y a 2 h"], ["Nour", 6, 41, "hier"]])($);
+  joueurs([[PSEUDO_16, 5, 38240, "il y a 40 min"], [MOI, 7, 12475, "il y a 6 min"], ["Grimpeuse-du-lac", 10, 10086, "il y a 2 h"], ["Bob", 3, 41, "hier"]])($);
   marquer($, 12475);
 });
 agrandir("joueurs-larges-200", "joueurs-larges");
@@ -36,7 +36,7 @@ agrandir("inviter-200", "inviter");
 /* Onglet « Activité » */
 const trace = `<ul class="trace">${[["Sam part, 137 tuiles libres", 9, "il y a 12 min"], ["Chloé rejoint la partie", 10, "8 h 20"], ["Nour rejoint la partie", 6, "Hier 18 h 42"], ["Sam rejoint la partie", 9, "Hier 18 h 05"], ["Bob rejoint la partie", 3, "Hier 17 h 51"]]
   .map(([texte, id, quand]) => pas(COULEURS[id - 1], texte, quand)).join("")}</ul>`;
-declarer("activite-vide", "activite", $ => remplir($, `<p class="rien">Rien à relever pour l’instant.</p>`));
+declarer("activite-vide", "activite", $ => remplir($, `<p class="rien">Rien à relever pour l’instant.</p>`), { carte: "seul" });
 declarer("activite-chargement", "activite", $ => remplir($, enAttente));
 declarer("activite-erreur", "activite", $ => remplir($, manque("L’activité n’est pas arrivée.")));
 declarer("activite-hors-ligne", "activite", $ => { remplir($, MIS_A_JOUR + trace); sousLeCadre($, COUPURE); });
@@ -58,9 +58,8 @@ agrandir("parametres-permissions-200", "parametres-permission-manquante", $ => {
 
 /* Tableau des scores (UX §9). « Fermer » ne défile pas. */
 const tableau = (contenu, titre = "Tableau des scores") => $ => surLAccueil($, feuille(titreDeFeuille(titre), contenu, "", `<div class="fermer"><button class="action">Fermer</button></div>`));
-const PARTIS = `<p class="partis">Les joueurs ayant quitté la partie n’apparaissent pas au classement.</p>`;
-declarer("scores", "accueil-repos", tableau(essaim(DIX, false) + PARTIS));
-declarer("scores-abandonnee", "accueil-repos", tableau(`<p class="rien">Tous les joueurs ont quitté la partie.</p>${essaim(CINQ.slice(0, 3), false)}${PARTIS}`, "Partie abandonnée"));
+declarer("scores", "accueil-repos", tableau(`${essaim(DIX, false)}<p class="partis">Les joueurs ayant quitté la partie n’apparaissent pas au classement.</p>`));
+declarer("scores-abandonnee", "accueil-repos", tableau(`<p class="rien">Tous les joueurs ont quitté la partie.</p>`, "Partie abandonnée")); // plus aucun score (cadrage §4.5)
 declarer("scores-vide", "accueil-repos", tableau(`<p class="rien">Cette partie s’est terminée sans joueur.</p>`, "Partie abandonnée"));
 declarer("scores-chargement", "accueil-repos", tableau(enAttente));
 declarer("scores-erreur", "accueil-repos", tableau(manque("Le classement n’est pas arrivé.")));
@@ -90,7 +89,7 @@ const PERDRE = "<p>Tu laisses 124 hexagones derrière toi. Ils redeviennent libr
 const quitter = corps => ({ titre: "Quitter définitive\u00adment\u00a0?", mot: "définitivement", action: "Quitter définitive\u00adment", corps });
 declarerLaConfirmation("quitter", "parametres", quitter(PERDRE + REVENIR), mention);
 declarer("quitter-sans-hexagone", "parametres", $ => { confirmer(quitter(REVENIR), mention)($); marquer($, 0); }, { carte: "sans-moi" });
-declarer("quitter-dernier", "parametres", confirmer(quitter(`${PERDRE}<p>Tu es le dernier joueur\u00a0: la partie s’arrête avec toi.</p>`), mention));
+declarer("quitter-dernier", "parametres", confirmer(quitter(`${PERDRE}<p>Tu es le dernier joueur\u00a0: la partie s’arrête avec toi.</p>`), mention), { carte: "seul" });
 
 /* Le bas de ce qui défile, pour la planche : ces vues sont des annexes, hors des comptes. */
 for (const [nom, zone] of [["parametres", ".contenu"], ["parametres-menu", ".contenu"], ["joueurs-dix", ".contenu"], ["scores", ".contenu"], ["supprimer-200", ".boite"], ["quitter-200", ".boite"]])

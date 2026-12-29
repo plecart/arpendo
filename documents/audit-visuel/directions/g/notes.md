@@ -89,6 +89,9 @@ Les écrans validés qui changent, et de cela seulement :
 - Le personnage reste au milieu de ce qui est visible (UX §2.5, §7.4), entre la feuille, quelle que soit sa hauteur, et le cadre ou le
   bandeau : la carte remonte avec lui. `mesurer_etats.py` le vérifie, à 2 dp près.
 - « Fermer » reste fixe au pied du tableau des scores ; la liste défile au-dessus.
+- Une partie abandonnée n'a plus aucun score (cadrage §4.5) : ni liste, ni phrase sur ceux qui sont partis. `scores-abandonnee` et
+  `scores-vide` ne diffèrent plus que par leur phrase.
+- La carte ne montre que ce que dit la feuille : seul, au dernier départ ou sans activité, mes tuiles seulement (`seul`, dans `carte_g.py`).
 - « Inviter », sous un joueur seul, est le bouton d'action : c'est la seule de la page.
 - La boîte porte le contour de 1 dp en `outline` du bandeau (UX §2.4) : la nuit, une ombre sur du noir ne se voit pas, et la boîte a la même
   `surface` que la feuille voilée derrière elle. UX §2.6 ne le disait pas.
@@ -124,6 +127,8 @@ Les écrans validés qui changent, et de cela seulement :
 - `partie`, `inviter`, `inviter-copie`, `activite` : la carte remonte toujours de 150 dp, quelle que soit la feuille, et le personnage n'est
   pas au milieu de ce qui reste visible (UX §2.5). Sur `partie` et `activite`, il est 67 dp trop bas à 461 × 1024, 20 dp à 360 × 800 ;
   sur les deux autres, 5 et 9 dp trop haut. Les états l'y mettent.
+- `jeu`, `jeu-nouvelles` : Chloé, puis Bob et Alice, « rejoignent la partie » alors que leur couleur a déjà des tuiles sur la carte. Sur
+  `jeu-200` et `nouvelles-200`, qui rejoint porte une couleur absente de la carte.
 - `partie`, `activite` : les hexagones n'ont pas le bord de 1 dp de UX §3.4 ; les états l'ont.
 - « Théo » et « Chloé », dans les feuilles, portent un accent que le format refuse (UX §4.1). Les états les gardent : « Chloé rejoint la partie »
   est l'exemple de UX §7.4.
