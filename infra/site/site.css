@@ -1,92 +1,211 @@
-/* Les pages d'arpendo.fr. Jetons recopiés de la spec UX §1 (`documents/reference/
-   02-specification-ux.md`), sous leurs noms : ils se changent là-bas d'abord. `--cible` est la cible
-   tactile du §1.4, qui ne la nomme pas. 1 dp = 1 px ; les tailles de texte et les interlignes en
-   rem, pour suivre le réglage du navigateur. */
+/* Les pages d'arpendo.fr (identité §1.10). Jetons recopiés de la spec UX §1.1 et §1.5
+   (`documents/reference/02-specification-ux.md`), sous leurs noms : ils se changent là-bas d'abord,
+   et `api/tests/test_site.py` compare les couleurs. 1 dp = 1 px ; le texte en rem et en em, pour
+   suivre le réglage du navigateur. Polices et images : `infra/ressources_du_site.py`. */
+
+/* Lato, réduite au français. Sa licence réserve le nom « Lato » à la police entière : le fichier
+   réduit en porte un autre. La plage déclarée est celle que le script de réduction lit ici. */
+@font-face {
+  font-family: "Arpendo Texte";
+  font-weight: 400;
+  font-display: swap;
+  src: url(/polices/arpendo-texte-400.woff2) format("woff2");
+  unicode-range: U+20-7E, U+A0-FF, U+152-153, U+178, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+202F, U+20AC;
+}
+
+@font-face {
+  font-family: "Arpendo Texte";
+  font-weight: 700;
+  font-display: swap;
+  src: url(/polices/arpendo-texte-700.woff2) format("woff2");
+  unicode-range: U+20-7E, U+A0-FF, U+152-153, U+178, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+202F, U+20AC;
+}
+
+/* Roboto, réduite aux lettres d'« Arpendo ». */
+@font-face {
+  font-family: "Arpendo Nom";
+  font-weight: 500;
+  font-display: swap;
+  src: url(/polices/roboto-nom.woff2) format("woff2");
+  unicode-range: U+41, U+64-65, U+6E-70, U+72;
+}
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
+  --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
   --space-12: 48px;
-  --radius-sm: 8px;
-  --cible: 48px;
 
   --surface: #FDFBF6;
-  --surface-dim: #F1EDE2;
   --on-surface: #1A1D18;
   --on-surface-muted: #5C6157;
   --outline: #C7C3B5;
   --accent: #123D1E;
+  --stroke: #5C6157;
+
+  --signe-petit: url(/images/signe-petit-jour.svg);
+  --signe-grand: url(/images/signe-grand-jour.svg);
 }
 
-@media (prefers-color-scheme: dark) {
+/* `screen` : une page imprimée depuis le mode sombre garde l'encre du jour. */
+@media screen and (prefers-color-scheme: dark) {
   :root {
+    color-scheme: dark;
+
     --surface: #1A1E1A;
-    --surface-dim: #101310;
     --on-surface: #EDEAE0;
-    --on-surface-muted: #9CA096;
+    --on-surface-muted: #A9AEA3;
     --outline: #3A403A;
     --accent: #C9F7BE;
+    --stroke: #9CA096;
+
+    --signe-petit: url(/images/signe-petit-nuit.svg);
+    --signe-grand: url(/images/signe-grand-nuit.svg);
   }
 }
 
-/* type-body */
+html {
+  background: var(--surface);
+}
+
+/* `--u` est l'unité du dessin du signe, qui en fait 62 de côté : son anneau a 20,5 `--u` de rayon,
+   bord compris, autour d'un centre à `--signe-x` du bord droit et `--signe-y` du haut. Un texte peut
+   passer sur l'œuf, jamais sur l'anneau ni sur l'hexagone.
+   Sous 390 px, `--u` rétrécit pour laisser à gauche de l'anneau 137 px : la marge, le nom et une vingtaine de px. */
 body {
+  --u: min(10.5px, (100vw - 137px) / 23.74);
+  --signe-x: calc(3.24 * var(--u));
+  --signe-y: 0px;
+  --haut-de-page: var(--space-6);
+  --nom: 24px;
+
+  position: relative;
   margin: 0;
-  background: var(--surface-dim);
   color: var(--on-surface);
-  font: 400 1rem/1.5 Roboto, system-ui, sans-serif;
+  font: 400 1.0625rem/1.58 "Arpendo Texte", system-ui, sans-serif;
+  font-variant-ligatures: none;
   /* Une adresse ou un mot plus large que l'écran se coupe : jamais de défilement horizontal. */
   overflow-wrap: break-word;
 }
 
+/* L'image se place par ses bords : le centre de l'anneau y est à 32,3 unités de la droite et 28,7 du
+   haut. La hauteur s'arrête sous l'œuf. */
+body::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(33.3 * var(--u));
+  background: var(--signe-petit) no-repeat;
+  background-position:
+    right calc(var(--signe-x) - 32.3 * var(--u))
+    top calc(var(--signe-y) - 28.7 * var(--u));
+  background-size: calc(62 * var(--u));
+  content: "";
+}
+
+/* Au-dessus du signe. Conteneur : les tableaux s'empilent selon sa largeur. */
 main {
-  max-width: 36rem;
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-4);
+  position: relative;
+  container-type: inline-size;
+  padding: var(--haut-de-page) var(--space-5) var(--space-12);
 }
 
-p, ul, dl, table {
-  margin: 0 0 var(--space-4);
+p, ul, dl, dd {
+  margin: 0;
 }
 
-ul {
-  padding-left: 1.5em;
+:is(p, ul, dl, table) + :is(p, dl, table) {
+  margin-top: var(--space-4);
 }
 
-/* La composition du logotype (§1.2) : w500, interlettrage 0,02 em. */
+/* Le nom ne suit pas le réglage du texte : il se tient entre la marge et l'anneau. */
 .logotype {
-  font-size: 1.25rem;
-  font-weight: 500;
+  font: 500 var(--nom)/1 "Arpendo Nom", system-ui, sans-serif;
   letter-spacing: 0.02em;
 }
 
-/* type-title */
+/* Plafonné à 1,5 fois sa taille et à la largeur de l'écran : à 200 % sur 360 px, « confidentialité »
+   ne tiendrait pas sur sa ligne. Il commence juste sous l'anneau. */
 h1 {
-  margin: 0 0 var(--space-6);
-  font-size: 1.5rem;
-  font-weight: 600;
+  margin:
+    calc(20.5 * var(--u) + var(--space-2) - var(--haut-de-page) - var(--nom))
+    0
+    var(--space-3);
+  font-size: min(2.25rem, 54px, 13.5vw);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.date {
+  margin-bottom: var(--space-6);
+  color: var(--on-surface-muted);
+  font-size: 0.88em;
+}
+
+h2 {
+  position: relative;
+  margin: var(--space-12) 0 var(--space-3);
+  padding-left: var(--space-8);
+  font-size: 1.3em;
+  font-weight: 700;
   line-height: 1.25;
 }
 
-/* type-headline */
-h2 {
-  margin: var(--space-8) 0 var(--space-3);
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.3;
+/* Une chaîne vide et non `none`, qui retirerait à Safari le rôle de liste. */
+ul {
+  padding: 0;
+  list-style-type: "";
 }
 
-dt, th {
-  font-weight: 600;
+p + ul {
+  margin-top: var(--space-2);
 }
 
-dd {
-  margin: 0 0 var(--space-4);
+li {
+  position: relative;
+  padding-left: var(--space-6);
+}
+
+li + li {
+  margin-top: var(--space-2);
+}
+
+/* L'hexagone d'un titre et d'une puce, centré sur la première ligne. */
+h2::before, li::before {
+  position: absolute;
+  top: calc((1lh - var(--hexagone)) / 2);
+  left: 0;
+  height: var(--hexagone);
+  aspect-ratio: 0.866;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  content: "";
+  print-color-adjust: exact;
+}
+
+h2::before {
+  --hexagone: 22px;
+  background: var(--accent);
+}
+
+li::before {
+  --hexagone: 9px;
+  margin-left: var(--space-1);
+  background: var(--stroke);
+}
+
+dt {
+  font-weight: 700;
+}
+
+dd + dt {
+  margin-top: var(--space-5);
 }
 
 code {
@@ -94,6 +213,7 @@ code {
 }
 
 table {
+  width: 100%;
   border-collapse: collapse;
 }
 
@@ -107,9 +227,20 @@ th, td {
   vertical-align: top;
 }
 
-/* Sur un écran étroit, un tableau s'empile : une donnée par bloc, le titre de la colonne
-   au-dessus de chaque valeur. Rien à faire défiler de côté, à aucune taille de texte. */
-@media (max-width: 40rem) {
+thead th {
+  color: var(--on-surface-muted);
+  font-size: 0.88em;
+  font-weight: 400;
+}
+
+tbody th {
+  width: 38%;
+}
+
+/* Une colonne étroite pour la taille du texte — la largeur du conteneur, en rem — empile un tableau :
+   une donnée par bloc, le titre de la colonne au-dessus de chaque valeur. Rien à faire défiler de
+   côté, à aucune taille de texte. */
+@container (width < 36rem) {
   table, tbody, tr, th, td {
     display: block;
   }
@@ -122,6 +253,10 @@ th, td {
     padding: 0;
   }
 
+  tbody th {
+    width: auto;
+  }
+
   /* Hors de la vue, pas de la page : un lecteur d'écran y lit les titres de colonne. */
   thead {
     position: absolute;
@@ -131,13 +266,13 @@ th, td {
     clip-path: inset(50%);
   }
 
-  /* type-label. Le texte de remplacement vide évite qu'un lecteur d'écran relise le titre ; la
-     première ligne sert aux navigateurs qui ne le connaissent pas. */
+  /* Le texte de remplacement vide évite qu'un lecteur d'écran relise le titre ; la première ligne
+     sert aux navigateurs qui ne le connaissent pas. */
   td[data-titre]::before {
     display: block;
     margin-top: var(--space-2);
     color: var(--on-surface-muted);
-    font: 500 0.875rem/1.43 Roboto, system-ui, sans-serif;
+    font-size: 0.88em;
     content: attr(data-titre);
     content: attr(data-titre) / "";
   }
@@ -145,6 +280,7 @@ th, td {
 
 a {
   color: var(--accent);
+  text-underline-offset: 3px;
 }
 
 :focus-visible {
@@ -152,7 +288,7 @@ a {
   outline-offset: 2px;
 }
 
-/* Le champ et le bouton secondaire (§1.9). */
+/* La page de suppression : son champ, « Réessayer » et le bouton de Google. */
 label {
   display: block;
   margin: var(--space-6) 0 var(--space-2);
@@ -161,32 +297,24 @@ label {
 input {
   box-sizing: border-box;
   width: 100%;
-  min-height: var(--cible);
+  min-height: 48px;
   margin-bottom: var(--space-4);
   padding: 0 var(--space-3);
-  border: 1px solid var(--outline);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--stroke);
   background: var(--surface);
   color: inherit;
   font: inherit;
 }
 
-/* 2 px qui recouvrent le contour : le champ ne bouge pas. */
-input:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
-}
-
 button {
-  min-width: var(--cible);
-  min-height: var(--cible);
-  margin-bottom: var(--space-4);
+  min-width: 48px;
+  min-height: 48px;
+  margin: var(--space-4) 0;
   padding: 0 var(--space-4);
   border: 1px solid var(--accent);
-  border-radius: var(--radius-sm);
   background: none;
   color: var(--accent);
-  font: 500 0.875rem/1.43 Roboto, system-ui, sans-serif;
+  font: inherit;
 }
 
 /* Loin du texte : ce bouton supprime le compte. En clair dans les deux modes, sans quoi le
@@ -194,4 +322,81 @@ button {
 #bouton-google:not(:empty) {
   margin: var(--space-12) 0 var(--space-6);
   color-scheme: light;
+}
+
+/* Tablette : une colonne de 600 px au plus, et le signe qui grandit avec l'écran. */
+@media (min-width: 640px) {
+  body {
+    --u: clamp(10.5px, 1.9vw, 17px);
+    --haut-de-page: var(--space-8);
+  }
+
+  main {
+    width: min(600px, 100vw - 80px);
+    margin-left: max(40px, min(9vw, 100vw - 640px));
+    padding-inline: 0;
+  }
+
+  h1 {
+    font-size: min(2.75rem, 66px);
+  }
+}
+
+/* Ordinateur : le signe reste en place pendant que le texte défile. Sa taille se calcule sur ce que
+   la colonne laisse à droite : l'anneau tient dans 24,5 unités, à 24 px du texte. */
+@media (min-width: 1100px) {
+  body {
+    --marge: max(64px, 9vw);
+    --u: min(26px, (100vw - var(--marge) - 600px - var(--space-6)) / 24.5);
+    --signe-x: calc(4 * var(--u));
+    --signe-y: calc(5 * var(--u));
+    --haut-de-page: var(--space-12);
+    --nom: 28px;
+  }
+
+  body::before {
+    position: fixed;
+    inset: 0;
+    height: auto;
+    background-image: var(--signe-grand);
+  }
+
+  main {
+    width: 600px;
+    margin-left: var(--marge);
+  }
+
+  h1 {
+    margin-top: calc(var(--space-12) + var(--space-6));
+    font-size: min(3.375rem, 81px);
+  }
+}
+
+/* L'encre du jour sur le papier : ni signe, ni la place qu'il prend. */
+@media print {
+  html {
+    background: none;
+  }
+
+  body::before {
+    display: none;
+  }
+
+  main {
+    width: auto;
+    margin: 0;
+    padding: 0;
+  }
+
+  h1 {
+    margin-top: var(--space-6);
+  }
+
+  h2 {
+    break-after: avoid;
+  }
+
+  li, tr {
+    break-inside: avoid;
+  }
 }

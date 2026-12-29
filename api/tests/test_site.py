@@ -3,8 +3,9 @@
 Elles sont servies telles quelles par `caddy`, dont `test_compose_prod.py` garde les en-têtes. Ici,
 les fichiers : rien en ligne ni de tiers dans le HTML (#155, décisions 7 et 10) — pas même un style,
 que la politique de la page de suppression n'autorise que pour le bouton de Google —, les textes de
-cette page que le mainteneur a validés au mot près (#155, décisions 12 et 13), et ce que la
-politique de confidentialité et les conditions d'utilisation doivent dire, source par source. Les
+cette page que le mainteneur a validés au mot près (#155, décisions 12 et 13), ce que la politique
+de confidentialité et les conditions d'utilisation doivent dire, source par source, et ce que la
+feuille de style charge et peint (#249) : ses adresses, ses polices, ses jetons de couleur. Les
 états de la page de suppression se jouent dans un navigateur, au plan de test : aucune chaîne
 JavaScript dans le dépôt (#155, décision 11).
 """
@@ -12,6 +13,7 @@ JavaScript dans le dépôt (#155, décision 11).
 import re
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urljoin
 
 import pytest
 from conftest import COMPOSE_PROD, RACINE
@@ -24,6 +26,10 @@ SITE = COMPOSE_PROD.parent / "site"
 SUPPRESSION = SITE / "suppression-du-compte.html"
 CONFIDENTIALITE = SITE / "confidentialite.html"
 CGU = SITE / "cgu.html"
+
+pour_chaque_page = pytest.mark.parametrize(
+    "page", sorted(SITE.glob("*.html")), ids=lambda page: page.name
+)
 
 SPEC_UX = RACINE / "documents" / "reference" / "02-specification-ux.md"
 
@@ -41,6 +47,7 @@ class _Page(HTMLParser):
         self.liens: list[str] = []
         self.scripts: list[str] = []
         self.interdits: list[str] = []
+        self.titres_de_colonne: list[str] = []
         self.feed(source)
         self.close()
 
@@ -57,6 +64,7 @@ class _Page(HTMLParser):
             self.scripts.append(attributs.get("src", ""))
         if tag == "a":
             self.liens.append(attributs.get("href", ""))
+        self.titres_de_colonne.append(attributs.get("data-titre", ""))
         for nom, valeur in attributs.items():
             if nom == "style" or nom.startswith("on"):
                 self.interdits.append(f"attribut {nom} sur <{tag}>")
@@ -99,7 +107,7 @@ def test_le_lecteur_de_page_voit_chaque_forme_interdite(source: str) -> None:
     assert _Page(source).interdits
 
 
-@pytest.mark.parametrize("page", sorted(SITE.glob("*.html")), ids=lambda page: page.name)
+@pour_chaque_page
 def test_une_page_n_a_rien_en_ligne_ni_de_tiers(page: Path) -> None:
     assert _Page(_texte(page)).interdits == []
 
@@ -356,3 +364,192 @@ def test_la_politique_donne_le_contact_et_la_cnil() -> None:
 )
 def test_un_texte_juridique_nomme_qui_en_repond(page: Path, mention: str) -> None:
     assert mention in _Page(_texte(page)).texte
+
+
+FEUILLE = SITE / "site.css"
+
+ORIGINE = "https://arpendo.fr/"
+
+
+def _sans_commentaires(css: str) -> str:
+    return re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
+
+
+def _adresses(css: str) -> list[str]:
+    """Chaque adresse d'une feuille de style : `url()`, `@import "…"`, et toute chaîne qui en a la
+    forme, comme `image-set()` les accepte."""
+    formes = r"""url\(\s*["']?([^"')\s]+)|@import\s+["']([^"']+)|["']([^"']*//[^"']*)["']"""
+    trouvees = re.findall(formes, _sans_commentaires(css), re.IGNORECASE)
+    return [next(filter(None, groupes)) for groupes in trouvees]
+
+
+def _adresses_fautives(css: str) -> list[str]:
+    """Celles qui sortent du site, et celles dont le fichier n'y est pas."""
+    completes = {adresse: urljoin(f"{ORIGINE}site.css", adresse) for adresse in _adresses(css)}
+    return [
+        adresse
+        for adresse, complete in completes.items()
+        if not complete.startswith(ORIGINE) or not (SITE / complete.removeprefix(ORIGINE)).is_file()
+    ]
+
+
+@pytest.mark.parametrize(
+    "regle",
+    [
+        pytest.param("src: url(https://fonts.gstatic.com/l.woff2)", id="police"),
+        pytest.param('src: URL( "//exemple.fr/l.woff2" )', id="sans-schema"),
+        pytest.param("background: url('data:image/svg+xml,x')", id="data"),
+        pytest.param('@import "https://exemple.fr/a.css";', id="import"),
+        pytest.param("@import url(https://exemple.fr/a.css);", id="import-url"),
+        pytest.param('background: image-set("https://exemple.fr/a.png" 1x)', id="image-set"),
+        pytest.param("mask: url(/images/absente.svg)", id="fichier-absent"),
+    ],
+)
+def test_le_garde_voit_chaque_adresse_fautive(regle: str) -> None:
+    """Témoin : une feuille « sans tiers » serait peut-être une feuille mal lue."""
+    assert _adresses_fautives(regle)
+    assert _adresses_fautives(f"/* {regle} */") == []
+
+
+def test_la_feuille_de_style_ne_charge_que_des_fichiers_du_site() -> None:
+    css = _texte(FEUILLE)
+    assert _adresses(css), "aucune adresse lue"
+    assert _adresses_fautives(css) == []
+
+
+def _plages(css: str) -> dict[str, list[set[int]]]:
+    """Par famille de police, les caractères que chacun de ses fichiers déclare."""
+    plages: dict[str, list[set[int]]] = {}
+    for bloc in re.findall(r"@font-face\s*\{(.*?)\}", _sans_commentaires(css), re.DOTALL):
+        famille = re.search(r'font-family:\s*"([^"]+)"', bloc)
+        declaree = re.search(r"unicode-range:([^;]+);", bloc)
+        assert famille and declaree, f"une police sans nom ou sans plage : {bloc}"
+        bornes = re.findall(r"U\+([0-9A-F]+)(?:-([0-9A-F]+))?", declaree[1])
+        caracteres = {
+            c for debut, fin in bornes for c in range(int(debut, 16), int(fin or debut, 16) + 1)
+        }
+        plages.setdefault(famille[1], []).append(caracteres)
+    return plages
+
+
+def _hors_de_la_police(texte: str, famille: str, css: str) -> set[str]:
+    """Les caractères d'un texte qu'un fichier au moins de la police n'a pas, retours à la ligne et
+    tabulations exceptés : le navigateur les rend en espaces."""
+    communs = set.intersection(*_plages(css)[famille])
+    return {c for c in texte if ord(c) not in communs} - set("\n\t")
+
+
+def test_le_garde_voit_un_caractere_hors_de_la_police() -> None:
+    """Témoin : la seconde graisse, plus courte, compte autant que la première."""
+    css = "".join(
+        f'@font-face {{ font-family: "T"; unicode-range: {plage}; }}'
+        for plage in ("U+20-7E, U+E9", "U+20-7E")
+    )
+    assert _hors_de_la_police("été\n€", "T", css) == {"é", "€"}
+
+
+@pour_chaque_page
+def test_la_police_du_site_a_chaque_caractere_d_une_page(page: Path) -> None:
+    """Un caractère absent se dessinerait dans la police du système, au milieu d'un mot."""
+    lue = _Page(_texte(page))
+    texte = "".join([*lue.textes, *lue.titres_de_colonne])
+    assert _hors_de_la_police(texte, "Arpendo Texte", _texte(FEUILLE)) == set()
+
+
+def test_la_police_du_site_a_chaque_caractere_des_messages() -> None:
+    messages = re.findall(r'^  \w+: "([^"]+)",$', _texte(SITE / "suppression.js"), re.MULTILINE)
+    assert len(messages) == 6, f"messages lus du script : {messages}"
+    assert _hors_de_la_police("".join(messages), "Arpendo Texte", _texte(FEUILLE)) == set()
+
+
+@pour_chaque_page
+def test_la_police_du_nom_a_chaque_lettre_du_nom(page: Path) -> None:
+    noms = re.findall(r'<p class="logotype">(.*?)</p>', _texte(page))
+    assert noms == ["Arpendo"]
+    assert _hors_de_la_police(noms[0], "Arpendo Nom", _texte(FEUILLE)) == set()
+
+
+Jetons = dict[str, str]
+"""Des jetons de couleur, par nom."""
+
+
+def _jetons_de_la_spec(mode: str) -> Jetons:
+    """Ceux de la spec UX §1.5, dans la table du mode « clair » ou « sombre »."""
+    table = _texte(SPEC_UX).split(f"**Mode {mode}** — ", 1)[1].split("\n\n", 2)[1]
+    return dict(re.findall(r"^\| `([\w-]+)` \| \**`(#\w{6})`", table, re.MULTILINE))
+
+
+def _jetons_de_la_feuille(css: str) -> dict[str, Jetons]:
+    """Ceux que la feuille pose sur `:root`, par mode : le premier bloc, puis celui de la nuit."""
+    blocs = re.findall(r":root\s*\{(.*?)\}", _sans_commentaires(css), re.DOTALL)
+    assert len(blocs) == 2, f"{len(blocs)} blocs `:root`, deux attendus : le jour, la nuit"
+    return {
+        mode: dict(re.findall(r"--([\w-]+):\s*(#\w+);", bloc))
+        for mode, bloc in zip(("clair", "sombre"), blocs, strict=True)
+    }
+
+
+def _couleurs_hors_de_la_spec(css: str) -> list[str]:
+    """Chaque jeton que la spec n'a pas à cette valeur, et chaque couleur écrite hors d'un jeton."""
+    faux = [
+        f"{nom} ({mode}) : {valeur}"
+        for mode, jetons in _jetons_de_la_feuille(css).items()
+        for nom, valeur in jetons.items()
+        if _jetons_de_la_spec(mode).get(nom) != valeur
+    ]
+    sans_jetons = re.sub(r"--[\w-]+:\s*#\w+;", "", _sans_commentaires(css))
+    return faux + re.findall(r"#[0-9a-fA-F]{3,8}\b(?=[^{}]*\})", sans_jetons)
+
+
+@pytest.mark.parametrize(
+    "faute",
+    [
+        pytest.param(("#FDFBF6;", "#FDFBF7;"), id="valeur-du-jour"),
+        pytest.param(("#1A1E1A;", "#1A1E1B;"), id="valeur-de-la-nuit"),
+        pytest.param(("--surface:", "--fond:"), id="nom-inconnu"),
+        pytest.param(("var(--surface)", "#FFF"), id="couleur-sans-jeton"),
+    ],
+)
+def test_le_garde_voit_une_couleur_hors_de_la_spec(faute: tuple[str, str]) -> None:
+    juste = """:root { --surface: #FDFBF6; }
+    @media (prefers-color-scheme: dark) { :root { --surface: #1A1E1A; } }
+    body { background: var(--surface); }"""
+    assert _couleurs_hors_de_la_spec(juste) == []
+    assert _couleurs_hors_de_la_spec(juste.replace(*faute))
+
+
+def test_chaque_couleur_de_la_feuille_est_un_jeton_de_la_spec() -> None:
+    """Spec UX §1.5, dans les deux modes, et chaque jeton du jour a sa valeur de nuit."""
+    css = _texte(FEUILLE)
+    assert _couleurs_hors_de_la_spec(css) == []
+    jetons = _jetons_de_la_feuille(css)
+    assert jetons["clair"].keys() == jetons["sombre"].keys() != set()
+    inutiles = {nom for nom in jetons["clair"] if f"var(--{nom})" not in css}
+    assert inutiles == set(), "un jeton qui ne sert plus sort de la feuille"
+
+
+@pytest.mark.parametrize("taille", ["petit", "grand"])
+@pytest.mark.parametrize(("fichier", "mode"), [("jour", "clair"), ("nuit", "sombre")])
+def test_le_signe_prend_ses_quatre_couleurs_dans_la_spec(
+    taille: str, fichier: str, mode: str
+) -> None:
+    """Le fond de l'œuf, sa bande, l'anneau et l'hexagone (UX §1.5) ; le blanc est celui du masque,
+    qui ne se peint pas."""
+    svg = _texte(SITE / "images" / f"signe-{taille}-{fichier}.svg")
+    spec = _jetons_de_la_spec(mode)
+    attendues = [spec[jeton] for jeton in ("surface-dim", "band", "trame", "image")]
+    assert re.findall(r"#[0-9A-F]{6}", svg) == attendues
+
+
+@pytest.mark.parametrize(
+    ("servie", "source"),
+    [
+        ("polices/Lato-OFL.txt", "documents/audit-visuel/directions/d/polices"),
+        ("polices/Roboto-OFL.txt", "client/Assets/Arpendo/Client/Interface/Polices"),
+        ("images/Phosphor-LICENSE.txt", "client/Assets/Arpendo/Client/Interface/Polices"),
+    ],
+)
+def test_chaque_licence_est_servie_a_cote_de_ce_qu_elle_couvre(servie: str, source: str) -> None:
+    """L'OFL (clause 2) et la licence MIT de Phosphor l'exigent de toute copie."""
+    licence = SITE / servie
+    assert _texte(licence) == _texte(RACINE / source / licence.name)
