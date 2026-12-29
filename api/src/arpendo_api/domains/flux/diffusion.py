@@ -13,7 +13,6 @@ from dataclasses import dataclass, field
 import structlog
 
 from arpendo_api.core.journal import JOURNAL_CHANNEL
-from arpendo_api.core.rate_limit import RateLimited
 from arpendo_api.core.resources import Resources
 from arpendo_api.db.session import open_snapshot
 from arpendo_api.domains.flux.lecture import Changes, read_changes
@@ -21,15 +20,20 @@ from arpendo_api.domains.flux.lecture import Changes, read_changes
 log = structlog.get_logger(__name__)
 
 MAX_STREAMS_PER_ACCOUNT = 2
-"""Les flux simultanés d'un compte (étude 04, §2)."""
-
-PLACE_RETRY_SECONDS = 15
-"""Le ``Retry-After`` d'un flux de trop. Derrière Caddy, un client qui coupe sa connexion rend sa
-place en moins de 2 s (mesuré le 29 décembre 2026) ; ce délai vise le téléphone qui disparaît sans
-la fermer, cas non mesuré."""
+"""Les flux simultanés d'un compte (étude 04, §2). Un de plus finit le plus ancien : la connexion
+d'un téléphone qui a perdu le réseau reste ouverte ici, et sa place ne doit rien lui coûter."""
 
 LISTEN_RETRY_SECONDS = 1.0
 """La pause avant de rouvrir l'écoute de PostgreSQL."""
+
+
+@dataclass(eq=False)
+class Stream:
+    """Un flux ouvert ; ``closed`` dès qu'il n'a plus sa place, même si sa réponse court encore."""
+
+    account_id: uuid.UUID
+    game_id: uuid.UUID
+    closed: bool = False
 
 
 @dataclass(eq=False)
@@ -49,7 +53,7 @@ class Broadcaster:
         self._resources = resources
         # ponytail: parcourue à chaque ouverture et à chaque fin ; un compte par clé si un jour les
         # flux ouverts se comptent par milliers.
-        self._streams: list[tuple[uuid.UUID, uuid.UUID]] = []
+        self._streams: list[Stream] = []
         self._signals: dict[uuid.UUID, _Signal] = {}
         self._reads: set[asyncio.Task[Changes]] = set()
         self._stopping = False
@@ -71,28 +75,34 @@ class Broadcaster:
         self.wake_all()
 
     @contextmanager
-    def open_stream(self, account_id: uuid.UUID, game_id: uuid.UUID) -> Iterator[None]:
-        """Tient la place d'un flux de ce compte, sans laquelle ``follow`` ne suit pas la partie.
-
-        Raises:
-            RateLimited: ce compte a déjà ``MAX_STREAMS_PER_ACCOUNT`` flux ouverts.
-        """
-        if [account for account, _ in self._streams].count(account_id) >= MAX_STREAMS_PER_ACCOUNT:
-            raise RateLimited(PLACE_RETRY_SECONDS)
-        self._streams.append((account_id, game_id))
+    def open_stream(self, account_id: uuid.UUID, game_id: uuid.UUID) -> Iterator[Stream]:
+        """Tient la place d'un flux de ce compte, que ``follow`` suit ; au-delà de
+        ``MAX_STREAMS_PER_ACCOUNT``, prend celle du plus ancien, qui finit."""
+        own = [stream for stream in self._streams if stream.account_id == account_id]
+        if len(own) >= MAX_STREAMS_PER_ACCOUNT:
+            self._close(own[0])
+        stream = Stream(account_id, game_id)
+        self._streams.append(stream)
         self._signals.setdefault(game_id, _Signal())
         try:
-            yield
+            yield stream
         finally:
-            self._streams.remove((account_id, game_id))
-            if all(followed != game_id for _, followed in self._streams):
-                del self._signals[game_id]
+            self._close(stream)
 
-    async def follow(
-        self, game_id: uuid.UUID, cursor: int, deadline: float
-    ) -> AsyncGenerator[Changes]:
+    def _close(self, stream: Stream) -> None:
+        """Rend la place de ce flux, et le réveille pour qu'il finisse. Sans attendre la fin de sa
+        réponse : vers un client disparu, elle peut ne jamais partir."""
+        if stream.closed:
+            return
+        stream.closed = True
+        self._streams.remove(stream)
+        self.wake(stream.game_id)
+        if all(other.game_id != stream.game_id for other in self._streams):
+            del self._signals[stream.game_id]
+
+    async def follow(self, stream: Stream, cursor: int, deadline: float) -> AsyncGenerator[Changes]:
         """Ce qui a changé depuis ce curseur, puis à chaque réveil, vide ou non, jusqu'à
-        ``deadline``, à l'horloge de la boucle, ou à l'arrêt.
+        ``deadline``, à l'horloge de la boucle, à l'arrêt, ou à la perte de sa place.
 
         Le signal se note **avant** de lire : un changement commis pendant la lecture le lève déjà.
 
@@ -100,9 +110,9 @@ class Broadcaster:
             UnusableCursor
         """
         loop = asyncio.get_running_loop()
-        while not self._stopping and loop.time() < deadline:
-            signal = self._signals[game_id]
-            changes = await self._read_shared(signal, game_id, cursor)
+        while not (self._stopping or stream.closed) and loop.time() < deadline:
+            signal = self._signals[stream.game_id]
+            changes = await self._read_shared(signal, stream.game_id, cursor)
             yield changes
             cursor = changes.cursor
             with suppress(TimeoutError):

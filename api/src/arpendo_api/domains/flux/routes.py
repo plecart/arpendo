@@ -18,7 +18,7 @@ from arpendo_api.core.rate_limit import MINUTE_SECONDS, limit_per_account
 from arpendo_api.db.session import Session, open_snapshot
 from arpendo_api.domains.compte.dependencies import Claims, PlayerAccount
 from arpendo_api.domains.compte.models import Account
-from arpendo_api.domains.flux.diffusion import Broadcaster
+from arpendo_api.domains.flux.diffusion import Broadcaster, Stream
 from arpendo_api.domains.flux.lecture import (
     Changes,
     GameState,
@@ -169,29 +169,22 @@ async def _counted_player(request: Request, account: PlayerAccount) -> Account:
     return account
 
 
-async def _place(
-    request: Request, game_id: uuid.UUID, account: Annotated[Account, Depends(_counted_player)]
-) -> AsyncIterator[Account]:
-    """La place du flux, rendue à la fin de la requête quelle qu'elle soit : le générateur de la
-    route, lui, peut rester suspendu à son ``yield`` quand le client part."""
-    with request.app.state.broadcaster.open_stream(account.id, game_id):
-        yield account
+class _Admission(NamedTuple):
+    """Ce qui borne un flux admis : la participation de son joueur, et sa fin à l'horloge de la
+    boucle."""
 
-
-class _OpenStream(NamedTuple):
-    """Un flux admis : la participation de son joueur, et sa fin à l'horloge de la boucle."""
-
+    account_id: uuid.UUID
     player_game_id: uuid.UUID
     deadline: float
 
 
-async def _open_stream(
+async def _admit(
     request: Request,
     game_id: uuid.UUID,
     session: Session,
     claims: Claims,
-    account: Annotated[Account, Depends(_place, scope="request")],
-) -> _OpenStream:
+    account: Annotated[Account, Depends(_counted_player)],
+) -> _Admission:
     """Admet le flux, ou le refuse : une fois la réponse commencée, il serait trop tard.
 
     Il finit à l'échéance du jeton, qui se lit sur l'horloge murale (``verify_access_token``), ou au
@@ -201,16 +194,29 @@ async def _open_stream(
     with participation_refusals():
         participation = await present_participation(session, account.id, game_id, now)
     remaining = min(claims.expires_at - datetime.now(UTC), participation.ends_at - now)
-    return _OpenStream(
-        participation.id, asyncio.get_running_loop().time() + remaining.total_seconds()
+    return _Admission(
+        account.id, participation.id, asyncio.get_running_loop().time() + remaining.total_seconds()
     )
+
+
+Admission = Annotated[_Admission, Depends(_admit)]
+
+
+async def _place(
+    request: Request, game_id: uuid.UUID, admission: Admission
+) -> AsyncIterator[Stream]:
+    """La place du flux, prise une fois admis — un refus ne doit finir aucun autre flux — et rendue
+    à la fin de la requête quelle qu'elle soit : le générateur de la route, lui, peut rester
+    suspendu à son ``yield`` quand le client part."""
+    with request.app.state.broadcaster.open_stream(admission.account_id, game_id) as stream:
+        yield stream
 
 
 @router.get("/partie/{game_id}/flux", response_class=EventSourceResponse)
 async def stream_changes(
     request: Request,
-    game_id: uuid.UUID,
-    stream: Annotated[_OpenStream, Depends(_open_stream)],
+    admission: Admission,
+    stream: Annotated[Stream, Depends(_place, scope="request")],
     last_event_id: Annotated[str | None, Header()] = None,
 ) -> AsyncIterator[ServerSentEvent]:
     """Pousse ce qui change dans la partie, pour l'un de ses joueurs, depuis ``Last-Event-ID``.
@@ -221,10 +227,10 @@ async def stream_changes(
     broadcaster: Broadcaster = request.app.state.broadcaster
     try:
         cursor = _parse_cursor(last_event_id)
-        async for changes in broadcaster.follow(game_id, cursor, stream.deadline):
+        async for changes in broadcaster.follow(stream, cursor, admission.deadline):
             if changes.owners or changes.players or changes.departed:
                 yield _changes_event(changes)
-            if stream.player_game_id not in changes.present:
+            if admission.player_game_id not in changes.present:
                 return
     except UnusableCursor:
         # `data` non vide : le lecteur du client ne lève pas un événement qui n'en a pas.
