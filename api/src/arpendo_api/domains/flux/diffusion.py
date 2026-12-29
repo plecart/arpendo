@@ -24,8 +24,9 @@ MAX_STREAMS_PER_ACCOUNT = 2
 """Les flux simultanés d'un compte (étude 04, §2)."""
 
 PLACE_RETRY_SECONDS = 15
-"""Le ``Retry-After`` d'un flux de trop. Derrière Caddy (``flush_interval -1``), le départ d'un
-client ne se voit qu'au prochain envoi, au plus tard un battement."""
+"""Le ``Retry-After`` d'un flux de trop. Derrière Caddy, un client qui coupe sa connexion rend sa
+place en moins de 2 s (mesuré le 29 décembre 2026) ; ce délai vise le téléphone qui disparaît sans
+la fermer, cas non mesuré."""
 
 LISTEN_RETRY_SECONDS = 1.0
 """La pause avant de rouvrir l'écoute de PostgreSQL."""
