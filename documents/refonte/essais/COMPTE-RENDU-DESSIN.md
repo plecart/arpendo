@@ -6,7 +6,7 @@ mainteneur n'était pas disponible (issue #247).
 **Ce que l'émulateur montre :** les cinq points du dessin se tracent dans Unity, de jour et de nuit. Le signe, sa
 trame et le relief se superposent à la maquette ; le cadre et la hauteur du personnage suivent la
 spec là où elle en diffère. **Aucun verdict n'est rendu :** il y manque les coûts et la lisibilité dehors.
-Un défaut est déjà vu : **hors d'une ville dense, les rues disparaissent dans un territoire** (« 1. La carte »).
+Un défaut a déjà changé le dessin : **hors d'une ville dense, les rues disparaissaient dans un territoire** (« 1. La carte »).
 Un temps ou une mémoire lus sur l'émulateur ne valent rien ; aucun n'est écrit ici. Seul le poids, qui ne dépend
 pas de l'appareil, est mesuré.
 
@@ -33,7 +33,7 @@ pas de l'appareil, est mesuré.
 
 | Point | À l'écran, sur l'émulateur | Reste au téléphone |
 |---|---|---|
-| 1. La carte repeinte (UX §3.2, §3.3) | Suit la spec : sol et rue à la même teinte, toits coupés net à la frontière, bord, cheveu, trait entre tuiles, tireté. **Les rues d'un territoire se perdent en banlieue et au village** | 30 images/s à 3 000 tuiles, vue de jeu et vue large ; la teinte des rues |
+| 1. La carte repeinte (UX §3.2, §3.3) | Suit la spec : sol à la teinte du joueur, toits coupés net à la frontière, bord, cheveu, trait entre tuiles, tireté. **À la teinte du sol, les rues se perdaient en banlieue et au village** : elles sont maintenant un peu plus claires | 30 images/s à 3 000 tuiles, vue de jeu et vue large ; la teinte des rues |
 | 2. La part d'éclaircissement | Trois niveaux par mode, en vue normale et dans deux vues daltoniennes ; distances mesurées ci-dessous | Le choix du mainteneur, dehors, de jour et de nuit |
 | 3. Le cadre (§7.1) | Suit la spec, en haut et en bas, sans jour entre les pièces ; bord clair de 1 dp la nuit | Son coût, au-dessus d'une carte qui bouge ; lisibilité dehors du score, du temps et des nouvelles |
 | 4. Le signe, sa trame et le relief (§4) | Superposables à la maquette ; **à 1080 px de large, la texture est la seule des trois voies sans défaut vu** | Premier affichage et mémoire de chaque voie |
@@ -62,12 +62,14 @@ mur. La République s'ouvre entière sans réseau, l'app relancée : le cache di
 en dessinant des bâtiments (`BuildingComponentVisualizer`, indice hors du tableau) ; elle n'est pas revenue en repassant
 aux mêmes lieux.
 
-**Les rues disparaissent dans un territoire quand les immeubles ne les dessinent pas.** UX §3.2 donne au sol et à la rue
+**Les rues disparaissent dans un territoire quand les immeubles ne les dessinent pas.** UX §3.2 donnait au sol et à la rue
 la même teinte. Place de la République, les façades montrent la rue. Au Vésinet, elle se perd par endroits ; à Giverny, il
 ne reste qu'un aplat et quelques maisons. L'app a donc un réglage de plus : la rue à la teinte du sol, un peu plus claire,
 ou nettement plus claire (18 et 36 % de `#FDFBF6` le jour, 10 et 20 % de `#EDEAE0` la nuit). Le revers se voit place de la
-République : chaque voie et chaque trottoir se redessine, et hache la place. **La spec ne change pas ici** : le choix est au
-mainteneur.
+République : chaque voie et chaque trottoir se redessine, et hache la place.
+
+**Tranché par le mainteneur** le 29 décembre 2026 : la rue un peu plus claire. Cadrage §7.2 et UX §3.2 et §3.3 amendés ;
+raisonnement dans `documents/archive/decision-rues-dans-un-territoire.md`.
 
 ![De jour : rues fondues, douces, nettes, à Giverny, au Vésinet et place de la République](dessin/rues-jour.webp)
 ![De nuit](dessin/rues-nuit.webp)
@@ -176,6 +178,6 @@ L'APK est prête. Dans l'app, « Série complète » enchaîne les mesures en 9 
    temps, nouvelles, personnage ; les pages. Noter la lumière : soleil, voilé ou gris.
 4. **De nuit, dans le noir** : les trois niveaux sombres et le bord clair du cadre.
 5. **Ensuite** : écrire les verdicts ici, la part retenue dans UX §3.3, ce qui est prouvé dans UX §15.1, retirer
-   de §15.2 ce qui est levé ; refaire les images de carte de la maquette si
-   la part retenue n'est pas 30 et 36 %, puisque #248 est mergée ;
+   de §15.2 ce qui est levé ; refaire les images de carte de la maquette avec
+   la rue plus claire et la part retenue, puisque #248 est mergée ;
    désinstaller l'app, avec le jeton qu'elle garde.

@@ -814,8 +814,8 @@ entre deux parties empêche le joueur d'avoir « sa » couleur.
 
 **Décision :** un fond **sans éclairage, en couleurs globales**, en quatre surfaces — sol, eau,
 bâti, routes. Les parcs fondent dans le sol : leur vert heurte le vert pomme et l'émeraude. Ni bord
-de route, ni libellé. **Dans un territoire, le sol et la rue prennent la même teinte**, tirée de la
-couleur du joueur ; ailleurs, la rue garde sa couleur (§3.3).
+de route, ni libellé. **Dans un territoire, le sol prend une teinte tirée de la couleur du joueur, et la
+rue la même, un peu plus claire** ; ailleurs, la rue garde sa couleur (§3.3).
 
 **En mode sombre, les couleurs globales passent à leur jeu sombre** (table ci-dessous), sans
 recharger la carte.
@@ -828,9 +828,9 @@ Hiérarchie visuelle voulue (`mapbox-cartography`) :
 
 | Rang | Élément | Traitement |
 |---|---|---|
-| 1 | Territoires | Opaques : les toits à la couleur exacte du joueur, ses murs plus foncés, le sol et les rues à la même teinte adoucie (§3.3). Toits coupés à la frontière de la tuile — faisabilité établie à l'essai (§15.1) |
+| 1 | Territoires | Opaques : les toits à la couleur exacte du joueur, ses murs plus foncés, le sol à une teinte adoucie, les rues un peu plus claires que lui (§3.3). Toits coupés à la frontière de la tuile — faisabilité établie à l'essai (§15.1) |
 | 2 | Marqueur du joueur | La seule chose vivante : il suit le joueur (§3.4.1) |
-| 3 | Routes et chemins | Formes uniquement ; neutres hors territoire, à la teinte du sol dedans |
+| 3 | Routes et chemins | Formes uniquement ; neutres hors territoire ; dedans, un peu plus claires que le sol |
 | 4 | Eau | Bleu-gris désaturé, **jamais une teinte de la palette joueur** ; une tuile possédée la couvre |
 | 5 | Bâti | En relief, plafonné vers 15 m ; murs et toit neutres sur une tuile libre — faisabilité établie à l'essai (§15.1) ; sur une tuile possédée, rang 1 |
 
@@ -877,7 +877,7 @@ du sol, elle se bat en profondeur avec lui en dézoom, la caméra à une vingtai
 Une seule table de couleurs, alimentée par la même source que le reste de l'interface — les
 hexagones de la liste des joueurs lisent la même table (DRY).
 
-**Le remplissage.** Le sol et la rue d'un territoire ont **une seule teinte** : la couleur du joueur
+**Le remplissage.** Le sol d'un territoire a **une seule teinte** : la couleur du joueur
 mêlée de `#FDFBF6` en clair, de `#101310` en sombre. La part de départ, celle du dessin, est de **30 %** en
 clair et de **36 %** en sombre.
 
@@ -896,6 +896,10 @@ clair et de **36 %** en sombre.
 > L'essai compare trois parts, avec les paires les plus proches côte à côte : prune et magenta, ocre et
 > vert pomme. Les toits, à la couleur exacte, et le bord assombri aident ; l'essai dit s'ils suffisent. La
 > valeur retenue s'écrit ici.
+
+**La rue d'un territoire se détache un peu de son sol** : la teinte du sol, mêlée de **18 %** de `#FDFBF6` en clair, de
+**10 %** de `#EDEAE0` en sombre. À la teinte exacte du sol, elle disparaît là où les immeubles sont rares ; au double,
+elle hache les grandes places (`documents/refonte/essais/COMPTE-RENDU-DESSIN.md`).
 
 **Le bord d'un territoire.** Tracé par le shader, à l'intérieur du territoire, à la couleur du joueur
 **assombrie en clair** (42 % de `#1A1D18`) et **éclaircie en sombre** (38 % de `#EDEAE0`) : **3,6 dp** pour
@@ -2327,7 +2331,7 @@ retrouver où une décision est spécifiée.
 | 2 | Participants : modale ou panneau glissant | **Panneau glissant**, onglet « Joueurs » | §7.4 |
 | 3 | Flux d'activité : modale ou panneau | **Des nouvelles** en bas à gauche de la carte, effacées après 8 s, et un **onglet « Activité »** pour la liste entière | §7.2.1, §7.4 |
 | 4 | Dessin des motifs `pattern_id` | Recette de rendu spécifiée, **rien livré au MVP** | §15.2 |
-| 5 | Fond de carte | **Sans éclairage, couleurs globales**, quatre surfaces, sans libellé ; dans un territoire, sol et rue à la même teinte | §3.2 |
+| 5 | Fond de carte | **Sans éclairage, couleurs globales**, quatre surfaces, sans libellé ; dans un territoire, sol à la teinte du joueur, rue un peu plus claire | §3.2 |
 | 6 | Traitement visuel de la variation de score | Tuiles avant points · symétrie hausse/baisse · pastille de delta au-dessus du personnage · bilan de retour | §7.1 |
 | 7 | Rendu de l'agrégation au dézoom | **Sans objet au MVP** — la partie arrive entière, sans agrégation | §3.3 |
 | 8 | Rendu de l'état « carte masquée » | Carte non instanciée | §12.2 |
@@ -2380,7 +2384,7 @@ l'écran de jeu, pas avant de valider ce document.
 | **États pas encore dessinés** : message sous la marque (§2.1, §11.2), attribution Mapbox avec la feuille Partie ouverte (§7.0), Accueil clavier ouvert (§5), bandeau (§2.4), confirmation (§2.6) | Un écran codé sans dessin se refait | Les dessiner avec l'écran qui les porte, et les montrer au mainteneur |
 | **Rayon des coins de l'écran** (§2.3) | Lu par Android 12 et plus : 115 px, soit 49 dp, sur le Nothing Phone (1) (PR #246) ; aucun autre téléphone n'est mesuré | 48 dp partout |
 | **Saisie de texte Android** | Pseudo (§4.1), code de partie (§5.2) | Ces deux champs seuls passent aux replis de saisie de l'ADR `client-05`, « Prototype 2 — la saisie en UI Toolkit » |
-| **Direction réelle de la carte** : fond, rues à la teinte du territoire et **part d'éclaircissement**, bord, tuile à prendre, mode sombre (§3.2, §3.3) | L'essai 3 a dessiné une grille régulière, pas la grille H3, aux couleurs indicatives, sous les routes. Le dessin n'a été jugé que sur un lieu | Les regarder sur le téléphone, à l'arrêt visuel de l'écran Jeu |
+| **Direction réelle de la carte** : fond, rues d'un territoire et **part d'éclaircissement**, bord, tuile à prendre, mode sombre (§3.2, §3.3) | L'essai 3 a dessiné une grille régulière, pas la grille H3, aux couleurs indicatives, sous les routes. Le dessin n'a été jugé que sur un lieu | Les regarder sur le téléphone, à l'arrêt visuel de l'écran Jeu |
 | **Lisibilité au soleil** | Les mesures de l'essai 3 ont été faites de nuit | La juger dehors, aux premiers tests de jeu |
 | **Mode jeu de Nothing OS** | Il ajoute une fenêtre système à bouton sans libellé, que le lecteur d'écran parcourt, modale ouverte comprise | Hors de portée de l'app : à surveiller au test d'accessibilité |
 | **Motifs `pattern_id`** | Le passage à 50 joueurs (cadrage §5.2) | **Rien n'est livré au MVP** (§15.3) |

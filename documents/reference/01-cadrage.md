@@ -348,15 +348,15 @@ l'app, sinon elle devient une nuisance quotidienne sur une partie longue.
 **Style minimaliste sans texte**, façon Pokémon Go : routes, rues et chemins visibles en formes
 uniquement. **Aucun libellé, aucun nom de rue.**
 
-**Dans un territoire, le sol et la rue prennent la même teinte, tirée de la couleur du joueur** —
-éclaircie en mode clair, assombrie en mode sombre. Le toit d'un bâtiment garde la couleur exacte. Hors
+**Dans un territoire, le sol prend une teinte tirée de la couleur du joueur** — éclaircie en mode clair,
+assombrie en mode sombre —, **et la rue la même teinte, un peu plus claire**. Le toit d'un bâtiment garde la couleur exacte. Hors
 territoire, la rue garde la couleur du fond (par l'ordre de rendu des maillages — pas de transparence).
 
 Conséquences :
 
 - **L'appartenance se lit au sol** : le bord d'une tuile reste droit, par-dessus les rues comme sous les
-  immeubles, et le territoire d'un joueur se lit d'un bloc. Les rues restent visibles : leur teinte
-  tranche avec celle des toits.
+  immeubles, et le territoire d'un joueur se lit d'un bloc. Les rues restent visibles partout, même là où
+  aucun immeuble ne les borde : leur teinte se détache un peu du sol, sans hacher le territoire.
 - Le contraste des couleurs joueur se valide contre le fond de carte : c'est la contrainte ΔE 15
   ci-dessous. L'empilement simplifie également le futur travail sur les motifs (§5.2).
 - **La part d'éclaircissement se règle à l'essai sur téléphone.** Plus elle est forte, plus deux
@@ -1050,7 +1050,7 @@ managé** (ADR `backend-01`).
 graph TB
     subgraph CLIENT["📱 CLIENT — Unity 6.3 (C#), Android d'abord"]
         UI["Écrans<br/>Connexion · Menu · Jeu · Scores<br/>+ Modale Paramètres partagée"]
-        MAP["SDK Mapbox pour Unity v3.2 — module vecteur<br/>Fond sans éclairage ni texte<br/>Territoire : sol et rues à la même teinte (§7.2)<br/>Marqueur : modèle de la scène"]
+        MAP["SDK Mapbox pour Unity v3.2 — module vecteur<br/>Fond sans éclairage ni texte<br/>Territoire : sol à la teinte du joueur, rues un peu plus claires (§7.2)<br/>Marqueur : modèle de la scène"]
         LOC["LocationProvider (interface abstraite)<br/>└─ impl. plugin Kotlin, processus :capture<br/>Service premier plan + notif. permanente<br/>Kalman · détection isMock · reprise HTTP"]
         LDB["Cache local<br/>Tuiles Mapbox · partie · file de positions"]
     end
@@ -2118,6 +2118,18 @@ validée le 28 décembre 2026. Aucune règle du jeu ne change.
 
 Raisonnement : `documents/archive/decision-dessin-du-28-decembre.md`. Répercuté dans les § cités, §5.2 et
 §15 compris ; dans `02-specification-ux.md`, `03-identite-visuelle.md` et le glossaire.
+
+### 18.22 Révision du 29 décembre 2026, les rues dans un territoire
+
+L'essai du dessin, sur la vraie carte, a montré qu'une rue à la teinte du sol disparaît là où les immeubles sont
+rares : au Vésinet par endroits, à Giverny partout.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §7.2 : « Dans un territoire, le sol et la rue prennent la même teinte » | **La rue est un peu plus claire que le sol**, dans la même teinte |
+
+Raisonnement : `documents/archive/decision-rues-dans-un-territoire.md`. Répercuté au §7.2, au schéma du §13.0 et
+dans `02-specification-ux.md` (§3.2, §3.3, §14, §15.2).
 
 ---
 
