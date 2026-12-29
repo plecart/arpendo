@@ -33,7 +33,7 @@ nette, qui ramène le défaut des rues blanches (`decision-dessin-du-28-decembre
 
 **Le prix accepté** : les rues de deux joueurs se ressemblent plus que leurs sols pour un daltonien ;
 et la rue de l'un approche le sol de l'autre : 2,7 le jour et 1,6 la nuit au pire (prune et magenta), contre 5,8 et 7,2 avec
-l'option 1. Ce second chiffre n'a été dit au mainteneur qu'après son choix. Les toits, à la
+l'option 1. Ce second chiffre n'a été dit au mainteneur qu'après son choix ; il l'a confirmé en le connaissant. Les toits, à la
 couleur exacte, les sols et les bords ne changent pas : ce sont eux qui disent à qui est la tuile.
 
 **Reste à juger dehors**, sur le téléphone, avec la part d'éclaircissement du sol (spec UX §3.3), qui n'est pas arrêtée.
