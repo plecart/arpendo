@@ -42,9 +42,31 @@
 .bandeau p{flex:1;display:flex;align-items:flex-start;gap:12px} .bandeau .ic{line-height:var(--ligne-body);color:var(--sourd)} .bandeau.avertissement .ic{color:#7A4F00} .sombre .bandeau.avertissement .ic{color:#F5C77E} .bandeau.bloquant .ic{color:var(--rouge)}
 .bandeau .actions{display:flex;justify-content:flex-end;gap:8px;max-width:50%} .bandeau.deux-actions{flex-direction:column;align-items:stretch} .deux-actions .actions{max-width:none;flex-wrap:wrap}
 
+/* Un échec ou une attente à la place d'un contenu */
+.echec .secondaire{margin-top:12px} .nouveau .echec .avis{font:var(--type-body);gap:12px} .nouveau .echec .avis .ic{line-height:var(--ligne-body)}
+
+/* Cadre de l'écran Jeu (UX §7.1) et mention Mapbox (UX §7.0), aux jetons de la spec. À 200 %, tous deux grandissent. */
+.nouveau>*{--cadre-haut:76px;--cadre-bas:66px} @container (min-width:410px){.nouveau>*{--cadre-haut:86px;--cadre-bas:72px}}
+.nouveau.p200>*{--cadre-haut:calc(28px + var(--ligne-display) + var(--ligne-label) + 46px + 8px)} @container (min-width:410px){.nouveau.p200>*{--cadre-haut:calc(28px + var(--ligne-display) + var(--ligne-label) + 54px + 8px)}}
+.nouveau .cadre.score b{font:var(--type-display)} .nouveau .cadre.score span{font:var(--type-label)} .nouveau .temps{font:var(--type-timer)} .nouveau .temps .ic{font-size:24px;color:var(--sur-cadre2)}
+.p200 .cadre.score{height:var(--cadre-haut);display:grid;grid-template-columns:auto auto;place-content:start;align-items:start;gap:0 11px;white-space:nowrap} .p200 .cadre.score>svg{margin-top:calc((var(--ligne-display) - 43px)/2)} .p200 .cadre.score>.temps{grid-column:1/-1;display:flex;align-items:center;gap:7px}
+.nouveau .pied{height:auto;min-height:var(--cadre-bas);padding-bottom:30px} .nouveau .mapbox{height:auto;min-height:24px;flex-wrap:wrap;font:var(--type-caption);pointer-events:auto}
+.nouveau:has(.cadre) .bandeau{top:calc(var(--cadre-haut) + 8px)}
+
+/* Feuille (UX §2.5). Au-dessus de son voile ; sur l'Accueil, sans mention, son contenu garde le bas de l'écran libre. */
+.nouveau .feuille{z-index:8} .nouveau .feuille>.haut{height:auto;min-height:56px;font:var(--type-action)} .nouveau .onglet{height:auto;min-height:48px} .nouveau .feuille:not(:has(>.pied,>.fermer))>.contenu{padding-bottom:34px}
+@container (min-width:410px){.nouveau .feuille>.haut{min-height:62px} .nouveau .onglet{min-height:53px}}
+/* À 200 %, les onglets passent sur deux lignes ; celui qu'on a choisi se fond dans la page s'il la touche, sinon ses quatre coins s'arrondissent. */
+.p200 .feuille>.haut{flex-wrap:wrap;row-gap:4px;padding-top:8px} .p200 .onglet.ici:not(:nth-of-type(3)){border-radius:var(--r)} .p200 .onglet.ici:not(:nth-of-type(3))::before,.p200 .onglet.ici:not(:nth-of-type(3))::after{content:none}
+/* La carte remonte pour que le personnage reste au milieu de ce qui est visible (UX §7.4) : entre la feuille et ce qui descend du haut,
+   un cadre agrandi, ou un bandeau de quatre lignes. */
+.nouveau.p200>*{--libre:var(--cadre-haut)} .nouveau:not(.p200):has(.bandeau)>*{--libre:calc(var(--cadre-haut) + 8px + 128px)}
+.nouveau:is(.p200,:has(.bandeau)):has(.pion-haut)>*{--remontee:calc(27.500cqh - 12px - var(--libre)/2)} .nouveau:is(.p200,:has(.bandeau))>.pion-haut{--d:var(--remontee)!important} .nouveau:is(.p200,:has(.bandeau)):has(.pion-haut)>.carte{top:calc(-1*var(--remontee))!important;bottom:var(--remontee)!important}
+
 /* Boîte (UX §2.6) */
-.nouveau .boite{position:absolute;z-index:9;left:50%;top:50%;width:min(320px,calc(100% - 32px));max-height:calc(100% - 64px);transform:translate(-50%,-50%);padding:24px;border-radius:16px;background:var(--papier);color:var(--encre);box-shadow:0 6px 12px rgba(16,19,16,.3);font:var(--type-body)}
-.nouveau .voile{z-index:8} .nouveau .boite h2{font:var(--type-headline);margin:0 0 12px} .nouveau .boite .action{margin-top:24px;background:var(--action);color:var(--sur-action)}
+.devant{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column} .devant>.place{position:relative;flex:1;min-height:0} .devant>*{position:relative;flex:none} .devant>.pied{background:var(--cadre)}
+.nouveau .boite{position:absolute;z-index:9;overflow:auto;scrollbar-width:none;left:50%;top:50%;width:min(320px,calc(100% - 32px));max-height:calc(100% - 64px);transform:translate(-50%,-50%);padding:24px;border-radius:16px;background:var(--papier);color:var(--encre);box-shadow:0 6px 12px rgba(16,19,16,.3);font:var(--type-body)}
+.nouveau .voile{z-index:8} .nouveau .boite h2{font:var(--type-headline);margin:0 0 12px} .nouveau .boite .action{margin-top:24px} .nouveau .boite .action:not(.eteint){background:var(--action);color:var(--sur-action)}
 
 /* Planche de dix vignettes : deux colonnes, cinq rangs, chacune une fenêtre sur un état entier, à l'échelle --k. */
 .vignettes{--k:.49;position:absolute;inset:0;background:var(--sourd);display:grid;grid-template-columns:repeat(2,calc(100cqw*var(--k)));place-content:center;gap:calc(100cqw*(1 - 2*var(--k)))}

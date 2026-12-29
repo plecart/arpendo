@@ -1,0 +1,33 @@
+/* Listes de joueurs et d'activité (UX §7.4). Le bord des hexagones : UX §3.4, aux parts de §3.3. */
+.nouveau .joueur,.nouveau .trace li{--bord:color-mix(in srgb,var(--c) 58%,#1A1D18);height:auto;min-height:var(--l)} .nouveau.sombre .joueur,.nouveau.sombre .trace li{--bord:color-mix(in srgb,var(--c) 62%,#EDEAE0)}
+.nouveau .joueur>svg>g:first-of-type>path,.nouveau .trace svg path{stroke:var(--bord);stroke-width:1px;vector-effect:non-scaling-stroke}
+.nouveau .joueur{gap:12px} .nouveau .joueur p{min-width:0} .nouveau .joueur p b,.nouveau .trace b{font:var(--type-action);overflow-wrap:anywhere} .nouveau .joueur small,.nouveau .trace small{font:var(--type-label)}
+.nouveau .joueur p:last-child{flex:none} .nouveau .joueur p:last-child b{font:var(--type-number)}
+.mis-a-jour{padding:12px 20px 0;font:var(--type-label);color:var(--sourd)}
+.nouveau .rien{padding:20px 20px 8px;font:var(--type-body)} .seul-ici{margin-top:24px;padding:0 20px 4px;font:var(--type-body)} .seul-ici .action{margin-top:16px}
+.attente{display:grid;place-items:center;padding:48px 0 32px} .contenu>.echec{padding:20px 20px 4px}
+/* À 200 %, le score passe sous le pseudo, et chaque hexagone reste en face du sien. */
+.p200 .joueur{flex-wrap:wrap;gap:0;padding-block:8px} .p200 .joueur p,.p200 .joueur p:last-child{flex:1 0 100%;margin:0;text-align:left} .p200 .joueur p:last-child small{justify-content:flex-start} .p200 .joueur>svg{top:8px}
+.p200 .trace li{align-items:flex-start;padding-block:8px} .p200 .trace li>svg{top:12px} .p200 .trace li::before{content:none} .p200 .trace li:not(:last-child)::before{content:"";position:absolute;left:38px;top:33px;width:36px;height:100%;background:linear-gradient(to top right,transparent calc(50% - 1.200px),var(--filet) calc(50% - .7px) calc(50% + .7px),transparent calc(50% + 1.200px));transform:none} .p200 .trace li:nth-child(even):not(:last-child)::before{transform:scaleX(-1)}
+
+/* Inviter. À 200 %, les six tuiles se rangent par trois. */
+.nouveau .tuiles b{font:var(--type-mono-display)} .nouveau .plaque>.ic{font-size:24px} .plaque>.indicateur{position:relative;margin:auto}
+.p200 .plaque{height:auto;padding-block:20px} .p200 .tuiles{display:grid;grid-template-columns:repeat(3,72px);padding-right:36px} .p200 .tuiles>span{width:72px} .p200 .tuiles>span:nth-child(n+4){left:36px;margin-top:-16px}
+
+/* Paramètres. Une ligne garde ses 56 / 62 dp ; repliée, elle grandit, et ses icônes restent à sa première ligne. */
+.nouveau .rangs{--rang:56px} .nouveau .fiche b{font:var(--type-number)} .nouveau .fiche span{display:block;font:var(--type-label);overflow-wrap:anywhere} .nouveau .fiche.sans-tuile{min-height:0;padding:20px}
+.nouveau .rangs li{align-items:flex-start;min-height:var(--rang);padding-block:calc((var(--rang) - var(--ligne-body))/2);font:var(--type-body)} .nouveau .rangs .ic{font-size:24px;line-height:var(--ligne-body)}
+.nouveau .rangs .ok{gap:4px;font:var(--type-label);line-height:var(--ligne-body);font-weight:700} .nouveau .rangs li:has(.ok){flex-wrap:wrap;gap:0 14px}
+.nouveau .rangs :is(.quitter,.supprimer){font-weight:700;color:var(--rouge)} .rangs .supprimer{margin-top:48px}
+.incomplet small{display:block;font:var(--type-label);color:var(--sourd)} .incomplet>.ic{position:relative} .incomplet>.ic::after{content:"";position:absolute;right:-2px;top:calc(var(--ligne-body)/2 - 13px);width:8px;height:8px;border-radius:50%;background:var(--alerte)}
+.nouveau .version{font:var(--type-label)}
+@container (min-width:410px){.nouveau .rangs{--rang:62px}}
+
+/* Tableau des scores */
+.fermer{padding:12px 20px 34px;border-top:1px solid var(--filet)} .partis{padding:24px 20px 0;font:var(--type-label);color:var(--sourd)}
+
+/* Confirmation à mot écrit (UX §2.6). Le champ est un rectangle droit ; l'écart avant « Annuler » porte l'échec sans rien déplacer. */
+.nouveau .boite>p+p{margin-top:12px} .nouveau .boite ul{margin-top:12px;display:grid;gap:8px} .nouveau .boite li{list-style:none;position:relative;padding-left:20px} .nouveau .boite li::before{content:"";position:absolute;left:0;top:calc(var(--ligne-body)/2 - 4px);width:8px;height:9px;background:var(--trait);clip-path:var(--hex)}
+.nouveau .boite>.libelle-du-mot{margin-top:24px}
+.mot{display:flex;align-items:center;min-height:60px;margin-top:8px;padding:4px 14px;box-shadow:inset 0 0 0 2px var(--trait);font:var(--type-body)} .mot.focus{box-shadow:inset 0 0 0 2px var(--action)} .mot>i{width:2px;height:var(--ligne-body);background:var(--action)}
+.ecart{min-height:48px;padding:1px 0} .annuler{display:block;width:100%} .nouveau .annuler.eteint{color:var(--sourd)}
