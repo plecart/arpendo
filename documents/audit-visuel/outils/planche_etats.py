@@ -17,13 +17,12 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from html import escape
 
-from capturer_etats import fichier
-from etats import AUDIT, DENSE, MODES, TELEPHONE, lire_les_cas, tailles
+from etats import AUDIT, DENSE, MODES, TELEPHONE, fichier, lire_les_cas, tailles
 from PIL import Image
 
 SEANCE = AUDIT / "seance"
 QUALITE, FICHIERS_AU_PLUS, POIDS_AU_PLUS = 80, 250, 60 * 2**20
-EXEMPLE = [{"titre": "Exemple : les nouvelles au plus grand texte", "question": "Cinq nouvelles passent au-dessus des boutons et couvrent ton personnage pendant 8 secondes. Cela te va ?",
+EXEMPLE = [{"titre": "Exemple : les nouvelles au plus grand texte", "question": "Les nouvelles passent au-dessus des boutons, et il n’en reste que deux. Cela te va ?",
             "recommandation": "Oui : à côté du bouton « Partie », leur texte ne tient plus.", "images": ["nouvelles-200", "nouvelles-200-360x800"]}]
 # Le reste, écran par écran : un titre, et le début des noms qu'il réunit.
 ECRANS = [("Connexion", ("connexion", "mise-a-jour", "compte-banni")), ("Demandes d’autorisation", ("amorce",)), ("Pseudo", ("pseudo",)), ("Accueil", ("accueil",)),
@@ -90,12 +89,13 @@ def reunir(travail):
     ensemble = Image.new("RGB", (2 * largeur + ecart, hauteur), (119, 121, 111))
     for rang, vue in enumerate(vues):
         ensemble.paste(vue, (rang * (largeur + ecart), 0))
-    ensemble.save(SEANCE / "images" / f"{nom_de_l_image(nom, taille)}.webp", quality=QUALITE)
-    return nom_de_l_image(nom, taille), ensemble.size
+    image = nom_de_l_image(nom, taille)
+    ensemble.save(SEANCE / "images" / f"{image}.webp", quality=QUALITE)
+    return image, ensemble.size
 
 
 def figure(image, ecran, dimensions):
-    largeur, hauteur = dimensions[image]
+    largeur, hauteur = dimensions
     valider = "Texte à valider : « " + ecran["texte_a_valider"] + " »" if "texte_a_valider" in ecran else ""
     return (f'<figure><div class="cadre"><img src="images/{image}.webp" width="{largeur}" height="{hauteur}" loading="lazy" alt="{composer_le_texte(image)}, de jour et de nuit"></div>'
             f'<figcaption><b>{composer_le_texte(image)}</b>{composer_le_texte(ecran["phrase"])}<span class="valider">{composer_le_texte(valider)}</span></figcaption></figure>')
@@ -131,11 +131,16 @@ def ecrire(sections, questions, figures):
         f'<nav>{"".join(f"""<a href="#{ancre}">{titre}</a>""" for ancre, titre in liens)}</nav>{"".join(corps)}<script>document.addEventListener("click",e=>e.target.closest(".cadre")?.classList.toggle("grand"))</script></body></html>', encoding="utf-8")
 
 
+def verifier_les_captures(ecrans):
+    attendues = [fichier(nom, mode, taille) for nom, ecran in ecrans.items() for taille in tailles(ecran) for mode in MODES]
+    if manquantes := [f.name for f in attendues if not f.is_file()]:
+        raise SystemExit(f"captures absentes, python outils/capturer_etats.py : {', '.join(manquantes)}")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     cas = lire_les_cas()
-    if manquantes := [f.name for nom, ecran in cas["ecrans"].items() for taille in tailles(ecran) for mode in MODES if not (f := fichier(nom, mode, taille)).is_file()]:
-        raise SystemExit(f"captures absentes, python outils/capturer_etats.py : {', '.join(manquantes)}")
+    verifier_les_captures(cas["ecrans"])
     sections = ranger(cas)
     vues = [(nom, taille) for _, taille, groupes in sections for _, noms in groupes for nom in noms]
     if doublons := {vue for vue in vues if vues.count(vue) > 1}:
@@ -148,7 +153,7 @@ def main():
     questions = lire_les_questions()
     if inconnues := {image for q in questions for image in q["images"]} - dimensions.keys():
         raise SystemExit(f"questions.json : images inconnues : {', '.join(sorted(map(str, inconnues)))}")
-    ecrire(sections, questions, {nom_de_l_image(nom, taille): figure(nom_de_l_image(nom, taille), cas["ecrans"][nom], dimensions) for nom, taille in vues})
+    ecrire(sections, questions, {(image := nom_de_l_image(nom, taille)): figure(image, cas["ecrans"][nom], dimensions[image]) for nom, taille in vues})
     fichiers = [f for f in SEANCE.rglob("*") if f.is_file()]
     poids = sum(f.stat().st_size for f in fichiers)
     print(f"{len(vues)} images, {len(questions)} questions ; {len(fichiers)} fichiers, {poids / 2**20:.1f} Mio : {SEANCE / 'index.html'}")

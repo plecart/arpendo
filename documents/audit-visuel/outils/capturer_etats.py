@@ -7,9 +7,9 @@ Usage
 
 La maquette doit être assemblée (directions/g/assembler_g.py). Les images vont dans captures/directions/g/, en WebP qualité 80,
 à l'échelle 2 : <ecran>-<mode>-<taille>.webp ; celles de 360 × 800 ne se versionnent pas.
-Un cas est « dessiné » si son écran est dans la maquette et si ses deux images de 461 × 1024 existent, à l'échelle 2 — celles à
-l'échelle 3 datent de la validation du 28 décembre 2026, avant les ajouts de #248. Sortie non nulle s'il en manque un. Une « annexe »
-de cas.json se capture comme les autres, et ne se compte pas.
+Un cas est « dessiné » si son écran est dans la maquette et si ses deux images de 461 × 1024 existent, à cette échelle : à l'échelle 3,
+c'est l'image d'un écran validé, prise par capturer_directions.py. Sortie non nulle s'il en manque un. Une « annexe » de cas.json se
+capture comme les autres, et ne se compte pas.
 """
 
 import base64
@@ -17,15 +17,10 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from itertools import product
 
-from etats import AUDIT, DENSE, MODES, TELEPHONE, choisir, ecrans, lecteur, lire_les_cas, maquette, poser, tailles
+from etats import DENSE, MODES, TELEPHONE, choisir, demandes, ecrans, fichier, lecteur, lire_les_cas, maquette, poser, tailles
 from PIL import Image
 
-IMAGES = AUDIT / "captures" / "directions" / "g"
 ECHELLE, QUALITE, CHROMES = 2, 80, 6
-
-
-def fichier(nom, mode, taille):
-    return IMAGES / f"{nom}-{mode}-{taille[0]}x{taille[1]}.webp"
 
 
 def capturer(travaux):
@@ -66,11 +61,11 @@ def compter(noms, dans_la_maquette, cas):
     dessines = {nom for nom in noms if nom in dans_la_maquette and a_ses_images(nom)}
     total = 0
     for issue in cas["issues"]:
-        demandes = [nom for puce in issue["puces"] for nom in puce if nom in noms]
-        total += len(demandes)
-        if demandes:
-            manquants = [nom for nom in demandes if nom not in dessines]
-            print(f"#{issue['numero']} : {len(demandes)} demandés, {len(demandes) - len(manquants)} dessinés, {len(manquants)} manquants"
+        voulus = [nom for nom in demandes(issue) if nom in noms]
+        total += len(voulus)
+        if voulus:
+            manquants = [nom for nom in voulus if nom not in dessines]
+            print(f"#{issue['numero']} : {len(voulus)} demandés, {len(voulus) - len(manquants)} dessinés, {len(manquants)} manquants"
                   + (f" : {', '.join(manquants)}" if manquants else ""))
     denses = [nom for nom in noms if DENSE in tailles(cas["ecrans"][nom])]
     print(f"Total : {total} cas, {len(noms)} écrans dont {len(denses)} denses ; {len(dessines)} dessinés, {len(noms) - len(dessines)} manquants")
