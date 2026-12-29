@@ -29,9 +29,9 @@
 /* Nouvelles (UX §7.2.1). À 200 %, à côté de « Partie », la suite seule ne tiendrait pas : la pile passe au-dessus des deux boutons. */
 .nouveau .journal{grid-template-columns:minmax(0,1fr);bottom:calc(anchor(--pied top) + 12px);max-width:min(272px,calc(100cqw - 164px))} .nouveau .nouvelle{height:calc(var(--ligne-news) + 9px);border-radius:calc((var(--ligne-news) + 9px)/2);font:var(--type-news)}
 .nouvelle .ic{font-size:17px}
-.nouveau .nouvelle>span{display:flex;white-space:pre} .nouveau .suite{flex:none} .nouveau .pseudo{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.nouveau .nouvelle>span{display:flex;white-space:pre} .nouveau .suite{flex:none}
 .nouvelle .au-large{display:none}
-@container (min-width:410px){.nouveau .journal{bottom:calc(anchor(--pied top) + 14px);max-width:min(272px,calc(100cqw - 166px))} .nouveau .nouvelle{height:calc(var(--ligne-news) + 10px);border-radius:calc((var(--ligne-news) + 10px)/2)} .nouvelle .au-large{display:inline}}
+@container (min-width:410px){.nouveau .journal{bottom:calc(anchor(--pied top) + 14px)} .nouveau .nouvelle{height:calc(var(--ligne-news) + 10px);border-radius:calc((var(--ligne-news) + 10px)/2)} .nouvelle .au-large{display:inline}}
 .nouveau.p200 .journal{bottom:calc(anchor(--pied top) + var(--bas-de-recentrer) + 62px + 8px);right:12px;max-width:none}
 /* La planche des dix couleurs. Les surfaces : la rue du fond de carte (UX §3.2). */
 .fonds{--rue:#FDFBF6;position:absolute;inset:0;display:grid;grid-template-rows:repeat(10,1fr)} .sombre .fonds{--rue:#3C433C} .nouveau .fonds .journal{position:static;max-width:none;align-content:center;padding-left:14px}

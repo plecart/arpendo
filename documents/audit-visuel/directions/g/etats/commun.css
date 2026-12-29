@@ -1,7 +1,7 @@
 /* Les états nouveaux, et eux seuls (.nouveau) : l'échelle de texte, les couleurs et les composants de la spec. Les écrans validés
    gardent style.css, tailles voisines comprises. */
 
-/* UX §1.2, une ligne par jeton ; --t vaut 2 à 200 %. Sur les enfants : une requête de conteneur n'atteint pas le conteneur. */
+/* Les jetons de UX §1.2 ; --t vaut 2 à 200 %. Sur les enfants : une requête de conteneur n'atteint pas le conteneur. */
 .nouveau>*{
   --type-display:700 calc(25px*var(--t))/calc(29px*var(--t)) Lato;--type-timer:700 calc(19px*var(--t))/calc(23px*var(--t)) Lato;--type-number:700 calc(23px*var(--t))/calc(26px*var(--t)) Lato;
   --type-headline:700 calc(21px*var(--t))/calc(25px*var(--t)) Lato;--type-body:400 calc(17px*var(--t))/calc(24px*var(--t)) Lato;--type-action:700 calc(17px*var(--t))/calc(24px*var(--t)) Lato;
@@ -26,7 +26,7 @@
 .attend{position:relative} .attend .libelle{display:inherit;align-items:center;justify-content:center;gap:inherit;visibility:hidden} .attend .indicateur{position:absolute;left:calc(50% - 12px);top:calc(50% - 12px)}
 
 /* Boutons (UX §1.9) */
-.nouveau .action{font:var(--type-action)} .nouveau .action.eteint,.nouveau .creer-fin button.eteint{background:var(--doux);color:var(--sourd)}
+.nouveau .action{font:var(--type-action)} .nouveau .action.eteint{background:var(--doux);color:var(--sourd)}
 .nouveau.connexion .action{background:#FDFBF6;color:#123D1E} .nouveau.connexion.sombre .action{background:var(--action);color:var(--sur-action)}
 /* Le contour en pointe : un anneau de 2 dp découpé, pour que le fond reste celui de la page. */
 .secondaire{--p:14px;position:relative;display:block;width:100%;min-height:48px;padding:8px 24px;border:0;background:none;color:var(--action);font:var(--type-action)}
@@ -34,7 +34,7 @@
 .nouveau .texte{min-width:48px;min-height:48px;padding:4px 8px;border:0;background:none;color:var(--action);font:var(--type-action)}
 
 /* Message en ligne : son glyphe se centre sur sa première ligne. */
-.nouveau .avis{display:flex;align-items:flex-start;gap:8px;margin:8px 0 0;font:var(--type-label);color:inherit} .nouveau .avis .ic{font-size:24px;line-height:var(--ligne-label)}
+.nouveau .avis{display:flex;align-items:flex-start;gap:8px;margin:8px 0 0;font:var(--type-label)} .nouveau .avis .ic{line-height:var(--ligne-label)}
 .avis.refus .ic{color:var(--rouge)} .nouveau .avis.alerte .ic{color:var(--alerte)}
 
 /* Bandeau (UX §2.4). Sa place est à l'écran qui le porte ; sur une page, sous la ligne du titre. */
@@ -54,7 +54,7 @@
 .nouveau .cadre.ligne{height:var(--ligne)} .nouveau .cadre:is(.score,.temps){height:var(--cadre-haut);padding-top:var(--ligne)} .nouveau .cadre>.coin[style*="top:28px"]{top:var(--ligne)!important}
 .nouveau.p200>*{--cadre-haut:calc(var(--ligne) + var(--ligne-display) + var(--ligne-label) + 46px + 8px)} @container (min-width:410px){.nouveau.p200>*{--cadre-haut:calc(var(--ligne) + var(--ligne-display) + var(--ligne-label) + 54px + 8px)}}
 .nouveau .cadre.score b{font:var(--type-display)} .nouveau .cadre.score span{font:var(--type-label)} .nouveau .temps{font:var(--type-timer)} .nouveau .temps .ic{font-size:24px;color:var(--sur-cadre2)}
-.p200 .cadre.score{height:var(--cadre-haut);display:grid;grid-template-columns:auto auto;place-content:start;align-items:start;gap:0 11px;white-space:nowrap} .p200 .cadre.score>svg{margin-top:calc((var(--ligne-display) - 43px)/2)} .p200 .cadre.score>.temps{grid-column:1/-1;display:flex;align-items:center;gap:7px}
+.p200 .cadre.score{display:grid;grid-template-columns:auto auto;place-content:start;align-items:start;gap:0 11px;white-space:nowrap} .p200 .cadre.score>svg{margin-top:calc((var(--ligne-display) - 43px)/2)} .p200 .cadre.score>.temps{grid-column:1/-1;display:flex;align-items:center;gap:7px}
 .nouveau .pied{height:auto;min-height:var(--cadre-bas);padding-bottom:30px} .nouveau .mapbox{height:auto;min-height:24px;flex-wrap:wrap;font:var(--type-caption);pointer-events:auto}
 .nouveau:has(.cadre) .bandeau{top:calc(var(--cadre-haut) + 8px)}
 
@@ -69,7 +69,7 @@
 .nouveau:is(.p200,:has(.bandeau)):has(.pion-haut)>*{--remontee:calc(27.500cqh - 12px - var(--libre)/2)} .nouveau:is(.p200,:has(.bandeau))>.pion-haut{--d:var(--remontee)!important} .nouveau:is(.p200,:has(.bandeau)):has(.pion-haut)>.carte{top:calc(-1*var(--remontee))!important;bottom:var(--remontee)!important}
 
 /* Boîte (UX §2.6) */
-.devant{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column} .devant>.place{position:relative;flex:1;min-height:0} .devant>*{position:relative;flex:none} .devant>.pied{background:var(--cadre)}
+.devant{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column} .devant>.place{flex:1;min-height:0} .devant>*{position:relative;flex:none} .devant>.pied{background:var(--cadre)}
 .nouveau .boite{position:absolute;z-index:9;overflow:auto;scrollbar-width:none;left:50%;top:50%;width:min(320px,calc(100% - 32px));max-height:calc(100% - 64px);transform:translate(-50%,-50%);padding:24px;border-radius:16px;background:var(--papier);color:var(--encre);box-shadow:inset 0 0 0 1px var(--filet),0 6px 12px rgba(16,19,16,.3);font:var(--type-body)}
 .nouveau .voile{z-index:8} .nouveau .boite h2{font:var(--type-headline);margin:0 0 12px} .nouveau .boite .action{margin-top:24px} .nouveau .boite .action:not(.eteint){background:var(--action);color:var(--sur-action)}
 
