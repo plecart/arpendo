@@ -89,8 +89,8 @@ Les écrans validés qui changent, et de cela seulement :
 - Un bandeau ou un cadre agrandi repousse la carte : le personnage reste au milieu de ce qui est visible (UX §7.4).
 - « Fermer » reste fixe au pied du tableau des scores ; la liste défile au-dessus.
 - « Inviter », sous un joueur seul, est le bouton d'action : c'est la seule de la page.
-- La nuit, la boîte se détache peu de la feuille voilée derrière elle : même `surface`, et une ombre sur du noir ne se voit pas. UX §2.6 ne
-  lui donne pas de contour, elle n'en a pas.
+- La boîte porte le contour de 1 dp en `outline` du bandeau (UX §2.4) : la nuit, une ombre sur du noir ne se voit pas, et la boîte a la même
+  `surface` que la feuille voilée derrière elle. UX §2.6 ne le disait pas.
 - Dix joueurs demandent de défiler : `joueurs-dix-bas`, `scores-milieu-bas` et `scores-bas` montrent la suite.
 
 **Ce que le Jeu a tranché** :
@@ -105,7 +105,7 @@ Les écrans validés qui changent, et de cela seulement :
 - L'horloge d'une nouvelle suit son texte, 17 dp : à 24 dp, elle toucherait presque les bords de la pilule.
 - L'encoche est dessinée à 34 dp, et la zone sûre à 48 dp, le plus haut que prévoie UX §2.2.
 - **À 200 %, une nouvelle ne tient plus à côté de « Partie »** : « rejoint la partie » prend à lui seul 234 dp des 272 permis (UX §7.2.1).
-  La pile passe au-dessus des deux boutons, sur toute la largeur ; cinq nouvelles couvrent alors le personnage, 8 s. À trancher.
+  La pile passe au-dessus des deux boutons, sur toute la largeur, et s'arrête à deux nouvelles : cinq couvriraient le personnage, 8 s.
 - À 200 %, « Partie » grandit avec son mot, à 104 et 118 dp de large ; les icônes et les hexagones de 15 dp gardent leur taille.
 - À 200 %, l'action seule d'un bandeau passe sous le message. À 360 × 800, le bandeau à deux actions s'arrête au-dessus de « Partie » et
   défile : `jeu-arriere-plan-200-bas` montre la suite.
