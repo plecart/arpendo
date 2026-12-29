@@ -23,9 +23,15 @@
 # Polices, images et modèles : ni conversion de fin de ligne, ni diff, ni fusion texte.
 *.ttf  binary
 *.otf  binary
+*.woff2 binary
 *.png  binary
 *.jpg  binary
 *.jpeg binary
 *.webp binary
 *.fbx  binary
 *.glb  binary
+
+# Fichiers que `infra/ressources_du_site.py` écrit en LF : relancé, il doit rendre les mêmes octets sur
+# tout poste.
+/infra/site/**/*.svg text eol=lf
+/infra/site/**/*.txt text eol=lf

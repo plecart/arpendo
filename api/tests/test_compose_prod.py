@@ -338,6 +338,45 @@ def test_le_site_ne_relaie_a_l_api_que_ses_deux_routes() -> None:
     )
 
 
+SITE_COMPRESSE_SANS_LES_RELAIS = {
+    "encode": [["@hors_relais"]],
+    "@hors_relais": [["not", "path", *RELAIS]],
+}
+"""La seule compression attendue : tout `arpendo.fr`, sauf les deux routes relayées à l'api."""
+
+
+def _compression(caddyfile: str = LE_CADDYFILE) -> dict[str, list[list[str]]]:
+    """Ce que `arpendo.fr` compresse : sa directive `encode`, et le matcher qui la borne."""
+    encode = _du_site("encode", caddyfile)
+    matchers = {mots[0] for mots in encode if mots and mots[0].startswith("@")}
+    return {"encode": encode} | {nom: _du_site(nom, caddyfile) for nom in sorted(matchers)}
+
+
+@pytest.mark.parametrize(
+    ("ligne", "fautive"),
+    [
+        pytest.param("\tencode @hors_relais\n", "", id="absente"),
+        pytest.param("\tencode @hors_relais\n", "\tencode\n", id="partout"),
+        pytest.param("\tencode @hors_relais\n", "\tencode @api\n", id="relais"),
+        pytest.param(f"not path {RELAIS[0]} ", "not path ", id="un-relais-compresse"),
+    ],
+)
+def test_le_garde_voit_chaque_compression_fautive(ligne: str, fautive: str) -> None:
+    """Témoin, sur des Caddyfile fautifs en mémoire."""
+    assert ligne in LE_CADDYFILE
+    assert _compression(LE_CADDYFILE.replace(ligne, fautive)) != SITE_COMPRESSE_SANS_LES_RELAIS
+
+
+def test_le_site_compresse_ses_fichiers_et_pas_ce_que_rend_l_api() -> None:
+    """Sans `encode`, le grand signe part en entier : 216 Ko, au lieu de 16 au plus (#249,
+    décision 9).
+
+    L'api garde son flux SSE intact : aucune compression sur son domaine (cadrage §13.7).
+    """
+    assert _compression() == SITE_COMPRESSE_SANS_LES_RELAIS
+    assert "encode" not in {nom for nom, *_ in _directives("{$API_DOMAIN} {")}
+
+
 def test_le_site_sert_le_reste_depuis_un_repertoire_du_depot_monte_en_lecture_seule() -> None:
     """Hors des deux relais, `file_server` sert `infra/site/`, que `caddy` ne peut pas écrire.
 
@@ -404,7 +443,7 @@ def test_caddy_recoit_sous_garde_chaque_variable_du_caddyfile() -> None:
 Politique = dict[str, set[str]]
 """Une politique de sécurité du contenu : les sources de chaque directive."""
 
-POLITIQUE_SANS_SCRIPT: Politique = {
+POLITIQUE_COMMUNE: Politique = {
     "default-src": {"'none'"},
     "style-src": {"'self'"},
     "img-src": {"'self'"},
@@ -412,18 +451,22 @@ POLITIQUE_SANS_SCRIPT: Politique = {
     "form-action": {"'none'"},
     "frame-ancestors": {"'none'"},
 }
-"""La politique de tout `arpendo.fr`, hors de la page de suppression (#155, décision 7)."""
+"""Ce que toute page d'`arpendo.fr` autorise."""
+
+POLITIQUE_SANS_SCRIPT: Politique = {**POLITIQUE_COMMUNE, "font-src": {"'self'"}}
+"""La politique de tout `arpendo.fr`, hors de la page de suppression (#155, décision 7), avec les
+polices du site (#249)."""
 
 POLITIQUE_DE_LA_SUPPRESSION: Politique = {
-    **POLITIQUE_SANS_SCRIPT,
+    **POLITIQUE_COMMUNE,
     "script-src": {"'self'", "https://accounts.google.com/gsi/client"},
     "style-src": {"'self'", "'unsafe-inline'", "https://accounts.google.com/gsi/style"},
     "img-src": {"'self'", "data:"},
     "frame-src": {"https://accounts.google.com/gsi/"},
     "connect-src": {"'self'", "https://accounts.google.com/gsi/"},
 }
-"""La même, plus ce que demande Google Identity Services, et rien d'autre : la source ou la
-mesure de chaque ajout est dans `documents/setup/google-oauth.md` §3."""
+"""La politique commune, plus ce que demande Google Identity Services, et rien d'autre : la source
+ou la mesure de chaque ajout est dans `documents/setup/google-oauth.md` §3."""
 
 UNSAFE_TOLERE = {("@suppression", "style-src", "'unsafe-inline'")}
 """Le seul `unsafe-` du site : les styles en ligne, sur la page de suppression. Jamais un script."""
