@@ -50,6 +50,6 @@
 .vignettes .palette{transform:translateY(-7cqh)}
 
 /* « Lève la tête ». Le message tient dans l'écart entre les règles et le bouton : le titre ne monte pas. */
-.nouveau .deux-regles li{gap:12px;font:var(--type-body)} .nouveau .bas>.avis{height:4cqh;margin:-4cqh 0 0;padding-bottom:4px;align-items:flex-end;font:var(--type-body);gap:12px} .p200 .bas>.avis{height:auto;margin-top:-8px;padding-bottom:12px;align-items:flex-start} .nouveau .bas>.avis .ic{line-height:var(--ligne-body)}
+.nouveau .deux-regles li{gap:12px;font:var(--type-body)} .p200 .deux-regles li{align-items:flex-start} .p200 .deux-regles .ic{line-height:var(--ligne-body)} .nouveau .bas>.avis{height:4cqh;margin:-4cqh 0 0;padding-bottom:4px;align-items:flex-end;font:var(--type-body);gap:12px} .p200 .bas>.avis{height:auto;margin-top:-8px;padding-bottom:12px;align-items:flex-start} .nouveau .bas>.avis .ic{line-height:var(--ligne-body)}
 /* À 200 %, le titre s'arrête sous le signe, et la page défile. */
 .p200.alerte .bas{bottom:0;max-height:71.500cqh;padding-bottom:30px;overflow:auto;scrollbar-width:none}

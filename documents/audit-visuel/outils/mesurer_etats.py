@@ -11,7 +11,8 @@ deux bouts : ce qu'elle cache d'un côté n'est pas un souci, ce qu'elle ne mont
     - débordement de l'écran ;
     - recouvrement de deux textes, de deux cibles, d'un texte et d'une cible, ou de l'un d'eux par un bandeau ou le clavier ;
     - texte ou cible à moins de 8 dp de l'arc d'un coin, compté à 48 dp ; texte à moins de 30 dp du bas (UX §2.3) ;
-    - cible de moins de 48 dp de haut (UX §1.4).
+    - cible de moins de 48 dp de haut (UX §1.4) ;
+    - icône qui n'est pas centrée sur la première ligne du texte de plusieurs lignes qu'elle accompagne (UX §1.9).
 Puis, pour la famille Connexion : relief, signe et nom au même pixel dans tous les états, aux deux tailles, à 100 et 200 %,
 et, à 100 %, une place assez haute sous le nom pour que le bouton ne bouge pas non plus.
 Ce que l'outil ne voit pas : un contraste trop faible, un texte posé sur un dessin.
@@ -84,6 +85,17 @@ function recouvre(p, q) {
   }
   return true;
 }
+/* Une icône et son texte partagent une rangée : quand il se replie, elle reste au milieu de sa première ligne. */
+function iconesMalCentrees() {
+  for (const icone of portee.querySelectorAll(".ic")) {
+    const texte = icone.nextElementSibling || icone.nextSibling; if (!texte || horsJeu(icone) || !texte.textContent.trim()) continue;
+    const plage = document.createRange(); plage.selectNodeContents(texte);
+    const lignes = [...plage.getClientRects()], premiere = lignes[0], milieu = r => (r.top + r.bottom) / 2;
+    if (!lignes.some(l => l.top > milieu(premiere))) continue;
+    const ecart = Math.round(milieu(icone.getBoundingClientRect()) - milieu(premiere));
+    if (Math.abs(ecart) > 2) soucis.add(`icône à ${ecart} dp de la première ligne : « ${nomme(texte)} »`);
+  }
+}
 const dansUnCoin = p => p.some(([x, y]) => { const dx = x < COIN ? COIN - x : x > W - COIN ? x - W + COIN : 0, dy = y < COIN ? COIN - y : y > H - COIN ? y - H + COIN : 0; return dx && dy && Math.hypot(dx, dy) > COIN - MARGE + .5; });
 
 function mesurer() {
@@ -111,6 +123,7 @@ function mesurer() {
     for (const a of [...t, ...c]) if (!pose.contains(a.e) && recouvre(p, a.p || polygone(a.r))) soucis.add(`couvert par .${pose.className} : ${a.nom}`);
   }
 }
+iconesMalCentrees();
 const zones = [...portee.querySelectorAll("*"), portee].filter(e => defile(e) && e.scrollHeight > e.clientHeight + 1);
 mesurer(); if (zones.length) { zones.forEach(z => z.scrollTop = z.scrollHeight); mesurer(); }
 return [...soucis];
@@ -136,6 +149,7 @@ TEMOINS = [
     ("accueil-30-min", ".creer", "bottom:0", "à moins de 30 dp du bas"),
     ("connexion", ".google", "min-height:30px;height:30px", "cible « Se connecter avec Google » : 30 dp"),
     ("pseudo-vide", ".tete", "top:8px", "sous la barre d'état"),
+    ("prudence-200", ".deux-regles li + li", "align-items:center", "icône à"),
 ]
 
 
