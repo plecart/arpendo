@@ -199,6 +199,23 @@ class DevTools:
         while evenement not in self.evenements:
             self.evenements.append(self._lire().get("method"))
 
+    def cadrer(self, largeur, hauteur, echelle):
+        self.appeler("Emulation.setDeviceMetricsOverride", width=largeur, height=hauteur, deviceScaleFactor=echelle, mobile=False)
+
+    def charger(self, url):
+        self.appeler("Page.enable")
+        navigation = self.appeler("Page.navigate", url=url)
+        if "errorText" in navigation:
+            raise OSError(navigation["errorText"])
+        self.attendre("Page.loadEventFired")
+
+    def evaluer(self, expression):
+        """La valeur d'une expression, promesse attendue ; une erreur de la page devient une OSError."""
+        rendu = self.appeler("Runtime.evaluate", expression=expression, awaitPromise=True, returnByValue=True)
+        if "exceptionDetails" in rendu:
+            raise OSError(rendu["exceptionDetails"].get("exception", {}).get("description", "erreur dans la page"))
+        return rendu["result"].get("value")
+
 
 def port_devtools(processus, profil, delai):
     """Chrome écrit le port qu'il a choisi dans son profil."""
@@ -211,37 +228,29 @@ def port_devtools(processus, profil, delai):
     raise OSError("Chrome n'a pas ouvert son port DevTools")
 
 
+@contextlib.contextmanager
+def onglet(arguments, fenetre=(FENETRE_ENROBAGE, FENETRE_ENROBAGE)):
+    """Un Chrome à piloter : l'onglet vide qu'il ouvre, par le protocole DevTools."""
+    with chrome("about:blank", fenetre, ["--remote-debugging-port=0"], arguments) as (processus, profil):
+        port = port_devtools(processus, profil, arguments.delai_max)
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=15) as reponse:
+            cible = next(c for c in json.load(reponse) if c["type"] == "page")
+        ouvert = DevTools(cible["webSocketDebuggerUrl"], arguments.delai_max)
+        try:
+            yield ouvert
+        finally:
+            ouvert.fermer()
+
+
 def mesurer_hauteur(url, arguments):
     """La hauteur du contenu à la largeur demandée, jamais moins que la hauteur demandée."""
     fenetre = (max(FENETRE_ENROBAGE, arguments.largeur), arguments.hauteur)
     try:
-        with chrome("about:blank", fenetre, ["--remote-debugging-port=0"], arguments) as (processus, profil):
-            port = port_devtools(processus, profil, arguments.delai_max)
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=15) as reponse:
-                cible = next(c for c in json.load(reponse) if c["type"] == "page")
-            onglet = DevTools(cible["webSocketDebuggerUrl"], arguments.delai_max)
-            try:
-                onglet.appeler(
-                    "Emulation.setDeviceMetricsOverride",
-                    width=arguments.largeur,
-                    height=arguments.hauteur,
-                    deviceScaleFactor=arguments.echelle,
-                    mobile=False,
-                )
-                onglet.appeler("Page.enable")
-                navigation = onglet.appeler("Page.navigate", url=url)
-                if "errorText" in navigation:
-                    raise OSError(navigation["errorText"])
-                onglet.attendre("Page.loadEventFired")
-                resultat = onglet.appeler(
-                    "Runtime.evaluate",
-                    expression=HAUTEUR_DU_CONTENU,
-                    awaitPromise=True,
-                    returnByValue=True,
-                )
-            finally:
-                onglet.fermer()
-        return max(int(resultat["result"]["value"]), arguments.hauteur)
+        with onglet(arguments, fenetre) as page:
+            page.cadrer(arguments.largeur, arguments.hauteur, arguments.echelle)
+            page.charger(url)
+            hauteur = page.evaluer(HAUTEUR_DU_CONTENU)
+        return max(int(hauteur), arguments.hauteur)
     except (OSError, ValueError, KeyError, StopIteration) as erreur:
         sys.exit(f"erreur : hauteur du contenu non mesurée : {erreur!r}")
 
