@@ -765,6 +765,21 @@ même.
   Tout reste en mémoire ;
 - `Lot` : de 1 à 300 positions figées sous un identifiant, et leur JSON (`api/README.md`,
   « Territoire »), dont les dates se refont à chaque tentative ;
+- `Moteur` : la capture d'une partie, de son démarrage à sa fin. Il assemble le `Releveur`,
+  l'`Expedition`, le `PiloteGps` et la partie gardée, sur un seul fil, sans rien d'Android : il demande
+  au téléphone par `Appareil` et parle à Unity par `Ecouteur`. Chaque appel vérifie d'abord la fin, à
+  l'heure du serveur — l'en-tête `Date` de la dernière réponse signée de l'api — ou, avant toute
+  réponse, à celle du téléphone. La fin et la session perdue effacent la partie du disque ; une version
+  refusée (426) et une autorisation retirée la gardent ;
+- `PiloteGps` : le GPS adaptatif (cadrage §9.1). En arrière-plan, immobile ou sans position depuis
+  2 min, il arrête le GPS et arme le capteur de mouvement ; sans ce capteur, il garde une position
+  toutes les 2 min ;
+- `PartieGardee` et `MagasinDePartie` : ce que `:capture` garde pour reprendre sans Unity, dans le
+  fichier `partie` de `noBackupFilesDir`, en clair : l'identifiant de la partie, sa fin, le dernier
+  nombre de tuiles et la perte à dire, jamais une position. Illisible, il s'efface. `peutRepartir` dit
+  si la capture peut repartir ; lancée par le système, elle exige « Toujours autoriser » ;
+- `texteDeCapture` : le texte de la notification permanente (UX §10.2),
+  `124 hex · 2 j 04 h restantes`, au format de UX §7.1, en minutes sous 10 min ;
 - `Magasin` : la session de `:capture` — racine de l'api et jeton de rafraîchissement —, chiffrée
   par un `Chiffre`, écrite dans un temporaire puis renommée, dans `noBackupFilesDir` ; et, en clair,
   la raison de la dernière session perdue. `ChiffreKeystore` chiffre en AES-256-GCM, par une clé
