@@ -4,8 +4,8 @@
 mainteneur n'était pas disponible (issue #247).
 
 **Ce que l'émulateur montre :** les cinq points du dessin se tracent dans Unity, de jour et de nuit. Le signe, sa
-trame et le relief se superposent à la maquette ; le cadre et le personnage suivent la spec là où elle en
-diffère. **Aucun verdict n'est rendu :** il y manque les coûts, la lisibilité dehors et la vraie carte de Mapbox.
+trame et le relief se superposent à la maquette ; le cadre et la hauteur du personnage suivent la
+spec là où elle en diffère. **Aucun verdict n'est rendu :** il y manque les coûts, la lisibilité dehors et la vraie carte de Mapbox.
 Un temps ou une mémoire lus sur l'émulateur ne valent rien ; aucun n'est écrit ici. Seul le poids, qui ne dépend
 pas de l'appareil, est mesuré.
 
@@ -15,11 +15,12 @@ pas de l'appareil, est mesuré.
   17.3.0, IL2CPP **ARM64 seul**, build de release, OpenGL ES 3, MSAA 4x. APK de 42,1 Mo.
 - **Code** : branche `essai/dessin-unity`, poussée et **jamais mergée**. L'APK du téléphone est celle du commit
   `c287a18`, SHA-256 `a69a65ffbbc7e7ab4bf23b4a831a00c9d5a81e7d7992262db5d4d78d1e92155e`. #214, #215 et #250
-  peuvent la lire ; elle se supprime à la clôture de la dernière des trois. Rien n'en entre dans l'AAB du jeu.
+  peuvent lire la branche ; elle se supprime à la clôture de la dernière des trois. Rien n'en entre dans l'AAB du jeu.
 - **Émulateur** : `Pixel_9_Pro_XL`, Android 16 (API 36), x86_64. Il fait tourner l'APK ARM64 par traduction :
   celle qu'on y a vue est celle qu'on installera sur le téléphone. Captures à la taille du Nothing Phone
   (1) : 1080 × 2400, densité 375, soit 461 × 1024 dp. Celles du personnage et de la
-  netteté viennent du commit `873ba51`, dont `c287a18` ne diffère que par le trait entre tuiles.
+  netteté viennent du commit `873ba51`, dont `c287a18` ne diffère que par les traits
+  plus fins qu'un pixel, absents de ces captures.
 - **Tuiles** : 3 000 tuiles H3 réelles de résolution 10 par lieu, calculées d'avance par h3-py, plus les tuiles
   à prendre. Lieux publics : place de la République, Le Vésinet, Giverny.
 - **Sans jeton Mapbox** : les rues, le canal et les immeubles des captures sont **inventés**, peints par les
@@ -56,7 +57,8 @@ décision 3 pourront se mesurer un par un.
 ![République de jour, de nuit, de loin de jour, de loin de nuit, Le Vésinet, Giverny](dessin/lieux.webp)
 
 **Un trait plus fin qu'un pixel demande sa couverture exacte.** La première version du shader atténuait deux fois
-le trait entre deux tuiles d'un même joueur, qui sortait à 59 % de l'encre voulue. Trouvé en relecture, corrigé
+le trait entre deux tuiles d'un même joueur, qui sortait à 59 % de l'encre voulue. En vue de loin, le cheveu
+était touché aussi. Trouvé en relecture, corrigé
 (`c287a18`) et revu à l'écran.
 
 **Pour #215 :**
@@ -105,7 +107,7 @@ pseudo (UX §7.2.1) n'est pas codée dans l'essai.
 | | Image vectorielle | Texture | Maillage |
 |---|---|---|---|
 | Netteté à 1080 px de large | Nette | Nette, la plus proche de la maquette | **Crénelée** sur les courbes |
-| À 1344 px | Nette | Un peu floue : l'image est faite pour 1080 px | Crénelée |
+| À 1344 px de large, taille d'origine de l'émulateur (sans planche ici) | Nette | Un peu floue : l'image est faite pour 1080 px | Crénelée |
 | Défauts | **Losanges clairs et fentes sur plusieurs courbes du relief** ; éclats au bord de la trame | Aucun vu | Aucun trou |
 | Poids dans l'APK, trame puis relief | 214 et 89 Ko | 93 et 156 Ko | 36 et 18 Ko |
 
