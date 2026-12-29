@@ -27,7 +27,7 @@
 /* Accueil */
 /* Le nom est hors échelle : il garde sa taille d'écran validé, 27 puis 32. */
 .accueil>*{--nom:27px} @container (min-width:410px){.accueil>*{--nom:32px}}
-.nouveau .rond{margin:-5px 4px 0 0} .nouveau .marque b{font-size:calc(var(--nom)*var(--t))} .nouveau .marque span{font:var(--type-body)}
+.nouveau .tete .rond{margin:-5px 4px 0 0} .nouveau .marque b{font-size:calc(var(--nom)*var(--t))} .nouveau .marque span{font:var(--type-body)}
 .nouveau .creer h2{font:var(--type-headline);margin-bottom:12px} .nouveau .titre2{flex-wrap:wrap} .nouveau .titre2 h2{margin-bottom:0} .nouveau .titre2 b{font:var(--type-display)}
 .nouveau .crans{--place:calc(17px + var(--cran)/7*(100% - 34px))} .nouveau .crans::after{width:var(--place)} .nouveau .crans i{left:calc(17px + var(--i)/7*(100% - 34px))} .nouveau .crans svg{left:var(--place)}
 .nouveau .creer-fin{gap:16px;font:var(--type-body)} .nouveau .creer-fin button{flex:none}
@@ -43,7 +43,7 @@
 /* Couleur. La rangée du message se prend sous les jetons : ils ne bougent pas quand il paraît. */
 .nouveau .vue i.libre{background-image:var(--apercu-clair-libre)} .nouveau.sombre .vue i.libre{background-image:var(--apercu-sombre-libre)}
 .nouveau .palette{grid-template-rows:1fr auto auto 1fr;align-content:stretch} .nouveau .palette .rang{grid-row:2} .nouveau .palette .rang+.rang{grid-row:3} .palette .avis{grid-row:4;align-self:start} .nouveau .palette>.avis{margin-top:12px}
-.palette>.indicateur{grid-row:1/-1;align-self:center} .palette>.echec{grid-row:1/-1;align-self:center;justify-self:stretch} .echec .secondaire{margin-top:12px} .nouveau .echec .avis{font:var(--type-body);gap:12px} .nouveau .echec .avis .ic{line-height:var(--ligne-body)}
+.palette>.indicateur{grid-row:1/-1;align-self:center} .palette>.echec{grid-row:1/-1;align-self:center;justify-self:stretch}
 .p200.nouveau .vue i{top:calc(22cqh + var(--descente))} .p200 .palette.defile{grid-template-rows:none;align-content:start;top:calc(59.500cqh + var(--descente));bottom:0;padding:12px 0 max(30px,4.400cqh)} .p200.nouveau .palette>*,.p200.nouveau .palette>.rang+.rang{grid-row:auto} .p200 .palette .action{margin-top:24px}
 
 /* Dans la planche, les jetons montent contre la carte : les deux tiennent dans la vignette. */

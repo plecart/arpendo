@@ -119,9 +119,11 @@
 .gain{position:absolute;left:50%;top:50%;transform:translate(-50%,-103px);z-index:2;padding:3px 13px;background:var(--encre);color:var(--papier);font-weight:700;font-size:15px;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%)}
 
 /* Feuilles : le bas du cadre monte, l'onglet choisi se fond dans la page */
-.feuille{position:absolute;left:0;right:0;bottom:0;background:var(--papier);z-index:5;padding-bottom:34px}
+/* 55 % de l'écran au plus, mention comprise (UX §2.5) : au-delà, c'est le contenu qui défile. */
+.feuille{position:absolute;left:0;right:0;bottom:0;max-height:round(down,55cqh,1px);display:flex;flex-direction:column;background:var(--papier);z-index:5} .feuille>*{flex:none} .feuille>.contenu{position:relative;flex:0 1 auto;min-height:0;overflow:auto;scrollbar-width:none;padding-bottom:16px} .feuille.partage>.contenu{padding-bottom:20px}
+.feuille>.pied{background:var(--cadre)} .partie .gestes,.inviter .gestes,.activite .gestes,.parametres .gestes{color:var(--sur-cadre)}
 .feuille>.haut{position:relative;display:flex;align-items:flex-end;height:56px;padding:0 10px 0 16px;background:var(--cadre);color:var(--sur-cadre);font-size:18px;font-weight:700}
-.feuille>.haut>.coin{top:calc(var(--r)*-1)}
+.feuille>.haut.titre{align-items:center} .feuille>.haut>.coin{top:calc(var(--r)*-1)}
 .onglet{position:relative;height:48px;padding:0 13px;display:flex;align-items:center;color:var(--sur-cadre2)} .onglet.ici{background:var(--papier);color:var(--encre);border-radius:var(--r) var(--r) 0 0}
 .onglet.ici::before,.onglet.ici::after{content:"";position:absolute;bottom:0;width:12px;height:12px} .onglet.ici::before{left:-12px;background:radial-gradient(circle at 0 0,transparent 11.5px,var(--papier) 12px)} .onglet.ici::after{right:-12px;background:radial-gradient(circle at 100% 0,transparent 11.5px,var(--papier) 12px)}
 .feuille .rond{margin:0 0 4px auto}
@@ -142,7 +144,7 @@
 .fiche b{display:block;font-size:23px;line-height:1.2} .fiche span{font-size:14.5px;color:var(--sourd)}
 .rangs{border-top:1px solid var(--filet)} .rangs li{list-style:none;display:flex;align-items:center;gap:14px;min-height:56px;padding:0 20px;font-size:17px} .rangs .suite{margin-left:auto;color:var(--sourd);font-size:20px} .rangs .ok{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--lien);font-weight:700;font-size:15px} .rangs .ic{color:var(--sourd)} .rangs .ok .ic{color:inherit;font-size:22px}
 .rangs .quitter,.rangs .quitter .ic{color:var(--rouge);font-weight:700} .rangs .quitter .ic{font-weight:400}
-.version{padding:8px 20px 0;font-size:13px;color:var(--sourd)}
+.version{padding:8px 20px 0;font-size:14px;line-height:18px;color:var(--sourd)}
 
 /* Avertissement */
 .ciel{position:absolute;inset:0 -12% auto;height:47cqh;background:#123D1E;border-radius:0 0 50% 50%/0 0 16% 16%;overflow:hidden} .sombre .ciel{background:#12351B} .ciel .relief{left:50.5%;top:52%;--s:min(54cqw,26cqh);opacity:.5} .ciel .relief svg{display:none} .regard{position:absolute;left:50%;top:53%;width:min(80cqw,42cqh);transform:translate(-50%,-50%)}
@@ -165,4 +167,4 @@
 @container (min-width:410px){.connexion>.nom,.connexion>.sous{--dit:calc(29px + 3*27px + 16px);--sous:calc(8px + var(--dit) + 58px + 8px + 20px + 48px + 30px)} .sous small{font-size:calc(16px*var(--t));line-height:calc(20px*var(--t))}
 .cadre.score,.cadre.temps{height:86px} .cadre.score b{font-size:30px} .cadre.score span{font-size:16px} .cadre.score svg{width:37px;height:43px} .cadre.temps{font-size:23px} .cadre.temps .ic{font-size:24px}
 .pied{height:72px;padding:13px 26px 0} .mapbox{font-size:13px;gap:10px} .piece.partie{bottom:62px} .piece.moi{bottom:138px} .journal{left:14px;bottom:86px;max-width:272px;gap:5px} .journal .nouvelle{font-size:17px;height:33px;border-radius:17px}
-.titre2 b{font-size:31px} .creer-fin{font-size:18px} .creer-fin button{height:66px;width:90px} .accueil h2{font-size:24px} .message li{font-size:21px} .joueur p b{font-size:20px} .joueur p:last-child b{font-size:26px} .joueur small{font-size:15.500px} .feuille>.haut{height:62px;font-size:20px} .onglet{height:53px;padding:0 17px} .trace{--l:clamp(62px,7.400cqh,76px)} .trace b{font-size:19px} .trace small{font-size:15.500px} .rangs li{font-size:18.500px;min-height:62px} .code{--h:66px;--p:19px} .code button{font-size:17px} .tete h1{font-size:30px} .marque b{font-size:32px} .marque span{font-size:17px} .duree{font-size:19px} .duree b{font-size:31px} .fin{font-size:18px} .action{min-height:64px;font-size:19px;--p:18px} .palette{bottom:calc(max(30px,4.400cqh) + 64px)}}
+.titre2 b{font-size:31px} .creer-fin{font-size:18px} .creer-fin button{height:66px;width:90px} .accueil h2{font-size:24px} .message li{font-size:21px} .joueur p b{font-size:20px} .joueur p:last-child b{font-size:26px} .joueur small{font-size:15.500px} .feuille>.haut{height:62px;font-size:20px} .onglet{height:53px;padding:0 17px} .trace{--l:clamp(62px,7.400cqh,76px)} .trace b{font-size:19px} .trace small{font-size:15.500px} .rangs li{font-size:18.500px;min-height:62px} .version{font-size:16px;line-height:20px} .code{--h:66px;--p:19px} .code button{font-size:17px} .tete h1{font-size:30px} .marque b{font-size:32px} .marque span{font-size:17px} .duree{font-size:19px} .duree b{font-size:31px} .fin{font-size:18px} .action{min-height:64px;font-size:19px;--p:18px} .palette{bottom:calc(max(30px,4.400cqh) + 64px)}}

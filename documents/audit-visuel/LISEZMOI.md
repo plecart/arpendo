@@ -6,7 +6,8 @@ Support, non normatif : la spec UX, l'identité et le cadrage l'emportent. Le ra
 ## Le dessin de référence
 
 La direction **« g »**, validée le 28 décembre 2026. Ses écrans, de jour et de nuit, sont dans
-`captures/directions/g/`, à la taille du téléphone du mainteneur (461 × 1024 dp, images à l'échelle 3) :
+`captures/directions/g/`, à la taille du téléphone du mainteneur (461 × 1024 dp, images à l'échelle 3 ; à l'échelle 2 pour les six
+que #248 a repris) :
 `connexion`, `pseudo`, `pseudo-clavier`, `accueil`, `couleur`, `prudence-b` (« Lève la tête »), `jeu`,
 `jeu-nouvelles`, `partie`, `inviter`, `inviter-copie`, `activite`, `parametres` ; et pour le site, `cgu`,
 `cgu-bureau`, `suppression`, `suppression-bureau`.
@@ -19,8 +20,7 @@ des comptes. Comment en déclarer un : l'en-tête de `directions/g/etats/commun.
 Ses valeurs : `directions/g/style.css`. Quand elles diffèrent de la spec, **la spec a raison** : la feuille de
 style a gardé des tailles de texte voisines, que la spec ramène à une seule échelle.
 
-**Pas dessinés**, mais exigés par la spec : « Signaler un joueur » et la version dans les Paramètres, les Paramètres au
-Menu, la boîte de confirmation avec un mot à écrire, le tableau des scores, et les états des feuilles et du Jeu.
+**Pas dessinés**, mais exigés par la spec : les états du Jeu et des nouvelles.
 `python outils/capturer_etats.py --compte` donne la liste exacte.
 
 ## Le regarder, le refaire
@@ -29,10 +29,13 @@ Depuis un clone neuf, dans ce dossier, avec Python (numpy, OpenCV, Pillow) et Ch
 
     python directions/g/assembler_g.py                    # écrit directions/g/direction.html, à ouvrir ; peint d'abord les
                                                           # cartes des dix couleurs, si elles manquent (≈ 1 min)
-    python outils/capturer_etats.py                       # tous les états, jour et nuit, puis le compte par issue
-    python outils/mesurer_etats.py                        # textes tronqués, recouvrements, débordements, coins ; code 1 s'il en reste
+    python outils/capturer_etats.py                       # tous les états, jour et nuit, puis le compte par issue ; les six écrans
+                                                          # validés qui ont changé, `inviter`, `inviter-copie` et `activite` compris
+    python outils/mesurer_etats.py                        # textes tronqués, recouvrements, débordements, coins, feuilles, boîtes ;
+                                                          # code 1 s'il en reste
 
 `capturer_etats.py` et `mesurer_etats.py` se limitent par `--issue 250`, `--famille pages` ou `--ecrans accueil-parti,compte-banni`.
+Un nom en `-bas` montre le bas de ce qui défile : il sert à juger, et ne se versionne pas.
 `capturer_etats.py --compte` ne capture rien ; `mesurer_etats.py --temoins` sème un défaut de chaque sorte et vérifie que l'outil le voit.
 
 Au besoin :
@@ -56,7 +59,7 @@ Au besoin :
 
 Les textes de l'audit citent les captures en `.png` : elles sont ici en `.webp`, sous le même nom.
 
-**Hors du dépôt**, parce que cela se régénère : les images des directions a à f, celles de 360 × 800, les cartes des dix
+**Hors du dépôt**, parce que cela se régénère : les images des directions a à f, celles de 360 × 800, les vues `-bas`, les cartes des dix
 couleurs, les pages assemblées (`index.html`,
 `catalogue.html`, `proposition*.html`, `direction.html`) et les simulations de `jury/dehors/`.
 

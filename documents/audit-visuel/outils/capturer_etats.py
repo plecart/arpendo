@@ -8,7 +8,8 @@ Usage
 La maquette doit être assemblée (directions/g/assembler_g.py). Les images vont dans captures/directions/g/, en WebP qualité 80,
 à l'échelle 2 : <ecran>-<mode>-<taille>.webp ; celles de 360 × 800 ne se versionnent pas.
 Un cas est « dessiné » si son écran est dans la maquette et si ses deux images de 461 × 1024 existent, à l'échelle 2 — celles à
-l'échelle 3 datent de la validation du 28 décembre 2026, avant les ajouts de #248. Sortie non nulle s'il en manque un.
+l'échelle 3 datent de la validation du 28 décembre 2026, avant les ajouts de #248. Sortie non nulle s'il en manque un. Une « annexe »
+de cas.json se capture comme les autres, et ne se compte pas.
 """
 
 import base64
@@ -60,7 +61,8 @@ def a_ses_images(nom):
 
 
 def compter(noms, dans_la_maquette, cas):
-    """Le compte par issue, limité aux écrans choisis ; rend les manquants."""
+    """Le compte par issue, limité aux écrans choisis et sans les annexes ; rend les manquants."""
+    noms = [nom for nom in noms if not cas["ecrans"][nom].get("annexe")]
     dessines = {nom for nom in noms if nom in dans_la_maquette and a_ses_images(nom)}
     total = 0
     for issue in cas["issues"]:

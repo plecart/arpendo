@@ -16,9 +16,10 @@ PAGE = AUDIT / "directions" / "g" / "direction.html"
 TELEPHONE, DENSE = (461, 1024), (360, 800)
 MODES = ("clair", "sombre")
 
-# Pose un écran et attend ce qui se charge à part : les polices, puis chaque image des feuilles de style.
+# Pose un écran et attend ce qui se charge à part : les polices, puis chaque image des feuilles de style. L'adresse de la page ne
+# change pas : au-delà de 200 changements en quelques secondes, Chrome les ignore sans rien dire, et l'écran reste le précédent.
 POSER = """(async (nom, mode, police) => {
-  history.replaceState(null, "", `#ecran=${nom}&mode=${mode}` + (police ? `&police=${police}` : "")); montrer();
+  montrer(`#ecran=${nom}&mode=${mode}` + (police ? `&police=${police}` : ""));
   await document.fonts.ready;
   const images = new Set();
   for (const e of document.querySelectorAll("#scene *")) { const s = getComputedStyle(e);
@@ -31,7 +32,7 @@ POSER = """(async (nom, mode, police) => {
 def lire_les_cas():
     cas = json.loads((AUDIT / "directions" / "g" / "cas.json").read_text(encoding="utf-8"))
     demandes = {nom for issue in cas["issues"] for puce in issue["puces"] for nom in puce}
-    if ecart := demandes ^ cas["ecrans"].keys():
+    if ecart := demandes ^ {nom for nom, ecran in cas["ecrans"].items() if not ecran.get("annexe")}:
         raise SystemExit(f"cas.json : écran sans cas, ou cas sans écran : {', '.join(sorted(ecart))}")
     return cas
 

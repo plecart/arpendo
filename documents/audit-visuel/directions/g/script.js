@@ -37,15 +37,25 @@ const haut = `<div class="cadres"><div class="cadre ligne"></div><div class="cad
   + `<div class="cadre temps nb" aria-label="Temps restant : 2 jours et 4 heures">${ic(IC.heure)}2 j 04 h${coin("left:calc(var(--r)*-1);top:28px", "0 100%")}${coin("right:0;bottom:calc(var(--r)*-1)", "0 100%")}</div></div>`;
 const carte = (decalage = 0) => `<div class="carte" style="top:${decalage}px;bottom:${-decalage}px"></div>`;
 const mapbox = `<div class="mapbox"><i role="img" aria-label="Mapbox"></i><span>© Mapbox</span><span>© OpenStreetMap</span><span>Improve this map</span></div>`;
+/* La feuille (UX §2.5) : sa bande, son contenu, qui défile au-delà de 55 % de l'écran, et la mention Mapbox tant que la carte se voit
+   derrière elle (UX §7.0) : tout en bas, à sa place de l'écran Jeu, au-dessus du voile. */
+const mention = `<footer class="pied">${mapbox}</footer>`;
+const feuille = (bande, contenu, classe = "", bas = mention) => `<section class="feuille ${classe}">${bande}<div class="contenu">${contenu}</div>${bas}</section>`;
+const titreDeFeuille = titre => `<div class="haut titre">${coin("left:0", "100% 0")}${coin("right:0", "0 0")}${titre}</div>`;
+const carteRemontee = `${carte(-150)}${haut}${etat}`, pionRemonte = () => `<div class="pion-haut" style="--d:150px">${pion()}</div>`;
 const piece = (cl, l, corps, nom) => `<button class="piece ${cl}" style="border:0;background:none;padding:0" aria-label="${nom}"><svg viewBox="0 0 ${l} ${l * 1.1547}">${h(l, "")}</svg><div>${corps}</div></button>`;
 const TERRAIN = (() => { const l = 60, a = l * .57735; let d = ""; for (let y = 0; y < 4; y++) for (let x = -1; x < 9; x++) { const cx = x * l + (y % 2) * l / 2, cy = y * a * 1.5; d += `M${cx} ${cy - a}l${l / 2} ${a / 2}v${a}l${-l / 2} ${a / 2}`; }
   return `<svg class="terrain" viewBox="0 0 420 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--filet)" stroke-width="1.500"/></svg>`; })();
 const nouvelle = (c, texte) => `<div class="nouvelle"><svg viewBox="0 0 17 19.600">${h(17, c, 'stroke="#FDFBF6" stroke-width="1.500"')}</svg><span>${texte}</span></div>`;
 const onglets = ici => `<div class="haut">${coin("left:0", "100% 0")}${coin("right:0", "0 0")}${["Joueurs", "Inviter", "Activité"].map((nom, i) => `<span class="onglet ${i === ici ? "ici" : ""}">${nom}</span>`).join("")}${reglages}</div>`;
-const joueur = (nom, c, n, pts, quand, moi) => `<div class="joueur ${moi ? "moi" : ""}"><svg viewBox="0 0 71.590 82.670">${h(71.59, "var(--papier)")}<g transform="translate(1.800 2.080) scale(.95)">${h(71.59, c)}</g>${moi ? `<g transform="translate(20.800 17.300) scale(.5)"><g class="pion">${pion().replace(/<\/?svg[^>]*>/g, "")}</g></g>` : ""}</svg><p><b>${nom}</b><small>${quand}</small></p><p class="nb"><b>${n}</b><small>${pts} pts</small></p></div>`;
+const joueur = (nom, c, n, pts, quand, moi) => `<div class="joueur ${moi ? "moi" : ""}" style="--c:${c}"><svg viewBox="0 0 71.590 82.670">${h(71.59, "var(--papier)")}<g transform="translate(1.800 2.080) scale(.95)">${h(71.59, c)}</g>${moi ? `<g transform="translate(20.800 17.300) scale(.5)"><g class="pion">${pion().replace(/<\/?svg[^>]*>/g, "")}</g></g>` : ""}</svg><p><b>${nom}</b><small>${quand}</small></p><p class="nb"><b>${n}</b><small>${pts} pts</small></p></div>`;
 /* L'activité : les hexagones se suivent comme des pas, le plus récent en haut. */
-const pas = (c, texte, quand) => `<li><svg viewBox="0 0 34 39.300" aria-hidden="true">${h(34, c)}</svg><p><b>${texte}</b><small>${quand}</small></p></li>`;
+const pas = (c, texte, quand) => `<li style="--c:${c}"><svg viewBox="0 0 34 39.300" aria-hidden="true">${h(34, c)}</svg><p><b>${texte}</b><small>${quand}</small></p></li>`;
 const rang = (i, texte, fin = "") => `<li>${i ? ic(i) : ""}${texte}${fin}</li>`;
+
+const lien = texte => rang("", texte, `<i class="ic suite">&#x${IC.ailleurs};</i>`);
+const permissions = rang(IC.bouclier, "Permissions", `<span class="ok">${ic(IC.ok)}Tout est autorisé</span>`);
+const version = `<p class="version">Version 1.0</p>`;
 
 const CLAVIER = `<div class="clavier" aria-hidden="true">${["azertyuiop", "qsdfghjklm", "⇧wxcvbn'⌫", "?␣."].map(l => `<div>${[...l].map(t => `<span${t === "␣" ? ' class="espace"' : ""}>${t === "␣" ? "" : t}</span>`).join("")}</div>`).join("")}</div>`;
 const champ = seul => `<div${seul ? ' class="plein"' : ""}><span class="lettres" aria-label="Code de la partie">${"<u></u>".repeat(6)}<i class="ic coller" aria-hidden="true">&#x${IC.coller};</i></span></div>`;
@@ -74,25 +84,27 @@ const ECRANS = {
     ${piece("partie", 86, `${ic(IC.podium)}Partie`, "Partie")}${piece("moi", 54, ic(IC.viseur), "Recentrer")}${gestes}`,
   "jeu-repos": () => ECRANS.jeu("repos").replace(/<span class="gain nb">.*?<\/span>/, ""),
   "jeu-nouvelles": () => ECRANS.jeu([["#A6841D", "Bob rejoint la partie"], ["#007559", "Alice rejoint la partie"], ["#773B95", "Sam part, 137 tuiles libres"], ["#56C4CA", "Nour rejoint la partie"]].map(n => nouvelle(...n)).join("")),
-  partie: () => `${carte(-150)}${haut}${etat}<div class="pion-haut" style="--d:150px">${pion()}</div><section class="feuille">${onglets(0)}<div class="essaim">${joueur("Alice", "#007559", 312, "31 200", "il y a 2 h")}${joueur("Bob", "#A6841D", 268, "26 800", "il y a 40 min")}${joueur("Théo", "var(--moi)", 124, "12 400", "il y a 6 min", true)}${joueur("Chloé", "#EB31A5", 96, "9 600", "il y a 3 h")}${joueur("Nour", "#56C4CA", 41, "4 100", "hier")}</div></section>${gestes}`,
-  inviter: (copie = false) => `${carte(-150)}${haut}${etat}<div class="pion-haut" style="--d:150px">${pion()}</div><section class="feuille partage">${onglets(1)}<button class="plaque" aria-label="Copier le code K7MQ4P">${TERRAIN}<span class="tuiles">${[..."K7MQ4P"].map(l => `<span><svg viewBox="0 0 56 68.660"><g transform="translate(0 4)">${h(56, "var(--tranche)")}</g>${h(56, "var(--tuile)")}</svg><b>${l}</b></span>`).join("")}</span>${ic(copie ? IC.ok : IC.copier)}</button><button class="action">${ic(IC.partager)}Partager</button></section>${gestes}`,
-  activite: () => `${carte(-150)}${haut}${etat}<div class="pion-haut" style="--d:150px">${pion()}</div><section class="feuille">${onglets(2)}<ul class="trace">${pas("#773B95", "Sam part, 137 tuiles libres", "il y a 12 min")}${pas("#EB31A5", "Chloé rejoint la partie", "8 h 20")}${pas("#56C4CA", "Nour rejoint la partie", "Hier 18 h 42")}${pas("#773B95", "Sam rejoint la partie", "Hier 18 h 05")}${pas("#A6841D", "Bob rejoint la partie", "Hier 17 h 51")}</ul></section>${gestes}`,
+  partie: () => `${carteRemontee}${pionRemonte()}${feuille(onglets(0), `<div class="essaim">${joueur("Alice", "#007559", 312, "31 200", "il y a 2 h")}${joueur("Bob", "#A6841D", 268, "26 800", "il y a 40 min")}${joueur("Théo", "var(--moi)", 124, "12 400", "il y a 6 min", true)}${joueur("Chloé", "#EB31A5", 96, "9 600", "il y a 3 h")}${joueur("Nour", "#56C4CA", 41, "4 100", "hier")}</div>`)}${gestes}`,
+  inviter: (copie = false) => `${carteRemontee}${pionRemonte()}${feuille(onglets(1), `<button class="plaque" aria-label="Copier le code K7MQ4P">${TERRAIN}<span class="tuiles">${[..."K7MQ4P"].map(l => `<span><svg viewBox="0 0 56 68.660"><g transform="translate(0 4)">${h(56, "var(--tranche)")}</g>${h(56, "var(--tuile)")}</svg><b>${l}</b></span>`).join("")}</span>${ic(copie ? IC.ok : IC.copier)}</button><button class="action">${ic(IC.partager)}Partager</button>`, "partage")}${gestes}`,
+  activite: () => `${carteRemontee}${pionRemonte()}${feuille(onglets(2), `<ul class="trace">${pas("#773B95", "Sam part, 137 tuiles libres", "il y a 12 min")}${pas("#EB31A5", "Chloé rejoint la partie", "8 h 20")}${pas("#56C4CA", "Nour rejoint la partie", "Hier 18 h 42")}${pas("#773B95", "Sam rejoint la partie", "Hier 18 h 05")}${pas("#A6841D", "Bob rejoint la partie", "Hier 17 h 51")}</ul>`)}${gestes}`,
   "inviter-copie": () => ECRANS.inviter(true),
-  parametres: () => `${carte(-150)}${haut}${etat}<div class="voile"></div><section class="feuille"><div class="haut" style="align-items:center">${coin("left:0", "100% 0")}${coin("right:0", "0 0")}Paramètres</div>
-    <div class="fiche"><svg viewBox="0 0 204 124" aria-hidden="true"><g transform="translate(0 3)">${h(98, "var(--moi)")}</g><g transform="translate(101 3)">${h(98, "var(--moi)")}</g><g transform="translate(123 16.400) scale(.9)"><g class="pion">${pion().replace(/<\/?svg[^>]*>/g, "")}</g></g></svg><div><b>Théo</b><span>theo@gmail.com</span></div></div>
-    <ul class="rangs">${rang(IC.bouclier, "Permissions", `<span class="ok">${ic(IC.ok)}Tout est autorisé</span>`)}</ul>
-    <ul class="rangs">${rang("", "Confidentialité", `<i class="ic suite">&#x${IC.ailleurs};</i>`)}${rang("", "Conditions d’utilisation", `<i class="ic suite">&#x${IC.ailleurs};</i>`)}${rang("", "Supprimer mon compte", `<i class="ic suite">&#x${IC.ailleurs};</i>`)}</ul>
-    <ul class="rangs"><li class="quitter">${ic(IC.sortir)}Quitter la partie</li></ul></section>${gestes}`,
+  parametres: () => `${carteRemontee}<div class="voile"></div>${feuille(titreDeFeuille("Paramètres"), `<div class="fiche"><svg viewBox="0 0 204 124" aria-hidden="true"><g transform="translate(0 3)">${h(98, "var(--moi)")}</g><g transform="translate(101 3)">${h(98, "var(--moi)")}</g><g transform="translate(123 16.400) scale(.9)"><g class="pion">${pion().replace(/<\/?svg[^>]*>/g, "")}</g></g></svg><div><b>Théo</b><span>theo@gmail.com</span></div></div>
+    <ul class="rangs">${permissions}</ul>
+    <ul class="rangs">${lien("Confidentialité")}${lien("Conditions d’utilisation")}${lien("Signaler un joueur")}${lien("Supprimer mon compte")}</ul>
+    <ul class="rangs"><li class="quitter">${ic(IC.sortir)}Quitter la partie</li></ul>${version}`)}${gestes}`,
   cgu: () => `${pres("t-tete")}<main><b class="nom">Arpendo</b>%CGU%</main>`,
   suppression: () => `${pres("t-tete")}<main><b class="nom">Arpendo</b>%SUPPRESSION%</main>`,
 };
 const poser = (nom, mode, p) => { if (nom in ETATS) return poserEtat(nom, mode, p); const base = nom.replace("-bureau", ""), famille = { "pseudo-clavier": "pseudo", "prudence-b": "connexion alerte", "prudence-c": "prudence fixe", "accueil-b": "accueil", "accueil-b2": "accueil", "jeu-nouvelles": "jeu", "jeu-repos": "jeu", "inviter-copie": "inviter" }[base] || base, web = base === "cgu" || base === "suppression"; const corps = ECRANS[base]();
   return `<article class="ecran ${famille} ${web ? "page" : ""} ${nom.endsWith("-bureau") ? "bureau" : ""} ${mode === "sombre" ? "sombre" : ""} ${p === "200" ? "p200" : ""}" data-ecran="${nom}">${nom.endsWith("-bureau") ? corps.replace("#t-tete", "#t-bureau") : corps}</article>`; };
-function montrer() {
-  const q = new URLSearchParams(location.hash.slice(1)), nom = q.get("ecran"); if (q.get("pion")) PION = q.get("pion");
+function montrer(ancre = location.hash) {
+  const q = new URLSearchParams(ancre.slice(1)), nom = q.get("ecran"); if (q.get("pion")) PION = q.get("pion");
   document.body.classList.toggle("masse", q.get("carte") !== "fil"); document.body.classList.toggle("seul", !!nom);
   document.querySelector("#scene").innerHTML = nom ? poser(nom, q.get("mode"), q.get("police"))
     : `<div class="planche">${["clair", "sombre"].map(m => `<h2>${m === "clair" ? "De jour" : "De nuit"}</h2><div class="rangee">${["connexion", "pseudo", "accueil", "prudence", "couleur", "jeu", "partie", "inviter", "parametres", "cgu", "suppression", "cgu-bureau", "suppression-bureau"].map(n => poser(n, m)).join("")}</div>`).join("")}</div>`;
+  descendre(); document.fonts.ready.then(descendre);
 }
+/* Un état peut montrer une zone déjà défilée, `data-defile` : « bas », ou ce qu'elle amène en haut. */
+const descendre = () => document.querySelectorAll("[data-defile]").forEach(z => { z.scrollTop = z.dataset.defile === "bas" ? z.scrollHeight : z.querySelector(z.dataset.defile).offsetTop; });
 %ETATS%
-addEventListener("hashchange", montrer); montrer();
+addEventListener("hashchange", () => montrer()); montrer();

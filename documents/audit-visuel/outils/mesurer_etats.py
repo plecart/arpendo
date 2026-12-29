@@ -12,7 +12,11 @@ deux bouts : ce qu'elle cache d'un côté n'est pas un souci, ce qu'elle ne mont
     - recouvrement de deux textes, de deux cibles, d'un texte et d'une cible, ou de l'un d'eux par un bandeau ou le clavier ;
     - texte ou cible à moins de 8 dp de l'arc d'un coin, compté à 48 dp ; texte à moins de 30 dp du bas (UX §2.3) ;
     - cible de moins de 48 dp de haut (UX §1.4) ;
-    - icône qui n'est pas centrée sur la première ligne du texte de plusieurs lignes qu'elle accompagne (UX §1.9).
+    - icône qui n'est pas centrée sur la première ligne du texte de plusieurs lignes qu'elle accompagne (UX §1.9) ;
+    - bouton éteint qui a l'air allumé (UX §1.9) ;
+    - feuille plus haute que 55 % de l'écran, mention Mapbox comprise (UX §2.5) ; mention couverte ou absente devant la carte (UX §7.0) ;
+    - boîte sous la barre d'état, le clavier ou la mention (UX §2.3) ;
+    - moins de 48 dp entre une action destructive et sa voisine (UX §2.6, §8).
 Puis, pour la famille Connexion : relief, signe et nom au même pixel dans tous les états, aux deux tailles, à 100 et 200 %,
 et, à 100 %, une place assez haute sous le nom pour que le bouton ne bouge pas non plus.
 Ce que l'outil ne voit pas : un contraste trop faible, un texte posé sur un dessin.
@@ -28,14 +32,14 @@ MARQUE = ("connexion", "mise-a-jour", "compte-banni")
 
 MESURE = r"""((police) => {
 const ecran = document.querySelector("#scene > .ecran"), W = innerWidth, H = innerHeight, soucis = new Set();
-const COIN = 48, MARGE = 8, BAS = 30, CIBLE = 48;
+const COIN = 48, MARGE = 8, BAS = 30, CIBLE = 48, FEUILLE = .55, ECART = 48, BARRE = 24;
 const nomme = e => (e.getAttribute?.("aria-label") || e.textContent.trim().replace(/\s+/g, " ")).slice(0, 32) || e.className.baseVal || e.className || e.tagName;
 const boite = r => ({ g: r.left, h: r.top, d: r.right, b: r.bottom });
 const coupe = (r, c) => ({ g: Math.max(r.g, c.g), h: Math.max(r.h, c.h), d: Math.min(r.d, c.d), b: Math.min(r.b, c.b) });
 const vide = r => r.d - r.g < 1 || r.b - r.h < 1;
 const defile = e => /auto|scroll/.test(getComputedStyle(e).overflowY);
 /* Sous un voile, seule compte la surface posée dessus. */
-const voile = ecran.querySelector(".voile"), portee = voile ? voile.nextElementSibling : ecran;
+const voile = [...ecran.querySelectorAll(".voile")].pop(), portee = voile ? voile.nextElementSibling : ecran;
 const horsJeu = e => e.closest(".etat, .clavier, .vignettes, .pion, [aria-hidden=true]:not(.ic)") || !portee.contains(e);
 
 /* Ce qu'un élément montre : son rectangle, coupé par les zones qui défilent ; un autre parent qui le coupe le rogne. */
@@ -44,6 +48,7 @@ function visible(e, r, nom) {
     const s = getComputedStyle(p); if (s.overflow === "visible") continue;
     const reste = coupe(r, boite(p.getBoundingClientRect()));
     if (!defile(p) && (r.g < reste.g - 1 || r.d > reste.d + 1 || r.h < reste.h - 1 || r.b > reste.b + 1)) soucis.add(p === ecran ? `déborde de l'écran : ${nom}` : `rogné par .${p.className} : ${nom}`);
+    if (defile(p) && !vide(reste) && (r.g < reste.g - 1 || r.d > reste.d + 1)) soucis.add(`coupé sur le côté : ${nom}`);
     r = reste; if (vide(r)) return null;
   }
   return r;
@@ -108,7 +113,9 @@ function mesurer() {
   t.forEach((a, i) => {
     const p = polygone(a.r), dedans = a.e.closest("button, a, [role=tab], .onglet");
     if (dedans) { const q = boite(dedans.getBoundingClientRect()); if (a.r.g < q.g - 1 || a.r.d > q.d + 1 || a.r.h < q.h - 1 || a.r.b > q.b + 1) soucis.add(`sort de son bouton : ${a.nom}`); }
-    if (a.r.h < 24) soucis.add(`sous la barre d'état : ${a.nom}`);
+    const surface = a.e.closest(".cadre, .bandeau, .feuille, .boite"), s = surface && boite(surface.getBoundingClientRect());
+    if (s && (a.r.g < s.g - 1 || a.r.d > s.d + 1 || a.r.h < s.h - 1 || a.r.b > s.b + 1)) soucis.add(`sort de .${surface.classList[0]} : ${a.nom}`);
+    if (a.r.h < BARRE) soucis.add(`sous la barre d'état : ${a.nom}`);
     if (dansUnCoin(p) && finDuDefilement(a.e)) soucis.add(`dans un coin : ${a.nom}`);
     if (a.r.b > H - BAS + .5 && finDuDefilement(a.e)) soucis.add(`à moins de ${BAS} dp du bas : ${a.nom}`);
     for (const b of t.slice(i + 1)) if (a.n !== b.n && recouvre(p, polygone(b.r))) soucis.add(`se recouvrent : ${a.nom} et ${b.nom}`);
@@ -123,6 +130,23 @@ function mesurer() {
     for (const a of [...t, ...c]) if (!pose.contains(a.e) && recouvre(p, a.p || polygone(a.r))) soucis.add(`couvert par .${pose.className} : ${a.nom}`);
   }
 }
+/* La feuille, la boîte et la mention, où que le contenu ait défilé. */
+function surfaces() {
+  const cadre = s => { const e = ecran.querySelector(s); return e && boite(e.getBoundingClientRect()); };
+  const feuille = cadre(".feuille"), pose = cadre(".boite"), dessous = cadre(".devant > .clavier, .devant > .pied");
+  if (feuille && feuille.b - feuille.h > H * FEUILLE + .5) soucis.add(`feuille haute de ${Math.round((feuille.b - feuille.h) / H * 100)} % de l'écran`);
+  if (pose && pose.h < BARRE) soucis.add("boîte sous la barre d'état");
+  if (pose && pose.b > (dessous ? dessous.h : H) + .5) soucis.add("boîte sous le clavier ou la mention");
+  for (const [action, voisine] of [[".boite .action", ".annuler"], [".deconnexion", ".rangs .supprimer"]].map(paire => paire.map(cadre)))
+    if (action && voisine && voisine.h - action.b < ECART - .5) soucis.add(`${Math.round(voisine.h - action.b)} dp avant la voisine d'une action destructive`);
+  const accent = getComputedStyle(ecran).getPropertyValue("--action"), allume = `rgb(${[1, 3, 5].map(i => parseInt(accent.slice(i, i + 2), 16)).join(", ")})`;
+  for (const e of portee.querySelectorAll(".action:disabled")) if (getComputedStyle(e).backgroundColor === allume) soucis.add(`éteint, mais l'air allumé : ${nomme(e)}`);
+  if (ecran.querySelector(".carte") && !ecran.querySelector(".clavier"))
+    for (const e of [...ecran.querySelectorAll(".mapbox")].pop()?.children || [ecran]) {
+      const r = e.getBoundingClientRect(); if (document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2) !== e || e === ecran) soucis.add("mention Mapbox couverte ou absente");
+    }
+}
+surfaces();
 iconesMalCentrees();
 const zones = [...portee.querySelectorAll("*"), portee].filter(e => defile(e) && e.scrollHeight > e.clientHeight + 1);
 mesurer(); if (zones.length) { zones.forEach(z => z.scrollTop = z.scrollHeight); mesurer(); }
@@ -150,6 +174,16 @@ TEMOINS = [
     ("connexion", ".google", "min-height:30px;height:30px", "cible « Se connecter avec Google » : 30 dp"),
     ("pseudo-vide", ".tete", "top:8px", "sous la barre d'état"),
     ("prudence-200", ".deux-regles li + li", "align-items:center", "icône à"),
+    ("quitter", ".boite h2", "white-space:nowrap;font-size:60px", "coupé sur le côté"),
+    ("joueurs-200", ".cadre .temps", "margin-top:60px", "sort de .cadre"),
+    ("supprimer", ".boite .action", "background:var(--action)", "éteint, mais l'air allumé"),
+    ("joueurs-dix", ".feuille", "max-height:70cqh", "feuille haute de 70 %"),
+    ("parametres", ".feuille > .pied", "display:none", "mention Mapbox"),
+    ("quitter", ".devant > .pied", "display:none", "mention Mapbox"),
+    ("supprimer-clavier", ".boite", "max-height:none", "boîte sous la barre d'état"),
+    ("supprimer-clavier", ".boite", "top:60%", "boîte sous le clavier"),
+    ("quitter", ".ecart", "min-height:20px", "20 dp avant la voisine"),
+    ("parametres-menu", ".rangs .supprimer", "margin-top:8px", "8 dp avant la voisine"),
 ]
 
 

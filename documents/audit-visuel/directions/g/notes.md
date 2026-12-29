@@ -57,8 +57,10 @@ fond de carte corrigées pour rester à ΔE 15 des couleurs de joueur (eau, toit
 
 Dessinés pour #248 à partir du 29 décembre 2026, dans `etats/` : un état dit ce qui change d'un écran, il ne le recopie pas. Ils prennent
 l'échelle de texte et les couleurs de la spec, dans une feuille que seuls eux portent (`.nouveau`) ; les écrans validés gardent `style.css`.
-Seul écran validé qui change ici : `connexion`, avec la phrase d'acceptation et le nom remonté, une fois pour toutes, de la place du plus long
-message.
+Les écrans validés qui changent, et de cela seulement :
+- `connexion` : la phrase d'acceptation, et le nom remonté, une fois pour toutes, de la place du plus long message ;
+- `partie`, `inviter`, `inviter-copie`, `activite`, `parametres` : la mention Mapbox tout en bas, la feuille au-dessus d'elle ; et dans
+  `parametres`, « Signaler un joueur » et la version. Leurs tailles de texte restent celles de `style.css`.
 
 **Ce que les pages ont tranché**, faute de texte dans la spec :
 - À 200 %, un titre de page fait deux lignes : le signe vu de près descend de ce qu'il faut pour le porter, du même écart sur le pseudo,
@@ -70,9 +72,33 @@ message.
 - `pseudo-serveur` est montré clavier fermé : à 360 × 800, clavier ouvert, « Réessayer » recouvrirait
   « Continuer » de 4 dp (mesuré). L'écran devra défiler.
 
+**Ce que les feuilles et les confirmations ont tranché** :
+- Les 55 % de hauteur comptent la mention. **« Quitter la partie » ne se voit donc plus sans défiler** : à 461 × 1024, les lignes s'arrêtent
+  à « Supprimer mon compte » ; à 360 × 800, à « Conditions d'utilisation ». UX §7.4 dit le contraire (« visible sans défiler ») : à trancher
+  par le mainteneur, sur `parametres` et `parametres-bas`.
+- L'attribution reste au-dessus de tous les voiles, celui d'une confirmation compris ; la boîte et son voile s'arrêtent au-dessus d'elle, ou
+  du clavier, et la boîte défile. Clavier ouvert, elle est montrée défilée jusqu'en bas : champ, action et « Annuler » ensemble.
+- L'action d'une confirmation est en `accent`, comme toute action (UX §1.9) : `danger` est une couleur de texte et d'icône, jamais de fond (§1.5).
+- L'échec d'une confirmation s'écrit sous l'action, dans les 48 dp qui la séparent d'« Annuler » : rien ne bouge. En attente, « Annuler »
+  s'éteint, parce que la demande est partie.
+- Le champ du mot est celui du site (#249) : un rectangle droit de 60 dp. Il ne finit pas en pointe : aucun bouton ne s'y emboîte.
+- À 200 %, « définitivement » en `type-headline` est plus large que la boîte : le mot se coupe à une césure invisible (U+00AD).
+- À 200 %, les onglets prennent deux lignes. Celui qui est choisi se fond dans la page quand il la touche, sinon ses quatre coins s'arrondissent.
+  Le score passe sous le pseudo, le code se range en deux rangs de trois tuiles, et le temps restant descend sous le score, dans le cadre.
+- À 200 % sur 360 × 800, la bande et la mention laissent 175 dp à la liste : on y lit un joueur à la fois.
+- Un bandeau ou un cadre agrandi repousse la carte : le personnage reste au milieu de ce qui est visible (UX §7.4).
+- « Fermer » reste fixe au pied du tableau des scores ; la liste défile au-dessus.
+- « Inviter », sous un joueur seul, est le bouton d'action : c'est la seule de la page.
+- La nuit, la boîte se détache peu de la feuille voilée derrière elle : même `surface`, et une ombre sur du noir ne se voit pas. UX §2.6 ne
+  lui donne pas de contour, elle n'en a pas.
+- Dix joueurs demandent de défiler : `joueurs-dix-bas`, `scores-milieu-bas` et `scores-bas` montrent la suite.
+
 **Vu dans les écrans validés, et laissé tel quel** :
 - `accueil` : la flèche « Rejoindre » est allumée sur un champ vide ; UX §5.2 la veut éteinte. Les états la montrent éteinte.
 - `pseudo`, `pseudo-clavier` : le pseudo « Théo » porte un accent, que le format refuse (UX §4.1, « Pas de é dans un pseudo. »).
 - `accueil` : la cible de 48 dp de l'icône Paramètres entre dans les 8 dp qui bordent l'arc du coin (UX §2.3). Les états la rentrent de 4 dp.
 - `pseudo` : la coche fait 36 dp ; UX §1.8 dessine les icônes à 24 dp. De même, à 2 à 5 dp près, le cadenas, « coller », les flèches et les deux règles.
 - `couleur` : la coche est en blanc pur ; UX §1.5 la veut en `#FDFBF6`.
+- `partie`, `activite` : les hexagones n'ont pas le bord de 1 dp de UX §3.4 ; les états l'ont.
+- « Théo » et « Chloé », dans les feuilles, portent un accent que le format refuse (UX §4.1). Les états les gardent : « Chloé rejoint la partie »
+  est l'exemple de UX §7.4.

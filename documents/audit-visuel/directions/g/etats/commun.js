@@ -6,7 +6,7 @@
      declarer("accueil-200", "accueil-code-refuse", () => {}, { police: 200 });
 
    La base peut être elle-même un état. `$(sélecteur)` rend l'élément, et casse s'il n'y est plus ; le second argument de la
-   fonction est l'écran entier. Les textes sont ceux de la spec, au mot près. */
+   fonction est l'écran entier. Une zone qui défile se montre plus bas par son attribut `data-defile` (script.js). Les textes sont ceux de la spec, au mot près. */
 const ETATS = {};
 const declarer = (nom, base, change, options = {}) => { ETATS[nom] = { base, change, ...options }; };
 function poserEtat(nom, mode, police) {
@@ -14,9 +14,16 @@ function poserEtat(nom, mode, police) {
   cadre.innerHTML = poser(base, mode, police || (laSienne && String(laSienne)));
   const ecran = cadre.content.firstElementChild;
   ecran.classList.add("nouveau"); ecran.dataset.ecran = nom;
+  if (ecran.classList.contains("p200")) empiler(ecran);
   if (moi) { ecran.classList.add("a-moi"); for (const [cle, valeur] of Object.entries(maTeinte(moi, mode))) ecran.style.setProperty(cle, valeur); }
   change(selecteur => { const trouve = ecran.querySelector(selecteur); if (!trouve) throw Error(`${nom} : rien ne répond à « ${selecteur} »`); return trouve; }, ecran);
   return ecran.outerHTML;
+}
+
+/* À 200 %, le score et le temps ne tiennent plus côte à côte : le temps passe sous le score, dans la même partie du cadre (UX §7.1). */
+function empiler(ecran) {
+  const temps = ecran.querySelector(".cadre.temps"); if (!temps) return;
+  temps.querySelectorAll(".coin").forEach(c => c.remove()); temps.className = "temps nb"; ecran.querySelector(".cadre.score").append(temps);
 }
 
 /* Les couleurs de joueur, par color_id (UX §3.1). Sur les quatre claires, la coche et le texte passent à l'encre (UX §1.5). */
@@ -28,6 +35,7 @@ const maTeinte = (id, mode) => ({ "--moi": COULEURS[id - 1], "--carte": `var(--c
 const indicateur = `<svg class="indicateur" viewBox="0 0 24 24" role="img" aria-label="En cours"><path d="M22.75 12A10.75 10.75 0 1 1 12 1.25"/></svg>`;
 const attendre = bouton => { bouton.classList.add("attend"); bouton.innerHTML = `<span class="libelle">${bouton.innerHTML}</span>${indicateur}`; };
 const eteindre = bouton => { bouton.classList.add("eteint"); bouton.disabled = true; };
+const allumer = bouton => { bouton.classList.remove("eteint"); bouton.disabled = false; };
 
 const SEVERITES = { info: "e2ce", avertissement: "e4e0", bloquant: "e4e4" };
 const secondaire = libelle => `<button class="secondaire">${libelle}</button>`;
@@ -37,8 +45,9 @@ const avis = (ton, texte) => `<p class="avis ${ton}" role="status">${ic(GLYPHES[
 /* Le bandeau (UX §2.4) : une action partage la rangée du message, deux descendent dessous. */
 const bandeau = (severite, texte, ...actions) => `<div class="bandeau ${severite} ${actions.length > 1 ? "deux-actions" : ""}" role="status"><p>${ic(SEVERITES[severite])}<span>${texte}</span></p>`
   + (actions.length ? `<div class="actions">${actions.map(a => `<button class="texte">${a}</button>`).join("")}</div>` : "") + `</div>`;
-/* La boîte (UX §2.6), sur son voile : un titre en h2, un corps en p, un bouton d'action. */
-const boite = contenu => `<div class="voile"></div><div class="boite" role="dialog" aria-modal="true">${contenu}</div>`;
+/* La boîte (UX §2.6), sur son voile : un titre en h2, un corps en p, un bouton d'action. `dessous` — le clavier, la mention Mapbox —
+   garde le bas de l'écran : la boîte et son voile s'arrêtent au-dessus, et son contenu défile. */
+const boite = (contenu, dessous = "") => `<div class="devant"><div class="place"><div class="voile"></div><div class="boite" role="dialog" aria-modal="true">${contenu}</div></div>${dessous}</div>`;
 
 /* Une planche de dix vignettes : dix états posés entiers, réduits de moitié, chacun montré entre `haut` et `bas` (en % de l'écran). */
 const vignettes = (noms, mode, haut, bas) => `<div class="vignettes" style="--haut:${haut};--bas:${bas}">${noms.map(nom => `<div>${poser(nom, mode)}</div>`).join("")}</div>`;
