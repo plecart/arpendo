@@ -3,6 +3,10 @@
 **Statut : Accepté** le 7 décembre 2026 · proposé le 5 décembre 2026 · voie T · authentification, points 3 et 7. La suppression
 immédiate a été décidée par le mainteneur (étude 04, décision 5) ; ce qui suit l'exécute.
 
+**Corrigé le** 29 décembre 2026 (#227) : la neutralisation des tuiles suit la transaction de
+suppression, par lots, au `worker`, et non dans cette transaction (cadrage §12.2, étape 3, et §4.4).
+« La suppression, de bout en bout », point 5, étapes 1 et 4, suit. La décision ne change pas.
+
 ## Contexte
 
 - **Cadrage §12.1.** Une table d'identités abstraite, `auth_identity`, plutôt qu'un identifiant
@@ -106,16 +110,16 @@ CREATE UNIQUE INDEX auth_session_vivante ON auth_session (account_id) WHERE revo
 5. **[T] Un seul service, `supprimer_compte(account_id)`, en une transaction**, appelé par les deux
    entrées :
    1. Verrou du compte. S'il a une participation active, verrou de la partie (ADR 03), puis
-      **départ définitif** par la fonction du §4.4 : neutralisation, couleur libérée, sortie du
-      classement.
+      **départ définitif** par la fonction du §4.4 : couleur libérée, sortie du classement. Ses
+      tuiles se libèrent ensuite, par lots, hors de cette transaction (cadrage §12.2).
    2. Les lots de positions de ses participations (`position_batch`) sont supprimés tout de suite.
       Des trajets bruts détachés du compte restent des trajets : un domicile s'y lit.
    3. Dans ses lignes d'instantané (`game_result`), le pseudo passe à NULL, affiché « Joueur
       supprimé » (§12.2, story 56).
    4. `player_game.account_id` passe à NULL. Les `capture_event` restent, rattachés à une
       participation sans compte : ils sont anonymes, et les scores des autres tiennent. Ils ne
-      font plus posséder aucune tuile : l'événement de neutralisation du point 1, écrit au même
-      journal, rend ses hexagones libres, comme à tout départ définitif.
+      font plus posséder aucune tuile : les événements de neutralisation qui suivent l'étape 1,
+      écrits au même journal, rendent ses hexagones libres, comme à tout départ définitif.
    5. `DELETE FROM account`. `auth_identity` (le `sub`) et `auth_session` partent en cascade.
 
    **Ce qui survit** :
