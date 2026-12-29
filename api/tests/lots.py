@@ -7,8 +7,9 @@ from datetime import datetime, timedelta
 from typing import Any
 
 import h3.api.basic_int as h3
-from conftest import fabrique_de
+from conftest import autorisation, fabrique_de
 from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import DeclarativeBase
@@ -168,3 +169,19 @@ def corps_de(envoye: Batch) -> dict[str, Any]:
             for position in envoye.points
         ],
     }
+
+
+async def capturer(app: FastAPI, joueur: OpenedSession, *lieux: Lieu) -> dict[str, Any]:
+    """`marcher`, par la route, une minute après le lot précédent : le lot réveille les flux de la
+    partie. L'horloge de l'application est celle de `horloge_utc`."""
+    app.state.clock.instant += s(60)
+    heure = app.state.clock.instant
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        reponse = await client.post(
+            "/v1/positions",
+            json=corps_de(lot(heure, *(point(heure, lieu) for lieu in lieux))),
+            headers=autorisation(app.state.settings, joueur),
+        )
+    assert reponse.status_code == 200
+    rendu: dict[str, Any] = reponse.json()
+    return rendu

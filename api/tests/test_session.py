@@ -9,6 +9,7 @@ import pytest
 from conftest import evenements_persistes, fabrique_de
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
+from flux import annonces_entendues
 from httpx import AsyncClient
 from sqlalchemy import select, text
 from sqlalchemy.exc import DBAPIError
@@ -114,7 +115,9 @@ async def test_le_commit_de_l_appelant_persiste(
 async def test_la_connexion_est_rendue_au_pool_avant_l_envoi_de_la_reponse(
     app: FastAPI, client: AsyncClient
 ) -> None:
-    """Un flux dure des minutes : tenue pendant l'envoi, une connexion par flux viderait le pool."""
+    """Un flux dure des minutes : tenue pendant l'envoi, une connexion par flux viderait le pool.
+    Une connexion de plus est toujours prise, celle de l'écoute."""
+    await annonces_entendues(app)
     pool = app.state.engine.pool
     prises: list[int] = []
 
@@ -130,7 +133,7 @@ async def test_la_connexion_est_rendue_au_pool_avant_l_envoi_de_la_reponse(
         return StreamingResponse(corps())
 
     assert (await client.get("/_test/flux")).content == b"fin"
-    assert prises == [1, 0]
+    assert prises == [2, 1]
 
 
 # ─── L'instantané ─────────────────────────────────────────────────────────────
@@ -140,13 +143,14 @@ async def test_un_instantane_ne_voit_pas_ce_qui_se_commet_apres_sa_premiere_lect
     app: FastAPI, partie: uuid.UUID
 ) -> None:
     """La session a déjà lu, comme celle d'une requête authentifiée, et son objet reste lisible. Une
-    seule connexion, rendue sans rien garder de l'instantané."""
+    seule connexion, avec celle de l'écoute, rendue sans rien garder de l'instantané."""
+    await annonces_entendues(app)
     lecture = select(GameEvent.type).where(GameEvent.game_id == partie)
     async with fabrique_de(app)() as session:
         lue = await session.get_one(Game, partie)
         await open_snapshot(session)
         assert (await session.scalars(lecture)).all() == []
-        assert app.state.engine.pool.checkedout() == 1
+        assert app.state.engine.pool.checkedout() == 2
 
         async with fabrique_de(app).begin() as autre:
             autre.add(GameEvent(game_id=partie, type="player_joined"))

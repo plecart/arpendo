@@ -239,8 +239,8 @@ def test_l_api_ne_croit_que_le_reseau_du_compose() -> None:
 def test_le_caddyfile_vide_le_flux_sans_attendre() -> None:
     """§13.7 : « le vidage immédiat doit être configuré explicitement » — `flush_interval -1`.
 
-    Sur tout le `reverse_proxy`, sans matcher : la route SSE n'a pas encore de chemin, et le défaut
-    de Caddy (vidage sur `text/event-stream` seulement) est une heuristique qu'on ne veut pas
+    Sur tout le `reverse_proxy`, sans matcher : le chemin de la route SSE ne se recopie pas, et le
+    défaut de Caddy (vidage sur `text/event-stream` seulement) est une heuristique qu'on ne veut pas
     devoir connaître. Lu tel quel, le Caddyfile n'étant pas du YAML.
     """
     assert re.search(r"^\s*flush_interval\s+-1\s*$", LE_CADDYFILE, re.M), (

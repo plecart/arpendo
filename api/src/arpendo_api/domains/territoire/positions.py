@@ -67,11 +67,14 @@ class AppliedBatch(NamedTuple):
 
     Attributs :
         outcome: la réponse au joueur, la même à chaque réessai.
+        captured_in: la partie, si ce lot y a pris une tuile : ses flux sont à réveiller une fois
+            le lot commis.
         many_captures_in: la partie, si ce lot lui fait atteindre ``MANY_CAPTURES`` : à passer à
             ``alert_many_captures`` une fois le lot commis.
     """
 
     outcome: dict[str, Any]
+    captured_in: uuid.UUID | None
     many_captures_in: uuid.UUID | None
 
 
@@ -357,7 +360,7 @@ async def apply_batch(
         )
     )
     if known is not None:
-        return AppliedBatch(known, None)
+        return AppliedBatch(known, None, None)
 
     dated = _dated(batch.points, cells, batch.sent_at, received_at, player.joined_at)
     positions = [position for position in dated if position is not None]
@@ -383,7 +386,11 @@ async def apply_batch(
         },
     )
     reached = player.capture_count < MANY_CAPTURES <= player.capture_count + len(captures)
-    return AppliedBatch(outcome, player.game_id if reached else None)
+    return AppliedBatch(
+        outcome,
+        captured_in=player.game_id if captures else None,
+        many_captures_in=player.game_id if reached else None,
+    )
 
 
 def alert_many_captures(game_id: uuid.UUID) -> None:
