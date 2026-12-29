@@ -35,6 +35,9 @@ Depuis un clone neuf, dans ce dossier, avec Python (numpy, OpenCV, Pillow) et Ch
 Un nom en `-bas` montre le bas de ce qui défile : il sert à juger, et ne se versionne pas.
 `capturer_etats.py --compte` ne capture rien ; `mesurer_etats.py --temoins` sème un défaut de chaque sorte et vérifie que l'outil le voit.
 
+**La planche de la séance** : `python outils/planche_etats.py` réunit toutes ces images en une page, `seance/index.html`, à lire sur un
+téléphone. Les phrases viennent de `cas.json`, et les questions posées en tête de `seance/questions.json` ; un exemple s'écrit s'il manque.
+
 Au besoin :
 
     python directions/g/carte_g.py                        # repeint la carte versionnée ; --etats, celles des états
@@ -57,7 +60,7 @@ Au besoin :
 Les textes de l'audit citent les captures en `.png` : elles sont ici en `.webp`, sous le même nom.
 
 **Hors du dépôt**, parce que cela se régénère : les images des directions a à f, celles de 360 × 800, les vues `-bas`, les cartes des
-états, les pages assemblées (`index.html`,
+états, `seance/`, les pages assemblées (`index.html`,
 `catalogue.html`, `proposition*.html`, `direction.html`) et les simulations de `jury/dehors/`.
 
 Polices : Lato, SIL Open Font License 1.1, `directions/d/polices/Lato-OFL.txt`.
