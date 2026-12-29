@@ -20,7 +20,7 @@ package com.arpendo.capture
  *
  * @param journal reçoit une ligne quand un lot est abandonné, des points écartés ou le disque en panne.
  */
-class Moteur(
+internal class Moteur(
     private val appareil: Appareil,
     private val ecouteur: Ecouteur,
     private val tuiles: Tuiles,

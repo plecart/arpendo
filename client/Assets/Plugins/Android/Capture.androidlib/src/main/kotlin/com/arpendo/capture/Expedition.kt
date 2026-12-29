@@ -3,7 +3,7 @@ package com.arpendo.capture
 import org.json.JSONObject
 
 /** L'état du réseau que dit l'interface (cadrage §10.1) ; [Expedition.echec] l'explique. */
-enum class EtatReseau {
+internal enum class EtatReseau {
     /** Aucun échec constaté : un silence ou un 429 n'en est pas un. */
     Stable,
 
@@ -15,7 +15,7 @@ enum class EtatReseau {
 }
 
 /** Ce que la réponse à un lot entraîne. Des classes simples : leur texte ne porte aucune tuile. */
-sealed interface Suite {
+internal sealed interface Suite {
     /**
      * Le serveur a appliqué le lot.
      *
@@ -66,7 +66,7 @@ sealed interface Suite {
  * @param perteADire une perte que la capture précédente de cette partie n'a pas pu dire au joueur.
  * @param journal reçoit une ligne, sans position, quand un lot est abandonné ou des points écartés.
  */
-class Expedition(perteADire: Boolean = false, private val journal: (String) -> Unit) {
+internal class Expedition(perteADire: Boolean = false, private val journal: (String) -> Unit) {
 
     /**
      * L'app est-elle au premier plan ? Au retour, la file part aussitôt, ou [GROUPEMENT_COURT_MS] après

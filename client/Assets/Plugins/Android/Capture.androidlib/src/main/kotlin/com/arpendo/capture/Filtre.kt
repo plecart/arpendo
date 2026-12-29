@@ -10,7 +10,7 @@ import kotlin.math.pow
  * Les positions vraies lui arrivent [Position.exploitable] et dans l'ordre de leurs instants :
  * [Releveur] écarte les autres. Pas de verrou : l'appelant sérialise.
  */
-class Filtre {
+internal class Filtre {
 
     private var estimee: Position? = null
     private var varianceM2 = 0.0

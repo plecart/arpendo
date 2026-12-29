@@ -1,9 +1,5 @@
 package com.arpendo.capture
 
-import com.arpendo.capture.FauxTelephone.Companion.panne
-import com.arpendo.capture.FauxTelephone.Companion.refus
-import com.arpendo.capture.FauxTelephone.Companion.succes
-import com.uber.h3core.H3Core
 import org.hamcrest.CoreMatchers.equalTo
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -327,6 +323,5 @@ class GuichetDeCaptureTest {
     private companion object {
         const val HEURE = 3_600_000L
         const val FAIT = "FAIT {}"
-        val TUILES = Tuiles(H3Core.newInstance())
     }
 }

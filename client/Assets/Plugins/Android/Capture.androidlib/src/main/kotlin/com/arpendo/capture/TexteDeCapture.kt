@@ -11,7 +11,7 @@ package com.arpendo.capture
  * @param tuiles le nombre de tuiles du joueur, `null` s'il est inconnu.
  * @param resteMs le temps jusqu'à la fin de la partie.
  */
-fun texteDeCapture(tuiles: Int?, resteMs: Long): String {
+internal fun texteDeCapture(tuiles: Int?, resteMs: Long): String {
     val temps = tempsRestant(resteMs)
     return if (tuiles == null) temps else "${parMilliers(tuiles)} hex · $temps"
 }

@@ -1,7 +1,5 @@
 package com.arpendo.capture
 
-import com.arpendo.capture.FauxTelephone.Companion.panne
-import com.arpendo.capture.FauxTelephone.Companion.succes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

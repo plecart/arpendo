@@ -1,7 +1,5 @@
 package com.arpendo.capture
 
-import com.uber.h3core.H3Core
-import org.json.JSONObject
 import java.io.File
 import java.time.Instant
 
@@ -95,7 +93,7 @@ internal class FauxTelephone(
     }
 
     override fun envoyer(lot: Lot) {
-        check(maintenantMs - lot.premierInstantMs < FENETRE_HORS_LIGNE_MS) { "un point part à plus de 5 min" }
+        check(maintenantMs - lot.premierInstantMs < FENETRE_HORS_LIGNE_MS) { "un point part à 5 min ou plus" }
         envois += lot
         serveur(lot)?.let { reponses += lot to it }
     }
@@ -197,23 +195,13 @@ internal class FauxTelephone(
         }
     }
 
-    companion object {
+    private companion object {
         /** Le délai au-delà duquel le serveur écarterait un point (cadrage §10.1). */
-        private const val FENETRE_HORS_LIGNE_MS = 300_000L
-
-        private val TUILES = Tuiles(H3Core.newInstance())
-
-        fun succes(tuiles: Int = 1, dateServeurMs: Long? = null) = ReponseAuthentifiee.Recue(
-            Echange(Issue.Succes, JSONObject("""{"captures":[],"trop_rapide":false,"tuiles":$tuiles,"score":100}"""), dateServeurMs = dateServeurMs),
-        )
-
-        fun panne(issue: Issue = Issue.PasDeReseau) = ReponseAuthentifiee.Recue(Echange(issue))
-
-        fun refus(code: String, issue: Issue = Issue.AutreStatut) = ReponseAuthentifiee.Recue(Echange(issue, raison = code))
+        const val FENETRE_HORS_LIGNE_MS = 300_000L
     }
 }
 
-/** Les instants des points d'un lot, sur l'horloge monotone. */
+/** Les instants des points d'un lot, sur l'horloge monotone : à l'horloge et à l'heure zéro, ses `recorded_at`. */
 internal fun Lot.instants(): List<Long> = corps(maintenantMs = 0, heureMs = 0)!!.getJSONArray("points").run {
     List(length()) { Instant.parse(getJSONObject(it).getString("recorded_at")).toEpochMilli() }
 }

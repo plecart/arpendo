@@ -1,7 +1,7 @@
 package com.arpendo.capture
 
 /** La cadence du GPS adaptatif (cadrage §9.1 ; issue #228, décision 4). */
-object Cadence {
+internal object Cadence {
 
     /** Au premier plan, une position par seconde. */
     private const val PREMIER_PLAN_MS = 1_000L
@@ -27,5 +27,5 @@ object Cadence {
 }
 
 /** La vitesse du déplacement net de [depart] à [arrivee], son instant postérieur, en mètres par seconde. */
-fun vitesseMps(depart: Position, arrivee: Position): Double =
+internal fun vitesseMps(depart: Position, arrivee: Position): Double =
     distanceM(depart, arrivee) / ((arrivee.instantMs - depart.instantMs) / 1_000.0)

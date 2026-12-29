@@ -19,7 +19,7 @@ import java.util.UUID
  * @param points les positions, de la plus ancienne à la plus récente.
  * @throws IllegalArgumentException si [points] n'en porte pas de 1 à [POINTS_MAX].
  */
-class Lot private constructor(private val points: List<Position>, private val id: String) {
+internal class Lot private constructor(private val points: List<Position>, private val id: String) {
 
     constructor(points: List<Position>) : this(points, UUID.randomUUID().toString())
 

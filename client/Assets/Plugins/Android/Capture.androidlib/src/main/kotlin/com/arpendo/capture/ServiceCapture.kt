@@ -37,8 +37,9 @@ class ServiceCapture : Service() {
 
     override fun onBind(intent: Intent): IBinder = messager.binder
 
-    // Vrai, pour être prévenu de chaque fin de liaison et pas de la première seule : le service au premier
-    // plan y survit, et l'app rouverte puis refermée doit encore quitter le premier plan du moteur.
+    // Vrai, pour être prévenu de chaque fin de liaison et pas de la première seule (ActiveServices, sources
+    // d'Android 15) : le service au premier plan y survit, et l'app rouverte puis refermée doit encore
+    // quitter le premier plan du moteur.
     override fun onUnbind(intent: Intent): Boolean {
         montage.regie.delier()
         return true

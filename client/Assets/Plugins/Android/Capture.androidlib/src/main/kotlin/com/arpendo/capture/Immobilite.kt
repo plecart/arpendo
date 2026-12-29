@@ -6,7 +6,7 @@ package com.arpendo.capture
  *
  * Pas de verrou : l'appelant sérialise.
  */
-class Immobilite {
+internal class Immobilite {
 
     private var ancre: Position? = null
 

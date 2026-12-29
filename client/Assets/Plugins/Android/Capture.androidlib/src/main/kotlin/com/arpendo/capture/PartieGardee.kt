@@ -16,7 +16,7 @@ import java.nio.file.Files
  *   tant qu'aucun lot n'a été appliqué.
  * @property perteADire des positions ont été perdues, et le joueur ne le sait pas encore.
  */
-data class PartieGardee(val id: String, val finMs: Long, val tuiles: Int? = null, val perteADire: Boolean = false) {
+internal data class PartieGardee(val id: String, val finMs: Long, val tuiles: Int? = null, val perteADire: Boolean = false) {
 
     /**
      * La capture peut-elle démarrer ou reprendre ?
@@ -37,7 +37,7 @@ data class PartieGardee(val id: String, val finMs: Long, val tuiles: Int? = null
 }
 
 /** L'autorisation de localisation que le joueur a donnée. */
-enum class Localisation { Refusee, PendantLUtilisation, Toujours }
+internal enum class Localisation { Refusee, PendantLUtilisation, Toujours }
 
 /**
  * Le magasin de la partie gardée : le fichier `partie` de [dossier], en clair, un objet JSON
@@ -52,7 +52,7 @@ enum class Localisation { Refusee, PendantLUtilisation, Toujours }
  *
  * @param dossier `noBackupFilesDir` dans l'application.
  */
-class MagasinDePartie(dossier: File, private val journal: (String) -> Unit) {
+internal class MagasinDePartie(dossier: File, private val journal: (String) -> Unit) {
 
     private val fichier = File(dossier, "partie")
 

@@ -1,6 +1,5 @@
 package com.arpendo.capture
 
-import com.uber.h3core.H3Core
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -10,8 +9,7 @@ import org.junit.Test
 /** De la position brute au relevé : filtre, tuile et immobilité, en une seule entrée. */
 class ReleveurTest {
 
-    private val tuiles = Tuiles(H3Core.newInstance())
-    private val releveur = Releveur(tuiles)
+    private val releveur = Releveur(TUILES)
 
     @Test
     fun la_tuile_d_un_releve_est_celle_de_sa_position_filtree() {
@@ -32,7 +30,7 @@ class ReleveurTest {
     fun la_tuile_d_un_releve_est_celle_de_h3_py() {
         for (simulee in listOf(false, true)) {
             val releves = POSITIONS_PUBLIQUES.associate {
-                it.nom to Releveur(tuiles).relever(fabriquee(instantMs = 0, simulee = simulee, origine = it))!!.tuile.toString(16)
+                it.nom to Releveur(TUILES).relever(fabriquee(instantMs = 0, simulee = simulee, origine = it))!!.tuile.toString(16)
             }
 
             assertEquals("simulée : $simulee", tuilesSelonH3Py(), releves)
@@ -50,7 +48,7 @@ class ReleveurTest {
 
     @Test
     fun une_position_inexploitable_s_ignore_et_ne_change_rien_a_la_suite() {
-        val temoin = Releveur(tuiles)
+        val temoin = Releveur(TUILES)
         listOf(Float.NaN, 0f, -10f, Float.POSITIVE_INFINITY).forEachIndexed { rang, marge ->
             val instantMs = rang * 1_000L
             // Un instant loin devant : il ne doit pas faire ignorer les suivantes.
@@ -72,7 +70,7 @@ class ReleveurTest {
 
     @Test
     fun le_reveil_leve_l_immobilite_sans_toucher_au_filtre() {
-        val temoin = Releveur(tuiles)
+        val temoin = Releveur(TUILES)
         for (seconde in 0..120) {
             val brute = fabriquee(seconde * 1_000L)
             temoin.relever(brute)
@@ -90,5 +88,5 @@ class ReleveurTest {
 
     private fun relever(brute: Position): Releve = releveur.relever(brute)!!
 
-    private fun tuileDe(position: Position) = tuiles.indexDe(position.latitude, position.longitude)
+    private fun tuileDe(position: Position) = TUILES.indexDe(position.latitude, position.longitude)
 }

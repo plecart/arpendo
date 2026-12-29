@@ -97,7 +97,7 @@ internal class Montage(contexte: Context, filSession: Executor, private val sess
         return moteur
     }
 
-    // Le système dit aussitôt le réseau présent, s'il y en a un : sans capture en cours, sans effet.
+    // Un réseau déjà présent peut se dire dès l'inscription (non vérifié) : sans capture en cours, sans effet.
     private fun suivreLeReseau(contexte: Context) {
         val suivi = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(reseau: Network) = regie.reseauRevenu()
@@ -111,7 +111,8 @@ internal class Montage(contexte: Context, filSession: Executor, private val sess
 /**
  * L'autorisation de localisation, lue à l'instant. La position approximative seule ne suffit pas :
  * exacte à 3 km² près (guide « Request location permissions »), elle dépasse de loin le seuil du serveur
- * (#226, décision 4). Avant Android 10, la localisation en arrière-plan n'est pas une autorisation à part.
+ * (#226, décision 4). Avant Android 10, la localisation en arrière-plan n'est pas une autorisation à part
+ * (`api-versions.xml` du SDK).
  */
 internal fun localisation(contexte: Context): Localisation {
     fun accordee(autorisation: String) = contexte.checkSelfPermission(autorisation) == PackageManager.PERMISSION_GRANTED

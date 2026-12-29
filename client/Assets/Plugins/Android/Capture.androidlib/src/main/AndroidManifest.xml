@@ -4,9 +4,9 @@
      tournent, non exportés (ADR backend-11, décisions 3 et 6) : le système joint le récepteur quand même.
      Le récepteur du réveil n'a que l'alarme de l'app pour appelant.
 
-     L'app demande à l'exécution la localisation précise, approximative (Android l'exige avec elle) et en
-     arrière-plan, puis les notifications (cadrage §9.3). Ni compteur de pas, ni alarme exacte sous
-     autorisation (issue #228, décision 5) ; l'exemption de batterie est à #229. -->
+     Localisation précise, approximative (Android l'exige avec elle) et en arrière-plan, et notifications :
+     l'app les demande à l'exécution (cadrage §9.3), par #229, comme l'exemption de batterie. Ni compteur de
+     pas (issue #228, décision 5), ni alarme exacte, qui demanderait une autorisation. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />

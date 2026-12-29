@@ -21,8 +21,8 @@ import android.os.SystemClock
  * - `AlarmManager.setAndAllowWhileIdle` sonne même en veille profonde (Doze), sans autorisation, mais
  *   espacé et approximatif : jamais avant l'heure, dans l'heure qui suit hors économie de batterie (guide
  *   « Schedule alarms »). Une alarme exacte attendrait la fin de Doze, ou demanderait une autorisation ;
- * - le capteur de mouvement significatif réveille le téléphone, ne sert qu'une fois, et refuse d'être
- *   armé deux fois.
+ * - le capteur de mouvement significatif réveille le téléphone, ne sert qu'une fois, refuse d'être armé
+ *   deux fois et parle sur le fil principal.
  *
  * @param gps le GPS, qui rend ses positions au moteur.
  * @param envois l'envoi des lots.
@@ -46,7 +46,7 @@ internal class AppareilAndroid(
     private val rappel = Runnable { moteur().reveiller() }
     private val reveil = PendingIntent.getBroadcast(contexte, 0, Intent(contexte, ReveilRecu::class.java), PendingIntent.FLAG_IMMUTABLE)
 
-    // Le capteur parle sur le fil principal, et le système n'attend pas celui du moteur.
+    // Le système n'attend pas le fil du moteur : le téléphone reste éveillé jusqu'à lui.
     private val mouvement = object : TriggerEventListener() {
         override fun onTrigger(evenement: TriggerEvent) {
             veille.prendre()
@@ -77,7 +77,7 @@ internal class AppareilAndroid(
         fil.postDelayed(rappel, instantMs - maintenantMs)
     }
 
-    // Une même intention ne porte qu'une alarme : la nouvelle remplace la précédente.
+    // Une même intention ne porte qu'une alarme : la nouvelle remplace la précédente (javadoc d'AlarmManager.set).
     override fun programmerReveil(instantMs: Long) =
         alarmes.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, instantMs, reveil)
 

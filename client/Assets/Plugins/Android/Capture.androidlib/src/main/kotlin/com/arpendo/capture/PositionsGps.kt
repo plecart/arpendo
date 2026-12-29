@@ -12,12 +12,13 @@ import android.os.SystemClock
 
 /**
  * Le GPS du téléphone, `LocationManager` sur [LocationManager.GPS_PROVIDER], sans Play Services (issue
- * #228). Coupé dans les réglages, il se tait, puis reprend seul ; absent, ou l'autorisation retirée, rien
- * ne plante : une ligne de journal porte la classe de l'exception.
+ * #228). Absent, ou l'autorisation retirée, rien ne plante : une ligne de journal porte la classe de
+ * l'exception.
  *
- * Le système garde le téléphone éveillé pendant chaque rappel (javadoc de `requestLocationUpdates`,
- * sources d'`android-36`) : ils arrivent donc droit sur [fil], celui du moteur, qui traite la position
- * avant de le rendre. Aucune coordonnée ne va au journal.
+ * Coupé dans les réglages, le GPS se tait, puis reprend seul ; et le système garde le téléphone éveillé
+ * pendant chaque rappel (javadoc de `requestLocationUpdates`, sources d'`android-36`) : ils arrivent donc
+ * droit sur [fil], celui du moteur, qui traite la position avant de le rendre. Aucune coordonnée ne va au
+ * journal.
  *
  * @param veille tient le téléphone éveillé pendant l'attente d'une position unique, avant Android 12.
  * @param mesure compte les marges d'erreur ; `null` hors d'une build de développement.

@@ -1,6 +1,5 @@
 package com.arpendo.capture
 
-import com.uber.h3core.H3Core
 import org.hamcrest.CoreMatchers.equalTo
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -362,7 +361,7 @@ class RegieTest {
         assertEquals("le jeton manque, le lot attend", listOf("/v1/auth/refresh"), serveur.requetes.map { it.chemin })
 
         serveur.suivantes += ReponseScriptee(200, """{"access_token":"jeton","expires_in":900}""")
-        serveur.suivantes += ReponseScriptee(200, """{"captures":[],"trop_rapide":false,"tuiles":1,"score":100}""")
+        serveur.suivantes += ReponseScriptee(200, corpsDUnLot())
         regie.reseauRevenu()
         avancer()
 
@@ -403,7 +402,6 @@ class RegieTest {
 
     private companion object {
         const val HEURE = 3_600_000L
-        val TUILES = Tuiles(H3Core.newInstance())
         val VEILLE = object : Veille {
             override fun prendre() = Unit
             override fun rendre() = Unit

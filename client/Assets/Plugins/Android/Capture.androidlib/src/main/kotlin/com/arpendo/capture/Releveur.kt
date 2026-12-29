@@ -8,7 +8,7 @@ package com.arpendo.capture
  *
  * Pas de verrou : l'appelant sérialise.
  */
-class Releveur(private val tuiles: Tuiles) {
+internal class Releveur(private val tuiles: Tuiles) {
 
     private val filtre = Filtre()
     private val immobilite = Immobilite()

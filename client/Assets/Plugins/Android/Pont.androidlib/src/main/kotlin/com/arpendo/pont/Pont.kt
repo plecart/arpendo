@@ -17,9 +17,9 @@ import java.util.concurrent.Executor
  * arguments.
  *
  * Mince : elle construit le relais, sa liaison et la connexion Google, puis passe chaque appel, sur le
- * fil principal d'Android, aux [Demarches] et aux [DemarchesDeCapture], qui portent les enchaînements et se testent sur la JVM.
- * Les méthodes rendent la main aussitôt, depuis le fil d'Unity ou un autre ; les rappels arrivent sur
- * le fil principal, et le C# les ramène sur le sien.
+ * fil principal d'Android, aux [Demarches] et aux [DemarchesDeCapture], qui portent les enchaînements et
+ * se testent sur la JVM. Les méthodes rendent la main aussitôt, depuis le fil d'Unity ou un autre ; les
+ * rappels arrivent sur le fil principal, et le C# les ramène sur le sien.
  *
  * Le jeton de Google ne quitte jamais Kotlin : il va de Credential Manager à `:capture` par un seul
  * message, et le C# ne le voit jamais (point 1). Le jeton de rafraîchissement n'atteint jamais ce

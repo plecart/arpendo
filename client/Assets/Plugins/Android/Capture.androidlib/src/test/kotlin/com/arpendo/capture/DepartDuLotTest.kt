@@ -95,7 +95,7 @@ class DepartDuLotTest {
             serveur.reponse = jeton("premier")
             session.jetonAcces(forcer = false)
         }
-        serveur.reponse = ReponseScriptee(200, """{"captures":[],"trop_rapide":false,"tuiles":1,"score":100}""")
+        serveur.reponse = ReponseScriptee(200, corpsDUnLot())
         val avant = serveur.requetes.size
 
         val reponse = when (attente) {

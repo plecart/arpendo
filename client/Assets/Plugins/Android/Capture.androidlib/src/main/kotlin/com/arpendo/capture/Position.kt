@@ -17,7 +17,7 @@ import kotlin.math.sqrt
  * @property instantMs l'instant du fix sur l'horloge monotone (`elapsedRealtime`), en millisecondes.
  * @property simulee le drapeau `isMock` d'Android (cadrage §13.2).
  */
-class Position(
+internal class Position(
     val latitude: Double,
     val longitude: Double,
     val margeM: Float,
@@ -42,10 +42,10 @@ class Position(
  * @property immobile le joueur n'a pas bougé : le relevé ne part pas au serveur (cadrage §9.1), sauf en
  *   coupure, où il sert d'essai ([Expedition]).
  */
-class Releve(val position: Position, val tuile: Long, val immobile: Boolean)
+internal class Releve(val position: Position, val tuile: Long, val immobile: Boolean)
 
 /** La distance entre [a] et [b] sur la sphère, en mètres (haversine). */
-fun distanceM(a: Position, b: Position): Double {
+internal fun distanceM(a: Position, b: Position): Double {
     val latitudeA = Math.toRadians(a.latitude)
     val latitudeB = Math.toRadians(b.latitude)
     val demiEcartLongitude = Math.toRadians(b.longitude - a.longitude) / 2

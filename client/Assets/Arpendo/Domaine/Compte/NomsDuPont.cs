@@ -9,9 +9,10 @@ namespace Arpendo.Domaine.Compte
     /// Les chaînes que le C# échange avec <c>Pont.androidlib</c> (ADR client-06, « Décision », point
     /// 4) : les classes qu'il nomme à <c>AndroidJavaObject</c> et <c>AndroidJavaProxy</c>, les méthodes
     /// qu'il appelle et les rappels qu'il reçoit, avec leurs signatures, et ce que ces rappels portent
-    /// — codes d'échec, raisons d'une session perdue ou d'une capture arrêtée, états du réseau. Ce sont des chaînes : sans table, une faute de
-    /// frappe ne se verrait que sur le téléphone. <c>contrats/pont.json</c> les épingle, une classe
-    /// imbriquée par groupe, au même nom ; <c>Capture</c> et <c>Pont</c> y comparent les leurs.
+    /// — codes d'échec, raisons d'une session perdue ou d'une capture arrêtée, états du réseau. Ce sont
+    /// des chaînes : sans table, une faute de frappe ne se verrait que sur le téléphone.
+    /// <c>contrats/pont.json</c> les épingle, une classe imbriquée par groupe, au même nom ;
+    /// <c>Capture</c> et <c>Pont</c> y comparent les leurs.
     /// </summary>
     /// <remarks>
     /// Une signature est la liste des types Java des paramètres, dans l'ordre de <c>Pont.kt</c>, sous

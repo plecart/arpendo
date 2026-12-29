@@ -10,8 +10,8 @@ import android.os.Bundle
  * sous la feuille de Google ou une demande d'autorisation, le joueur est toujours dans l'app.
  *
  * L'app a d'autres activités, celle de Credential Manager : [activite] seule compte. Les rappels de
- * `Activity` n'existent que depuis l'API 29, d'où ceux d'`Application` (minSdk 26). Ils arrivent sur le
- * fil principal.
+ * `Activity` n'existent que depuis l'API 29 (`api-versions.xml` du SDK), d'où ceux d'`Application`
+ * (minSdk 26). Ils arrivent sur le fil principal.
  */
 internal class SuiviDuPremierPlan(
     private val activite: Activity,

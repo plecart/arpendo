@@ -17,7 +17,7 @@ internal class AfficheDeCapture(private val contexte: Context) {
     private val notifications = contexte.getSystemService(NotificationManager::class.java)
 
     init {
-        // Un canal déjà créé garde les réglages du joueur.
+        // Un canal déjà créé garde les réglages du joueur (javadoc de createNotificationChannel).
         notifications.createNotificationChannel(NotificationChannel(CANAL, "Capture en cours", NotificationManager.IMPORTANCE_LOW))
     }
 
@@ -40,7 +40,8 @@ internal class AfficheDeCapture(private val contexte: Context) {
     /** Affiche [texte], à la place du précédent ; balayée, la notification revient. */
     fun afficher(texte: String) = notifications.notify(ID, notification(texte))
 
-    // L'intention du lanceur : elle ramène la tâche de l'app telle qu'elle est, sans recréer sa pile.
+    // L'intention du lanceur : elle ramène la tâche de l'app telle qu'elle est, sans recréer sa pile (javadoc
+    // d'Intent.FLAG_ACTIVITY_NEW_TASK, qu'elle porte).
     private fun ouvrirLApp(): PendingIntent? = contexte.packageManager.getLaunchIntentForPackage(contexte.packageName)?.let {
         PendingIntent.getActivity(contexte, 0, it, PendingIntent.FLAG_IMMUTABLE)
     }

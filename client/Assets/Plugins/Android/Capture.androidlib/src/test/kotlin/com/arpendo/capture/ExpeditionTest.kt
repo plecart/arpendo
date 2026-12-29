@@ -11,7 +11,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ErrorCollector
-import java.time.Instant
 
 /** La file des positions, ses lots et l'état du réseau, à une horloge que les tests avancent. */
 class ExpeditionTest {
@@ -77,7 +76,7 @@ class ExpeditionTest {
             val maintenantMs = nombre * 100L
 
             val lots = generateSequence { expedition.prendreLot(maintenantMs)?.also { appliquer(it, maintenantMs) } }
-                .take(attendus.size + 1).map(::instants).toList()
+                .take(attendus.size + 1).map(Lot::instants).toList()
 
             assertEquals("$nombre points", attendus, lots.map { it.size })
             assertEquals("$nombre points", List(nombre) { it * 100L }, lots.flatten())
@@ -451,7 +450,7 @@ class ExpeditionTest {
                     ajouter(seconde)
                     if (seconde % pas != 0L) continue
                     val lot = expedition.prendreLot(seconde * 1_000) ?: continue
-                    val ageMs = seconde * 1_000 - instants(lot).first()
+                    val ageMs = seconde * 1_000 - lot.premierInstantMs
                     assertTrue("panne à $panne s, pas de $pas s : $ageMs ms à $seconde s", ageMs < FENETRE_MS)
                     lotEnVol = lot
                     if (seconde < panne) appliquer(lot, seconde * 1_000) else echouer(seconde * 1_000)
@@ -712,7 +711,7 @@ class ExpeditionTest {
             expedition.vider()
             expedition.ajouter(releve(500), 500)
 
-            assertEquals(nom, listOf(500L), expedition.prendreLot(500)?.let(::instants))
+            assertEquals(nom, listOf(500L), expedition.prendreLot(500)?.let(Lot::instants))
         }
     }
 
@@ -732,7 +731,7 @@ class ExpeditionTest {
         ajouter(0)
         ajouter(400)
         val lot = prendre(400)
-        val suite = expedition.recevoir(lot, succes(1, tuile.toString(16)), 400_000)
+        val suite = expedition.recevoir(lot, succes(captures = """{"cell":"${tuile.toString(16)}","captured_at":"2026-12-29T10:00:00Z"}"""), 400_000)
         ajouter(460)
         val abandon = expedition.recevoir(prendre(460), refus("requete_invalide"), 460_000)
 
@@ -788,12 +787,7 @@ class ExpeditionTest {
     private fun verifier(ligne: String, quoi: String, vu: Any?, attendu: Any?) =
         ecarts.checkThat("$ligne, $quoi", vu, equalTo(attendu))
 
-    // À l'horloge et à l'heure zéro, `recorded_at` est l'instant de la position.
-    private fun instants(lot: Lot): List<Long> = lot.corps(maintenantMs = 0, heureMs = 0)!!.getJSONArray("points").run {
-        List(length()) { Instant.parse(getJSONObject(it).getString("recorded_at")).toEpochMilli() }
-    }
-
-    private fun secondes(lot: Lot) = instants(lot).map { it / 1_000 }
+    private fun secondes(lot: Lot) = lot.instants().map { it / 1_000 }
 
     private fun identifiant(lot: Lot) = lot.corps(0, 0)!!.getString("id")
 
@@ -803,17 +797,6 @@ class ExpeditionTest {
 
         val STABLE = EtatReseau.Stable to null
 
-        fun succes(tuiles: Int, cellule: String = "8a1fb4662b17fff") = ReponseAuthentifiee.Recue(
-            Echange(
-                Issue.Succes,
-                JSONObject("""{"captures":[{"cell":"$cellule","captured_at":"2026-12-29T10:00:00Z"}],"trop_rapide":false,"tuiles":$tuiles,"score":100}"""),
-            ),
-        )
-
-        fun panne() = ReponseAuthentifiee.Recue(Echange(Issue.PasDeReseau))
-
         fun trop(delaiS: Int) = ReponseAuthentifiee.Recue(Echange(Issue.TropDeRequetes, raison = "trop_de_requetes", delaiSecondes = delaiS))
-
-        fun refus(code: String) = ReponseAuthentifiee.Recue(Echange(Issue.AutreStatut, raison = code))
     }
 }

@@ -4,7 +4,7 @@ package com.arpendo.capture
  * Ce que le [Moteur] demande au téléphone. Aucune méthode ne le rappelle avant d'avoir rendu la main,
  * ni ne lève.
  */
-interface Appareil {
+internal interface Appareil {
 
     /** L'instant présent sur l'horloge monotone (`elapsedRealtime`), en millisecondes. */
     val maintenantMs: Long
@@ -53,7 +53,7 @@ interface Appareil {
 }
 
 /** Ce que le [Moteur] dit à Unity. Aucune méthode ne rappelle le moteur, ni ne lève. */
-interface Ecouteur {
+internal interface Ecouteur {
 
     /**
      * Un relevé, au premier plan comme en arrière-plan. Immobile, il ne part pas au serveur, sauf en
@@ -82,7 +82,7 @@ interface Ecouteur {
  *
  * @property gardeLaPartie la partie court encore pour le joueur : elle reste sur le disque.
  */
-enum class RaisonDArret(val gardeLaPartie: Boolean) {
+internal enum class RaisonDArret(val gardeLaPartie: Boolean) {
     /** La partie est finie : son heure est passée, ou l'api répond qu'il n'y en a plus. */
     Fin(gardeLaPartie = false),
 

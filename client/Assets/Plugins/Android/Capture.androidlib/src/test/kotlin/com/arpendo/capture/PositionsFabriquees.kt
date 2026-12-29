@@ -1,7 +1,11 @@
 package com.arpendo.capture
 
+import com.uber.h3core.H3Core
 import kotlin.math.PI
 import kotlin.math.cos
+
+/** Les tuiles, par la bibliothèque que h3-java tire de son jar. */
+internal val TUILES = Tuiles(H3Core.newInstance())
 
 /** Le départ des positions fabriquées : la première position publique, à la latitude de Paris. */
 internal val PARIS = POSITIONS_PUBLIQUES.first()
