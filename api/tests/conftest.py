@@ -33,7 +33,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import iter_route_contexts
-from flux import Carte, Flux, servir
+from flux import Carte, Flux, ouvrir_flux, servir
 from httpx import ASGITransport, AsyncClient, Limits, Response
 from magasins import magasins_de_la_suite
 from sentry_sdk.transport import Transport
@@ -365,10 +365,14 @@ async def app(settings: Settings) -> AsyncIterator[FastAPI]:
         yield application
 
 
+def client_de(app: FastAPI) -> AsyncClient:
+    """Un client HTTP branché directement sur l'application, sans réseau ni serveur."""
+    return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
+
+
 @pytest.fixture
 async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
-    """Client HTTP branché directement sur l'application, sans réseau ni serveur."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+    async with client_de(app) as client:
         yield client
 
 
@@ -796,15 +800,9 @@ async def suivre(
             partie: object = commune.id,
             jeton: str | None = None,
         ) -> Flux:
-            jeton = jeton or jeton_d_acces(settings, joueur)
-            en_tetes = {b"Authorization": f"Bearer {jeton}".encode()}
-            if curseur is not None:
-                en_tetes[b"Last-Event-ID"] = curseur.encode()
-            demande = client.build_request("GET", f"/v1/partie/{partie}/flux", headers=en_tetes)
-            reponse = await client.send(demande, stream=True)
-            if reponse.status_code != 200:
-                await reponse.aread()
-            return Flux(reponse)
+            return await ouvrir_flux(
+                client, partie, jeton or jeton_d_acces(settings, joueur), curseur
+            )
 
         yield ouvrir_un
 
@@ -812,7 +810,7 @@ async def suivre(
 async def carte_de(app: FastAPI, joueur: OpenedSession, partie: ActiveGame) -> Carte:
     """L'état complet, tel que ce joueur le lit maintenant."""
     en_tetes = autorisation(app.state.settings, joueur)
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+    async with client_de(app) as client:
         reponse = await client.get(f"/v1/partie/{partie.id}/etat", headers=en_tetes)
     assert reponse.status_code == 200
     return Carte(reponse.json())

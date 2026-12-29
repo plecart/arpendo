@@ -27,7 +27,7 @@ from conftest import (
 from fastapi import FastAPI
 from flux import annonces_entendues
 from httpx import AsyncClient, Response
-from lots import REPUBLIQUE, TEMPLE, hexa, marcher, participation, s, semer, voisines
+from lots import REPUBLIQUE, TEMPLE, hexa, marcher, participation, s, semer, voisines, z
 from sqlalchemy import event, select, text, update
 
 from arpendo_api.core.fixed_window import FixedWindowCounter
@@ -50,10 +50,6 @@ def lire(client: AsyncClient, settings: Settings, moi: OpenedSession, commune: A
         return await client.get(f"/v1/partie/{partie}/etat", headers=en_tetes)
 
     return lire_un
-
-
-def z(instant: datetime) -> str:
-    return instant.isoformat().replace("+00:00", "Z")
 
 
 # ─── Le contrat ───────────────────────────────────────────────────────────────

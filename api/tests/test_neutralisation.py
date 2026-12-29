@@ -2,7 +2,6 @@
 (cadrage §4.4 et §4.5 ; #227, décisions 2 et 7 à 9) : par lots, au fil des tours du worker."""
 
 import uuid
-from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -27,6 +26,7 @@ from lots import (
     lignes_de,
     lot,
     marcher,
+    neutraliser,
     participation,
     point,
     s,
@@ -34,8 +34,6 @@ from lots import (
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from arpendo_api.core.resources import open_resources
-from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.compte.suppression import delete_account
 from arpendo_api.domains.partie.models import Game
@@ -48,19 +46,6 @@ from arpendo_api.worker import TASKS
 
 LIEUX: tuple[Lieu, ...] = tuple((48.80 + rang / 100, 2.35) for rang in range(5))
 """Cinq tuiles, à plus d'un kilomètre l'une de l'autre."""
-
-Tour = Callable[[], Awaitable[None]]
-
-
-@pytest.fixture
-def tour(settings: Settings) -> Tour:
-    """Un tour du worker, sur ses propres ressources."""
-
-    async def jouer() -> None:
-        async with open_resources(settings) as ressources:
-            await neutralize_departed(ressources)
-
-    return jouer
 
 
 @pytest.fixture
@@ -100,14 +85,13 @@ async def test_les_tuiles_d_un_joueur_parti_se_liberent_toutes_en_plusieurs_lots
     commune: ActiveGame,
     maintenant: datetime,
     lots_de_deux: None,
-    tour: Tour,
 ) -> None:
     d_alice = await participation(app, alice)
     await marcher(app, alice, maintenant, *LIEUX)
     await faire_partir(app, alice, commune)
     assert await tuiles_de(app, d_alice) != [], "témoin : le départ ne libère rien lui-même"
 
-    await tour()
+    await neutraliser(app)
 
     lots = await liberations(app, commune)
     assert [charge["count"] for charge in lots] == [2, 2, 1]
@@ -126,7 +110,6 @@ async def test_les_tuiles_des_joueurs_presents_et_celles_d_une_autre_partie_ne_b
     alice: OpenedSession,
     commune: ActiveGame,
     maintenant: datetime,
-    tour: Tour,
 ) -> None:
     """L'autre partie a les mêmes tuiles : la cellule seule ne dit pas laquelle libérer."""
     d_alice, voisin = await participation(app, alice), await inscrire()
@@ -138,7 +121,7 @@ async def test_les_tuiles_des_joueurs_presents_et_celles_d_une_autre_partie_ne_b
     assert len(gardees) == 8, "témoin : trois ici, cinq ailleurs"
     await faire_partir(app, alice, commune)
 
-    await tour()
+    await neutraliser(app)
 
     assert await lignes_de(app, Tile) == gardees
     assert [await statut_de(app, partie) for partie in (commune, ailleurs)] == ["active"] * 2
@@ -151,7 +134,6 @@ async def test_interrompue_la_neutralisation_reprend_sans_rien_refaire(
     commune: ActiveGame,
     maintenant: datetime,
     lots_de_deux: None,
-    tour: Tour,
 ) -> None:
     """Arrêtée après un premier lot, puis au milieu du deuxième, avant son commit."""
     await marcher(app, alice, maintenant, *LIEUX)
@@ -161,7 +143,7 @@ async def test_interrompue_la_neutralisation_reprend_sans_rien_refaire(
         await neutralize_next(session, commune.id)
     assert len(await liberees(app, commune)) == 2, "témoin : un seul lot commis"
 
-    await tour()
+    await neutraliser(app)
 
     assert await liberees(app, commune) == tuiles(*LIEUX)
     assert await lignes_de(app, Tile) == []
@@ -174,7 +156,6 @@ async def test_un_tour_arrete_garde_les_lots_deja_liberes(
     maintenant: datetime,
     lots_de_deux: None,
     monkeypatch: pytest.MonkeyPatch,
-    tour: Tour,
 ) -> None:
     """Chaque lot a sa transaction : le verrou de la partie ne tient pas d'un lot à l'autre."""
     await marcher(app, alice, maintenant, *LIEUX)
@@ -190,7 +171,7 @@ async def test_un_tour_arrete_garde_les_lots_deja_liberes(
 
     monkeypatch.setattr(neutralisation, "neutralize_next", s_arreter_au_deuxieme)
     with pytest.raises(RuntimeError, match="arrêt"):
-        await tour()
+        await neutraliser(app)
 
     assert len(await liberees(app, commune)) == 2
 
@@ -206,7 +187,6 @@ async def test_une_tuile_reprise_par_un_autre_joueur_lui_reste(
     alice: OpenedSession,
     commune: ActiveGame,
     maintenant: datetime,
-    tour: Tour,
     en_meme_temps: bool,
     prises: int,
 ) -> None:
@@ -222,7 +202,7 @@ async def test_une_tuile_reprise_par_un_autre_joueur_lui_reste(
         )
     else:
         await appliquer(app, moi, repris)
-    await tour()
+    await neutraliser(app)
 
     assert await tuiles_de(app, await participation(app, moi)) == tuiles(LIEUX[0])
     assert await liberees(app, commune) == tuiles(*LIEUX[1:prises])
@@ -235,7 +215,6 @@ async def test_les_tuiles_d_un_joueur_parti_se_liberent_dans_une_partie_finie_au
     alice: OpenedSession,
     commune: ActiveGame,
     maintenant: datetime,
-    tour: Tour,
 ) -> None:
     """Et la partie garde son statut, même sans joueur."""
     await marcher(app, alice, maintenant, *LIEUX)
@@ -246,7 +225,7 @@ async def test_les_tuiles_d_un_joueur_parti_se_liberent_dans_une_partie_finie_au
             update(Game).where(Game.id == commune.id).values(status="ended_by_timer")
         )
 
-    await tour()
+    await neutraliser(app)
 
     assert await lignes_de(app, Tile) == []
     assert await statut_de(app, commune) == "ended_by_timer"
@@ -254,13 +233,13 @@ async def test_les_tuiles_d_un_joueur_parti_se_liberent_dans_une_partie_finie_au
 
 
 async def test_la_suppression_du_compte_declenche_la_meme_neutralisation(
-    app: FastAPI, moi: OpenedSession, commune: ActiveGame, maintenant: datetime, tour: Tour
+    app: FastAPI, moi: OpenedSession, commune: ActiveGame, maintenant: datetime
 ) -> None:
     await marcher(app, moi, maintenant, *LIEUX)
     async with fabrique_de(app).begin() as session:
         await delete_account(session, moi.account_id, maintenant)
 
-    await tour()
+    await neutraliser(app)
 
     assert await liberees(app, commune) == tuiles(*LIEUX)
     assert await lignes_de(app, Tile) == []
@@ -276,7 +255,6 @@ async def test_la_partie_se_clot_apres_le_dernier_lot_et_une_seule_fois(
     commune: ActiveGame,
     maintenant: datetime,
     lots_de_deux: None,
-    tour: Tour,
 ) -> None:
     await marcher(app, moi, maintenant, *LIEUX)
     await faire_partir(app, moi, commune)
@@ -285,8 +263,8 @@ async def test_la_partie_se_clot_apres_le_dernier_lot_et_une_seule_fois(
         assert await statut_de(app, commune) == "active"
         await liberer(app, commune)
     assert (await lignes_de(app, Tile), await statut_de(app, commune)) == ([], "active")
-    await tour()
-    await tour()
+    await neutraliser(app)
+    await neutraliser(app)
 
     assert await statut_de(app, commune) == "abandoned"
     entree, sortie, *lots, fin = await journal_de(app, commune)
@@ -296,11 +274,11 @@ async def test_la_partie_se_clot_apres_le_dernier_lot_et_une_seule_fois(
 
 
 async def test_sans_tuile_a_liberer_la_partie_se_clot_sans_lot(
-    app: FastAPI, commune: ActiveGame, moi: OpenedSession, tour: Tour
+    app: FastAPI, commune: ActiveGame, moi: OpenedSession
 ) -> None:
     await faire_partir(app, moi, commune)
 
-    await tour()
+    await neutraliser(app)
 
     assert await statut_de(app, commune) == "abandoned"
     assert await types_du_journal(app, commune) == ["player_joined", "player_left", "game_ended"]
@@ -311,7 +289,6 @@ async def test_un_terme_passe_pendant_la_neutralisation_laisse_la_partie_abandon
     inscrire: Inscrire,
     horloge_utc: HorlogeUtc,
     lots_de_deux: None,
-    tour: Tour,
 ) -> None:
     """Le départ précède le terme ; le tour du worker, à l'heure murale, le suit."""
     joueur = await inscrire()
@@ -320,7 +297,7 @@ async def test_un_terme_passe_pendant_la_neutralisation_laisse_la_partie_abandon
     await marcher(app, joueur, horloge_utc.instant, *LIEUX)
     await faire_partir(app, joueur, partie)
 
-    await tour()
+    await neutraliser(app)
 
     assert await lignes_de(app, Tile) == []
     assert await statut_de(app, partie) == "abandoned"
@@ -333,7 +310,6 @@ async def test_un_second_depart_entre_deux_lots_libere_ses_tuiles_avant_la_clotu
     commune: ActiveGame,
     maintenant: datetime,
     lots_de_deux: None,
-    tour: Tour,
 ) -> None:
     await marcher(app, alice, maintenant, *LIEUX[:3])
     await marcher(app, moi, maintenant, *LIEUX[3:])
@@ -341,7 +317,7 @@ async def test_un_second_depart_entre_deux_lots_libere_ses_tuiles_avant_la_clotu
     await liberer(app, commune)
     await faire_partir(app, moi, commune)
 
-    await tour()
+    await neutraliser(app)
 
     assert await lignes_de(app, Tile) == []
     assert await liberees(app, commune) == tuiles(*LIEUX)
@@ -356,18 +332,17 @@ async def test_deux_neutralisations_simultanees_ne_font_chaque_geste_qu_une_fois
     commune: ActiveGame,
     maintenant: datetime,
     lots_de_deux: None,
-    tour: Tour,
     prises: int,
 ) -> None:
     if prises:
         await marcher(app, moi, maintenant, *LIEUX[:prises])
     await faire_partir(app, moi, commune)
 
-    async def neutraliser(session: AsyncSession) -> bool:
+    async def etape(session: AsyncSession) -> bool:
         return await neutralize_next(session, commune.id)
 
-    await en_concurrence(app, neutraliser, neutraliser)
-    await tour()
+    await en_concurrence(app, etape, etape)
+    await neutraliser(app)
 
     assert await liberees(app, commune) == tuiles(*LIEUX[:prises])
     assert (await types_du_journal(app, commune)).count("game_ended") == 1

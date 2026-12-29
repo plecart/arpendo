@@ -36,6 +36,7 @@ from lots import (
     point,
     prises,
     s,
+    z,
 )
 from pydantic import ValidationError
 from sqlalchemy import event
@@ -78,9 +79,8 @@ async def test_un_lot_rend_ses_captures_le_drapeau_les_tuiles_et_le_score(
     reponse = await envoyer(corps_de(envoye))
 
     assert reponse.status_code == 200
-    prise = (maintenant - s(4)).isoformat().replace("+00:00", "Z")
     assert reponse.json() == {
-        "captures": [{"cell": hexa(REPUBLIQUE), "captured_at": prise}],
+        "captures": [{"cell": hexa(REPUBLIQUE), "captured_at": z(maintenant - s(4))}],
         "trop_rapide": False,
         "tuiles": 1,
         "score": 100,
