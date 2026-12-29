@@ -12,31 +12,32 @@
     <p class="logotype">Arpendo</p>
     <h1>Supprimer ton compte Arpendo</h1>
 
-    <p>Ton compte est effacé immédiatement.</p>
-    <ul>
-      <li>Ton pseudo devient «&nbsp;Joueur supprimé&nbsp;» dans les classements.</li>
-      <li>Ta couleur est libérée.</li>
-      <li>Tes hexagones redeviennent libres.</li>
-      <li>Ton pseudo ne sera jamais réattribué.</li>
-    </ul>
+    <div id="avertissement">
+      <p class="grave">Ton compte est effacé immédiatement.</p>
+      <ul>
+        <li>Ton pseudo devient «&nbsp;Joueur supprimé&nbsp;» dans les classements.</li>
+        <li>Ta couleur est libérée.</li>
+        <li>Tes hexagones redeviennent libres.</li>
+        <li>Ton pseudo ne sera jamais réattribué.</li>
+      </ul>
+    </div>
     <p>Ce qui reste un temps&nbsp;: voir la <a href="/confidentialite">Politique de confidentialité</a></p>
 
     <noscript>
-      <p>Cette page a besoin de JavaScript pour supprimer ton compte. Active-le, puis recharge-la.</p>
+      <p class="message">Cette page a besoin de JavaScript pour supprimer ton compte. Active-le, puis recharge-la.</p>
     </noscript>
 
     <!-- Masquée jusqu'à ce que `suppression.js` tourne : sans lui, le champ ne mènerait à rien. Pas
-         de <form> : la touche Entrée y enverrait la page, que `form-action 'none'` bloque. -->
+         de <form> : la touche Entrée y enverrait la page, que `form-action 'none'` bloque. Le message
+         est vide dès le chargement : un lecteur d'écran n'annonce que ce qui y change. -->
     <section id="confirmation" hidden>
       <label for="mot">Écris <strong>supprimer</strong> pour confirmer</label>
-      <input id="mot" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <input id="mot" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="message">
+      <p id="message" class="message" role="status"></p>
       <p>Puis connecte-toi avec le compte Google que tu utilises dans Arpendo. Ton compte est supprimé aussitôt.</p>
       <button id="reessayer" type="button" hidden>Réessayer</button>
       <div id="bouton-google"></div>
     </section>
-
-    <!-- Présente et vide dès le chargement : un lecteur d'écran n'annonce que ce qui y change. -->
-    <p id="message" role="status"></p>
   </main>
 </body>
 </html>
