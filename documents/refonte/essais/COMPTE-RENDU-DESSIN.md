@@ -1,0 +1,148 @@
+# Essai 4 : le dessin du 28 décembre 2026 dans Unity — compte rendu
+
+**État au 29 décembre 2026 : partie émulateur faite, partie téléphone à faire.** Le téléphone du
+mainteneur n'était pas disponible (issue #247).
+
+**Ce que l'émulateur montre :** les cinq points du dessin se tracent dans Unity et se superposent à la
+maquette, de jour et de nuit. **Aucun verdict n'est rendu :** il y manque les coûts, la lisibilité dehors et
+la vraie carte de Mapbox. Un coût lu sur l'émulateur ne vaut rien ; aucun n'est écrit ici.
+
+## Versions et conditions
+
+- **App d'essai** : « Essai dessin », `com.arpendo.essai.dessin`, à côté d'Arpendo. Unity 6000.3.30f1, URP
+  17.3.0, IL2CPP **ARM64 seul**, build de release, OpenGL ES 3, MSAA 4x. APK de 42,1 Mo.
+- **Code** : branche `essai/dessin-unity`, commit `873ba51`, poussée et **jamais mergée**. #214, #215 et #250
+  peuvent la lire ; elle se supprime à la clôture de la dernière des trois. Rien n'en entre dans l'AAB du jeu.
+- **Émulateur** : `Pixel_9_Pro_XL`, Android 16 (API 36), x86_64. Il fait tourner l'APK ARM64 par traduction :
+  celle qu'on y a vue est celle qu'on installera sur le téléphone. Captures à la taille du Nothing Phone
+  (1) : 1080 × 2400, densité 375, soit 461 × 1024 dp — sauf la planche des lieux, prise à 1344 × 2992 sur la
+  build du commit `dc0ec93`.
+- **Tuiles** : 3 000 tuiles H3 réelles de résolution 10 par lieu, calculées d'avance par h3-py, plus les tuiles
+  à prendre. Lieux publics : place de la République, Le Vésinet, Giverny.
+- **Sans jeton Mapbox** : les rues, le canal et les immeubles des captures sont **inventés**, peints par les
+  mêmes shaders. Le bâti et les rues du SDK n'ont pas encore été vus sous les tuiles.
+
+## Les cinq points
+
+| Point | À l'écran, sur l'émulateur | Reste au téléphone |
+|---|---|---|
+| 1. La carte repeinte (UX §3.2, §3.3) | Conforme : sol et rue à la même teinte, toits coupés net à la frontière, bord, cheveu, trait entre tuiles, tireté | Vraie carte ; 30 images/s à 3 000 tuiles, vue de jeu et vue large |
+| 2. La part d'éclaircissement | Trois niveaux par mode, en vue normale et dans deux vues daltoniennes ; distances mesurées ci-dessous | Le choix du mainteneur, dehors, de jour et de nuit |
+| 3. Le cadre (§7.1) | Conforme, en haut et en bas, sans jour entre les pièces ; bord clair de 1 dp la nuit | Son coût, au-dessus d'une carte qui bouge ; lisibilité dehors du score, du temps et des nouvelles |
+| 4. Le signe, sa trame et le relief (§4) | Superposables à la maquette ; **la texture est la seule des trois voies sans défaut vu** | Premier affichage et mémoire de chaque voie |
+| 5. Le personnage (§3.4.1) | Se détache de sa propre couleur, dans les dix couleurs, sur le sol comme sur le toit | Son coût ; lisibilité dehors |
+
+![Jour : l'app d'essai à gauche de chaque paire, la maquette à droite](dessin/comparaison-jour.webp)
+![Nuit : idem](dessin/comparaison-nuit.webp)
+
+### 1. La carte
+
+**L'appartenance se lit au point du sol sans aucun calcul.** Le fond et le bâti se dessinent d'abord ; le bâti
+écrit au stencil « toit » ou « mur ». Les tuiles se dessinent ensuite au plan du sol, par file de rendu,
+sans test de profondeur, une fois par valeur du stencil. Conséquences :
+- un toit est coupé à la frontière sans marche d'escalier, avec le lissage du MSAA : ni texture de propriété, ni
+  cellule calculée dans le shader (les marches de 2 m de l'essai 3, UX §15.1) ;
+- la couche ne se bat plus en profondeur avec le sol, en dézoom compris (UX §3.3) ;
+- le SDK reste intact : seul le matériau du bâti est remplacé, comme à l'essai 3.
+
+Chaque petit trait est une variante de shader. Coupé, il n'est plus dans le shader dessiné : les replis de la
+décision 3 pourront se mesurer un par un.
+
+![République de jour, de nuit, de loin de jour, de loin de nuit, Le Vésinet, Giverny](dessin/lieux.webp)
+
+**Pour #215 :**
+- En vue de loin, tous les traits s'amincissent ensemble quand une demi-tuile passe sous 24 dp. C'est une
+  hypothèse de l'essai, pas la loi d'estompage.
+- Entre deux tuiles à prendre, chacune trace son tireté : il y paraît deux fois plus épais. La maquette fait de même.
+
+### 2. La part d'éclaircissement
+
+Prune contre magenta, puis ocre contre vert pomme, de jour :
+
+![Trois niveaux de jour, trois vues](dessin/niveaux-jour.webp)
+
+De nuit :
+
+![Trois niveaux de nuit, trois vues](dessin/niveaux-nuit.webp)
+
+Distances entre les sols de deux joueurs (OKLab × 100), vision normale puis pire des deux daltonismes
+rouge-vert. La spec demande 15 et 8 (UX §3.1).
+
+| Mode, part | Pire des 45 paires | Prune et magenta | Ocre et vert pomme |
+|---|---|---|---|
+| Jour, 10 % | 15,5 / 7,8 | 19,6 / 7,8 | 15,5 / 11,8 |
+| Jour, 20 % | 13,6 / 5,8 | 16,8 / 5,8 | 13,6 / 10,3 |
+| Jour, 30 % | 11,9 / 4,2 | 14,1 / 4,2 | 11,9 / 9,1 |
+| Nuit, 15 % | 14,9 / 7,9 | 19,4 / 8,6 | 14,9 / 11,4 |
+| Nuit, 25 % | 13,5 / 7,2 | 17,5 / 7,6 | 13,5 / 10,3 |
+| Nuit, 36 % | 11,9 / 6,1 | 15,1 / 6,1 | 11,9 / 9,1 |
+
+Calcul du 29 décembre 2026, avec les matrices du validateur du skill `dataviz` (Machado, sévérité 1), chaque
+sol arrondi à 8 bits par canal, comme à l'écran. La table de UX §3.3 se retrouve à 0,2 près ; elle n'avait ni
+15 ni 25 %. **Le §3.3 ne change pas avant la séance** (décision 2).
+
+### 3. Le cadre
+
+Le cadre du haut est un seul tracé au Painter2D, à la manière de `BordDuCadre`. Sa ligne du haut suit la
+zone sûre, comme le veut UX §7.1 : il descend donc plus bas que sur la maquette, qui n'a pas d'encoche.
+
+**Pour #214 :** à 360 dp de large, « Sam part, 137 tuiles libres » déborde de sa pilule. La troncature du
+pseudo (UX §7.2.1) n'est pas codée dans l'essai.
+
+### 4. Le signe, sa trame et le relief
+
+| | Image vectorielle | Texture | Maillage |
+|---|---|---|---|
+| Netteté à 1080 px de large | Nette | Nette, la plus proche de la maquette | **Crénelée** sur les courbes |
+| À 1344 px | Nette | Un peu floue : l'image est faite pour 1080 px | Crénelée |
+| Défauts | **Losanges clairs et fentes sur plusieurs courbes du relief** ; éclats au bord de la trame | Aucun vu | Aucun trou |
+| Poids dans l'APK, trame puis relief | 214 et 89 Ko | 93 et 156 Ko | 36 et 18 Ko |
+
+Le poids est la taille compressée de chaque ressource dans l'APK. Mémoire de la texture, calculée et non
+mesurée : 1,3 Mo pour la trame, 4,2 Mo pour le relief, en ASTC 4×4.
+
+![Le relief grossi six fois : vectorielle, texture, maillage, maquette](dessin/nettete-relief.webp)
+![Le défaut du relief vectoriel, à gauche ; texture et maillage au même endroit](dessin/defauts-relief.webp)
+![La trame grossie six fois, dans le même ordre](dessin/nettete-trame.webp)
+
+**Provisoirement, la texture.** La décision 10 garde la voie la moins chère qui reste nette. Le maillage, le
+plus léger, ne l'est pas ; la vectorielle abîme le relief. La mesure sur le téléphone confirme ou non.
+
+### 5. Le personnage
+
+368 triangles, dessinés trois fois avec ses deux coques. Il suit la carte quand on la glisse et garde sa taille à
+tout zoom.
+
+![Les dix couleurs de jour : sol à gauche, toit à droite](dessin/personnage-jour.webp)
+![Les dix couleurs de nuit](dessin/personnage-nuit.webp)
+
+La spec et la maquette donnent deux images un peu différentes. L'essai suit la spec :
+- il flotte à un quart de sa hauteur au-dessus du point suivi, donc plus haut que sur la maquette, où il est centré ;
+- son disque de contact est la vraie projection au sol, presque ronde et détachée du corps ; la maquette le montre
+  aplati et collé dessous.
+
+## Ce que l'essai a appris pour le client
+
+- **Un champ de saisie d'Unity écrit ce qu'on tape dans le journal d'Android.** Vu avec un faux jeton, au
+  clavier : la couche native d'Unity y recopie le texte du champ. L'app d'essai n'a donc qu'un bouton « Coller »,
+  et vide ensuite le presse-papiers. Vu dans la build de release de l'essai ; les champs du client n'ont pas été vérifiés.
+- **Deux ressources de même nom dans `Resources`** se chargent ensemble par `Resources.Load`, et faussent une
+  mesure de mémoire.
+- **L'import SVG d'Unity ne garde pas la fenêtre du dessin** : l'essai place chaque tracé par ses bornes.
+
+## Reste au téléphone
+
+L'APK est prête. Dans l'app, « Série complète » enchaîne les mesures en 9 min, sans ordinateur.
+
+1. **Au bureau** : installer l'APK, coller le jeton Mapbox dans l'app, ouvrir les trois lieux pour remplir le
+   cache, vérifier qu'ils s'ouvrent réseau coupé, lancer la série.
+2. **À lire** : cadence de 30 images/s sans image perdue au 95e centile, sans puis avec le cadre, avec et sans
+   personnage ; premier affichage et mémoire des trois voies. Au-delà, les replis de la décision 3.
+3. **Dehors, au premier jour sec** : les trois niveaux au même endroit, en vue normale puis daltonienne ; score,
+   temps, nouvelles, personnage ; les pages. Noter la lumière : soleil, voilé ou gris.
+4. **De nuit, dans le noir** : les trois niveaux sombres et le bord clair du cadre.
+5. **Ensuite** : écrire les verdicts ici, la part retenue dans UX §3.3, ce qui est prouvé dans UX §15.1, retirer
+   de §15.2 ce qui est levé ; désinstaller l'app, avec le jeton qu'elle garde.
+
+**Avant le téléphone**, il reste à voir la vraie carte de Mapbox sous les tuiles, sur l'émulateur, dès que le
+mainteneur y a collé un jeton.
