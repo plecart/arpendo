@@ -37,7 +37,7 @@ STYLE = """
 h1{font-size:26px;line-height:1.2;margin:0 0 8px}h2{font-size:22px;line-height:1.25;margin:48px 0 0;padding-top:16px;border-top:1px solid var(--filet)}h3{font-size:18px;margin:28px 0 0}
 p{margin:8px 0;max-width:65ch}a{color:var(--accent)}nav a{display:inline-block;padding:10px 16px 10px 0}
 .images{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:28px 20px;margin-top:16px}
-figure{margin:0;scroll-margin-top:16px}img{display:block;width:100%;height:auto}figcaption{margin-top:8px}figcaption b{display:block;overflow-wrap:anywhere}
+figure{margin:0;scroll-margin-top:16px}.cadre{overflow-x:auto;cursor:zoom-in}.grand{cursor:zoom-out}.grand img{width:200%;max-width:none}img{display:block;width:100%;height:auto}figcaption{margin-top:8px}figcaption b{display:block;overflow-wrap:anywhere}
 .valider{display:block;font-weight:700}
 """
 
@@ -97,7 +97,7 @@ def reunir(travail):
 def figure(image, ecran, dimensions):
     largeur, hauteur = dimensions[image]
     valider = "Texte à valider : « " + ecran["texte_a_valider"] + " »" if "texte_a_valider" in ecran else ""
-    return (f'<figure><a href="images/{image}.webp"><img src="images/{image}.webp" width="{largeur}" height="{hauteur}" loading="lazy" alt="{composer_le_texte(image)}, de jour et de nuit"></a>'
+    return (f'<figure><div class="cadre"><img src="images/{image}.webp" width="{largeur}" height="{hauteur}" loading="lazy" alt="{composer_le_texte(image)}, de jour et de nuit"></div>'
             f'<figcaption><b>{composer_le_texte(image)}</b>{composer_le_texte(ecran["phrase"])}<span class="valider">{composer_le_texte(valider)}</span></figcaption></figure>')
 
 
@@ -126,9 +126,9 @@ def ecrire(sections, questions, figures):
         corps += [(f"<h3>{composer_le_texte(groupe)}</h3>" if groupe else "") + grille([nom_de_l_image(nom, taille) for nom in noms]) for groupe, noms in groupes if noms]
     liens = [("questions", "Questions")] * bool(questions) + [(f"s{rang}", titre) for rang, (titre, _, _) in enumerate(sections)]
     (SEANCE / "index.html").write_text(
-        f'<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Arpendo, les écrans à juger</title><style>{STYLE}</style></head><body>'
+        f'<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Arpendo, les écrans à juger</title><meta name="claude:search" content="Planche de maquettes d’écrans d’Arpendo, de jour et de nuit, à relire : des questions avec une recommandation, puis chaque écran avec son nom."><style>{STYLE}</style></head><body>'
         '<h1>Arpendo, les écrans à juger</h1><p>À gauche le jour, à droite la nuit. Touche une image pour la voir en grand. Pour une remarque, donne le nom écrit dessous.</p>'
-        f'<nav>{"".join(f"""<a href="#{ancre}">{titre}</a>""" for ancre, titre in liens)}</nav>{"".join(corps)}</body></html>', encoding="utf-8")
+        f'<nav>{"".join(f"""<a href="#{ancre}">{titre}</a>""" for ancre, titre in liens)}</nav>{"".join(corps)}<script>document.addEventListener("click",e=>e.target.closest(".cadre")?.classList.toggle("grand"))</script></body></html>', encoding="utf-8")
 
 
 def main():
