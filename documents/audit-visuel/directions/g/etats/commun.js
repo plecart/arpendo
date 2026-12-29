@@ -3,6 +3,7 @@
 
      declarer("accueil-parti", "accueil-repos", $ => { $(".creer").insertAdjacentHTML("beforebegin", "…"); });
      declarer("jeu-couleur-3", "jeu", () => {}, { moi: 3 });          // moi : mon color_id, de 1 à 10 (UX §3.1)
+     declarer("jeu-perte", "jeu-calme", $ => …, { carte: "perte" });   // carte : une situation de carte_g.py
      declarer("accueil-200", "accueil-code-refuse", () => {}, { police: 200 });
 
    La base peut être elle-même un état. `$(sélecteur)` rend l'élément, et casse s'il n'y est plus ; le second argument de la
@@ -10,12 +11,13 @@
 const ETATS = {};
 const declarer = (nom, base, change, options = {}) => { ETATS[nom] = { base, change, ...options }; };
 function poserEtat(nom, mode, police) {
-  const { base, change, moi, police: laSienne } = ETATS[nom], cadre = document.createElement("template");
+  const { base, change, moi, carte: situation, police: laSienne } = ETATS[nom], cadre = document.createElement("template");
   cadre.innerHTML = poser(base, mode, police || (laSienne && String(laSienne)));
   const ecran = cadre.content.firstElementChild;
   ecran.classList.add("nouveau"); ecran.dataset.ecran = nom;
   if (ecran.classList.contains("p200")) empiler(ecran);
   if (moi) { ecran.classList.add("a-moi"); for (const [cle, valeur] of Object.entries(maTeinte(moi, mode))) ecran.style.setProperty(cle, valeur); }
+  if (situation) ecran.style.setProperty("--carte", `var(--carte-${mode}-${situation})`);
   change(selecteur => { const trouve = ecran.querySelector(selecteur); if (!trouve) throw Error(`${nom} : rien ne répond à « ${selecteur} »`); return trouve; }, ecran);
   return ecran.outerHTML;
 }
