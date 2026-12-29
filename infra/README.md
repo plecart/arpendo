@@ -67,24 +67,24 @@ commitées : « Refaire les polices et le signe » dit d'où elles viennent.
   `GOOGLE_WEB_CLIENT_ID` : la page ne le recopie pas, et ne peut pas diverger de l'`aud` de l'api.
 - **Les en-têtes** — partout, `X-Content-Type-Options: nosniff`, `Referrer-Policy:
   strict-origin-when-cross-origin` et une politique de sécurité du contenu **sans aucun script**, où
-  polices, images et styles viennent du site seul.
-  À `/suppression-du-compte`, la politique ajoute le script de la page et ce que demande Google
-  Identity Services (`documents/setup/google-oauth.md` §3), avec
+  polices, images et styles viennent du site seul. À `/suppression-du-compte`, la politique ajoute
+  le script de la page et ce que demande Google Identity Services
+  (`documents/setup/google-oauth.md` §3), avec
   `Cross-Origin-Opener-Policy: same-origin-allow-popups`. Caddy compare le chemin **normalisé** :
   `//suppression-du-compte`, `/x/../suppression-du-compte` ou `/suppression%2Ddu-compte` servent la
   même page avec la même politique. Une autre casse, une barre finale ou `.html` reçoivent la
   politique sans script (mesuré le 26 décembre 2026, Caddy 2.11.4).
-
 - **La compression** : `encode` rend en Zstandard ou en gzip, au choix du navigateur, les pages, la
-  feuille de style, le script, les licences et les SVG — le grand signe passe de 216 Ko à
-  16 au plus (mesuré le 29 décembre 2026). Les polices, déjà compressées, partent telles quelles. Les deux routes relayées en sortent, et
-  le domaine de l'api n'a pas d'`encode`.
+  feuille de style, le script, les licences et les SVG — le grand signe passe de 216 Ko à 16 au plus
+  (mesuré le 29 décembre 2026). Les polices, déjà compressées, partent telles quelles. Les deux
+  routes relayées en sortent, et le domaine de l'api n'a pas d'`encode`.
 
 `api/tests/test_compose_prod.py` garde les deux relais et eux seuls, le montage en lecture seule,
-les redirections, la compression et ses bornes, les en-têtes et l'ensemble exact des sources de chaque politique, chaque variable du
-`Caddyfile` sous `:?` et la valeur de poste de `SITE_DOMAIN`, distincte d'`API_DOMAIN` ;
-`api/tests/test_site.py`, les pages elles-mêmes : rien en ligne ni de tiers, leurs textes, les
-caractères que couvrent les polices, les couleurs de la spec UX §1.5 et les licences.
+les redirections, la compression et ses bornes, les en-têtes et l'ensemble exact des sources de
+chaque politique, chaque variable du `Caddyfile` sous `:?` et la valeur de poste de `SITE_DOMAIN`,
+distincte d'`API_DOMAIN` ; `api/tests/test_site.py`, les pages elles-mêmes : rien en ligne ni de
+tiers, leurs textes, les caractères que couvrent les polices, les couleurs de la spec UX §1.5 et les
+licences.
 
 **Let's Encrypt seul.** Par défaut, Caddy essaie Let's Encrypt puis ZeroSSL (doc Caddy « Automatic
 HTTPS », « Issuer fallback », lue le 22 décembre 2026). Le Caddyfile épingle l'émetteur dans ses

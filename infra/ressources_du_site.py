@@ -106,7 +106,8 @@ def reduire(source: Path, fichier: str) -> None:
 def jeton(nom: str, mode: str) -> str:
     """La couleur d'un jeton de la spec UX §1.5, dans la table du mode « clair » ou « sombre »."""
     spec = SPEC_UX.read_text(encoding="utf-8")
-    return capture(rf"\*\*Mode {mode}\*\* — .*?\n\| `{nom}` \| \**`(#\w{{6}})`", spec)
+    table = capture(rf"\*\*Mode {mode}\*\* — [^\n]*\n\n(.*?)\n\n", spec)
+    return capture(rf"\| `{nom}` \| \**`(#\w{{6}})`", table)
 
 
 def signe(trame: str, mode: str) -> str:

@@ -64,7 +64,8 @@ class _Page(HTMLParser):
             self.scripts.append(attributs.get("src", ""))
         if tag == "a":
             self.liens.append(attributs.get("href", ""))
-        self.titres_de_colonne.append(attributs.get("data-titre", ""))
+        if "data-titre" in attributs:
+            self.titres_de_colonne.append(attributs["data-titre"])
         for nom, valeur in attributs.items():
             if nom == "style" or nom.startswith("on"):
                 self.interdits.append(f"attribut {nom} sur <{tag}>")
@@ -515,12 +516,12 @@ def _jetons_de_la_feuille(css: str) -> dict[str, Jetons]:
 
 
 def _couleurs_hors_de_la_spec(css: str) -> list[str]:
-    """Chaque jeton que la spec n'a pas à cette valeur, et chaque couleur écrite hors d'un jeton."""
+    """Chaque jeton que la spec n'a pas à cette valeur, et chaque couleur hexadécimale écrite hors
+    d'un jeton. Une couleur nommée ou en `rgb()` n'est pas vue."""
     faux = [
         f"{nom} ({mode}) : {valeur}"
         for mode, jetons in _jetons_de_la_feuille(css).items()
-        for nom, valeur in jetons.items()
-        if _jetons_de_la_spec(mode).get(nom) != valeur
+        for nom, valeur in sorted(jetons.items() - _jetons_de_la_spec(mode).items())
     ]
     sans_jetons = re.sub(r"--[\w-]+:\s*#\w+;", "", _sans_commentaires(css))
     return faux + re.findall(r"#[0-9a-fA-F]{3,8}\b(?=[^{}]*\})", sans_jetons)
