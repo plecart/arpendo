@@ -2376,9 +2376,9 @@ l'écran de jeu, pas avant de valider ce document.
 | Point | Risque | Repli |
 |---|---|---|
 | **Mise en page à 200 %**, et métriques réelles de Lato pour le cadre et les trois onglets | Le seuil d'empilement du cadre (§7.1) n'est pas encore mesuré. L'écran de l'essai 3 n'avait ni ce cadre ni cette police | Mesurer à 1,0, puis en déduire le seuil. **Jamais de mise à l'échelle** (§7.1) |
-| **Le dessin du 28 décembre 2026 dans Unity** : cadre aux coins rentrants, signe vu de près et sa trame, relief de la Connexion | Dessiné en page web : rien n'a tourné dans Unity | Un essai court avant tout écran ; chaque forme trop coûteuse se redessine, avec le mainteneur |
+| **Le dessin du 28 décembre 2026 dans Unity** : cadre du haut, signe vu de près et sa trame, relief de la Connexion | Dessiné en page web : seul le cadre du bas, aux coins rentrants, a tourné dans Unity (PR #246), sans que son coût soit mesuré | Un essai court avant tout écran ; chaque forme trop coûteuse se redessine, avec le mainteneur |
 | **États pas encore dessinés** : message sous la marque (§2.1, §11.2), attribution Mapbox avec la feuille Partie ouverte (§7.0), Accueil clavier ouvert (§5), bandeau (§2.4), confirmation (§2.6) | Un écran codé sans dessin se refait | Les dessiner avec l'écran qui les porte, et les montrer au mainteneur |
-| **Rayon des coins de l'écran** (§2.3) | Lu par Android 12 et plus ; valeur réelle du Nothing Phone (1) inconnue | 48 dp partout |
+| **Rayon des coins de l'écran** (§2.3) | Lu par Android 12 et plus : 115 px, soit 49 dp, sur le Nothing Phone (1) (PR #246) ; aucun autre téléphone n'est mesuré | 48 dp partout |
 | **Saisie de texte Android** | Pseudo (§4.1), code de partie (§5.2) | Ces deux champs seuls passent aux replis de saisie de l'ADR `client-05`, « Prototype 2 — la saisie en UI Toolkit » |
 | **Direction réelle de la carte** : fond, rues à la teinte du territoire et **part d'éclaircissement**, bord, tuile à prendre, mode sombre (§3.2, §3.3) | L'essai 3 a dessiné une grille régulière, pas la grille H3, aux couleurs indicatives, sous les routes. Le dessin n'a été jugé que sur un lieu | Les regarder sur le téléphone, à l'arrêt visuel de l'écran Jeu |
 | **Lisibilité au soleil** | Les mesures de l'essai 3 ont été faites de nuit | La juger dehors, aux premiers tests de jeu |
