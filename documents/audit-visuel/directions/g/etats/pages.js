@@ -13,7 +13,7 @@ declarer("mise-a-jour", "connexion", $ => {
 });
 agrandir("mise-a-jour-200", "mise-a-jour");
 
-/* Les amorces, avant la boîte d'Android (UX §12.3, §10.3). « Continuer » n'est pas dans la spec : à valider. */
+/* Les amorces, avant la boîte d'Android (UX §12.3, §10.3). */
 const amorcer = phrase => $ => { $(".nom").remove(); $(".sous").outerHTML = `<div class="amorce"><p>${phrase}</p><button class="action">Continuer</button></div>`; };
 declarer("amorce-position", "connexion", amorcer("Arpendo a besoin de ta position pour colorer les hexagones où tu marches."));
 declarer("amorce-notifications", "connexion", amorcer("Arpendo t’avertit si la capture s’arrête."));

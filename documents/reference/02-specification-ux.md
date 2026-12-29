@@ -627,6 +627,10 @@ rend insensible à la longueur des libellés comme à la tolérance de +30 % du 
 **Une action seule reste sur la rangée**, et le seuil est donc le **nombre**, pas la présence :
 la reléguer sous le message coûterait 32 dp de hauteur pour une rangée presque vide.
 
+**À 200 %, elle descend aussi** : « Réglages » n'a plus sa place à côté du message. Le bandeau s'arrête au-dessus de
+« Partie » et défile au-delà ; il peut couvrir le personnage tant qu'il est là, parce qu'il dit pourquoi le jeu ne
+répond pas.
+
 **Ce qui se passe quand elle n'y tient pas.** Elle y tient rarement en entier : à 360 dp, le
 message de la ligne 3 dépasse à lui seul les 252 dp restants, et la locale allongée du §0 allonge
 encore message et libellé. La règle n'est donc pas « ils tiennent », c'est **« ils se replient »** : le message et le libellé passent sur autant de lignes
@@ -731,7 +735,8 @@ justification en §7.4.
 
 **Rôle.** Toute action destructive : départ définitif (§4.4), suppression de compte (§12.2).
 
-**Anatomie.** Boîte centrée dans ce que laissent l'attribution Mapbox (§7.0) et le clavier, largeur `min(320 dp, écran − 2×space-4)`, `radius-md`, `elev-6`.
+**Anatomie.** Boîte centrée dans ce que laissent l'attribution Mapbox (§7.0) et le clavier, largeur `min(320 dp, écran − 2×space-4)`, `radius-md`, `elev-6`,
+contour de 1 dp en `outline` : la nuit, l'ombre ne la détache pas. Trop haute, elle défile.
 Titre `type-headline`, corps `type-body`, actions **empilées verticalement** — jamais côte à côte :
 deux boutons côte à côte de 48 dp sur 360 dp de large produisent des cibles étroites, et
 l'alignement horizontal met l'action destructive à un pouce de l'annulation.
@@ -742,7 +747,11 @@ facile.
 
 **Paramètre `saisieRequise`** : quand il vaut vrai, l'action destructive reste **désactivée** tant
 que le champ ne contient pas le mot attendu (§4.4). Le mot attendu est comparé sans tenir compte
-de la casse ni des accents.
+de la casse ni des accents. Le champ est un rectangle droit de 60 dp, contour de 2 dp en `stroke`, `accent` au focus :
+aucun bouton ne s'y emboîte, il ne finit donc pas en pointe (§1.9).
+
+**Pendant l'envoi**, l'indicateur remplace le libellé de l'action et « Annuler » s'éteint : la demande est partie.
+**En échec**, « Le serveur ne répond pas. » s'écrit dans les 48 dp qui séparent l'action d'« Annuler » ; rien ne bouge.
 
 ---
 
@@ -1051,6 +1060,8 @@ volontairement discrets.
 de la page, son anneau tramé et son œuf séparent les zones. Aucune ligne droite, aucune forme qui ne
 vienne de lui. **Il a une seule taille et une seule place sur le pseudo, l'Accueil et la couleur : d'une page
 à l'autre, il ne bouge pas.** La trame est faite de points hexagonaux ; elle ne porte aucune information.
+**À 200 %**, un titre prend deux lignes : le signe descend de ce qu'il faut pour le porter, du même écart sur les trois
+pages. Tout ce qui est sous lui défile, bouton compris.
 L'attente (§2.1) et la mise à jour obligatoire (§11.2) reprennent la page Connexion.
 
 | Repère du signe vu de près | Place |
@@ -1160,6 +1171,9 @@ donc la règle du clavier du §2.3 ne suffit pas — et un clavier Android occup
 clavier) : l'écran pseudo ne porte **qu'une** action, donc coller son bouton au clavier est sans
 ambiguïté. L'Accueil en porte **deux**, dont une irréversible ; les coller ensemble au-dessus du
 clavier les met à un pouce l'une de l'autre.
+
+**Un message d'échec fait monter les deux blocs** de sa hauteur (§5.1, §5.2) ; le signe, le nom et l'accroche ne bougent
+pas.
 
 **Aucun lien juridique sur cet écran.** La politique de confidentialité et les conditions
 d'utilisation vivent sur l'écran Connexion (§4) et dans la modale Paramètres (§8) — deux endroits
@@ -1290,7 +1304,7 @@ entrer. Les flèches de l'Accueil ne font que vérifier : que le joueur n'a pas 
 existe et quelles couleurs restent (§5.1, §5.2).
 
 **Serveur injoignable à la validation.** « Le serveur ne répond pas. » s'affiche au-dessus de « Jouer »,
-qui redevient actif. La page reste ouverte, la couleur choisie est conservée.
+qui redevient actif. Sur « Lève la tête », il tient dans l'écart entre les règles et le bouton : le titre ne bouge pas. La page reste ouverte, la couleur choisie est conservée.
 
 **Deux cas de course, et ce sont deux cas distincts.** Le serveur est autoritaire, le client ne
 réserve rien : entre l'affichage des couleurs et la validation, l'état peut avoir changé.
@@ -1513,7 +1527,7 @@ Deux hexagones posés sur la carte, fond `surface` en clair et `accent` en sombr
 
 **Bouton « Partie ».** 86 × 99 dp, une icône et le mot « Partie » en 700, à 58 dp du bord droit et à
 57 / 62 dp du bas : sa pointe mord sur le cadre, jamais sur l'attribution. Il ouvre la feuille (§7.4) et
-reste actionnable dans tous les états dégradés (§8).
+reste actionnable dans tous les états dégradés (§8). À 200 %, il grandit avec son mot : 104 / 118 dp de large.
 
 **Bouton « Recentrer »** — §7.3 du cadrage.
 
@@ -1573,6 +1587,9 @@ ne gardent que le tap, et **un glissement qui démarre dessus est gagné par la 
 
 Ce qui s'est effacé se relit dans l'onglet « Activité » (§7.4) ; aucune icône ne rappelle les nouvelles
 passées.
+
+**À 200 %**, une nouvelle ne tient plus à côté de « Partie » : la pile passe au-dessus des deux boutons, sur toute la
+largeur, et s'arrête à **deux nouvelles, une seule sous 410 dp de large**, pour ne jamais couvrir le personnage.
 
 **Accessibilité.** Le lecteur d'écran annonce chaque nouvelle à son arrivée, sans interrompre ce qu'il lit.
 L'onglet « Activité » en garde le texte entier : rien n'est réservé à qui lit vite.
@@ -1731,7 +1748,7 @@ direct**. La caméra passe en mode libre : le bouton « Recentrer » apparaît, 
 exactement comment revenir.
 
 **Un repère marque l'arrivée.** Pendant que la feuille redescend et que la caméra glisse, un
-repère — un hexagone de 16 dp à la couleur du joueur — apparaît **en fondu** (`motion-fast`) sur la tuile de
+repère — un hexagone de 16 dp à la couleur du joueur, bordé de crème — apparaît **en fondu** (`motion-fast`) sur la tuile de
 destination. Motif : un glissement de caméra seul ne relie pas l'action à son résultat — le
 joueur tape une ligne, l'écran bouge, et rien ne dit que ce qu'il voit **est** ce qu'il a demandé.
 Le repère à sa couleur le dit sans un mot. Il disparaît en fondu après 2 s, ou au premier geste
@@ -1846,8 +1863,8 @@ Paramètres (§8), atteignable par l'icône Paramètres de la bande de la feuill
 
 - **Un composant en moins.** Un pied de feuille qui n'existerait que pour porter ce seul bouton,
   avec son filet et son `space-12`, est un composant qui existe pour se justifier.
-- **La garantie est la confirmation** : visible sans défiler, « Quitter la partie » demande un mot à écrire
-  (§1.4).
+- **La garantie est la confirmation** : « Quitter la partie » demande un mot à écrire (§1.4). Que la ligne se voie
+  ou non sans défiler ne protège de rien.
 - **Une seule porte vers les Paramètres, et elle est ici.** L'icône vit dans la bande de cette feuille, pas
   dans le cadre du Jeu — qui est inerte (§7.1). Une seconde porte aurait recréé le défaut que §7.0 a passé
   son temps à supprimer.
@@ -1917,7 +1934,7 @@ l'icône de la bande de la feuille Partie **en partie** (§7.4), l'icône en hau
 | 3 | Liens | « Confidentialité » · « Conditions d'utilisation » · « Signaler un joueur », qui ouvre un e-mail déjà adressé · **« Supprimer mon compte »**, qui ouvre la page web. Chacun porte la flèche « sort de l'application » | ✔ | ✔ |
 | **4** | **Partie** | **« Quitter la partie »** — icône et texte en `danger` | ✔ **en dernier** | ✖ |
 | **4** | **Compte** | « Se déconnecter de Google », en `on-surface`, puis après `space-12` **« Supprimer mon compte »** — `danger`, dans l'application | ✖ | ✔ **en dernier** |
-| 5 | Version | Version de l'app, `type-label`, `on-surface-muted`, sous la dernière ligne | ✔ | ✔ |
+| 5 | Version | *« Version 1.0 »*, la version de l'app, `type-label`, `on-surface-muted`, sous la dernière ligne | ✔ | ✔ |
 
 Une ligne fait 56 / 62 dp de haut et se touche en entier. **Au Menu**, où l'action du groupe 4 porte déjà ce
 nom, le lien du groupe 3 dit « Supprimer mon compte depuis le web ».
@@ -2030,8 +2047,8 @@ se ferme et la feuille s'ouvre. App en arrière-plan ou fermée : aucune notific
 
 | Cas | Rendu |
 |---|---|
-| **Partie terminée par le timer** | La liste complète, dans l'ordre du classement, sans podium. La ligne du joueur est mise en avant |
-| **Partie abandonnée** | Titre « Partie abandonnée », corps « Tous les joueurs ont quitté la partie. » puis la liste, si elle n'est pas vide (§4.5) |
+| **Partie terminée par le timer** | Titre « Tableau des scores ». La liste complète, dans l'ordre du classement, sans podium. La ligne du joueur est mise en avant |
+| **Partie abandonnée** | Titre « Partie abandonnée », corps « Tous les joueurs ont quitté la partie. » Aucune liste : il ne reste ni joueur ni score (cadrage §4.5) |
 
 Chaque ligne est celle de l'onglet « Joueurs » (§7.4) — hexagone, pseudo, **tuiles**, points en dessous —,
 sans la fraîcheur : les tuiles avant les points, comme dans le cadre (§7.1).
@@ -2039,12 +2056,11 @@ Seuls les joueurs présents à la fin sont listés (§8.4). Un joueur parti n'ap
 pas un oubli, c'est la décision du §8.4, et le texte de pied le dit : « Les joueurs ayant quitté la
 partie n'apparaissent pas au classement. »
 
-**Actions.** « Fermer », bouton d'action, bas de feuille. Pas de bouton « Rejouer » : il n'existe pas de
+**Actions.** « Fermer », bouton d'action, fixe au bas de la feuille : la liste défile au-dessus. Pas de bouton « Rejouer » : il n'existe pas de
 mécanisme de revanche au MVP, et proposer une action qui recrée une partie vide avec les mêmes
 personnes serait un composant inventé.
 
-**États.** Normal : ci-dessus. Vide : partie abandonnée sans aucun joueur restant → « Cette partie
-s'est terminée sans joueur. » Chargement : indicateur (§13.2). Erreur : « Le classement n'est pas
+**États.** Normal : ci-dessus. Vide : la partie abandonnée, ci-dessus. Chargement : indicateur (§13.2). Erreur : « Le classement n'est pas
 arrivé. » + « Réessayer ». Hors ligne : si l'instantané n'a pas été reçu, état d'erreur ; il est
 figé côté serveur et ne changera plus, donc un réessai réussira. Désactivé : sans objet.
 
@@ -2273,7 +2289,7 @@ Récapitulatif consolidé de tous les états vides, de chargement et d'erreur du
 | Onglet « Activité » (§7.4) | « Rien à relever pour l'instant. » | — |
 | Nouvelles sur la carte (§7.2.1) | **Aucun texte.** Un état vide posé sur le jeu serait du bruit | — |
 | Couche hexagones | Aucun texte — le vide est l'état de départ normal | — |
-| Tableau des scores d'une partie abandonnée sans joueur | « Cette partie s'est terminée sans joueur. » | « Fermer » |
+| Tableau des scores d'une partie abandonnée | « Tous les joueurs ont quitté la partie. » | « Fermer » |
 
 ### 13.2 États de chargement
 

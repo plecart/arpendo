@@ -37,7 +37,6 @@ h1{font-size:26px;line-height:1.2;margin:0 0 8px}h2{font-size:22px;line-height:1
 p{margin:8px 0;max-width:65ch}a{color:var(--accent)}nav a{display:inline-block;padding:10px 16px 10px 0}
 .images{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:28px 20px;margin-top:16px}
 figure{margin:0;scroll-margin-top:16px}.cadre{overflow-x:auto;cursor:zoom-in}.grand{cursor:zoom-out}.grand img{width:200%;max-width:none}img{display:block;width:100%;height:auto}figcaption{margin-top:8px}figcaption b{display:block;overflow-wrap:anywhere}
-.valider{display:block;font-weight:700}
 """
 
 
@@ -96,9 +95,8 @@ def reunir(travail):
 
 def figure(image, ecran, dimensions):
     largeur, hauteur = dimensions
-    valider = "Texte à valider : « " + ecran["texte_a_valider"] + " »" if "texte_a_valider" in ecran else ""
     return (f'<figure><div class="cadre"><img src="images/{image}.webp" width="{largeur}" height="{hauteur}" loading="lazy" alt="{composer_le_texte(image)}, de jour et de nuit"></div>'
-            f'<figcaption><b>{composer_le_texte(image)}</b>{composer_le_texte(ecran["phrase"])}<span class="valider">{composer_le_texte(valider)}</span></figcaption></figure>')
+            f'<figcaption><b>{composer_le_texte(image)}</b>{composer_le_texte(ecran["phrase"])}</figcaption></figure>')
 
 
 def lire_les_questions():

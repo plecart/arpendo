@@ -45,7 +45,7 @@ MESURE = Path(__file__).with_suffix(".js").read_text(encoding="utf-8")
 PLACE_DE_LA_MARQUE = """[".relief > i", ".relief > svg", ".ecran > .nom"].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(n => Math.round(n * 100) / 100); })"""
 TROP_COURT = "(z => z.scrollHeight > z.clientHeight + 1)(document.querySelector('.sous'))"
 
-# Les soucis voulus, au mot près, et pourquoi. Ces états attendent la réponse du mainteneur (séance de #248).
+# Les soucis voulus, au mot près, et pourquoi (UX §2.4, §7.2.1).
 BANDEAU_ENTIER = "à 200 %, un bandeau se lit en entier, même sur le personnage : il dit ce qui bloque"
 ACCEPTES = {
     ("jeu-verrou-200", TELEPHONE, "personnage couvert à 58 % par .bandeau"): BANDEAU_ENTIER,
