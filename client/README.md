@@ -738,6 +738,16 @@ même.
 
 - `Tuiles` : l'index H3 de la tuile d'une position, en résolution 10 (cadrage §4.1), par h3-java
   4.5.1, épinglé dans son `build.gradle` ;
+- `Releveur` : de la position brute d'Android au `Releve` — la position filtrée, sa tuile, et si le
+  joueur est immobile —, la seule forme qui sort vers la file, Unity et le serveur. Il ignore une
+  position que le serveur refuserait, une marge d'erreur nulle, et la dernière position répétée. Il
+  enchaîne le `Filtre` de Kalman (cadrage §13.2), qui lisse les coordonnées selon la marge d'erreur
+  sans changer celle-ci, repart de la position brute après plus de 30 s de trou et laisse passer une
+  position simulée telle quelle, puis l'`Immobilite` : 2 min sans sortir d'un rayon de 25 m, ou de la
+  marge d'erreur quand elle est plus grande. `Position` et `Releve` ne montrent ni coordonnée ni
+  tuile dans leur texte ;
+- `Cadence` : l'intervalle à demander au GPS (cadrage §9.1), 1 s au premier plan ; en arrière-plan,
+  5, 10, 20 ou 30 s selon la vitesse, pour un point tous les 50 m au plus ;
 - `ClientHttp` : le client HTTP des routes `/v1/auth/…` et `/v1/compte` (ADR `backend-11`), par
   `HttpURLConnection` et `org.json` de la plateforme. Chaque requête porte `X-Client-Build`. Chaque
   échange se classe en une `Issue`, aux règles et aux noms d'`IssueDEchange` du domaine (« Le
