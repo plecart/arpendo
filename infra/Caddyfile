@@ -58,9 +58,9 @@
 	@hors_relais not path /v1/auth/nonce /v1/compte/suppression-web
 	encode @hors_relais
 	# L'adresse en `.html` renvoie à celle de la page : servie là, la page de suppression n'aurait pas
-	# son script. `redir` passe avant `try_files` (même page de la doc), qui ne fait que réécrire en
-	# interne : aucune boucle. Cibles en toutes lettres, jamais composées du chemin demandé, qui
-	# pourrait mener hors du site.
+	# son script. `redir` passe avant `try_files` (doc Caddy « Directive order »), qui ne fait que
+	# réécrire en interne : aucune boucle. Cibles en toutes lettres, jamais composées du chemin
+	# demandé, qui pourrait mener hors du site.
 	redir /confidentialite.html /confidentialite permanent
 	redir /suppression-du-compte.html /suppression-du-compte permanent
 	redir /cgu.html /cgu permanent

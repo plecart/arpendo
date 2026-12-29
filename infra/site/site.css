@@ -79,9 +79,9 @@ html {
 }
 
 /* `--u` est l'unité du dessin du signe, qui en fait 62 de côté : son anneau a 20,5 `--u` de rayon,
-   bord compris, autour d'un centre à `--signe-x` du bord droit et `--signe-y` du haut. Un texte peut
-   passer sur l'œuf, jamais sur l'anneau ni sur l'hexagone.
-   Sous 390 px, `--u` rétrécit pour laisser à gauche de l'anneau 137 px : la marge, le nom et une vingtaine de px. */
+   bord compris, autour d'un centre à `--signe-x` du bord droit et `--signe-y` du haut. Un texte
+   peut passer sur l'œuf, jamais sur l'anneau ni sur l'hexagone. Sous 386 px environ, `--u` rétrécit
+   pour laisser à gauche de l'anneau 137 px : la marge, le nom et une vingtaine de px. */
 body {
   --u: min(10.5px, (100vw - 137px) / 23.74);
   --signe-x: calc(3.24 * var(--u));

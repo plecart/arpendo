@@ -31,7 +31,7 @@
 *.fbx  binary
 *.glb  binary
 
-# Fichiers que `infra/ressources_du_site.py` écrit en LF : relancé, il doit rendre les mêmes octets sur
-# tout poste.
+# Fichiers que `infra/ressources_du_site.py` écrit en LF : relancé, il doit rendre les mêmes octets
+# sur tout poste.
 /infra/site/**/*.svg text eol=lf
 /infra/site/**/*.txt text eol=lf
