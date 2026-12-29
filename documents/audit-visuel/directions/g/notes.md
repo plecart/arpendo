@@ -109,13 +109,13 @@ Les écrans validés qui changent, et de cela seulement :
 - L'horloge d'une nouvelle suit son texte, 17 dp : à 24 dp, elle toucherait presque les bords de la pilule.
 - L'encoche est dessinée à 34 dp, et la zone sûre à 48 dp, le plus haut que prévoie UX §2.2.
 - **À 200 %, une nouvelle ne tient plus à côté de « Partie »** : « rejoint la partie » prend à lui seul 234 dp des 272 permis (UX §7.2.1).
-  La pile passe au-dessus des deux boutons, sur toute la largeur, et s'arrête à deux nouvelles : cinq couvriraient le personnage, 8 s.
-  À 360 × 800, deux couvrent encore le bas du personnage, sur près de la moitié de sa hauteur.
+  La pile passe au-dessus des deux boutons, sur toute la largeur, et s'arrête à deux nouvelles, à une
+  seule sous 410 dp de large : une de plus couvrirait le personnage, 8 s.
 - À 200 %, « Partie » grandit avec son mot, à 104 et 118 dp de large ; les icônes et les hexagones de 15 dp gardent leur taille.
 - À 200 %, l'action seule d'un bandeau passe sous le message. À 360 × 800, le bandeau à deux actions s'arrête au-dessus de « Partie » et
   défile : `jeu-arriere-plan-200-bas` montre la suite.
 - À 200 %, le bandeau à deux actions cache entièrement le personnage, aux deux tailles ; celui du verrou, entièrement à 360 × 800, et un
-  peu plus qu'à moitié à 461 × 1024. Ces états et `nouvelles-200` sont les seuls : `ACCEPTES`, dans `mesurer_etats.py`, les tient à jour.
+  peu plus qu'à moitié à 461 × 1024. Ces états sont les seuls : `ACCEPTES`, dans `mesurer_etats.py`, les tient à jour.
 - `nouvelles-dix-rue` et `nouvelles-dix-opposee` sont des planches : la rue du mode, puis, pour chacun, la couleur de joueur dont la teinte
   est la plus éloignée de la sienne.
 
