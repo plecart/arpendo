@@ -544,6 +544,9 @@ document entre header, bandeaux d'état et bandeau de mise à jour.
 └─ z   0 · Carte Mapbox
 ```
 
+**Une exception : l'attribution Mapbox.** Feuille ou confirmation ouverte en partie, elle passe au-dessus de tout
+voile (§7.0). Seul le clavier la recouvre.
+
 **Budget vertical sur 360 × 800 dp, écran Jeu :**
 
 | Élément | Hauteur retirée à la carte |
