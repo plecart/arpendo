@@ -349,8 +349,9 @@ l'app, sinon elle devient une nuisance quotidienne sur une partie longue.
 uniquement. **Aucun libellé, aucun nom de rue.**
 
 **Dans un territoire, le sol prend une teinte tirée de la couleur du joueur** — éclaircie en mode clair,
-assombrie en mode sombre —, **et la rue la même teinte, un peu plus claire**. Le toit d'un bâtiment garde la couleur exacte. Hors
-territoire, la rue garde la couleur du fond (par l'ordre de rendu des maillages — pas de transparence).
+assombrie en mode sombre —, **et la rue la même teinte, un peu plus claire**. Le toit d'un bâtiment garde la
+couleur exacte. Hors territoire, la rue garde la couleur du fond (par l'ordre de rendu des maillages — pas de
+transparence).
 
 Conséquences :
 
@@ -2129,7 +2130,7 @@ rares : au Vésinet par endroits, à Giverny partout.
 | §7.2 : « Dans un territoire, le sol et la rue prennent la même teinte » | **La rue est un peu plus claire que le sol**, dans la même teinte |
 
 Raisonnement : `documents/archive/decision-rues-dans-un-territoire.md`. Répercuté au §7.2, au schéma du §13.0 et
-dans `02-specification-ux.md` (§3.2, §3.3, §14, §15.2).
+dans `02-specification-ux.md` (§3.2, §3.3, §5.3, §14, §15.2).
 
 ---
 

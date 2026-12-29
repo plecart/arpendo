@@ -899,7 +899,9 @@ clair et de **36 %** en sombre.
 
 **La rue d'un territoire se détache un peu de son sol** : la teinte du sol, mêlée de **18 %** de `#FDFBF6` en clair, de
 **10 %** de `#EDEAE0` en sombre. À la teinte exacte du sol, elle disparaît là où les immeubles sont rares ; au double,
-elle hache les grandes places (`documents/refonte/essais/COMPTE-RENDU-DESSIN.md`).
+elle hache les grandes places (`documents/refonte/essais/COMPTE-RENDU-DESSIN.md`). Le prix, pour un daltonien : entre la
+rue d'un joueur et le sol d'un autre, 2,7 le jour et 1,6 la nuit au pire, sol à 20 et 25 %. Le bord et les toits
+séparent. À revoir dehors, avec la part.
 
 **Le bord d'un territoire.** Tracé par le shader, à l'intérieur du territoire, à la couleur du joueur
 **assombrie en clair** (42 % de `#1A1D18`) et **éclaircie en sombre** (38 % de `#EDEAE0`) : **3,6 dp** pour
@@ -1282,7 +1284,7 @@ large et tiennent dans les 320 disponibles.
 | Erreur | « Les couleurs disponibles ne sont pas arrivées. » + « Réessayer » |
 
 **Aperçu.** Le morceau de carte montre ce que le joueur va réellement voir, ce qu'un hexagone isolé ne fait
-pas — deux couleurs proches se distinguent mieux sur leurs rues et leurs toits. Avant tout choix, ses trois
+pas — deux couleurs proches se comparent mieux sur un vrai territoire, avec ses toits, son sol et ses rues. Avant tout choix, ses trois
 tuiles sont libres.
 
 **Textes.** Titre « Choisis ta couleur » · bouton **« Suivant »** quand l'avertissement suit (§6),
@@ -2384,7 +2386,7 @@ l'écran de jeu, pas avant de valider ce document.
 | **États pas encore dessinés** : message sous la marque (§2.1, §11.2), attribution Mapbox avec la feuille Partie ouverte (§7.0), Accueil clavier ouvert (§5), bandeau (§2.4), confirmation (§2.6) | Un écran codé sans dessin se refait | Les dessiner avec l'écran qui les porte, et les montrer au mainteneur |
 | **Rayon des coins de l'écran** (§2.3) | Lu par Android 12 et plus : 115 px, soit 49 dp, sur le Nothing Phone (1) (PR #246) ; aucun autre téléphone n'est mesuré | 48 dp partout |
 | **Saisie de texte Android** | Pseudo (§4.1), code de partie (§5.2) | Ces deux champs seuls passent aux replis de saisie de l'ADR `client-05`, « Prototype 2 — la saisie en UI Toolkit » |
-| **Direction réelle de la carte** : fond, rues d'un territoire et **part d'éclaircissement**, bord, tuile à prendre, mode sombre (§3.2, §3.3) | L'essai 3 a dessiné une grille régulière, pas la grille H3, aux couleurs indicatives, sous les routes. Le dessin n'a été jugé que sur un lieu | Les regarder sur le téléphone, à l'arrêt visuel de l'écran Jeu |
+| **Direction réelle de la carte** : fond, rues d'un territoire et **part d'éclaircissement**, bord, tuile à prendre, mode sombre (§3.2, §3.3) | Vue sur la vraie carte à trois lieux, avec la grille H3, mais sur émulateur seulement (`documents/refonte/essais/COMPTE-RENDU-DESSIN.md`) ; ni la part ni la rue n'ont été jugées dehors | Les regarder sur le téléphone, à l'arrêt visuel de l'écran Jeu |
 | **Lisibilité au soleil** | Les mesures de l'essai 3 ont été faites de nuit | La juger dehors, aux premiers tests de jeu |
 | **Mode jeu de Nothing OS** | Il ajoute une fenêtre système à bouton sans libellé, que le lecteur d'écran parcourt, modale ouverte comprise | Hors de portée de l'app : à surveiller au test d'accessibilité |
 | **Motifs `pattern_id`** | Le passage à 50 joueurs (cadrage §5.2) | **Rien n'est livré au MVP** (§15.3) |

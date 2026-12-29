@@ -21,7 +21,7 @@ pas de l'appareil, est mesuré.
 - **Émulateur** : `Pixel_9_Pro_XL`, Android 16 (API 36), x86_64. Il fait tourner l'APK ARM64 par traduction :
   celle qu'on y a vue est celle qu'on installera sur le téléphone. Captures à la taille du Nothing Phone
   (1) : 1080 × 2400, densité 375, soit 461 × 1024 dp. Trois builds s'y succèdent :
-  `873ba51` pour le personnage et la netteté, `c287a18` pour les autres planches, `239af90` pour celles des rues. La
+  `873ba51` pour le personnage et la netteté, `c287a18` pour les autres planches, où la rue est encore à la teinte du sol, `239af90` pour celles des rues. La
   deuxième corrige les traits plus fins qu'un pixel, la troisième ajoute le réglage des rues.
 - **Tuiles** : 3 000 tuiles H3 réelles de résolution 10 par lieu, calculées d'avance par h3-py, plus les tuiles
   à prendre. Lieux publics : place de la République, Le Vésinet, Giverny.
@@ -50,12 +50,13 @@ sans test de profondeur, une fois par valeur du stencil. Conséquences :
 - un toit est coupé à la frontière sans marche d'escalier, avec le lissage du MSAA : ni texture de propriété, ni
   cellule calculée dans le shader (les marches de 2 m de l'essai 3, UX §15.1) ;
 - la couche ne se bat plus en profondeur avec le sol, en dézoom compris (UX §3.3) ;
-- le SDK reste intact : seul le matériau du bâti est remplacé, comme à l'essai 3.
+- le SDK reste intact : seuls les matériaux du bâti et de la rue sont remplacés ; la rue écrit elle aussi sa valeur au
+  stencil.
 
 Chaque petit trait est une variante de shader. Coupé, il n'est plus dans le shader dessiné : les replis de la
 décision 3 pourront se mesurer un par un.
 
-![République de jour, de nuit, de loin de jour, de loin de nuit, Le Vésinet, Giverny](dessin/lieux.webp)
+![République de jour, de nuit, de loin de jour, de loin de nuit, à 30 et 36 % ; Le Vésinet et Giverny, à 20 %](dessin/lieux.webp)
 
 **Sur la vraie carte**, la coupe des toits tient aux trois lieux, de jour comme de nuit : le bâti du SDK distingue bien toit et
 mur. La République s'ouvre entière sans réseau, l'app relancée : le cache disque sert. Une erreur du SDK, une seule fois,
@@ -71,8 +72,8 @@ République : chaque voie et chaque trottoir se redessine, et hache la place.
 **Tranché par le mainteneur** le 29 décembre 2026 : la rue un peu plus claire. Cadrage §7.2 et UX §3.2 et §3.3 amendés ;
 raisonnement dans `documents/archive/decision-rues-dans-un-territoire.md`.
 
-![De jour : rues fondues, douces, nettes, à Giverny, au Vésinet et place de la République](dessin/rues-jour.webp)
-![De nuit](dessin/rues-nuit.webp)
+![De jour, sol à 20 % : rues fondues (la règle d'avant), douces (retenues), nettes, à Giverny, au Vésinet et place de la République](dessin/rues-jour.webp)
+![De nuit, sol à 25 % : idem](dessin/rues-nuit.webp)
 
 **Un trait plus fin qu'un pixel demande sa couverture exacte.** La première version du shader atténuait deux fois
 le trait entre deux tuiles d'un même joueur, qui sortait à 59 % de l'encre voulue. En vue de loin, le cheveu
@@ -80,6 +81,7 @@ le trait entre deux tuiles d'un même joueur, qui sortait à 59 % de l'encre vou
 (`c287a18`) et revu à l'écran.
 
 **Pour #215 :**
+- La rue plus claire coûte une passe de plus sur les tuiles possédées : quatre au lieu de trois.
 - La spec donne 0,5 dp à ce trait ; la maquette que le mainteneur a validée le trace deux fois plus large, 0,55 dp
   de chaque côté du bord. L'essai suit la spec.
 - En vue de loin, tous les traits s'amincissent ensemble quand une demi-tuile passe sous 24 dp. C'est une
@@ -138,7 +140,8 @@ mesurée : 1,3 Mo pour la trame, 4,2 Mo pour le relief, en ASTC 4×4.
 ![Le défaut du relief vectoriel, à gauche ; texture et maillage au même endroit](dessin/defauts-relief.webp)
 ![La trame grossie six fois, dans le même ordre](dessin/nettete-trame.webp)
 
-La nuit, l'anneau est en `#5E8E69`, la valeur de #249, pas encore celle de UX §1.5.
+La nuit, l'anneau est en `#5E8E69`, la valeur de #249, inscrite au jeton `trame` de UX §1.5
+sur `main`.
 
 **Provisoirement, la texture.** La décision 10 garde la voie la moins chère qui reste nette. Le maillage, le
 plus léger, ne l'est pas ; la vectorielle abîme le relief. La mesure sur le téléphone confirme ou non.
@@ -171,12 +174,14 @@ géométrie pour le disque :
 L'APK est prête. Dans l'app, « Série complète » enchaîne les mesures en 9 min, sans ordinateur.
 
 1. **Au bureau** : installer l'APK, coller le jeton Mapbox dans l'app, ouvrir les trois lieux pour remplir le
-   cache, vérifier qu'ils s'ouvrent réseau coupé, lancer la série.
+   cache, vérifier qu'ils s'ouvrent réseau coupé, régler « Rue : douce », lancer la série. Dans cette APK, le CSV ne
+   note pas le réglage de la rue.
 2. **À lire** : cadence de 30 images/s sans image perdue au 95e centile, sans puis avec le cadre, avec et sans
    personnage ; premier affichage et mémoire des trois voies. Au-delà, les replis de la décision 3.
 3. **Dehors, au premier jour sec** : les trois niveaux et les trois teintes de rue au même endroit, en vue normale puis daltonienne ; score,
    temps, nouvelles, personnage ; les pages. Noter la lumière : soleil, voilé ou gris.
-4. **De nuit, dans le noir** : les trois niveaux sombres et le bord clair du cadre.
+4. **De nuit, dans le noir** : les trois niveaux sombres, le bord clair du cadre, et les trois teintes de rue,
+   surtout prune et magenta.
 5. **Ensuite** : écrire les verdicts ici, la part retenue dans UX §3.3, ce qui est prouvé dans UX §15.1, retirer
    de §15.2 ce qui est levé ; refaire les images de carte de la maquette avec
    la rue plus claire et la part retenue, puisque #248 est mergée ;

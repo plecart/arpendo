@@ -31,7 +31,9 @@ daltonisme rouge-vert, OKLab × 100, simulation de Machado.
 Le mainteneur retient l'option 2 : un joueur doit retrouver son chemin, dans son territoire aussi. **Écarté** : la rue
 nette, qui ramène le défaut des rues blanches (`decision-dessin-du-28-decembre.md`).
 
-**Le prix accepté** : les rues de deux joueurs se ressemblent plus que leurs sols pour un daltonien. Les toits, à la
+**Le prix accepté** : les rues de deux joueurs se ressemblent plus que leurs sols pour un daltonien ;
+et la rue de l'un approche le sol de l'autre : 2,7 le jour et 1,6 la nuit au pire (prune et magenta), contre 5,8 et 7,2 avec
+l'option 1. Ce second chiffre n'a été dit au mainteneur qu'après son choix. Les toits, à la
 couleur exacte, les sols et les bords ne changent pas : ce sont eux qui disent à qui est la tuile.
 
 **Reste à juger dehors**, sur le téléphone, avec la part d'éclaircissement du sol (spec UX §3.3), qui n'est pas arrêtée.
@@ -39,8 +41,8 @@ couleur exacte, les sols et les bords ne changent pas : ce sont eux qui disent �
 ## Ce qui a été répercuté
 
 - `documents/reference/01-cadrage.md` : §7.2, schéma du §13.0, §18.22.
-- `documents/reference/02-specification-ux.md` : §3.2, §3.3, §14, §15.2.
-- À suivre : l'issue #215, dont la règle « exactement la même teinte » devient fausse, et les images de carte de la
+- `documents/reference/02-specification-ux.md` : §3.2, §3.3, §5.3, §14, §15.2.
+- À suivre : l'issue #215 — son introduction, son critère « exactement la même teinte », ses décisions 1 et 3 —, et les images de carte de la
   maquette « g », qui montrent la rue à la teinte du sol.
 - Parcouru sans écart : `03-identite-visuelle.md`, `UBIQUITOUS_LANGUAGE.md`, les ADR du client, `CLAUDE.md` et
   `.claude/pipeline.config.md`. Aucun ne dit la teinte d'une rue dans un territoire.
