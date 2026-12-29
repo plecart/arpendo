@@ -73,7 +73,7 @@ class UnusableCursor(Exception):
 
 async def _last_seq(session: AsyncSession, game_id: uuid.UUID) -> int:
     """Le dernier ``seq`` du journal de cette partie, qui en a toujours un : son créateur y entre à
-    sa création. Un maximum par table, que son index donne ; sur leur union, PostgreSQL lit les
+    sa création. Un maximum par table, qu'un index donne ; sur leur union, PostgreSQL lit les
     captures en entier."""
     captured = select(func.max(CaptureEvent.seq)).where(CaptureEvent.game_id == game_id)
     recorded = select(func.max(GameEvent.seq)).where(GameEvent.game_id == game_id)

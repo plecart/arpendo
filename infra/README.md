@@ -893,9 +893,10 @@ Joué au dernier lot de #47, sur la VM amorcée, et relevé au plan de test :
 tampon de bout en bout, un client qui se reconnecte pendant un déploiement, l'arrêt gracieux avec
 un flux ouvert. La route existe, `GET /v1/partie/{id}/flux` (#227) ; ces vérifications sont portées
 par le PRD #4, story 9 (#47, décision 5). « SSE sans tampon » à travers ce `Caddyfile` est déjà
-établi par #157 (PR #178), sur son serveur d'essai. Et l'arrêt gracieux est mesuré sur le poste, avec un flux
-`text/event-stream` tenu ouvert **à travers** `caddy` : sans `grace_period`, `docker stop -t 30`
-tue au SIGKILL après 29 s (code 137) ; avec `grace_period 25s`, arrêt propre en 24 s (code 0).
+établi par #157 (PR #178), sur son serveur d'essai. Et l'arrêt gracieux est mesuré sur le poste,
+avec un flux `text/event-stream` tenu ouvert **à travers** `caddy` : sans `grace_period`,
+`docker stop -t 30` tue au SIGKILL après 29 s (code 137) ; avec `grace_period 25s`, arrêt propre en
+24 s (code 0).
 Caddy journalise alors une ligne de niveau `error` — `server graceful shutdown 25s timeout` — tout
 en sortant en 0 : c'est le comportement attendu à chaque déploiement avec des flux ouverts, pas
 une alerte à câbler.

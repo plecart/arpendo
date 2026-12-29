@@ -30,9 +30,9 @@
 {$API_DOMAIN} {
 	reverse_proxy api:8000 {
 		# §13.7 : « Caddy ne doit pas tamponner le flux SSE » — vidage immédiat, sur tout le proxy
-		# et sans matcher de chemin : celui de la route SSE, `/v1/partie/{id}/flux`, n'a pas à se
-		# recopier ici, et le défaut de Caddy (vider sur `text/event-stream` seulement) est une
-		# heuristique, pas une configuration.
+		# et sans matcher de chemin : celui de la route SSE n'a pas à se recopier ici, et le défaut
+		# de Caddy (vider sur `text/event-stream` seulement) est une heuristique, pas une
+		# configuration.
 		# Caddy pose lui-même `X-Forwarded-For` ; `api` ne le croit que venant de ce réseau.
 		flush_interval -1
 	}

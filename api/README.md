@@ -189,8 +189,8 @@ veut un environnement dégradé surcharge `settings` par paramétrisation indire
 reste de la chaîne, comme le fait le test du 503 de `/health`, sur un PostgreSQL injoignable.
 Les tests asynchrones n'ont besoin d'aucun marqueur (`asyncio_mode = "auto"`).
 
-`ASGITransport` rend une réponse entière d'un coup : il ne voit pas un flux. La fixture `suivre` sert
-donc la même application par un vrai serveur uvicorn, sur un port libre de la boucle locale
+`ASGITransport` rend une réponse entière d'un coup : il ne voit pas un flux. La fixture `suivre`
+sert donc la même application par un vrai serveur uvicorn, sur un port libre de la boucle locale
 (`tests/flux.py`).
 
 ## Journaux
@@ -662,8 +662,8 @@ du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge hora
   (`tests/test_suppression.py`, route par route). Les participations du compte restent,
   `player_game.account_id` vidé par la clé étrangère, avec leurs captures ; les tuiles de celle qui
   vient de partir se libèrent ensuite, comme à tout départ (voir « Le worker »). Celle d'une partie
-  finie reste `active` et garde les siennes, puisqu'elle ne se quitte plus. Les instantanés entreront
-  dans le service avec leur table.
+  finie reste `active` et garde les siennes, puisqu'elle ne se quitte plus. Les instantanés
+  entreront dans le service avec leur table.
 
 **Révoquer les sessions d'un compte** — pas de back-office (cadrage §12.6), une commande, dans un
 conteneur éphémère de l'`api`, depuis la racine :
@@ -851,9 +851,8 @@ sont refusées, et une ligne `captures.plafond_atteint` dit la partie, la partic
 nombre. Le lot qui atteint 150 000 fait partir l'alerte Sentry `captures-nombreuses`, une fois
 commis.
 
-**Les flux.** Une fois le lot commis, la route réveille en mémoire les flux de la partie s'il a pris
-une tuile (voir « État et flux ») : une capture ne passe pas par `record_event`, donc rien d'autre ne
-l'annonce.
+**Les flux.** Une fois le lot commis, s'il a pris une tuile, la route réveille les flux de la partie
+(voir « État et flux »).
 
 | Réglage | Rôle |
 |---|---|
@@ -893,17 +892,18 @@ GET /v1/partie/{id}/flux      Last-Event-ID: 1042
           id: 1043
 ```
 
-- `cells` donne le propriétaire de chaque tuile touchée, `null` si elle est libre ; `joueurs`, l'état
-  de chaque joueur présent dont quelque chose a changé, arrivées comprises, aux champs de l'état sans
-  ses tuiles ; `partis`, les participations qui ont quitté la partie.
+- `cells` donne le propriétaire de chaque tuile touchée, `null` si elle est libre ; `joueurs`,
+  l'état de chaque joueur présent dont quelque chose a changé, arrivées comprises, aux champs de
+  l'état sans ses tuiles ; `partis`, les participations qui ont quitté la partie.
 - Un message porte des valeurs du moment : le recevoir deux fois ne change rien. Un seul peut réunir
   plusieurs changements, et rien ne part quand rien n'a changé.
-- `event: recharger`, `data: {}`, sans `id`, puis la fin : le curseur est absent, malformé, étranger à
-  cette partie ou trop en retard. L'état est à relire. Un code d'erreur ferait rouvrir le client au
-  même curseur.
+- `event: recharger`, `data: {}`, sans `id`, puis la fin : l'état est à relire. Le curseur est absent,
+  malformé, étranger au journal de cette partie, ou en retard de plus de 5 000 changements de tuiles
+  (`MAX_CATCH_UP`). Un code d'erreur ferait rouvrir le client au même curseur.
 - Un battement, `: ping`, part toutes les 15 s de silence : c'est celui de FastAPI.
-- Le flux finit à l'échéance du jeton qui l'a ouvert, au terme de la partie, après le message qui
-  porte le départ de son propre joueur, et à l'arrêt de l'`api`. Le rouvrir rend le refus du moment.
+- Le flux finit à l'arrêt de l'`api`, à l'échéance du jeton qui l'a ouvert, au terme de la partie, et
+  après le message qui porte le départ de son propre joueur. Dans ces trois derniers cas, le rouvrir
+  rend un refus : 401, 409 ou 403.
 - 2 flux à la fois et 20 ouvertures par 10 minutes, par compte (voir « Limitation de débit »).
 
 Les refus des deux routes, avant le premier octet du flux :
@@ -913,24 +913,18 @@ Les refus des deux routes, avant le premier octet du flux :
 | `403 non_participant` | le joueur n'est pas dans cette partie, l'a quittée, ou elle n'existe pas |
 | `409 partie_terminee` | son terme est atteint, ou elle est close |
 
-`domains/flux/lecture.py` porte les deux lectures, chacune dans un instantané que l'appelant ouvre
-(voir « Sessions ») :
-
-- `read_state` : l'état complet ;
-- `read_changes` : ce qui a changé depuis un curseur, en **valeurs du moment** et non en rejeu —
-  pour chaque tuile touchée, son propriétaire présent ou rien ; pour chaque joueur touché, son
-  état ; les départs. L'appliquer deux fois, ou repartir d'un curseur plus ancien, ne change pas le
-  résultat. Un curseur étranger au journal de la partie, ou en retard de plus de 5 000 changements
-  de tuiles (`MAX_CATCH_UP`), lève `UnusableCursor` : l'état complet est à relire.
+`domains/flux/lecture.py` porte les deux lectures, `read_state` et `read_changes`, chacune dans un
+instantané que l'appelant ouvre (voir « Sessions »). La seconde ne rejoue pas le journal : il lui dit
+quelles tuiles et quels joueurs ont été touchés, et elle lit leurs valeurs du moment.
 
 `domains/flux/diffusion.py` pousse ces changements (cadrage §13.8). **Rien ne transporte de données
-entre l'écriture et la diffusion** : un réveil dit seulement que le journal d'une partie a grandi, et
-chaque flux le relit depuis son curseur. Deux choses réveillent : la route des positions, en mémoire,
-après son commit ; et l'annonce de `record_event`, d'où qu'elle vienne, que l'`api` écoute par
-`LISTEN`.
+entre l'écriture et la diffusion** : un réveil dit seulement que le journal d'une partie a grandi,
+et chaque flux le relit depuis son curseur. Deux choses réveillent : la route des positions, en
+mémoire, après son commit ; et l'annonce de `record_event`, de l'`api` comme du `worker`, que
+l'`api` écoute par `LISTEN`.
 
-- **Rien ne se perd.** Le flux note le réveil attendu avant de lire : un changement commis pendant sa
-  lecture le réveille aussitôt. Si la connexion d'écoute tombe, l'`api` écrit une ligne
+- **Rien ne se perd.** Le flux note le réveil attendu avant de lire : un changement commis pendant
+  sa lecture le réveille aussitôt. Si la connexion d'écoute tombe, l'`api` écrit une ligne
   `flux.ecoute_perdue`, la rouvre une seconde après, et réveille tous les flux. Elle démarre aussi
   sans base.
 - **Une lecture par réveil**, que partagent les flux d'une partie au même curseur. Une lecture en
@@ -974,15 +968,16 @@ se comptent les débits ») : le compte n'est connu qu'après l'authentification
 `account:<action>:<compte>` — dans une dépendance de route, `rate_limited_account(action, quota,
 window)` (`dependencies.py`), qui remplace `CurrentAccount`, ou celle du domaine, derrière
 `PlayerAccount`, pour les lots de positions et les flux ; ou dans la route : le rafraîchissement ne
-connaît son compte qu'après avoir lu la session, un code de partie n'est compté que s'il est inconnu, et l'état
-se compte à son entrée. Au-delà du quota, elle lève `RateLimited` : le même 429, avec son
-`Retry-After`. Derrière une dépendance, chaque requête authentifiée compte, que la route la serve ou
-la refuse : un compte n'essaie pas plus de pseudos que son débit. Le rafraîchissement, lui, ne
-compte que ce qui émet un jeton. Un code de partie est compté **avant** d'être lu, puis rendu, par
-`refund_per_account(request, action, account_id)`, s'il n'était pas inconnu : une rafale simultanée
-ne passe pas la borne. Le quota atteint, tout code est refusé, même connu : le servir dirait lequel
-existe. Un passage refusé, lui, ne compte pas. Deux vérifications simultanées d'un compte à neuf
-codes inconnus voient donc la seconde refusée, même sur un code connu ; la suivante passe.
+connaît son compte qu'après avoir lu la session, un code de partie n'est compté que s'il est
+inconnu, et l'état se compte à son entrée. Au-delà du quota, elle lève `RateLimited` : le même 429,
+avec son `Retry-After`. Derrière une dépendance, chaque requête authentifiée compte, que la route la
+serve ou la refuse : un compte n'essaie pas plus de pseudos que son débit. Le rafraîchissement, lui,
+ne compte que ce qui émet un jeton. Un code de partie est compté **avant** d'être lu, puis rendu,
+par `refund_per_account(request, action, account_id)`, s'il n'était pas inconnu : une rafale
+simultanée ne passe pas la borne. Le quota atteint, tout code est refusé, même connu : le servir
+dirait lequel existe. Un passage refusé, lui, ne compte pas. Deux vérifications simultanées d'un
+compte à neuf codes inconnus voient donc la seconde refusée, même sur un code connu ; la suivante
+passe.
 
 | Action | Quota |
 |---|---|
@@ -1004,8 +999,9 @@ codes inconnus voient donc la seconde refusée, même sur un code connu ; la sui
 
 **Les flux ouverts se comptent à part** : 2 à la fois par compte (`MAX_STREAMS_PER_ACCOUNT`,
 `domains/flux/diffusion.py`), en mémoire, la place rendue à la fin du flux quelle qu'elle soit. Le
-troisième reçoit le même 429, avec un `Retry-After` de 15 s : derrière Caddy, qui ne coupe pas la
-requête d'un client parti (`flush_interval -1`), ce départ ne se voit qu'au prochain battement.
+troisième reçoit le même 429, avec un `Retry-After` de 15 s. Derrière Caddy, un client qui coupe sa
+connexion rend sa place en moins de 2 s (mesuré le 29 décembre 2026) ; ce délai vise le téléphone qui
+disparaît sans la fermer, cas non mesuré.
 
 **Le compteur** est un `FixedWindowCounter` (`core/fixed_window.py`), que partagent les axes du
 middleware et les débits par compte. La fenêtre d'une clé s'ouvre à son premier passage et ne glisse
@@ -1287,8 +1283,8 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `neutralisation.py` la libération des tuiles d'un joueur parti et la clôture d'une partie sans
   joueur (voir « Le worker »).
   `flux/` (Flux & notifications) : `lecture.py` l'état d'une partie et ses changements depuis un
-  curseur ; `diffusion.py` les flux ouverts, leurs réveils et l'écoute de PostgreSQL ; `routes.py` les
-  routes de l'état et du flux, montées sous `/v1` (voir « État et flux »).
+  curseur ; `diffusion.py` les flux ouverts, leurs réveils et l'écoute de PostgreSQL ; `routes.py`
+  les routes de l'état et du flux, montées sous `/v1` (voir « État et flux »).
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, la clé des jetons d'accès et le secret Mapbox d'émission. Les afficher, les
