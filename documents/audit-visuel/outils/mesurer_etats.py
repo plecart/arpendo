@@ -11,18 +11,23 @@ deux bouts : ce qu'elle cache d'un côté n'est pas un souci, ce qu'elle ne mont
     - débordement de l'écran ;
     - recouvrement de deux textes, de deux cibles, d'un texte et d'une cible, ou de l'un d'eux par un bandeau ou le clavier ;
     - texte ou cible à moins de 8 dp de l'arc d'un coin, compté à 48 dp ; texte à moins de 30 dp du bas (UX §2.3) ;
-    - cible de moins de 48 dp de haut (UX §1.4) ;
+    - cible, champs compris, de moins de 48 dp de haut (UX §1.4) ;
+    - message invisible, sans son icône de sévérité, ou à moins de 8 dp de son « Réessayer » ; indicateur hors de l'écran ;
     - icône qui n'est pas centrée sur la première ligne du texte de plusieurs lignes qu'elle accompagne (UX §1.9) ;
     - bouton éteint, encore sur le fond de l'action (UX §1.9) ;
     - feuille plus haute que 55 % de l'écran, mention Mapbox comprise (UX §2.5) ; mention couverte ou absente devant la carte (UX §7.0) ;
     - derrière une feuille, personnage ou carte à plus de 2 dp du milieu de ce qui reste visible, écrans validés exceptés (UX §2.5, §7.4) ;
     - boîte sous la barre d'état, le clavier ou la mention (UX §2.3) ;
+    - bandeau, feuille ou boîte sous un autre calque ; boîte ou feuille à titre sans un voile entier dessous ;
+    - personnage couvert, si peu que ce soit, par un bouton, un bandeau, une plaque ou une nouvelle ;
     - sur le Jeu : nouvelle qui touche un bouton, un bandeau ou la plaque ; quoi que ce soit sur la mention (UX §7.0) ; bandeau d'une
       carte masquée ailleurs qu'en son milieu (UX §12.2) ;
     - moins de 48 dp entre une action destructive et sa voisine (UX §2.6, §8).
 Puis, pour la famille Connexion : relief, signe et nom au même pixel dans tous les états, aux deux tailles, à 100 et 200 %,
 et, à 100 %, une place assez haute sous le nom pour que le bouton ne bouge pas non plus.
-Ce que l'outil ne voit pas : un contraste trop faible, un texte posé sur un dessin, moins de 8 dp entre deux cibles (UX §1.4).
+Un souci voulu s'écrit dans ACCEPTES, avec sa raison : il s'imprime à la fin, et l'exemption devenue inutile est un souci à son tour.
+Ce que l'outil ne voit pas : un contraste trop faible, un texte posé sur un dessin, la trame du signe comprise, moins de 8 dp entre deux
+cibles (UX §1.4).
 """
 
 import json
@@ -39,6 +44,19 @@ MESURE = Path(__file__).with_suffix(".js").read_text(encoding="utf-8")
 # Et ce qui se compare d'un écran à l'autre.
 PLACE_DE_LA_MARQUE = """[".relief > i", ".relief > svg", ".ecran > .nom"].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(n => Math.round(n * 100) / 100); })"""
 TROP_COURT = "(z => z.scrollHeight > z.clientHeight + 1)(document.querySelector('.sous'))"
+
+# Les soucis voulus, au mot près, et pourquoi. Les trois états attendent la réponse du mainteneur (séance de #248).
+BANDEAU_ENTIER = "à 200 %, un bandeau se lit en entier, même sur le personnage : il dit ce qui bloque"
+DEUX_NOUVELLES = "à 200 %, au-dessus des boutons, la place manque sur un petit téléphone ; une nouvelle passe en 8 s"
+ACCEPTES = {
+    ("jeu-verrou-200", TELEPHONE, "personnage couvert à 58 % par .bandeau"): BANDEAU_ENTIER,
+    ("jeu-verrou-200", DENSE, "personnage couvert à 100 % par .bandeau"): BANDEAU_ENTIER,
+    ("jeu-arriere-plan-200", TELEPHONE, "personnage couvert à 100 % par .bandeau"): BANDEAU_ENTIER,
+    ("jeu-arriere-plan-200", DENSE, "personnage couvert à 100 % par .bandeau"): BANDEAU_ENTIER,
+    ("jeu-arriere-plan-200-bas", TELEPHONE, "personnage couvert à 100 % par .bandeau"): BANDEAU_ENTIER,
+    ("jeu-arriere-plan-200-bas", DENSE, "personnage couvert à 100 % par .bandeau"): BANDEAU_ENTIER,
+    ("nouvelles-200", DENSE, "personnage couvert à 45 % par .nouvelle"): DEUX_NOUVELLES,
+}
 
 # Un défaut de chaque sorte : l'écran où on le sème, ce qu'on y abîme, et le début du souci attendu.
 TEMOINS = [
@@ -73,6 +91,21 @@ TEMOINS = [
     ("jeu-masquee", ".bandeau", "top:200px", "bandeau à"),
     ("joueurs-dix", ".pion-haut .pion", "top:calc(50% - 150px)", "personnage à"),
     ("joueurs-dix", ".carte", "margin-top:10px", "carte à"),
+    ("jeu-coupure", ".bandeau", "top:45%", "personnage couvert"),
+    ("jeu-capture-3", ".gain", "bottom:45%", "personnage couvert"),
+    ("nouvelles-200", ".journal", "bottom:45%", "personnage couvert"),
+    ("supprimer", ".mot", "min-height:40px", "cible « mot » : 40 dp"),
+    ("accueil-code-refuse", ".code > div", "height:40px", "cible « K7MQ4P"),
+    ("pseudo-pris", ".grand-nom", "min-height:0;height:40px", "cible « Alex"),
+    ("accueil-code-refuse", ".avis", "margin-top:-40px", "se recouvrent : « Cette partie a déjà 10 joueurs. » et cible « K7MQ4P"),
+    ("connexion-echec", ".avis", "opacity:0", "message invisible"),
+    ("connexion-echec", ".avis .ic", "display:none", "sans icône de sévérité"),
+    ("joueurs-erreur", ".secondaire", "margin-top:0", "0 dp entre un message et"),
+    ("couleur-chargement", ".indicateur", "margin-left:500px", "déborde de l'écran : indicateur"),
+    ("supprimer", ".devant .voile", "display:none", ".boite sans son voile"),
+    ("scores", ".voile", "left:50%", ".feuille sans son voile"),
+    ("joueurs-dix", ".feuille", "z-index:-1", ".feuille sous un autre calque"),
+    ("jeu-coupure", ".bandeau", "z-index:-1", ".bandeau sous un autre calque"),
 ]
 
 
@@ -90,6 +123,19 @@ def derriere(page, nom):
     """Ce qui se mesure pour un cas : lui-même, ou, d'une planche de vignettes, chaque état qu'elle réduit."""
     poser(page, nom)
     return page.evaluer("[...document.querySelectorAll('.vignettes .ecran')].map(e => e.dataset.ecran)") or [nom]
+
+
+def trier(mesures, complet):
+    """Ce qui reste à corriger, et ce qui est accepté. Une exemption dont le souci a disparu est à corriger aussi ; celle d'un écran qui
+    n'est pas mesuré ne se juge que si tous devaient l'être."""
+    soucis = [f"{a_la_taille(nom, taille)} : {souci}" for (nom, taille), trouves in mesures.items() for souci in trouves if (nom, taille, souci) not in ACCEPTES]
+    acceptes = []
+    for (nom, taille, souci), raison in ACCEPTES.items():
+        if souci in mesures.get((nom, taille), []):
+            acceptes.append(f"{a_la_taille(nom, taille)} : {souci}, {raison}")
+        elif complet or (nom, taille) in mesures:
+            soucis.append(f"{a_la_taille(nom, taille)} : exemption sans objet, à retirer d'ACCEPTES : {souci}")
+    return soucis, acceptes
 
 
 def mesurer_la_marque(page, noms):
@@ -132,7 +178,10 @@ def verifier_les_temoins(page):
         print("rougit" if rouge else "RESTE VERT", "·", attendu)
         if not rouge:
             rates.append(attendu)
-    return rates
+    (nom, taille, souci), *_ = ACCEPTES
+    rouge = trier({(nom, taille): [souci]}, False)[0] == [] and trier({(nom, taille): []}, False)[0] and len(trier({}, True)[0]) == len(ACCEPTES)
+    print("rougit" if rouge else "RESTE VERT", "·", "exemption sans objet")
+    return rates if rouge else [*rates, "exemption sans objet"]
 
 
 def main():
@@ -145,15 +194,13 @@ def main():
         if options.temoins:
             sys.exit("\n".join(verifier_les_temoins(page)) or 0)
         dessines = ecrans(page)
-        noms = [nom for nom in choisir(cas, options) if nom in dessines]
-        soucis, mesures = [], 0
-        for nom in noms:
-            for etat, taille in product(derriere(page, nom), tailles(cas["ecrans"][nom])):
-                mesures += 1
-                soucis += [f"{a_la_taille(etat, taille)} : {souci}" for souci in mesurer_un(page, etat, taille)]
+        choisis = choisir(cas, options)
+        noms = [nom for nom in choisis if nom in dessines]
+        mesures = {(etat, taille): mesurer_un(page, etat, taille) for nom in noms for etat, taille in product(derriere(page, nom), tailles(cas["ecrans"][nom]))}
+        soucis, acceptes = trier(mesures, complet=len(choisis) == len(cas["ecrans"]))
         if famille := [nom for nom in noms if nom.startswith(MARQUE)]:
             soucis += mesurer_la_marque(page, famille)
-    print(*soucis, f"{len(noms)} écrans, {mesures} mesures, {len(soucis)} soucis", sep="\n")
+    print(*soucis, *(f"accepté : {accepte}" for accepte in acceptes), f"{len(noms)} écrans, {len(mesures)} mesures, {len(soucis)} soucis, {len(acceptes)} acceptés", sep="\n")
     sys.exit(1 if soucis else 0)
 
 

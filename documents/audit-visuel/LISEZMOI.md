@@ -29,7 +29,7 @@ Depuis un clone neuf, dans ce dossier, avec Python (numpy, OpenCV, Pillow) et Ch
     python outils/capturer_etats.py                       # tous les états, jour et nuit, puis le compte par issue ; les six écrans
                                                           # validés qui ont changé, `inviter`, `inviter-copie` et `activite` compris
     python outils/mesurer_etats.py                        # textes tronqués, recouvrements, débordements, coins, feuilles, boîtes ;
-                                                          # code 1 s'il en reste
+                                                          # code 1 s'il en reste ; ceux qu'on accepte s'impriment, avec leur raison
 
 `capturer_etats.py` et `mesurer_etats.py` se limitent par `--issue 250`, `--famille pages` ou `--ecrans accueil-parti,compte-banni`.
 Un nom en `-bas` montre le bas de ce qui défile : il sert à juger, et ne se versionne pas.
