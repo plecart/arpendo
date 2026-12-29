@@ -67,7 +67,7 @@ commitées : « Refaire les polices et le signe » dit d'où elles viennent.
   `GOOGLE_WEB_CLIENT_ID` : la page ne le recopie pas, et ne peut pas diverger de l'`aud` de l'api.
 - **Les en-têtes** — partout, `X-Content-Type-Options: nosniff`, `Referrer-Policy:
   strict-origin-when-cross-origin` et une politique de sécurité du contenu **sans aucun script**, où
-  polices, images et styles viennent du site seul (la page de suppression n'a pas encore les polices).
+  polices, images et styles viennent du site seul.
   À `/suppression-du-compte`, la politique ajoute le script de la page et ce que demande Google
   Identity Services (`documents/setup/google-oauth.md` §3), avec
   `Cross-Origin-Opener-Policy: same-origin-allow-popups`. Caddy compare le chemin **normalisé** :

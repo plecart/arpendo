@@ -18,6 +18,8 @@ const MESSAGES = {
   autre: "Nous n'avons pas pu confirmer la suppression. Vérifie ta connexion et réessaie.",
 };
 
+const titre = document.querySelector("h1");
+const avertissement = document.getElementById("avertissement");
 const confirmation = document.getElementById("confirmation");
 const champ = document.getElementById("mot");
 const boutonGoogle = document.getElementById("bouton-google");
@@ -34,16 +36,41 @@ let sortInconnu = false;
  * l'ancien : ce qu'il rend ensuite, préparation tardive ou connexion finie trop tard, est ignoré. */
 let essai = 0;
 
+/** L'indicateur tourne à la place du bouton de Google : `site.css` le dessine sur `aria-busy`. */
+function attendre(occupe) {
+  boutonGoogle.setAttribute("aria-busy", occupe);
+}
+
 function abandonnerLEssai() {
   essai += 1;
   boutonGoogle.replaceChildren();
+  attendre(false);
   if (document.activeElement === reessayer) champ.focus();
   reessayer.hidden = true;
 }
 
-/** Tant que le sort du compte est inconnu, aucun message ne dit qu'il n'a pas été supprimé. */
+/** Tant que le sort du compte est inconnu, aucun message ne dit qu'il n'a pas été supprimé. L'aspect
+ * suit le message affiché : seul « Aucun compte » refuse le champ. */
 function annoncer(cas) {
-  message.textContent = sortInconnu ? MESSAGES.autre : MESSAGES[cas];
+  const affiche = sortInconnu ? "autre" : cas;
+  message.textContent = MESSAGES[affiche];
+  champ.setAttribute("aria-invalid", affiche === 404);
+}
+
+function effacerLeMessage() {
+  message.textContent = "";
+  champ.removeAttribute("aria-invalid");
+}
+
+/** Le compte supprimé, la réponse devient le titre, et rien ne propose plus de supprimer. Le titre
+ * prend le focus : un lecteur d'écran l'annonce, et le focus ne reste pas sur un élément retiré. */
+function montrerLaFin() {
+  avertissement.remove();
+  confirmation.remove();
+  titre.textContent = MESSAGES[204];
+  document.title = MESSAGES[204];
+  titre.tabIndex = -1;
+  titre.focus();
 }
 
 function demander(chemin, options) {
@@ -87,6 +114,7 @@ async function chargerGoogle() {
  * si la page ne dit rien : la préparation qui suit une suppression garde son résultat affiché. */
 async function preparerLeBouton() {
   abandonnerLEssai();
+  attendre(true);
   const celuiCi = essai;
   try {
     const [{ google_web_client_id }, { nonce }] = await Promise.all([
@@ -103,17 +131,20 @@ async function preparerLeBouton() {
       },
     });
     google.accounts.id.renderButton(boutonGoogle, { type: "standard", size: "large" });
+    attendre(false);
   } catch (erreur) {
     if (celuiCi !== essai) return;
     if (!message.textContent) annoncer(erreur.cause === 429 ? 429 : "autre");
+    attendre(false);
     reessayer.hidden = false;
   }
 }
 
 async function supprimerLeCompte(jeton) {
   abandonnerLEssai();
+  attendre(true);
   champ.disabled = true;
-  message.textContent = "";
+  effacerLeMessage();
   let cas = "autre";
   try {
     const reponse = await demander("/v1/compte/suppression-web", {
@@ -127,11 +158,11 @@ async function supprimerLeCompte(jeton) {
   }
   if (cas === "autre") sortInconnu = true;
   if (cas === 204 || cas === 404) sortInconnu = false;
-  annoncer(cas);
   if (cas === 204) {
-    confirmation.remove();
+    montrerLaFin();
     return;
   }
+  annoncer(cas);
   champ.disabled = false;
   preparerLeBouton();
 }
@@ -140,13 +171,13 @@ champ.addEventListener("input", () => {
   const ecrit = champ.value.trim().toLowerCase() === MOT;
   if (ecrit === motEcrit) return;
   motEcrit = ecrit;
-  message.textContent = "";
+  effacerLeMessage();
   if (ecrit) preparerLeBouton();
   else abandonnerLEssai();
 });
 
 reessayer.addEventListener("click", () => {
-  message.textContent = "";
+  effacerLeMessage();
   preparerLeBouton();
 });
 

@@ -182,6 +182,29 @@ def test_chaque_reponse_a_son_message(cas: str, message: str) -> None:
     assert f'{cas}: "{message}"' in " ".join(_texte(SITE / "suppression.js").split())
 
 
+def test_le_message_de_la_suppression_se_lit_sous_le_champ_avant_la_consigne() -> None:
+    """#249, décision 10. La région est là, et vide, dès le chargement : un lecteur d'écran
+    n'annonce que ce qui y change. L'aspect du message suit `aria-invalid` du champ, son voisin
+    immédiat."""
+    page = " ".join(_texte(SUPPRESSION).split())
+    champ, suite = page.split('<input id="mot" ', 1)[1].split("> ", 1)
+    assert 'aria-describedby="message"' in champ
+    assert suite.startswith(
+        '<p id="message" class="message" role="status"></p> <p>Puis connecte-toi'
+    )
+
+
+def test_ce_qui_disparait_avec_le_compte_est_nomme_dans_la_page() -> None:
+    """#249, décision 1 : le compte supprimé, le script retire l'avertissement et la confirmation ;
+    ce qui reste un temps reste."""
+    page = _texte(SUPPRESSION)
+    avertissement = page.split('<div id="avertissement">', 1)[1].split("</div>", 1)[0]
+    assert _Page(avertissement).texte.startswith("Ton compte est effacé immédiatement.")
+    assert "jamais réattribué" in avertissement and "Ce qui reste" not in avertissement
+    confirmation = page.split('<section id="confirmation" hidden>', 1)[1].split("</section>", 1)[0]
+    assert "Ce qui reste" not in confirmation
+
+
 def test_la_politique_et_la_page_de_suppression_se_renvoient_l_une_a_l_autre() -> None:
     assert "/confidentialite" in _Page(_texte(SUPPRESSION)).liens
     assert "/suppression-du-compte" in _Page(_texte(CONFIDENTIALITE)).liens
@@ -413,8 +436,10 @@ def test_le_garde_voit_chaque_adresse_fautive(regle: str) -> None:
 
 def test_la_feuille_de_style_ne_charge_que_des_fichiers_du_site() -> None:
     css = _texte(FEUILLE)
-    assert _adresses(css), "aucune adresse lue"
     assert _adresses_fautives(css) == []
+    chargees = {adresse.rsplit("/", 1)[-1] for adresse in _adresses(css)}
+    fournies = {f.name for f in SITE.rglob("*") if f.suffix in {".woff2", ".svg"}}
+    assert chargees == fournies, "un fichier du site que la feuille ne charge pas, ou l'inverse"
 
 
 def _plages(css: str) -> dict[str, list[set[int]]]:

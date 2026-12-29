@@ -48,6 +48,8 @@
   --outline: #C7C3B5;
   --accent: #123D1E;
   --stroke: #5C6157;
+  --danger: #B3261E;
+  --warning: #7A4F00;
 
   --signe-petit: url(/images/signe-petit-jour.svg);
   --signe-grand: url(/images/signe-grand-jour.svg);
@@ -64,6 +66,8 @@
     --outline: #3A403A;
     --accent: #C9F7BE;
     --stroke: #9CA096;
+    --danger: #F2B8B5;
+    --warning: #F5C77E;
 
     --signe-petit: url(/images/signe-petit-nuit.svg);
     --signe-grand: url(/images/signe-grand-nuit.svg);
@@ -141,6 +145,11 @@ h1 {
   letter-spacing: -0.015em;
   line-height: 1.1;
   text-wrap: balance;
+}
+
+/* Il ne prend le focus que par le script, une fois le compte supprimé, pour être annoncé. */
+h1:focus {
+  outline: none;
 }
 
 .date {
@@ -288,40 +297,147 @@ a {
   outline-offset: 2px;
 }
 
-/* La page de suppression : son champ, « Réessayer » et le bouton de Google. */
-label {
-  display: block;
-  margin: var(--space-6) 0 var(--space-2);
+/* La page de suppression. */
+.grave {
+  color: var(--danger);
+  font-size: 1.3em;
+  font-weight: 700;
+  line-height: 1.25;
 }
 
+#avertissement + p {
+  margin-top: var(--space-4);
+}
+
+#confirmation {
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--outline);
+}
+
+label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: 1.05em;
+}
+
+/* Un rectangle droit : la pointe est celle du champ du code, dans l'application (§1.9). */
 input {
   box-sizing: border-box;
+  display: block;
   width: 100%;
-  min-height: 48px;
-  margin-bottom: var(--space-4);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--stroke);
+  min-height: 60px;
+  padding: 0 var(--space-4);
+  border: 2px solid var(--stroke);
+  border-radius: 0;
   background: var(--surface);
   color: inherit;
   font: inherit;
+  font-weight: 700;
 }
 
+/* Le contour porte le focus ; celui du navigateur, transparent, ne se voit qu'en contraste forcé. */
+input:focus {
+  border-color: var(--accent);
+  outline-color: transparent;
+}
+
+input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+input:disabled {
+  border-color: var(--outline);
+  color: var(--on-surface-muted);
+  opacity: 1;
+}
+
+/* Un message, son icône centrée sur sa première ligne. Vide, il ne prend aucune place, mais reste
+   dans la page : `display: none` le retirerait au lecteur d'écran. */
+.message:not(:empty) {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  line-height: 1.45;
+}
+
+noscript .message:not(:empty) {
+  margin-top: var(--space-8);
+}
+
+.message:not(:empty)::before {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-top: calc((1lh - 24px) / 2);
+  background: var(--warning);
+  mask: url(/images/warning.svg) center / contain no-repeat;
+  content: "";
+}
+
+[aria-invalid="true"] + .message {
+  color: var(--danger);
+}
+
+[aria-invalid="true"] + .message::before {
+  background: currentcolor;
+  mask-image: url(/images/x-circle.svg);
+}
+
+/* Le bouton secondaire (§1.9). Le contour est l'espace entre deux pointes emboîtées, à 2 px l'une de
+   l'autre, biseaux compris ; il ne découpe que lui, jamais l'anneau de focus du bouton. */
 button {
-  min-width: 48px;
-  min-height: 48px;
-  margin: var(--space-4) 0;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--accent);
+  position: relative;
+  width: 100%;
+  min-height: 52px;
+  margin-top: var(--space-3);
+  padding: var(--space-2) 40px;
+  border: 0;
   background: none;
   color: var(--accent);
   font: inherit;
+  font-weight: 700;
+}
+
+button::before {
+  position: absolute;
+  inset: 0;
+  background: currentcolor;
+  clip-path: polygon(
+    evenodd,
+    0 50%, 17px 0, calc(100% - 17px) 0,
+    100% 50%, calc(100% - 17px) 100%, 17px 100%, 0 50%,
+    2.4px 50%, 18.1px 2px, calc(100% - 18.1px) 2px,
+    calc(100% - 2.4px) 50%, calc(100% - 18.1px) calc(100% - 2px), 18.1px calc(100% - 2px), 2.4px 50%
+  );
+  content: "";
 }
 
 /* Loin du texte : ce bouton supprime le compte. En clair dans les deux modes, sans quoi le
    navigateur peint un fond blanc opaque sous le cadre de Google en mode sombre. */
-#bouton-google:not(:empty) {
+#bouton-google:is(:not(:empty), [aria-busy="true"]) {
   margin: var(--space-12) 0 var(--space-6);
   color-scheme: light;
+}
+
+/* L'attente, à la place du bouton. Elle tourne même quand les animations sont coupées : arrêtée, elle
+   ressemblerait à une page gelée (§1.6, seule exception). */
+#bouton-google[aria-busy="true"]::before {
+  box-sizing: border-box;
+  display: block;
+  width: 32px;
+  height: 32px;
+  border: 4px solid var(--outline);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: tour 1s linear infinite;
+  content: "";
+}
+
+@keyframes tour {
+  to {
+    rotate: 1turn;
+  }
 }
 
 /* Tablette : une colonne de 600 px au plus, et le signe qui grandit avec l'écran. */
