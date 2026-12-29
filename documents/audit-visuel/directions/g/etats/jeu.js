@@ -81,7 +81,7 @@ declarer("nouvelles-dix-opposee", "jeu", surFonds(id => COULEURS[OPPOSEE[id] - 1
 
 /* À 200 % */
 declarer("jeu-200", "jeu-calme", annoncer(enBref(10, "Chloé")), { police: 200 });
-declarer("nouvelles-200", "jeu-calme", $ => annoncer(enBref(3, "Bob"), enBref(5, PSEUDO_16), enBref(9, "Sam", `part, 137 <span class="au-large">tuiles </span>libres`), enBref(6, "Nour"), enBref(10, "Chloé"))($), { police: 200 });
+declarer("nouvelles-200", "jeu-calme", $ => annoncer(enBref(5, PSEUDO_16), enBref(9, "Sam", `part, 137 <span class="au-large">tuiles </span>libres`))($), { police: 200 });
 for (const nom of ["jeu-masquee", "jeu-arriere-plan", "jeu-verrou"]) declarer(`${nom}-200`, nom, () => {}, { police: 200 });
 declarer("jeu-capture-200", "jeu-capture-3", () => {}, { police: 200 });
 declarer("jeu-arriere-plan-200-bas", "jeu-arriere-plan-200", $ => { $(".bandeau").dataset.defile = "bas"; });

@@ -42,7 +42,7 @@
 .bandeau p{flex:1;display:flex;align-items:flex-start;gap:12px} .bandeau .ic{line-height:var(--ligne-body);color:var(--sourd)} .bandeau.avertissement .ic{color:#7A4F00} .sombre .bandeau.avertissement .ic{color:#F5C77E} .bandeau.bloquant .ic{color:var(--rouge)}
 .bandeau .actions{display:flex;justify-content:flex-end;gap:8px;max-width:50%} .bandeau.deux-actions{flex-direction:column;align-items:stretch} .deux-actions .actions{max-width:none;flex-wrap:wrap}
 /* À 360 dp, « Réglages » et « Masquer pour cette partie » tiennent sur une rangée (UX §2.4), à ce rembourrage près. */
-.nouveau .deux-actions .texte{padding-inline:4px}
+.nouveau .deux-actions .texte{padding-inline:4px;text-align:right}
 /* À 200 %, une action seule passe aussi sous le message : à 360 dp, « Réglages » n'a plus sa place à côté de lui. */
 .p200 .bandeau{flex-direction:column;align-items:stretch} .p200 .bandeau>*{flex:none} .p200 .bandeau .actions{max-width:none}
 
@@ -70,7 +70,7 @@
 
 /* Boîte (UX §2.6) */
 .devant{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column} .devant>.place{position:relative;flex:1;min-height:0} .devant>*{position:relative;flex:none} .devant>.pied{background:var(--cadre)}
-.nouveau .boite{position:absolute;z-index:9;overflow:auto;scrollbar-width:none;left:50%;top:50%;width:min(320px,calc(100% - 32px));max-height:calc(100% - 64px);transform:translate(-50%,-50%);padding:24px;border-radius:16px;background:var(--papier);color:var(--encre);box-shadow:0 6px 12px rgba(16,19,16,.3);font:var(--type-body)}
+.nouveau .boite{position:absolute;z-index:9;overflow:auto;scrollbar-width:none;left:50%;top:50%;width:min(320px,calc(100% - 32px));max-height:calc(100% - 64px);transform:translate(-50%,-50%);padding:24px;border-radius:16px;background:var(--papier);color:var(--encre);box-shadow:inset 0 0 0 1px var(--filet),0 6px 12px rgba(16,19,16,.3);font:var(--type-body)}
 .nouveau .voile{z-index:8} .nouveau .boite h2{font:var(--type-headline);margin:0 0 12px} .nouveau .boite .action{margin-top:24px} .nouveau .boite .action:not(.eteint){background:var(--action);color:var(--sur-action)}
 
 /* Planche de dix vignettes : deux colonnes, cinq rangs, chacune une fenêtre sur un état entier, à l'échelle --k. */
