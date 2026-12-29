@@ -11,21 +11,38 @@ La direction **« g »**, validée le 28 décembre 2026. Ses écrans, de jour et
 `jeu-nouvelles`, `partie`, `inviter`, `inviter-copie`, `activite`, `parametres` ; et pour le site, `cgu`,
 `cgu-bureau`, `suppression`, `suppression-bureau`.
 
+**Ses états** — erreur, attente, hors ligne, clavier, dix couleurs, texte à 200 % — sont dessinés dans la même maquette (#248), et
+leurs images vont dans le même dossier, à l'échelle 2. `directions/g/cas.json` en est la liste, issue par issue, et la seule source
+des comptes. Comment en déclarer un : l'en-tête de `directions/g/etats/commun.js`. Ce que ces dessins ont tranché ou relevé :
+`directions/g/notes.md`, « Les états ».
+
 Ses valeurs : `directions/g/style.css`. Quand elles diffèrent de la spec, **la spec a raison** : la feuille de
 style a gardé des tailles de texte voisines, que la spec ramène à une seule échelle.
 
-**Pas dessinés**, mais exigés par la spec : « Signaler un joueur » et la version dans les Paramètres, la phrase
-d'acceptation à la connexion ; l'erreur, l'attente, le hors-ligne ; le texte à 200 % ; les Paramètres au Menu ;
-la boîte de confirmation, le bandeau, le tableau des scores.
+**Pas dessinés**, mais exigés par la spec : « Signaler un joueur » et la version dans les Paramètres, les Paramètres au
+Menu, la boîte de confirmation avec un mot à écrire, le tableau des scores, et les états des feuilles et du Jeu.
+`python outils/capturer_etats.py --compte` donne la liste exacte.
 
 ## Le regarder, le refaire
 
-    python directions/g/assembler_g.py                    # écrit directions/g/direction.html, à ouvrir
-    python directions/g/carte_g.py                        # repeint la carte (numpy, OpenCV, Pillow)
-    python directions/g/trames_g.py                       # retire la trame du signe
-    python outils/capturer_directions.py g --taille 461x1024 --ecrans jeu,partie   # images (Chrome)
+Depuis un clone neuf, dans ce dossier, avec Python (numpy, OpenCV, Pillow) et Chrome :
 
-`direction.html#ecran=jeu&mode=sombre` montre un seul écran.
+    python directions/g/assembler_g.py                    # écrit directions/g/direction.html, à ouvrir ; peint d'abord les
+                                                          # cartes des dix couleurs, si elles manquent (≈ 1 min)
+    python outils/capturer_etats.py                       # tous les états, jour et nuit, puis le compte par issue
+    python outils/mesurer_etats.py                        # textes tronqués, recouvrements, débordements, coins ; code 1 s'il en reste
+
+`capturer_etats.py` et `mesurer_etats.py` se limitent par `--issue 250`, `--famille pages` ou `--ecrans accueil-parti,compte-banni`.
+`capturer_etats.py --compte` ne capture rien ; `mesurer_etats.py --temoins` sème un défaut de chaque sorte et vérifie que l'outil le voit.
+
+Au besoin :
+
+    python directions/g/carte_g.py                        # repeint la carte versionnée ; --couleurs, celles des dix couleurs
+    python directions/g/trames_g.py                       # retire la trame du signe
+    python outils/capturer_directions.py g --taille 461x1024 --ecrans jeu,partie   # images des écrans validés
+    python outils/planche_g.py clair planche.png accueil,accueil-parti [360x800]   # des images côte à côte
+
+`direction.html#ecran=jeu&mode=sombre` montre un seul écran ; `&police=200`, le texte à 200 %.
 
 ## Le reste du dossier
 
@@ -39,7 +56,8 @@ la boîte de confirmation, le bandeau, le tableau des scores.
 
 Les textes de l'audit citent les captures en `.png` : elles sont ici en `.webp`, sous le même nom.
 
-**Hors du dépôt**, parce que cela se régénère : les images des directions a à f, les pages assemblées (`index.html`,
+**Hors du dépôt**, parce que cela se régénère : les images des directions a à f, celles de 360 × 800, les cartes des dix
+couleurs, les pages assemblées (`index.html`,
 `catalogue.html`, `proposition*.html`, `direction.html`) et les simulations de `jury/dehors/`.
 
 Polices : Lato, SIL Open Font License 1.1, `directions/d/polices/Lato-OFL.txt`.

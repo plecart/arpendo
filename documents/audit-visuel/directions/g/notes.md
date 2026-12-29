@@ -52,3 +52,27 @@ agrandie et remontée hors des coins arrondis. **Abandonné** : `jeu-repos` (l'i
 
 Le 28 décembre 2026, en écrivant les amendements : l'onglet **« Activité »** (écran `activite`), et trois onglets partout ; quatre couleurs du
 fond de carte corrigées pour rester à ΔE 15 des couleurs de joueur (eau, toit et mur de jour, rue de nuit) ; les dix couleurs à 48 dp au moins.
+
+## Les états
+
+Dessinés pour #248 à partir du 29 décembre 2026, dans `etats/` : un état dit ce qui change d'un écran, il ne le recopie pas. Ils prennent
+l'échelle de texte et les couleurs de la spec, dans une feuille que seuls eux portent (`.nouveau`) ; les écrans validés gardent `style.css`.
+Seul écran validé qui change ici : `connexion`, avec la phrase d'acceptation et le nom remonté, une fois pour toutes, de la place du plus long
+message.
+
+**Ce que les pages ont tranché**, faute de texte dans la spec :
+- À 200 %, un titre de page fait deux lignes : le signe vu de près descend de ce qu'il faut pour le porter, du même écart sur le pseudo,
+  l'Accueil et la couleur. Tout ce qui est sous lui défile, bouton compris ; de même sous le nom de la Connexion et sous le signe des amorces.
+- À 200 % et 360 dp de large, le code prend toute la ligne et sa flèche passe dessous.
+- Un message porte la couleur de son ton sur le glyphe, jamais sur le texte. Au pseudo, le glyphe est au bout de la ligne, pas devant le message.
+- L'échec de « Jouer » tient dans l'écart entre les règles et le bouton : le titre ne bouge pas.
+- Les crans du curseur s'arrêtent à 17 dp des bouts du rail : à « 30 min » et à « 1 mois », la poignée reste dans la marge de 20 dp.
+- `pseudo-serveur` est montré clavier fermé : à 360 × 800, clavier ouvert, « Réessayer » recouvrirait
+  « Continuer » de 4 dp (mesuré). L'écran devra défiler.
+
+**Vu dans les écrans validés, et laissé tel quel** :
+- `accueil` : la flèche « Rejoindre » est allumée sur un champ vide ; UX §5.2 la veut éteinte. Les états la montrent éteinte.
+- `pseudo`, `pseudo-clavier` : le pseudo « Théo » porte un accent, que le format refuse (UX §4.1, « Pas de é dans un pseudo. »).
+- `accueil` : la cible de 48 dp de l'icône Paramètres entre dans les 8 dp qui bordent l'arc du coin (UX §2.3). Les états la rentrent de 4 dp.
+- `pseudo` : la coche fait 36 dp ; UX §1.8 dessine les icônes à 24 dp. De même, à 2 à 5 dp près, le cadenas, « coller », les flèches et les deux règles.
+- `couleur` : la coche est en blanc pur ; UX §1.5 la veut en `#FDFBF6`.

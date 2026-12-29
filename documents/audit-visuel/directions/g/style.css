@@ -56,7 +56,12 @@
 .relief svg{position:absolute;width:var(--s);height:var(--s);left:calc(var(--s)*-.479);top:calc(var(--s)*-.463);color:#FDFBF6}
 .connexion.sombre .relief svg{color:#C9F7BE}
 .connexion .bas{position:absolute;inset:auto 20px 30px}
-.connexion .nom{font:500 calc((100cqw - 40px)/3.9)/1 Marque;letter-spacing:.02em;margin-left:-.015em} .connexion .bas>p{font-size:calc(18px*min(var(--t),1.4));margin:8px 0 5cqh}
+.connexion .nom{font:500 calc((100cqw - 40px)/3.9)/1 Marque;letter-spacing:.02em;margin-left:-.015em}
+/* La place sous le nom, comptée une fois pour le plus long message, « Mise à jour nécessaire » : le nom ne bouge dans aucun état.
+   L'écart, le message (titre, trois lignes, écart), puis le bouton, la phrase, les liens et la marge du bas. */
+.connexion>.nom,.connexion>.sous{--dit:calc(25px + 3*24px + 16px);--sous:calc(8px + var(--dit) + 58px + 8px + 2*18px + 48px + 30px);position:absolute;left:20px}
+.connexion>.nom{bottom:var(--sous)} .connexion>.sous{right:20px;top:calc(100% - var(--sous) + 8px);bottom:0;padding-bottom:30px;overflow:auto;scrollbar-width:none}
+.seul .connexion.p200{height:100vh;min-height:0} .dit{min-height:var(--dit)} .dit>p{font-size:calc(18px*min(var(--t),1.4))} .sous small{display:block;margin-top:8px;font-size:calc(14px*var(--t));line-height:calc(18px*var(--t))} .sous .liens{margin-top:0}
 .liens{display:flex;gap:8px 28px;margin-top:8px;flex-wrap:wrap} .liens a{min-height:48px;display:flex;align-items:center;font-size:calc(15px*var(--t));color:inherit;text-underline-offset:4px}
 
 .alerte .nom{font:700 min(27cqw,14.500cqh)/.98 Lato;letter-spacing:-.02em;margin:0} .alerte .relief{left:70%;top:17.500%;--s:min(42cqw,19cqh)} .alerte .deux-regles{margin:3cqh 0 4cqh;display:grid;gap:2px} .deux-regles li{list-style:none;display:flex;align-items:center;gap:14px;min-height:42px;font-size:20px} .deux-regles .ic{font-size:29px;color:#C9F7BE} .alerte .action{background:#FDFBF6;color:#123D1E} .alerte.sombre .action{background:#C9F7BE;color:#101310} .alerte .liens{justify-content:center;margin:4px 0 -10px}
@@ -157,6 +162,7 @@
 .planche{background:#77796F;padding:28px;font:16px/1.4 Lato} .planche h2{color:#fff;margin:30px 0 12px} .planche .rangee{display:flex;flex-wrap:wrap;gap:24px} .planche .page{height:844px;width:390px} .planche .bureau{width:1200px;height:760px} .planche .bureau .pres{position:absolute}
 
 /* Sur un téléphone plus grand que 360 dp, les nombres grandissent, pas le vide. */
-@container (min-width:410px){.cadre.score,.cadre.temps{height:86px} .cadre.score b{font-size:30px} .cadre.score span{font-size:16px} .cadre.score svg{width:37px;height:43px} .cadre.temps{font-size:23px} .cadre.temps .ic{font-size:24px}
+@container (min-width:410px){.connexion>.nom,.connexion>.sous{--dit:calc(29px + 3*27px + 16px);--sous:calc(8px + var(--dit) + 58px + 8px + 20px + 48px + 30px)} .sous small{font-size:calc(16px*var(--t));line-height:calc(20px*var(--t))}
+.cadre.score,.cadre.temps{height:86px} .cadre.score b{font-size:30px} .cadre.score span{font-size:16px} .cadre.score svg{width:37px;height:43px} .cadre.temps{font-size:23px} .cadre.temps .ic{font-size:24px}
 .pied{height:72px;padding:13px 26px 0} .mapbox{font-size:13px;gap:10px} .piece.partie{bottom:62px} .piece.moi{bottom:138px} .journal{left:14px;bottom:86px;max-width:272px;gap:5px} .journal .nouvelle{font-size:17px;height:33px;border-radius:17px}
 .titre2 b{font-size:31px} .creer-fin{font-size:18px} .creer-fin button{height:66px;width:90px} .accueil h2{font-size:24px} .message li{font-size:21px} .joueur p b{font-size:20px} .joueur p:last-child b{font-size:26px} .joueur small{font-size:15.500px} .feuille>.haut{height:62px;font-size:20px} .onglet{height:53px;padding:0 17px} .trace{--l:clamp(62px,7.400cqh,76px)} .trace b{font-size:19px} .trace small{font-size:15.500px} .rangs li{font-size:18.500px;min-height:62px} .code{--h:66px;--p:19px} .code button{font-size:17px} .tete h1{font-size:30px} .marque b{font-size:32px} .marque span{font-size:17px} .duree{font-size:19px} .duree b{font-size:31px} .fin{font-size:18px} .action{min-height:64px;font-size:19px;--p:18px} .palette{bottom:calc(max(30px,4.400cqh) + 64px)}}

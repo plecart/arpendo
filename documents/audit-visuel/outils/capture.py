@@ -231,7 +231,8 @@ def port_devtools(processus, profil, delai):
 @contextlib.contextmanager
 def onglet(arguments, fenetre=(FENETRE_ENROBAGE, FENETRE_ENROBAGE)):
     """Un Chrome à piloter : l'onglet vide qu'il ouvre, par le protocole DevTools."""
-    with chrome("about:blank", fenetre, ["--remote-debugging-port=0"], arguments) as (processus, profil):
+    # Sans carte graphique, deux captures du même écran sont identiques à l'octet ; avec, une sur quatre diffère.
+    with chrome("about:blank", fenetre, ["--remote-debugging-port=0", "--disable-gpu"], arguments) as (processus, profil):
         port = port_devtools(processus, profil, arguments.delai_max)
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=15) as reponse:
             cible = next(c for c in json.load(reponse) if c["type"] == "page")

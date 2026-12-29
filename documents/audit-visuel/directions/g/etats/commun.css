@@ -1,0 +1,51 @@
+/* Les états nouveaux, et eux seuls (.nouveau) : l'échelle de texte, les couleurs et les composants de la spec. Les écrans validés
+   gardent style.css, tailles voisines comprises. */
+
+/* UX §1.2, une ligne par jeton ; --t vaut 2 à 200 %. Sur les enfants : une requête de conteneur n'atteint pas le conteneur. */
+.nouveau>*{
+  --type-display:700 calc(25px*var(--t))/calc(29px*var(--t)) Lato;--type-timer:700 calc(19px*var(--t))/calc(23px*var(--t)) Lato;--type-number:700 calc(23px*var(--t))/calc(26px*var(--t)) Lato;
+  --type-headline:700 calc(21px*var(--t))/calc(25px*var(--t)) Lato;--type-body:400 calc(17px*var(--t))/calc(24px*var(--t)) Lato;--type-action:700 calc(17px*var(--t))/calc(24px*var(--t)) Lato;
+  --type-news:400 calc(15px*var(--t))/calc(20px*var(--t)) Lato;--type-label:400 calc(14px*var(--t))/calc(18px*var(--t)) Lato;--type-caption:400 calc(12px*var(--t))/calc(16px*var(--t)) Lato;
+  --type-mono:500 calc(24px*var(--t))/calc(30px*var(--t)) Mono;--type-mono-display:500 calc(30px*var(--t))/calc(36px*var(--t)) Mono;
+  --ligne-body:calc(24px*var(--t));--ligne-label:calc(18px*var(--t));--ligne-display:calc(29px*var(--t))}
+@container (min-width:410px){.nouveau>*{
+  --type-display:700 calc(30px*var(--t))/calc(34px*var(--t)) Lato;--type-timer:700 calc(23px*var(--t))/calc(27px*var(--t)) Lato;--type-number:700 calc(26px*var(--t))/calc(29px*var(--t)) Lato;
+  --type-headline:700 calc(24px*var(--t))/calc(29px*var(--t)) Lato;--type-body:400 calc(19px*var(--t))/calc(27px*var(--t)) Lato;--type-action:700 calc(19px*var(--t))/calc(27px*var(--t)) Lato;
+  --type-news:400 calc(17px*var(--t))/calc(23px*var(--t)) Lato;--type-label:400 calc(16px*var(--t))/calc(20px*var(--t)) Lato;--type-caption:400 calc(13px*var(--t))/calc(17px*var(--t)) Lato;
+  --ligne-body:calc(27px*var(--t));--ligne-label:calc(20px*var(--t));--ligne-display:calc(34px*var(--t))}}
+.nouveau{--alerte:#7A4F00} .nouveau.sombre,.nouveau.connexion{--alerte:#F5C77E}
+.nouveau.a-moi{--moi-pale:color-mix(in srgb,var(--moi) 16%,var(--papier))} .nouveau.a-moi.sombre{--moi-pale:color-mix(in srgb,var(--moi) 20%,var(--papier))}
+/* « font » remet ces deux réglages à zéro : lettres liées coupées, chiffres de même chasse (UX §1.2). */
+.nouveau *{font-variant-ligatures:none!important} .nouveau .nb{font-variant-numeric:tabular-nums!important}
+/* À 200 %, l'écran garde sa hauteur : c'est son contenu qui défile. */
+.seul .nouveau.p200{height:100vh;min-height:0}
+.nouveau .defile{overflow:auto;scrollbar-width:none}
+
+/* Attente */
+.indicateur{width:24px;height:24px;flex:none;overflow:visible} .indicateur path{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
+.attend{position:relative} .attend .libelle{display:inherit;align-items:center;justify-content:center;gap:inherit;visibility:hidden} .attend .indicateur{position:absolute;left:calc(50% - 12px);top:calc(50% - 12px)}
+
+/* Boutons (UX §1.9) */
+.nouveau .action{font:var(--type-action)} .nouveau .action.eteint,.nouveau .creer-fin button.eteint{background:var(--doux);color:var(--sourd)}
+.nouveau.connexion .action{background:#FDFBF6;color:#123D1E} .nouveau.connexion.sombre .action{background:var(--action);color:var(--sur-action)}
+/* Le contour en pointe : un anneau de 2 dp découpé, pour que le fond reste celui de la page. */
+.secondaire{--p:14px;position:relative;display:block;width:100%;min-height:48px;padding:8px 24px;border:0;background:none;color:var(--action);font:var(--type-action)}
+.secondaire::before{content:"";position:absolute;inset:0;background:currentColor;clip-path:polygon(evenodd,var(--p) 0,calc(100% - var(--p)) 0,100% 50%,calc(100% - var(--p)) 100%,var(--p) 100%,0 50%,var(--p) 0,calc(var(--p) + 1.150px) 2px,calc(100% - var(--p) - 1.150px) 2px,calc(100% - 2.300px) 50%,calc(100% - var(--p) - 1.150px) calc(100% - 2px),calc(var(--p) + 1.150px) calc(100% - 2px),2.300px 50%,calc(var(--p) + 1.150px) 2px)}
+.nouveau .texte{min-width:48px;min-height:48px;padding:4px 8px;border:0;background:none;color:var(--action);font:var(--type-action)}
+
+/* Message en ligne : son glyphe se centre sur sa première ligne. */
+.nouveau .avis{display:flex;align-items:flex-start;gap:8px;margin:8px 0 0;font:var(--type-label);color:inherit} .nouveau .avis .ic{font-size:24px;line-height:var(--ligne-label)}
+.avis.refus .ic{color:var(--rouge)} .nouveau .avis.alerte .ic{color:var(--alerte)}
+
+/* Bandeau (UX §2.4). Sa place est à l'écran qui le porte ; sur une page, sous la ligne du titre. */
+.bandeau{position:absolute;left:16px;right:16px;z-index:6;display:flex;align-items:center;gap:8px;padding:16px;border-radius:16px;background:var(--papier);color:var(--encre);box-shadow:inset 0 0 0 1px var(--filet),0 1px 2px rgba(16,19,16,.3);font:var(--type-body)}
+.bandeau p{flex:1;display:flex;align-items:flex-start;gap:12px} .bandeau .ic{line-height:var(--ligne-body);color:var(--sourd)} .bandeau.avertissement .ic{color:#7A4F00} .sombre .bandeau.avertissement .ic{color:#F5C77E} .bandeau.bloquant .ic{color:var(--rouge)}
+.bandeau .actions{display:flex;justify-content:flex-end;gap:8px;max-width:50%} .bandeau.deux-actions{flex-direction:column;align-items:stretch} .deux-actions .actions{max-width:none;flex-wrap:wrap}
+
+/* Boîte (UX §2.6) */
+.nouveau .boite{position:absolute;z-index:9;left:50%;top:50%;width:min(320px,calc(100% - 32px));max-height:calc(100% - 64px);transform:translate(-50%,-50%);padding:24px;border-radius:16px;background:var(--papier);color:var(--encre);box-shadow:0 6px 12px rgba(16,19,16,.3);font:var(--type-body)}
+.nouveau .voile{z-index:8} .nouveau .boite h2{font:var(--type-headline);margin:0 0 12px} .nouveau .boite .action{margin-top:24px;background:var(--action);color:var(--sur-action)}
+
+/* Planche de dix vignettes : deux colonnes, cinq rangs, chacune une fenêtre sur un état entier, à l'échelle --k. */
+.vignettes{--k:.49;position:absolute;inset:0;background:var(--sourd);display:grid;grid-template-columns:repeat(2,calc(100cqw*var(--k)));place-content:center;gap:calc(100cqw*(1 - 2*var(--k)))}
+.vignettes>div{position:relative;overflow:hidden;height:calc((var(--bas) - var(--haut))*1cqh*var(--k))} .vignettes .ecran{position:absolute;left:0;top:calc(var(--haut)*-1cqh*var(--k));transform:scale(var(--k));transform-origin:0 0}
