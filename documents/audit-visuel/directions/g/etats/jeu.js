@@ -78,9 +78,9 @@ const surFonds = fond => (_, ecran) => {
 declarer("nouvelles-dix-rue", "jeu", surFonds(() => "var(--rue)"));
 declarer("nouvelles-dix-opposee", "jeu", surFonds(id => COULEURS[OPPOSEE[id] - 1]));
 
-/* À 200 % */
-agrandir("jeu-200", "jeu-calme", annoncer(enBref(10, "Chloé")));
-agrandir("nouvelles-200", "jeu-calme", annoncer(enBref(5, PSEUDO_16), enBref(9, "Sam", `part, 137 <span class="au-large">tuiles </span>libres`)));
+/* À 200 %. Qui rejoint n'a encore rien pris : sa couleur n'est pas sur la carte. */
+agrandir("jeu-200", "jeu-calme", annoncer(enBref(6, "Nour")));
+agrandir("nouvelles-200", "jeu-calme", annoncer(enBref(6, PSEUDO_16), enBref(9, "Sam", `part, 137 <span class="au-large">tuiles </span>libres`)));
 for (const nom of ["jeu-masquee", "jeu-arriere-plan", "jeu-verrou"]) agrandir(`${nom}-200`, nom);
 agrandir("jeu-capture-200", "jeu-capture-3");
 declarer("jeu-arriere-plan-200-bas", "jeu-arriere-plan-200", $ => { $(".bandeau").dataset.defile = "bas"; });

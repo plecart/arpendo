@@ -55,7 +55,7 @@
   "parametres-200": {"famille": "feuilles", "dense": true, "phrase": "Les Paramètres avec le texte au plus grand."},
   "supprimer-200": {"famille": "feuilles", "dense": true, "phrase": "La suppression avec le texte au plus grand et un échec. La boîte défile."},
   "scores": {"famille": "feuilles", "dense": true, "texte_a_valider": "Tableau des scores", "phrase": "La partie est finie. Voici le classement."},
-  "scores-abandonnee": {"famille": "feuilles", "phrase": "Tous les joueurs sont partis avant la fin."},
+  "scores-abandonnee": {"famille": "feuilles", "phrase": "Tous les joueurs ont quitté la partie. Il ne reste aucun score à montrer."},
   "scores-vide": {"famille": "feuilles", "phrase": "La partie s’est terminée sans personne."},
   "scores-chargement": {"famille": "feuilles", "texte_a_valider": "Tableau des scores", "phrase": "Le classement est en train d’arriver."},
   "scores-erreur": {"famille": "feuilles", "texte_a_valider": "Tableau des scores", "phrase": "Le classement n’est pas arrivé."},

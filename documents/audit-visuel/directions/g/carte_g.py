@@ -52,6 +52,7 @@ SITUATIONS = {
     # Chez Alice, et moi hors de l'écran ; Sam remplit la gauche.
     "ailleurs": ({**deplacer(carte.TERRITOIRES, 2, 1), **dict.fromkeys(("-1,1", "-1,2", "-2,2", "-2,3"), SAM)}, None),
     "sans-moi": ({tuile: joueur for tuile, joueur in carte.TERRITOIRES.items() if joueur != MOI}, None),
+    "seul": ({tuile: joueur for tuile, joueur in carte.TERRITOIRES.items() if joueur == MOI}, None),
 }
 # « tirete » : ce qui se mêle à ma couleur, et sa part. Le bleu garde sa teinte écrite, que cette règle rendrait à 2 près sur une
 # composante : les cartes versionnées se repeignent ainsi à l'octet.
