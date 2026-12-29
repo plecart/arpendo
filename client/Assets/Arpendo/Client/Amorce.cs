@@ -6,10 +6,12 @@ using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
 using Arpendo.Client.Partie;
 using Arpendo.Client.Reseau;
+using Arpendo.Client.Territoire;
 using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Demarrage;
 using Arpendo.Domaine.Interface;
 using Arpendo.Domaine.Reseau;
+using Arpendo.Domaine.Territoire;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -19,8 +21,9 @@ namespace Arpendo.Client
     /// La seule racine de composition (ADR client-02, décision 4.2) : elle construit le graphe en
     /// code au démarrage de <c>Jeu.unity</c>, sans <c>UnityEvent</c> câblé dans l'inspecteur. Elle
     /// lance la séquence de démarrage, puis le pilote du jeton de carte : au premier jeton, elle choisit
-    /// la carte, l'affiche sur la vue de départ, pose son habillage et règle le rythme du rendu. Dans
-    /// l'éditeur, la carte s'ouvre tout de suite.
+    /// la carte, l'affiche sur la vue de départ, pose son habillage et règle le rythme du rendu. Elle passe à
+    /// <see cref="LocalisationDeLaPartie"/> la partie trouvée, les arrêts de la séquence et les retours au
+    /// premier plan. Dans l'éditeur, la carte s'ouvre tout de suite, sans localisation.
     /// </summary>
     public sealed class Amorce : MonoBehaviour
     {
@@ -36,6 +39,7 @@ namespace Arpendo.Client
 
         Calques _calques;
         PiloteDeLAccueil _accueil;
+        LocalisationDeLaPartie _localisation;
 
         /// <summary>La carte retenue, ou <c>null</c> tant qu'elle n'est pas ouverte.</summary>
         public ICarte Carte { get; private set; }
@@ -61,23 +65,27 @@ namespace Arpendo.Client
 
         void OnApplicationPause(bool enPause)
         {
-            if (!enPause)
-                _accueil?.RevenirAuPremierPlan();
+            if (enPause)
+                return;
+            _accueil?.RevenirAuPremierPlan();
+            _localisation?.RevenirAuPremierPlan();
         }
 
         void Demarrer(Configuration configuration)
         {
-            var android = new RelaisAndroid(configuration);
-            var relais = new RelaisAvecAdresse(android);
+            var pont = new FacadeDuPont();
+            _localisation = new LocalisationDeLaPartie(new LocationProviderAndroid(pont));
+            var relais = new RelaisAvecAdresse(new RelaisAndroid(pont, configuration));
             var reprises = new Reprises(Task.Delay);
-            var client = new ClientHttp(new TransportUnity(), reprises, android.NumeroDeBuild());
+            var client = new ClientHttp(new TransportUnity(), reprises, pont.NumeroDeBuild());
             var compte = new ClientDuCompte(relais, client, configuration.RacineApi);
             var partie = new ClientDeLaPartie(relais, client, configuration.RacineApi);
-            var sequence = SequenceDeDemarrage.DuJeu(client, configuration.RacineApi, relais, compte, partie, reprises);
+            var sequence = SequenceDeDemarrage.DuJeu(client, configuration.RacineApi, relais, compte, partie, reprises, _localisation.EntrerEnPartie);
             var connexion = new PiloteDeConnexion(_calques, Textes.Fr, configuration, relais);
             var pseudo = new PiloteDuPseudo(_calques, Textes.Fr, compte);
             _accueil = new PiloteDeLAccueil(_calques, Textes.Fr, configuration, partie);
             var pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, client, connexion, pseudo, _accueil);
+            pilote.Arrete += _localisation.Arriver;
             pilote.Termine += () => AttendreLeJeton(new ClientDuJetonDeCarte(relais, client, configuration.RacineApi), reprises);
             pilote.Derouler();
         }

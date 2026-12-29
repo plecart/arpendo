@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Arpendo.Domaine.Reseau;
 
 namespace Arpendo.Domaine.Compte
 {
@@ -209,8 +210,8 @@ namespace Arpendo.Domaine.Compte
             public const string CaptureArretee = "captureArretee";
 
             /// <summary>
-            /// La signature de chaque rappel : ce que le C# reçoit, à vérifier par
-            /// <see cref="Convient(IReadOnlyList{string}, object[])"/> avant de le lire.
+            /// La signature de chaque rappel : ce que le C# reçoit, que
+            /// <see cref="Territoire.LectureDesRappels.Lire"/> vérifie avant de le lire.
             /// </summary>
             public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> Parametres = new Dictionary<string, IReadOnlyList<string>>
             {
@@ -341,5 +342,11 @@ namespace Arpendo.Domaine.Compte
             TypeBooleen => argument is bool,
             _ => argument != null,
         };
+
+        // L'issue de ce nom exact, ou null : Enum.Parse accepterait aussi un numéro.
+        internal static IssueDEchange? IssueNommee(string nom) =>
+            nom != null && Enum.IsDefined(typeof(IssueDEchange), nom)
+                ? (IssueDEchange)Enum.Parse(typeof(IssueDEchange), nom)
+                : (IssueDEchange?)null;
     }
 }

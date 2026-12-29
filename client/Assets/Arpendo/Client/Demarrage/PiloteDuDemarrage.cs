@@ -70,6 +70,9 @@ namespace Arpendo.Client.Demarrage
             reprises.ReseauAbsentChange += ActualiserLeBandeau;
         }
 
+        /// <summary>La séquence s'arrête, l'écran de son arrêt affiché.</summary>
+        public event Action<EcranDeDemarrage> Arrete;
+
         /// <summary>La séquence est finie, ses écrans retirés.</summary>
         public event Action Termine;
 
@@ -108,6 +111,8 @@ namespace Arpendo.Client.Demarrage
                     _accueil.Arriver(arret.AvertissementLu);
                     break;
             }
+            if (arret != null)
+                Arrete?.Invoke(arret.Ecran);
         }
 
         async Task<ArretDuDemarrage> Arret()

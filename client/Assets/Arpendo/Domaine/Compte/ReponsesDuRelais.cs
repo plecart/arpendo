@@ -1,4 +1,3 @@
-using System;
 using System.Globalization;
 using Arpendo.Domaine.Reseau;
 
@@ -58,7 +57,7 @@ namespace Arpendo.Domaine.Compte
                 NomsDuPont.Rappels.Jeton => new Jeton((string)arguments[0], (long)arguments[1]),
                 NomsDuPont.Rappels.AucuneSession => new AucuneSession(),
                 NomsDuPont.Rappels.SessionPerdue => new SessionPerdue((string)arguments[0]),
-                NomsDuPont.Rappels.Reseau => IssueNommee((string)arguments[0]) is IssueDEchange issue
+                NomsDuPont.Rappels.Reseau => NomsDuPont.IssueNommee((string)arguments[0]) is IssueDEchange issue
                     ? new JetonIndisponible(issue)
                     : new Echec(NomsDuPont.CodesDuPont.Interne),
                 NomsDuPont.Rappels.MiseAJourRequise => new MiseAJourRequise(),
@@ -66,12 +65,6 @@ namespace Arpendo.Domaine.Compte
                 _ => null,
             };
         }
-
-        // L'issue de ce nom exact, ou null : Enum.Parse accepterait aussi un numéro.
-        static IssueDEchange? IssueNommee(string nom) =>
-            nom != null && Enum.IsDefined(typeof(IssueDEchange), nom)
-                ? (IssueDEchange)Enum.Parse(typeof(IssueDEchange), nom)
-                : (IssueDEchange?)null;
     }
 
     /// <summary>La session ouverte par la connexion : rappel <c>sessionOuverte</c>.</summary>

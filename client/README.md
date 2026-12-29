@@ -26,10 +26,10 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/CessionDuDoigt`, `Carte/FondDeCarte`, `Carte/VueDeRecentrer`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/CessionDuDoigt`, `Carte/FondDeCarte`, `Carte/VueDeRecentrer`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, `FacadeDuPont`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Territoire/`, la localisation sur le téléphone (« La localisation ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton, et les deux shaders du fond (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp`, `Territoire/`, la localisation du joueur vue du jeu (« La localisation ») | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Le démarrage fini (« Le démarrage »), `Amorce` attend le premier jeton de carte ; dans l'éditeur, elle
 n'attend rien. Elle choisit alors la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
@@ -1005,10 +1005,12 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
 
 `Arpendo.Client` :
 
-- `Compte/RelaisAndroid`, le relais sur le téléphone : la façade `Pont` par `AndroidJavaObject`, sur
-  l'activité d'Unity, et un `AndroidJavaProxy` de `Rappel` par appel, dont la réponse revient sur le
-  fil d'Unity ; `NumeroDeBuild()`, le `versionCode` que rend `Pont`. Chaque appel, constructeur
+- `FacadeDuPont`, la façade `Pont` par `AndroidJavaObject`, sur l'activité d'Unity : une seule par
+  processus, que partagent le relais et la localisation. Un `AndroidJavaProxy` de `Rappel` par
+  demande, un de `RappelDeCapture` pour la capture ; chaque rappel revient sur le fil d'Unity, dans
+  l'ordre. `NumeroDeBuild()` est le `versionCode` que rend `Pont`. Chaque appel, constructeur
   compris, passe ses arguments par `NomsDuPont.Methodes.Arguments` ;
+- `Compte/RelaisAndroid`, le relais sur le téléphone, par cette façade ;
 - `Compte/RelaisAvecAdresse`, qui garde l'adresse du compte Google dans les `PlayerPrefs` à la
   session ouverte, et l'efface au `Fait` de la déconnexion et de la suppression (story 31) ;
 - `Reseau/ClientAuthentifie`, un `GET`, un `PUT` ou un `POST` sur une route à jeton, par
@@ -1044,12 +1046,40 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
 La déconnexion et la suppression du compte n'ont pas encore d'écran. Pour revenir à l'écran Connexion
 sur un téléphone, effacer les données de l'application : `adb shell pm clear com.arpendo.game`.
 
+## La localisation
+
+Le code métier ne connaît que `ILocationProvider` (cadrage §13.2, « Parade structurelle ») : ni
+`:capture`, ni Android, ni `Pont`.
+
+`Domaine/Territoire/` :
+
+- `ILocationProvider` : démarrer pour une partie et sa fin, arrêter, réessayer, dire que la perte a
+  été montrée ; et un événement, `Recu`, qui rend une classe par cas — `PositionRecue`,
+  `LotApplique`, `LotAbandonne`, `EtatDesEnvois`, `PositionsPerdues`, `LocalisationArretee`.
+  S'abonner avant de démarrer : rien n'est gardé pour un abonné tardif. Au retour au premier plan,
+  tout ce qui s'est passé arrive d'un coup, plusieurs positions de suite comprises ; l'état du réseau
+  et la perte peuvent se répéter. Le texte de ces classes n'est que leur nom : ni coordonnée ni tuile
+  au journal ;
+- `LocalisationDeLaPartie`, quand suivre le joueur : dans la partie que trouve la séquence, et de
+  nouveau à chaque retour au premier plan. L'Accueil arrête la localisation. L'Accueil, Connexion,
+  une partie finie ou une session perdue font oublier la partie ; une autorisation manquante ou une
+  mise à jour requise, non ;
+- `LectureDesRappels`, qui lit un rappel de la capture tel qu'`AndroidJavaProxy` le livre ; illisible,
+  il s'ignore.
+
+`Arpendo.Client` :
+
+- `Territoire/LocationProviderAndroid`, l'implémentation sur le téléphone, par `FacadeDuPont`,
+  abonnée dès sa création. Une demande en échec et un rappel illisible vont au journal, par leur nom
+  (`localisation : …`), sans aucune valeur ;
+- `Territoire/LectureDuLot`, la réponse JSON d'un lot (`api/README.md`, « Territoire »).
+
 ## Le démarrage
 
 `Amorce` compose, sur Android, la séquence de démarrage du domaine (`SequenceDeDemarrage.DuJeu` : la
-version, la session, le pseudo, puis la partie active) et ce qui la mène. Hors d'Android, dans
-l'éditeur, elle ouvre
-la carte directement.
+version, la session, le pseudo, puis la partie active) et ce qui la mène. La partie trouvée et l'écran
+de chaque arrêt vont à `LocalisationDeLaPartie` (« La localisation »). Hors d'Android, dans l'éditeur,
+elle ouvre la carte directement, sans localisation.
 
 - `Demarrage/PiloteDuDemarrage` déroule la séquence sous l'écran d'attente et montre l'écran de son
   arrêt : l'échec et « Réessayer », Connexion, le choix du pseudo, l'Accueil, ou la mise à jour, qui s'ouvre

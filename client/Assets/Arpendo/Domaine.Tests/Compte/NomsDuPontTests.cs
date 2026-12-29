@@ -6,7 +6,7 @@ namespace Arpendo.Domaine.Tests.Compte
 {
     /// <summary>
     /// Les arguments d'un appel de la façade <c>Pont</c>, vérifiés contre sa signature
-    /// (<see cref="NomsDuPont.Methodes.Arguments"/>) : ce que <c>RelaisAndroid</c> passe à
+    /// (<see cref="NomsDuPont.Methodes.Arguments"/>) : ce que <c>FacadeDuPont</c> passe à
     /// <c>AndroidJavaObject</c>. Une chaîne C# ou <c>null</c> pour <c>String</c>, un <c>bool</c> pour
     /// <c>boolean</c>, tout objet non nul pour <c>Activity</c>, <c>Rappel</c> et <c>RappelDeCapture</c>. Et
     /// ceux d'un rappel de la capture (<see cref="NomsDuPont.RappelsDeCapture"/>). Ce fichier tourne par
