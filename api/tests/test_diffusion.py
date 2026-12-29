@@ -43,7 +43,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.flux import diffusion
-from arpendo_api.domains.flux.lecture import read_changes
+from arpendo_api.domains.flux.diffusion import Broadcaster
+from arpendo_api.domains.flux.lecture import Changes, read_changes
 from arpendo_api.domains.partie.participation import ActiveGame
 from arpendo_api.domains.territoire.models import CaptureEvent
 from arpendo_api.main import create_app
@@ -292,6 +293,41 @@ async def test_les_flux_d_une_partie_partagent_une_lecture_par_reveil(
 
     assert premiers == [premiers[0]] * 4 and seconds == [seconds[0]] * 4
     assert lectures == [depart, depart, int(premiers[0].id or 0)]
+
+
+async def test_un_flux_coupe_pendant_une_lecture_partagee_ne_coupe_pas_l_autre(
+    app: FastAPI,
+    moi: OpenedSession,
+    commune: ActiveGame,
+    carte: Carte,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Le premier à la demander est aussi le premier parti."""
+    commencee, suite = asyncio.Event(), asyncio.Event()
+
+    async def lente(session: AsyncSession, partie: uuid.UUID, curseur: int) -> Changes:
+        commencee.set()
+        await suite.wait()
+        return await read_changes(session, partie, curseur)
+
+    monkeypatch.setattr(diffusion, "read_changes", lente)
+    diffuseur: Broadcaster = app.state.broadcaster
+    curseur, fin = int(carte.curseur), asyncio.get_running_loop().time() + BORNE
+
+    async def premier_message() -> Changes:
+        return await anext(diffuseur.follow(commune.id, curseur, fin))
+
+    with diffuseur.open_stream(moi.account_id, commune.id):
+        coupe, reste = (
+            asyncio.create_task(premier_message()),
+            asyncio.create_task(premier_message()),
+        )
+        await commencee.wait()
+        coupe.cancel()
+        await asyncio.wait([coupe])
+        suite.set()
+
+        assert (await asyncio.wait_for(reste, BORNE)).cursor == curseur
 
 
 async def test_une_lecture_en_echec_n_empoisonne_pas_la_suivante(
