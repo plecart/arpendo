@@ -755,6 +755,16 @@ même.
   réponse. Seuls une configuration refusée (`UnknownServiceException`) et un fil interrompu
   lèvent, au lieu d'une panne qu'on reprendrait ;
 - `Espacement` : l'attente entre deux reprises, 1 s doublée à chaque échec jusqu'à 30 s ;
+- `Expedition` : la file des positions d'une partie, ses lots et l'état du réseau (cadrage §10), sans
+  fil ni horloge : l'appelant passe l'instant, prend un `Lot`, l'envoie par `Session.envoyer`, rend la
+  réponse et apprend ce qu'elle entraîne (`Suite`). Un lot toutes les 3 s au premier plan, un par
+  minute au plus en arrière-plan ; immobile, ce qui reste part, puis plus rien. Un échec se réessaie
+  sous le même identifiant, à l'`Espacement` ; un 429 attend `Retry-After` et n'est pas un échec ; un
+  refus qui porte un code de l'api n'abandonne que son lot. Un échec constaté et une position de 5 min
+  font la coupure : la file est vidée, une perte reste à dire, et seul le dernier relevé sert d'essai.
+  Tout reste en mémoire ;
+- `Lot` : de 1 à 300 positions figées sous un identifiant, et leur JSON (`api/README.md`,
+  « Territoire »), dont les dates se refont à chaque tentative ;
 - `Magasin` : la session de `:capture` — racine de l'api et jeton de rafraîchissement —, chiffrée
   par un `Chiffre`, écrite dans un temporaire puis renommée, dans `noBackupFilesDir` ; et, en clair,
   la raison de la dernière session perdue. `ChiffreKeystore` chiffre en AES-256-GCM, par une clé
