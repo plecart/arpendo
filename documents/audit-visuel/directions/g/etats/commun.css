@@ -54,7 +54,7 @@
 .nouveau:has(.cadre) .bandeau{top:calc(var(--cadre-haut) + 8px)}
 
 /* Feuille (UX §2.5). Au-dessus de son voile ; sur l'Accueil, sans mention, son contenu garde le bas de l'écran libre. */
-.nouveau .feuille{z-index:8} .nouveau .feuille>.haut{height:auto;min-height:56px;font:var(--type-action)} .nouveau .onglet{height:auto;min-height:48px} .nouveau .feuille:not(:has(>.pied,>.fermer))>.contenu{padding-bottom:34px}
+.nouveau .feuille{z-index:8} .nouveau .feuille>.haut{height:auto;min-height:56px;font:var(--type-action)} .nouveau .feuille>.haut.titre{padding-left:20px} .nouveau .onglet{height:auto;min-height:48px} .nouveau .feuille:not(:has(>.pied,>.fermer))>.contenu{padding-bottom:34px}
 @container (min-width:410px){.nouveau .feuille>.haut{min-height:62px} .nouveau .onglet{min-height:53px}}
 /* À 200 %, les onglets passent sur deux lignes ; celui qu'on a choisi se fond dans la page s'il la touche, sinon ses quatre coins s'arrondissent. */
 .p200 .feuille>.haut{flex-wrap:wrap;row-gap:4px;padding-top:8px} .p200 .onglet.ici:not(:nth-of-type(3)){border-radius:var(--r)} .p200 .onglet.ici:not(:nth-of-type(3))::before,.p200 .onglet.ici:not(:nth-of-type(3))::after{content:none}

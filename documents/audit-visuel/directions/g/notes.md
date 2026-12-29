@@ -99,6 +99,7 @@ Les écrans validés qui changent, et de cela seulement :
 - `accueil` : la cible de 48 dp de l'icône Paramètres entre dans les 8 dp qui bordent l'arc du coin (UX §2.3). Les états la rentrent de 4 dp.
 - `pseudo` : la coche fait 36 dp ; UX §1.8 dessine les icônes à 24 dp. De même, à 2 à 5 dp près, le cadenas, « coller », les flèches et les deux règles.
 - `couleur` : la coche est en blanc pur ; UX §1.5 la veut en `#FDFBF6`.
+- `parametres` : le titre de la bande commence à 16 dp, son contenu à 20 (`space-5`, UX §1.1) ; les états l'alignent à 20.
 - `partie`, `activite` : les hexagones n'ont pas le bord de 1 dp de UX §3.4 ; les états l'ont.
 - « Théo » et « Chloé », dans les feuilles, portent un accent que le format refuse (UX §4.1). Les états les gardent : « Chloé rejoint la partie »
   est l'exemple de UX §7.4.
