@@ -7,19 +7,6 @@ import java.util.concurrent.Executor
 /** L'aiguillage des demandes, sur deux fils que le test fait avancer lui-même. */
 class AccueilTest {
 
-    /** Un fil dont rien ne s'exécute avant [avancer] : bloqué, comme la session sur le réseau. */
-    private class Fil : Executor {
-        private val taches = ArrayDeque<Runnable>()
-
-        override fun execute(tache: Runnable) {
-            taches += tache
-        }
-
-        fun avancer() {
-            while (true) (taches.removeFirstOrNull() ?: return).run()
-        }
-    }
-
     private val filSession = Fil()
     private val filDuMoteur = Fil()
 

@@ -19,7 +19,7 @@ internal class PiloteGps(private val appareil: Appareil, private var premierPlan
     var dort = false
         private set
 
-    /** L'instant où il s'endormira faute de position ; `null` au premier plan ou déjà endormi. */
+    /** L'instant à partir duquel [regler] l'endort faute de position ; `null` au premier plan ou déjà endormi. */
     val silenceMs: Long? get() = if (premierPlan || dort) null else actifMs + SILENCE_MS
 
     // Le dernier signe d'activité : une position, un mouvement ou un changement de plan.

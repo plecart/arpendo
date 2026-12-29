@@ -2063,7 +2063,7 @@ d'alerte »** (§10.3).
 |---|---|---|
 | Canal | `capture` — « Capture en cours » | Un canal propre à la capture : des notifications de partie ajoutées plus tard (§11.1) auront le leur, et le joueur pourra couper l'un sans l'autre |
 | Importance | **`IMPORTANCE_LOW`** | Pas de son, pas de vibration, pas d'apparition en surimpression. Une notification qui vit des semaines et qui sonne est une désinstallation |
-| `ongoing` | vrai | Non balayable, comme l'exige un service de premier plan |
+| `ongoing` | vrai | Elle dit une capture en cours. Depuis Android 14, le joueur peut quand même la balayer, téléphone déverrouillé : la capture continue, et la notification revient à la mise à jour suivante de son texte, sans son (§10.2) |
 | `showWhen` | **faux** | Un horodatage sur une notification permanente vieillit et donne l'impression d'un service mort |
 | `onlyAlertOnce` | vrai | Les changements de texte ne réalertent pas |
 | Icône | Monochrome, silhouette d'hexagone | Contrainte Android : l'icône de statut est réduite à une silhouette |

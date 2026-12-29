@@ -33,7 +33,9 @@ interface Appareil {
 
     /**
      * Prévoit [Moteur.reveiller] à [instantMs], à la place du précédent réveil, **même en veille
-     * profonde** : la fin de la partie, ou le GPS à couper faute de position.
+     * profonde** : la fin de la partie, ou le GPS à couper faute de position. **Approximatif** : jamais
+     * avant l'heure, mais parfois une heure après. Le moteur ne s'y fie donc pas : tout autre appel
+     * vérifie la fin aussi.
      */
     fun programmerReveil(instantMs: Long)
 

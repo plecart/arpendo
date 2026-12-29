@@ -801,9 +801,33 @@ même.
   à la déconnexion, avant sa requête, à la suppression du compte et à la perte ;
 - `Capture` : le point unique qui crée la `Session` du processus, une fois, quel que soit le fil qui
   la demande, avec son magasin, ses clients HTTP — le `versionCode` lu au `PackageManager`, le réseau
-  au `ConnectivityManager` — et l'horloge du système ; et le fil que partagent le service et le
-  récepteur ;
-- `ServiceCapture` : le service du relais, dans `:capture`, non exporté. `Pont` s'y lie par son nom
+  au `ConnectivityManager` — et l'horloge du système ; le fil de la session, et le `Montage` ;
+- `Regie`, hors d'Android : le seul moteur du processus et tout ce qui l'appelle, chacun sur son fil —
+  la session, le moteur, les envois. Elle construit le moteur à son premier usage ; h3-java absent se dit
+  au journal et rend `echec(interne)`, sans toucher à la session. Elle reprend la partie gardée : lancée
+  par le système, « Toujours autoriser » exigé ; à l'annonce du premier plan, « Pendant l'utilisation »
+  suffit. Une ligne de journal le dit : `reprise : oui, session true, localisation Toujours`. La fin de
+  la session y arrête la capture, et le réseau revenu lève l'attente du jeton avant de réessayer ;
+- `VieDuService`, hors d'Android : quand demander, passer au premier plan et arrêter le service. Sans
+  localisation précise, ou si Android refuse (`SecurityException`,
+  `ForegroundServiceStartNotAllowedException`), rien ne plante : `capture_arretee(Autorisation)` part à
+  l'abonné, la partie reste gardée, et le journal dit `service refusé : …` ;
+- `Envois`, hors d'Android : un lot par `Session.envoyer`, sur le fil des envois, le téléphone tenu
+  éveillé. Une exception vaut `ServeurInjoignable` : le moteur a toujours sa réponse ;
+- `Montage` : ces trois-là posés sur leurs fils et sur les classes du système, qui ne décident
+  rien. `AppareilAndroid` : le rappel par `Handler`, qui tarde quand le téléphone dort ; le réveil par
+  `setAndAllowWhileIdle`, sans autorisation, livré à `ReveilRecu`, jamais en avance mais parfois une heure
+  après ; le capteur de mouvement significatif. `PositionsGps` : `LocationManager` sur le fournisseur
+  « gps », sans Play Services ; une position sans marge d'erreur s'ignore, une date future est ramenée à
+  l'instant présent. `VeilleAndroid` : un verrou de veille partiel, borné à 60 s ;
+- `AfficheDeCapture` : la notification permanente (UX §10.1), canal `capture`, icône
+  `res/drawable/ic_capture.xml`. Chaque minute, le moteur la réaffiche : balayée, elle revient ;
+- `MesureDesMarges` : en build de développement seulement, les positions reçues par tranche de marge
+  d'erreur (10, 20, 30, 50, 100 m), vrais fixes satellites et positions hybrides à part, au journal une
+  fois par minute au plus : `marges : satellites ≤10:3 … · hybrides ≤10:0 …`, sans aucune coordonnée ;
+- `ServiceCapture`, dans `:capture`, non exporté : le service du relais, et le service de premier plan de
+  type `location` tant qu'une capture est en cours. Il survit à l'app balayée, et le système le relance
+  s'il le tue (`START_STICKY`). `Pont` s'y lie par son nom
   et lui parle par `Messenger` : `what` porte la nature de la demande ou de la réponse (`Nature`),
   `arg1` l'identifiant de la demande, renvoyé dans sa réponse, et le `Bundle` les valeurs (`Cle`).
   Le `Guichet`, hors d'Android, traite chaque demande de la session sur le fil de celle-ci, code sa
@@ -820,10 +844,10 @@ même.
   `lot_abandonne`, `etat_reseau`, `perte`, `capture_arretee` — sous `arg1` nul, vers le dernier
   abonné. Sans abonné, tout se jette ; l'état du réseau et la perte à dire se redisent à
   l'abonnement. Aucun événement ne va au journal ;
-- `DemarrageRecu` : au démarrage du téléphone (`BOOT_COMPLETED`), `:capture` lit son magasin et,
-  s'il porte une session, la rafraîchit une fois, sans Unity ; sa ligne de journal commence par
-  `démarrage : `. Le service de premier plan, la localisation et la file des lots viendront avec
-  l'issue de la capture.
+- `DemarrageRecu` : au démarrage du téléphone (`BOOT_COMPLETED`) et à la mise à jour de l'app
+  (`MY_PACKAGE_REPLACED`), `:capture` reprend sans Unity la partie gardée, si elle peut repartir. Au
+  démarrage, il rafraîchit ensuite la session, une fois, s'il y en a une ; sa ligne de journal commence
+  par `démarrage : `.
 
 `Pont` porte :
 
@@ -912,8 +936,10 @@ les tuiles attendues est notée en tête du fichier.
 
 Les tests JVM du client HTTP, de la session et du guichet parlent à un faux serveur, `HttpServer` du
 JDK, sur `127.0.0.1`, ceux de la session sous une horloge réglable ; ceux du magasin chiffrent par
-AES-GCM du JDK. Ceux du guichet de la capture jouent le vrai moteur sur un téléphone simulé. Ceux de
-`Pont` éprouvent le relais, l'abonnement et le premier plan à travers une mort de `:capture`, la
+AES-GCM du JDK. Ceux du guichet de la capture jouent le vrai moteur sur un téléphone simulé ; ceux de la
+régie, le même moteur, la vraie session et la vraie vie du service, sur des fils que le test fait avancer
+un à un. Ceux de `Pont` éprouvent le relais, l'abonnement et le premier plan à travers une mort de
+`:capture`, la
 réception des réponses et des événements, et les enchaînements de la façade hors d'Android, sans
 `Messenger`, Credential Manager joué par une `ConnexionGoogle` factice. La JVM de test n'a
 d'`org.json` que les bouchons d'`android.jar` : les deux modules prennent celui de Maven, en
@@ -927,8 +953,11 @@ Les classes du système restent minces et se vérifient sur l'appareil. Les test
 une autre le déchiffre ; un octet altéré lève — et `:capture` tué puis relancé : une session écrite
 vers une racine injoignable, `demande_jeton_acces` rend `reseau` par le service, le processus
 `:capture` est tué, la liaison `BIND_AUTO_CREATE` le relance, et `demande_jeton_acces` rend encore
-`reseau` — la session relue du magasin, pas `aucune_session`. `ConnexionCredentialManager` se
-vérifie sur le téléphone.
+`reseau` — la session relue du magasin, pas `aucune_session`. Ils éprouvent aussi le canal et les
+drapeaux de la notification, les valeurs du relais à travers un `Parcel`, et la capture demandée sans
+autorisation de localisation : `capture_arretee(Autorisation)`, sans service ni plantage. Ce dernier test
+s'ignore si l'autorisation est accordée au paquet de test. `ConnexionCredentialManager` se vérifie sur le
+téléphone.
 
 **Le redémarrage, sans Unity** (ADR `backend-11`, décision 6) n'est pas un test instrumenté : il se
 joue à la main, sur un appareil où une build de développement s'est connectée.
@@ -938,7 +967,9 @@ joue à la main, sur un appareil où une build de développement s'est connecté
 3. Redémarrer le téléphone, `adb reboot`, sans rouvrir l'app, et le déverrouiller une fois :
    `BOOT_COMPLETED` n'arrive qu'à l'utilisateur déverrouillé (javadoc d'`Intent`, sources
    d'`android-36`).
-4. Attendu, dans le journal relancé : `démarrage : demande_jeton_acces → jeton`, et une requête
+4. Attendu, dans le journal relancé : si une partie est gardée, `reprise : oui, …` et la notification
+   de la capture, sans « Toujours autoriser » `reprise : non, …` ; puis
+   `démarrage : demande_jeton_acces → jeton`, et une requête
    `POST /v1/auth/refresh` dans le journal de l'api. Sans réseau,
    `démarrage : demande_jeton_acces → reseau(PasDeReseau)` ; une session perdue,
    `… → session_perdue(<raison>)`. Une ligne `… → aucune_session` dirait le magasin non lu.

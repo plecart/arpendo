@@ -56,8 +56,11 @@ internal class FauxTelephone(
     /** La réponse à un lot ; `null`, il reste en vol. */
     var serveur: (Lot) -> ReponseAuthentifiee? = { succes() }
 
-    /** Le téléphone dort : les rappels tardent, pas les réveils. */
+    /** Le téléphone dort : les rappels attendent son éveil, pas les réveils. */
     var enVeille = false
+
+    /** Le système livre les réveils demandés désormais avec ce retard. */
+    var retardDuReveilMs = 0L
 
     /** Ce qu'Unity a entendu, sans les positions, que porte [releves]. */
     val entendus = mutableListOf<String>()
@@ -87,7 +90,7 @@ internal class FauxTelephone(
     }
 
     override fun programmerReveil(instantMs: Long) {
-        reveilMs = instantMs
+        reveilMs = instantMs + retardDuReveilMs
         reveils++
     }
 

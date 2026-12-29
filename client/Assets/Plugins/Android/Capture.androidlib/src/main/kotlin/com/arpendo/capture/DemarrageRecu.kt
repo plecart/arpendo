@@ -6,29 +6,42 @@ import android.content.Intent
 import android.util.Log
 
 /**
- * Le démarrage du téléphone, `BOOT_COMPLETED` (ADR backend-11, « Décision », point 6) : le système
- * lance `:capture`, qui lit son magasin et, s'il porte une session, la rafraîchit une fois, sans
- * Unity. Non exporté : le manifeste du module le déclare, et le système le joint quand même.
+ * Les deux signaux où le système lance `:capture` sans Unity (ADR backend-11, « Décision », point 6 ;
+ * issue #228, décision 2) : le démarrage du téléphone, `BOOT_COMPLETED`, et la mise à jour de l'app,
+ * `MY_PACKAGE_REPLACED`, qui tue le service. Android permet alors de démarrer un service de premier plan
+ * depuis l'arrière-plan. Non exporté : le manifeste du module le déclare, et le système le joint quand
+ * même.
  *
- * Sur le fil de la session, [Capture.fil], il demande le jeton d'accès, non forcé, comme le ferait
- * le relais : sans jeton en mémoire au démarrage, la session rafraîchit si elle existe. Une ligne de
- * journal dit l'issue, sans valeur secrète : `démarrage : demande_jeton_acces → jeton`, par exemple.
- * La logique est dans [Session] et [Guichet] ; `goAsync` garde le récepteur vivant jusqu'à la fin.
+ * L'un et l'autre reprennent la partie gardée, si elle peut repartir ([Regie.reprendre]). Le démarrage du
+ * téléphone rafraîchit ensuite la session, une fois, s'il y en a une : sur le fil de la session,
+ * [Capture.fil], il demande le jeton d'accès, non forcé, comme le ferait le relais. Une ligne de journal
+ * dit l'issue, sans valeur secrète : `démarrage : demande_jeton_acces → jeton`, par exemple.
+ *
+ * La reprise passe la première : elle seule ne vaut que dans les secondes qui suivent le signal.
+ * `goAsync` garde le récepteur vivant jusqu'à la fin.
  */
 class DemarrageRecu : BroadcastReceiver() {
 
-    // L'action vérifiée : un intent sans elle n'est pas le démarrage (lint, UnsafeProtectedBroadcastReceiver).
+    // L'action vérifiée : un intent sans elle n'est pas l'un des signaux (lint, UnsafeProtectedBroadcastReceiver).
     override fun onReceive(contexte: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        val demarrage = intent.action == Intent.ACTION_BOOT_COMPLETED
+        if (!demarrage && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val attente = goAsync()
         val application = contexte.applicationContext
-        Capture.fil.execute {
-            try {
-                val demande = Courrier(Nature.DEMANDE_JETON_ACCES, mapOf(Cle.FORCER to false))
-                Guichet.traiter(demande, { Capture.session(application) }) { Log.i(Capture.JOURNAL, "démarrage : $it") }
-            } finally {
-                attente.finish()
+        val montage = Capture.montage(application)
+        montage.regie.reprendre(parLeSysteme = true) {
+            Capture.fil.execute {
+                try {
+                    if (demarrage) rafraichir(application)
+                } finally {
+                    montage.surLeFilPrincipal(attente::finish)
+                }
             }
         }
+    }
+
+    private fun rafraichir(application: Context) {
+        val demande = Courrier(Nature.DEMANDE_JETON_ACCES, mapOf(Cle.FORCER to false))
+        Guichet.traiter(demande, { Capture.session(application) }) { Log.i(Capture.JOURNAL, "démarrage : $it") }
     }
 }

@@ -112,6 +112,45 @@ class ScenariosDeCaptureTest {
         assertEquals("rien ne part après la fin", envois, telephone.envois.size)
     }
 
+    // Le réveil du système est approximatif : une fin en veille peut n'être constatée qu'après coup.
+    @Test
+    fun la_partie_finit_en_veille_et_rien_ne_part_apres_elle_meme_si_le_reveil_tarde_de_50_min() {
+        val eveils = mapOf<String, FauxTelephone.() -> Unit>(
+            "une position" to { moteur.position(lieu(maintenantMs)!!) },
+            "un rappel, au premier éveil" to { enVeille = false },
+            "un mouvement" to { marcher(AU_PAS_MPS) },
+            "le réseau revenu" to { moteur.reessayer() },
+            "rien, avant le réveil" to { laisserPasser(30 * MINUTE) },
+        )
+        for ((cas, eveil) in eveils) {
+            dossier.root.listFiles()!!.forEach { it.delete() }
+            val telephone = FauxTelephone(dossier.root).apply { retardDuReveilMs = 50 * MINUTE }
+            telephone.moteur.demarrer("partie-1", telephone.vraieHeureMs + 30 * MINUTE)
+            // Un trajet coupé laisse un lot à réessayer, puis le téléphone s'endort, immobile.
+            telephone.marcher(AU_PAS_MPS)
+            telephone.laisserPasser(24 * MINUTE)
+            telephone.serveur = { panne() }
+            telephone.laisserPasser(MINUTE)
+            telephone.sArreter()
+            telephone.laisserPasser(3 * MINUTE)
+            assertNull("$cas : le GPS dort", telephone.reglages.last())
+            telephone.enVeille = true
+            telephone.serveur = { succes() }
+            val envois = telephone.envois.size
+            telephone.laisserPasser(22 * MINUTE)
+            assertFalse("$cas : la fin est passée, le réveil tarde", "arrêt(Fin)" in telephone.entendus)
+
+            telephone.eveil()
+            telephone.laisserPasser()
+
+            assertEquals(cas, 1, telephone.entendus.count { it == "arrêt(Fin)" })
+            assertEquals("$cas : rien ne part après la fin", envois, telephone.envois.size)
+            assertEquals("$cas : la partie est oubliée", 0, dossier.root.list()!!.size)
+            telephone.laisserPasser(HEURE)
+            assertEquals("$cas : ni ensuite", envois, telephone.envois.size)
+        }
+    }
+
     @Test
     fun le_telephone_redemarre_et_la_capture_reprend_sans_unity() {
         demarrer(4 * HEURE)

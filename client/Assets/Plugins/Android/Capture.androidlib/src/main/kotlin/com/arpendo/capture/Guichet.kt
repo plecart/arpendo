@@ -109,7 +109,8 @@ object Guichet {
 
     private fun nom(courrier: Courrier) = Nature.de(courrier.what)?.nom ?: courrier.what.toString()
 
-    private fun echec(code: String) = Courrier(Nature.ECHEC, mapOf(Cle.CODE to code))
+    /** L'échec de code [code]. */
+    internal fun echec(code: String) = Courrier(Nature.ECHEC, mapOf(Cle.CODE to code))
 
     // Les seules valeurs qu'une ligne de journal recopie : aucune n'est un secret.
     private val SANS_SECRET = listOf(Cle.ISSUE, Cle.RAISON, Cle.CODE)
