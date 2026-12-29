@@ -107,7 +107,12 @@ async def send_batch(
         applied = await apply_batch(session, account.id, batch, received_at, max_accuracy)
     except NoActiveGame:
         raise HTTPException(status.HTTP_409_CONFLICT, {"code": "aucune_partie_active"}) from None
-    await session.commit()
+    try:
+        await session.commit()
+    finally:
+        # Même interrompu, le commit a pu aboutir ; un réveil de trop est sans effet.
+        if applied.captured_in is not None:
+            request.app.state.broadcaster.wake(applied.captured_in)
     if applied.many_captures_in is not None:
         alert_many_captures(applied.many_captures_in)
     return BatchView(**applied.outcome)

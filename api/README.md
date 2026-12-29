@@ -53,9 +53,14 @@ est trop court pour fermer proprement des flux ouverts (cadrage §13.7, §13.9 r
 `worker` déclarent donc leur propre `stop_grace_period` dans `infra/docker-compose.yml`.
 
 Ce délai seul ne suffirait pas, parce qu'**uvicorn attend les connexions ouvertes sans borne** :
-une requête longue — une SSE, demain — tiendrait jusqu'au SIGKILL, et le délai n'aurait fait que
-retarder la mort brutale. `UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN`, dans le `.env`, lui donne cette
-borne.
+une requête longue tiendrait jusqu'au SIGKILL, et le délai n'aurait fait que retarder la mort
+brutale. `UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN`, dans le `.env`, lui donne cette borne.
+
+**Les flux finissent d'eux-mêmes, sans attendre cette borne.** uvicorn n'envoie la fin du cycle de
+vie qu'une fois les réponses finies : c'est donc le signal qui leur apprend l'arrêt.
+`on_exit_signal` (`core/exit_signals.py`) se chaîne devant le gestionnaire d'uvicorn le temps du
+cycle de vie, et finit la diffusion ; chaque client reçoit une réponse complète, puis rouvre au même
+curseur. La borne ne sert plus qu'à une requête bloquée, ou à un client qui ne lit plus.
 
 **L'ordre est tout le sujet** : la borne d'uvicorn doit rester **sous** le `stop_grace_period`,
 sinon c'est encore Docker qui tranche et la marge n'aura servi à rien. Les deux valeurs vivent dans
@@ -75,8 +80,8 @@ Ce qu'on doit observer : `docker compose stop api` rend la main **dans le délai
 code de sortie **0**. Un `137` signifierait un SIGKILL — c'est-à-dire l'inverse de ce que cette
 configuration existe pour obtenir.
 
-La borne uvicorn est configurée, pas testée en exécution : aucune route de cette api ne tient assez
-longtemps pour l'exercer. Elle le sera par ce qui l'exercera vraiment.
+`tests/test_exit_signals.py` arrête un vrai serveur qui tient quatre flux ouverts, et vérifie qu'ils
+finissent proprement, loin de la borne. La borne elle-même est configurée, pas testée en exécution.
 
 ## L'image
 
@@ -183,6 +188,10 @@ sans ce contexte les tests parleraient à une application sans moteur — en sil
 veut un environnement dégradé surcharge `settings` par paramétrisation indirecte et hérite du
 reste de la chaîne, comme le fait le test du 503 de `/health`, sur un PostgreSQL injoignable.
 Les tests asynchrones n'ont besoin d'aucun marqueur (`asyncio_mode = "auto"`).
+
+`ASGITransport` rend une réponse entière d'un coup : il ne voit pas un flux. La fixture `suivre` sert
+donc la même application par un vrai serveur uvicorn, sur un port libre de la boucle locale
+(`tests/flux.py`).
 
 ## Journaux
 
@@ -519,8 +528,8 @@ base les pose, et `GameEvent` les relit à l'insertion. Un seul index, `game_eve
 
 `record_event` est le seul à écrire dans `game_event`, pour l'`api` comme pour le `worker`. Dans la
 même transaction, il annonce l'identifiant de la partie sur le canal PostgreSQL `journal`
-(`JOURNAL_CHANNEL`) : l'annonce part au commit, et jamais après un retour arrière. Personne ne
-l'écoute encore ; le `LISTEN` de l'`api` naîtra avec le flux.
+(`JOURNAL_CHANNEL`) : l'annonce part au commit, et jamais après un retour arrière. L'`api`
+l'écoute pour ses flux (voir « État et flux »).
 
 ## Authentification
 
@@ -842,13 +851,18 @@ sont refusées, et une ligne `captures.plafond_atteint` dit la partie, la partic
 nombre. Le lot qui atteint 150 000 fait partir l'alerte Sentry `captures-nombreuses`, une fois
 commis.
 
+**Les flux.** Une fois le lot commis, la route réveille en mémoire les flux de la partie s'il a pris
+une tuile (voir « État et flux ») : une capture ne passe pas par `record_event`, donc rien d'autre ne
+l'annonce.
+
 | Réglage | Rôle |
 |---|---|
 | `CAPTURE_MAX_ACCURACY_METERS` | la marge d'erreur, en mètres, au-delà de laquelle une position ne compte ni pour la capture ni pour la vitesse, 30 ; un nombre fini strictement positif |
 
 ## État et flux
 
-Un joueur présent lit toute sa partie d'un coup, par une route de jeu (`domains/flux/routes.py`) :
+Un joueur présent lit toute sa partie d'un coup, puis reçoit chaque changement en direct, par deux
+routes de jeu (`domains/flux/routes.py`). L'état :
 
 ```
 GET /v1/partie/{id}/etat
@@ -869,6 +883,31 @@ GET /v1/partie/{id}/etat
   s'appliquerait à toute l'api.
 - 30 lectures par minute et par compte.
 
+Le flux, en SSE, à partir du curseur de l'état, puis du dernier `id` reçu :
+
+```
+GET /v1/partie/{id}/flux      Last-Event-ID: 1042
+  →  200  event: changements
+          data: {"cells": {"8a1fb4662b17fff": "…", "8a1fb4662b07fff": null},
+                 "joueurs": [{"player_game_id": "…", "pseudo": "Zoé", …}], "partis": ["…"]}
+          id: 1043
+```
+
+- `cells` donne le propriétaire de chaque tuile touchée, `null` si elle est libre ; `joueurs`, l'état
+  de chaque joueur présent dont quelque chose a changé, arrivées comprises, aux champs de l'état sans
+  ses tuiles ; `partis`, les participations qui ont quitté la partie.
+- Un message porte des valeurs du moment : le recevoir deux fois ne change rien. Un seul peut réunir
+  plusieurs changements, et rien ne part quand rien n'a changé.
+- `event: recharger`, `data: {}`, sans `id`, puis la fin : le curseur est absent, malformé, étranger à
+  cette partie ou trop en retard. L'état est à relire. Un code d'erreur ferait rouvrir le client au
+  même curseur.
+- Un battement, `: ping`, part toutes les 15 s de silence : c'est celui de FastAPI.
+- Le flux finit à l'échéance du jeton qui l'a ouvert, au terme de la partie, après le message qui
+  porte le départ de son propre joueur, et à l'arrêt de l'`api`. Le rouvrir rend le refus du moment.
+- 2 flux à la fois et 20 ouvertures par 10 minutes, par compte (voir « Limitation de débit »).
+
+Les refus des deux routes, avant le premier octet du flux :
+
 | Refus, dans l'ordre où ils se testent | Quand |
 |---|---|
 | `403 non_participant` | le joueur n'est pas dans cette partie, l'a quittée, ou elle n'existe pas |
@@ -882,8 +921,23 @@ GET /v1/partie/{id}/etat
   pour chaque tuile touchée, son propriétaire présent ou rien ; pour chaque joueur touché, son
   état ; les départs. L'appliquer deux fois, ou repartir d'un curseur plus ancien, ne change pas le
   résultat. Un curseur étranger au journal de la partie, ou en retard de plus de 5 000 changements
-  de tuiles (`MAX_CATCH_UP`), lève `UnusableCursor` : l'état complet est à relire. Aucune route ne
-  l'appelle encore ; ce sera celle du flux.
+  de tuiles (`MAX_CATCH_UP`), lève `UnusableCursor` : l'état complet est à relire.
+
+`domains/flux/diffusion.py` pousse ces changements (cadrage §13.8). **Rien ne transporte de données
+entre l'écriture et la diffusion** : un réveil dit seulement que le journal d'une partie a grandi, et
+chaque flux le relit depuis son curseur. Deux choses réveillent : la route des positions, en mémoire,
+après son commit ; et l'annonce de `record_event`, d'où qu'elle vienne, que l'`api` écoute par
+`LISTEN`.
+
+- **Rien ne se perd.** Le flux note le réveil attendu avant de lire : un changement commis pendant sa
+  lecture le réveille aussitôt. Si la connexion d'écoute tombe, l'`api` écrit une ligne
+  `flux.ecoute_perdue`, la rouvre une seconde après, et réveille tous les flux. Elle démarre aussi
+  sans base.
+- **Une lecture par réveil**, que partagent les flux d'une partie au même curseur. Une lecture en
+  échec finit les flux qui l'attendaient, en 500 si rien n'était encore parti : le client rouvre au
+  même curseur, et la lecture se refait.
+- **Un flux ne tient aucune connexion** : chaque lecture prend la sienne et la rend. L'écoute, elle,
+  en garde une du pool, tant que l'`api` tourne.
 
 Une partie de 100 000 tuiles pèse 1,8 Mo, 0,3 Mo compressée, et se lit en un à deux dixièmes de
 seconde (mesuré le 28 décembre 2026) ; `tests/test_etat_routes.py` l'affiche à chaque exécution.
@@ -919,8 +973,8 @@ se comptent les débits ») : le compte n'est connu qu'après l'authentification
 `limit_per_account(request, action, account_id, quota, window)`, sur le même compteur, sous
 `account:<action>:<compte>` — dans une dépendance de route, `rate_limited_account(action, quota,
 window)` (`dependencies.py`), qui remplace `CurrentAccount`, ou celle du domaine, derrière
-`PlayerAccount`, pour les lots de positions ; ou dans la route : le rafraîchissement ne connaît son
-compte qu'après avoir lu la session, un code de partie n'est compté que s'il est inconnu, et l'état
+`PlayerAccount`, pour les lots de positions et les flux ; ou dans la route : le rafraîchissement ne
+connaît son compte qu'après avoir lu la session, un code de partie n'est compté que s'il est inconnu, et l'état
 se compte à son entrée. Au-delà du quota, elle lève `RateLimited` : le même 429, avec son
 `Retry-After`. Derrière une dépendance, chaque requête authentifiée compte, que la route la serve ou
 la refuse : un compte n'essaie pas plus de pseudos que son débit. Le rafraîchissement, lui, ne
@@ -939,6 +993,7 @@ codes inconnus voient donc la seconde refusée, même sur un code connu ; la sui
 | `code_inconnu` | 10 codes inconnus par heure — `GET` et `POST /v1/invitation` ensemble |
 | `positions` | 30 par minute — `POST /v1/positions` ; un lot refusé en 409 ou en 422 compte aussi, sauf un JSON illisible, que FastAPI refuse avant l'authentification |
 | `etat` | 30 par minute — `GET /v1/partie/{id}/etat` ; une lecture refusée en 403 ou en 409 compte aussi |
+| `flux` | 20 par 10 minutes — `GET /v1/partie/{id}/flux` ; une ouverture refusée en 403 ou en 409, ou faute de place, compte aussi |
 | `session_perdue` | 1 alerte par heure (voir « Sentry ») ; au-delà, elle se tait, et le refus du rafraîchissement ne change pas |
 
 | Réglage | Rôle |
@@ -946,6 +1001,11 @@ codes inconnus voient donc la seconde refusée, même sur un code connu ; la sui
 | `RATE_LIMIT_IP_REQUESTS` | requêtes autorisées par adresse et par fenêtre |
 | `RATE_LIMIT_IP_WINDOW_SECONDS` | durée de la fenêtre, en secondes |
 | `FORWARDED_ALLOW_IPS` | lue par **uvicorn**, pas par `Settings` — voir plus bas |
+
+**Les flux ouverts se comptent à part** : 2 à la fois par compte (`MAX_STREAMS_PER_ACCOUNT`,
+`domains/flux/diffusion.py`), en mémoire, la place rendue à la fin du flux quelle qu'elle soit. Le
+troisième reçoit le même 429, avec un `Retry-After` de 15 s : derrière Caddy, qui ne coupe pas la
+requête d'un client parti (`flush_interval -1`), ce départ ne se voit qu'au prochain battement.
 
 **Le compteur** est un `FixedWindowCounter` (`core/fixed_window.py`), que partagent les axes du
 middleware et les débits par compte. La fenêtre d'une clé s'ouvre à son premier passage et ne glisse
@@ -1194,7 +1254,8 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   l'assainissement, l'échantillonneur et les alertes), `redaction.py` (ce qu'est un jeton, ce
   qu'est une position, et leur masquage, pour les journaux et Sentry),
   `resources.py` (les ressources partagées et leur cycle de vie),
-  `body_limit.py` (la borne des corps, par racine), `errors.py` (la forme d'erreur
+  `body_limit.py` (la borne des corps, par racine), `exit_signals.py` (prévenir du signal d'arrêt
+  avant qu'uvicorn n'attende les réponses ouvertes), `errors.py` (la forme d'erreur
   `{"detail": {"code": …}}` et le 422 de FastAPI à cette forme), `mapbox.py` (le client de la
   Tokens API et le cache du jeton Mapbox temporaire), `map_token.py` (sa route, `GET
   /v1/map-token` — le seul module de `core/` qui importe un domaine : elle est authentifiée ;
@@ -1226,7 +1287,8 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `neutralisation.py` la libération des tuiles d'un joueur parti et la clôture d'une partie sans
   joueur (voir « Le worker »).
   `flux/` (Flux & notifications) : `lecture.py` l'état d'une partie et ses changements depuis un
-  curseur ; `routes.py` la route de l'état, montée sous `/v1` (voir « État et flux »).
+  curseur ; `diffusion.py` les flux ouverts, leurs réveils et l'écoute de PostgreSQL ; `routes.py` les
+  routes de l'état et du flux, montées sous `/v1` (voir « État et flux »).
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, la clé des jetons d'accès et le secret Mapbox d'émission. Les afficher, les

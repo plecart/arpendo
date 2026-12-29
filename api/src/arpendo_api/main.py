@@ -10,6 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from arpendo_api.core import health, map_token, version
 from arpendo_api.core.body_limit import BodyLimitMiddleware
 from arpendo_api.core.errors import invalid_request
+from arpendo_api.core.exit_signals import on_exit_signal
 from arpendo_api.core.fixed_window import FixedWindowCounter
 from arpendo_api.core.logs import configure_logging
 from arpendo_api.core.mapbox import MapTokenCache
@@ -25,6 +26,7 @@ from arpendo_api.domains.compte.nonces import NonceStore
 from arpendo_api.domains.compte.pseudo import load_profanities
 from arpendo_api.domains.compte.tokens import check_access_token_key
 from arpendo_api.domains.flux import routes as flux_routes
+from arpendo_api.domains.flux.diffusion import Broadcaster
 from arpendo_api.domains.partie import routes as partie_routes
 from arpendo_api.domains.territoire import routes as territoire_routes
 
@@ -42,12 +44,18 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     Leur ouverture, elle, n'appartient pas à l'hôte HTTP : ``core.resources`` la porte pour les
     deux points d'entrée du paquet. Ce cycle de vie ne fait que la consommer et ranger le résultat
     — ajouter une ressource se fait là-bas, plus ici.
+
+    La diffusion des flux (``domains/flux/diffusion.py``) vit elle aussi le temps de l'application :
+    elle écoute la base, et finit les flux dès le signal d'arrêt.
     """
     settings: Settings = app.state.settings
     async with open_resources(settings) as ressources:
         app.state.engine = ressources.engine
         app.state.sessionmaker = ressources.sessionmaker
-        yield
+        app.state.broadcaster = broadcaster = Broadcaster(ressources)
+        async with broadcaster.listening():
+            with on_exit_signal(broadcaster.stop):
+                yield
 
 
 def _utc_now() -> datetime:
@@ -73,7 +81,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     session et l'émission de ses jetons ; et la liste du filtre de grossièretés du pseudo, lue
     une fois. Le cache du jeton Mapbox temporaire aussi (``app.state.map_tokens``,
     ``core/mapbox.py``) : vide, il n'émet rien avant la première demande, et vit avec
-    l'application. Les tests remplacent l'une ou l'autre dans ``app.state``.
+    l'application. Les tests remplacent l'une ou l'autre dans ``app.state``. La diffusion des flux,
+    elle, a besoin de la base : elle naît avec le cycle de vie (``app.state.broadcaster``).
 
     Deux gestionnaires d'exception rendent la forme d'erreur de l'api (``core/errors.py``) :
     ``RateLimited``, le 429 derrière le limiteur, et ``RequestValidationError``, le 422 natif

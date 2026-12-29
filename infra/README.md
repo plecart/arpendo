@@ -46,8 +46,8 @@ Caddy sert **deux sites** en TLS automatique, sur le même port 443 : `{$API_DOM
 `{$SITE_DOMAIN}` (`arpendo.fr`). Le port 80 étant fermé par le pare-feu du fournisseur (§13.10), le
 défi ACME se fait en **TLS-ALPN-01 sur 443** ; HTTP/3 est désactivé (`protocols h1 h2`) puisque seul
 TCP 443 est publié. Le `reverse_proxy` de l'api porte `flush_interval -1` sur toutes les réponses :
-la SSE n'est jamais tamponnée (§13.7), sans dépendre d'un chemin de route qui n'existe pas encore
-ni de l'heuristique de type MIME de Caddy.
+la SSE n'est jamais tamponnée (§13.7), sans dépendre du chemin de sa route ni de l'heuristique de
+type MIME de Caddy.
 
 **`arpendo.fr`, servi par le même `caddy`** (ADR `backend-07`, `backend-10`, `backend-12`) : ses
 pages statiques, que `file_server` sert depuis `infra/site/` monté en lecture seule sur `/srv`, et
@@ -891,9 +891,9 @@ Joué au dernier lot de #47, sur la VM amorcée, et relevé au plan de test :
 
 **Parties ailleurs : les vérifications qui exigent un flux SSE de l'`api`** — un flux reçu sans
 tampon de bout en bout, un client qui se reconnecte pendant un déploiement, l'arrêt gracieux avec
-un flux ouvert. L'`api` n'a encore aucune route SSE : elles sont portées par le PRD #4, story 9
-(#47, décision 5). « SSE sans tampon » à travers ce `Caddyfile` est déjà établi par #157 (PR #178),
-sur son serveur d'essai. Et l'arrêt gracieux est mesuré sur le poste, avec un flux
+un flux ouvert. La route existe, `GET /v1/partie/{id}/flux` (#227) ; ces vérifications sont portées
+par le PRD #4, story 9 (#47, décision 5). « SSE sans tampon » à travers ce `Caddyfile` est déjà
+établi par #157 (PR #178), sur son serveur d'essai. Et l'arrêt gracieux est mesuré sur le poste, avec un flux
 `text/event-stream` tenu ouvert **à travers** `caddy` : sans `grace_period`, `docker stop -t 30`
 tue au SIGKILL après 29 s (code 137) ; avec `grace_period 25s`, arrêt propre en 24 s (code 0).
 Caddy journalise alors une ligne de niveau `error` — `server graceful shutdown 25s timeout` — tout

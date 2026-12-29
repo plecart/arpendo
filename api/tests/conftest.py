@@ -33,7 +33,8 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import iter_route_contexts
-from httpx import ASGITransport, AsyncClient, Response
+from flux import Carte, Flux, servir
+from httpx import ASGITransport, AsyncClient, Limits, Response
 from magasins import magasins_de_la_suite
 from sentry_sdk.transport import Transport
 from sqlalchemy import Table, delete, event, insert, select, text, update
@@ -771,6 +772,50 @@ async def commune(app: FastAPI, moi: OpenedSession, maintenant: datetime) -> Act
         partie = await active_game(session, moi.account_id, maintenant)
     assert partie is not None
     return partie
+
+
+Suivre = Callable[..., Awaitable[Flux]]
+"""Ouvre un flux de la partie de `moi`, en son nom, sauf à nommer l'un ou l'autre ; `curseur` est
+son `Last-Event-ID`."""
+
+
+@pytest.fixture
+async def suivre(
+    app: FastAPI, settings: Settings, moi: OpenedSession, commune: ActiveGame
+) -> AsyncIterator[Suivre]:
+    # Une connexion par flux : le serveur ferme celle d'un flux en erreur, qui ne se réemploie pas.
+    limites = Limits(max_keepalive_connections=0)
+    async with (
+        servir(app) as adresse,
+        AsyncClient(base_url=adresse, timeout=None, limits=limites) as client,
+    ):
+
+        async def ouvrir_un(
+            curseur: str | None = None,
+            joueur: OpenedSession = moi,
+            partie: object = commune.id,
+            jeton: str | None = None,
+        ) -> Flux:
+            jeton = jeton or jeton_d_acces(settings, joueur)
+            en_tetes = {b"Authorization": f"Bearer {jeton}".encode()}
+            if curseur is not None:
+                en_tetes[b"Last-Event-ID"] = curseur.encode()
+            demande = client.build_request("GET", f"/v1/partie/{partie}/flux", headers=en_tetes)
+            reponse = await client.send(demande, stream=True)
+            if reponse.status_code != 200:
+                await reponse.aread()
+            return Flux(reponse)
+
+        yield ouvrir_un
+
+
+async def carte_de(app: FastAPI, joueur: OpenedSession, partie: ActiveGame) -> Carte:
+    """L'état complet, tel que ce joueur le lit maintenant."""
+    en_tetes = autorisation(app.state.settings, joueur)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        reponse = await client.get(f"/v1/partie/{partie.id}/etat", headers=en_tetes)
+    assert reponse.status_code == 200
+    return Carte(reponse.json())
 
 
 @contextmanager

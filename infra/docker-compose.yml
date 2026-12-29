@@ -107,9 +107,9 @@ services:
       # En production : le sous-réseau de `caddy`, littéral dans `compose.prod.yml`.
       FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
       # Le temps qu'uvicorn accorde aux connexions déjà ouvertes avant de les fermer lui-même.
-      # Sans elle il attend **sans borne**, et c'est Docker qui tranche au SIGKILL — une SSE,
-      # demain, tiendrait jusque-là. Elle doit rester **sous** le `stop_grace_period` ci-dessous,
-      # sinon uvicorn ne ferme jamais le premier et la marge ne sert à rien ; `--reload` compris.
+      # Sans elle il attend **sans borne**, et c'est Docker qui tranche au SIGKILL — une
+      # requête bloquée tiendrait jusque-là. Elle doit rester **sous** le `stop_grace_period`
+      # ci-dessous, sinon uvicorn ne ferme jamais le premier et la marge ne sert à rien ; `--reload` compris.
       # La valeur est dans le `.env`, l'ordre est gardé par `api/tests/test_compose.py`.
       #
       # `:?` et non un défaut : la valeur est déclarée une seule fois, dans le `.env` (le poste et

@@ -91,6 +91,7 @@ def test_les_routes_de_la_partie_sont_celles_ci_et_aucune_n_en_clot_une(app: Fas
         ("POST", "/v1/invitation"),
         ("PUT", "/v1/partie/{game_id}/depart"),
         ("GET", "/v1/partie/{game_id}/etat"),
+        ("GET", "/v1/partie/{game_id}/flux"),
     }
 
 

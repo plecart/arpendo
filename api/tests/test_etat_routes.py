@@ -25,6 +25,7 @@ from conftest import (
     remplir_partie,
 )
 from fastapi import FastAPI
+from flux import annonces_entendues
 from httpx import AsyncClient, Response
 from lots import REPUBLIQUE, TEMPLE, hexa, marcher, participation, s, semer, voisines
 from sqlalchemy import event, select, text, update
@@ -161,9 +162,10 @@ async def test_la_mise_en_forme_ne_tient_ni_la_boucle_ni_une_connexion(
         return compresser(*args, **options)
 
     monkeypatch.setattr(gzip, "compress", espionne)
+    await annonces_entendues(app)
 
     assert (await lire()).status_code == 200
-    assert vus == [(0, False)]
+    assert vus == [(1, False)], "la seule connexion prise est celle de l'écoute"
 
 
 # ─── Les refus ────────────────────────────────────────────────────────────────

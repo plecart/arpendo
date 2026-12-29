@@ -1,18 +1,31 @@
-"""La route de l'état d'une partie (#227, décisions 1, 3, 4, 10 et 11). Aucune position n'en sort,
-ni l'heure d'une autre tuile que la dernière prise de chaque joueur."""
+"""Les routes de l'état d'une partie et du flux de ses changements (#227, décisions 1, 3, 4, 6, 10
+et 11). Aucune position n'en sort, ni l'heure d'une autre tuile que la dernière prise de chaque
+joueur."""
 
 import asyncio
 import gzip
+import re
 import uuid
-from datetime import datetime
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from typing import Annotated, NamedTuple
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Header, Request, Response
+from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel
 
 from arpendo_api.core.rate_limit import MINUTE_SECONDS, limit_per_account
 from arpendo_api.db.session import Session, open_snapshot
-from arpendo_api.domains.compte.dependencies import PlayerAccount
-from arpendo_api.domains.flux.lecture import GameState, PlayerState, read_state
+from arpendo_api.domains.compte.dependencies import Claims, PlayerAccount
+from arpendo_api.domains.compte.models import Account
+from arpendo_api.domains.flux.diffusion import Broadcaster
+from arpendo_api.domains.flux.lecture import (
+    Changes,
+    GameState,
+    PlayerState,
+    UnusableCursor,
+    read_state,
+)
 from arpendo_api.domains.partie.participation import present_participation
 from arpendo_api.domains.partie.routes import participation_refusals
 from arpendo_api.domains.territoire.grid import cell_to_hex
@@ -23,6 +36,10 @@ router = APIRouter()
 
 STATES_PER_MINUTE = 30
 """Le débit par compte des lectures de l'état (décision 11 de #227)."""
+
+STREAM_OPENINGS = 20
+STREAM_WINDOW_SECONDS = 600
+"""Le débit par compte des ouvertures de flux (étude 04, §2)."""
 
 GZIP_LEVEL = 6
 """Le défaut de zlib. Celui de Python, 9, gagne moins de 15 % et prend dix fois plus de temps sur un
@@ -107,3 +124,108 @@ async def read_game_state(
     headers = {"Vary": "Accept-Encoding"} | ({"Content-Encoding": "gzip"} if compressed else {})
     body = await asyncio.to_thread(_body, state, now, compressed)
     return Response(body, media_type="application/json", headers=headers)
+
+
+class ChangesView(BaseModel):
+    """Un message ``changements``, en valeurs du moment : l'appliquer deux fois ne change rien.
+
+    Attributs :
+        cells: chaque tuile touchée, et son propriétaire présent ou ``null``.
+        joueurs: les joueurs présents dont l'état a changé, arrivées comprises.
+        partis: les participations qui ont quitté la partie.
+    """
+
+    cells: dict[str, uuid.UUID | None]
+    joueurs: list[PlayerView]
+    partis: list[uuid.UUID]
+
+
+def _changes_event(changes: Changes) -> ServerSentEvent:
+    view = ChangesView(
+        cells={cell_to_hex(cell): owner for cell, owner in changes.owners.items()},
+        joueurs=[_player_view(player) for player in changes.players],
+        partis=sorted(changes.departed),
+    )
+    return ServerSentEvent(event="changements", id=str(changes.cursor), data=view)
+
+
+def _parse_cursor(last_event_id: str | None) -> int:
+    """Le curseur de ``Last-Event-ID``, un entier décimal ASCII. Au-delà de 64 bits signés,
+    ``asyncpg`` lèverait.
+
+    Raises:
+        UnusableCursor: absent ou malformé.
+    """
+    if last_event_id is None or re.fullmatch(r"[0-9]{1,19}", last_event_id) is None:
+        raise UnusableCursor
+    cursor = int(last_event_id)
+    if cursor >= 2**63:
+        raise UnusableCursor
+    return cursor
+
+
+async def _counted_player(request: Request, account: PlayerAccount) -> Account:
+    limit_per_account(request, "flux", account.id, STREAM_OPENINGS, STREAM_WINDOW_SECONDS)
+    return account
+
+
+async def _place(
+    request: Request, game_id: uuid.UUID, account: Annotated[Account, Depends(_counted_player)]
+) -> AsyncIterator[Account]:
+    """La place du flux, rendue à la fin de la requête quelle qu'elle soit : le générateur de la
+    route, lui, peut rester suspendu à son ``yield`` quand le client part."""
+    with request.app.state.broadcaster.open_stream(account.id, game_id):
+        yield account
+
+
+class _OpenStream(NamedTuple):
+    """Un flux admis : la participation de son joueur, et sa fin à l'horloge de la boucle."""
+
+    player_game_id: uuid.UUID
+    deadline: float
+
+
+async def _open_stream(
+    request: Request,
+    game_id: uuid.UUID,
+    session: Session,
+    claims: Claims,
+    account: Annotated[Account, Depends(_place, scope="request")],
+) -> _OpenStream:
+    """Admet le flux, ou le refuse : une fois la réponse commencée, il serait trop tard.
+
+    Il finit à l'échéance du jeton, qui se lit sur l'horloge murale (``verify_access_token``), ou au
+    terme de la partie, à celle de l'application.
+    """
+    now = request.app.state.clock()
+    with participation_refusals():
+        participation = await present_participation(session, account.id, game_id, now)
+    remaining = min(claims.expires_at - datetime.now(UTC), participation.ends_at - now)
+    return _OpenStream(
+        participation.id, asyncio.get_running_loop().time() + remaining.total_seconds()
+    )
+
+
+@router.get("/partie/{game_id}/flux", response_class=EventSourceResponse)
+async def stream_changes(
+    request: Request,
+    game_id: uuid.UUID,
+    stream: Annotated[_OpenStream, Depends(_open_stream)],
+    last_event_id: Annotated[str | None, Header()] = None,
+) -> AsyncIterator[ServerSentEvent]:
+    """Pousse ce qui change dans la partie, pour l'un de ses joueurs, depuis ``Last-Event-ID``.
+
+    Un curseur inutilisable rend ``recharger``, sans ``id``, et finit le flux (décision 6). FastAPI
+    ajoute un battement toutes les 15 s (``fastapi/sse.py``, ``_PING_INTERVAL``).
+    """
+    broadcaster: Broadcaster = request.app.state.broadcaster
+    try:
+        cursor = _parse_cursor(last_event_id)
+        async for changes in broadcaster.follow(game_id, cursor, stream.deadline):
+            if changes.owners or changes.players or changes.departed:
+                yield _changes_event(changes)
+            if stream.player_game_id not in changes.present:
+                return
+    except UnusableCursor:
+        # `data` non vide : le lecteur du client ne lève pas un événement qui n'en a pas.
+        yield ServerSentEvent(event="recharger", data={})
