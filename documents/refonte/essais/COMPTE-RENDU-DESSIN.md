@@ -5,7 +5,8 @@ mainteneur n'était pas disponible (issue #247).
 
 **Ce que l'émulateur montre :** les cinq points du dessin se tracent dans Unity, de jour et de nuit. Le signe, sa
 trame et le relief se superposent à la maquette ; le cadre et la hauteur du personnage suivent la
-spec là où elle en diffère. **Aucun verdict n'est rendu :** il y manque les coûts, la lisibilité dehors et la vraie carte de Mapbox.
+spec là où elle en diffère. **Aucun verdict n'est rendu :** il y manque les coûts et la lisibilité dehors.
+Un défaut est déjà vu : **hors d'une ville dense, les rues disparaissent dans un territoire** (« 1. La carte »).
 Un temps ou une mémoire lus sur l'émulateur ne valent rien ; aucun n'est écrit ici. Seul le poids, qui ne dépend
 pas de l'appareil, est mesuré.
 
@@ -14,25 +15,25 @@ pas de l'appareil, est mesuré.
 - **App d'essai** : « Essai dessin », `com.arpendo.essai.dessin`, à côté d'Arpendo. Unity 6000.3.30f1, URP
   17.3.0, IL2CPP **ARM64 seul**, build de release, OpenGL ES 3, MSAA 4x. APK de 42,1 Mo.
 - **Code** : branche `essai/dessin-unity`, poussée et **jamais mergée**. L'APK du téléphone est celle du commit
-  `c287a18`, SHA-256 `a69a65ffbbc7e7ab4bf23b4a831a00c9d5a81e7d7992262db5d4d78d1e92155e`. #214, #215 et #250
+  `239af90`, SHA-256
+  `c3f61ed61d2b86f9d608353a186ba0518590cdf33fb008c31207f53856371ca5`. #214, #215 et #250
   peuvent lire la branche ; elle se supprime à la clôture de la dernière des trois. Rien n'en entre dans l'AAB du jeu.
 - **Émulateur** : `Pixel_9_Pro_XL`, Android 16 (API 36), x86_64. Il fait tourner l'APK ARM64 par traduction :
   celle qu'on y a vue est celle qu'on installera sur le téléphone. Captures à la taille du Nothing Phone
-  (1) : 1080 × 2400, densité 375, soit 461 × 1024 dp. Celles du personnage et de la
-  netteté viennent du commit `873ba51`, dont `c287a18` ne diffère que par les traits
-  plus fins qu'un pixel, absents de ces captures.
+  (1) : 1080 × 2400, densité 375, soit 461 × 1024 dp. Trois builds s'y succèdent :
+  `873ba51` pour le personnage et la netteté, `c287a18` pour les autres planches, `239af90` pour celles des rues. La
+  deuxième corrige les traits plus fins qu'un pixel, la troisième ajoute le réglage des rues.
 - **Tuiles** : 3 000 tuiles H3 réelles de résolution 10 par lieu, calculées d'avance par h3-py, plus les tuiles
   à prendre. Lieux publics : place de la République, Le Vésinet, Giverny.
-- **Sans jeton Mapbox** : les rues, le canal et les immeubles des captures sont **inventés**, peints par les
-  mêmes shaders. C'est la même ville aux trois lieux, sur 3,2 km de côté : ces captures ne disent rien d'une
-  banlieue ni d'un village, et la vue de loin n'a de rues qu'au centre. Le bâti et les rues du SDK n'ont pas
-  encore été vus sous les tuiles.
+- **Carte** : la vraie, celle du SDK Mapbox 3.2.0, avec un jeton collé dans l'app par le mainteneur, puis effacé avec les
+  données de l'app. Il ne figure ni dans les captures, ni dans le journal d'Android, ni dans la branche.
+- **© Mapbox © OpenStreetMap** pour toutes les cartes de ce compte rendu.
 
 ## Les cinq points
 
 | Point | À l'écran, sur l'émulateur | Reste au téléphone |
 |---|---|---|
-| 1. La carte repeinte (UX §3.2, §3.3) | Suit la spec : sol et rue à la même teinte, toits coupés net à la frontière, bord, cheveu, trait entre tuiles, tireté | Vraie carte ; 30 images/s à 3 000 tuiles, vue de jeu et vue large |
+| 1. La carte repeinte (UX §3.2, §3.3) | Suit la spec : sol et rue à la même teinte, toits coupés net à la frontière, bord, cheveu, trait entre tuiles, tireté. **Les rues d'un territoire se perdent en banlieue et au village** | 30 images/s à 3 000 tuiles, vue de jeu et vue large ; la teinte des rues |
 | 2. La part d'éclaircissement | Trois niveaux par mode, en vue normale et dans deux vues daltoniennes ; distances mesurées ci-dessous | Le choix du mainteneur, dehors, de jour et de nuit |
 | 3. Le cadre (§7.1) | Suit la spec, en haut et en bas, sans jour entre les pièces ; bord clair de 1 dp la nuit | Son coût, au-dessus d'une carte qui bouge ; lisibilité dehors du score, du temps et des nouvelles |
 | 4. Le signe, sa trame et le relief (§4) | Superposables à la maquette ; **à 1080 px de large, la texture est la seule des trois voies sans défaut vu** | Premier affichage et mémoire de chaque voie |
@@ -55,6 +56,21 @@ Chaque petit trait est une variante de shader. Coupé, il n'est plus dans le sha
 décision 3 pourront se mesurer un par un.
 
 ![République de jour, de nuit, de loin de jour, de loin de nuit, Le Vésinet, Giverny](dessin/lieux.webp)
+
+**Sur la vraie carte**, la coupe des toits tient aux trois lieux, de jour comme de nuit : le bâti du SDK distingue bien toit et
+mur. La République s'ouvre entière sans réseau, l'app relancée : le cache disque sert. Une erreur du SDK, une seule fois,
+en dessinant des bâtiments (`BuildingComponentVisualizer`, indice hors du tableau) ; elle n'est pas revenue en repassant
+aux mêmes lieux.
+
+**Les rues disparaissent dans un territoire quand les immeubles ne les dessinent pas.** UX §3.2 donne au sol et à la rue
+la même teinte. Place de la République, les façades montrent la rue. Au Vésinet, elle se perd par endroits ; à Giverny, il
+ne reste qu'un aplat et quelques maisons. L'app a donc un réglage de plus : la rue à la teinte du sol, un peu plus claire,
+ou nettement plus claire (18 et 36 % de `#FDFBF6` le jour, 10 et 20 % de `#EDEAE0` la nuit). Le revers se voit place de la
+République : chaque voie et chaque trottoir se redessine, et hache la place. **La spec ne change pas ici** : le choix est au
+mainteneur.
+
+![De jour : rues fondues, douces, nettes, à Giverny, au Vésinet et place de la République](dessin/rues-jour.webp)
+![De nuit](dessin/rues-nuit.webp)
 
 **Un trait plus fin qu'un pixel demande sa couverture exacte.** La première version du shader atténuait deux fois
 le trait entre deux tuiles d'un même joueur, qui sortait à 59 % de l'encre voulue. En vue de loin, le cheveu
@@ -93,6 +109,8 @@ rouge-vert. La spec demande 15 et 8 (UX §3.1).
 Calcul du 29 décembre 2026, avec les matrices du validateur du skill `dataviz` (Machado, sévérité 1), chaque
 sol arrondi à 8 bits par canal, comme à l'écran. La table de UX §3.3 se retrouve à 0,2 près ; elle n'avait ni
 15 ni 25 %. **Le §3.3 ne change pas avant la séance** (décision 2).
+
+**Avis provisoire du mainteneur**, le 29 décembre 2026, sur les captures : 20 % le jour, 25 % la nuit.
 
 ### 3. Le cadre
 
@@ -154,12 +172,10 @@ L'APK est prête. Dans l'app, « Série complète » enchaîne les mesures en 9 
    cache, vérifier qu'ils s'ouvrent réseau coupé, lancer la série.
 2. **À lire** : cadence de 30 images/s sans image perdue au 95e centile, sans puis avec le cadre, avec et sans
    personnage ; premier affichage et mémoire des trois voies. Au-delà, les replis de la décision 3.
-3. **Dehors, au premier jour sec** : les trois niveaux au même endroit, en vue normale puis daltonienne ; score,
+3. **Dehors, au premier jour sec** : les trois niveaux et les trois teintes de rue au même endroit, en vue normale puis daltonienne ; score,
    temps, nouvelles, personnage ; les pages. Noter la lumière : soleil, voilé ou gris.
 4. **De nuit, dans le noir** : les trois niveaux sombres et le bord clair du cadre.
 5. **Ensuite** : écrire les verdicts ici, la part retenue dans UX §3.3, ce qui est prouvé dans UX §15.1, retirer
-   de §15.2 ce qui est levé ; aligner les images de carte de la maquette sur la part retenue, si #248 est mergée ;
+   de §15.2 ce qui est levé ; refaire les images de carte de la maquette si
+   la part retenue n'est pas 30 et 36 %, puisque #248 est mergée ;
    désinstaller l'app, avec le jeton qu'elle garde.
-
-**Avant le téléphone**, il reste à voir la vraie carte de Mapbox sous les tuiles, sur l'émulateur, dès que le
-mainteneur y a collé un jeton.
