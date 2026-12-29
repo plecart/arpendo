@@ -116,7 +116,7 @@ Le mainteneur a validé la planche le 29 décembre 2026 ; ce qui vaut pour l'app
 - À 200 %, « Partie » grandit avec son mot, à 104 et 118 dp de large ; les icônes et les hexagones de 15 dp gardent leur taille.
 - À 200 %, l'action seule d'un bandeau passe sous le message. À 360 × 800, le bandeau à deux actions s'arrête au-dessus de « Partie » et
   défile : `jeu-arriere-plan-200-bas` montre la suite.
-- À 200 %, le bandeau à deux actions cache entièrement le personnage, aux deux tailles ; celui du verrou, entièrement à 360 × 800, et un
+- À 200 %, le bandeau à deux actions cache entièrement le personnage, aux trois tailles ; celui du verrou, entièrement à 360 × 800 et à 411 × 914, et un
   peu plus qu'à moitié à 461 × 1024. Ces états sont les seuls : `ACCEPTES`, dans `mesurer_etats.py`, les tient à jour.
 - `nouvelles-dix-rue` et `nouvelles-dix-opposee` sont des planches : la rue du mode, puis, pour chacun, la couleur de joueur dont la teinte
   est la plus éloignée de la sienne.
