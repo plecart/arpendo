@@ -56,7 +56,7 @@ compris (§2.3).
 **À partir de 410 dp de large, les textes et les nombres grandissent, pas le vide.** Un seul palier : une
 valeur écrite « 58 / 64 » vaut 58 sous 410 dp, 64 au-delà.
 
-**Dessin de référence.** `documents/audit-visuel/`, direction « g » : seize écrans, de jour et de nuit. En
+**Dessin de référence.** `documents/audit-visuel/`, direction « g » : seize écrans et leurs états (`directions/g/cas.json`), de jour et de nuit. En
 cas de divergence, ce document l'emporte. Un état qui n'y est pas dessiné suit les règles écrites ici, et
 se montre au mainteneur avec l'écran qui le porte.
 
@@ -205,7 +205,7 @@ sont dans `03-identite-visuelle.md` ; ce paragraphe n'en porte que le résultat.
 | `stroke` | `#5C6157` | Contour d'un champ, trait d'une lettre à saisir | 6,15:1 sur `surface` |
 | `band` | `#E2E1D2` | Bande de l'œuf du signe (§4) | ΔE 18,0 |
 | `image` | `#123D1E` | Hexagone et anneau du signe vu de près, tuiles du code | — |
-| `page` | `#123D1E` | Fond des pages vertes (§4, §6) | textes ci-dessous |
+| `page` | `#123D1E` | Fond des pages vertes (§4, §6, §12.3) | textes ci-dessous |
 | `frame` | `#123D1E` | Cadre de la carte et des feuilles, contour des boutons de la carte | ΔE 18,3 |
 | `on-frame` | `#FDFBF6` | Texte et icône sur `frame` | 11,86:1 |
 | `on-frame-muted` | `#C3CEC1` | Points, onglet non choisi, horloge | 7,55:1 sur `frame` |
@@ -466,7 +466,7 @@ Connexion, le personnage (§3.4.1), l'icône d'app, la silhouette de notificatio
 | **Secondaire** | 48 dp minimum, en pointe, sans fond, contour de 2 dp et libellé en `accent` | Contour `outline`, libellé `on-surface-muted` |
 | **Texte** | 48 × 48 dp minimum, sans fond ni contour, libellé `accent`, sauf couleur nommée par son écran (§8) | Libellé `on-surface-muted` |
 
-**Une seule action par page**, sauf l'Accueil, qui en a deux (§5). Sur une page verte (§4, §6), le bouton
+**Une seule action par page**, sauf l'Accueil, qui en a deux (§5). Sur une page verte (§4, §6, §12.3), le bouton
 d'action s'inverse : fond `#FDFBF6` et libellé `#123D1E` en clair ; `accent` et `on-accent` en sombre. Son
 texte est en `on-frame`. Le
 bouton Google garde les couleurs de sa marque ; désactivé, il passe à 38 % d'opacité.
@@ -519,7 +519,7 @@ logo qui remonte à chaque changement d'état se lit comme une instabilité de l
 
 La place des boutons et des liens de la Connexion est **réservée en permanence**, y compris dans les états
 qui n'en ont pas : rien ne bouge quand une action paraît ou disparaît. **Un message prend la place de l'accroche**, avec
-son glyphe (§4) ; l'accroche revient quand il s'efface. Le nom est placé une fois pour toutes, assez haut pour
+son glyphe s'il dit une erreur ou un avertissement (§4) ; l'accroche revient quand il s'efface. Le nom est placé une fois pour toutes, assez haut pour
 que le plus long message, celui de la mise à jour (§11.2), tienne entre lui et le bouton. À 200 %, ce qui est
 sous le nom défile, bouton compris.
 
@@ -535,17 +535,15 @@ document entre header, bandeaux d'état et bandeau de mise à jour.
 
 ```
 ┌─ z 500 · Écran bloquant plein écran (mise à jour obligatoire)
+├─ z 450 · Attribution Mapbox, au-dessus de tout voile (§7.0) ; seul le clavier la recouvre
 ├─ z 400 · Modale de confirmation + voile
 ├─ z 300 · Feuille modale (Partie, Paramètres), avec son voile sauf pour Partie (§2.5)
 ├─ z 200 · Bandeau — EMPLACEMENT UNIQUE, un seul à la fois (§2.4)
 ├─ z 100 · Boutons posés sur la carte : « Partie », dont la pointe mord sur le cadre, et Recentrer (§7.2)
-├─ z  50 · Cadre de l'écran Jeu (§7.1) : score, temps, attribution Mapbox / titre (autres écrans)
+├─ z  50 · Cadre de l'écran Jeu (§7.1) : score, temps / titre (autres écrans)
 ├─ z  40 · Nouvelles (§7.2.1), inertes
 └─ z   0 · Carte Mapbox
 ```
-
-**Une exception : l'attribution Mapbox.** Feuille ou confirmation ouverte en partie, elle passe au-dessus de tout
-voile (§7.0). Seul le clavier la recouvre.
 
 **Budget vertical sur 360 × 800 dp, écran Jeu :**
 
@@ -706,7 +704,7 @@ principal.
 **Rôle.** Support de tout contenu secondaire ouvert par-dessus un écran de fond : Partie (§7.4),
 Paramètres (§8), Tableau des scores (§9).
 
-**Anatomie.** Feuille ancrée en bas : **le bord bas du cadre vert monte**. Une bande `frame` de
+**Anatomie.** Feuille ancrée en bas, ou sur l'attribution Mapbox quand la carte est derrière elle (§7.0) : **le bord bas du cadre vert monte**. Une bande `frame` de
 **56 / 62 dp** porte les onglets ou le titre ; au-dessus d'elle, la carte garde ses deux coins rentrants
 (§1.3) ; en dessous, le contenu, sur `surface`. **Pas de poignée** : la bande entière se saisit et se
 glisse vers le bas.
@@ -733,7 +731,7 @@ justification en §7.4.
 
 **Rôle.** Toute action destructive : départ définitif (§4.4), suppression de compte (§12.2).
 
-**Anatomie.** Boîte centrée, largeur `min(320 dp, écran − 2×space-4)`, `radius-md`, `elev-6`.
+**Anatomie.** Boîte centrée dans ce que laissent l'attribution Mapbox (§7.0) et le clavier, largeur `min(320 dp, écran − 2×space-4)`, `radius-md`, `elev-6`.
 Titre `type-headline`, corps `type-body`, actions **empilées verticalement** — jamais côte à côte :
 deux boutons côte à côte de 48 dp sur 360 dp de large produisent des cibles étroites, et
 l'alignement horizontal met l'action destructive à un pouce de l'annulation.
@@ -1074,8 +1072,8 @@ décrites dans `03-identite-visuelle.md` §1.5.
 | Erreur — annulation par l'utilisateur | Retour au normal, **aucun message** : il a annulé, il le sait |
 | Erreur — réseau | Bandeau priorité 6, bouton réactivé |
 | Erreur — refus serveur (compte `banned`, §12.6) | Modale : « Ce compte ne peut plus accéder au jeu. » + « Fermer ». Aucun détail, aucun recours dans l'app |
-| Erreur — serveur ou Google injoignable, réseau présent | Message en ligne au-dessus du bouton : « Le serveur ne répond pas. » Bouton réactivé |
-| Erreur — toute autre, dont aucun compte Google sur le téléphone | Message en ligne au-dessus du bouton : « La connexion a échoué. Réessaie. » Bouton réactivé |
+| Erreur — serveur ou Google injoignable, réseau présent | Message à la place de l'accroche (§2.1) : « Le serveur ne répond pas. » Bouton réactivé |
+| Erreur — toute autre, dont aucun compte Google sur le téléphone | Message à la place de l'accroche (§2.1) : « La connexion a échoué. Réessaie. » Bouton réactivé |
 | Hors ligne | Bouton désactivé + bandeau priorité 6, aucun message en ligne. Tenter une authentification hors ligne échoue toujours |
 | Session perdue constatée au démarrage | Bandeau priorité 4, sans action, retiré dès que le joueur touche le bouton ; bouton normal. Hors ligne, la ligne ci-dessus prend sa place, et le bandeau revient avec le réseau |
 | Vide, désactivé | Sans objet |
