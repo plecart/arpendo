@@ -1259,10 +1259,10 @@ points :
 |---|---|
 | « Quitter la partie » peut demander de défiler | Avec la mention et deux lignes de plus, elle passe sous le pli ; le mot à écrire protège, pas la place |
 | « Continuer », « Tableau des scores » et « Version 1.0 » entrent dans la spec | Le dessin en avait besoin, elle n'en disait rien |
-| Un échec fait monter les blocs de l'Accueil ; sur « Lève la tête », il tient dans l'écart | Le signe et les titres restent en place |
+| Sur l'Accueil, un échec fait monter ce qui est au-dessus de lui ; sur « Lève la tête », il tient dans l'écart | Le signe et les titres restent en place |
 | La boîte de confirmation porte le contour du bandeau | La nuit, elle se confondait avec la feuille voilée |
 | À 200 %, le signe descend et tout défile sous lui, bouton compris | Rien n'est coupé ni rétréci |
-| À 200 %, deux nouvelles au plus, une seule sous 410 dp, au-dessus des boutons | Cinq couvraient le personnage ; l'onglet « Activité » garde tout |
+| À 200 %, deux nouvelles au plus, une seule quand la seconde toucherait le personnage, au-dessus des boutons | Cinq couvraient le personnage ; l'onglet « Activité » garde tout |
 | À 200 %, l'action d'un bandeau passe sous son message, et le bandeau peut couvrir le personnage | Il se lit en entier |
 | Une partie abandonnée n'a qu'un texte et pas de liste | Le cadrage §4.5 n'y laisse ni joueur ni score ; « Cette partie s'est terminée sans joueur. » doublait l'autre |
 

@@ -520,7 +520,8 @@ logo qui remonte à chaque changement d'état se lit comme une instabilité de l
 La place des boutons et des liens de la Connexion est **réservée en permanence**, y compris dans les états
 qui n'en ont pas : rien ne bouge quand une action paraît ou disparaît. **Un message prend la place de l'accroche**, avec
 son glyphe s'il dit une erreur ou un avertissement (§4) ; l'accroche revient quand il s'efface. Le nom est placé une fois pour toutes, assez haut pour
-que le plus long message, celui de la mise à jour (§11.2), tienne entre lui et le bouton. À 200 %, ce qui est
+que le plus long message, celui de la mise à jour (§11.2), tienne entre lui et le bouton, et pour
+la phrase d'acceptation sur ses deux lignes quand la largeur l'y oblige. À 200 %, ce qui est
 sous le nom défile, bouton compris.
 
 Serveur injoignable à l'étape 3 : « Le serveur ne répond pas. » + bouton « Réessayer » (réseau absent :
@@ -535,7 +536,7 @@ document entre header, bandeaux d'état et bandeau de mise à jour.
 
 ```
 ┌─ z 500 · Écran bloquant plein écran (mise à jour obligatoire)
-├─ z 450 · Attribution Mapbox, au-dessus de tout voile (§7.0) ; seul le clavier la recouvre
+├─ z 450 · Attribution Mapbox, avec sa bande de cadre, au-dessus de tout voile (§7.0) ; seul le clavier la recouvre
 ├─ z 400 · Modale de confirmation + voile
 ├─ z 300 · Feuille modale (Partie, Paramètres), avec son voile sauf pour Partie (§2.5)
 ├─ z 200 · Bandeau — EMPLACEMENT UNIQUE, un seul à la fois (§2.4)
@@ -628,8 +629,7 @@ rend insensible à la longueur des libellés comme à la tolérance de +30 % du 
 la reléguer sous le message coûterait 32 dp de hauteur pour une rangée presque vide.
 
 **À 200 %, elle descend aussi** : « Réglages » n'a plus sa place à côté du message. Le bandeau s'arrête au-dessus de
-« Partie » et défile au-delà ; il peut couvrir le personnage tant qu'il est là, parce qu'il dit pourquoi le jeu ne
-répond pas.
+« Partie » et défile au-delà ; il peut couvrir le personnage tant qu'il est là, parce qu'il doit se lire en entier.
 
 **Ce qui se passe quand elle n'y tient pas.** Elle y tient rarement en entier : à 360 dp, le
 message de la ligne 3 dépasse à lui seul les 252 dp restants, et la locale allongée du §0 allonge
@@ -752,6 +752,7 @@ aucun bouton ne s'y emboîte, il ne finit donc pas en pointe (§1.9).
 
 **Pendant l'envoi**, l'indicateur remplace le libellé de l'action et « Annuler » s'éteint : la demande est partie.
 **En échec**, « Le serveur ne répond pas. » s'écrit dans les 48 dp qui séparent l'action d'« Annuler » ; rien ne bouge.
+À 200 %, cet écart grandit avec le message.
 
 ---
 
@@ -1172,7 +1173,7 @@ clavier) : l'écran pseudo ne porte **qu'une** action, donc coller son bouton au
 ambiguïté. L'Accueil en porte **deux**, dont une irréversible ; les coller ensemble au-dessus du
 clavier les met à un pouce l'une de l'autre.
 
-**Un message d'échec fait monter les deux blocs** de sa hauteur (§5.1, §5.2) ; le signe, le nom et l'accroche ne bougent
+**Un message d'échec fait monter de sa hauteur ce qui est au-dessus de lui** (§5.1, §5.2) ; le signe, le nom et l'accroche ne bougent
 pas.
 
 **Aucun lien juridique sur cet écran.** La politique de confidentialité et les conditions
@@ -1534,7 +1535,7 @@ reste actionnable dans tous les états dégradés (§8). À 200 %, il grandit av
 | Aspect | Décision |
 |---|---|
 | Rôle | Repasser en suivi **et remettre le nord en haut**. **Sert aussi d'indicateur d'état** : visible = caméra libre **ou carte tournée**. Un élément, deux fonctions |
-| Position | **En haut à droite de « Partie »**, à 12 dp du bord droit et à 133 / 138 dp du bas, plus si l'attribution Mapbox grandit (§7.0) |
+| Position | **En haut à droite de « Partie »**, à 12 dp du bord droit et à 133 / 138 dp du bas, plus si l'attribution Mapbox (§7.0) ou « Partie » grandit |
 | Pourquoi là | Zone du pouce, côté dominant de la majorité, et il ne recouvre pas le marqueur du joueur qui est au centre |
 | Taille | Hexagone de 54 × 62 dp |
 | Apparition | Fondu + translation de 8 dp, `motion-base`. **Jamais un surgissement** : il apparaît pendant que le doigt est sur la carte |
@@ -1589,7 +1590,7 @@ Ce qui s'est effacé se relit dans l'onglet « Activité » (§7.4) ; aucune ic�
 passées.
 
 **À 200 %**, une nouvelle ne tient plus à côté de « Partie » : la pile passe au-dessus des deux boutons, sur toute la
-largeur, et s'arrête à **deux nouvelles, une seule sous 410 dp de large**, pour ne jamais couvrir le personnage.
+largeur, et s'arrête à **deux nouvelles, une seule quand la seconde toucherait le personnage**.
 
 **Accessibilité.** Le lecteur d'écran annonce chaque nouvelle à son arrivée, sans interrompre ce qu'il lit.
 L'onglet « Activité » en garde le texte entier : rien n'est réservé à qui lit vite.
@@ -1602,7 +1603,7 @@ L'onglet « Activité » en garde le texte entier : rien n'est réservé à qui 
 | **Retour dans l'application** ou au réseau, avec des entrées manquées | **Une fois, les cinq plus récentes au plus**, d'un seul bloc et sans décalage |
 | Aucune entrée | Rien. Aucun état vide sur la carte |
 | Feuille ouverte | Aucune nouvelle ne s'affiche ; celles qui étaient là s'effacent |
-| Bandeau affiché (§2.4) | Inchangé : le bandeau est en haut, elles sont en bas |
+| Bandeau affiché (§2.4) | Inchangé : le bandeau est en haut, elles sont en bas. À 200 %, il peut les recouvrir ; elles se relisent dans l'onglet « Activité » |
 | Animations coupées par le système | Elles paraissent et disparaissent d'un coup, après la même durée |
 
 **États.** Normal : ci-dessus. Vide, chargement, erreur : absentes — une surcouche de carte n'est pas un

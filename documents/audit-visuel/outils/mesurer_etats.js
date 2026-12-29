@@ -128,7 +128,7 @@ function calques() {
 }
 /* Les messages, leur icône, le bouton qui les suit, et ce qui tourne en attendant. */
 function messages() {
-  for (const e of ecran.querySelectorAll("[role=status], [role=status] :is(p, span, b), .nouvelle")) if (!seVoit(e)) soucis.add(`message invisible : ${nomme(e)}`);
+  for (const e of ecran.querySelectorAll("[role=status], [role=status] :is(p, span, b), .nouvelle, .rien, .seul-ici p, .partis, .mis-a-jour")) if (!seVoit(e)) soucis.add(`message invisible : ${nomme(e)}`);
   for (const e of ecran.querySelectorAll(".bandeau, .avis, .grand-nom:is(.refus, .alerte)")) if (!seVoit(e.querySelector(".ic"))) soucis.add(`sans icône de sévérité : ${nomme(e)}`);
   for (const e of ecran.querySelectorAll(".secondaire")) { const ecart = Math.round(cadre(e).h - cadre(e.previousElementSibling).b); if (ecart < MARGE) soucis.add(`${ecart} dp entre un message et « ${nomme(e)} »`); }
   for (const e of ecran.querySelectorAll(".indicateur")) visible(e, cadre(e), "indicateur");

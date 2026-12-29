@@ -112,7 +112,7 @@ Le mainteneur a validé la planche le 29 décembre 2026 ; ce qui vaut pour l'app
 - L'encoche est dessinée à 34 dp, et la zone sûre à 48 dp, le plus haut que prévoie UX §2.2.
 - **À 200 %, une nouvelle ne tient plus à côté de « Partie »** : « rejoint la partie » prend à lui seul 234 dp des 272 permis (UX §7.2.1).
   La pile passe au-dessus des deux boutons, sur toute la largeur, et s'arrête à deux nouvelles, à une
-  seule sous 410 dp de large : une de plus couvrirait le personnage, 8 s.
+  seule quand la seconde toucherait le personnage : ici, sous 966 dp de haut.
 - À 200 %, « Partie » grandit avec son mot, à 104 et 118 dp de large ; les icônes et les hexagones de 15 dp gardent leur taille.
 - À 200 %, l'action seule d'un bandeau passe sous le message. À 360 × 800, le bandeau à deux actions s'arrête au-dessus de « Partie » et
   défile : `jeu-arriere-plan-200-bas` montre la suite.
