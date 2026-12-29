@@ -1237,10 +1237,10 @@ Les décisions, leurs motifs, les mesures et les options écartées sont dans
 **§§ répercutés :** `02-specification-ux.md` §0 à §9, §11 à §15, sauf §1.6 hors `motion-news`, §2.4 hors
 anatomie, §3.1 hors renvoi et §7.3 ; `03-identite-visuelle.md` §1 à §1.8, §1.10, §3, §4.7.
 
-## 18.30 Amendement des §2.1, §2.5, §4, §7.0, §7.4, §8.3, §12.3 et §15.2 du 29 décembre 2026 — les états manquants du dessin
+## 18.30 Amendement des §0, §1.5, §1.9, §2.1, §2.2, §2.5, §2.6, §4, §7.0, §7.4, §8.3, §12.3 et §15.2 du 29 décembre 2026 — les états manquants du dessin
 
-**Le constat.** Le dessin du 28 décembre montrait chaque écran quand tout va bien. #248 a dessiné les 122
-autres états, de jour et de nuit : `documents/audit-visuel/captures/directions/g/`. Les quatre premières
+**Le constat.** Le dessin du 28 décembre montrait chaque écran quand tout va bien. #248 a dessiné 122
+écrans d'état, dont trois écrans validés repris (`connexion`, `parametres`, `partie`), de jour et de nuit : `documents/audit-visuel/captures/directions/g/`. Les quatre premières
 décisions sont du mainteneur, le 28 décembre 2026, sur esquisses.
 
 | Décision | Motif |
@@ -1249,10 +1249,12 @@ décisions sont du mainteneur, le 28 décembre 2026, sur esquisses.
 | Feuille ouverte en partie, la mention Mapbox reste tout en bas, la feuille au-dessus d'elle | Elle garde sa place de l'écran Jeu, et rien ne la recouvre |
 | Les trois amorces de permission sont des pages vertes, comme « Lève la tête » | Une seule forme pour ce qui se lit avant d'agir |
 | « Tu as quitté la partie. » s'écrit en grand au milieu de l'Accueil | Le message se voit sans fond ni icône, là où l'œil lit déjà un nom |
+| La mention reste par-dessus tout voile, seul le clavier la recouvre | Mapbox l'exige lisible tant que sa carte se voit |
 | Les 55 % de hauteur d'une feuille comptent la mention | La carte garde la place que le §2.5 lui promet |
 
 **Options écartées.** Un message sous l'accroche : le nom devait remonter plus haut encore. La mention entre la
 carte et la feuille : elle changeait de place à chaque ouverture. Une boîte ou une feuille pour les amorces :
 deux formes de plus à apprendre. Une pilule ou un bandeau pour le départ : le bandeau dit un état qui dure.
 
-**§§ répercutés :** `02-specification-ux.md` §2.1, §2.5, §4, §7.0, §7.4, §8.3, §12.3, §15.2.
+**§§ répercutés :** `02-specification-ux.md` §0, §1.5, §1.9, §2.1, §2.2, §2.5, §2.6, §4, §7.0, §7.4, §8.3,
+§12.3, §15.2 ; `03-identite-visuelle.md` §1.5.

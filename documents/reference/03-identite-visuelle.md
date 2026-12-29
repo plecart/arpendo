@@ -260,7 +260,7 @@ casse, sans point final — discrète, conformément à ta réponse 9.2.
 
 **À l'écran, le signe a deux vues** (spec UX §4) :
 
-- **De loin, en relief** — Connexion, attente, « Lève la tête ». Le signe est le sommet d'un terrain en
+- **De loin, en relief** — Connexion, attente, mise à jour, demandes de permission, « Lève la tête ». Le signe est le sommet d'un terrain en
   courbes de niveau. Chaque courbe est épaisse là où sa pente regarde la lumière, en haut à gauche, ou lui
   tourne le dos ; le terrain s'aplatit là où un mot se pose. Deux masques, lumière et ombre, à teinter :
   les mêmes dans les deux modes. Tracé : `documents/audit-visuel/directions/a/relief.py`.
