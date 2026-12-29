@@ -96,7 +96,7 @@ const PERDRE = "<p>Tu laisses 124 hexagones derrière toi. Ils redeviennent libr
 /* À 200 %, « définitivement » est plus large que la boîte : une césure invisible (U+00AD) lui donne où se couper. */
 const quitter = corps => ({ titre: "Quitter définitive\u00adment\u00a0?", mot: "définitivement", action: "Quitter définitive\u00adment", corps });
 declarerLaConfirmation("quitter", "parametres", quitter(PERDRE + REVENIR), mention);
-declarer("quitter-sans-hexagone", "parametres", $ => { confirmer(quitter(REVENIR), mention)($); marquer($, 0); });
+declarer("quitter-sans-hexagone", "parametres", $ => { confirmer(quitter(REVENIR), mention)($); marquer($, 0); }, { carte: "sans-moi" });
 declarer("quitter-dernier", "parametres", confirmer(quitter(`${PERDRE}<p>Tu es le dernier joueur\u00a0: la partie s’arrête avec toi.</p>`), mention));
 
 /* Le bas de ce qui défile, pour la planche : ces vues sont des annexes, hors des comptes. */

@@ -1,9 +1,9 @@
 """La carte de la direction « g », d'après les choix du mainteneur.
 
     python carte_g.py              # écrit ressources/carte-{clair,sombre}{,-masse}.webp et apercu-{clair,sombre}.webp
-    python carte_g.py --couleurs   # écrit ressources/couleurs/, non versionné : pour chacune des dix couleurs du
-                                   # joueur, carte-<mode>-<color_id>.webp et apercu-<mode>-<color_id>.webp ; plus
-                                   # apercu-<mode>-libre.webp, avant tout choix
+    python carte_g.py --etats      # écrit ressources/cartes/, non versionné : pour chacune des dix couleurs du
+                                   # joueur, carte-<mode>-<color_id>.webp et apercu-<mode>-<color_id>.webp ;
+                                   # apercu-<mode>-libre.webp, avant tout choix ; et une carte par situation (SITUATIONS)
 
 Même méthode que la direction « a » (carte_a.py : appartenance lue au sol, distance aux six côtés), autre dessin :
 - une seule limite par territoire, ni épaisse ni fine : 3 dp de la couleur du joueur, assombrie, et un cheveu clair ;
@@ -29,6 +29,30 @@ MOI = 7
 PAPIER, ENCRE, NUIT, CRAIE = "#FDFBF6", "#1A1D18", "#101310", "#EDEAE0"
 MA_COULEUR = None  # dans un style : la couleur du joueur, connue au moment de peindre
 TUILES_DE_L_APERCU = ("-1,2", "-1,3", "0,2")
+ALICE, BOB, CHLOE, SAM = 5, 3, 10, 9
+SOUS_MES_PIEDS = "0,0"
+BORD_QUI_PULSE = 8  # dp, au plus fort de la pulsation ; UX §3.3 en laisse la valeur au téléphone
+
+
+def deplacer(territoires, dq, dr):
+    """La caméra regarde ailleurs : tout le monde glisse d'autant de tuiles."""
+    coordonnees = {tuile: tuple(map(int, tuile.split(","))) for tuile in territoires}
+    return {f"{q + dq},{r + dr}": territoires[tuile] for tuile, (q, r) in coordonnees.items()}
+
+
+# Ce que la carte montre dans un état du Jeu : ses territoires, et la tuile dont le bord pulse.
+CHEZ_ALICE = {**carte.TERRITOIRES, "0,-1": ALICE, SOUS_MES_PIEDS: ALICE}
+PRISE = {**CHEZ_ALICE, SOUS_MES_PIEDS: MOI}
+SITUATIONS = {
+    "chez-alice": (CHEZ_ALICE, None),  # une tuile d'Alice sous mes pieds
+    "prise": (PRISE, None),
+    "pulse": (PRISE, SOUS_MES_PIEDS),
+    "perte": ({**carte.TERRITOIRES, "0,-1": ALICE, "1,0": CHLOE}, None),  # deux tuiles de moins
+    "bilan": ({**carte.TERRITOIRES, "0,-1": ALICE, "-1,0": ALICE, "1,0": CHLOE, "1,1": BOB}, None),  # quatre de moins
+    # Chez Alice, et moi hors de l'écran ; Sam remplit la gauche.
+    "ailleurs": ({**deplacer(carte.TERRITOIRES, 2, 1), **dict.fromkeys(("-1,1", "-1,2", "-2,2", "-2,3"), SAM)}, None),
+    "sans-moi": ({tuile: joueur for tuile, joueur in carte.TERRITOIRES.items() if joueur != MOI}, None),
+}
 # « tirete » : ma couleur, et ce qui l'éclaircit la nuit. La teinte du bleu a été arrondie à la main avant cette règle
 # (elle en est à 2 près sur une composante) : elle reste écrite, pour que les cartes versionnées se repeignent à l'octet.
 STYLES = {
@@ -62,7 +86,7 @@ def territoires_pour(moi):
     return {tuile: echange.get(joueur, joueur) for tuile, joueur in carte.TERRITOIRES.items()}
 
 
-def composer(style, territoires, maille="fil", prenables=True, moi=MOI):
+def composer(style, territoires, maille="fil", prenables=True, moi=MOI, pulse=None):
     q, r, cotes, le_long = tuiles()
     surface = carte.scene()["surface"]
     a_qui = carte._proprietaires(q, r, territoires)
@@ -101,6 +125,8 @@ def composer(style, territoires, maille="fil", prenables=True, moi=MOI):
     for joueur in set(territoires.values()):
         fonce = meler(carte.rvb(carte.JOUEURS[joueur]), carte.rvb(style["bord"][0]), style["bord"][1])
         encrer(bande(frontiere, 3.6 if joueur == moi else 3.0) * (a_qui == joueur), fonce)
+        if pulse and territoires[pulse] == joueur:
+            encrer(bande(bord, BORD_QUI_PULSE) * (carte._proprietaires(q, r, {pulse: joueur}) > 0), fonce)
         encrer(bande(frontiere, 0.7) * (a_qui == joueur), carte.rvb(style["reserve"][0]), style["reserve"][1])
     return image
 
@@ -110,24 +136,30 @@ def apercu(style, moi):
     return composer(style, dict.fromkeys(TUILES_DE_L_APERCU, moi) if moi else {}, "masse", prenables=False)[100:1000]
 
 
-def fichiers_des_couleurs():
-    """Chaque image non versionnée : son fichier, son mode, son genre, son joueur (aucun : l'aperçu avant tout choix)."""
-    cas = [*product(STYLES, ("carte", "apercu"), carte.JOUEURS), *product(STYLES, ("apercu",), (None,))]
-    return {ICI / "ressources" / "couleurs" / f"{genre}-{mode}-{moi or 'libre'}.webp": (mode, genre, moi) for mode, genre, moi in cas}
+def fichiers_des_etats():
+    """Chaque image non versionnée : son fichier, son mode, son genre, et ce qu'elle montre — un joueur, une situation, ou « libre »."""
+    cas = [*product(STYLES, ("carte",), (*carte.JOUEURS, *SITUATIONS)), *product(STYLES, ("apercu",), (*carte.JOUEURS, "libre"))]
+    return {ICI / "ressources" / "cartes" / f"{genre}-{mode}-{quoi}.webp": (mode, genre, quoi) for mode, genre, quoi in cas}
 
 
-def peindre_une_couleur(travail):
-    fichier, (mode, genre, moi) = travail
+def peindre_un_etat(travail):
+    fichier, (mode, genre, quoi) = travail
     style = STYLES[mode]
-    image = apercu(style, moi) if genre == "apercu" else composer(style, territoires_pour(moi), "masse", moi=moi)
+    if genre == "apercu":
+        image = apercu(style, None if quoi == "libre" else quoi)
+    elif quoi in SITUATIONS:
+        territoires, pulse = SITUATIONS[quoi]
+        image = composer(style, territoires, "masse", pulse=pulse)
+    else:
+        image = composer(style, territoires_pour(quoi), "masse", moi=quoi)
     carte.enregistrer(image, fichier)
 
 
-def peindre_les_couleurs():
-    fichiers = fichiers_des_couleurs()
+def peindre_les_etats():
+    fichiers = fichiers_des_etats()
     next(iter(fichiers)).parent.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(5) as equipe:  # cinq : chacun tient la scène entière en mémoire
-        list(equipe.map(peindre_une_couleur, fichiers.items()))
+        list(equipe.map(peindre_un_etat, fichiers.items()))
 
 
 def peindre_le_bleu():
@@ -138,4 +170,4 @@ def peindre_le_bleu():
 
 
 if __name__ == "__main__":
-    peindre_les_couleurs() if "--couleurs" in sys.argv else peindre_le_bleu()
+    peindre_les_etats() if "--etats" in sys.argv else peindre_le_bleu()

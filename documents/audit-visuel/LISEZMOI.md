@@ -28,7 +28,7 @@ style a gardé des tailles de texte voisines, que la spec ramène à une seule �
 Depuis un clone neuf, dans ce dossier, avec Python (numpy, OpenCV, Pillow) et Chrome :
 
     python directions/g/assembler_g.py                    # écrit directions/g/direction.html, à ouvrir ; peint d'abord les
-                                                          # cartes des dix couleurs, si elles manquent (≈ 1 min)
+                                                          # cartes des états, si elles manquent (≈ 1 min)
     python outils/capturer_etats.py                       # tous les états, jour et nuit, puis le compte par issue ; les six écrans
                                                           # validés qui ont changé, `inviter`, `inviter-copie` et `activite` compris
     python outils/mesurer_etats.py                        # textes tronqués, recouvrements, débordements, coins, feuilles, boîtes ;
@@ -40,7 +40,7 @@ Un nom en `-bas` montre le bas de ce qui défile : il sert à juger, et ne se ve
 
 Au besoin :
 
-    python directions/g/carte_g.py                        # repeint la carte versionnée ; --couleurs, celles des dix couleurs
+    python directions/g/carte_g.py                        # repeint la carte versionnée ; --etats, celles des états
     python directions/g/trames_g.py                       # retire la trame du signe
     python outils/capturer_directions.py g --taille 461x1024 --ecrans jeu,partie   # images des écrans validés
     python outils/planche_g.py clair planche.png accueil,accueil-parti [360x800]   # des images côte à côte
@@ -59,8 +59,8 @@ Au besoin :
 
 Les textes de l'audit citent les captures en `.png` : elles sont ici en `.webp`, sous le même nom.
 
-**Hors du dépôt**, parce que cela se régénère : les images des directions a à f, celles de 360 × 800, les vues `-bas`, les cartes des dix
-couleurs, les pages assemblées (`index.html`,
+**Hors du dépôt**, parce que cela se régénère : les images des directions a à f, celles de 360 × 800, les vues `-bas`, les cartes des
+états, les pages assemblées (`index.html`,
 `catalogue.html`, `proposition*.html`, `direction.html`) et les simulations de `jury/dehors/`.
 
 Polices : Lato, SIL Open Font License 1.1, `directions/d/polices/Lato-OFL.txt`.

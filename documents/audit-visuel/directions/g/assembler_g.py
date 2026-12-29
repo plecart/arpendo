@@ -1,6 +1,6 @@
 """Assemble direction.html : le script reçoit le tracé du signe, les textes des pages et les états (etats/*.js, etats/*.css, dans
-l'ordre des noms), puis l'outil commun fait le reste. Les cartes des dix couleurs, non versionnées, se peignent si elles manquent
-ou si leur script a changé."""
+l'ordre des noms), puis l'outil commun fait le reste. Les cartes des états, non versionnées, se peignent si elles manquent ou si
+leur script a changé."""
 import re
 import subprocess
 import sys
@@ -25,11 +25,11 @@ def etats(suffixe):
     return "\n".join(fichier.read_text(encoding="utf-8") for fichier in sorted((ICI / "etats").glob(f"*{suffixe}")))
 
 
-def couleurs():
-    """Les cartes des dix couleurs, en variables CSS : --carte-clair-1, --apercu-sombre-libre…"""
-    fichiers, sources = carte_g.fichiers_des_couleurs(), (ICI / "carte_g.py", OUTILS / "carte.py")
+def cartes():
+    """Les cartes des états, en variables CSS : --carte-clair-1, --carte-sombre-prise, --apercu-sombre-libre…"""
+    fichiers, sources = carte_g.fichiers_des_etats(), (ICI / "carte_g.py", OUTILS / "carte.py")
     if not all(f.is_file() and f.stat().st_mtime > max(s.stat().st_mtime for s in sources) for f in fichiers):
-        carte_g.peindre_les_couleurs()
+        carte_g.peindre_les_etats()
     return ":root{" + ";".join(f"--{f.stem}:url({{{{data:{f.relative_to(ICI).as_posix()}}}}})" for f in fichiers) + "}\n"
 
 
@@ -39,7 +39,7 @@ def assembler():
     script = script.replace("%OEUF%", re.search(r'<path d="([^"]+)" opacity', signe)[1])
     script = script.replace("%CGU%", page("cgu.html")).replace("%SUPPRESSION%", page("suppression-du-compte.html"))
     (ICI / "script.assemble.js").write_text(script, encoding="utf-8")
-    (ICI / "etats.assemble.css").write_text(couleurs() + etats(".css"), encoding="utf-8")
+    (ICI / "etats.assemble.css").write_text(cartes() + etats(".css"), encoding="utf-8")
     return subprocess.run([sys.executable, str(OUTILS / "assembler.py"), str(ICI / "source.html"), str(ICI / "direction.html")]).returncode
 
 
