@@ -45,9 +45,8 @@ MESURE = Path(__file__).with_suffix(".js").read_text(encoding="utf-8")
 PLACE_DE_LA_MARQUE = """[".relief > i", ".relief > svg", ".ecran > .nom"].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(n => Math.round(n * 100) / 100); })"""
 TROP_COURT = "(z => z.scrollHeight > z.clientHeight + 1)(document.querySelector('.sous'))"
 
-# Les soucis voulus, au mot près, et pourquoi. Les trois états attendent la réponse du mainteneur (séance de #248).
+# Les soucis voulus, au mot près, et pourquoi. Ces états attendent la réponse du mainteneur (séance de #248).
 BANDEAU_ENTIER = "à 200 %, un bandeau se lit en entier, même sur le personnage : il dit ce qui bloque"
-DEUX_NOUVELLES = "à 200 %, au-dessus des boutons, la place manque sur un petit téléphone ; une nouvelle passe en 8 s"
 ACCEPTES = {
     ("jeu-verrou-200", TELEPHONE, "personnage couvert à 58 % par .bandeau"): BANDEAU_ENTIER,
     ("jeu-verrou-200", DENSE, "personnage couvert à 100 % par .bandeau"): BANDEAU_ENTIER,
@@ -55,7 +54,7 @@ ACCEPTES = {
     ("jeu-arriere-plan-200", DENSE, "personnage couvert à 100 % par .bandeau"): BANDEAU_ENTIER,
     ("jeu-arriere-plan-200-bas", TELEPHONE, "personnage couvert à 100 % par .bandeau"): BANDEAU_ENTIER,
     ("jeu-arriere-plan-200-bas", DENSE, "personnage couvert à 100 % par .bandeau"): BANDEAU_ENTIER,
-    ("nouvelles-200", DENSE, "personnage couvert à 45 % par .nouvelle"): DEUX_NOUVELLES,
+    ("nouvelles-200", DENSE, "message invisible : Sam part, 137 tuiles libres"): "à 200 % sous 410 dp, une seule nouvelle à la fois",
 }
 
 # Un défaut de chaque sorte : l'écran où on le sème, ce qu'on y abîme, et le début du souci attendu.
