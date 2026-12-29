@@ -34,6 +34,7 @@ from lots import (
     s,
     semer,
     voisines,
+    z,
 )
 
 from arpendo_api.core.fixed_window import FixedWindowCounter
@@ -88,7 +89,7 @@ async def test_un_vol_part_en_un_message_avec_les_deux_joueurs_touches(
             "score": 100,
             "derniere_capture": {
                 "cell": hexa(TEMPLE),
-                "captured_at": (heure - s(60)).isoformat().replace("+00:00", "Z"),
+                "captured_at": z(heure - s(60)),
             },
         },
         {
@@ -100,7 +101,7 @@ async def test_un_vol_part_en_un_message_avec_les_deux_joueurs_touches(
             "score": 100,
             "derniere_capture": {
                 "cell": hexa(REPUBLIQUE),
-                "captured_at": heure.isoformat().replace("+00:00", "Z"),
+                "captured_at": z(heure),
             },
         },
     ]

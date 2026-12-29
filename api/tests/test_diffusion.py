@@ -32,6 +32,7 @@ from lots import (
     hexa,
     lignes_de,
     lot,
+    neutraliser,
     participation,
     point,
 )
@@ -39,14 +40,12 @@ from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from arpendo_api.core.resources import open_resources
 from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.flux import diffusion
 from arpendo_api.domains.flux.lecture import read_changes
 from arpendo_api.domains.partie.participation import ActiveGame
 from arpendo_api.domains.territoire.models import CaptureEvent
-from arpendo_api.domains.territoire.neutralisation import neutralize_departed
 from arpendo_api.main import create_app
 
 
@@ -77,19 +76,12 @@ async def jusqu_a(flux: Flux, cell: str) -> list[Message]:
     return recus
 
 
-async def neutraliser(settings: Settings) -> None:
-    """Un tour de la neutralisation, sur un moteur à elle, comme le worker."""
-    async with open_resources(settings) as resources:
-        await neutralize_departed(resources)
-
-
 # ─── Rien ne se perd ──────────────────────────────────────────────────────────
 
 
 async def test_l_etat_puis_le_flux_donnent_le_territoire_de_la_base(
     app: FastAPI,
     suivre: Suivre,
-    settings: Settings,
     inscrire: Inscrire,
     moi: OpenedSession,
     alice: OpenedSession,
@@ -107,7 +99,7 @@ async def test_l_etat_puis_le_flux_donnent_le_territoire_de_la_base(
         await capturer(app, alice, REPUBLIQUE)
         await capturer(app, bob, PORTE_SAINT_MARTIN)
         await faire_partir(app, alice, commune)
-        await neutraliser(settings)
+        await neutraliser(app)
         await capturer(app, moi, REPUBLIQUE)
 
     partie = asyncio.create_task(jouer())
@@ -132,7 +124,6 @@ async def test_l_etat_puis_le_flux_donnent_le_territoire_de_la_base(
 async def test_un_vol_une_arrivee_un_depart_et_une_neutralisation_arrivent_chacun_a_leur_tour(
     app: FastAPI,
     suivre: Suivre,
-    settings: Settings,
     inscrire: Inscrire,
     moi: OpenedSession,
     alice: OpenedSession,
@@ -156,7 +147,7 @@ async def test_un_vol_une_arrivee_un_depart_et_une_neutralisation_arrivent_chacu
     await faire_partir(app, alice, commune)
     assert (await flux.suivant()).data == {"cells": {}, "joueurs": [], "partis": [elle]}
 
-    await neutraliser(settings)
+    await neutraliser(app)
     assert (await flux.suivant()).data["cells"] == {hexa(REPUBLIQUE): None}
 
 
@@ -309,7 +300,7 @@ async def test_une_lecture_en_echec_n_empoisonne_pas_la_suivante(
     carte: Carte,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Le second flux tient le suivi de la partie : aucun réveil ne passe entre l'échec et la
+    """Le flux témoin garde le suivi de la partie ouvert : aucun réveil ne passe entre l'échec et la
     lecture qui le suit, au même curseur."""
     await annonces_entendues(app)
     await capturer(app, alice, REPUBLIQUE)

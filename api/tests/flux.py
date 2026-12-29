@@ -13,7 +13,7 @@ from typing import Any, NamedTuple
 import pytest
 import uvicorn
 from fastapi import FastAPI
-from httpx import Response
+from httpx import AsyncClient, Response
 from sqlalchemy import func, select
 
 from arpendo_api.core.journal import JOURNAL_CHANNEL
@@ -60,18 +60,15 @@ class Flux:
 
     def __init__(self, reponse: Response) -> None:
         self.reponse = reponse
-        self.battements = 0
         self._messages = self._lire()
 
     async def _lire(self) -> AsyncIterator[Message]:
         champs: dict[str, str] = {}
         async for ligne in self.reponse.aiter_lines():
             champ, _, valeur = ligne.partition(": ")
-            if ligne == ": ping":
-                self.battements += 1
-            elif ligne:
+            if champ:
                 champs[champ] = valeur
-            elif champs:
+            elif not ligne and champs:
                 yield Message(champs["event"], champs.get("id"), json.loads(champs["data"]))
                 champs = {}
 
@@ -84,6 +81,18 @@ class Flux:
         `httpx.RemoteProtocolError`."""
         async with asyncio.timeout(BORNE):
             return [message async for message in self._messages]
+
+
+async def ouvrir_flux(client: AsyncClient, partie: object, jeton: str, curseur: str | None) -> Flux:
+    """Ouvre un flux avec ce jeton et ce `Last-Event-ID` ; le corps d'un refus est déjà lu."""
+    en_tetes = {b"Authorization": f"Bearer {jeton}".encode()}
+    if curseur is not None:
+        en_tetes[b"Last-Event-ID"] = curseur.encode()
+    demande = client.build_request("GET", f"/v1/partie/{partie}/flux", headers=en_tetes)
+    reponse = await client.send(demande, stream=True)
+    if reponse.status_code != 200:
+        await reponse.aread()
+    return Flux(reponse)
 
 
 class Carte:

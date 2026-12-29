@@ -7,19 +7,19 @@ from datetime import datetime, timedelta
 from typing import Any
 
 import h3.api.basic_int as h3
-from conftest import autorisation, fabrique_de
+from conftest import autorisation, client_de, fabrique_de
 from fastapi import FastAPI
-from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import DeclarativeBase
 
+from arpendo_api.core.resources import open_resources
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.partie.models import Game, PlayerGame
 from arpendo_api.domains.partie.participation import ActiveGame
 from arpendo_api.domains.territoire.grid import cell_at, cell_to_hex
 from arpendo_api.domains.territoire.models import CaptureEvent, PositionBatch, StealLock, Tile
-from arpendo_api.domains.territoire.neutralisation import neutralize_next
+from arpendo_api.domains.territoire.neutralisation import neutralize_departed, neutralize_next
 from arpendo_api.domains.territoire.positions import AppliedBatch, Batch, Point, apply_batch
 
 MARGE = 30.0
@@ -34,6 +34,11 @@ PORTE_SAINT_MARTIN: Lieu = (48.8665, 2.3553)
 
 def s(secondes: float) -> timedelta:
     return timedelta(seconds=secondes)
+
+
+def z(instant: datetime) -> str:
+    """Cet instant UTC, tel que l'api l'écrit en JSON."""
+    return instant.isoformat().replace("+00:00", "Z")
 
 
 def hexa(lieu: Lieu) -> str:
@@ -109,6 +114,12 @@ async def liberer(app: FastAPI, partie: ActiveGame) -> bool:
         return await neutralize_next(session, partie.id)
 
 
+async def neutraliser(app: FastAPI) -> None:
+    """Un tour du worker, sur ses propres ressources."""
+    async with open_resources(app.state.settings) as ressources:
+        await neutralize_departed(ressources)
+
+
 async def participation(app: FastAPI, joueur: OpenedSession) -> uuid.UUID:
     async with fabrique_de(app)() as session:
         lue = await session.scalars(
@@ -176,7 +187,7 @@ async def capturer(app: FastAPI, joueur: OpenedSession, *lieux: Lieu) -> dict[st
     partie. L'horloge de l'application est celle de `horloge_utc`."""
     app.state.clock.instant += s(60)
     heure = app.state.clock.instant
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+    async with client_de(app) as client:
         reponse = await client.post(
             "/v1/positions",
             json=corps_de(lot(heure, *(point(heure, lieu) for lieu in lieux))),

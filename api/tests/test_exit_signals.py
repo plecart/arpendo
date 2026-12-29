@@ -11,7 +11,7 @@ from collections.abc import Iterator
 import pytest
 from conftest import carte_de, jeton_d_acces
 from fastapi import FastAPI
-from flux import BORNE, Flux
+from flux import BORNE, ouvrir_flux
 from httpx import AsyncClient
 
 from arpendo_api.core.exit_signals import on_exit_signal
@@ -109,15 +109,10 @@ async def test_a_l_arret_les_flux_ouverts_finissent_proprement(
                 assert ligne, journal.decode(errors="replace")
                 journal += ligne
         async with AsyncClient(base_url=adresse[0].decode(), timeout=None) as client:
-            ouverts = []
-            for joueur in (moi, moi, alice, alice):
-                en_tetes = {
-                    "Authorization": f"Bearer {jeton_d_acces(settings, joueur)}",
-                    "Last-Event-ID": curseur,
-                }
-                chemin = f"/v1/partie/{commune.id}/flux"
-                demande = client.build_request("GET", chemin, headers=en_tetes)
-                ouverts.append(Flux(await client.send(demande, stream=True)))
+            ouverts = [
+                await ouvrir_flux(client, commune.id, jeton_d_acces(settings, joueur), curseur)
+                for joueur in (moi, moi, alice, alice)
+            ]
             assert [flux.reponse.status_code for flux in ouverts] == [200] * 4
 
             debut = time.monotonic()
