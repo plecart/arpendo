@@ -53,13 +53,14 @@ SITUATIONS = {
     "ailleurs": ({**deplacer(carte.TERRITOIRES, 2, 1), **dict.fromkeys(("-1,1", "-1,2", "-2,2", "-2,3"), SAM)}, None),
     "sans-moi": ({tuile: joueur for tuile, joueur in carte.TERRITOIRES.items() if joueur != MOI}, None),
 }
-# « tirete » : ma couleur, et ce qui l'éclaircit la nuit. La teinte du bleu a été arrondie à la main avant cette règle
-# (elle en est à 2 près sur une composante) : elle reste écrite, pour que les cartes versionnées se repeignent à l'octet.
+# « tirete » : ce qui se mêle à ma couleur, et sa part. Le bleu garde sa teinte écrite, que cette règle rendrait à 2 près sur une
+# composante : les cartes versionnées se repeignent ainsi à l'octet.
 STYLES = {
     "clair": {
         "fond": {"sol": "#EAE5D8", "eau": "#CCDCE4", "toit": "#E3E0D7", "mur": "#D7D2C5", "route": "#FDFBF6"},
         "sol_possede": (PAPIER, 0.30), "mur_possede": (ENCRE, 0.20), "bord": (ENCRE, 0.42), "reserve": (PAPIER, 1.0),
-        "fil": (PAPIER, 0.62), "masse": (ENCRE, 0.10), "libre": (ENCRE, 0.09), "prenable": (PAPIER, 0.55), "tirete": (ENCRE, 0.0), "tirete_du_bleu": "#3B6DF4",
+        "fil": (PAPIER, 0.62), "masse": (ENCRE, 0.10), "libre": (ENCRE, 0.09), "prenable": (PAPIER, 0.55),
+        "tirete": (ENCRE, 0.0), "tirete_du_bleu": "#3B6DF4",
     },
     "sombre": {
         "fond": {"sol": "#1B201B", "eau": "#142F3D", "toit": "#2A302A", "mur": "#171B17", "route": "#3C433C"},
@@ -70,7 +71,7 @@ STYLES = {
 }
 
 
-tuiles = lru_cache(maxsize=1)(tuiles)
+tuiles = lru_cache(maxsize=1)(tuiles)  # la même géométrie pour toutes les cartes d'un processus
 
 
 def teinte_du_tirete(style, moi):
@@ -170,4 +171,7 @@ def peindre_le_bleu():
 
 
 if __name__ == "__main__":
-    peindre_les_etats() if "--etats" in sys.argv else peindre_le_bleu()
+    if "--etats" in sys.argv:
+        peindre_les_etats()
+    else:
+        peindre_le_bleu()

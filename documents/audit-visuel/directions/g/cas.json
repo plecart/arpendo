@@ -1,5 +1,5 @@
 {
- "_": "Les cas dessinés par #248 : issue par issue, puce par puce, dans l'ordre du brief. Seule source des comptes ; un cas repris garde son nom et ne se dessine qu'une fois. « dense » : aussi à 360 × 800. « annexe » : hors des comptes — un écran validé qui a changé, ou, en « -bas » et sans image versionnée, le bas de ce qui défile. « phrase » : ce qui se passe, dit au mainteneur sur la planche de la séance ; « formes_nouvelles » : ce qui ouvre cette planche.",
+ "_": "Les cas dessinés par #248 : issue par issue, puce par puce, dans l'ordre du brief. Seule source des comptes ; un cas repris garde son nom et ne se dessine qu'une fois. « dense » : aussi à 360 × 800. « annexe » : hors des comptes — un écran validé qui a changé, ou, en « -bas » et sans image versionnée, le bas de ce qui défile. « phrase » : ce qui se passe, dit au mainteneur sur la planche de la séance ; « texte_a_valider » : un texte absent de la spec, que la planche signale ; « formes_nouvelles » : ce qui ouvre cette planche.",
  "ecrans": {
   "connexion-serveur": {"famille": "pages", "phrase": "Le serveur ne répond pas. Le message prend la place de « prends du terrain »."},
   "connexion-echec": {"famille": "pages", "phrase": "La connexion a échoué. Tu peux réessayer."},
