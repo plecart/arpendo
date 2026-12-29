@@ -371,7 +371,8 @@ def test_le_site_compresse_ses_fichiers_et_pas_ce_que_rend_l_api() -> None:
     """Sans `encode`, le grand signe part en entier : 216 Ko, au lieu de 16 au plus (#249,
     décision 9).
 
-    L'api garde son flux SSE intact : aucune compression sur son domaine (cadrage §13.7).
+    Aucun `encode` sur le domaine de l'api : Caddy y passe le flux SSE sans le tamponner (cadrage
+    §13.7), et l'api compresse elle-même l'état complet d'une partie (§7.1).
     """
     assert _compression() == SITE_COMPRESSE_SANS_LES_RELAIS
     assert "encode" not in {nom for nom, *_ in _directives("{$API_DOMAIN} {")}
