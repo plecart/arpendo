@@ -204,7 +204,8 @@ sont dans `03-identite-visuelle.md` ; ce paragraphe n'en porte que le résultat.
 | `accent-light` | `#E3E8DD` | Bouton éteint | `on-surface-muted` dessus 5,10:1 · ΔE 19,1 |
 | `stroke` | `#5C6157` | Contour d'un champ, trait d'une lettre à saisir | 6,15:1 sur `surface` |
 | `band` | `#E2E1D2` | Bande de l'œuf du signe (§4) | ΔE 18,0 |
-| `image` | `#123D1E` | Hexagone et anneau du signe vu de près, tuiles du code | — |
+| `image` | `#123D1E` | Hexagone du signe vu de près, tuiles du code | — |
+| `trame` | `#123D1E` | Anneau du signe vu de près | décoratif, jamais sur la carte |
 | `page` | `#123D1E` | Fond des pages vertes (§4, §6, §12.3) | textes ci-dessous |
 | `frame` | `#123D1E` | Cadre de la carte et des feuilles, contour des boutons de la carte | ΔE 18,3 |
 | `on-frame` | `#FDFBF6` | Texte et icône sur `frame` | 11,86:1 |
@@ -255,6 +256,7 @@ Trois silhouettes distinctes — cercle, triangle, octogone — lisibles sans co
 | `stroke` | `#9CA096` | 6,33:1 sur `surface` |
 | `band` | `#202620` | ΔE 25,5 |
 | `image` | `#25512F` | `#EDEAE0` dessus 7,60:1 ; jamais sur la carte (ΔE 11,3 de l'émeraude) |
+| `trame` | `#5E8E69` | décoratif, jamais sur la carte |
 | `page` | `#0E2B17` | `on-frame` dessus 12,7:1, `on-frame-muted` 7,5:1 |
 | `frame` | `#173F21` | ΔE 17,5 |
 | `frame-edge` | `#7FA386` | fin bord de 1 dp entre `frame` et la carte, sans lui de même clarté |

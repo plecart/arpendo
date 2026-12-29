@@ -210,7 +210,8 @@ Google, Roboto Mono 500 au code de partie.
 **Les deux tables de la spec §1.5 font foi** et ne sont plus recopiées ici : deux listes de vingt valeurs
 divergent toujours. Ce qui a changé le 28 décembre 2026 : `on-accent`, `accent-light` et `scrim` dans les
 deux modes, `on-surface-muted` en sombre, et six jetons nouveaux — `stroke`, `band`, `image`, `frame`,
-`on-frame`, `on-frame-muted`, plus `frame-edge` en sombre seulement.
+`on-frame`, `on-frame-muted`, plus `frame-edge` en sombre seulement. Le 29 décembre 2026 s'y ajoute
+`trame`, l'anneau du signe vu de près, plus clair la nuit.
 
 > **La carte suit le mode.** En mode sombre, le fond de carte passe à ses couleurs sombres
 > (`02-specification-ux.md` §3.2). Le coût est de quelques couleurs globales, pas d'un second style — et
@@ -449,12 +450,18 @@ Confidentialité, conditions d'utilisation, suppression du compte : trois pages 
 mode du navigateur. Dessin : `documents/audit-visuel/`, écrans `cgu` et `suppression`, sur téléphone et sur
 ordinateur.
 
-- **Le signe vu de près**, en haut à droite. Sur ordinateur, il est plus grand et reste en place pendant que
-  le texte défile.
+- **Le signe vu de près**, en haut à droite. Sur ordinateur, à partir de 1100 px de large, il est plus grand
+  et reste en place pendant que le texte défile ; sa taille se calcule sur la place que laisse la colonne.
+  Un texte peut passer sur l'œuf, jamais sur l'anneau ni sur l'hexagone.
 - **Fond et couleurs de la spec UX §1.5**, Lato embarquée dans le site : aucune police n'est demandée à un
   tiers. Texte à 17 px, 1,58 d'interligne ; colonne de 600 px au plus sur ordinateur.
+- **Titres** : titre de page à 36 px sur téléphone, 44 sur tablette (dès 640 px), 54 sur ordinateur ; titre
+  de section à 1,3 fois le texte ; date à 0,88 fois, en `on-surface-muted`. Tout suit la taille de texte du
+  navigateur, sauf le nom « Arpendo », fixe, et le titre de page, plafonné à 1,5 fois et à la largeur de
+  l'écran.
 - **Chaque titre de section** commence par un petit hexagone ; chaque puce de liste aussi.
-- Un champ et un bouton ont la même forme que dans l'application (spec UX §1.9).
+- Un bouton a la même forme que dans l'application (spec UX §1.9). Le champ est un rectangle droit de 60 px,
+  au contour de 2 px : la pointe est celle du champ du code, où s'emboîte un bouton.
 - **Le texte ne change pas** : la règle du moins de texte ne vaut pas pour un document juridique.
 
 ---
