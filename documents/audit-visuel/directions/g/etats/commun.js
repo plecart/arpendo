@@ -1,0 +1,44 @@
+/* Les états : un écran existant, et ce qui y change. Ce fichier porte le mécanisme et les composants ; les états se déclarent
+   dans un fichier par famille (pages.js…), dans ce dossier.
+
+     declarer("accueil-parti", "accueil-repos", $ => { $(".creer").insertAdjacentHTML("beforebegin", "…"); });
+     declarer("jeu-couleur-3", "jeu", () => {}, { moi: 3 });          // moi : mon color_id, de 1 à 10 (UX §3.1)
+     declarer("accueil-200", "accueil-code-refuse", () => {}, { police: 200 });
+
+   La base peut être elle-même un état. `$(sélecteur)` rend l'élément, et casse s'il n'y est plus ; le second argument de la
+   fonction est l'écran entier. Les textes sont ceux de la spec, au mot près. */
+const ETATS = {};
+const declarer = (nom, base, change, options = {}) => { ETATS[nom] = { base, change, ...options }; };
+function poserEtat(nom, mode, police) {
+  const { base, change, moi, police: laSienne } = ETATS[nom], cadre = document.createElement("template");
+  cadre.innerHTML = poser(base, mode, police || (laSienne && String(laSienne)));
+  const ecran = cadre.content.firstElementChild;
+  ecran.classList.add("nouveau"); ecran.dataset.ecran = nom;
+  if (moi) { ecran.classList.add("a-moi"); for (const [cle, valeur] of Object.entries(maTeinte(moi, mode))) ecran.style.setProperty(cle, valeur); }
+  change(selecteur => { const trouve = ecran.querySelector(selecteur); if (!trouve) throw Error(`${nom} : rien ne répond à « ${selecteur} »`); return trouve; }, ecran);
+  return ecran.outerHTML;
+}
+
+/* Les couleurs de joueur, par color_id (UX §3.1). Sur les quatre claires, la coche et le texte passent à l'encre (UX §1.5). */
+const COLOR_IDS = COULEURS.map((_, i) => i + 1);
+const surCouleur = id => [1, 4, 6, 8].includes(id) ? "#1A1D18" : "#FDFBF6";
+const maTeinte = (id, mode) => ({ "--moi": COULEURS[id - 1], "--carte": `var(--carte-${mode}-${id})`, "--apercu": `var(--apercu-${mode}-${id})` });
+
+/* L'attente (UX §13.2) : l'arc du client, Indicateur.cs, arrêté dans une position. Dans un bouton, le libellé garde sa place. */
+const indicateur = `<svg class="indicateur" viewBox="0 0 24 24" role="img" aria-label="En cours"><path d="M22.75 12A10.75 10.75 0 1 1 12 1.25"/></svg>`;
+const attendre = bouton => { bouton.classList.add("attend"); bouton.innerHTML = `<span class="libelle">${bouton.innerHTML}</span>${indicateur}`; };
+const eteindre = bouton => { bouton.classList.add("eteint"); bouton.disabled = true; };
+
+const SEVERITES = { info: "e2ce", avertissement: "e4e0", bloquant: "e4e4" };
+const secondaire = libelle => `<button class="secondaire">${libelle}</button>`;
+/* Un message en ligne (UX §13.3) : `ton` colore le glyphe, jamais le texte. */
+const GLYPHES = { refus: "e4f8", alerte: "e4e0" };
+const avis = (ton, texte) => `<p class="avis ${ton}" role="status">${ic(GLYPHES[ton])}<span>${texte}</span></p>`;
+/* Le bandeau (UX §2.4) : une action partage la rangée du message, deux descendent dessous. */
+const bandeau = (severite, texte, ...actions) => `<div class="bandeau ${severite} ${actions.length > 1 ? "deux-actions" : ""}" role="status"><p>${ic(SEVERITES[severite])}<span>${texte}</span></p>`
+  + (actions.length ? `<div class="actions">${actions.map(a => `<button class="texte">${a}</button>`).join("")}</div>` : "") + `</div>`;
+/* La boîte (UX §2.6), sur son voile : un titre en h2, un corps en p, un bouton d'action. */
+const boite = contenu => `<div class="voile"></div><div class="boite" role="dialog" aria-modal="true">${contenu}</div>`;
+
+/* Une planche de dix vignettes : dix états posés entiers, réduits de moitié, chacun montré entre `haut` et `bas` (en % de l'écran). */
+const vignettes = (noms, mode, haut, bas) => `<div class="vignettes" style="--haut:${haut};--bas:${bas}">${noms.map(nom => `<div>${poser(nom, mode)}</div>`).join("")}</div>`;

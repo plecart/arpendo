@@ -6,4 +6,6 @@ script.assemble.js
 /proposition*.html
 /jury/dehors/
 /captures/**/*.png
+etats.assemble.css
 /directions/g/ressources/couleurs/
+/captures/**/*-360x800.webp

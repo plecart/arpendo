@@ -25,13 +25,13 @@ const marque = `<div class="marque"><b>Arpendo</b><span>prends du terrain</span>
 const reglages = `<button class="rond" aria-label="Paramètres">${ic(IC.gear)}</button>`;
 const coin = (style, c) => `<i class="coin" style="${style};--c:${c}"></i>`;
 
-function jeton(i) {
-  const c = COULEURS[i], prise = i === 1 || i === 2, choisie = i === 6;
+function jeton(i, laChoisie = 6, prises = [1, 2], coche = "#fff") {
+  const c = COULEURS[i], prise = prises.includes(i), choisie = i === laChoisie;
   return `<svg class="jeton" viewBox="0 0 56 64.660" role="img" aria-label="${NOMS[i]}${prise ? ", prise" : choisie ? ", choisie" : ""}">`
     + (choisie ? `<path d="M28 -7.500L62.500 12.400V56.300L28 76.200L-6.500 56.300V12.400Z" fill="none" stroke="var(--encre)" stroke-width="3"/>` : "")
     + (prise ? `<defs><pattern id="r${i}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0h4v8H0z" fill="${c}"/></pattern></defs>${h(56, `url(#r${i})`, `stroke="${c}" stroke-width="1.500"`)}`
       : `<g transform="translate(0 4)">${h(56, foncer(c))}</g>${h(56, c)}`)
-    + (choisie ? `<path d="M17 33l8 8 15-16" fill="none" stroke="#fff" stroke-width="5"/>` : "") + `</svg>`;
+    + (choisie ? `<path d="M17 33l8 8 15-16" fill="none" stroke="${coche}" stroke-width="5"/>` : "") + `</svg>`;
 }
 const haut = `<div class="cadres"><div class="cadre ligne"></div><div class="cadre score nb" role="text" aria-label="124 hexagones, 12 400 points"><svg viewBox="0 0 27 31.200">${h(27, "var(--moi)", 'stroke="#FDFBF6" stroke-width="2"')}</svg><p><b>124</b><span>12 400 pts</span></p>${coin("right:calc(var(--r)*-1);top:28px", "100% 100%")}${coin("left:0;bottom:calc(var(--r)*-1)", "100% 100%")}</div>`
   + `<div class="cadre temps nb" aria-label="Temps restant : 2 jours et 4 heures">${ic(IC.heure)}2 j 04 h${coin("left:calc(var(--r)*-1);top:28px", "0 100%")}${coin("right:0;bottom:calc(var(--r)*-1)", "0 100%")}</div></div>`;
@@ -54,7 +54,7 @@ const curseur = `<div class="crans">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<i clas
 
 const AMANDE = "M8 120C66 48 128 24 186 24C250 24 312 60 352 110C304 172 246 202 184 202C116 202 54 172 8 120Z";
 const ECRANS = {
-  connexion: () => `${relief}${etat}<div class="bas"><div class="nom">Arpendo</div><p>prends du terrain</p><button class="google"><i></i>Se connecter avec Google</button><div class="liens"><a href="#">Confidentialité</a><a href="#">CGU</a></div></div>${gestes}`,
+  connexion: () => `${relief}${etat}<div class="nom">Arpendo</div><div class="sous"><div class="dit"><p>prends du terrain</p></div><button class="google"><i></i><span>Se connecter avec Google</span></button><small>En te connectant, tu acceptes les conditions d’utilisation.</small><div class="liens"><a href="#">Confidentialité</a><a href="#">CGU</a></div></div>${gestes}`,
   pseudo: (clavier = "") => `${pres("t-pres")}${etat}${tete("<h1>Choisis ton pseudo</h1>")}<div class="zone ecrire"><div class="grand-nom" style="--n:${Math.max(4, "Théo".length)}" aria-label="Pseudo : Théo, disponible"><b>Théo</b>${clavier ? "<i></i>" : ""}${ic(IC.ok)}</div><p>${ic(IC.cadenas)}Définitif</p></div><div class="zone bas"><button class="action">Continuer</button></div>${clavier || gestes}`,
   "pseudo-clavier": () => ECRANS.pseudo(CLAVIER),
   accueil: () => `${pres("t-pres")}${etat}${tete(marque, reglages)}<div class="zone creer ensemble">${champDuCode}<div class="titre2"><h2 class="second">Créer ta partie</h2><b>24 h</b></div>${curseur}<div class="creer-fin"><span>fin demain, 11 h 42</span><button aria-label="Créer la partie">${ic(IC.fleche)}</button></div></div>${gestes}`,
@@ -62,7 +62,7 @@ const ECRANS = {
     <div class="zone creer"><div class="duree"><span>Durée</span><b>24 h</b></div>${curseur}<p class="fin">${ic(IC.arrivee)}<span>Fin demain à <b>11 h 42</b></span></p><button class="action">Créer la partie</button></div>${gestes}`,
   "accueil-b2": () => `${pres("t-pres")}${etat}${tete(marque, reglages)}<div class="zone rejoindre deux"><button>Rejoindre</button><button class="autre">Créer</button></div>
     <div class="zone creer"><div class="seul-champ">${champ(true)}</div><button class="action">Rejoindre la partie</button></div>${gestes}`,
-  couleur: () => `<div class="vue"><i></i></div>${presVue}${etat}${tete("<h1>Choisis ta couleur</h1>")}<div class="zone palette"><div class="rang">${[0, 1, 2, 3, 4].map(jeton).join("")}</div><div class="rang">${[5, 6, 7, 8, 9].map(jeton).join("")}</div></div><div class="zone bas"><button class="action">Suivant</button></div>${gestes}`,
+  couleur: () => `<div class="vue"><i></i></div>${presVue}${etat}${tete("<h1>Choisis ta couleur</h1>")}<div class="zone palette"><div class="rang">${[0, 1, 2, 3, 4].map(i => jeton(i)).join("")}</div><div class="rang">${[5, 6, 7, 8, 9].map(i => jeton(i)).join("")}</div></div><div class="zone bas"><button class="action">Suivant</button></div>${gestes}`,
   prudence: () => `<div class="ciel">${relief}<svg class="regard" viewBox="0 0 360 230" aria-hidden="true"><defs><clipPath id="amande"><path d="${AMANDE}"/></clipPath></defs>
       <g fill="none" stroke="#C9D3C6" stroke-width="3" stroke-linecap="round" opacity=".62"><path d="M40 76C92 22 146 4 196 4C256 4 306 30 340 70"/><path d="M58 186C102 214 142 224 184 224C234 224 280 206 316 174"/></g>
       <path d="${AMANDE}" fill="#FDFBF6"/><g clip-path="url(#amande)"><g transform="translate(182 112) scale(4.100) translate(-54 -51)"><path d="${OEUF}" fill="none" stroke="#123D1E" stroke-width="3" opacity=".2"/><use href="#t-oeil" fill="#123D1E"/><path d="${HEX}" fill="#123D1E"/></g></g></svg></div>${etat}
@@ -86,7 +86,7 @@ const ECRANS = {
   cgu: () => `${pres("t-tete")}<main><b class="nom">Arpendo</b>%CGU%</main>`,
   suppression: () => `${pres("t-tete")}<main><b class="nom">Arpendo</b>%SUPPRESSION%</main>`,
 };
-const poser = (nom, mode, p) => { const base = nom.replace("-bureau", ""), famille = { "pseudo-clavier": "pseudo", "prudence-b": "connexion alerte", "prudence-c": "prudence fixe", "accueil-b": "accueil", "accueil-b2": "accueil", "jeu-nouvelles": "jeu", "jeu-repos": "jeu", "inviter-copie": "inviter" }[base] || base, web = base === "cgu" || base === "suppression"; const corps = ECRANS[base]();
+const poser = (nom, mode, p) => { if (nom in ETATS) return poserEtat(nom, mode, p); const base = nom.replace("-bureau", ""), famille = { "pseudo-clavier": "pseudo", "prudence-b": "connexion alerte", "prudence-c": "prudence fixe", "accueil-b": "accueil", "accueil-b2": "accueil", "jeu-nouvelles": "jeu", "jeu-repos": "jeu", "inviter-copie": "inviter" }[base] || base, web = base === "cgu" || base === "suppression"; const corps = ECRANS[base]();
   return `<article class="ecran ${famille} ${web ? "page" : ""} ${nom.endsWith("-bureau") ? "bureau" : ""} ${mode === "sombre" ? "sombre" : ""} ${p === "200" ? "p200" : ""}" data-ecran="${nom}">${nom.endsWith("-bureau") ? corps.replace("#t-tete", "#t-bureau") : corps}</article>`; };
 function montrer() {
   const q = new URLSearchParams(location.hash.slice(1)), nom = q.get("ecran"); if (q.get("pion")) PION = q.get("pion");
@@ -94,4 +94,5 @@ function montrer() {
   document.querySelector("#scene").innerHTML = nom ? poser(nom, q.get("mode"), q.get("police"))
     : `<div class="planche">${["clair", "sombre"].map(m => `<h2>${m === "clair" ? "De jour" : "De nuit"}</h2><div class="rangee">${["connexion", "pseudo", "accueil", "prudence", "couleur", "jeu", "partie", "inviter", "parametres", "cgu", "suppression", "cgu-bureau", "suppression-bureau"].map(n => poser(n, m)).join("")}</div>`).join("")}</div>`;
 }
+%ETATS%
 addEventListener("hashchange", montrer); montrer();
