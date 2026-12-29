@@ -15,6 +15,10 @@ propriétaire de la base, à qui un retrait de droits ne s'applique pas. `positi
 cellules parentes (cadrage §13.6). L'heure du dernier lot est `player_game.last_batch_at`. La
 décision ne change pas.
 
+**Corrigé le** 29 décembre 2026 (#227) : `capture_event` porte un troisième index,
+`capture_event_player_seq`, qui donne la dernière capture d'un joueur. « Les quatre tables » suit. La
+décision ne change pas.
+
 ## Contexte
 
 L'étude 04 arrête quatre tables : `capture_event`, en ajout seul et séquencée, chaque lot s'appliquant
@@ -95,6 +99,7 @@ CREATE TABLE capture_event (
 );
 CREATE INDEX capture_event_game_cell_seq ON capture_event (game_id, cell, seq DESC); -- rejeu
 CREATE INDEX capture_event_game_seq      ON capture_event (game_id, seq);           -- flux
+CREATE INDEX capture_event_player_seq    ON capture_event (player_game_id, seq DESC); -- dernière capture
 
 CREATE TABLE game_event (
     seq        bigint      PRIMARY KEY DEFAULT nextval('journal_seq'),
