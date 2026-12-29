@@ -89,14 +89,16 @@ async def test_l_etat_puis_le_flux_donnent_le_territoire_de_la_base(
     carte: Carte,
 ) -> None:
     """Captures, vol, arrivée, départ et libération ; l'arrivée et le départ viennent d'une session
-    de l'`api`, la libération d'un moteur distinct, comme le worker."""
+    de l'`api`, la libération d'un moteur distinct, comme le worker. Des deux tuiles d'Alice, l'une
+    est reprise ensuite, l'autre reste libre."""
+    laissee = (48.87, 2.37)
     flux = await suivre(carte.curseur)
     bob = await inscrire()
 
     async def jouer() -> None:
         await capturer(app, moi, REPUBLIQUE, TEMPLE)
         await rejoindre_partie(app, bob, commune.code, 3)
-        await capturer(app, alice, REPUBLIQUE)
+        assert len((await capturer(app, alice, REPUBLIQUE, laissee))["captures"]) == 2, "témoin"
         await capturer(app, bob, PORTE_SAINT_MARTIN)
         await faire_partir(app, alice, commune)
         await neutraliser(app)
