@@ -3,15 +3,18 @@
 **État au 29 décembre 2026 : partie émulateur faite, partie téléphone à faire.** Le téléphone du
 mainteneur n'était pas disponible (issue #247).
 
-**Ce que l'émulateur montre :** les cinq points du dessin se tracent dans Unity et se superposent à la
-maquette, de jour et de nuit. **Aucun verdict n'est rendu :** il y manque les coûts, la lisibilité dehors et
-la vraie carte de Mapbox. Un coût lu sur l'émulateur ne vaut rien ; aucun n'est écrit ici.
+**Ce que l'émulateur montre :** les cinq points du dessin se tracent dans Unity, de jour et de nuit. Le signe, sa
+trame et le relief se superposent à la maquette ; le cadre et le personnage suivent la spec là où elle en
+diffère. **Aucun verdict n'est rendu :** il y manque les coûts, la lisibilité dehors et la vraie carte de Mapbox.
+Un temps ou une mémoire lus sur l'émulateur ne valent rien ; aucun n'est écrit ici. Seul le poids, qui ne dépend
+pas de l'appareil, est mesuré.
 
 ## Versions et conditions
 
 - **App d'essai** : « Essai dessin », `com.arpendo.essai.dessin`, à côté d'Arpendo. Unity 6000.3.30f1, URP
   17.3.0, IL2CPP **ARM64 seul**, build de release, OpenGL ES 3, MSAA 4x. APK de 42,1 Mo.
-- **Code** : branche `essai/dessin-unity`, commit `873ba51`, poussée et **jamais mergée**. #214, #215 et #250
+- **Code** : branche `essai/dessin-unity`, poussée et **jamais mergée**. Captures au commit `873ba51` ; le correctif
+  `c287a18` (« 1. La carte ») demande une nouvelle APK avant le téléphone. #214, #215 et #250
   peuvent la lire ; elle se supprime à la clôture de la dernière des trois. Rien n'en entre dans l'AAB du jeu.
 - **Émulateur** : `Pixel_9_Pro_XL`, Android 16 (API 36), x86_64. Il fait tourner l'APK ARM64 par traduction :
   celle qu'on y a vue est celle qu'on installera sur le téléphone. Captures à la taille du Nothing Phone
@@ -20,16 +23,18 @@ la vraie carte de Mapbox. Un coût lu sur l'émulateur ne vaut rien ; aucun n'es
 - **Tuiles** : 3 000 tuiles H3 réelles de résolution 10 par lieu, calculées d'avance par h3-py, plus les tuiles
   à prendre. Lieux publics : place de la République, Le Vésinet, Giverny.
 - **Sans jeton Mapbox** : les rues, le canal et les immeubles des captures sont **inventés**, peints par les
-  mêmes shaders. Le bâti et les rues du SDK n'ont pas encore été vus sous les tuiles.
+  mêmes shaders. C'est la même ville aux trois lieux, sur 3,2 km de côté : ces captures ne disent rien d'une
+  banlieue ni d'un village, et la vue de loin n'a de rues qu'au centre. Le bâti et les rues du SDK n'ont pas
+  encore été vus sous les tuiles.
 
 ## Les cinq points
 
 | Point | À l'écran, sur l'émulateur | Reste au téléphone |
 |---|---|---|
-| 1. La carte repeinte (UX §3.2, §3.3) | Conforme : sol et rue à la même teinte, toits coupés net à la frontière, bord, cheveu, trait entre tuiles, tireté | Vraie carte ; 30 images/s à 3 000 tuiles, vue de jeu et vue large |
+| 1. La carte repeinte (UX §3.2, §3.3) | Suit la spec : sol et rue à la même teinte, toits coupés net à la frontière, bord, cheveu, tireté. Le trait entre tuiles sort trop pâle sur ces captures (ci-dessous) | Vraie carte ; 30 images/s à 3 000 tuiles, vue de jeu et vue large |
 | 2. La part d'éclaircissement | Trois niveaux par mode, en vue normale et dans deux vues daltoniennes ; distances mesurées ci-dessous | Le choix du mainteneur, dehors, de jour et de nuit |
-| 3. Le cadre (§7.1) | Conforme, en haut et en bas, sans jour entre les pièces ; bord clair de 1 dp la nuit | Son coût, au-dessus d'une carte qui bouge ; lisibilité dehors du score, du temps et des nouvelles |
-| 4. Le signe, sa trame et le relief (§4) | Superposables à la maquette ; **la texture est la seule des trois voies sans défaut vu** | Premier affichage et mémoire de chaque voie |
+| 3. Le cadre (§7.1) | Suit la spec, en haut et en bas, sans jour entre les pièces ; bord clair de 1 dp la nuit | Son coût, au-dessus d'une carte qui bouge ; lisibilité dehors du score, du temps et des nouvelles |
+| 4. Le signe, sa trame et le relief (§4) | Superposables à la maquette ; **à 1080 px de large, la texture est la seule des trois voies sans défaut vu** | Premier affichage et mémoire de chaque voie |
 | 5. Le personnage (§3.4.1) | Se détache de sa propre couleur, dans les dix couleurs, sur le sol comme sur le toit | Son coût ; lisibilité dehors |
 
 ![Jour : l'app d'essai à gauche de chaque paire, la maquette à droite](dessin/comparaison-jour.webp)
@@ -50,7 +55,14 @@ décision 3 pourront se mesurer un par un.
 
 ![République de jour, de nuit, de loin de jour, de loin de nuit, Le Vésinet, Giverny](dessin/lieux.webp)
 
+**Le trait entre deux tuiles d'un même joueur sort trop pâle sur ces captures** : 59 % de l'encre voulue, par une
+double atténuation des traits plus fins qu'un pixel. Trouvé en relecture, corrigé dans le shader (`c287a18`) ;
+la couverture recalculée est exacte, et l'image reste à revoir. Les autres traits, plus larges qu'un pixel en
+vue de jeu, ne changent pas.
+
 **Pour #215 :**
+- La spec donne 0,5 dp à ce trait ; la maquette que le mainteneur a validée le trace deux fois plus large, 0,55 dp
+  de chaque côté du bord. L'essai suit la spec.
 - En vue de loin, tous les traits s'amincissent ensemble quand une demi-tuile passe sous 24 dp. C'est une
   hypothèse de l'essai, pas la loi d'estompage.
 - Entre deux tuiles à prendre, chacune trace son tireté : il y paraît deux fois plus épais. La maquette fait de même.
@@ -105,6 +117,8 @@ mesurée : 1,3 Mo pour la trame, 4,2 Mo pour le relief, en ASTC 4×4.
 ![Le défaut du relief vectoriel, à gauche ; texture et maillage au même endroit](dessin/defauts-relief.webp)
 ![La trame grossie six fois, dans le même ordre](dessin/nettete-trame.webp)
 
+La nuit, l'anneau est en `#5E8E69`, la valeur de #249, pas encore celle de UX §1.5.
+
 **Provisoirement, la texture.** La décision 10 garde la voie la moins chère qui reste nette. Le maillage, le
 plus léger, ne l'est pas ; la vectorielle abîme le relief. La mesure sur le téléphone confirme ou non.
 
@@ -116,10 +130,11 @@ tout zoom.
 ![Les dix couleurs de jour : sol à gauche, toit à droite](dessin/personnage-jour.webp)
 ![Les dix couleurs de nuit](dessin/personnage-nuit.webp)
 
-La spec et la maquette donnent deux images un peu différentes. L'essai suit la spec :
+La spec et la maquette donnent deux images un peu différentes. L'essai suit la spec pour la hauteur, et la
+géométrie pour le disque :
 - il flotte à un quart de sa hauteur au-dessus du point suivi, donc plus haut que sur la maquette, où il est centré ;
-- son disque de contact est la vraie projection au sol, presque ronde et détachée du corps ; la maquette le montre
-  aplati et collé dessous.
+- son disque de contact est la vraie projection au sol, presque ronde et détachée du corps ; la spec le
+  veut aplati, et la maquette le montre aplati et collé dessous. À trancher à #214.
 
 ## Ce que l'essai a appris pour le client
 
@@ -132,7 +147,7 @@ La spec et la maquette donnent deux images un peu différentes. L'essai suit la 
 
 ## Reste au téléphone
 
-L'APK est prête. Dans l'app, « Série complète » enchaîne les mesures en 9 min, sans ordinateur.
+L'APK se refait d'abord, au correctif `c287a18`. Dans l'app, « Série complète » enchaîne les mesures en 9 min, sans ordinateur.
 
 1. **Au bureau** : installer l'APK, coller le jeton Mapbox dans l'app, ouvrir les trois lieux pour remplir le
    cache, vérifier qu'ils s'ouvrent réseau coupé, lancer la série.
@@ -142,7 +157,8 @@ L'APK est prête. Dans l'app, « Série complète » enchaîne les mesures en 9 
    temps, nouvelles, personnage ; les pages. Noter la lumière : soleil, voilé ou gris.
 4. **De nuit, dans le noir** : les trois niveaux sombres et le bord clair du cadre.
 5. **Ensuite** : écrire les verdicts ici, la part retenue dans UX §3.3, ce qui est prouvé dans UX §15.1, retirer
-   de §15.2 ce qui est levé ; désinstaller l'app, avec le jeton qu'elle garde.
+   de §15.2 ce qui est levé ; aligner les images de carte de la maquette sur la part retenue, si #248 est mergée ;
+   désinstaller l'app, avec le jeton qu'elle garde.
 
 **Avant le téléphone**, il reste à voir la vraie carte de Mapbox sous les tuiles, sur l'émulateur, dès que le
 mainteneur y a collé un jeton.
