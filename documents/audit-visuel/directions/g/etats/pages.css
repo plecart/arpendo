@@ -44,7 +44,7 @@
 .nouveau .vue i.libre{background-image:var(--apercu-clair-libre)} .nouveau.sombre .vue i.libre{background-image:var(--apercu-sombre-libre)}
 .nouveau .palette{grid-template-rows:1fr auto auto 1fr;align-content:stretch} .nouveau .palette .rang{grid-row:2} .nouveau .palette .rang+.rang{grid-row:3} .palette .avis{grid-row:4;align-self:start} .nouveau .palette>.avis{margin-top:12px}
 .palette>.indicateur{grid-row:1/-1;align-self:center} .palette>.echec{grid-row:1/-1;align-self:center;justify-self:stretch}
-.p200.nouveau .vue i{top:calc(22cqh + var(--descente))} .p200 .palette.defile{grid-template-rows:none;align-content:start;top:calc(59.500cqh + var(--descente));bottom:0;padding:12px 0 max(30px,4.400cqh)} .p200.nouveau .palette>*,.p200.nouveau .palette>.rang+.rang{grid-row:auto} .p200 .palette .action{margin-top:24px}
+.p200.nouveau .vue i{top:calc(22cqh + var(--descente))} .p200 .palette.defile{align-content:start;top:calc(59.500cqh + var(--descente));bottom:0;padding:12px 0 max(30px,4.400cqh)} .p200.nouveau .palette>*,.p200.nouveau .palette>.rang+.rang{grid-row:auto} .p200 .palette .action{margin-top:24px}
 
 /* Dans la planche, les jetons montent contre la carte : les deux tiennent dans la vignette. */
 .vignettes .palette{transform:translateY(-7cqh)}
