@@ -88,7 +88,7 @@
 	@suppression path_regexp ^/suppression-du-compte$
 	@hors_suppression not path_regexp ^/suppression-du-compte$
 	header @hors_suppression Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-	header @suppression Content-Security-Policy "default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data:; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+	header @suppression Content-Security-Policy "default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self'; img-src 'self' data:; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 	# La connexion Google s'ouvre dans une fenêtre, qui rend le jeton à la page.
 	header @suppression Cross-Origin-Opener-Policy same-origin-allow-popups
 }

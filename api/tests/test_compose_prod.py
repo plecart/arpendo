@@ -443,30 +443,28 @@ def test_caddy_recoit_sous_garde_chaque_variable_du_caddyfile() -> None:
 Politique = dict[str, set[str]]
 """Une politique de sécurité du contenu : les sources de chaque directive."""
 
-POLITIQUE_COMMUNE: Politique = {
+POLITIQUE_SANS_SCRIPT: Politique = {
     "default-src": {"'none'"},
     "style-src": {"'self'"},
+    "font-src": {"'self'"},
     "img-src": {"'self'"},
     "base-uri": {"'none'"},
     "form-action": {"'none'"},
     "frame-ancestors": {"'none'"},
 }
-"""Ce que toute page d'`arpendo.fr` autorise."""
-
-POLITIQUE_SANS_SCRIPT: Politique = {**POLITIQUE_COMMUNE, "font-src": {"'self'"}}
 """La politique de tout `arpendo.fr`, hors de la page de suppression (#155, décision 7), avec les
 polices du site (#249)."""
 
 POLITIQUE_DE_LA_SUPPRESSION: Politique = {
-    **POLITIQUE_COMMUNE,
+    **POLITIQUE_SANS_SCRIPT,
     "script-src": {"'self'", "https://accounts.google.com/gsi/client"},
     "style-src": {"'self'", "'unsafe-inline'", "https://accounts.google.com/gsi/style"},
     "img-src": {"'self'", "data:"},
     "frame-src": {"https://accounts.google.com/gsi/"},
     "connect-src": {"'self'", "https://accounts.google.com/gsi/"},
 }
-"""La politique commune, plus ce que demande Google Identity Services, et rien d'autre : la source
-ou la mesure de chaque ajout est dans `documents/setup/google-oauth.md` §3."""
+"""La même, plus ce que demande Google Identity Services, et rien d'autre : la source ou la
+mesure de chaque ajout est dans `documents/setup/google-oauth.md` §3."""
 
 UNSAFE_TOLERE = {("@suppression", "style-src", "'unsafe-inline'")}
 """Le seul `unsafe-` du site : les styles en ligne, sur la page de suppression. Jamais un script."""
