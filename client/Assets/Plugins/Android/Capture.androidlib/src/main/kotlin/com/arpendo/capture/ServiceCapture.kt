@@ -53,8 +53,9 @@ class ServiceCapture : Service() {
 /**
  * Le `Message` d'un courrier du relais.
  *
- * @param id l'identifiant de la demande, en `arg1`.
- * @throws IllegalArgumentException si une valeur n'est ni une chaîne, ni un `Long`, ni un booléen.
+ * @param id l'identifiant de la demande, ou [SANS_DEMANDE], en `arg1`.
+ * @throws IllegalArgumentException si une valeur n'est ni une chaîne, ni un `Long`, ni un `Double`,
+ *   ni un booléen.
  */
 internal fun message(courrier: Courrier, id: Int): Message = Message.obtain(null, courrier.what, id, 0).apply { data = bundle(courrier.valeurs) }
 
@@ -62,15 +63,17 @@ internal fun message(courrier: Courrier, id: Int): Message = Message.obtain(null
  * Le `Bundle` de valeurs du relais. `Pont`, qui ne dépend pas de ce module, a le même, et la même
  * lecture, [valeurs] (`LiaisonCapture`).
  *
- * @throws IllegalArgumentException si une valeur n'est ni une chaîne, ni un `Long`, ni un booléen.
+ * @throws IllegalArgumentException si une valeur n'est ni une chaîne, ni un `Long`, ni un `Double`,
+ *   ni un booléen.
  */
 internal fun bundle(valeurs: Map<String, Any>): Bundle = Bundle().apply {
     valeurs.forEach { (cle, valeur) ->
         when (valeur) {
             is String -> putString(cle, valeur)
             is Long -> putLong(cle, valeur)
+            is Double -> putDouble(cle, valeur)
             is Boolean -> putBoolean(cle, valeur)
-            else -> throw IllegalArgumentException("$cle : ni chaîne, ni Long, ni booléen (${valeur.javaClass.name})")
+            else -> throw IllegalArgumentException("$cle : ni chaîne, ni Long, ni Double, ni booléen (${valeur.javaClass.name})")
         }
     }
 }

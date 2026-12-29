@@ -803,11 +803,20 @@ même.
 - `ServiceCapture` : le service du relais, dans `:capture`, non exporté. `Pont` s'y lie par son nom
   et lui parle par `Messenger` : `what` porte la nature de la demande ou de la réponse (`Nature`),
   `arg1` l'identifiant de la demande, renvoyé dans sa réponse, et le `Bundle` les valeurs (`Cle`).
-  Le `Guichet`, hors d'Android, traite chaque demande sur le fil de la session, code sa réponse et
-  écrit sa ligne de journal, sous l'étiquette `ArpendoCapture` : les noms de la demande et de la
-  réponse, et seulement l'issue, la raison ou le code, jamais un jeton
+  Le `Guichet`, hors d'Android, traite chaque demande de la session sur le fil de celle-ci, code sa
+  réponse et écrit sa ligne de journal, sous l'étiquette `ArpendoCapture` : les noms de la demande
+  et de la réponse, et seulement l'issue, la raison ou le code, jamais un jeton
   (`demande_jeton_acces → reseau(PasDeReseau)`). Une exception, une demande mal formée ou inconnue
   rendent `echec(interne)`, et le journal ne nomme que la classe de l'exception ;
+- `Accueil`, hors d'Android : passe chaque demande au fil de son guichet, celui de la session ou celui
+  du moteur. Une demande de la capture n'attend jamais la session, que le réseau bloque ;
+- `GuichetDeCapture`, hors d'Android : une demande de la capture en appel du `Moteur`, sur son fil.
+  Il répond `fait` dès que le moteur l'a prise ; une autorisation manquante revient par l'événement
+  `capture_arretee`, pas en `echec` ;
+- `Abonnement`, hors d'Android : ce que le moteur dit à Unity, codé en événements — `position`, `lot`,
+  `lot_abandonne`, `etat_reseau`, `perte`, `capture_arretee` — sous `arg1` nul, vers le dernier
+  abonné. Sans abonné, tout se jette ; l'état du réseau et la perte à dire se redisent à
+  l'abonnement. Aucun événement ne va au journal ;
 - `DemarrageRecu` : au démarrage du téléphone (`BOOT_COMPLETED`), `:capture` lit son magasin et,
   s'il porte une session, la rafraîchit une fois, sans Unity ; sa ligne de journal commence par
   `démarrage : `. Le service de premier plan, la localisation et la file des lots viendront avec
@@ -816,17 +825,24 @@ même.
 `Pont` porte :
 
 - `Pont` : la façade que le C# appelle par `AndroidJavaObject` — `seConnecter`, `jetonAcces`,
-  `seDeconnecter`, `supprimerCompte`, `numeroDeBuild` —, et `Rappel`, l'interface que le C#
-  implémente par `AndroidJavaProxy`. Les méthodes rendent la main aussitôt ; le travail et les
-  rappels passent sur le fil principal d'Android. Le jeton de Google va de Credential Manager à
-  `:capture` sans que le C# le voie ; l'adresse du compte lui revient avec la session ouverte. Une
-  réponse mal formée de `:capture` rend `echec(interne)` au rappel, sans lever ;
+  `seDeconnecter`, `supprimerCompte`, `numeroDeBuild`, et pour la capture `abonnerCapture`,
+  `demarrerCapture`, `arreterCapture`, `reessayerCapture`, `accuserPerte` —, et les deux interfaces
+  que le C# implémente par `AndroidJavaProxy` : `Rappel`, les réponses, et `RappelDeCapture`, les
+  événements de la capture. Les méthodes rendent la main aussitôt ; le travail et les rappels
+  passent sur le fil principal d'Android. Le jeton de Google va de Credential Manager à `:capture`
+  sans que le C# le voie ; l'adresse du compte lui revient avec la session ouverte. Une réponse mal
+  formée de `:capture` rend `echec(interne)` au rappel, sans lever. Un événement illisible s'ignore,
+  avec une ligne de journal sous l'étiquette `ArpendoPont`, sans aucune valeur ;
 - `Demarches`, hors d'Android : les enchaînements de la façade — le nonce, la feuille de Google puis
   la connexion ; la déconnexion ou la suppression, puis l'oubli de Google sur `fait` seulement.
   `Pont` ne fait que les construire et les appeler sur le fil principal ;
+- `DemarchesDeCapture`, hors d'Android : les demandes de la capture, l'abonnement à ses événements et
+  le premier plan ; `SuiviDuPremierPlan` lit celui-ci au cycle de vie de l'activité d'Unity, démarrée
+  ou arrêtée ;
 - `Relais`, hors d'Android : l'identifiant de chaque demande, son attente, sa réponse à son rappel,
-  et le renvoi des demandes sans réponse quand `:capture`, tué, est relancé. `LiaisonCapture` le lie
-  au service par `BIND_AUTO_CREATE`, depuis le contexte de l'application ;
+  et, à chaque liaison, l'abonnement puis le premier plan redits, avant les demandes sans réponse.
+  Une capture déjà acceptée ne se redemande pas : `:capture` la reprend par la partie qu'il garde.
+  `LiaisonCapture` le lie au service par `BIND_AUTO_CREATE`, depuis le contexte de l'application ;
 - `ConnexionGoogle`, l'interface de la connexion Google que `Demarches` emploie, et
   `ConnexionCredentialManager`, qui la porte sur le téléphone : `GetSignInWithGoogleOption` sous le
   nonce de `:capture`, et l'effacement de son état à la déconnexion et à la suppression du compte.
@@ -835,9 +851,10 @@ même.
   d'AGP 9.1.1 refuse.
 
 Les noms que les deux bibliothèques et le C# se passent en chaînes sont épinglés par
-`contrats/pont.json` (`contrats/LISEZMOI.md`) : issues, raisons, codes `what`, clés de `Bundle`,
-nom du service, codes d'échec propres à chacun, et les signatures de la façade et de ses rappels —
-nom et types des paramètres, dans l'ordre.
+`contrats/pont.json` (`contrats/LISEZMOI.md`) : issues, raisons d'une session perdue ou d'une
+capture arrêtée, états du réseau, codes `what`, clés de `Bundle`, nom du service, codes d'échec
+propres à chacun, et les signatures de la façade et de ses rappels — nom et types des paramètres,
+dans l'ordre.
 
 Unity ne pose qu'un `.meta` par bibliothèque, celui du dossier. À la build, il les copie dans
 l'export Gradle, sous `unityLibrary/Capture.androidlib/` et `unityLibrary/Pont.androidlib/`, où
@@ -892,14 +909,15 @@ les tuiles attendues est notée en tête du fichier.
 
 Les tests JVM du client HTTP, de la session et du guichet parlent à un faux serveur, `HttpServer` du
 JDK, sur `127.0.0.1`, ceux de la session sous une horloge réglable ; ceux du magasin chiffrent par
-AES-GCM du JDK. Ceux de `Pont` éprouvent le relais, la réception des réponses et les enchaînements
-de la façade hors d'Android, sans `Messenger`, Credential Manager joué par une `ConnexionGoogle`
-factice. La JVM de test n'a d'`org.json` que les bouchons d'`android.jar` : les deux modules
-prennent celui de Maven, en dépendance de test seulement. Le `PontContratTest` de chaque module lit
-`contrats/pont.json` en remontant du dossier du module jusqu'à la racine du dépôt — celui de `Pont`
-compare aussi, par réflexion, les signatures de la façade et de ses rappels ; Gradle ne compte pas
-ce fichier parmi les entrées de la tâche, et les tests JVM tournent donc à chaque lancement, jamais
-« à jour ».
+AES-GCM du JDK. Ceux du guichet de la capture jouent le vrai moteur sur un téléphone simulé. Ceux de
+`Pont` éprouvent le relais, l'abonnement et le premier plan à travers une mort de `:capture`, la
+réception des réponses et des événements, et les enchaînements de la façade hors d'Android, sans
+`Messenger`, Credential Manager joué par une `ConnexionGoogle` factice. La JVM de test n'a
+d'`org.json` que les bouchons d'`android.jar` : les deux modules prennent celui de Maven, en
+dépendance de test seulement. Le `PontContratTest` de chaque module lit `contrats/pont.json` en
+remontant du dossier du module jusqu'à la racine du dépôt — celui de `Pont` compare aussi, par
+réflexion, les signatures de la façade et de ses rappels ; Gradle ne compte pas ce fichier parmi les
+entrées de la tâche, et les tests JVM tournent donc à chaque lancement, jamais « à jour ».
 
 Les classes du système restent minces et se vérifient sur l'appareil. Les tests instrumentés de
 `Capture`, dans `src/androidTest/`, éprouvent le chiffre du Keystore — ce qu'une instance chiffre,
@@ -947,9 +965,9 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   `IssueDeConnexion` : une panne y arrive en `Echec(code)`, le code étant celui du serveur, le nom d'une
   `IssueDEchange`, ou un code de `:capture` ou de `Pont` ; un code inconnu est un échec ;
 - `NomsDuPont`, les chaînes que le C# échange avec Android — classes, méthodes, rappels, codes,
-  raisons — et les signatures des méthodes et des rappels, épinglées par `contrats/pont.json`
-  (`Depot/PontContratTests.cs`) ; `Methodes.Arguments` vérifie les arguments de chaque appel de la
-  façade contre sa signature.
+  raisons, états du réseau — et les signatures des méthodes et des rappels, épinglées par
+  `contrats/pont.json` (`Depot/PontContratTests.cs`) ; `Methodes.Arguments` vérifie les arguments de
+  chaque appel de la façade contre sa signature.
 
 `Arpendo.Client` :
 

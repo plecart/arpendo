@@ -38,6 +38,8 @@ namespace Arpendo.Domaine.Tests.Depot
         [TestCase("raisons", typeof(NomsDuPont.Raisons), 6)]
         [TestCase("codes", typeof(NomsDuPont.Codes), 4)]
         [TestCase("codes_pont", typeof(NomsDuPont.CodesDuPont), 3)]
+        [TestCase("etats_reseau", typeof(NomsDuPont.EtatsDuReseau), 3)]
+        [TestCase("raisons_arret", typeof(NomsDuPont.RaisonsDArret), 4)]
         public void Un_groupe_de_noms_du_pont_est_celui_des_constantes_du_domaine(string groupe, Type constantes, int nombre)
         {
             var noms = Liste(groupe);
@@ -47,11 +49,13 @@ namespace Arpendo.Domaine.Tests.Depot
         }
 
         // Le groupe de signatures de la table, la classe des constantes du domaine, ses signatures, et
-        // leur nombre : le constructeur et les cinq méthodes de la façade, les neuf rappels.
+        // leur nombre : le constructeur et les dix méthodes de la façade, ses neuf rappels et les six de
+        // la capture.
         static readonly object[] GroupesDeSignatures =
         {
-            new object[] { "methodes", typeof(NomsDuPont.Methodes), NomsDuPont.Methodes.Parametres, 6 },
+            new object[] { "methodes", typeof(NomsDuPont.Methodes), NomsDuPont.Methodes.Parametres, 11 },
             new object[] { "rappels", typeof(NomsDuPont.Rappels), NomsDuPont.Rappels.Parametres, 9 },
+            new object[] { "rappels_de_capture", typeof(NomsDuPont.RappelsDeCapture), NomsDuPont.RappelsDeCapture.Parametres, 6 },
         };
 
         /// <summary>
@@ -60,10 +64,10 @@ namespace Arpendo.Domaine.Tests.Depot
         /// déplacé d'un seul côté rougit, si les deux paramètres déplacés n'ont pas le même type.
         /// </summary>
         /// <remarks>
-        /// Le cliquet : les signatures que le C# appelle ou reçoit par JNI, recensées depuis
-        /// <c>Pont.kt</c> — le constructeur, les cinq méthodes publiques de la façade et les neuf
-        /// méthodes de <c>Rappel</c> : 15 signatures, 15 que la table n'épinglait pas, 14 par leur nom
-        /// seulement, le constructeur en rien.
+        /// Le cliquet : toutes les signatures que le C# appelle ou reçoit par JNI, recensées depuis
+        /// <c>Pont.kt</c> — le constructeur, les dix méthodes publiques de la façade, les neuf méthodes de
+        /// <c>Rappel</c> et les six de <c>RappelDeCapture</c> : 26. <c>PontContratTest.kt</c> y compare,
+        /// par réflexion, celles de Kotlin.
         /// </remarks>
         [TestCaseSource(nameof(GroupesDeSignatures))]
         public void Un_groupe_de_signatures_du_pont_est_celui_du_domaine(
@@ -78,14 +82,15 @@ namespace Arpendo.Domaine.Tests.Depot
             Assert.That(parametres.Keys, Is.EquivalentTo(Constantes(constantes).Select(constante => constante.Valeur)));
         }
 
-        // Les paires d'un objet : la clé de la table est le nom de la constante, en minuscules.
+        // Les paires d'un objet : la clé de la table est le nom de la constante, en minuscules et sans ses
+        // tirets bas.
         [Test]
         public void Les_classes_du_pont_sont_les_constantes_du_domaine()
         {
             var classes = Contrat().GetProperty("classes").EnumerateObject()
-                .Select(paire => (paire.Name, paire.Value.GetString())).ToArray();
+                .Select(paire => (paire.Name.Replace("_", ""), paire.Value.GetString())).ToArray();
 
-            Assert.That(classes.Length, Is.EqualTo(2));
+            Assert.That(classes.Length, Is.EqualTo(3));
             Assert.That(classes, Is.EquivalentTo(Constantes(typeof(NomsDuPont.Classes))
                 .Select(constante => (constante.Nom.ToLowerInvariant(), constante.Valeur))));
         }

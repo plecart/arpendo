@@ -21,12 +21,20 @@
     "compte_banni",
     "stockage"
   ],
+  "etats_reseau": ["Stable", "Instable", "Coupe"],
+  "raisons_arret": ["Fin", "Session", "MiseAJour", "Autorisation"],
   "messages": {
     "demande_nonce": 1,
     "demande_connexion": 2,
     "demande_jeton_acces": 3,
     "demande_deconnexion": 4,
     "demande_suppression": 5,
+    "demande_capture": 6,
+    "demande_arret": 7,
+    "demande_reessai": 8,
+    "demande_perte_dite": 9,
+    "demande_abonnement": 10,
+    "demande_premier_plan": 11,
     "nonce": 101,
     "session_ouverte": 102,
     "jeton": 103,
@@ -35,7 +43,13 @@
     "reseau": 106,
     "mise_a_jour_requise": 107,
     "fait": 108,
-    "echec": 109
+    "echec": 109,
+    "position": 201,
+    "lot": 202,
+    "lot_abandonne": 203,
+    "etat_reseau": 204,
+    "perte": 205,
+    "capture_arretee": 206
   },
   "cles": [
     "racine",
@@ -48,7 +62,19 @@
     "pseudo",
     "raison",
     "issue",
-    "code"
+    "code",
+    "partie",
+    "fin",
+    "premier_plan",
+    "instant",
+    "latitude",
+    "longitude",
+    "marge",
+    "tuile",
+    "immobile",
+    "simulee",
+    "reponse",
+    "etat"
   ],
   "codes": [
     "aucune_session",
@@ -64,7 +90,8 @@
   ],
   "classes": {
     "pont": "com.arpendo.pont.Pont",
-    "rappel": "com.arpendo.pont.Rappel"
+    "rappel": "com.arpendo.pont.Rappel",
+    "rappel_de_capture": "com.arpendo.pont.RappelDeCapture"
   },
   "methodes": {
     "<init>": ["Activity"],
@@ -72,7 +99,12 @@
     "jetonAcces": ["boolean", "Rappel"],
     "seDeconnecter": ["Rappel"],
     "supprimerCompte": ["Rappel"],
-    "numeroDeBuild": []
+    "numeroDeBuild": [],
+    "abonnerCapture": ["RappelDeCapture"],
+    "demarrerCapture": ["String", "long", "Rappel"],
+    "arreterCapture": ["Rappel"],
+    "reessayerCapture": ["Rappel"],
+    "accuserPerte": ["Rappel"]
   },
   "rappels": {
     "sessionOuverte": ["String", "long", "String", "String", "String"],
@@ -84,5 +116,13 @@
     "reseau": ["String"],
     "miseAJourRequise": [],
     "fait": []
+  },
+  "rappels_de_capture": {
+    "position": ["long", "double", "double", "double", "String", "boolean", "boolean"],
+    "lotApplique": ["long", "String"],
+    "lotAbandonne": ["long"],
+    "etatReseau": ["String", "String"],
+    "perte": [],
+    "captureArretee": ["String"]
   }
 }
