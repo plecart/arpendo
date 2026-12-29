@@ -42,7 +42,7 @@ from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.compte.tokens import issue_access_token
 from arpendo_api.domains.flux import diffusion, lecture
-from arpendo_api.domains.flux import routes as flux_routes
+from arpendo_api.domains.flux.diffusion import Broadcaster
 from arpendo_api.domains.partie.participation import ActiveGame
 from arpendo_api.domains.territoire.models import CaptureEvent
 
@@ -346,23 +346,56 @@ async def test_le_flux_finit_apres_le_message_qui_porte_le_depart_de_son_joueur(
 # ─── Le débit ─────────────────────────────────────────────────────────────────
 
 
-async def test_un_compte_a_deux_flux_a_la_fois(
-    suivre: Suivre, alice: OpenedSession, depart: str
+async def test_un_troisieme_flux_du_compte_finit_le_plus_ancien(
+    app: FastAPI,
+    suivre: Suivre,
+    inscrire: Inscrire,
+    alice: OpenedSession,
+    commune: ActiveGame,
+    depart: str,
+) -> None:
+    """Et lui seul : les deux suivants, et celui d'un autre compte, vivent."""
+    ancien, d_alice = await suivre(depart), await suivre(depart, alice)
+    second, troisieme = await suivre(depart), await suivre(depart)
+
+    assert troisieme.reponse.status_code == 200
+    assert await ancien.reste() == []
+    await rejoindre_partie(app, await inscrire(), commune.code, 5)
+    for flux in (d_alice, second, troisieme):
+        assert (await flux.suivant()).data["joueurs"][0]["color_id"] == 5
+
+
+@pytest.mark.parametrize(("refuse", "statut"), [("partie inconnue", 403), ("terme", 409)])
+async def test_une_ouverture_refusee_ne_finit_aucun_flux(
+    app: FastAPI,
+    suivre: Suivre,
+    inscrire: Inscrire,
+    commune: ActiveGame,
+    horloge_utc: HorlogeUtc,
+    depart: str,
+    refuse: str,
+    statut: int,
 ) -> None:
     ouverts = [await suivre(depart), await suivre(depart)]
-    en_trop = await suivre(depart)
+    maintenant = horloge_utc.instant
+    if refuse == "terme":
+        horloge_utc.instant = commune.ends_at
 
-    assert [flux.reponse.status_code for flux in ouverts] == [200, 200]
-    assert (en_trop.reponse.status_code, en_trop.reponse.json()) == (429, refus("trop_de_requetes"))
-    assert en_trop.reponse.headers["Retry-After"] == "15"
-    assert (await suivre(depart, alice)).reponse.status_code == 200
+    en_trop = await suivre(
+        depart, partie=uuid.uuid4() if refuse == "partie inconnue" else commune.id
+    )
+
+    assert en_trop.reponse.status_code == statut
+    horloge_utc.instant = maintenant
+    await rejoindre_partie(app, await inscrire(), commune.code, 5)
+    for flux in ouverts:
+        assert (await flux.suivant()).data["joueurs"][0]["color_id"] == 5
 
 
 @pytest.mark.parametrize(
-    "fin",
-    ["recharger", "terme", "départ", "client parti", "erreur", "403", "409", "erreur au refus"],
+    "fin", ["recharger", "terme", "départ", "client parti", "erreur", "remplacé"]
 )
-async def test_une_place_se_rend_a_la_fin_du_flux_quelle_qu_elle_soit(
+async def test_un_flux_fini_ne_laisse_rien_en_memoire(
     app: FastAPI,
     suivre: Suivre,
     moi: OpenedSession,
@@ -373,59 +406,35 @@ async def test_une_place_se_rend_a_la_fin_du_flux_quelle_qu_elle_soit(
     inscrire: Inscrire,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Deux fois la même fin : deux places perdues refuseraient tout autre flux du compte."""
+    diffuseur: Broadcaster = app.state.broadcaster
 
     async def echouer(*_: object) -> object:
         raise RuntimeError("lecture en échec")
 
-    async def finir(rang: int) -> None:
-        if fin == "recharger":
-            await (await suivre(None)).reste()
-        elif fin == "terme":
-            horloge_utc.instant = commune.ends_at - s(0.1)
-            assert await (await suivre(depart)).reste() == []
-        elif fin == "départ":
-            flux = await suivre(depart)
-            if rang == 0:
-                return
-            await faire_partir(app, moi, commune)
-            await flux.reste()
-        elif fin == "client parti":
-            await (await suivre(depart)).reponse.aclose()
-        elif fin == "erreur":
-            flux = await suivre(depart)
-            await rejoindre_partie(app, await inscrire(), commune.code, 3 + 2 * rang)
-            await flux.suivant()
-            with monkeypatch.context() as patch:
-                patch.setattr(diffusion, "read_changes", echouer)
-                app.state.broadcaster.wake_all()
-                # Fin ordinaire ou coupure, selon la tâche que l'erreur atteint la première.
-                with suppress(TransportError):
-                    await flux.reste()
-        elif fin == "403":
-            refuse = await suivre(depart, partie=uuid.uuid4())
-            assert refuse.reponse.status_code == 403
-        elif fin == "409":
-            horloge_utc.instant = commune.ends_at
-            assert (await suivre(depart)).reponse.status_code == 409
-        else:
-            with monkeypatch.context() as patch:
-                patch.setattr(flux_routes, "present_participation", echouer)
-                assert (await suivre(depart)).reponse.status_code == 500
-
-    for rang in range(2):
-        await finir(rang)
-
     if fin == "terme":
-        horloge_utc.instant = commune.ends_at
-    partie = await creer_partie(app, moi) if fin in ("terme", "départ", "409") else commune
-    statut = 429
+        horloge_utc.instant = commune.ends_at - s(0.1)
+    flux = await suivre(None if fin == "recharger" else depart)
+    if fin == "départ":
+        await faire_partir(app, moi, commune)
+    elif fin == "client parti":
+        await flux.reponse.aclose()
+    elif fin == "erreur":
+        await rejoindre_partie(app, await inscrire(), commune.code, 3)
+        await flux.suivant()
+        monkeypatch.setattr(diffusion, "read_changes", echouer)
+        diffuseur.wake_all()
+    elif fin == "remplacé":
+        for remplacant in [await suivre(depart), await suivre(depart)]:
+            await remplacant.reponse.aclose()
+    if fin != "client parti":
+        # Fin ordinaire ou coupure, selon la tâche que l'erreur atteint la première.
+        with suppress(TransportError):
+            await flux.reste()
+
     async with asyncio.timeout(BORNE):
-        while statut == 429:
+        while diffuseur._streams or diffuseur._signals:
             # Le départ d'un client se constate côté serveur, un instant après.
-            app.state.rate_counter = FixedWindowCounter()
-            statut = (await suivre("1", partie=partie.id)).reponse.status_code
-    assert statut == 200
+            await asyncio.sleep(0.01)
 
 
 async def test_la_vingt_et_unieme_ouverture_en_dix_minutes_rend_429(

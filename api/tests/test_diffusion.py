@@ -315,9 +315,9 @@ async def test_un_flux_coupe_pendant_une_lecture_partagee_ne_coupe_pas_l_autre(
     curseur, fin = int(carte.curseur), asyncio.get_running_loop().time() + BORNE
 
     async def premier_message() -> Changes:
-        return await anext(diffuseur.follow(commune.id, curseur, fin))
+        return await anext(diffuseur.follow(flux, curseur, fin))
 
-    with diffuseur.open_stream(moi.account_id, commune.id):
+    with diffuseur.open_stream(moi.account_id, commune.id) as flux:
         coupe, reste = (
             asyncio.create_task(premier_message()),
             asyncio.create_task(premier_message()),

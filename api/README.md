@@ -904,7 +904,8 @@ GET /v1/partie/{id}/flux      Last-Event-ID: 1042
 - Le flux finit à l'arrêt de l'`api`, à l'échéance du jeton qui l'a ouvert, au terme de la partie, et
   après le message qui porte le départ de son propre joueur. Dans ces trois derniers cas, le rouvrir
   rend un refus : 401, 409 ou 403.
-- 2 flux à la fois et 20 ouvertures par 10 minutes, par compte (voir « Limitation de débit »).
+- 2 flux à la fois par compte, un troisième finissant le plus ancien, et 20 ouvertures par 10 minutes
+  (voir « Limitation de débit »).
 
 Les refus des deux routes, avant le premier octet du flux :
 
@@ -988,7 +989,7 @@ passe.
 | `code_inconnu` | 10 codes inconnus par heure — `GET` et `POST /v1/invitation` ensemble |
 | `positions` | 30 par minute — `POST /v1/positions` ; un lot refusé en 409 ou en 422 compte aussi, sauf un JSON illisible, que FastAPI refuse avant l'authentification |
 | `etat` | 30 par minute — `GET /v1/partie/{id}/etat` ; une lecture refusée en 403 ou en 409 compte aussi |
-| `flux` | 20 par 10 minutes — `GET /v1/partie/{id}/flux` ; une ouverture refusée en 403 ou en 409, ou faute de place, compte aussi |
+| `flux` | 20 par 10 minutes — `GET /v1/partie/{id}/flux` ; une ouverture refusée en 403 ou en 409 compte aussi |
 | `session_perdue` | 1 alerte par heure (voir « Sentry ») ; au-delà, elle se tait, et le refus du rafraîchissement ne change pas |
 
 | Réglage | Rôle |
@@ -998,10 +999,10 @@ passe.
 | `FORWARDED_ALLOW_IPS` | lue par **uvicorn**, pas par `Settings` — voir plus bas |
 
 **Les flux ouverts se comptent à part** : 2 à la fois par compte (`MAX_STREAMS_PER_ACCOUNT`,
-`domains/flux/diffusion.py`), en mémoire, la place rendue à la fin du flux quelle qu'elle soit. Le
-troisième reçoit le même 429, avec un `Retry-After` de 15 s. Derrière Caddy, un client qui coupe sa
-connexion rend sa place en moins de 2 s (mesuré le 29 décembre 2026) ; ce délai vise le téléphone qui
-disparaît sans la fermer, cas non mesuré.
+`domains/flux/diffusion.py`), en mémoire, la place rendue à la fin du flux quelle qu'elle soit. Un
+troisième, une fois admis, finit le plus ancien. Le refuser priverait du direct un joueur dont le
+téléphone a perdu deux fois le réseau : le serveur ne voit pas ces connexions mourir, et garderait
+leurs places jusqu'à l'échéance du jeton.
 
 **Le compteur** est un `FixedWindowCounter` (`core/fixed_window.py`), que partagent les axes du
 middleware et les débits par compte. La fenêtre d'une clé s'ouvre à son premier passage et ne glisse
