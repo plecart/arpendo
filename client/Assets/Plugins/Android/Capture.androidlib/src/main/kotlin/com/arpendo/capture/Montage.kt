@@ -38,7 +38,7 @@ internal class Montage(contexte: Context, filSession: Executor, private val sess
 
     private val magasin = MagasinDePartie(contexte.noBackupFilesDir, journal)
 
-    /** Ce qui garde le téléphone éveillé pendant un envoi ou un réveil. */
+    /** Ce qui garde le téléphone éveillé pendant un envoi, un réveil ou, avant Android 12, une position unique. */
     val veille: Veille = VeilleAndroid(contexte)
 
     /** Le service du système, que [ServiceCapture] occupe tant qu'il vit. */
@@ -76,6 +76,7 @@ internal class Montage(contexte: Context, filSession: Executor, private val sess
         val gps = PositionsGps(
             contexte.getSystemService(LocationManager::class.java),
             filDuMoteur,
+            veille,
             if (estDeDeveloppement(contexte)) MesureDesMarges(journal) else null,
             journal,
         ) { moteur.position(it) }

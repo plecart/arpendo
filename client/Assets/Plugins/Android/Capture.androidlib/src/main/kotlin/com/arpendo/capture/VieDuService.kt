@@ -28,13 +28,14 @@ internal interface ServiceDuSysteme {
  * La vie du service de premier plan, hors d'Android (issue #228) : démarré au premier texte de la
  * notification, arrêté avec la capture, repris quand le système le relance (`START_STICKY`).
  *
- * **Un service demandé passe toujours au premier plan avant de s'arrêter** : Android fait planter l'app
- * dont un `startForegroundService` n'est pas suivi de `startForeground`.
+ * **Un service demandé passe au premier plan avant de s'arrêter** : Android tue sinon le processus
+ * (javadoc de `Context.startForegroundService`, sources d'`android-36`). Il y manque sur un refus, ou
+ * relancé sans rien à reprendre : le système peut alors tuer `:capture`, où aucune capture n'est en cours.
  *
- * **Un refus ne plante pas** : sans autorisation de localisation, le service ne se demande même pas ; et
+ * **Un refus se rattrape** : sans autorisation de localisation, le service ne se demande même pas ; et
  * Android peut refuser le démarrage depuis l'arrière-plan (`ForegroundServiceStartNotAllowedException`,
- * une `IllegalStateException`) ou le type `location` (`SecurityException`). [refuser] le dit, et une ligne
- * de journal porte la classe de l'exception.
+ * une `IllegalStateException`) ou le type `location` (`SecurityException`). [refuser] le dit, une ligne de
+ * journal porte la classe de l'exception, et la partie reste gardée.
  *
  * Pas de verrou : le fil principal seul.
  *
@@ -69,17 +70,20 @@ internal class VieDuService(
     }
 
     /**
-     * Le service a démarré, `onStartCommand`.
-     *
-     * @param relance le système le relance après l'avoir tué : aucune capture n'est encore en cours.
+     * Le service a démarré, `onStartCommand`. Sans demande de ce processus, le système le relance après
+     * avoir tué le précédent, sans intention ou avec celle qu'il n'avait pas encore livrée (`START_STICKY`,
+     * sources d'`android-36`) : il passera au premier plan avec le texte de la capture reprise.
      */
-    fun demarre(relance: Boolean) {
+    fun demarre() {
+        val demande = etat == Etat.Demande
         etat = Etat.Demarre
-        if (voulu || !relance) passerAuPremierPlan()
         when {
-            voulu -> Unit
-            relance -> reprendre()
-            else -> arreter()
+            voulu -> passerAuPremierPlan()
+            demande -> {
+                passerAuPremierPlan()
+                arreter()
+            }
+            else -> reprendre()
         }
     }
 

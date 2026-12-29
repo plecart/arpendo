@@ -47,7 +47,7 @@ class VieDuServiceTest {
         assertEquals(listOf("demander"), systeme.gestes)
         // Le système n'a pas encore démarré le service : une seconde demande serait de trop.
         vie.afficher("b")
-        vie.demarre(relance = false)
+        vie.demarre()
         vie.afficher("c")
         vie.afficher("c")
 
@@ -58,7 +58,7 @@ class VieDuServiceTest {
     @Test
     fun arretee_la_capture_arrete_le_service_et_la_suivante_le_redemande() {
         vie.afficher("a")
-        vie.demarre(relance = false)
+        vie.demarre()
         vie.arreter()
         vie.arreter()
         vie.afficher("b")
@@ -74,14 +74,15 @@ class VieDuServiceTest {
         vie.arreter()
         assertEquals(listOf("demander"), systeme.gestes)
 
-        vie.demarre(relance = false)
+        vie.demarre()
 
         assertEquals(listOf("demander", "premier plan(a)", "arrêter"), systeme.gestes)
     }
 
+    // Tué une fois démarré, ou demandé et pas encore démarré : le processus neuf n'a rien demandé.
     @Test
-    fun relance_par_le_systeme_le_service_attend_la_reprise_sans_se_redemander() {
-        vie.demarre(relance = true)
+    fun relance_par_le_systeme_le_service_attend_la_reprise_sans_se_redemander_ni_texte_vide() {
+        vie.demarre()
         assertEquals(1, reprises)
         assertEquals(emptyList<String>(), systeme.gestes)
 
@@ -92,12 +93,12 @@ class VieDuServiceTest {
 
     @Test
     fun relance_sans_reprise_le_service_s_arrete_sauf_si_une_capture_a_demarre_entre_temps() {
-        vie.demarre(relance = true)
+        vie.demarre()
         vie.sansReprise()
         assertEquals(listOf("arrêter"), systeme.gestes)
 
         systeme.gestes.clear()
-        vie.demarre(relance = true)
+        vie.demarre()
         vie.afficher("a")
         vie.sansReprise()
         assertEquals(listOf("premier plan(a)"), systeme.gestes)
@@ -124,7 +125,7 @@ class VieDuServiceTest {
                 journal.clear()
                 systeme.gestes.clear()
                 systeme.refus = exception
-                if (relance) vie.demarre(relance = true)
+                if (relance) vie.demarre()
 
                 vie.afficher("a")
                 vie.arreter()
@@ -142,7 +143,7 @@ class VieDuServiceTest {
     fun refuse_au_passage_au_premier_plan_le_service_deja_demarre_s_arrete() {
         vie.afficher("a")
         systeme.refus = SecurityException()
-        vie.demarre(relance = false)
+        vie.demarre()
         vie.arreter()
 
         assertEquals(1, refus)
@@ -152,7 +153,7 @@ class VieDuServiceTest {
     @Test
     fun detruit_par_le_systeme_le_service_se_redemande_au_texte_suivant() {
         vie.afficher("a")
-        vie.demarre(relance = false)
+        vie.demarre()
         vie.detruit()
         vie.afficher("b")
         // La destruction de l'instance précédente arrive après la nouvelle demande : sans effet.

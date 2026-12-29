@@ -105,7 +105,10 @@ internal class VeilleAndroid(contexte: Context) : Veille {
     override fun rendre() = verrou.release()
 
     private companion object {
-        /** Large : un envoi fait au plus trois échanges — le lot, le jeton, le lot rejoué —, de 10 s environ. */
-        const val BORNE_MS = 60_000L
+        /**
+         * Large : un envoi fait au plus trois échanges — le lot, le jeton, le lot rejoué —, de 10 s environ,
+         * et une position unique s'attend 60 s ([PositionsGps]).
+         */
+        const val BORNE_MS = 90_000L
     }
 }

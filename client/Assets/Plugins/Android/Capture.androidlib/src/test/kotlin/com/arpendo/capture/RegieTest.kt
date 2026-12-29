@@ -203,6 +203,7 @@ class RegieTest {
             ecarts.checkThat(c.nom, reprendreParLeSysteme(), equalTo(c.attendu))
             ecarts.checkThat(c.nom, service, equalTo(if (c.attendu) listOf("demandé") else emptyList()))
             ecarts.checkThat("${c.nom} : le moteur ne se construit que pour repartir", constructions, equalTo(if (c.attendu) 1 else 0))
+            ecarts.checkThat("${c.nom} : seule la fin efface la partie", partieGardee, equalTo((c.dureeMs ?: 0) > 0))
         }
     }
 
@@ -246,7 +247,7 @@ class RegieTest {
         garderUnePartie()
         localisation = Localisation.PendantLUtilisation
         val relance = {
-            vie.demarre(relance = true)
+            vie.demarre()
             avancer()
         }
         val premierPlan = { premierPlan(true) }
@@ -255,7 +256,7 @@ class RegieTest {
 
             ordre.forEach { it() }
             // Le système démarre le service demandé.
-            if ("demandé" in service) vie.demarre(relance = false)
+            if ("demandé" in service) vie.demarre()
             avancer()
 
             ecarts.checkThat(cas, service.last(), equalTo("au premier plan"))
@@ -268,7 +269,7 @@ class RegieTest {
     fun la_capture_en_cours_n_est_pas_rejouee_au_retour_au_premier_plan() {
         connecter()
         demanderLaCapture()
-        vie.demarre(relance = false)
+        vie.demarre()
 
         premierPlan(true)
 
@@ -277,16 +278,31 @@ class RegieTest {
         assertEquals(0, telephone.arrets)
     }
 
+    // Sa fin se lit à l'heure du serveur, que le moteur connaît : celle du téléphone l'effacerait à tort.
+    @Test
+    fun un_telephone_en_avance_n_efface_pas_la_partie_en_cours() {
+        connecter()
+        demanderLaCapture()
+        val datee = ReponseAuthentifiee.Recue(Echange(Issue.ErreurServeur, raison = "panne", dateServeurMs = telephone.vraieHeureMs))
+        moteur.recevoir(Lot(listOf(fabriquee(telephone.maintenantMs))), datee)
+        telephone.avanceMs = 2 * HEURE
+
+        premierPlan(true)
+
+        assertTrue(partieGardee)
+        assertEquals("la capture continue", 0, telephone.arrets)
+    }
+
     @Test
     fun le_service_relance_par_le_systeme_reprend_ou_s_arrete() {
         connecter()
-        vie.demarre(relance = true)
+        vie.demarre()
         avancer()
         assertEquals("sans partie", listOf("arrêté"), service)
 
         garderUnePartie()
         service.clear()
-        vie.demarre(relance = true)
+        vie.demarre()
         avancer()
         assertEquals("avec sa partie", listOf("au premier plan"), service)
     }
@@ -312,7 +328,7 @@ class RegieTest {
         connecter()
         demander(Courrier(Nature.DEMANDE_ABONNEMENT))
         demanderLaCapture()
-        vie.demarre(relance = false)
+        vie.demarre()
 
         demander(Courrier(Nature.DEMANDE_DECONNEXION))
 

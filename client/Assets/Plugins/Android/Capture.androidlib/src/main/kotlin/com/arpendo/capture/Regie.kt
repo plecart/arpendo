@@ -43,10 +43,7 @@ internal class Regie(
     fun delier() = filDuMoteur.execute { guichet?.delier() }
 
     /** La session a pris fin : la capture s'arrête, et la partie gardée s'efface, moteur construit ou non. */
-    fun sessionFinie() = filDuMoteur.execute {
-        val moteur = moteur
-        if (moteur == null) magasin.effacer() else moteur.arreter(RaisonDArret.Session)
-    }
+    fun sessionFinie() = filDuMoteur.execute { oublierLaPartie(RaisonDArret.Session) }
 
     /** Le service n'a pas pu passer au premier plan : la capture s'arrête, la partie reste gardée. */
     fun serviceRefuse() = filDuMoteur.execute { moteur?.arreter(RaisonDArret.Autorisation) }
@@ -67,7 +64,7 @@ internal class Regie(
 
     /**
      * Reprend la partie gardée, si elle peut repartir ([PartieGardee.peutRepartir]). Déjà en cours, elle
-     * continue.
+     * continue ; finie, elle s'efface.
      *
      * @param parLeSysteme vrai sans Unity : démarrage du téléphone, mise à jour de l'app, relance du service.
      * @param ensuite appelé **toujours**, sur le fil du moteur : vrai si le moteur a pris la partie.
@@ -87,12 +84,20 @@ internal class Regie(
     private fun repartir(sessionPresente: Boolean, parLeSysteme: Boolean): Boolean {
         val partie = magasin.lire() ?: return false
         val localisation = localisation()
-        val repart = partie.peutRepartir(heureMs(), sessionPresente, localisation, parLeSysteme)
+        val heureMs = moteur?.heureMs ?: heureMs()
+        val repart = partie.peutRepartir(heureMs, sessionPresente, localisation, parLeSysteme)
         journal("reprise : ${if (repart) "oui" else "non"}, session $sessionPresente, localisation $localisation")
+        if (partie.finie(heureMs)) oublierLaPartie(RaisonDArret.Fin)
         if (!repart) return false
         val moteur = moteur() ?: return false
         moteur.demarrer(partie.id, partie.finMs)
         return true
+    }
+
+    // Arrête la capture et efface la partie gardée, sans construire le moteur pour cela.
+    private fun oublierLaPartie(raison: RaisonDArret) {
+        val moteur = moteur
+        if (moteur == null) magasin.effacer() else moteur.arreter(raison)
     }
 
     private fun traiter(demande: Courrier, demandeur: Demandeur): Courrier {

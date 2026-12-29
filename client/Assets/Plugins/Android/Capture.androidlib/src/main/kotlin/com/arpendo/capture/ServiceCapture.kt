@@ -44,10 +44,9 @@ class ServiceCapture : Service() {
         return true
     }
 
-    // Sans intention, le système relance un service qu'il a tué.
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         montage.service.service = this
-        montage.vie.demarre(relance = intent == null)
+        montage.vie.demarre()
         return START_STICKY
     }
 

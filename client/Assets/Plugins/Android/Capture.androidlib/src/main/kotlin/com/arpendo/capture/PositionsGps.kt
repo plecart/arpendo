@@ -4,6 +4,7 @@ import android.location.GnssStatus
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.location.LocationRequest
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -18,12 +19,14 @@ import android.os.SystemClock
  * sources d'`android-36`) : ils arrivent donc droit sur [fil], celui du moteur, qui traite la position
  * avant de le rendre. Aucune coordonnée ne va au journal.
  *
+ * @param veille tient le téléphone éveillé pendant l'attente d'une position unique, avant Android 12.
  * @param mesure compte les marges d'erreur ; `null` hors d'une build de développement.
  * @param recevoir reçoit chaque position : [Moteur.position].
  */
 internal class PositionsGps(
     private val gestionnaire: LocationManager,
     private val fil: Handler,
+    private val veille: Veille,
     private val mesure: MesureDesMarges?,
     private val journal: (String) -> Unit,
     private val recevoir: (Position) -> Unit,
@@ -34,6 +37,9 @@ internal class PositionsGps(
         traiter(it)
     }
     private val finDeLUnique = Runnable { cesserLUnique() }
+
+    // Avant Android 12 : une position unique s'attend, la veille prise.
+    private var uniqueBornee = false
 
     // Les satellites du dernier fix, pour la seule mesure.
     private var satellites = 0
@@ -52,11 +58,11 @@ internal class PositionsGps(
         if (intervalleMs == null) gestionnaire.removeUpdates(periodique) else ecouter(periodique, intervalleMs)
     }
 
-    /** Demande une seule position ; sans elle au bout de [UNIQUE_MS], n'attend plus. */
+    /** Demande une seule position ; sans elle au bout de [UNIQUE_MS], n'attend plus, même téléphone endormi. */
     fun demander() {
-        fil.removeCallbacks(finDeLUnique)
-        fil.postDelayed(finDeLUnique, UNIQUE_MS)
+        cesserLUnique()
         ecouter(unique, intervalleMs = 0)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) bornerLUnique()
     }
 
     /** N'attend plus aucune position. */
@@ -66,14 +72,35 @@ internal class PositionsGps(
         gestionnaire.unregisterGnssStatusCallback(etatDesSatellites)
     }
 
+    // postDelayed ne compte pas le temps de veille : le téléphone reste éveillé jusque-là.
+    private fun bornerLUnique() {
+        veille.prendre()
+        uniqueBornee = true
+        fil.postDelayed(finDeLUnique, UNIQUE_MS)
+    }
+
     private fun cesserLUnique() {
-        fil.removeCallbacks(finDeLUnique)
         gestionnaire.removeUpdates(unique)
+        if (!uniqueBornee) return
+        uniqueBornee = false
+        fil.removeCallbacks(finDeLUnique)
+        veille.rendre()
     }
 
     private fun ecouter(ecoute: Ecoute, intervalleMs: Long) {
         try {
-            gestionnaire.requestLocationUpdates(LocationManager.GPS_PROVIDER, intervalleMs, 0f, ecoute, fil.looper)
+            if (ecoute === unique && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                // Le système la retire seul, sa durée comptée sur l'horloge monotone (LocationRequest,
+                // sources d'android-36).
+                val demande = LocationRequest.Builder(intervalleMs)
+                    .setQuality(LocationRequest.QUALITY_HIGH_ACCURACY)
+                    .setDurationMillis(UNIQUE_MS)
+                    .setMaxUpdates(1)
+                    .build()
+                gestionnaire.requestLocationUpdates(LocationManager.GPS_PROVIDER, demande, { fil.post(it) }, ecoute)
+            } else {
+                gestionnaire.requestLocationUpdates(LocationManager.GPS_PROVIDER, intervalleMs, 0f, ecoute, fil.looper)
+            }
             if (mesure != null) gestionnaire.registerGnssStatusCallback(etatDesSatellites, fil)
         } catch (e: SecurityException) {
             journal("GPS refusé : ${e.javaClass.name}")

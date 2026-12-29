@@ -806,12 +806,14 @@ même.
   la session, le moteur, les envois. Elle construit le moteur à son premier usage ; h3-java absent se dit
   au journal et rend `echec(interne)`, sans toucher à la session. Elle reprend la partie gardée : lancée
   par le système, « Toujours autoriser » exigé ; à l'annonce du premier plan, « Pendant l'utilisation »
-  suffit. Une ligne de journal le dit : `reprise : oui, session true, localisation Toujours`. La fin de
+  suffit ; finie, elle l'efface. Une ligne de journal le dit : `reprise : oui, session true, localisation Toujours`. La fin de
   la session y arrête la capture, et le réseau revenu lève l'attente du jeton avant de réessayer ;
 - `VieDuService`, hors d'Android : quand demander, passer au premier plan et arrêter le service. Sans
   localisation précise, ou si Android refuse (`SecurityException`,
-  `ForegroundServiceStartNotAllowedException`), rien ne plante : `capture_arretee(Autorisation)` part à
-  l'abonné, la partie reste gardée, et le journal dit `service refusé : …` ;
+  `ForegroundServiceStartNotAllowedException`), `capture_arretee(Autorisation)` part à l'abonné, la
+  partie reste gardée, et le journal dit `service refusé : …`. Refusé au passage au premier plan, le
+  service déjà demandé peut coûter son processus à `:capture` : Android tue celui qui n'y passe pas.
+  Relancé par le système, il attend le texte de la capture reprise pour y passer ;
 - `Envois`, hors d'Android : un lot par `Session.envoyer`, sur le fil des envois, le téléphone tenu
   éveillé. Une exception vaut `ServeurInjoignable` : le moteur a toujours sa réponse ;
 - `Montage` : ces trois-là posés sur leurs fils et sur les classes du système, qui ne décident
@@ -819,7 +821,8 @@ même.
   `setAndAllowWhileIdle`, sans autorisation, livré à `ReveilRecu`, jamais en avance mais parfois une heure
   après ; le capteur de mouvement significatif. `PositionsGps` : `LocationManager` sur le fournisseur
   « gps », sans Play Services ; une position sans marge d'erreur s'ignore, une date future est ramenée à
-  l'instant présent. `VeilleAndroid` : un verrou de veille partiel, borné à 60 s ;
+  l'instant présent ; une position unique s'attend 1 min au plus, même téléphone endormi. `VeilleAndroid` :
+  un verrou de veille partiel, borné à 90 s ;
 - `AfficheDeCapture` : la notification permanente (UX §10.1), canal `capture`, icône
   `res/drawable/ic_capture.xml`. Chaque minute, le moteur la réaffiche : balayée, elle revient ;
 - `MesureDesMarges` : en build de développement seulement, les positions reçues par tranche de marge

@@ -32,7 +32,9 @@ class Moteur(
 
     // L'heure du serveur moins l'instant monotone ; null avant la première réponse de l'api.
     private var decalageMs: Long? = null
-    private val heureMs: Long get() = decalageMs?.plus(appareil.maintenantMs) ?: appareil.heureMs
+
+    /** L'heure la mieux connue, en millisecondes depuis l'epoch : celle du serveur, sinon du téléphone. */
+    val heureMs: Long get() = decalageMs?.plus(appareil.maintenantMs) ?: appareil.heureMs
 
     /**
      * Démarre la capture de la partie [id], ou la reprend : le nombre de tuiles et la perte à dire
