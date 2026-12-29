@@ -1,6 +1,6 @@
 """Assemble direction.html : le script reçoit le tracé du signe, les textes des pages et les états (etats/*.js, etats/*.css, dans
 l'ordre des noms), puis l'outil commun fait le reste. Les cartes des états, non versionnées, se peignent si elles manquent ou si
-leur script a changé."""
+l'un de leurs scripts a changé."""
 import re
 import subprocess
 import sys
@@ -27,7 +27,7 @@ def etats(suffixe):
 
 def cartes():
     """Les cartes des états, en variables CSS : --carte-clair-1, --carte-sombre-prise, --apercu-sombre-libre…"""
-    fichiers, sources = carte_g.fichiers_des_etats(), (ICI / "carte_g.py", OUTILS / "carte.py")
+    fichiers, sources = carte_g.fichiers_des_etats(), (ICI / "carte_g.py", ICI.parent / "a" / "carte_a.py", OUTILS / "carte.py")
     if not all(f.is_file() and f.stat().st_mtime > max(s.stat().st_mtime for s in sources) for f in fichiers):
         carte_g.peindre_les_etats()
     return ":root{" + ";".join(f"--{f.stem}:url({{{{data:{f.relative_to(ICI).as_posix()}}}}})" for f in fichiers) + "}\n"

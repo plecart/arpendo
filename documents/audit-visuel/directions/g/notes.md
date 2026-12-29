@@ -85,7 +85,7 @@ Les écrans validés qui changent, et de cela seulement :
 - À 200 %, « définitivement » en `type-headline` est plus large que la boîte : le mot se coupe à une césure invisible (U+00AD).
 - À 200 %, les onglets prennent deux lignes. Celui qui est choisi se fond dans la page quand il la touche, sinon ses quatre coins s'arrondissent.
   Le score passe sous le pseudo, le code se range en deux rangs de trois tuiles, et le temps restant descend sous le score, dans le cadre.
-- À 200 % sur 360 × 800, la bande et la mention laissent 175 dp à la liste : on y lit un joueur à la fois.
+- À 200 % sur 360 × 800, la bande et la mention laissent 176 dp à la liste : on y lit un joueur à la fois.
 - Un bandeau ou un cadre agrandi repousse la carte : le personnage reste au milieu de ce qui est visible (UX §7.4).
 - « Fermer » reste fixe au pied du tableau des scores ; la liste défile au-dessus.
 - « Inviter », sous un joueur seul, est le bouton d'action : c'est la seule de la page.

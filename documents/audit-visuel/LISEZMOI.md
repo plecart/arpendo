@@ -42,7 +42,7 @@ Au besoin :
 
     python directions/g/carte_g.py                        # repeint la carte versionnée ; --etats, celles des états
     python directions/g/trames_g.py                       # retire la trame du signe
-    python outils/capturer_directions.py g --taille 461x1024 --ecrans jeu,partie   # images des écrans validés
+    python outils/capturer_directions.py g --taille 461x1024 --ecrans jeu,couleur  # images des écrans validés, en PNG
     python outils/planche_g.py clair planche.png accueil,accueil-parti [360x800]   # des images côte à côte
 
 `direction.html#ecran=jeu&mode=sombre` montre un seul écran ; `&police=200`, le texte à 200 %.
