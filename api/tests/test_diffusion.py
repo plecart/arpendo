@@ -330,6 +330,39 @@ async def test_un_flux_coupe_pendant_une_lecture_partagee_ne_coupe_pas_l_autre(
         assert (await asyncio.wait_for(reste, BORNE)).cursor == curseur
 
 
+async def test_la_fin_d_un_flux_ne_fait_rien_relire_aux_autres(
+    app: FastAPI,
+    suivre: Suivre,
+    moi: OpenedSession,
+    alice: OpenedSession,
+    carte: Carte,
+    lectures: list[int],
+) -> None:
+    """Base coupée, cette lecture échouerait, et le départ d'un joueur couperait les autres."""
+    await annonces_entendues(app)
+    parti, reste = await suivre(carte.curseur), await suivre(carte.curseur, alice)
+    await attendre(lambda: lectures == [int(carte.curseur)])
+    await parti.reponse.aclose()
+    await attendre(lambda: len(app.state.broadcaster._streams) == 1)
+    await asyncio.sleep(0.1)
+
+    assert lectures == [int(carte.curseur)]
+    await capturer(app, moi, TEMPLE)
+    assert list((await reste.suivant()).data["cells"]) == [hexa(TEMPLE)]
+
+
+def test_un_flux_remplace_finit_sans_erreur(app: FastAPI) -> None:
+    """Sa place est déjà prise quand sa requête la rend."""
+    diffuseur: Broadcaster = app.state.broadcaster
+    compte, partie = uuid.uuid4(), uuid.uuid4()
+    with (
+        diffuseur.open_stream(compte, partie) as premier,
+        diffuseur.open_stream(compte, partie) as second,
+        diffuseur.open_stream(compte, partie) as troisieme,
+    ):
+        assert [f.closed for f in (premier, second, troisieme)] == [True, False, False]
+
+
 async def test_une_lecture_en_echec_n_empoisonne_pas_la_suivante(
     app: FastAPI,
     suivre: Suivre,
