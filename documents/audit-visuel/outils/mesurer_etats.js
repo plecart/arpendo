@@ -45,7 +45,7 @@ const polygone = (r, hexagone) => { const l = r.d - r.g, q = (r.b - r.h) / 4, m 
   return hexagone ? [[m, r.h], [r.d, r.h + q], [r.d, r.b - q], [m, r.b], [r.g, r.b - q], [r.g, r.h + q]] : [[r.g, r.h], [r.d, r.h], [r.d, r.b], [r.g, r.b]]; };
 function cibles() {
   const sortie = [];
-  for (const e of portee.querySelectorAll("button, a, [role=tab], .onglet, .jeton, .crans")) {
+  for (const e of portee.querySelectorAll("button, a, [role=tab], .onglet, .jeton, .crans, .mot, .grand-nom, .code > div")) {
     if (horsJeu(e)) continue;
     const q = cadre(e), nom = `cible « ${nomme(e)} »`, vu = visible(e, q, nom);
     if (q.b - q.h < CIBLE - .5) soucis.add(`${nom} : ${Math.round(q.b - q.h)} dp de haut`);
@@ -62,6 +62,8 @@ function recouvre(p, q) {
   }
   return true;
 }
+/* La flèche « Rejoindre » épouse la pointe du champ du code : leurs rectangles se recouvrent, pas eux. */
+const emboites = (a, b) => a.parentElement === b.parentElement && a.parentElement.matches(".code");
 /* Une icône et son texte partagent une rangée : quand il se replie, elle reste au milieu de sa première ligne. */
 function iconesMalCentrees() {
   for (const icone of portee.querySelectorAll(".ic")) {
@@ -95,7 +97,7 @@ function mesurer() {
   });
   c.forEach((a, i) => {
     if (dansUnCoin(a.p) && finDuDefilement(a.e)) soucis.add(`dans un coin : ${a.nom}`);
-    for (const b of c.slice(i + 1)) if (!a.e.contains(b.e) && !b.e.contains(a.e) && recouvre(a.p, b.p)) soucis.add(`se recouvrent : ${a.nom} et ${b.nom}`);
+    for (const b of c.slice(i + 1)) if (!a.e.contains(b.e) && !b.e.contains(a.e) && !emboites(a.e, b.e) && recouvre(a.p, b.p)) soucis.add(`se recouvrent : ${a.nom} et ${b.nom}`);
   });
   for (const pose of portee.querySelectorAll(".bandeau, .clavier")) {
     const p = polygone(cadre(pose));
@@ -111,6 +113,25 @@ function surfaces() {
   if (pose && pose.b > (dessous ? dessous.h : H) + .5) soucis.add("boîte sous le clavier ou la mention");
   for (const [action, voisine] of [[".boite .action", ".annuler"], [".deconnexion", ".rangs .supprimer"]].map(paire => paire.map(place)))
     if (action && voisine && voisine.h - action.b < ECART - .5) soucis.add(`${Math.round(voisine.h - action.b)} dp avant la voisine d'une action destructive`);
+}
+const seVoit = e => !!e?.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+/* Ce qui se pose par-dessus est devant le reste ; une boîte, ou une feuille à titre, sur un voile entier. */
+function calques() {
+  for (const e of voile ? [portee] : ecran.querySelectorAll(".bandeau, .feuille")) {
+    const r = cadre(e);
+    if (!e.contains(document.elementFromPoint((r.g + r.d) / 2, (r.h + r.b) / 2))) soucis.add(`.${e.classList[0]} sous un autre calque`);
+  }
+  for (const e of ecran.querySelectorAll(".boite, .feuille:has(.titre)")) {
+    const dessous = e.previousElementSibling, r = dessous?.matches(".voile") && seVoit(dessous) && cadre(dessous);
+    if (!r || r.g > 0 || r.h > 0 || r.d < W) soucis.add(`.${e.classList[0]} sans son voile`);
+  }
+}
+/* Les messages, leur icône, le bouton qui les suit, et ce qui tourne en attendant. */
+function messages() {
+  for (const e of ecran.querySelectorAll("[role=status], [role=status] :is(p, span, b), .nouvelle")) if (!seVoit(e)) soucis.add(`message invisible : ${nomme(e)}`);
+  for (const e of ecran.querySelectorAll(".bandeau, .avis, .grand-nom:is(.refus, .alerte)")) if (!seVoit(e.querySelector(".ic"))) soucis.add(`sans icône de sévérité : ${nomme(e)}`);
+  for (const e of ecran.querySelectorAll(".secondaire")) { const ecart = Math.round(cadre(e).h - cadre(e.previousElementSibling).b); if (ecart < MARGE) soucis.add(`${ecart} dp entre un message et « ${nomme(e)} »`); }
+  for (const e of ecran.querySelectorAll(".indicateur")) visible(e, cadre(e), "indicateur");
 }
 function boutonsEteints() {
   const accent = getComputedStyle(ecran).getPropertyValue("--action"), allume = `rgb(${[1, 3, 5].map(i => parseInt(accent.slice(i, i + 2), 16)).join(", ")})`;
@@ -136,12 +157,20 @@ function surLaCarte() {
   const poses = tous(".piece, .bandeau, .gain"), nouvelles = tous(".nouvelle");
   for (const e of [...poses, ...nouvelles]) for (const lien of tous(".mapbox > *")) if (recouvre(forme(e), forme(lien))) soucis.add(`posé sur la mention Mapbox : ${nomme(e)}`);
   for (const n of nouvelles) for (const e of poses) if (recouvre(forme(n), forme(e))) soucis.add(`une nouvelle touche « ${nomme(e)} » : ${nomme(n)}`);
+  /* La part couverte se compte sur la hauteur du dessin, contour et ombre compris. */
+  const personnage = ecran.querySelector(":scope > .pion, .pion-haut .pion");
+  if (personnage) for (const e of [...poses, ...nouvelles]) {
+    const corps = cadre(personnage), couvert = coupe(corps, cadre(e));
+    if (!vide(couvert)) soucis.add(`personnage couvert à ${Math.round((couvert.b - couvert.h) / (corps.b - corps.h) * 100)} % par .${e.classList[0]}`);
+  }
   if (!ecran.querySelector(".motif")) return;
   const [haut, bandeau, bas] = [".cadre.score", ".bandeau", ".pied"].map(s => cadre(ecran.querySelector(s)));
   const ecart = Math.round((bandeau.h + bandeau.b - haut.b - bas.h) / 2);
   if (Math.abs(ecart) > 1) soucis.add(`bandeau à ${ecart} dp du milieu de la carte masquée`);
 }
 surfaces();
+calques();
+messages();
 boutonsEteints();
 mentionMapbox();
 personnageAuMilieu();
