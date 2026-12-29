@@ -15,6 +15,7 @@ deux bouts : ce qu'elle cache d'un côté n'est pas un souci, ce qu'elle ne mont
     - icône qui n'est pas centrée sur la première ligne du texte de plusieurs lignes qu'elle accompagne (UX §1.9) ;
     - bouton éteint, encore sur le fond de l'action (UX §1.9) ;
     - feuille plus haute que 55 % de l'écran, mention Mapbox comprise (UX §2.5) ; mention couverte ou absente devant la carte (UX §7.0) ;
+    - derrière une feuille, personnage ou carte à plus de 2 dp du milieu de ce qui reste visible, écrans validés exceptés (UX §2.5, §7.4) ;
     - boîte sous la barre d'état, le clavier ou la mention (UX §2.3) ;
     - sur le Jeu : nouvelle qui touche un bouton, un bandeau ou la plaque ; quoi que ce soit sur la mention (UX §7.0) ; bandeau d'une
       carte masquée ailleurs qu'en son milieu (UX §12.2) ;
@@ -70,6 +71,8 @@ TEMOINS = [
     ("nouvelles-200", ".journal", "bottom:160px", "une nouvelle touche"),
     ("jeu-200", ".piece.partie", "bottom:40px", "posé sur la mention Mapbox"),
     ("jeu-masquee", ".bandeau", "top:200px", "bandeau à"),
+    ("joueurs-dix", ".pion-haut .pion", "top:calc(50% - 150px)", "personnage à"),
+    ("joueurs-dix", ".carte", "margin-top:10px", "carte à"),
 ]
 
 

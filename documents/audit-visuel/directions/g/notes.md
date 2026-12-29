@@ -86,7 +86,8 @@ Les écrans validés qui changent, et de cela seulement :
 - À 200 %, les onglets prennent deux lignes. Celui qui est choisi se fond dans la page quand il la touche, sinon ses quatre coins s'arrondissent.
   Le score passe sous le pseudo, le code se range en deux rangs de trois tuiles, et le temps restant descend sous le score, dans le cadre.
 - À 200 % sur 360 × 800, la bande et la mention laissent 176 dp à la liste : on y lit un joueur à la fois.
-- Un bandeau ou un cadre agrandi repousse la carte : le personnage reste au milieu de ce qui est visible (UX §7.4).
+- Le personnage reste au milieu de ce qui est visible (UX §2.5, §7.4), entre la feuille, quelle que soit sa hauteur, et le cadre ou le
+  bandeau : la carte remonte avec lui. `mesurer_etats.py` le vérifie, à 2 dp près.
 - « Fermer » reste fixe au pied du tableau des scores ; la liste défile au-dessus.
 - « Inviter », sous un joueur seul, est le bouton d'action : c'est la seule de la page.
 - La boîte porte le contour de 1 dp en `outline` du bandeau (UX §2.4) : la nuit, une ombre sur du noir ne se voit pas, et la boîte a la même
@@ -120,6 +121,9 @@ Les écrans validés qui changent, et de cela seulement :
 - `pseudo` : la coche fait 36 dp ; UX §1.8 dessine les icônes à 24 dp. De même, à 2 à 5 dp près, le cadenas, « coller », les flèches et les deux règles.
 - `couleur` : la coche est en blanc pur ; UX §1.5 la veut en `#FDFBF6`.
 - `parametres` : le titre de la bande commence à 16 dp, son contenu à 20 (`space-5`, UX §1.1) ; les états l'alignent à 20.
+- `partie`, `inviter`, `inviter-copie`, `activite` : la carte remonte toujours de 150 dp, quelle que soit la feuille, et le personnage n'est
+  pas au milieu de ce qui reste visible (UX §2.5). Sur `partie` et `activite`, il est 67 dp trop bas à 461 × 1024, 20 dp à 360 × 800 ;
+  sur les deux autres, 5 et 9 dp trop haut. Les états l'y mettent.
 - `partie`, `activite` : les hexagones n'ont pas le bord de 1 dp de UX §3.4 ; les états l'ont.
 - « Théo » et « Chloé », dans les feuilles, portent un accent que le format refuse (UX §4.1). Les états les gardent : « Chloé rejoint la partie »
   est l'exemple de UX §7.4.
