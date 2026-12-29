@@ -1,6 +1,5 @@
-"""Les états de la direction « g » : la liste des cas (directions/g/cas.json), les options qui en choisissent, et la page à piloter.
-
-Partagé par capturer_etats.py et mesurer_etats.py.
+"""Les états de la direction « g » : la liste des cas (directions/g/cas.json), les options qui en choisissent, leurs images, et la page
+à piloter. Partagé par capturer_etats.py, mesurer_etats.py et planche_etats.py.
 """
 
 import argparse
@@ -12,7 +11,9 @@ from types import SimpleNamespace
 from capture import onglet
 
 AUDIT = Path(__file__).resolve().parent.parent
-PAGE = AUDIT / "directions" / "g" / "direction.html"
+DIRECTION = AUDIT / "directions" / "g"
+PAGE, CAS = DIRECTION / "direction.html", DIRECTION / "cas.json"
+IMAGES = AUDIT / "captures" / "directions" / "g"
 TELEPHONE, DENSE = (461, 1024), (360, 800)
 MODES = ("clair", "sombre")
 
@@ -29,10 +30,14 @@ POSER = """(async (nom, mode, police) => {
 })"""
 
 
+def demandes(issue):
+    """Les écrans qu'une issue demande, puce par puce ; le même peut revenir dans une autre."""
+    return [nom for puce in issue["puces"] for nom in puce]
+
+
 def lire_les_cas():
-    cas = json.loads((AUDIT / "directions" / "g" / "cas.json").read_text(encoding="utf-8"))
-    demandes = {nom for issue in cas["issues"] for puce in issue["puces"] for nom in puce}
-    if ecart := demandes ^ {nom for nom, ecran in cas["ecrans"].items() if not ecran.get("annexe")}:
+    cas = json.loads(CAS.read_text(encoding="utf-8"))
+    if ecart := {nom for issue in cas["issues"] for nom in demandes(issue)} ^ {nom for nom, ecran in cas["ecrans"].items() if not ecran.get("annexe")}:
         raise SystemExit(f"cas.json : écran sans cas, ou cas sans écran : {', '.join(sorted(ecart))}")
     return cas
 
@@ -50,14 +55,22 @@ def choisir(cas, options):
     voulus = set((options.ecrans or "").split(",")) - {""}
     if inconnus := voulus - cas["ecrans"].keys():
         raise SystemExit(f"absents de cas.json : {', '.join(sorted(inconnus))}")
-    de_l_issue = {nom for issue in cas["issues"] if issue["numero"] == options.issue for puce in issue["puces"] for nom in puce}
-    return [nom for nom, ecran in cas["ecrans"].items()
+    de_l_issue = {nom for issue in cas["issues"] if issue["numero"] == options.issue for nom in demandes(issue)}
+    noms = [nom for nom, ecran in cas["ecrans"].items()
             if (not voulus or nom in voulus) and (not options.issue or nom in de_l_issue)
             and (not options.famille or ecran["famille"] == options.famille)]
+    if not noms:
+        raise SystemExit("cas.json : aucun écran ne répond à ces options")
+    return noms
 
 
 def tailles(ecran):
     return (TELEPHONE, DENSE) if ecran.get("dense") else (TELEPHONE,)
+
+
+def fichier(nom, mode, taille):
+    """L'image d'un écran."""
+    return IMAGES / f"{nom}-{mode}-{taille[0]}x{taille[1]}.webp"
 
 
 def poser(page, nom, mode="clair", police=""):
