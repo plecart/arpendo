@@ -60,7 +60,6 @@ agrandir("parametres-permissions-200", "parametres-permission-manquante", $ => {
 const tableau = (contenu, titre = "Tableau des scores") => $ => surLAccueil($, feuille(titreDeFeuille(titre), contenu, "", `<div class="fermer"><button class="action">Fermer</button></div>`));
 declarer("scores", "accueil-repos", tableau(`${essaim(DIX, false)}<p class="partis">Les joueurs ayant quitté la partie n’apparaissent pas au classement.</p>`));
 declarer("scores-abandonnee", "accueil-repos", tableau(`<p class="rien">Tous les joueurs ont quitté la partie.</p>`, "Partie abandonnée")); // plus aucun score (cadrage §4.5)
-declarer("scores-vide", "accueil-repos", tableau(`<p class="rien">Cette partie s’est terminée sans joueur.</p>`, "Partie abandonnée"));
 declarer("scores-chargement", "accueil-repos", tableau(enAttente));
 declarer("scores-erreur", "accueil-repos", tableau(manque("Le classement n’est pas arrivé.")));
 agrandir("scores-200", "scores");

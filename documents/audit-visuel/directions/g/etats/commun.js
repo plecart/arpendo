@@ -8,7 +8,7 @@
 
    La base peut être elle-même un état. `$(sélecteur)` rend l'élément, et casse s'il n'y est plus ; le second argument de la
    fonction est l'écran entier. Une zone qui défile se montre plus bas par son attribut `data-defile` (script.js). Les textes sont
-   ceux de la spec, au mot près ; `texte_a_valider`, dans cas.json, nomme les autres. */
+   ceux de la spec, au mot près. */
 const ETATS = {};
 const declarer = (nom, base, change, options = {}) => { ETATS[nom] = { base, change, ...options }; };
 const agrandir = (nom, base, change = () => {}) => declarer(nom, base, change, { police: "200" });

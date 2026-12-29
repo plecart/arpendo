@@ -62,7 +62,9 @@ Les écrans validés qui changent, et de cela seulement :
 - `partie`, `inviter`, `inviter-copie`, `activite`, `parametres` : la mention Mapbox tout en bas, la feuille au-dessus d'elle ; et dans
   `parametres`, « Signaler un joueur » et la version. Leurs tailles de texte restent celles de `style.css`.
 
-**Ce que les pages ont tranché**, faute de texte dans la spec :
+Le mainteneur a validé la planche le 29 décembre 2026 ; ce qui vaut pour l'application est passé dans la spec, qui l'emporte sur ces notes.
+
+**Ce que les pages ont tranché** :
 - À 200 %, un titre de page fait deux lignes : le signe vu de près descend de ce qu'il faut pour le porter, du même écart sur le pseudo,
   l'Accueil et la couleur. Tout ce qui est sous lui défile, bouton compris ; de même sous le nom de la Connexion et sous le signe des amorces.
 - À 200 % et 360 dp de large, le code prend toute la ligne et sa flèche passe dessous.
@@ -74,8 +76,8 @@ Les écrans validés qui changent, et de cela seulement :
 
 **Ce que les feuilles et les confirmations ont tranché** :
 - Les 55 % de hauteur comptent la mention. **« Quitter la partie » ne se voit donc plus sans défiler** : à 461 × 1024, les lignes s'arrêtent
-  à « Supprimer mon compte » ; à 360 × 800, à « Conditions d'utilisation ». UX §7.4 dit le contraire (« visible sans défiler ») : à trancher
-  par le mainteneur, sur `parametres` et `parametres-bas`.
+  à « Supprimer mon compte » ; à 360 × 800, à « Conditions d'utilisation ». Le mot à écrire
+  protège, pas la place de la ligne (UX §7.4).
 - L'attribution reste au-dessus de tous les voiles, celui d'une confirmation compris ; la boîte et son voile s'arrêtent au-dessus d'elle, ou
   du clavier, et la boîte défile. Clavier ouvert, elle est montrée défilée jusqu'en bas : champ, action et « Annuler » ensemble.
 - L'action d'une confirmation est en `accent`, comme toute action (UX §1.9) : `danger` est une couleur de texte et d'icône, jamais de fond (§1.5).
@@ -89,12 +91,12 @@ Les écrans validés qui changent, et de cela seulement :
 - Le personnage reste au milieu de ce qui est visible (UX §2.5, §7.4), entre la feuille, quelle que soit sa hauteur, et le cadre ou le
   bandeau : la carte remonte avec lui. `mesurer_etats.py` le vérifie, à 2 dp près.
 - « Fermer » reste fixe au pied du tableau des scores ; la liste défile au-dessus.
-- Une partie abandonnée n'a plus aucun score (cadrage §4.5) : ni liste, ni phrase sur ceux qui sont partis. `scores-abandonnee` et
-  `scores-vide` ne diffèrent plus que par leur phrase.
+- Une partie abandonnée n'a plus aucun score (cadrage §4.5) : ni liste, ni phrase sur ceux qui sont partis. Le brief demandait un second
+  écran, « aucun joueur » : c'est le même cas, avec le même texte (UX §9).
 - La carte ne montre que ce que dit la feuille : seul, au dernier départ ou sans activité, mes tuiles seulement (`seul`, dans `carte_g.py`).
 - « Inviter », sous un joueur seul, est le bouton d'action : c'est la seule de la page.
 - La boîte porte le contour de 1 dp en `outline` du bandeau (UX §2.4) : la nuit, une ombre sur du noir ne se voit pas, et la boîte a la même
-  `surface` que la feuille voilée derrière elle. UX §2.6 ne le disait pas.
+  `surface` que la feuille voilée derrière elle.
 - Dix joueurs demandent de défiler : `joueurs-dix-bas`, `scores-milieu-bas` et `scores-bas` montrent la suite.
 
 **Ce que le Jeu a tranché** :
