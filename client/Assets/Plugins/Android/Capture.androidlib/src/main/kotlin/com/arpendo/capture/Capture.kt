@@ -9,7 +9,7 @@ import java.util.concurrent.Executors
 
 /**
  * Le processus `:capture` (ADR backend-11, « Décision », points 3 et 6) : le point unique qui crée sa
- * [Session], une fois par processus, et le fil où elle travaille. Le service du relais
+ * [Session], une fois par processus, et le fil où le relais travaille. Le service du relais
  * ([ServiceCapture]) et le récepteur du démarrage ([DemarrageRecu]) partagent l'une et l'autre.
  */
 internal object Capture {
@@ -18,23 +18,25 @@ internal object Capture {
     const val JOURNAL = "ArpendoCapture"
 
     /**
-     * Le fil de la session : [session] et ses méthodes n'y sont appelées que là. La session
-     * sérialise déjà ses méthodes ; ce fil garde le fil principal libre, car elle bloque sur le
-     * disque, le Keystore et le réseau.
+     * Le fil de la session, pour le relais et le démarrage : leurs demandes y passent une à une, dans
+     * l'ordre. Il garde le fil principal libre, car elle bloque sur le disque, le Keystore et le
+     * réseau. D'autres fils peuvent l'appeler : elle se sérialise elle-même.
      */
     val fil: ExecutorService = Executors.newSingleThreadExecutor()
 
-    // Créée au premier appel de session(), qui ne s'appelle que sur le fil : sans verrou.
+    // Créée au premier appel de session(), et lue sous son verrou.
     private var session: Session? = null
 
     /**
      * La session du processus, créée au premier appel : elle lit alors son magasin, dans
-     * `noBackupFilesDir`, chiffré par [ChiffreKeystore]. Sur [fil] seulement.
+     * `noBackupFilesDir`, chiffré par [ChiffreKeystore]. Depuis tout fil, sauf le principal : deux
+     * premiers appels simultanés n'en créent qu'une.
      *
      * @param contexte un contexte de l'application, dont seul l'`applicationContext` est gardé.
      * @throws java.io.IOException si le magasin ne se lit pas : la session n'est pas créée, et l'appel
      *   suivant réessaie.
      */
+    @Synchronized
     fun session(contexte: Context): Session = session ?: creer(contexte.applicationContext).also { session = it }
 
     // Les clients HTTP, un par requête et par racine, portent le versionCode et lisent le réseau du

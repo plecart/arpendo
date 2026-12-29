@@ -1,11 +1,13 @@
 package com.arpendo.capture
 
 import org.hamcrest.CoreMatchers.equalTo
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ErrorCollector
@@ -19,6 +21,7 @@ import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * La session de `:capture`, sur le faux serveur, le chiffre factice et une horloge réglable. Chaque
@@ -72,7 +75,11 @@ class SessionTest {
 
     private fun magasin(dossier: File) = Magasin(dossier, ChiffreFactice())
 
-    private fun session(dossier: File) = Session(magasin(dossier), ::client, { maintenant })
+    // Chaque appel de surFin, noté par le nombre de requêtes que le serveur a déjà reçues.
+    private val fins = mutableListOf<Int>()
+
+    private fun session(dossier: File, magasin: Magasin = magasin(dossier), client: (String) -> ClientHttp = ::client) =
+        Session(magasin, client, { maintenant }, surFin = { fins += serveur.requetes.size })
 
     // Une session écrite par un `:capture` précédent, sans jeton d'accès en mémoire.
     private fun sessionStockee(dossier: File = this.dossier.root, racine: String = serveur.racine): Session {
@@ -140,7 +147,8 @@ class SessionTest {
         }
     }
 
-    private fun observer(ligne: Ligne): Vu {
+    // [apres] se joue juste après la première réponse.
+    private fun observer(ligne: Ligne, apres: (Session) -> Unit = {}): Vu {
         val dossierDeLigne = dossier.newFolder()
         val racine = ligne.racine ?: serveur.racine
         val session = sessionStockee(dossierDeLigne, racine)
@@ -150,6 +158,7 @@ class SessionTest {
 
         maintenant = T0
         val reponse = decrire(session.jetonAcces(false))
+        apres(session)
         val magasin = etat(dossierDeLigne)
 
         // La panne guérit : le serveur rend un jeton frais, et la racine en panne y mène.
@@ -243,12 +252,60 @@ class SessionTest {
         )
     }
 
+    // Le « réessayer » du joueur, juste après un échec : la demande suivante part, sauf sous un 429.
+    @Test
+    fun reessayer_leve_l_attente_d_un_echec_sauf_celle_d_un_429() {
+        val ferme = FauxServeur.racineFermee()
+        FauxServeur().use { lent ->
+            lent.reponse = ReponseScriptee(200, retenue = true)
+            val cas = listOf(
+                Ligne("500", repris(Issue.ErreurServeur), 0, ReponseScriptee(500)),
+                Ligne("200 incomplet", repris(Issue.ReponseInvalide), 0, ReponseScriptee(200, "{}")),
+                Ligne("délai", repris(Issue.DelaiDepasse), 0, racine = lent.racine),
+                Ligne("sans réseau", repris(Issue.PasDeReseau), 0, racine = ferme, reseau = false),
+                Ligne("429 Retry-After 7", reseau(Issue.TropDeRequetes), 7_000, ReponseScriptee(429, refus("trop_de_requetes"), mapOf("Retry-After" to "7"))),
+                Ligne("429 sans Retry-After", reseau(Issue.TropDeRequetes), 1_000, refus(429, "trop_de_requetes")),
+            )
+
+            for (ligne in cas) {
+                ecarts.checkThat(ligne.nom, observer(ligne) { it.reessayer() }, equalTo(ligne.attendu))
+            }
+        }
+    }
+
+    // Réessayer n'envoie rien, et l'espacement garde sa progression : le deuxième échec attend 2 s.
+    @Test
+    fun apres_reessayer_un_nouvel_echec_attend_le_delai_suivant() {
+        val session = sessionStockee()
+        serveur.reponse = ReponseScriptee(500)
+        appel(session, T0)
+
+        session.reessayer()
+
+        assertEquals(1, serveur.requetes.size)
+        assertEquals(
+            listOf("Reseau(ErreurServeur) +1", "Reseau(ErreurServeur) +0", "Reseau(ErreurServeur) +1"),
+            listOf(T0, T0 + 1_999, T0 + 2_000).map { appel(session, it) },
+        )
+    }
+
+    @Test
+    fun reessayer_sans_session_ou_sans_attente_est_sans_effet() {
+        val aucune = session(dossier.root)
+        aucune.reessayer()
+        assertEquals("AucuneSession +0", appel(aucune, T0))
+
+        val avecJeton = sessionAvecUnJeton(900)
+        avecJeton.reessayer()
+        assertEquals("Jeton(acces) +0", appel(avecJeton, T0))
+    }
+
     // ─── Un seul rafraîchissement à la fois ───────────────────────────────────────────────────
 
     @Test
     fun huit_demandes_simultanees_n_envoient_qu_un_rafraichissement() {
         val session = sessionStockee()
-        serveur.reponse = ReponseScriptee(200, acces("acces", 900).toByteArray(), attenteMs = 200)
+        serveur.reponse = ReponseScriptee(200, acces("acces", 900).toByteArray(), avant = { Thread.sleep(200) })
         val fils = Executors.newFixedThreadPool(8)
         try {
             val depart = CountDownLatch(1)
@@ -545,11 +602,18 @@ class SessionTest {
 
     // ─── La suppression du compte ─────────────────────────────────────────────────────────────
 
+    private fun supprimer(vararg reponses: ReponseScriptee) = jouer(reponses.asList()) { session ->
+        when (val suppression = session.supprimerCompte()) {
+            ReponseSuppression.Fait -> "Fait"
+            is ReponseSuppression.Echec -> "Echec(${suppression.code})"
+        }
+    }
+
     /**
-     * Une suppression, depuis une session stockée sans jeton en mémoire : le premier appel
-     * rafraîchit. Le faux serveur rend [reponses] dans l'ordre, puis un 500.
+     * Un geste, depuis une session stockée sans jeton en mémoire : le premier appel rafraîchit. Le
+     * faux serveur rend [reponses] dans l'ordre, puis un 500.
      */
-    private fun supprimer(vararg reponses: ReponseScriptee): String {
+    private fun jouer(reponses: List<ReponseScriptee>, geste: (Session) -> String): String {
         val dossierDuCas = dossier.newFolder()
         val session = sessionStockee(dossierDuCas)
         val avant = serveur.requetes.size
@@ -557,10 +621,7 @@ class SessionTest {
         serveur.suivantes.addAll(reponses)
         serveur.reponse = ReponseScriptee(500)
         maintenant = T0
-        val reponse = when (val suppression = session.supprimerCompte()) {
-            ReponseSuppression.Fait -> "Fait"
-            is ReponseSuppression.Echec -> "Echec(${suppression.code})"
-        }
+        val reponse = geste(session)
         val requetes = serveur.requetes.drop(avant).map { "${it.methode} ${it.chemin} ${it.enTetes.getFirst("Authorization")}" }
         return "$reponse | $requetes | ${etat(dossierDuCas)}"
     }
@@ -610,7 +671,8 @@ class SessionTest {
     // ─── Le disque d'abord ────────────────────────────────────────────────────────────────────
 
     /**
-     * Un magasin qui lève en effaçant laisse la session en mémoire : l'appel suivant rafraîchit.
+     * Un magasin qui lève en effaçant laisse la session en mémoire : l'appel suivant rafraîchit. La
+     * fin a prévenu avant le disque : une panne ne laisse pas la capture tourner.
      *
      * Population : les écritures du magasin dans `Session`, 5 — la perte d'une session illisible à
      * la création (le constructeur lève, et rien n'est encore en mémoire : test suivant), la
@@ -636,11 +698,12 @@ class SessionTest {
             }
             serveur.suivantes.clear()
             serveur.suivantes.addAll(reponses)
+            fins.clear()
 
             val leve = runCatching { geste(session) }.exceptionOrNull()
 
             serveur.reponse = ReponseScriptee(200, acces("frais", 900))
-            ecarts.checkThat(nom, "${leve is IOException} | ${appel(session, T0, forcer = true)}", equalTo("true | Jeton(frais) +1"))
+            ecarts.checkThat(nom, "${leve is IOException}, ${fins.size} fin | ${appel(session, T0, forcer = true)}", equalTo("true, 1 fin | Jeton(frais) +1"))
         }
     }
 
@@ -653,12 +716,256 @@ class SessionTest {
         assertNull(magasin(dossier.root).perte())
     }
 
+    // ─── Une requête à jeton ──────────────────────────────────────────────────────────────────
+
+    private fun decrire(reponse: ReponseAuthentifiee) = when (reponse) {
+        is ReponseAuthentifiee.Recue -> "Recue(${reponse.echange.issue})"
+        is ReponseAuthentifiee.SansJeton -> "SansJeton(${decrire(reponse.reponse)})"
+    }
+
+    // L'envoi d'un lot, dont le corps numérote les tentatives ; [avant] se joue à chacune, le jeton pris.
+    private fun envoyerLot(session: Session, avant: (essai: Int) -> Unit = {}): String {
+        var essai = 0
+        return decrire(session.envoyer("POST", POSITIONS) { avant(++essai); JSONObject().put("essai", essai) })
+    }
+
+    @Test
+    fun l_envoi_suit_la_table_de_ses_reponses() {
+        val rafraichi = ReponseScriptee(200, acces("acces", 900))
+        val frais = ReponseScriptee(200, acces("frais", 900))
+        val refuse = refus(401, "jeton_invalide")
+        val refresh = "POST /v1/auth/refresh null"
+        val envoi = "POST $POSITIONS Bearer acces"
+        val rejeu = "POST $POSITIONS Bearer frais"
+        val cas = listOf(
+            Triple("200", listOf(rafraichi, ReponseScriptee(200, "{}")), "Recue(Succes) | [$refresh, $envoi] | $GARDEE"),
+            // Tout autre refus que le 401 se rend tel quel, sans rejeu, et la session reste.
+            Triple("500", listOf(rafraichi, ReponseScriptee(500)), "Recue(ErreurServeur) | [$refresh, $envoi] | $GARDEE"),
+            Triple("429", listOf(rafraichi, refus(429, "trop_de_requetes")), "Recue(TropDeRequetes) | [$refresh, $envoi] | $GARDEE"),
+            Triple("426", listOf(rafraichi, refus(426, "mise_a_jour_requise")), "Recue(MiseAJourRequise) | [$refresh, $envoi] | $GARDEE"),
+            Triple("403 compte_banni", listOf(rafraichi, refus(403, "compte_banni")), "Recue(CompteBanni) | [$refresh, $envoi] | $GARDEE"),
+            // Un 401 : un rafraîchissement, un rejeu.
+            Triple("401 puis 200", listOf(rafraichi, refuse, frais, ReponseScriptee(200, "{}")), "Recue(Succes) | [$refresh, $envoi, $refresh, $rejeu] | $GARDEE"),
+            Triple("401 deux fois", listOf(rafraichi, refuse, frais, refuse), "Recue(NonAuthentifie) | [$refresh, $envoi, $refresh, $rejeu] | $GARDEE"),
+            Triple("401, puis la session perdue", listOf(rafraichi, refuse, refus(401, "session_remplacee")), "SansJeton(SessionPerdue(session_remplacee)) | [$refresh, $envoi, $refresh] | aucune session, perte session_remplacee"),
+            Triple("401, puis le rafraîchissement en panne", listOf(rafraichi, refuse, ReponseScriptee(500)), "SansJeton(Reseau(ErreurServeur)) | [$refresh, $envoi, $refresh] | $GARDEE"),
+            // Le jeton manque : rien ne part vers le chemin.
+            Triple("rafraîchissement refusé", listOf(refus(401, "session_expiree")), "SansJeton(SessionPerdue(session_expiree)) | [$refresh] | aucune session, perte session_expiree"),
+            Triple("rafraîchissement en panne", listOf(ReponseScriptee(500)), "SansJeton(Reseau(ErreurServeur)) | [$refresh] | $GARDEE"),
+            Triple("rafraîchissement en 426", listOf(refus(426, "mise_a_jour_requise")), "SansJeton(MiseAJourRequise) | [$refresh] | $GARDEE"),
+        )
+
+        for ((nom, reponses, attendu) in cas) {
+            ecarts.checkThat(nom, jouer(reponses) { envoyerLot(it) }, equalTo(attendu))
+        }
+    }
+
+    @Test
+    fun l_envoi_sans_session_ne_part_pas() {
+        assertEquals("SansJeton(AucuneSession)", envoyerLot(session(dossier.root)))
+        assertEquals(0, serveur.requetes.size)
+    }
+
+    // Un rafraîchissement vient d'échouer : jusqu'à son échéance, ni lui ni l'envoi ne partent.
+    @Test
+    fun l_envoi_attend_l_echeance_du_dernier_echec() {
+        val session = sessionStockee()
+        serveur.reponse = ReponseScriptee(500)
+        appel(session, T0)
+        maintenant = T0 + 999
+
+        assertEquals("SansJeton(Reseau(ErreurServeur))", envoyerLot(session))
+        assertEquals(1, serveur.requetes.size)
+    }
+
+    @Test
+    fun une_panne_de_l_envoi_se_rend_telle_quelle() {
+        val session = sessionStockee()
+        serveur.suivantes.addAll(listOf(ReponseScriptee(200, acces("acces", 900)), ReponseScriptee(200, retenue = true)))
+
+        assertEquals("Recue(DelaiDepasse)", envoyerLot(session))
+    }
+
+    // sent_at, l'heure d'envoi d'un lot, est refait au rejeu.
+    @Test
+    fun le_corps_est_refait_a_chaque_tentative() {
+        serveur.suivantes.addAll(listOf(ReponseScriptee(200, acces("acces", 900)), refus(401, "jeton_invalide"), ReponseScriptee(200, acces("frais", 900))))
+
+        envoyerLot(sessionStockee())
+
+        assertEquals(listOf("""{"essai":1}""", """{"essai":2}"""), serveur.requetes.filter { it.chemin == POSITIONS }.map { String(it.corps) })
+    }
+
+    // Pendant l'envoi, un autre appel change la session : ce que devient le 401 qui le suit.
+    @Test
+    fun un_401_se_rejoue_selon_la_session_du_moment() {
+        val renouvele = listOf(ReponseScriptee(200, acces("frais", 900)))
+        val cas = listOf(
+            // Un autre appel a renouvelé le jeton : le rejeu part sous le sien, sans rafraîchir.
+            Triple("jeton déjà renouvelé", renouvele to { s: Session -> s.jetonAcces(forcer = true) }, "Recue(Succes) | [Bearer acces, Bearer frais]"),
+            Triple("déconnexion", listOf(ReponseScriptee(204)) to { s: Session -> s.seDeconnecter() }, "SansJeton(AucuneSession) | [Bearer acces]"),
+            // Le lot de l'ancien compte ne part pas sous le nouveau.
+            Triple("autre connexion", listOf(ReponseScriptee(200, connexion(acces = "\"autre\""))) to { s: Session -> s.ouvrir(serveur.racine, "jeton-google") }, "Recue(NonAuthentifie) | [Bearer acces]"),
+        )
+
+        for ((nom, geste, attendu) in cas) {
+            val (reponses, changer) = geste
+            val session = sessionAvecUnJeton(900)
+            serveur.suivantes.addAll(reponses + refus(401, "jeton_invalide"))
+            serveur.reponse = ReponseScriptee(200, "{}")
+            val avant = serveur.requetes.size
+
+            val reponse = envoyerLot(session) { essai -> if (essai == 1) changer(session) }
+
+            val recues = serveur.requetes.drop(avant)
+            ecarts.checkThat(nom, "$reponse | ${recues.filter { it.chemin == POSITIONS }.map { it.enTetes.getFirst("Authorization") }}", equalTo(attendu))
+            ecarts.checkThat("$nom : le geste, puis l'envoi", recues.size, equalTo(1 + recues.count { it.chemin == POSITIONS }))
+        }
+    }
+
+    // ─── L'envoi hors du verrou ───────────────────────────────────────────────────────────────
+
+    // Le délai de lecture dépasse l'attente du test : un verrou gardé pendant l'envoi la fait échouer.
+    @Test
+    fun un_envoi_bloque_ne_retarde_pas_un_jeton_d_acces() {
+        magasin(dossier.root).ecrire(SessionStockee(serveur.racine, RAFRAICHISSEMENT))
+        val session = session(dossier.root, client = { ClientHttp(it, NUMERO_DE_BUILD, { true }, delaiLectureMs = 60_000) })
+        val arrive = CountDownLatch(1)
+        val libre = CountDownLatch(1)
+        val bloque = { arrive.countDown(); libre.await(ATTENTE_S, TimeUnit.SECONDS); Unit }
+        serveur.suivantes.addAll(listOf(ReponseScriptee(200, acces("acces", 900)), ReponseScriptee(200, "{}".toByteArray(), avant = bloque)))
+        val fils = Executors.newFixedThreadPool(2)
+        try {
+            val envoi = fils.submit(Callable { envoyerLot(session) })
+            assertTrue(arrive.await(ATTENTE_S, TimeUnit.SECONDS))
+
+            val jeton = fils.submit(Callable { decrire(session.jetonAcces(false)) }).get(ATTENTE_S / 2, TimeUnit.SECONDS)
+
+            assertEquals("Jeton(acces), envoi fini : false", "$jeton, envoi fini : ${envoi.isDone}")
+            libre.countDown()
+            assertEquals("Recue(Succes)", envoi.get(ATTENTE_S, TimeUnit.SECONDS))
+        } finally {
+            libre.countDown()
+            fils.shutdownNow()
+        }
+    }
+
+    // Le serveur ne rend le premier jeton qu'une fois le second appel arrêté sur le verrou.
+    @Test
+    fun un_envoi_et_un_jeton_d_acces_simultanes_ne_font_qu_un_rafraichissement() {
+        val session = sessionStockee()
+        val second = AtomicReference<String>()
+        val fil = Thread { second.set(decrire(session.jetonAcces(false))) }
+        val attendreLeSecond = {
+            fil.start()
+            val limite = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(DELAI_DE_LECTURE_MS / 2L)
+            while (fil.state != Thread.State.BLOCKED && System.nanoTime() < limite) Thread.onSpinWait()
+        }
+        serveur.suivantes.addAll(listOf(ReponseScriptee(200, acces("acces", 900).toByteArray(), avant = attendreLeSecond), ReponseScriptee(200, "{}")))
+
+        assertEquals("Recue(Succes)", envoyerLot(session))
+        fil.join(TimeUnit.SECONDS.toMillis(ATTENTE_S))
+
+        assertEquals("Jeton(acces)", second.get())
+        assertEquals(listOf("/v1/auth/refresh", POSITIONS), serveur.requetes.map { it.chemin })
+    }
+
+    // ─── La fin d'une session ─────────────────────────────────────────────────────────────────
+
+    // Une ligne : les réponses du serveur, le geste, et les fins attendues — pour chacune, le nombre
+    // de requêtes déjà reçues.
+    private class Fin(val nom: String, val reponses: List<ReponseScriptee>, val attendu: List<Int>, val geste: (Session) -> Any)
+
+    @Test
+    fun la_fin_d_une_session_previent_une_seule_fois() {
+        val rafraichi = ReponseScriptee(200, acces("acces", 900))
+        val refuse = refus(401, "jeton_invalide")
+        val lignes = listOf(
+            // La capture s'arrête aussitôt : avant la requête, qui peut durer 10 s.
+            Fin("déconnexion", listOf(ReponseScriptee(204)), listOf(0)) { it.seDeconnecter() },
+            Fin("déconnexion en panne", listOf(ReponseScriptee(500)), listOf(0)) { it.seDeconnecter() },
+            Fin("deux déconnexions", listOf(ReponseScriptee(204)), listOf(0)) { it.seDeconnecter(); it.seDeconnecter() },
+            Fin("suppression", listOf(rafraichi, ReponseScriptee(204)), listOf(2)) { it.supprimerCompte() },
+            Fin("suppression échouée", listOf(rafraichi, ReponseScriptee(500)), emptyList()) { it.supprimerCompte() },
+            Fin("suppression sur une session perdue", listOf(refus(401, "session_expiree")), listOf(1)) { it.supprimerCompte() },
+            Fin("401 au rafraîchissement", listOf(refus(401, "session_remplacee")), listOf(1)) { it.jetonAcces(false) },
+            Fin("401, puis un appel et une déconnexion", listOf(refus(401, "session_remplacee")), listOf(1)) { it.jetonAcces(false); it.jetonAcces(false); it.seDeconnecter() },
+            Fin("403 compte_banni au rafraîchissement", listOf(refus(403, "compte_banni")), listOf(1)) { it.jetonAcces(false) },
+            Fin("401 de l'envoi, puis du rafraîchissement", listOf(rafraichi, refuse, refus(401, "session_remplacee")), listOf(3)) { envoyerLot(it) },
+            Fin("401 deux fois à l'envoi", listOf(rafraichi, refuse, rafraichi, refuse), emptyList()) { envoyerLot(it) },
+            Fin("connexion qui remplace la session", listOf(ReponseScriptee(200, connexion())), emptyList()) { it.ouvrir(serveur.racine, "jeton-google") },
+            Fin("403 autre au rafraîchissement", listOf(refus(403, "pseudo_requis")), emptyList()) { it.jetonAcces(false) },
+            Fin("500 au rafraîchissement", listOf(ReponseScriptee(500)), emptyList()) { it.jetonAcces(false) },
+            Fin("429 au rafraîchissement", listOf(refus(429, "trop_de_requetes")), emptyList()) { it.jetonAcces(false) },
+            Fin("426 au rafraîchissement", listOf(refus(426, "mise_a_jour_requise")), emptyList()) { it.jetonAcces(false) },
+        )
+
+        for (ligne in lignes) {
+            val avant = serveur.requetes.size
+            fins.clear()
+
+            jouer(ligne.reponses) { ligne.geste(it).toString() }
+
+            ecarts.checkThat(ligne.nom, fins.map { it - avant }, equalTo(ligne.attendu))
+        }
+    }
+
+    @Test
+    fun sans_session_une_deconnexion_ne_previent_pas() {
+        session(dossier.root).seDeconnecter()
+
+        assertEquals(emptyList<Int>(), fins)
+    }
+
+    @Test
+    fun un_magasin_illisible_previent_des_la_creation() {
+        magasin(dossier.root).ecrire(SessionStockee(serveur.racine, RAFRAICHISSEMENT))
+
+        session(dossier.root, Magasin(dossier.root, CLE_PERDUE))
+
+        assertEquals(listOf(0), fins)
+    }
+
+    // La perte ne s'écrit pas : un dossier non vide a pris sa place.
+    @Test
+    fun un_magasin_illisible_previent_avant_d_ecrire_la_perte() {
+        magasin(dossier.root).ecrire(SessionStockee(serveur.racine, RAFRAICHISSEMENT))
+        File(dossier.newFolder("perte"), "occupe").writeText("")
+
+        assertThrows(IOException::class.java) { session(dossier.root, Magasin(dossier.root, CLE_PERDUE)) }
+
+        assertEquals(listOf(0), fins)
+    }
+
+    // ─── La présence d'une session ────────────────────────────────────────────────────────────
+
+    @Test
+    fun une_session_est_presente_tant_qu_elle_est_gardee() {
+        val session = session(dossier.root)
+        val vus = mutableListOf("aucune" to session.presente())
+        serveur.suivantes.addAll(listOf(ReponseScriptee(200, connexion()), ReponseScriptee(500), refus(401, "session_expiree")))
+        session.ouvrir(serveur.racine, "jeton-google")
+        vus += "ouverte" to session.presente()
+        vus += "relue par un processus neuf" to session(dossier.root).presente()
+        appel(session, T0, forcer = true)
+        vus += "rafraîchissement en panne" to session.presente()
+        appel(session, T0 + 1_000, forcer = true)
+        vus += "perdue" to session.presente()
+
+        assertEquals(
+            listOf("aucune" to false, "ouverte" to true, "relue par un processus neuf" to true, "rafraîchissement en panne" to true, "perdue" to false),
+            vus,
+        )
+        assertEquals(3, serveur.requetes.size)
+    }
+
     // ─── Les secrets ──────────────────────────────────────────────────────────────────────────
 
     @Test
     fun le_texte_des_reponses_ne_porte_aucun_secret() {
         val jeton = ReponseJeton.Jeton("secret-d-acces", 1_000_900L)
-        val texte = "$jeton ${ReponseConnexion.Ouverte(jeton, "compte-1", null)} ${ReponseNonce.Nonce("secret-de-nonce")}"
+        val texte = "$jeton ${ReponseConnexion.Ouverte(jeton, "compte-1", null)} ${ReponseNonce.Nonce("secret-de-nonce")} " +
+            "${ReponseAuthentifiee.Recue(Echange(Issue.Succes, JSONObject().put("jeton", "secret-de-corps")))} ${ReponseAuthentifiee.SansJeton(jeton)}"
 
         assertFalse(texte, texte.contains("secret"))
     }
@@ -672,6 +979,12 @@ class SessionTest {
         // L'horloge au premier appel, en millisecondes depuis l'epoch : 1 000 000 s tout rond.
         const val T0 = 1_000_000_000L
         const val UN_JOUR_MS = 86_400_000L
+
+        // La borne d'une attente qu'un test réussi n'épuise pas.
+        const val ATTENTE_S = 10L
+
+        // Une route à jeton d'accès : celle des lots de positions.
+        const val POSITIONS = "/v1/positions"
 
         const val RAFRAICHISSEMENT = "rafraichissement"
         const val GARDEE = "session $RAFRAICHISSEMENT, perte null"
@@ -711,6 +1024,9 @@ class SessionTest {
 
         // Une panne : la session gardée, pas de requête avant l'échéance, une après.
         fun reseau(issue: Issue) = Vu("Reseau($issue)", GARDEE, listOf("Reseau($issue) +0", "Jeton(frais) +1"))
+
+        // Une panne dont l'attente est levée : la requête part aussitôt.
+        fun repris(issue: Issue) = Vu("Reseau($issue)", GARDEE, listOf("Jeton(frais) +1"))
 
         // Une perte : le magasin effacé, la raison notée, plus aucune requête.
         fun perdue(raison: String) = Vu("SessionPerdue($raison)", "aucune session, perte $raison", listOf("SessionPerdue($raison) +0"))

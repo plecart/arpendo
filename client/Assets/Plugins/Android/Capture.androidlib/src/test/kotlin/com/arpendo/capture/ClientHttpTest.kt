@@ -5,6 +5,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -16,9 +17,11 @@ import java.io.InterruptedIOException
 import java.net.ConnectException
 import java.net.HttpRetryException
 import java.net.HttpURLConnection
+import java.net.InetAddress
 import java.net.MalformedURLException
 import java.net.NoRouteToHostException
 import java.net.ProtocolException
+import java.net.ServerSocket
 import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.URL
@@ -28,6 +31,7 @@ import java.net.UnknownServiceException
 import java.nio.file.FileSystemException
 import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.SSLPeerUnverifiedException
+import kotlin.concurrent.thread
 
 /**
  * Le client HTTP de `:capture`, contre un faux serveur. Ses règles de classement sont celles de
@@ -67,6 +71,53 @@ class ClientHttpTest {
             ecarts.checkThat(cas.nom, Vu(client().envoyer(GET_COMPTE)), equalTo(cas.attendu))
         }
     }
+
+    // ─── L'heure du serveur ───────────────────────────────────────────────────────────────────
+
+    // Le faux serveur, HttpServer du JDK, date lui-même ses réponses à l'heure du poste
+    // (ExchangeImpl.sendResponseHeaders, sources du JDK 17) : une réponse écrite telle quelle porte
+    // ici l'en-tête voulu, ou aucun.
+    @Test
+    fun chaque_reponse_porte_l_heure_du_serveur_quel_que_soit_son_statut() {
+        val cas = listOf(
+            Triple(200, "Date: $DATE_HTTP", DATE_MS),
+            Triple(204, "Date: $DATE_HTTP", DATE_MS),
+            Triple(302, "Date: $DATE_HTTP", DATE_MS),
+            Triple(401, "Date: $DATE_HTTP", DATE_MS),
+            Triple(409, "Date: $DATE_HTTP", DATE_MS),
+            Triple(429, "Date: $DATE_HTTP", DATE_MS),
+            Triple(503, "Date: $DATE_HTTP", DATE_MS),
+            Triple(200, "X-Sans-Date: 1", null),
+            Triple(503, "X-Sans-Date: 1", null),
+            Triple(200, "Date: hier", null),
+            Triple(200, "Date:", null),
+            // Avant l'epoch : aucune horloge de serveur ne la rend.
+            Triple(200, "Date: Wed, 31 Dec 1969 23:59:59 GMT", null),
+        )
+
+        for ((statut, enTete, attendu) in cas) {
+            val vu = reponseBrute("HTTP/1.1 $statut Motif\r\n$enTete\r\nContent-Length: 0\r\n\r\n") { client(it).envoyer(GET_COMPTE) }
+
+            ecarts.checkThat("$statut, $enTete", vu.dateServeurMs, equalTo(attendu))
+        }
+    }
+
+    @Test
+    fun une_panne_sans_reponse_n_a_pas_d_heure_du_serveur() {
+        assertNull(client(FauxServeur.racineFermee()).envoyer(GET_COMPTE).dateServeurMs)
+    }
+
+    // Joue [geste] contre un serveur qui lit une requête sans corps, puis rend [reponse] telle quelle.
+    private fun <T> reponseBrute(reponse: String, geste: (racine: String) -> T): T =
+        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { ecoute ->
+            thread(isDaemon = true) {
+                ecoute.accept().use { liaison ->
+                    liaison.getInputStream().bufferedReader().lineSequence().takeWhile { it.isNotEmpty() }.count()
+                    liaison.getOutputStream().write(reponse.toByteArray(Charsets.US_ASCII))
+                }
+            }
+            geste("http://127.0.0.1:${ecoute.localPort}")
+        }
 
     // ─── Les pannes ───────────────────────────────────────────────────────────────────────────
 
@@ -265,6 +316,10 @@ class ClientHttpTest {
         // Court, pour qu'une réponse retenue expire vite ; large devant celles du faux serveur, qui
         // partent aussitôt.
         const val DELAI_DE_LECTURE_MS = 1_000
+
+        // La même heure, en date HTTP et en millisecondes depuis l'epoch.
+        const val DATE_HTTP = "Tue, 29 Dec 2026 12:00:00 GMT"
+        const val DATE_MS = 1_798_545_600_000L
 
         val GET_COMPTE = Requete("GET", "/v1/compte")
 

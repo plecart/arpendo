@@ -748,10 +748,11 @@ même.
   tuile dans leur texte ;
 - `Cadence` : l'intervalle à demander au GPS (cadrage §9.1), 1 s au premier plan ; en arrière-plan,
   5, 10, 20 ou 30 s selon la vitesse, pour un point tous les 50 m au plus ;
-- `ClientHttp` : le client HTTP des routes `/v1/auth/…` et `/v1/compte` (ADR `backend-11`), par
-  `HttpURLConnection` et `org.json` de la plateforme. Chaque requête porte `X-Client-Build`. Chaque
-  échange se classe en une `Issue`, aux règles et aux noms d'`IssueDEchange` du domaine (« Le
-  domaine »). Seuls une configuration refusée (`UnknownServiceException`) et un fil interrompu
+- `ClientHttp` : le client HTTP des routes `/v1/auth/…`, `/v1/compte` et des lots de positions (ADR
+  `backend-11`), par `HttpURLConnection` et `org.json` de la plateforme. Chaque requête porte
+  `X-Client-Build`. Chaque échange se classe en une `Issue`, aux règles et aux noms
+  d'`IssueDEchange` du domaine (« Le domaine »), et rend l'heure du serveur, l'en-tête `Date` de toute
+  réponse. Seuls une configuration refusée (`UnknownServiceException`) et un fil interrompu
   lèvent, au lieu d'une panne qu'on reprendrait ;
 - `Espacement` : l'attente entre deux reprises, 1 s doublée à chaque échec jusqu'à 30 s ;
 - `Magasin` : la session de `:capture` — racine de l'api et jeton de rafraîchissement —, chiffrée
@@ -765,10 +766,15 @@ même.
   plus court. Au rafraîchissement, un 401 ou un 403 `compte_banni` perd la session : le magasin
   l'efface et garde la raison, qu'une `Session` neuve rend encore après un redémarrage. Un 429
   attend `Retry-After`, un 426 rend `MiseAJourRequise`, toute autre panne attend l'`Espacement` ;
-  la session est gardée. La connexion écrit le magasin avant de répondre ;
-- `Capture` : le point unique qui crée la `Session` du processus, une fois, avec son magasin, ses
-  clients HTTP — le `versionCode` lu au `PackageManager`, le réseau au `ConnectivityManager` — et
-  l'horloge du système ; et le fil où elle travaille, que partagent le service et le récepteur ;
+  la session est gardée. La connexion écrit le magasin avant de répondre. `envoyer` porte une
+  requête à jeton, un lot de positions : l'échange se fait hors du verrou, et un 401 se rejoue une
+  fois, sous un jeton neuf, sans jamais perdre la session. `reessayer` lève l'attente d'un
+  rafraîchissement échoué, sauf celle d'un 429. `surFin` prévient quand elle prend fin :
+  à la déconnexion, avant sa requête, à la suppression du compte et à la perte ;
+- `Capture` : le point unique qui crée la `Session` du processus, une fois, quel que soit le fil qui
+  la demande, avec son magasin, ses clients HTTP — le `versionCode` lu au `PackageManager`, le réseau
+  au `ConnectivityManager` — et l'horloge du système ; et le fil que partagent le service et le
+  récepteur ;
 - `ServiceCapture` : le service du relais, dans `:capture`, non exporté. `Pont` s'y lie par son nom
   et lui parle par `Messenger` : `what` porte la nature de la demande ou de la réponse (`Nature`),
   `arg1` l'identifiant de la demande, renvoyé dans sa réponse, et le `Bundle` les valeurs (`Cle`).

@@ -21,14 +21,15 @@ class RequeteRecue(val methode: String, val chemin: String, val enTetes: Headers
  * @param corps les octets du corps ; vide, la réponse n'en a pas.
  * @param enTetes les en-têtes de la réponse.
  * @param retenue vrai pour ne jamais répondre, jusqu'à la fermeture du serveur : un délai expiré.
- * @param attenteMs le temps que le serveur prend avant de répondre.
+ * @param avant ce que le serveur fait, la requête reçue, avant de répondre : attendre un verrou,
+ *   par exemple. Il sert une requête à la fois.
  */
 class ReponseScriptee(
     val statut: Int,
     val corps: ByteArray = ByteArray(0),
     val enTetes: Map<String, String> = emptyMap(),
     val retenue: Boolean = false,
-    val attenteMs: Long = 0,
+    val avant: () -> Unit = {},
 ) {
     constructor(statut: Int, corps: String, enTetes: Map<String, String> = emptyMap()) :
         this(statut, corps.toByteArray(Charsets.UTF_8), enTetes)
@@ -67,7 +68,7 @@ class FauxServeur : Closeable {
                     fermeture.await(ATTENTE_MAXIMALE_S, TimeUnit.SECONDS)
                     return@createContext
                 }
-                Thread.sleep(scriptee.attenteMs)
+                scriptee.avant()
                 scriptee.enTetes.forEach { (nom, valeur) -> it.responseHeaders.add(nom, valeur) }
                 // -1 : pas de corps, sous Content-length: 0 (sans en-tête pour un 204).
                 it.sendResponseHeaders(scriptee.statut, if (scriptee.corps.isEmpty()) -1 else scriptee.corps.size.toLong())

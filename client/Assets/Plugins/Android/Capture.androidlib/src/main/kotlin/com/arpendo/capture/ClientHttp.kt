@@ -88,13 +88,22 @@ class Requete(val methode: String, val chemin: String, val corps: JSONObject? = 
  *   sur toute réponse hors 2xx qui en porte un en chaîne ; `null` sinon.
  * @property delaiSecondes sur un 429, l'attente que demande `Retry-After`, en secondes ; `null`
  *   sinon, et quand l'en-tête est absent ou illisible.
+ * @property dateServeurMs l'heure du serveur, en millisecondes depuis l'epoch : l'en-tête `Date` de
+ *   la réponse, à la seconde, quel que soit son statut ; `null` quand il est absent ou illisible,
+ *   et sur une panne.
  */
-class Echange(val issue: Issue, val corps: JSONObject? = null, val raison: String? = null, val delaiSecondes: Int? = null)
+class Echange(
+    val issue: Issue,
+    val corps: JSONObject? = null,
+    val raison: String? = null,
+    val delaiSecondes: Int? = null,
+    val dateServeurMs: Long? = null,
+)
 
 /**
- * Le client HTTP de `:capture`, pour les routes `/v1/auth/…` et `/v1/compte` (ADR backend-11,
- * « Décision », point 1 ; ADR client-06, point 1). `HttpURLConnection` et `org.json` de la
- * plateforme, sans dépendance.
+ * Le client HTTP de `:capture`, pour les routes `/v1/auth/…`, `/v1/compte` et les lots de positions
+ * (ADR backend-11, « Décision », points 1 et 3 ; ADR client-06, point 1). `HttpURLConnection` et
+ * `org.json` de la plateforme, sans dépendance.
  *
  * Chaque requête porte `X-Client-Build` (`api/README.md`, « Contrôle de version du client ») et
  * `Accept: application/json`. Les redirections ne sont pas suivies : un 3xx est un
@@ -187,7 +196,8 @@ class ClientHttp(
     private fun reponse(connexion: HttpURLConnection): Echange {
         val statut = connexion.responseCode
         val flux = if (statut >= 400) connexion.errorStream else connexion.inputStream
-        return classer(statut, connexion.getHeaderField("Retry-After"), flux?.use { it.readBytes() }?.let(::objetJson))
+        val objet = flux?.use { it.readBytes() }?.let(::objetJson)
+        return classer(statut, connexion.getHeaderField("Retry-After"), objet, dateServeurMs(connexion))
     }
 
     // Une configuration refusée et un fil interrompu lèvent : les reprendre n'y changerait rien.
@@ -215,13 +225,14 @@ class ClientHttp(
         // ordinaire (ADR backend-11, point 4).
         const val CODE_COMPTE_BANNI = "compte_banni"
 
-        // Une réponse classée, de son statut, de son en-tête Retry-After et de l'objet JSON de son
-        // corps (null s'il n'en a pas).
-        fun classer(statut: Int, retryAfter: String?, objet: JSONObject?): Echange {
-            if (statut == 204) return Echange(Issue.Succes)
-            if (statut in 200..299) return if (objet == null) Echange(Issue.ReponseInvalide) else Echange(Issue.Succes, objet)
-            val raison = objet?.optJSONObject("detail")?.opt("code") as? String
+        // Une réponse classée, de son statut, de son en-tête Retry-After, de l'objet JSON de son corps
+        // (null s'il n'en a pas) et de son heure.
+        fun classer(statut: Int, retryAfter: String?, objet: JSONObject?, dateServeurMs: Long?): Echange {
+            val succes = statut in 200..299
+            val raison = if (succes) null else objet?.optJSONObject("detail")?.opt("code") as? String
             val issue = when (statut) {
+                204 -> Issue.Succes
+                in 200..299 -> if (objet == null) Issue.ReponseInvalide else Issue.Succes
                 401 -> Issue.NonAuthentifie
                 403 -> if (raison == CODE_COMPTE_BANNI) Issue.CompteBanni else Issue.Interdit
                 426 -> Issue.MiseAJourRequise
@@ -230,8 +241,13 @@ class ClientHttp(
                 else -> Issue.AutreStatut
             }
             val delai = if (issue == Issue.TropDeRequetes) secondes(retryAfter) else null
-            return Echange(issue, raison = raison, delaiSecondes = delai)
+            return Echange(issue, objet.takeIf { succes }, raison, delai, dateServeurMs)
         }
+
+        // L'en-tête Date. getHeaderFieldDate rend sa valeur par défaut quand il est absent ou
+        // illisible (HttpURLConnection, sources d'android-36 et du JDK 17) : 0, l'epoch, qu'aucune
+        // horloge de serveur ne rend.
+        fun dateServeurMs(connexion: HttpURLConnection): Long? = connexion.getHeaderFieldDate("Date", 0).takeIf { it > 0 }
 
         // `delay-seconds` : des chiffres ASCII seuls (RFC 9110, §10.2.3), la seule forme qu'émet
         // l'api ; toIntOrNull seul admettrait un signe.
