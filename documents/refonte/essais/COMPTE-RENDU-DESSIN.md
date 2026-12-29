@@ -13,13 +13,13 @@ pas de l'appareil, est mesuré.
 
 - **App d'essai** : « Essai dessin », `com.arpendo.essai.dessin`, à côté d'Arpendo. Unity 6000.3.30f1, URP
   17.3.0, IL2CPP **ARM64 seul**, build de release, OpenGL ES 3, MSAA 4x. APK de 42,1 Mo.
-- **Code** : branche `essai/dessin-unity`, poussée et **jamais mergée**. Captures au commit `873ba51` ; le correctif
-  `c287a18` (« 1. La carte ») demande une nouvelle APK avant le téléphone. #214, #215 et #250
+- **Code** : branche `essai/dessin-unity`, poussée et **jamais mergée**. L'APK du téléphone est celle du commit
+  `c287a18`, SHA-256 `a69a65ffbbc7e7ab4bf23b4a831a00c9d5a81e7d7992262db5d4d78d1e92155e`. #214, #215 et #250
   peuvent la lire ; elle se supprime à la clôture de la dernière des trois. Rien n'en entre dans l'AAB du jeu.
 - **Émulateur** : `Pixel_9_Pro_XL`, Android 16 (API 36), x86_64. Il fait tourner l'APK ARM64 par traduction :
   celle qu'on y a vue est celle qu'on installera sur le téléphone. Captures à la taille du Nothing Phone
-  (1) : 1080 × 2400, densité 375, soit 461 × 1024 dp — sauf la planche des lieux, prise à 1344 × 2992 sur la
-  build du commit `dc0ec93`.
+  (1) : 1080 × 2400, densité 375, soit 461 × 1024 dp. Celles du personnage et de la
+  netteté viennent du commit `873ba51`, dont `c287a18` ne diffère que par le trait entre tuiles.
 - **Tuiles** : 3 000 tuiles H3 réelles de résolution 10 par lieu, calculées d'avance par h3-py, plus les tuiles
   à prendre. Lieux publics : place de la République, Le Vésinet, Giverny.
 - **Sans jeton Mapbox** : les rues, le canal et les immeubles des captures sont **inventés**, peints par les
@@ -31,7 +31,7 @@ pas de l'appareil, est mesuré.
 
 | Point | À l'écran, sur l'émulateur | Reste au téléphone |
 |---|---|---|
-| 1. La carte repeinte (UX §3.2, §3.3) | Suit la spec : sol et rue à la même teinte, toits coupés net à la frontière, bord, cheveu, tireté. Le trait entre tuiles sort trop pâle sur ces captures (ci-dessous) | Vraie carte ; 30 images/s à 3 000 tuiles, vue de jeu et vue large |
+| 1. La carte repeinte (UX §3.2, §3.3) | Suit la spec : sol et rue à la même teinte, toits coupés net à la frontière, bord, cheveu, trait entre tuiles, tireté | Vraie carte ; 30 images/s à 3 000 tuiles, vue de jeu et vue large |
 | 2. La part d'éclaircissement | Trois niveaux par mode, en vue normale et dans deux vues daltoniennes ; distances mesurées ci-dessous | Le choix du mainteneur, dehors, de jour et de nuit |
 | 3. Le cadre (§7.1) | Suit la spec, en haut et en bas, sans jour entre les pièces ; bord clair de 1 dp la nuit | Son coût, au-dessus d'une carte qui bouge ; lisibilité dehors du score, du temps et des nouvelles |
 | 4. Le signe, sa trame et le relief (§4) | Superposables à la maquette ; **à 1080 px de large, la texture est la seule des trois voies sans défaut vu** | Premier affichage et mémoire de chaque voie |
@@ -55,10 +55,9 @@ décision 3 pourront se mesurer un par un.
 
 ![République de jour, de nuit, de loin de jour, de loin de nuit, Le Vésinet, Giverny](dessin/lieux.webp)
 
-**Le trait entre deux tuiles d'un même joueur sort trop pâle sur ces captures** : 59 % de l'encre voulue, par une
-double atténuation des traits plus fins qu'un pixel. Trouvé en relecture, corrigé dans le shader (`c287a18`) ;
-la couverture recalculée est exacte, et l'image reste à revoir. Les autres traits, plus larges qu'un pixel en
-vue de jeu, ne changent pas.
+**Un trait plus fin qu'un pixel demande sa couverture exacte.** La première version du shader atténuait deux fois
+le trait entre deux tuiles d'un même joueur, qui sortait à 59 % de l'encre voulue. Trouvé en relecture, corrigé
+(`c287a18`) et revu à l'écran.
 
 **Pour #215 :**
 - La spec donne 0,5 dp à ce trait ; la maquette que le mainteneur a validée le trace deux fois plus large, 0,55 dp
@@ -147,7 +146,7 @@ géométrie pour le disque :
 
 ## Reste au téléphone
 
-L'APK se refait d'abord, au correctif `c287a18`. Dans l'app, « Série complète » enchaîne les mesures en 9 min, sans ordinateur.
+L'APK est prête. Dans l'app, « Série complète » enchaîne les mesures en 9 min, sans ordinateur.
 
 1. **Au bureau** : installer l'APK, coller le jeton Mapbox dans l'app, ouvrir les trois lieux pour remplir le
    cache, vérifier qu'ils s'ouvrent réseau coupé, lancer la série.
