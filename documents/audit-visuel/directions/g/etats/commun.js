@@ -47,9 +47,13 @@ const avis = (ton, texte) => `<p class="avis ${ton}" role="status">${ic(GLYPHES[
 /* Le bandeau (UX §2.4) : une action partage la rangée du message, deux descendent dessous. */
 const bandeau = (severite, texte, ...actions) => `<div class="bandeau ${severite} ${actions.length > 1 ? "deux-actions" : ""}" role="status"><p>${ic(SEVERITES[severite])}<span>${texte}</span></p>`
   + (actions.length ? `<div class="actions">${actions.map(a => `<button class="texte">${a}</button>`).join("")}</div>` : "") + `</div>`;
+const HORS_LIGNE = bandeau("avertissement", "Pas de réseau. La reprise est automatique.");
 /* La boîte (UX §2.6), sur son voile : un titre en h2, un corps en p, un bouton d'action. `dessous` — le clavier, la mention Mapbox —
    garde le bas de l'écran : la boîte et son voile s'arrêtent au-dessus, et son contenu défile. */
 const boite = (contenu, dessous = "") => `<div class="devant"><div class="place"><div class="voile"></div><div class="boite" role="dialog" aria-modal="true">${contenu}</div></div>${dessous}</div>`;
 
 /* Une planche de dix vignettes : dix états posés entiers, réduits de moitié, chacun montré entre `haut` et `bas` (en % de l'écran). */
-const vignettes = (noms, mode, haut, bas) => `<div class="vignettes" style="--haut:${haut};--bas:${bas}">${noms.map(nom => `<div>${poser(nom, mode)}</div>`).join("")}</div>`;
+const enPlanche = (noms, haut, bas) => (_, ecran) => {
+  const mode = ecran.classList.contains("sombre") ? "sombre" : "clair";
+  ecran.innerHTML = `<div class="vignettes" style="--haut:${haut};--bas:${bas}">${noms.map(nom => `<div>${poser(nom, mode)}</div>`).join("")}</div>`;
+};

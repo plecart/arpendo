@@ -16,6 +16,8 @@ deux bouts : ce qu'elle cache d'un côté n'est pas un souci, ce qu'elle ne mont
     - bouton éteint qui a l'air allumé (UX §1.9) ;
     - feuille plus haute que 55 % de l'écran, mention Mapbox comprise (UX §2.5) ; mention couverte ou absente devant la carte (UX §7.0) ;
     - boîte sous la barre d'état, le clavier ou la mention (UX §2.3) ;
+    - sur le Jeu : nouvelle qui touche un bouton, un bandeau ou la plaque ; quoi que ce soit sur la mention (UX §7.0) ; bandeau d'une
+      carte masquée ailleurs qu'en son milieu (UX §12.2) ;
     - moins de 48 dp entre une action destructive et sa voisine (UX §2.6, §8).
 Puis, pour la famille Connexion : relief, signe et nom au même pixel dans tous les états, aux deux tailles, à 100 et 200 %,
 et, à 100 %, une place assez haute sous le nom pour que le bouton ne bouge pas non plus.
@@ -33,6 +35,7 @@ MARQUE = ("connexion", "mise-a-jour", "compte-banni")
 MESURE = r"""((police) => {
 const ecran = document.querySelector("#scene > .ecran"), W = innerWidth, H = innerHeight, soucis = new Set();
 const COIN = 48, MARGE = 8, BAS = 30, CIBLE = 48, FEUILLE = .55, ECART = 48, BARRE = 24;
+const PSEUDO_TRONQUE = ".nouvelle .pseudo";
 const nomme = e => (e.getAttribute?.("aria-label") || e.textContent.trim().replace(/\s+/g, " ")).slice(0, 32) || e.className.baseVal || e.className || e.tagName;
 const boite = r => ({ g: r.left, h: r.top, d: r.right, b: r.bottom });
 const coupe = (r, c) => ({ g: Math.max(r.g, c.g), h: Math.max(r.h, c.h), d: Math.min(r.d, c.d), b: Math.min(r.b, c.b) });
@@ -44,9 +47,10 @@ const horsJeu = e => e.closest(".etat, .clavier, .vignettes, .pion, [aria-hidden
 
 /* Ce qu'un élément montre : son rectangle, coupé par les zones qui défilent ; un autre parent qui le coupe le rogne. */
 function visible(e, r, nom) {
-  for (let p = e.parentElement; p && p !== ecran.parentElement; p = p.parentElement) {
+  for (let p = e.matches(PSEUDO_TRONQUE) ? e : e.parentElement; p && p !== ecran.parentElement; p = p.parentElement) {
     const s = getComputedStyle(p); if (s.overflow === "visible") continue;
     const reste = coupe(r, boite(p.getBoundingClientRect()));
+    if (p.matches(PSEUDO_TRONQUE)) { r = reste; continue; }
     if (!defile(p) && (r.g < reste.g - 1 || r.d > reste.d + 1 || r.h < reste.h - 1 || r.b > reste.b + 1)) soucis.add(p === ecran ? `déborde de l'écran : ${nom}` : `rogné par .${p.className} : ${nom}`);
     if (defile(p) && !vide(reste) && (r.g < reste.g - 1 || r.d > reste.d + 1)) soucis.add(`coupé sur le côté : ${nom}`);
     r = reste; if (vide(r)) return null;
@@ -105,7 +109,7 @@ const dansUnCoin = p => p.some(([x, y]) => { const dx = x < COIN ? COIN - x : x 
 
 function mesurer() {
   for (const e of portee.querySelectorAll("*")) {
-    if (horsJeu(e) || e.closest("svg") || e.closest(".nouvelle span") || defile(e)) continue;
+    if (horsJeu(e) || e.closest("svg") || e.matches(PSEUDO_TRONQUE) || defile(e)) continue;
     const s = getComputedStyle(e);
     if (s.overflow !== "visible" && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) && e.textContent.trim()) soucis.add(`tronqué : ${nomme(e)}`);
   }
@@ -146,7 +150,19 @@ function surfaces() {
       const r = e.getBoundingClientRect(); if (document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2) !== e || e === ecran) soucis.add("mention Mapbox couverte ou absente");
     }
 }
+/* L'écran Jeu : ce qui est posé sur la carte. */
+function surLaCarte() {
+  const tous = s => [...ecran.querySelectorAll(s)], forme = e => polygone(boite(e.getBoundingClientRect()), e.matches(".piece"));
+  const poses = tous(".piece, .bandeau, .gain"), nouvelles = tous(".nouvelle");
+  for (const e of [...poses, ...nouvelles]) for (const lien of tous(".mapbox > *")) if (recouvre(forme(e), forme(lien))) soucis.add(`posé sur la mention Mapbox : ${nomme(e)}`);
+  for (const n of nouvelles) for (const e of poses) if (recouvre(forme(n), forme(e))) soucis.add(`une nouvelle touche « ${nomme(e)} » : ${nomme(n)}`);
+  if (!ecran.querySelector(".motif")) return;
+  const [haut, bandeau, bas] = [".cadre.score", ".bandeau", ".pied"].map(s => boite(ecran.querySelector(s).getBoundingClientRect()));
+  const ecart = Math.round((bandeau.h + bandeau.b - haut.b - bas.h) / 2);
+  if (Math.abs(ecart) > 1) soucis.add(`bandeau à ${ecart} dp du milieu de la carte masquée`);
+}
 surfaces();
+surLaCarte();
 iconesMalCentrees();
 const zones = [...portee.querySelectorAll("*"), portee].filter(e => defile(e) && e.scrollHeight > e.clientHeight + 1);
 mesurer(); if (zones.length) { zones.forEach(z => z.scrollTop = z.scrollHeight); mesurer(); }
@@ -184,6 +200,10 @@ TEMOINS = [
     ("supprimer-clavier", ".boite", "top:60%", "boîte sous le clavier"),
     ("quitter", ".ecart", "min-height:20px", "20 dp avant la voisine"),
     ("parametres-menu", ".rangs .supprimer", "margin-top:8px", "8 dp avant la voisine"),
+    ("nouvelles-200", ".nouvelle:nth-child(2)", "max-width:200px", "rogné"),
+    ("nouvelles-200", ".journal", "bottom:160px", "une nouvelle touche"),
+    ("jeu-200", ".piece.partie", "bottom:40px", "posé sur la mention Mapbox"),
+    ("jeu-masquee", ".bandeau", "top:200px", "bandeau à"),
 ]
 
 

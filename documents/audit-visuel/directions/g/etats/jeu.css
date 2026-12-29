@@ -1,0 +1,37 @@
+/* L'écran Jeu. Boutons et nouvelles se posent sur le bord du cadre du bas, où qu'il soit (UX §7.1) : l'ancre --pied.
+   « Partie » y mord ; « Recentrer » s'emboîte contre lui comme la tuile voisine, à 1,75 dp. */
+.nouveau .pied{anchor-name:--pied} .nouveau>*{--mord:9px;--partie:86px;--partie-haut:calc(var(--partie)*1.1547);--bas-de-recentrer:calc(.75*var(--partie-haut) - var(--mord) + 1.750px)}
+.nouveau .piece div{font:var(--type-label);font-weight:700} .nouveau .piece .ic{font-size:24px}
+.nouveau .piece.partie{width:var(--partie);height:var(--partie-haut);bottom:calc(anchor(--pied top) - var(--mord))} .nouveau .piece.moi{bottom:calc(anchor(--pied top) + var(--bas-de-recentrer))}
+.piece.eteint{color:var(--sourd)} .piece.eteint svg path{fill:var(--doux)}
+@container (min-width:410px){.nouveau>*{--mord:10px}}
+/* À 200 %, « Partie » grandit avec son mot (UX §0). */
+.nouveau.p200>*{--partie:104px} @container (min-width:410px){.nouveau.p200>*{--partie:118px}}
+
+/* Cadre */
+.temps.presse{color:#F5C77E}
+.nouveau.a-encoche>*{--ligne:48px} .a-encoche .etat{height:var(--ligne)}
+.encoche{position:absolute;left:50%;top:0;width:132px;height:34px;margin-left:-66px;border-radius:0 0 17px 17px;background:#101310}
+
+/* Plaque : posée au-dessus du personnage, elle grandit vers le haut. Sa pointe est à 120°. */
+.nouveau .gain{--h:calc(var(--ligne-label) + 8px);--p:calc(var(--h)*.28868);display:flex;align-items:center;gap:.3em;height:var(--h);padding:0 13px;font:var(--type-label);font-weight:700;white-space:nowrap;top:auto;bottom:calc(50% + 76px);transform:translateX(-50%);clip-path:polygon(var(--p) 0,calc(100% - var(--p)) 0,100% 50%,calc(100% - var(--p)) 100%,var(--p) 100%,0 50%)}
+.gain svg{height:.85em} .nouveau .gain.sous-score{left:16px;top:calc(var(--cadre-haut) + 8px);bottom:auto;transform:none}
+.repere{position:absolute;left:calc(50% - 8px);top:calc(50% - 9.240px);width:16px;height:18.475px;overflow:visible;z-index:2}
+
+/* Cartes sans tuiles : la couleur du sol, tant qu'elles arrivent (UX §3.2) ; le motif, quand la carte est masquée (UX §12.2). */
+.carte.nue{background:#EAE5D8} .sombre .carte.nue{background:#1B201B}
+.nouveau:has(.motif){background:var(--fond)} .motif{position:absolute;inset:0;width:100%;height:100%;opacity:.2}
+.nouveau:has(.motif) .bandeau{top:calc((100cqh + var(--cadre-haut) - var(--cadre-bas))/2);transform:translateY(-50%)}
+
+/* À 200 %, un bandeau s'arrête au-dessus de « Partie », toujours actionnable (UX §7.2) ; au-delà, il défile. */
+.p200:not(:has(.motif)) .bandeau{overflow:auto;scrollbar-width:none;bottom:calc(anchor(--pied top) + var(--partie-haut) - var(--mord) + 8px);height:fit-content;max-height:stretch}
+
+/* Nouvelles (UX §7.2.1). À 200 %, à côté de « Partie », la suite seule ne tiendrait pas : la pile passe au-dessus des deux boutons. */
+.nouveau .journal{grid-template-columns:minmax(0,1fr);bottom:calc(anchor(--pied top) + 12px);max-width:min(272px,calc(100cqw - 164px))} .nouveau .nouvelle{height:calc(var(--ligne-news) + 9px);border-radius:calc((var(--ligne-news) + 9px)/2);font:var(--type-news)}
+.nouvelle .ic{font-size:17px}
+.nouveau .nouvelle>span{display:flex;white-space:pre} .nouveau .suite{flex:none} .nouveau .pseudo{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.nouvelle .au-large{display:none}
+@container (min-width:410px){.nouveau .journal{bottom:calc(anchor(--pied top) + 14px);max-width:min(272px,calc(100cqw - 166px))} .nouveau .nouvelle{height:calc(var(--ligne-news) + 10px);border-radius:calc((var(--ligne-news) + 10px)/2)} .nouvelle .au-large{display:inline}}
+.nouveau.p200 .journal{bottom:calc(anchor(--pied top) + var(--bas-de-recentrer) + 62px + 8px);right:12px;max-width:none}
+/* La planche des dix couleurs. Les surfaces : la rue du fond de carte (UX §3.2). */
+.fonds{--rue:#FDFBF6;position:absolute;inset:0;display:grid;grid-template-rows:repeat(10,1fr)} .sombre .fonds{--rue:#3C433C} .nouveau .fonds .journal{position:static;max-width:none;align-content:center;padding-left:14px}

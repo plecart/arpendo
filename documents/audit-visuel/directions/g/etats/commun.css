@@ -7,12 +7,12 @@
   --type-headline:700 calc(21px*var(--t))/calc(25px*var(--t)) Lato;--type-body:400 calc(17px*var(--t))/calc(24px*var(--t)) Lato;--type-action:700 calc(17px*var(--t))/calc(24px*var(--t)) Lato;
   --type-news:400 calc(15px*var(--t))/calc(20px*var(--t)) Lato;--type-label:400 calc(14px*var(--t))/calc(18px*var(--t)) Lato;--type-caption:400 calc(12px*var(--t))/calc(16px*var(--t)) Lato;
   --type-mono:500 calc(24px*var(--t))/calc(30px*var(--t)) Mono;--type-mono-display:500 calc(30px*var(--t))/calc(36px*var(--t)) Mono;
-  --ligne-body:calc(24px*var(--t));--ligne-label:calc(18px*var(--t));--ligne-display:calc(29px*var(--t))}
+  --ligne-body:calc(24px*var(--t));--ligne-news:calc(20px*var(--t));--ligne-label:calc(18px*var(--t));--ligne-display:calc(29px*var(--t))}
 @container (min-width:410px){.nouveau>*{
   --type-display:700 calc(30px*var(--t))/calc(34px*var(--t)) Lato;--type-timer:700 calc(23px*var(--t))/calc(27px*var(--t)) Lato;--type-number:700 calc(26px*var(--t))/calc(29px*var(--t)) Lato;
   --type-headline:700 calc(24px*var(--t))/calc(29px*var(--t)) Lato;--type-body:400 calc(19px*var(--t))/calc(27px*var(--t)) Lato;--type-action:700 calc(19px*var(--t))/calc(27px*var(--t)) Lato;
   --type-news:400 calc(17px*var(--t))/calc(23px*var(--t)) Lato;--type-label:400 calc(16px*var(--t))/calc(20px*var(--t)) Lato;--type-caption:400 calc(13px*var(--t))/calc(17px*var(--t)) Lato;
-  --ligne-body:calc(27px*var(--t));--ligne-label:calc(20px*var(--t));--ligne-display:calc(34px*var(--t))}}
+  --ligne-body:calc(27px*var(--t));--ligne-news:calc(23px*var(--t));--ligne-label:calc(20px*var(--t));--ligne-display:calc(34px*var(--t))}}
 .nouveau{--alerte:#7A4F00} .nouveau.sombre,.nouveau.connexion{--alerte:#F5C77E}
 .nouveau.a-moi{--moi-pale:color-mix(in srgb,var(--moi) 16%,var(--papier))} .nouveau.a-moi.sombre{--moi-pale:color-mix(in srgb,var(--moi) 20%,var(--papier))}
 /* « font » remet ces deux réglages à zéro : lettres liées coupées, chiffres de même chasse (UX §1.2). */
@@ -41,13 +41,18 @@
 .bandeau{position:absolute;left:16px;right:16px;z-index:6;display:flex;align-items:center;gap:8px;padding:16px;border-radius:16px;background:var(--papier);color:var(--encre);box-shadow:inset 0 0 0 1px var(--filet),0 1px 2px rgba(16,19,16,.3);font:var(--type-body)}
 .bandeau p{flex:1;display:flex;align-items:flex-start;gap:12px} .bandeau .ic{line-height:var(--ligne-body);color:var(--sourd)} .bandeau.avertissement .ic{color:#7A4F00} .sombre .bandeau.avertissement .ic{color:#F5C77E} .bandeau.bloquant .ic{color:var(--rouge)}
 .bandeau .actions{display:flex;justify-content:flex-end;gap:8px;max-width:50%} .bandeau.deux-actions{flex-direction:column;align-items:stretch} .deux-actions .actions{max-width:none;flex-wrap:wrap}
+/* À 360 dp, « Réglages » et « Masquer pour cette partie » tiennent sur une rangée (UX §2.4), à ce rembourrage près. */
+.nouveau .deux-actions .texte{padding-inline:4px}
+/* À 200 %, une action seule passe aussi sous le message : à 360 dp, « Réglages » n'a plus sa place à côté de lui. */
+.p200 .bandeau{flex-direction:column;align-items:stretch} .p200 .bandeau>*{flex:none} .p200 .bandeau .actions{max-width:none}
 
 /* Un échec ou une attente à la place d'un contenu */
 .echec .secondaire{margin-top:12px} .nouveau .echec .avis{font:var(--type-body);gap:12px} .nouveau .echec .avis .ic{line-height:var(--ligne-body)}
 
 /* Cadre de l'écran Jeu (UX §7.1) et mention Mapbox (UX §7.0), aux jetons de la spec. À 200 %, tous deux grandissent. */
-.nouveau>*{--cadre-haut:76px;--cadre-bas:66px} @container (min-width:410px){.nouveau>*{--cadre-haut:86px;--cadre-bas:72px}}
-.nouveau.p200>*{--cadre-haut:calc(28px + var(--ligne-display) + var(--ligne-label) + 46px + 8px)} @container (min-width:410px){.nouveau.p200>*{--cadre-haut:calc(28px + var(--ligne-display) + var(--ligne-label) + 54px + 8px)}}
+.nouveau>*{--ligne:28px;--cadre-haut:calc(var(--ligne) + 48px);--cadre-bas:66px} @container (min-width:410px){.nouveau>*{--cadre-haut:calc(var(--ligne) + 58px);--cadre-bas:72px}}
+.nouveau .cadre.ligne{height:var(--ligne)} .nouveau .cadre:is(.score,.temps){height:var(--cadre-haut);padding-top:var(--ligne)} .nouveau .cadre>.coin[style*="top:28px"]{top:var(--ligne)!important}
+.nouveau.p200>*{--cadre-haut:calc(var(--ligne) + var(--ligne-display) + var(--ligne-label) + 46px + 8px)} @container (min-width:410px){.nouveau.p200>*{--cadre-haut:calc(var(--ligne) + var(--ligne-display) + var(--ligne-label) + 54px + 8px)}}
 .nouveau .cadre.score b{font:var(--type-display)} .nouveau .cadre.score span{font:var(--type-label)} .nouveau .temps{font:var(--type-timer)} .nouveau .temps .ic{font-size:24px;color:var(--sur-cadre2)}
 .p200 .cadre.score{height:var(--cadre-haut);display:grid;grid-template-columns:auto auto;place-content:start;align-items:start;gap:0 11px;white-space:nowrap} .p200 .cadre.score>svg{margin-top:calc((var(--ligne-display) - 43px)/2)} .p200 .cadre.score>.temps{grid-column:1/-1;display:flex;align-items:center;gap:7px}
 .nouveau .pied{height:auto;min-height:var(--cadre-bas);padding-bottom:30px} .nouveau .mapbox{height:auto;min-height:24px;flex-wrap:wrap;font:var(--type-caption);pointer-events:auto}

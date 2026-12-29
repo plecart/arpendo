@@ -20,9 +20,6 @@ des comptes. Comment en déclarer un : l'en-tête de `directions/g/etats/commun.
 Ses valeurs : `directions/g/style.css`. Quand elles diffèrent de la spec, **la spec a raison** : la feuille de
 style a gardé des tailles de texte voisines, que la spec ramène à une seule échelle.
 
-**Pas dessinés**, mais exigés par la spec : les états du Jeu et des nouvelles.
-`python outils/capturer_etats.py --compte` donne la liste exacte.
-
 ## Le regarder, le refaire
 
 Depuis un clone neuf, dans ce dossier, avec Python (numpy, OpenCV, Pillow) et Chrome :
