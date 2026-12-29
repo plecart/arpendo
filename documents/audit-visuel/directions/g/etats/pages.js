@@ -7,7 +7,7 @@ declarer("connexion-echec", "connexion", $ => dire($, "alerte", "La connexion a 
 declarer("connexion-attente", "connexion", $ => attendre($(".google")));
 declarer("connexion-hors-ligne", "connexion", $ => {
   eteindre($(".google"));
-  $(".gestes").insertAdjacentHTML("beforebegin", bandeau("avertissement", "Pas de réseau. La reprise est automatique."));
+  $(".gestes").insertAdjacentHTML("beforebegin", HORS_LIGNE);
 });
 declarer("connexion-session-perdue", "connexion", $ => $(".gestes").insertAdjacentHTML("beforebegin", bandeau("avertissement", "Capture interrompue : reconnecte-toi.")));
 declarer("compte-banni", "connexion", $ => $(".gestes").insertAdjacentHTML("afterend", boite(`<p>Ce compte ne peut plus accéder au jeu.</p><button class="action">Fermer</button>`)));
@@ -86,7 +86,7 @@ const palette = (choisie, prises) => { const jetons = COLOR_IDS.map(id => jeton(
 const sansChoix = contenu => $ => { $(".vue i").classList.add("libre"); $(".palette").innerHTML = contenu; eteindre($(".action")); };
 const DEJA_PRISES = [2, 3], MA_COULEUR = 7;
 for (const id of COLOR_IDS) declarer(`couleur-${id}`, "couleur", $ => { $(".palette").innerHTML = palette(id, []); }, { moi: id });
-declarer("couleur-dix", "couleur", (_, ecran) => { ecran.innerHTML = vignettes(COLOR_IDS.map(id => `couleur-${id}`), ecran.classList.contains("sombre") ? "sombre" : "clair", 38.5, 75.5); });
+declarer("couleur-dix", "couleur", enPlanche(COLOR_IDS.map(id => `couleur-${id}`), 38.5, 75.5));
 declarer("couleur-neuf-prises", "couleur", sansChoix(palette(0, COLOR_IDS.filter(id => id !== MA_COULEUR))));
 declarer("couleur-aucune", "couleur", sansChoix(palette(0, DEJA_PRISES)));
 declarer("couleur-chargement", "couleur", sansChoix(indicateur));

@@ -93,7 +93,27 @@ Les écrans validés qui changent, et de cela seulement :
   lui donne pas de contour, elle n'en a pas.
 - Dix joueurs demandent de défiler : `joueurs-dix-bas`, `scores-milieu-bas` et `scores-bas` montrent la suite.
 
+**Ce que le Jeu a tranché** :
+- Une capture se montre sur une tuile prise à Alice : la couleur, le bord épaissi à 8 dp sur ses six côtés (UX §3.3 laisse la valeur au
+  téléphone), puis « +100 » et le score. Annulée, la tuile revient à Alice. Les cartes de ces états : `SITUATIONS`, dans `carte_g.py`.
+- Caméra libre, on regarde ailleurs : chez Alice, le personnage hors de l'écran, « Recentrer » présent. Partout où le personnage est au
+  centre, « Recentrer » n'est pas là (UX §7.0).
+- Le repère d'arrivée est bordé de crème, comme l'hexagone du score : sur une tuile de sa propre couleur, il se perdrait.
+- Carte masquée : des hexagones pleins, en `outline` à 20 %. En simple trait, on ne les verrait pas. Le bandeau est au milieu de ce que
+  laissent les deux cadres.
+- Score non reçu : le sol nu, le personnage déjà là, « Partie » éteint.
+- L'horloge d'une nouvelle suit son texte, 17 dp : à 24 dp, elle toucherait presque les bords de la pilule.
+- L'encoche est dessinée à 34 dp, et la zone sûre à 48 dp, le plus haut que prévoie UX §2.2.
+- **À 200 %, une nouvelle ne tient plus à côté de « Partie »** : « rejoint la partie » prend à lui seul 234 dp des 272 permis (UX §7.2.1).
+  La pile passe au-dessus des deux boutons, sur toute la largeur ; cinq nouvelles couvrent alors le personnage, 8 s. À trancher.
+- À 200 %, « Partie » grandit avec son mot, à 104 et 118 dp de large ; les icônes et les hexagones de 15 dp gardent leur taille.
+- À 200 %, l'action seule d'un bandeau passe sous le message. À 360 × 800, le bandeau à deux actions s'arrête au-dessus de « Partie » et
+  défile : `jeu-arriere-plan-200-bas` montre la suite.
+- `nouvelles-dix-rue` et `nouvelles-dix-opposee` sont des planches : la rue du mode, puis, pour chacun, la couleur de joueur dont la teinte
+  est la plus éloignée de la sienne.
+
 **Vu dans les écrans validés, et laissé tel quel** :
+- `jeu`, `jeu-nouvelles` : « Recentrer » se voit alors que le personnage est au centre ; UX §7.0 ne le montre que caméra libre ou carte tournée.
 - `accueil` : la flèche « Rejoindre » est allumée sur un champ vide ; UX §5.2 la veut éteinte. Les états la montrent éteinte.
 - `pseudo`, `pseudo-clavier` : le pseudo « Théo » porte un accent, que le format refuse (UX §4.1, « Pas de é dans un pseudo. »).
 - `accueil` : la cible de 48 dp de l'icône Paramètres entre dans les 8 dp qui bordent l'arc du coin (UX §2.3). Les états la rentrent de 4 dp.

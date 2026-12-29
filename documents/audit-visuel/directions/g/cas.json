@@ -128,6 +128,7 @@
   "jeu-captures-perdues": {"famille": "jeu"},
   "jeu-capture-200": {"famille": "jeu", "dense": true},
   "jeu-verrou-200": {"famille": "jeu", "dense": true},
+  "jeu-arriere-plan-200-bas": {"famille": "jeu", "dense": true, "annexe": true},
   "nouvelle-fin": {"famille": "jeu"},
   "nouvelle-terminee": {"famille": "jeu"},
   "nouvelles-200": {"famille": "jeu", "dense": true},

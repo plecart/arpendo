@@ -6,7 +6,7 @@ const enAttente = `<div class="attente">${indicateur}</div>`;
 const MIS_A_JOUR = `<p class="mis-a-jour">Mis à jour il y a 6 min</p>`;
 /* Un pseudo se replie après un souligné ou un tiret, avant de se couper n'importe où. */
 const cesure = pseudo => pseudo.replace(/[_-]/g, "$&<wbr>");
-const COUPURE = bandeau("avertissement", "Coupure de plus de 5 min. Tes pas ne comptent pas pour l’instant.", "Réessayer");
+const COUPURE = bandeau("avertissement", "Coupure de plus de 5\u00a0min. Tes pas ne comptent pas pour l’instant.", "Réessayer");
 const sousLeCadre = ($, message) => $(".feuille").insertAdjacentHTML("beforebegin", message);
 
 /* Les dix joueurs, un par color_id, du plus grand territoire au plus petit : pseudo, couleur, tuiles, fraîcheur. */
