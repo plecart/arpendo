@@ -253,6 +253,73 @@ class ExpeditionTest {
         }
     }
 
+    // ─── Un lot jamais parti ──────────────────────────────────────────────────────────────────
+
+    @Test
+    fun un_lot_jamais_parti_ne_dit_rien_du_reseau_et_se_reprend_tel_quel() {
+        val avant = mapOf<String, () -> Unit>(
+            "rien" to { },
+            "un échec" to { prendre(0); echouer(0) },
+            "un 429" to { expedition.recevoir(prendre(0), trop(delaiS = 2), 0) },
+        )
+        for ((nom, preparer) in avant) {
+            expedition = Expedition { }
+            ajouter(0)
+            preparer()
+            val etat = expedition.etat to expedition.echec
+            val rappelMs = expedition.rappelMs
+            val lot = prendre(2)
+
+            verifier(nom, "la suite", decrire(expedition.recevoir(lot, ReponseAuthentifiee.SansObjet, 2_000)), "Rien")
+
+            verifier(nom, "l'état", expedition.etat to expedition.echec, etat)
+            verifier(nom, "l'espacement", expedition.rappelMs, rappelMs)
+            verifier(nom, "le même lot", identifiant(prendre(2)), identifiant(lot))
+            echouer(2_000)
+            verifier(nom, "la progression de l'espacement", expedition.rappelMs, if (nom == "un échec") 4_000L else 3_000L)
+        }
+    }
+
+    // Rien ne boucle : ce qui a 5 min disparaît, et le reste part, ou attend un relevé.
+    @Test
+    fun a_5_min_un_lot_jamais_parti_suit_la_regle_de_la_peremption() {
+        class Cas(val nom: String, val etat: EtatReseau, val perte: Boolean, val reste: List<Long>?, val prendre: () -> Lot)
+
+        val cas = listOf(
+            Cas("réseau stable", EtatReseau.Stable, perte = false, listOf(100L)) {
+                ajouter(0)
+                ajouter(100)
+                prendre(299)
+            },
+            Cas("échec constaté", EtatReseau.Instable, perte = true, null) {
+                ajouter(0)
+                prendre(0)
+                echouer(0)
+                prendre(299)
+            },
+            Cas("réseau coupé", EtatReseau.Coupe, perte = false, null) {
+                couper()
+                expedition.accuserPerte()
+                ajouter(301)
+                prendre(599)
+            },
+        )
+        for (ligne in cas) {
+            expedition = Expedition { }
+            val lot = ligne.prendre()
+            verifier(ligne.nom, "avant", expedition.etat, ligne.etat)
+            val maintenantMs = lot.premierInstantMs + FENETRE_MS
+
+            assertNull(ligne.nom, lot.corps(maintenantMs, heureMs = 0))
+            expedition.recevoir(lot, ReponseAuthentifiee.SansObjet, maintenantMs)
+
+            verifier(ligne.nom, "l'état", expedition.etat, if (ligne.etat == EtatReseau.Stable) EtatReseau.Stable else EtatReseau.Coupe)
+            verifier(ligne.nom, "une perte", expedition.perteADire, ligne.perte)
+            verifier(ligne.nom, "ce qui reste", expedition.prendreLot(maintenantMs)?.let(::secondes), ligne.reste)
+            verifier(ligne.nom, "aucune boucle", expedition.rappelMs, null)
+        }
+    }
+
     // ─── L'espacement ─────────────────────────────────────────────────────────────────────────
 
     @Test
@@ -722,13 +789,13 @@ class ExpeditionTest {
         ecarts.checkThat("$ligne, $quoi", vu, equalTo(attendu))
 
     // À l'horloge et à l'heure zéro, `recorded_at` est l'instant de la position.
-    private fun instants(lot: Lot): List<Long> = lot.corps(maintenantMs = 0, heureMs = 0).getJSONArray("points").run {
+    private fun instants(lot: Lot): List<Long> = lot.corps(maintenantMs = 0, heureMs = 0)!!.getJSONArray("points").run {
         List(length()) { Instant.parse(getJSONObject(it).getString("recorded_at")).toEpochMilli() }
     }
 
     private fun secondes(lot: Lot) = instants(lot).map { it / 1_000 }
 
-    private fun identifiant(lot: Lot) = lot.corps(0, 0).getString("id")
+    private fun identifiant(lot: Lot) = lot.corps(0, 0)!!.getString("id")
 
     private companion object {
         /** 5 min : la fenêtre hors ligne (cadrage §10.1). */

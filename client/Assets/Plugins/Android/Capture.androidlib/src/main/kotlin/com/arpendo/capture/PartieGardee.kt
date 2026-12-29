@@ -8,7 +8,7 @@ import java.nio.file.Files
 
 /**
  * La partie que `:capture` garde sur le disque pour reprendre sans Unity (issue #228, décision 2) :
- * ni position, ni tuile, ni secret.
+ * ni position, ni tuile, ni secret. Son texte ne porte pas [id].
  *
  * @property id l'identifiant de la partie.
  * @property finMs sa fin, `ends_at`, en millisecondes depuis l'epoch.
@@ -32,6 +32,8 @@ data class PartieGardee(val id: String, val finMs: Long, val tuiles: Int? = null
 
     /** La partie est-elle finie à [heureMs] ? À sa fin même, l'api n'accepte plus de lot. */
     fun finie(heureMs: Long): Boolean = heureMs >= finMs
+
+    override fun toString() = "PartieGardee(finMs=$finMs, tuiles=$tuiles, perteADire=$perteADire)"
 }
 
 /** L'autorisation de localisation que le joueur a donnée. */

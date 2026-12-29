@@ -197,8 +197,8 @@ interface RappelDeCapture {
      *
      * @param margeM sa marge d'erreur, en mètres.
      * @param tuile l'index H3 de sa tuile, en hexadécimal, comme l'api l'écrit.
-     * @param immobile le joueur n'a pas bougé : la position n'est pas partie au serveur, et ne capture
-     *   rien.
+     * @param immobile le joueur n'a pas bougé : la position ne part pas au serveur et ne capture rien,
+     *   sauf quand le réseau est coupé, où elle sert d'essai et peut capturer.
      */
     fun position(instantMs: Long, latitude: Double, longitude: Double, margeM: Double, tuile: String, immobile: Boolean, simulee: Boolean)
 

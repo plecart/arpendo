@@ -12,7 +12,9 @@ package com.arpendo.capture
  * **La fin passe avant tout** : chaque appel la vérifie d'abord. Passée, la capture s'arrête, sa file
  * disparaît, sa partie s'efface du disque et l'[Ecouteur] l'apprend une fois. Elle se lit à l'heure du
  * serveur, l'en-tête `Date` de la dernière réponse signée de l'api posé sur l'horloge monotone ; avant
- * toute réponse, à celle du téléphone (décision 12).
+ * toute réponse, à celle du téléphone (décision 12). Un lot déjà pris suit : à la fin, à l'arrêt ou au
+ * remplacement de la partie, il ne part plus s'il attend encore la session ; une requête déjà partie
+ * n'est pas rappelée.
  *
  * Aucun texte ne porte une position ni une tuile.
  *
@@ -40,7 +42,8 @@ class Moteur(
      * @param finMs sa fin, `ends_at`, en millisecondes depuis l'epoch.
      */
     fun demarrer(id: String, finMs: Long) {
-        val capture = enCours?.takeIf { it.partie.id == id } ?: EnCours(id, finMs)
+        if (enCours?.partie?.id != id) oublierLaCapture()
+        val capture = enCours ?: EnCours(id, finMs)
         // Avant la vérification de la fin, qui la lit.
         capture.partie = capture.partie.copy(finMs = finMs)
         enCours = capture
@@ -57,7 +60,7 @@ class Moteur(
     fun arreter(raison: RaisonDArret? = null) {
         if (raison?.gardeLaPartie != true) magasin.effacer()
         if (enCours == null) return
-        enCours = null
+        oublierLaCapture()
         appareil.arreter()
         raison?.let(ecouteur::captureArretee)
     }
@@ -136,6 +139,11 @@ class Moteur(
         echange.dateServeurMs?.let { decalageMs = it - appareil.maintenantMs }
     }
 
+    private fun oublierLaCapture() {
+        enCours?.expedition?.vider()
+        enCours = null
+    }
+
     /** Tout appel passe ici : la fin d'abord, puis [geste], puis ce qu'il entraîne. */
     private fun agir(geste: EnCours.() -> Unit) {
         val capture = enCours ?: return
@@ -162,6 +170,9 @@ class Moteur(
         private var affichageMs: Long? = null
         private var reveilMs: Long? = null
 
+        // La fin sur l'horloge monotone, à l'heure la mieux connue.
+        private val finInstantMs get() = appareil.maintenantMs + (partie.finMs - heureMs)
+
         fun oublierCeQuiEstDit() {
             etatDit = null
             perteDite = false
@@ -169,6 +180,7 @@ class Moteur(
 
         fun avancer() {
             gps.regler()
+            expedition.finInstantMs = finInstantMs
             expedition.prendreLot(appareil.maintenantMs)?.let(appareil::envoyer)
             garder()
             dire()
@@ -204,8 +216,7 @@ class Moteur(
         // Un réveil trop tôt ne coûte qu'un appel : il ne se redemande qu'avancé, ou passé.
         private fun programmerReveil() {
             val maintenantMs = appareil.maintenantMs
-            val finMs = maintenantMs + (partie.finMs - heureMs)
-            val vouluMs = minOf(finMs, gps.silenceMs ?: Long.MAX_VALUE)
+            val vouluMs = minOf(finInstantMs, gps.silenceMs ?: Long.MAX_VALUE)
             val prevuMs = reveilMs
             if (prevuMs != null && prevuMs in (maintenantMs + 1)..vouluMs) return
             appareil.programmerReveil(vouluMs)

@@ -49,6 +49,13 @@ class PartieGardeeTest {
     }
 
     @Test
+    fun le_texte_d_une_partie_ne_porte_pas_son_identifiant() {
+        val texte = PartieGardee("partie-secrete", 1_000, tuiles = 124, perteADire = true).toString()
+
+        assertEquals("PartieGardee(finMs=1000, tuiles=124, perteADire=true)", texte)
+    }
+
+    @Test
     fun sans_fichier_il_n_y_a_pas_de_partie() {
         assertNull(magasin().lire())
         magasin().effacer()

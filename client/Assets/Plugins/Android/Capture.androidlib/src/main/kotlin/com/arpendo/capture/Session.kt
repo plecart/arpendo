@@ -74,6 +74,9 @@ sealed interface ReponseAuthentifiee {
 
     /** Aucun jeton d'accès, et [reponse] dit pourquoi : jamais un [ReponseJeton.Jeton]. */
     class SansJeton(val reponse: ReponseJeton) : ReponseAuthentifiee
+
+    /** La requête n'a plus lieu d'être : elle n'est pas partie, ou n'a pas été rejouée après un 401. */
+    object SansObjet : ReponseAuthentifiee
 }
 
 /**
@@ -243,29 +246,43 @@ class Session(
      * session. Le jeton de [jetonAcces] se prend sous le verrou, l'échange se fait hors de lui : un
      * envoi lent ne retarde pas les autres méthodes.
      *
+     * Obtenir ce jeton peut attendre longtemps — le verrou, un rafraîchissement, avant le premier départ
+     * comme avant le rejeu. L'appelant se prononce donc après l'attente, par [corps], juste avant chaque
+     * départ. Une fois le corps rendu, la requête est partie : sa connexion peut encore durer, et rien ne
+     * la rappelle.
+     *
      * Un 401 se rejoue une fois : sous le jeton qu'un autre appel a obtenu entre-temps, sinon sous un
      * jeton forcé. Un second 401 se rend tel quel, la session gardée : seul le rafraîchissement
-     * la perd. Si une autre connexion l'a remplacée pendant l'envoi, le 401 se rend sans rejeu :
-     * une requête ne part pas sous le jeton d'un autre compte.
+     * la perd. Si une autre connexion l'a remplacée pendant l'envoi, le 401 se rend sans rejeu : la
+     * requête d'un compte ne se rejoue pas sous le jeton d'un autre. Cela ne vaut que du rejeu : un nouvel
+     * appel part sous la session du moment, et une connexion qui en remplace une autre ne prévient pas
+     * [surFin]. L'appelant arrête lui-même ce qui appartenait au compte précédent.
      *
-     * @param corps le corps de la requête, demandé hors du verrou à chaque tentative : l'heure
-     *   d'envoi qu'il porte est celle du rejeu.
+     * @param corps le corps de la requête, demandé hors du verrou à chaque tentative, une fois le jeton
+     *   obtenu : l'heure d'envoi qu'il porte est celle du rejeu. `null` : la requête n'a plus lieu d'être,
+     *   et rien ne part, pas même une requête sans corps.
      * @return [ReponseAuthentifiee.Recue], le dernier échange ; [ReponseAuthentifiee.SansJeton] si
-     *   aucun jeton n'est disponible, sans envoi — ou sans rejeu, après un 401.
+     *   aucun jeton n'est disponible, sans envoi — ou sans rejeu, après un 401 ;
+     *   [ReponseAuthentifiee.SansObjet] si [corps] a rendu `null`, sans envoi ou sans rejeu de même.
      * @throws java.io.IOException comme [jetonAcces] ; et ce que [ClientHttp.envoyer] laisse passer.
      */
     fun envoyer(methode: String, chemin: String, corps: () -> JSONObject?): ReponseAuthentifiee {
         val (depart, premier) = synchronized(verrou) { session to jetonAcces(forcer = false) }
         if (depart == null || premier !is ReponseJeton.Jeton) return ReponseAuthentifiee.SansJeton(premier)
-        fun tenter(jeton: ReponseJeton.Jeton) = client(depart.racine).envoyer(Requete(methode, chemin, corps(), jeton.valeur))
+        fun tenter(jeton: ReponseJeton.Jeton): ReponseAuthentifiee {
+            val client = client(depart.racine)
+            // En dernier : rien ne s'attend plus entre le corps et le départ.
+            val contenu = corps() ?: return ReponseAuthentifiee.SansObjet
+            return ReponseAuthentifiee.Recue(client.envoyer(Requete(methode, chemin, contenu, jeton.valeur)))
+        }
 
-        val echange = tenter(premier)
-        if (echange.issue != Issue.NonAuthentifie) return ReponseAuthentifiee.Recue(echange)
+        val reponse = tenter(premier)
+        if (reponse !is ReponseAuthentifiee.Recue || reponse.echange.issue != Issue.NonAuthentifie) return reponse
         val second = synchronized(verrou) {
-            if (session != null && session !== depart) return ReponseAuthentifiee.Recue(echange)
+            if (session != null && session !== depart) return reponse
             jetonAcces(forcer = acces?.jeton?.valeur == premier.valeur)
         }
-        return if (second is ReponseJeton.Jeton) ReponseAuthentifiee.Recue(tenter(second)) else ReponseAuthentifiee.SansJeton(second)
+        return if (second is ReponseJeton.Jeton) tenter(second) else ReponseAuthentifiee.SansJeton(second)
     }
 
     /**

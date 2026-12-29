@@ -211,6 +211,6 @@ internal class FauxTelephone(
 }
 
 /** Les instants des points d'un lot, sur l'horloge monotone. */
-internal fun Lot.instants(): List<Long> = corps(maintenantMs = 0, heureMs = 0).getJSONArray("points").run {
+internal fun Lot.instants(): List<Long> = corps(maintenantMs = 0, heureMs = 0)!!.getJSONArray("points").run {
     List(length()) { Instant.parse(getJSONObject(it).getString("recorded_at")).toEpochMilli() }
 }

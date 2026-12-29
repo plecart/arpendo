@@ -53,9 +53,9 @@ sealed interface Suite {
  * positions neuves attendent derrière lui.
  *
  * **La coupure** se compte depuis la plus ancienne position non envoyée, une fois un échec constaté :
- * à [FENETRE_HORS_LIGNE_MS], tout est purgé et une perte reste à dire. Ensuite, seul le dernier relevé,
- * même immobile, sert d'essai ; le premier que l'api traite rétablit le réseau. Sans échec constaté —
- * téléphone resté en veille —, les points de cet âge s'écartent sans rien dire au joueur.
+ * à [Lot.FENETRE_HORS_LIGNE_MS], tout est purgé et une perte reste à dire. Ensuite, seul le dernier
+ * relevé, même immobile, sert d'essai ; le premier que l'api traite rétablit le réseau. Sans échec
+ * constaté — téléphone resté en veille —, les points de cet âge s'écartent sans rien dire au joueur.
  *
  * **Le débit** : deux lots neufs partent à [GROUPEMENT_COURT_MS] au moins l'un de l'autre, soit 20 par
  * minute pour les 30 que l'api accepte, sauf la suite d'une file de plus de [Lot.POINTS_MAX] points et
@@ -73,6 +73,16 @@ class Expedition(perteADire: Boolean = false, private val journal: (String) -> U
      * le dernier lot.
      */
     var premierPlan = false
+
+    /**
+     * La fin de la partie, sur l'horloge monotone ; aucune tant qu'on ne la pose pas. Corrigée, elle
+     * s'applique aussi au lot déjà pris : avancée, il ne part plus après elle ; repoussée, il part encore.
+     */
+    var finInstantMs = Long.MAX_VALUE
+        set(instantMs) {
+            field = instantMs
+            lot?.finInstantMs = instantMs
+        }
 
     /** L'état du réseau, à jour du dernier appel. */
     val etat: EtatReseau
@@ -99,7 +109,7 @@ class Expedition(perteADire: Boolean = false, private val journal: (String) -> U
             val ancienMs = plusAncienMs()
             return when {
                 enVol || ancienMs == null -> null
-                etat == EtatReseau.Instable -> minOf(departMs(), ancienMs + FENETRE_HORS_LIGNE_MS)
+                etat == EtatReseau.Instable -> minOf(departMs(), ancienMs + Lot.FENETRE_HORS_LIGNE_MS)
                 else -> departMs()
             }
         }
@@ -138,13 +148,17 @@ class Expedition(perteADire: Boolean = false, private val journal: (String) -> U
 
     /**
      * Le lot à envoyer maintenant, alors en vol jusqu'à [recevoir] ; `null` s'il n'y en a pas, et
-     * [rappelMs] dit quand redemander. Son [Lot.corps] se refait à chaque tentative.
+     * [rappelMs] dit quand redemander. Son [Lot.corps] se refait à chaque tentative, et dit si le lot a
+     * encore lieu de partir.
      */
     fun prendreLot(maintenantMs: Long): Lot? {
         perimer(maintenantMs)
         if (enVol || plusAncienMs() == null || maintenantMs < departMs()) return null
         enVol = true
-        return lot ?: figer(maintenantMs).also { lot = it }
+        return (lot ?: figer(maintenantMs)).also {
+            it.finInstantMs = finInstantMs
+            lot = it
+        }
     }
 
     /**
@@ -164,6 +178,9 @@ class Expedition(perteADire: Boolean = false, private val journal: (String) -> U
                 is ReponseJeton.Reseau -> conclure(envoye, Echange(jeton.issue), maintenantMs)
                 ReponseJeton.MiseAJourRequise -> conclure(envoye, Echange(Issue.MiseAJourRequise), maintenantMs)
             }
+            // Pas parti, ou pas rejoué après un 401 : il ne dit rien du réseau. Trop vieux, la péremption
+            // qui suit en décide ; sinon, la fin a été repoussée entre-temps, et il se reprend.
+            ReponseAuthentifiee.SansObjet -> garder()
         }
         perimer(maintenantMs)
         return suite
@@ -179,7 +196,10 @@ class Expedition(perteADire: Boolean = false, private val journal: (String) -> U
         perteADire = false
     }
 
-    /** La fin — départ, déconnexion, fin de partie : tout s'oublie, la réponse d'un lot en vol comprise. */
+    /**
+     * La fin — départ, déconnexion, fin de partie, une autre à sa place : tout s'oublie. Un lot en vol
+     * s'annule s'il n'est pas encore parti, et sa réponse sera sans effet.
+     */
     fun vider() {
         retablir()
         purger()
@@ -265,6 +285,7 @@ class Expedition(perteADire: Boolean = false, private val journal: (String) -> U
 
     private fun purger() {
         file.clear()
+        lot?.annuler()
         lot = null
         enVol = false
     }
@@ -272,7 +293,7 @@ class Expedition(perteADire: Boolean = false, private val journal: (String) -> U
     // Avant tout départ, ce qui a atteint 5 min : la coupure si un échec est constaté, sinon une ligne
     // de journal. Un lot en vol attend sa réponse.
     private fun perimer(maintenantMs: Long) {
-        val limiteMs = maintenantMs - FENETRE_HORS_LIGNE_MS
+        val limiteMs = maintenantMs - Lot.FENETRE_HORS_LIGNE_MS
         val ancienMs = plusAncienMs()
         if (enVol || ancienMs == null || ancienMs > limiteMs) return
         if (etat == EtatReseau.Instable) {
@@ -280,8 +301,8 @@ class Expedition(perteADire: Boolean = false, private val journal: (String) -> U
             coupe = true
             perteADire = true
         } else {
-            // Un lot figé n'a reçu ici que des 429, qui n'appliquent rien : l'alléger ne perd aucune
-            // réponse. En coupure, il ne porte qu'un point : il disparaît.
+            // Un lot figé n'a reçu ici que des 429, qui n'appliquent rien, ou n'est pas parti : l'alléger ne
+            // perd aucune réponse. En coupure, il ne porte qu'un point : il disparaît.
             lot = lot?.apres(limiteMs)
             file.removeAll { it.instantMs <= limiteMs }
             journal("positions de plus de 5 min écartées")
@@ -304,9 +325,6 @@ class Expedition(perteADire: Boolean = false, private val journal: (String) -> U
     }
 
     private companion object {
-        /** La fenêtre hors ligne (cadrage §10.1) : le serveur écarte un point de plus de 5 min 15 s. */
-        const val FENETRE_HORS_LIGNE_MS = 300_000L
-
         /** Un lot toutes les 3 s environ au premier plan (issue #228, décision 4). */
         const val GROUPEMENT_COURT_MS = 3_000L
 

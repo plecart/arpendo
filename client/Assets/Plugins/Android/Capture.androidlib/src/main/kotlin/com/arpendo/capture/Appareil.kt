@@ -53,7 +53,10 @@ interface Appareil {
 /** Ce que le [Moteur] dit à Unity. Aucune méthode ne rappelle le moteur, ni ne lève. */
 interface Ecouteur {
 
-    /** Un relevé, au premier plan comme en arrière-plan ; immobile, il ne part pas au serveur. */
+    /**
+     * Un relevé, au premier plan comme en arrière-plan. Immobile, il ne part pas au serveur, sauf en
+     * coupure, où il sert d'essai et peut capturer.
+     */
     fun position(releve: Releve)
 
     /** Le serveur a appliqué un lot. */

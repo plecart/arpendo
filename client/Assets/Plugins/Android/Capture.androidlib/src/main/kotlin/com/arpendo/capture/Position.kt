@@ -39,7 +39,8 @@ class Position(
  *
  * @property position la position filtrée.
  * @property tuile l'index H3 de la tuile de [position].
- * @property immobile le joueur n'a pas bougé : rien ne part au serveur (cadrage §9.1).
+ * @property immobile le joueur n'a pas bougé : le relevé ne part pas au serveur (cadrage §9.1), sauf en
+ *   coupure, où il sert d'essai ([Expedition]).
  */
 class Releve(val position: Position, val tuile: Long, val immobile: Boolean)
 

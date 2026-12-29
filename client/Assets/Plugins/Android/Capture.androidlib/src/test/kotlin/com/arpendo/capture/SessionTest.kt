@@ -721,6 +721,7 @@ class SessionTest {
     private fun decrire(reponse: ReponseAuthentifiee) = when (reponse) {
         is ReponseAuthentifiee.Recue -> "Recue(${reponse.echange.issue})"
         is ReponseAuthentifiee.SansJeton -> "SansJeton(${decrire(reponse.reponse)})"
+        ReponseAuthentifiee.SansObjet -> "SansObjet"
     }
 
     // L'envoi d'un lot, dont le corps numérote les tentatives ; [avant] se joue à chacune, le jeton pris.
@@ -794,6 +795,23 @@ class SessionTest {
         envoyerLot(sessionStockee())
 
         assertEquals(listOf("""{"essai":1}""", """{"essai":2}"""), serveur.requetes.filter { it.chemin == POSITIONS }.map { String(it.corps) })
+    }
+
+    // Rien, pas même une requête sans corps.
+    @Test
+    fun sans_corps_ni_l_envoi_ni_le_rejeu_ne_part() {
+        for (corps in listOf(0, 1)) {
+            val session = sessionAvecUnJeton(900)
+            serveur.suivantes.addAll(listOf(refus(401, "jeton_invalide"), ReponseScriptee(200, acces("frais", 900))))
+            val avant = serveur.requetes.size
+            var essai = 0
+
+            val reponse = session.envoyer("POST", POSITIONS) { if (essai++ < corps) JSONObject() else null }
+
+            ecarts.checkThat("$corps corps", decrire(reponse), equalTo("SansObjet"))
+            ecarts.checkThat("$corps corps", serveur.requetes.drop(avant).count { it.chemin == POSITIONS }, equalTo(corps))
+            serveur.suivantes.clear()
+        }
     }
 
     // Pendant l'envoi, un autre appel change la session : ce que devient le 401 qui le suit.

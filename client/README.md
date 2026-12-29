@@ -758,13 +758,15 @@ même.
 - `Expedition` : la file des positions d'une partie, ses lots et l'état du réseau (cadrage §10), sans
   fil ni horloge : l'appelant passe l'instant, prend un `Lot`, l'envoie par `Session.envoyer`, rend la
   réponse et apprend ce qu'elle entraîne (`Suite`). Un lot toutes les 3 s au premier plan, un par
-  minute au plus en arrière-plan ; immobile, ce qui reste part, puis plus rien. Un échec se réessaie
-  sous le même identifiant, à l'`Espacement` ; un 429 attend `Retry-After` et n'est pas un échec ; un
-  refus qui porte un code de l'api n'abandonne que son lot. Un échec constaté et une position de 5 min
-  font la coupure : la file est vidée, une perte reste à dire, et seul le dernier relevé sert d'essai.
-  Tout reste en mémoire ;
+  minute au plus en arrière-plan ; immobile, ce qui reste part, puis plus rien, sauf en coupure. Un
+  échec se réessaie sous le même identifiant, à l'`Espacement` ; un 429 attend `Retry-After` et n'est pas
+  un échec ; un refus qui porte un code de l'api n'abandonne que son lot. Un échec constaté et une
+  position de 5 min font la coupure : la file est vidée, une perte reste à dire, et seul le dernier
+  relevé, même immobile, sert d'essai. Tout reste en mémoire ;
 - `Lot` : de 1 à 300 positions figées sous un identifiant, et leur JSON (`api/README.md`,
-  « Territoire »), dont les dates se refont à chaque tentative ;
+  « Territoire »), dont les dates se refont à chaque tentative. Passé la fin de la partie, à 5 min
+  de son plus ancien point, ou annulé par un arrêt, il n'a plus de corps : il ne part pas, même pris avant
+  et retenu depuis par la session ;
 - `Moteur` : la capture d'une partie, de son démarrage à sa fin. Il assemble le `Releveur`,
   l'`Expedition`, le `PiloteGps` et la partie gardée, sur un seul fil, sans rien d'Android : il demande
   au téléphone par `Appareil` et parle à Unity par `Ecouteur`. Chaque appel vérifie d'abord la fin, à
@@ -793,8 +795,9 @@ même.
   attend `Retry-After`, un 426 rend `MiseAJourRequise`, toute autre panne attend l'`Espacement` ;
   la session est gardée. La connexion écrit le magasin avant de répondre. `envoyer` porte une
   requête à jeton, un lot de positions : l'échange se fait hors du verrou, et un 401 se rejoue une
-  fois, sous un jeton neuf, sans jamais perdre la session. `reessayer` lève l'attente d'un
-  rafraîchissement échoué, sauf celle d'un 429. `surFin` prévient quand elle prend fin :
+  fois, sous un jeton neuf, sans jamais perdre la session. Le corps se demande juste avant chaque
+  départ, le jeton obtenu ; sans corps, rien ne part, et la réponse est `SansObjet`. `reessayer` lève
+  l'attente d'un rafraîchissement échoué, sauf celle d'un 429. `surFin` prévient quand elle prend fin :
   à la déconnexion, avant sa requête, à la suppression du compte et à la perte ;
 - `Capture` : le point unique qui crée la `Session` du processus, une fois, quel que soit le fil qui
   la demande, avec son magasin, ses clients HTTP — le `versionCode` lu au `PackageManager`, le réseau
