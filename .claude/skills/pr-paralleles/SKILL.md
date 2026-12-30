@@ -152,9 +152,8 @@ vérifié, **la session qui a préparé la vague la conduit** : elle passe à l'
 vérifiées, plus celles déjà prêtes de la proposition, et présente le lot de l'étape 2 dans ce même
 message. Un lead neuf seulement si sa fenêtre est déjà bien remplie : une carte « démarrer la
 vague » — `start_session`, `initiation: own_initiative`, `context: fresh`, brief : le skill
-`pr-paralleles` invoqué avec cette seule liste en argument —, que le clic du mainteneur démarre, et
-dont le premier geste est de se détacher (`detach_session` sur `self`, description de l'outil lue le
-2026-10-20 ; non mesuré). Carte non affichable — Remote Control, « Nothing was proposed » —, elle
+`pr-paralleles` invoqué avec cette seule liste en argument —, que le clic du mainteneur démarre ; elle
+reste liée (`sessions-liees.md`, « Détacher au démarrage »). Carte non affichable — Remote Control, « Nothing was proposed » —, elle
 donne au mainteneur la commande `/pr-paralleles <liste>` à lancer.
 
 ### 1. Rassembler les issues candidates
