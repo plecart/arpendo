@@ -16,6 +16,7 @@ from conftest import (
     autorisation,
     carte_de,
     creer_partie,
+    fabrique_de,
     faire_partir,
     refus,
     rejoindre_partie,
@@ -28,6 +29,7 @@ from lots import (
     REPUBLIQUE,
     TEMPLE,
     capturer,
+    clore,
     hexa,
     lignes_de,
     participation,
@@ -40,6 +42,7 @@ from lots import (
 from arpendo_api.core.fixed_window import FixedWindowCounter
 from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.sessions import OpenedSession
+from arpendo_api.domains.compte.suppression import delete_account
 from arpendo_api.domains.compte.tokens import issue_access_token
 from arpendo_api.domains.flux import diffusion, lecture
 from arpendo_api.domains.flux.diffusion import Broadcaster
@@ -283,13 +286,23 @@ async def test_un_identifiant_de_partie_mal_forme_rend_422(suivre: Suivre) -> No
 # ─── Les fins ─────────────────────────────────────────────────────────────────
 
 
+@pytest.mark.parametrize("terme_passe", [False, True], ids=["en-cours", "terme-passe"])
 async def test_le_flux_finit_a_l_echeance_du_jeton_qui_l_a_ouvert(
-    suivre: Suivre, settings: Settings, moi: OpenedSession, depart: str
+    suivre: Suivre,
+    settings: Settings,
+    moi: OpenedSession,
+    commune: ActiveGame,
+    horloge_utc: HorlogeUtc,
+    depart: str,
+    terme_passe: bool,
 ) -> None:
+    """Même si rien ne clôt la partie après son terme."""
     cle = settings.auth_access_token_key.get_secret_value()
     ouverture = datetime.now(UTC)
     jeton = issue_access_token(cle, moi.account_id, moi.session_id, ouverture, 2)
     flux = await suivre(depart, jeton=jeton)
+    if terme_passe:
+        horloge_utc.instant = commune.ends_at
 
     assert flux.reponse.status_code == 200
     assert await flux.reste() == []
@@ -297,16 +310,42 @@ async def test_le_flux_finit_a_l_echeance_du_jeton_qui_l_a_ouvert(
     assert (await suivre(depart, jeton=jeton)).reponse.status_code == 401
 
 
-async def test_le_flux_finit_au_terme_de_la_partie(
-    suivre: Suivre, commune: ActiveGame, horloge_utc: HorlogeUtc, depart: str
+async def test_le_flux_passe_le_terme_puis_finit_par_la_cloture_qu_il_annonce(
+    app: FastAPI,
+    suivre: Suivre,
+    alice: OpenedSession,
+    commune: ActiveGame,
+    horloge_utc: HorlogeUtc,
+    depart: str,
 ) -> None:
-    horloge_utc.instant = commune.ends_at - s(0.3)
-    flux = await suivre(depart)
-
-    assert flux.reponse.status_code == 200
-    assert await flux.reste() == []
+    """À chaque joueur. Le terme passe pour de vrai, à la boucle qui borne les flux."""
+    horloge_utc.instant = commune.ends_at - s(0.1)
+    ouverts = [await suivre(depart), await suivre(depart, alice)]
     horloge_utc.instant = commune.ends_at
+    await asyncio.sleep(0.3)
+    await clore(app, commune)
+
+    for flux in ouverts:
+        assert await flux.reste() == [("fin", None, {})]
     assert (await suivre(depart)).reponse.status_code == 409
+
+
+async def test_le_flux_d_un_compte_supprime_apres_le_terme_finit_a_la_cloture_sans_l_annoncer(
+    app: FastAPI,
+    suivre: Suivre,
+    alice: OpenedSession,
+    commune: ActiveGame,
+    horloge_utc: HorlogeUtc,
+    depart: str,
+) -> None:
+    sien, celui_de_moi = await suivre(depart, alice), await suivre(depart)
+    horloge_utc.instant = commune.ends_at
+    async with fabrique_de(app).begin() as session:
+        await delete_account(session, alice.account_id, commune.ends_at)
+    await clore(app, commune)
+
+    assert await celui_de_moi.reste() == [("fin", None, {})]
+    assert await sien.reste() == []
 
 
 @pytest.mark.parametrize(("cause", "rouvert"), [("départ", 403), ("suppression", 401)])
@@ -393,14 +432,13 @@ async def test_une_ouverture_refusee_ne_finit_aucun_flux(
 
 
 @pytest.mark.parametrize(
-    "fin", ["recharger", "terme", "départ", "client parti", "erreur", "remplacé"]
+    "fin", ["recharger", "clôture", "départ", "client parti", "erreur", "remplacé"]
 )
 async def test_un_flux_fini_ne_laisse_rien_en_memoire(
     app: FastAPI,
     suivre: Suivre,
     moi: OpenedSession,
     commune: ActiveGame,
-    horloge_utc: HorlogeUtc,
     depart: str,
     fin: str,
     inscrire: Inscrire,
@@ -411,10 +449,10 @@ async def test_un_flux_fini_ne_laisse_rien_en_memoire(
     async def echouer(*_: object) -> object:
         raise RuntimeError("lecture en échec")
 
-    if fin == "terme":
-        horloge_utc.instant = commune.ends_at - s(0.1)
     flux = await suivre(None if fin == "recharger" else depart)
-    if fin == "départ":
+    if fin == "clôture":
+        await clore(app, commune)
+    elif fin == "départ":
         await faire_partir(app, moi, commune)
     elif fin == "client parti":
         await flux.reponse.aclose()

@@ -28,6 +28,7 @@ from lots import (
     REPUBLIQUE,
     TEMPLE,
     capturer,
+    clore,
     corps_de,
     hexa,
     lignes_de,
@@ -35,6 +36,7 @@ from lots import (
     neutraliser,
     participation,
     point,
+    s,
 )
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
@@ -195,7 +197,7 @@ async def test_deux_lots_finis_dans_l_autre_ordre_arrivent_dans_celui_du_journal
     assert int(recus[0].id or 0) < int(recus[1].id or 0)
 
 
-@pytest.mark.parametrize("rang", range(1, 10))
+@pytest.mark.parametrize("rang", range(1, 11))
 async def test_un_changement_commis_pendant_l_ouverture_n_est_pas_perdu(
     app: FastAPI,
     suivre: Suivre,
@@ -203,7 +205,7 @@ async def test_un_changement_commis_pendant_l_ouverture_n_est_pas_perdu(
     carte: Carte,
     rang: int,
 ) -> None:
-    """Après chaque requête de l'ouverture : les deux de l'admission, puis les sept de la première
+    """Après chaque requête de l'ouverture : les deux de l'admission, puis les huit de la première
     lecture."""
     await capturer(app, moi, TEMPLE)
     await annonces_entendues(app)
@@ -213,6 +215,32 @@ async def test_un_changement_commis_pendant_l_ouverture_n_est_pas_perdu(
 
     assert "auth_session" in vues[0] and "count(*)" in vues[2], "témoin : l'ouverture a changé"
     assert hexa(TEMPLE) in recus[0].data["cells"]
+
+
+@pytest.mark.parametrize("rang", [2, 3, 10], ids=["avant", "pendant", "apres"])
+async def test_une_cloture_autour_de_la_premiere_lecture_suit_le_lot_qui_la_precede(
+    app: FastAPI,
+    suivre: Suivre,
+    moi: OpenedSession,
+    commune: ActiveGame,
+    horloge_utc: HorlogeUtc,
+    carte: Carte,
+    rang: int,
+) -> None:
+    """Après la dernière requête de l'admission, puis après la première et la dernière de cette
+    lecture."""
+
+    async def capturer_puis_clore() -> None:
+        horloge_utc.instant = commune.ends_at - s(61)
+        await capturer(app, moi, REPUBLIQUE)
+        await clore(app, commune)
+
+    await annonces_entendues(app)
+    with apres_la_requete(app, rang, capturer_puis_clore):
+        recus = await (await suivre(carte.curseur)).reste()
+
+    assert [message.type for message in recus] == ["changements", "fin"]
+    assert list(recus[0].data["cells"]) == [hexa(REPUBLIQUE)]
 
 
 async def test_un_lot_commis_dont_la_requete_est_annulee_reveille_les_flux(

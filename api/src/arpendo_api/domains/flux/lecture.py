@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.core.journal import GameEvent
 from arpendo_api.domains.compte.models import Account
-from arpendo_api.domains.partie.models import ACTIVE, PlayerGame
+from arpendo_api.domains.partie.models import ACTIVE, Game, PlayerGame
 from arpendo_api.domains.territoire.models import CaptureEvent, Tile
 
 MAX_CATCH_UP = 5_000
@@ -58,6 +58,8 @@ class Changes(NamedTuple):
         players: les joueurs présents qui ont pris, perdu une tuile, ou sont arrivés.
         departed: les participations touchées et parties.
         present: toutes les participations présentes.
+        ended: la partie est close. Lu sur son statut et non au journal, pour ne pas dépendre du
+            curseur.
     """
 
     cursor: int
@@ -65,6 +67,7 @@ class Changes(NamedTuple):
     players: list[PlayerState]
     departed: set[uuid.UUID]
     present: set[uuid.UUID]
+    ended: bool
 
 
 class UnusableCursor(Exception):
@@ -94,6 +97,11 @@ async def _present(session: AsyncSession, game_id: uuid.UUID) -> set[uuid.UUID]:
         .where(PlayerGame.game_id == game_id, PlayerGame.status == ACTIVE)
     )
     return set(present)
+
+
+async def _is_ended(session: AsyncSession, game_id: uuid.UUID) -> bool:
+    status = select(Game.status).where(Game.id == game_id)
+    return (await session.execute(status)).scalar_one() != ACTIVE
 
 
 async def _players(session: AsyncSession, ids: Collection[uuid.UUID]) -> list[PlayerState]:
@@ -216,4 +224,5 @@ async def read_changes(session: AsyncSession, game_id: uuid.UUID, cursor: int) -
         players=await _players(session, touched & present),
         departed=touched - present,
         present=present,
+        ended=await _is_ended(session, game_id),
     )

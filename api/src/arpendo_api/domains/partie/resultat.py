@@ -57,10 +57,9 @@ async def _closed_participation(
     Raises:
         ParticipationRefused: ``non_participant``, puis ``partie_en_cours``.
     """
-    own = await own_participation(
+    return await own_participation(
         session, account_id, game_id, Game.status != ACTIVE, "partie_en_cours"
     )
-    return own.id
 
 
 async def read_result(

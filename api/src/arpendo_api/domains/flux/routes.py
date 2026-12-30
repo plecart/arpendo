@@ -149,6 +149,12 @@ def _changes_event(changes: Changes) -> ServerSentEvent:
     return ServerSentEvent(event="changements", id=str(changes.cursor), data=view)
 
 
+def _bare_event(event: str) -> ServerSentEvent:
+    """Un message sans ``id`` ni contenu. Son ``data`` n'est pas vide : le lecteur du client ne lève
+    pas un événement qui n'en a pas."""
+    return ServerSentEvent(event=event, data={})
+
+
 def _parse_cursor(last_event_id: str | None) -> int:
     """Le curseur de ``Last-Event-ID``, un entier décimal ASCII. Au-delà de 64 bits signés,
     ``asyncpg`` lèverait.
@@ -170,8 +176,8 @@ async def _counted_player(request: Request, account: PlayerAccount) -> Account:
 
 
 class _Admission(NamedTuple):
-    """Ce qui borne un flux admis : la participation de son joueur, et sa fin à l'horloge de la
-    boucle."""
+    """Ce qui borne un flux admis : la participation de son joueur, et l'échéance de son jeton, à
+    l'horloge de la boucle."""
 
     account_id: uuid.UUID
     player_game_id: uuid.UUID
@@ -187,15 +193,17 @@ async def _admit(
 ) -> _Admission:
     """Admet le flux, ou le refuse : une fois la réponse commencée, il serait trop tard.
 
-    Il finit à l'échéance du jeton, qui se lit sur l'horloge murale (``verify_access_token``), ou au
-    terme de la partie, à celle de l'application.
+    Il finit au plus tard à l'échéance du jeton, qui se lit sur l'horloge murale
+    (``verify_access_token``). Le terme de la partie ne le borne pas : le flux attend la clôture,
+    que le worker écrit ensuite, pour l'annoncer.
     """
-    now = request.app.state.clock()
     with participation_refusals():
-        participation = await present_participation(session, account.id, game_id, now)
-    remaining = min(claims.expires_at - datetime.now(UTC), participation.ends_at - now)
+        player_game_id = await present_participation(
+            session, account.id, game_id, request.app.state.clock()
+        )
+    remaining = claims.expires_at - datetime.now(UTC)
     return _Admission(
-        account.id, participation.id, asyncio.get_running_loop().time() + remaining.total_seconds()
+        account.id, player_game_id, asyncio.get_running_loop().time() + remaining.total_seconds()
     )
 
 
@@ -221,7 +229,8 @@ async def stream_changes(
 ) -> AsyncIterator[ServerSentEvent]:
     """Pousse ce qui change dans la partie, pour l'un de ses joueurs, depuis ``Last-Event-ID``.
 
-    Un curseur inutilisable rend ``recharger``, sans ``id``, et finit le flux (décision 6). FastAPI
+    Un curseur inutilisable rend ``recharger``, sans ``id``, et finit le flux (décision 6) ; la
+    clôture de la partie, ``fin``, après ses derniers changements (décision 6 de #192). FastAPI
     ajoute un battement toutes les 15 s (``fastapi/sse.py``, ``_PING_INTERVAL``).
     """
     broadcaster: Broadcaster = request.app.state.broadcaster
@@ -232,6 +241,8 @@ async def stream_changes(
                 yield _changes_event(changes)
             if admission.player_game_id not in changes.present:
                 return
+            if changes.ended:
+                yield _bare_event("fin")
+                return
     except UnusableCursor:
-        # `data` non vide : le lecteur du client ne lève pas un événement qui n'en a pas.
-        yield ServerSentEvent(event="recharger", data={})
+        yield _bare_event("recharger")

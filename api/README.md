@@ -926,10 +926,14 @@ GET /v1/partie/{id}/flux      Last-Event-ID: 1042
 - `event: recharger`, `data: {}`, sans `id`, puis la fin : l'état est à relire. Le curseur est absent,
   malformé, étranger au journal de cette partie, ou en retard de plus de 5 000 changements de tuiles
   (`MAX_CATCH_UP`). Un code d'erreur ferait rouvrir le client au même curseur.
+- `event: fin`, `data: {}`, sans `id`, puis la fin : la partie est close, et son résultat se lit (voir
+  « Partie »). Le flux reste ouvert le terme passé, jusqu'à cette clôture, que le `worker` écrit
+  quelques secondes plus tard ; les derniers changements partent avant `fin`.
 - Un battement, `: ping`, part toutes les 15 s de silence : c'est celui de FastAPI.
-- Le flux finit à l'arrêt de l'`api`, à l'échéance du jeton qui l'a ouvert, au terme de la partie, et
-  après le message qui porte le départ de son propre joueur. Dans ces trois derniers cas, le rouvrir
-  rend un refus : 401, 409 ou 403.
+- Le flux finit à l'arrêt de l'`api`, à l'échéance du jeton qui l'a ouvert, après `fin`, et après le
+  message qui porte le départ de son propre joueur. Dans ces trois derniers cas, le rouvrir rend un
+  refus : 401, 409 ou 403. Celui d'un joueur dont le compte est supprimé après le terme finit à la
+  clôture, sans `fin`.
 - 2 flux à la fois par compte, un troisième finissant le plus ancien, et 20 ouvertures par 10 minutes
   (voir « Limitation de débit »).
 

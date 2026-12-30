@@ -26,6 +26,7 @@ from lots import (
     REPUBLIQUE,
     TEMPLE,
     Lieu,
+    clore,
     liberer,
     lignes_de,
     marcher,
@@ -360,7 +361,7 @@ async def test_l_etat_d_une_partie_ne_dit_rien_d_une_autre(
 
     assert await etat_de(app, commune) == ici
     assert [j.tiles for j in (await etat_de(app, ailleurs)).players] == [2]
-    rien = Changes(ici.cursor, {}, [], set(), {await participation(app, moi)})
+    rien = Changes(ici.cursor, {}, [], set(), {await participation(app, moi)}, ended=False)
     assert await changements_de(app, commune, ici.cursor) == rien
 
 
@@ -397,6 +398,7 @@ async def test_les_changements_ne_portent_que_ce_qui_a_ete_touche(
         players=[j for j in apres.players if j.player_game_id != qui[3]],
         departed={qui[4]},
         present={qui[1], qui[2], qui[3], qui[5]},
+        ended=False,
     )
     assert apres.cursor > avant.cursor
     assert [j.tiles for j in changements.players] == [1, 1, 0]
@@ -421,6 +423,18 @@ async def test_une_tuile_liberee_ou_prise_par_un_joueur_parti_n_a_plus_de_propri
     assert (au_depart.departed, au_depart.players) == ({d_alice}, [])
     assert liberee.owners == {cell_at(*REPUBLIQUE): None, cell_at(*TEMPLE): None}
     assert liberee.present == {await participation(app, moi)}
+
+
+async def test_une_partie_close_se_lit_quel_que_soit_le_curseur(
+    app: FastAPI, moi: OpenedSession, commune: ActiveGame
+) -> None:
+    """Même à celui de `game_ended`, après lequel le journal ne dit plus rien."""
+    avant = (await etat_de(app, commune)).cursor
+    await clore(app, commune)
+    apres = (await etat_de(app, commune)).cursor
+
+    assert apres > avant, "témoin"
+    assert [(await changements_de(app, commune, c)).ended for c in (avant, apres)] == [True] * 2
 
 
 # ─── Les curseurs inutilisables ───────────────────────────────────────────────
@@ -524,4 +538,5 @@ async def test_un_curseur_a_jour_vaut_quel_que_soit_le_passe_et_les_autres_parti
     curseur = (await etat_de(app, commune)).cursor
     await remplir(ailleurs, await participation(app, voisin))
 
-    assert await changements_de(app, commune, curseur) == Changes(curseur, {}, [], set(), {a_moi})
+    rien = Changes(curseur, {}, [], set(), {a_moi}, ended=False)
+    assert await changements_de(app, commune, curseur) == rien
