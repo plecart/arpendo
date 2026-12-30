@@ -78,7 +78,7 @@ TEMOINS = [
     ("accueil-30-min", ".creer", "bottom:0", "à moins de 30 dp du bas"),
     ("connexion", ".google", "min-height:30px;height:30px", "cible « Se connecter avec Google » : 30 dp"),
     ("pseudo-vide", ".tete", "top:8px", "sous la barre d'état"),
-    ("prudence-200", ".deux-regles li + li", "align-items:center", "icône à"),
+    ("leve-200", ".deux-regles li + li", "align-items:center", "icône à"),
     ("quitter", ".boite h2", "white-space:nowrap;font-size:60px", "coupé sur le côté"),
     ("joueurs-200", ".cadre .temps", "margin-top:60px", "sort de .cadre"),
     ("supprimer", ".boite .action", "background:var(--action)", "éteint, mais l'air allumé"),

@@ -26,7 +26,7 @@ EXEMPLE = [{"titre": "Exemple : les nouvelles au plus grand texte", "question": 
             "recommandation": "Oui : à côté du bouton « Partie », leur texte ne tient plus.", "images": ["nouvelles-200", "nouvelles-200-360x800"]}]
 # Le reste, écran par écran : un titre, et le début des noms qu'il réunit.
 ECRANS = [("Connexion", ("connexion", "mise-a-jour", "compte-banni")), ("Demandes d’autorisation", ("amorce",)), ("Pseudo", ("pseudo",)), ("Accueil", ("accueil",)),
-          ("Couleur", ("couleur",)), ("« Lève la tête »", ("prudence",)), ("Jeu", ("jeu",)), ("Nouvelles", ("nouvelle",)), ("Joueurs", ("partie", "joueurs")),
+          ("Couleur", ("couleur",)), ("« Lève la tête »", ("leve",)), ("Jeu", ("jeu",)), ("Nouvelles", ("nouvelle",)), ("Joueurs", ("partie", "joueurs")),
           ("Inviter", ("inviter",)), ("Activité", ("activite",)), ("Paramètres", ("parametres",)), ("Supprimer son compte", ("supprimer",)),
           ("Quitter la partie", ("quitter",)), ("Tableau des scores", ("scores",))]
 STYLE = """

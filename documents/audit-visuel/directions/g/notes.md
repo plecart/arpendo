@@ -142,3 +142,16 @@ Le mainteneur a validé la planche le 29 décembre 2026 ; ce qui vaut pour l'app
 
 Le 30 décembre 2026 (#247) : le sol d'un territoire passe à 20 % le jour et 25 % la nuit, au lieu de 30 et 36, et la rue est un peu plus claire que
 lui (UX §3.3). Toutes les images qui montrent la carte sont refaites ; les autres n'ont pas bougé.
+
+## « Lève la tête » change d'image
+
+Le 30 décembre 2026 (#251), le mainteneur trouve que `prudence-b` se confond avec la Connexion, dont elle reprend le relief. Il choisit
+**l'horizon** (`leve`, `leve-attente`, `leve-echec`, `leve-200`, dans `etats/leve.js`) parmi quatre propositions. Les images `prudence-*` ne valent plus.
+**Écartées** : la rue en perspective, le ciel entre les toits, le lampadaire.
+
+- L'idée : le terrain de la Connexion, vu debout et de côté. L'hexagone du signe est le soleil, la lune la nuit ; un village au premier plan.
+- L'image va du haut de l'écran à 3 % de la hauteur au-dessus du titre, à toute taille de texte. Trop haute, elle se rogne : le fond se centre, le
+  village tient au bas. Aucun texte ne passe dessus.
+- Ciel : `on-frame-muted` le jour, `surface-dim` la nuit. Soleil : `#FDFBF6`, puis `accent`. Village : `page`. Les trois collines : `page` à 56, 74
+  et 88 %, mêlé d'`on-frame-muted`. Celle du milieu est à ΔE 5,9 de l'émeraude, en plus gris : jamais sur la carte.
+- De jour, la barre d'état passe à l'encre : le ciel est clair.
