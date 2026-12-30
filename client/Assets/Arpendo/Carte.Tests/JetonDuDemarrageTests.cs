@@ -18,7 +18,7 @@ namespace Arpendo.Carte.Tests
         public void OuvrirLaCarte()
         {
             camera = new GameObject("Caméra", typeof(Camera)) { tag = "MainCamera" };
-            new CarteMapbox().Afficher(CameraDEssai.Creer(), () => "tk.factice");
+            new CarteMapbox().Afficher(CameraDEssai.Creer(), () => "tk.factice", vibrer: null);
             carte = GameObject.Find("Carte");
             carte.GetComponent<CarteDuSdk>().Start();
         }

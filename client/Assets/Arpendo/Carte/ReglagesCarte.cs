@@ -21,6 +21,9 @@ namespace Arpendo.Carte
         /// aplat, dans l'ordre d'<see cref="Domaine.Carte.AplatDeTuile"/>.</summary>
         public Material[] Tuiles;
 
+        /// <summary>Ceux de la tuile capturée le temps de son animation, dans le même ordre.</summary>
+        public Material[] TuileCapturee;
+
         /// <summary>Le logo de l'attribution, celui du paquet du SDK (spec UX §7.0).</summary>
         public Texture2D Logo;
     }

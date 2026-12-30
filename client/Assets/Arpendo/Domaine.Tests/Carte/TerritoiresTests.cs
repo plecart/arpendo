@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Arpendo.Domaine.Carte;
 using NUnit.Framework;
 using static Arpendo.Domaine.Tests.Carte.LieuxDeTuiles;
@@ -266,6 +267,135 @@ namespace Arpendo.Domaine.Tests.Carte
             Assert.That(dessinees.Count, Is.EqualTo(7));
         }
 
+        // ─── La capture ─────────────────────────────────────────────────────────────────────────
+
+        // Ce que ma capture d'Ici trouve autour d'elle.
+        static readonly Dictionary<string, (ulong, int?)[]> AvantLaCapture = new Dictionary<string, (ulong, int?)[]>
+        {
+            ["libre, loin de moi"] = new (ulong, int?)[0],
+            ["à prendre"] = new (ulong, int?)[] { (ACote, Moi) },
+            ["à un autre"] = new (ulong, int?)[] { (Ici, Autre), (ACote, Autre) },
+            ["sans couleur"] = new (ulong, int?)[] { (Ici, null) },
+            ["au cœur de mon territoire"] = GrilleH3.Voisines(Ici).Select(voisine => (voisine, (int?)Moi)).Append((Ici, Autre)).ToArray(),
+        };
+
+        static IEnumerable<string> CasDeCapture => AvantLaCapture.Keys;
+
+        [TestCaseSource(nameof(CasDeCapture))]
+        public void Une_capture_garde_l_ancien_dessin_de_sa_tuile_a_cote_du_nouveau_jusqu_a_sa_fin(string cas)
+        {
+            var avant = new CoucheDEssai(Moi, AvantLaCapture[cas]);
+            var apres = new CoucheDEssai(Moi, AvantLaCapture[cas].Append((Ici, Moi)).ToArray());
+            var couche = new CoucheDEssai(Moi, AvantLaCapture[cas]);
+
+            couche.Capturer(Ici);
+
+            Assert.That(couche.Capturee, Is.EqualTo(Ici));
+            Assert.That(couche.Description(Ici), Is.EqualTo(apres.Description(PaquetSelonH3Py).Where(DIci)), "seule, telle qu'elle devient");
+            var paquet = couche.Description(PaquetSelonH3Py).ToLookup(DIci);
+            Assert.That(paquet[true], Is.EqualTo(avant.Description(PaquetSelonH3Py).Where(DIci)), "dans son paquet, telle qu'elle était");
+            Assert.That(paquet[false], Is.EqualTo(apres.Description(PaquetSelonH3Py).Where(ligne => !DIci(ligne))), "le reste, déjà changé");
+
+            couche.Terminer();
+
+            Assert.That(couche.Capturee, Is.Null);
+            Assert.That(couche.Rendus, Is.EquivalentTo(new[] { PaquetSelonH3Py, Ici }));
+            Assert.That(couche.Description(), Is.EqualTo(apres.Description()));
+        }
+
+        static bool DIci(string ligne) => ligne.StartsWith($"{Ici:x} ");
+
+        // Pendant la capture d'Ici, ce que fait chaque entrée, puis les tuiles possédées qui restent. Une entrée a sa ligne
+        // pour chacune des formes de son changement.
+        static readonly Dictionary<string, (Action<CoucheDEssai> Entree, int? MaCouleur, (ulong, int?)[] Reste)> Interruptions =
+            new Dictionary<string, (Action<CoucheDEssai>, int?, (ulong, int?)[])>
+            {
+                ["Terminer"] = (couche => couche.Terminer(), Moi, new (ulong, int?)[] { (Ici, Moi) }),
+                ["Capturer une voisine"] = (couche => couche.Capturer(ACote), Moi, new (ulong, int?)[] { (Ici, Moi), (ACote, Moi) }),
+                ["Changer une tuile lointaine"] =
+                    (couche => couche.Changer(EtatDeTuile.Possedee(SurLAntimeridien, Autre)), Moi, new (ulong, int?)[] { (Ici, Moi), (SurLAntimeridien, Autre) }),
+                ["Changer la tuile capturée"] =
+                    (couche => couche.Changer(EtatDeTuile.Possedee(Ici, Autre)), Moi, new (ulong, int?)[] { (Ici, Autre) }),
+                ["Changer la tuile capturée, rendue libre"] = (couche => couche.Changer(EtatDeTuile.Libre(Ici)), Moi, new (ulong, int?)[0]),
+                ["Remplacer tout par rien"] = (couche => couche.Remplacer(Moi), Moi, new (ulong, int?)[0]),
+                ["Remplacer ma couleur seule"] = (couche => couche.Remplacer(Autre, (Ici, Moi)), Autre, new (ulong, int?)[] { (Ici, Moi) }),
+            };
+
+        static IEnumerable<string> NomsDesInterruptions => Interruptions.Keys;
+
+        [TestCaseSource(nameof(NomsDesInterruptions))]
+        public void Ce_qui_change_pendant_une_capture_la_termine_d_un_coup(string nom)
+        {
+            var (entree, maCouleur, reste) = Interruptions[nom];
+            var couche = new CoucheDEssai(Moi);
+            couche.Capturer(Ici);
+
+            entree(couche);
+
+            Assert.That(couche.Capturee, Is.Not.EqualTo(Ici));
+            var attendue = new CoucheDEssai(maCouleur, reste);
+            Assert.That(couche.Description().Where(DIci), Is.EqualTo(attendue.Description().Where(DIci)));
+            couche.Terminer();
+            Assert.That(couche.Description(), Is.EqualTo(attendue.Description()));
+        }
+
+        // Le cliquet : une entrée ajoutée à Territoires sans sa ligne rougit ici.
+        [Test]
+        public void Chaque_entree_a_ses_interruptions()
+        {
+            var entrees = typeof(Territoires).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Where(methode => methode.ReturnType == typeof(IReadOnlyCollection<ulong>)).Select(methode => methode.Name);
+
+            Assert.That(entrees, Is.EquivalentTo(Interruptions.Keys.Select(nom => nom.Split(' ')[0]).Distinct()));
+        }
+
+        [Test]
+        public void Ce_qui_ne_change_rien_laisse_la_capture_aller_a_son_terme()
+        {
+            var couche = new CoucheDEssai(Moi);
+            couche.Capturer(Ici);
+
+            couche.Changer(EtatDeTuile.Possedee(Ici, Moi), EtatDeTuile.Libre(ACote));
+            Assert.That(couche.Rendus, Is.Empty);
+            couche.Remplacer(Moi, (Ici, Moi));
+            Assert.That(couche.Rendus, Is.Empty);
+            couche.Capturer(Ici);
+            Assert.That(couche.Rendus, Is.Empty);
+            Assert.Throws<ArgumentOutOfRangeException>(() => couche.Capturer(0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => couche.Changer(EtatDeTuile.Possedee(0, Moi)));
+
+            Assert.That(couche.Capturee, Is.EqualTo(Ici));
+        }
+
+        [Test]
+        public void Capturer_ma_propre_tuile_ne_commence_rien()
+        {
+            var couche = new CoucheDEssai(Moi, (Ici, Moi));
+
+            couche.Capturer(Ici);
+
+            Assert.That(couche.Rendus, Is.Empty);
+            Assert.That(couche.Capturee, Is.Null);
+        }
+
+        [Test]
+        public void Sans_ma_couleur_la_tuile_capturee_n_en_a_pas()
+        {
+            var couche = new CoucheDEssai(null);
+
+            couche.Capturer(Ici);
+            couche.Terminer();
+
+            Assert.That(couche[Ici].APrendre, Is.False);
+            Assert.That(couche[Ici].ColorId, Is.Null);
+        }
+
+        [Test]
+        public void Terminer_sans_capture_ne_fait_rien()
+        {
+            Assert.That(new Territoires().Terminer(), Is.Empty);
+        }
+
         // ─── Les paquets ────────────────────────────────────────────────────────────────────────
 
         // Paquets et cellules parentes selon h3-py 4.5.1, le 30 décembre 2026 :
@@ -378,6 +508,8 @@ namespace Arpendo.Domaine.Tests.Carte
             /// <summary>Les paquets qu'a rendus la dernière entrée.</summary>
             public IReadOnlyCollection<ulong> Rendus { get; private set; }
 
+            public ulong? Capturee => territoires.Capturee;
+
             public IEnumerable<ulong> Dessinees => Tuiles.Select(tuile => tuile.Tuile);
 
             public IEnumerable<ulong> APrendre => Tuiles.Where(tuile => tuile.APrendre).Select(tuile => tuile.Tuile);
@@ -395,6 +527,10 @@ namespace Arpendo.Domaine.Tests.Carte
             }
 
             public void Changer(params EtatDeTuile[] changements) => Relire(territoires.Changer(changements));
+
+            public void Capturer(ulong tuile) => Relire(territoires.Capturer(tuile));
+
+            public void Terminer() => Relire(territoires.Terminer());
 
             void Relire(IReadOnlyCollection<ulong> rendus)
             {
@@ -419,7 +555,13 @@ namespace Arpendo.Domaine.Tests.Carte
             }
 
             /// <summary>Tout ce qui se dessine, une ligne par tuile.</summary>
-            public IEnumerable<string> Description() => Tuiles.OrderBy(tuile => tuile.Tuile)
+            public IEnumerable<string> Description() => Decrire(Tuiles);
+
+            /// <summary>Ce que dessine un paquet.</summary>
+            public IEnumerable<string> Description(ulong paquet) =>
+                Decrire(paquets.TryGetValue(paquet, out var rendu) ? rendu.Tuiles : Enumerable.Empty<TuileDessinee>());
+
+            static IEnumerable<string> Decrire(IEnumerable<TuileDessinee> tuiles) => tuiles.OrderBy(tuile => tuile.Tuile)
                 .Select(tuile => $"{tuile.Tuile:x} {tuile.APrendre} {tuile.ColorId} {string.Join(" ", tuile.Traits)}").ToList();
         }
     }

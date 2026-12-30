@@ -34,6 +34,10 @@ namespace Arpendo.Editeur.Tests
                 "2004 Tuiles possédées, Sol : Arpendo/Tuiles, _Aplat 0",
                 "2004 Tuiles possédées, Toit : Arpendo/Tuiles, _Aplat 2",
                 "2005 Tuiles à prendre : Arpendo/Tuiles, _Aplat 0",
+                "2006 Tuile capturée, Mur : Arpendo/Tuiles, _Aplat 3",
+                "2006 Tuile capturée, Rue : Arpendo/Tuiles, _Aplat 1",
+                "2006 Tuile capturée, Sol : Arpendo/Tuiles, _Aplat 0",
+                "2006 Tuile capturée, Toit : Arpendo/Tuiles, _Aplat 2",
             }));
         }
 

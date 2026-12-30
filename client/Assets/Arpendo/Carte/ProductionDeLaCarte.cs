@@ -42,7 +42,11 @@ namespace Arpendo.Carte
             Bati,
             TuilesPossedees,
             TuilesAPrendre,
+            TuileCapturee,
         }
+
+        // Les passes de Tuiles.shader, connues par leur LightMode.
+        static readonly string[] PassesDesTuiles = { "UniversalForward", "SRPDefaultUnlit", "UniversalForwardOnly" };
 
         /// <summary>
         /// Remplace le contenu de <c>ReglagesCarte.asset</c>, créé s'il manque, en gardant son GUID.
@@ -66,10 +70,12 @@ namespace Arpendo.Carte
             var bati = Ajouter("Bâti", Materiau(
                 "Arpendo/Bati", Ordre.Bati, ("_AplatDuToit", (int)AplatDeTuile.Toit), ("_AplatDuMur", (int)AplatDeTuile.Mur)));
 
-            reglages.Tuiles = ((AplatDeTuile[])Enum.GetValues(typeof(AplatDeTuile)))
-                .Select(aplat => Ajouter($"Tuiles possédées, {aplat}", Tuiles(Ordre.TuilesPossedees, "SRPDefaultUnlit", ("_Aplat", (int)aplat))))
-                .Prepend(Ajouter("Tuiles à prendre", Tuiles(Ordre.TuilesAPrendre, "UniversalForward")))
-                .ToArray();
+            var aPrendre = Ajouter("Tuiles à prendre", Tuiles(Ordre.TuilesAPrendre, "SRPDefaultUnlit"));
+            Material[] ParAplat(string nom, Ordre ordre, string passe) => ((AplatDeTuile[])Enum.GetValues(typeof(AplatDeTuile)))
+                .Select(aplat => Ajouter($"{nom}, {aplat}", Tuiles(ordre, passe, ("_Aplat", (int)aplat))))
+                .Prepend(aPrendre).ToArray();
+            reglages.Tuiles = ParAplat("Tuiles possédées", Ordre.TuilesPossedees, "UniversalForward");
+            reglages.TuileCapturee = ParAplat("Tuile capturée", Ordre.TuileCapturee, "UniversalForwardOnly");
 
             // Sans couche, un parc a la couleur du sol (spec UX §3.2). Les décalages verticaux sont ceux de
             // l'échantillon MapboxComponents du SDK 3.2.0 ; l'ordre, lui, vient des files.
@@ -102,11 +108,12 @@ namespace Arpendo.Carte
         static Material Fond(Ordre ordre, SurfaceDuFond surface, AplatDeTuile aplat) =>
             Materiau("Arpendo/Fond", ordre, ("_SurfaceDuFond", (int)surface), ("_Aplat", (int)aplat));
 
-        // Tuiles.shader a deux passes, connues par leur LightMode : le matériau coupe celle qui n'est pas la sienne.
-        static Material Tuiles(Ordre ordre, string passeCoupee, params (string, int)[] proprietes)
+        // Le matériau coupe les passes qui ne sont pas la sienne.
+        static Material Tuiles(Ordre ordre, string passe, params (string, int)[] proprietes)
         {
             var materiau = Materiau("Arpendo/Tuiles", ordre, proprietes);
-            materiau.SetShaderPassEnabled(passeCoupee, false);
+            foreach (var autre in PassesDesTuiles.Where(autre => autre != passe))
+                materiau.SetShaderPassEnabled(autre, false);
             return materiau;
         }
 

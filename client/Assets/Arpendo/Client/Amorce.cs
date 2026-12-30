@@ -37,6 +37,9 @@ namespace Arpendo.Client
         Calques _calques;
         PiloteDeLAccueil _accueil;
 
+        // Rien dans l'éditeur, qui n'a pas de Pont.
+        Action _vibrer = () => { };
+
         /// <summary>La carte retenue, ou <c>null</c> tant qu'elle n'est pas ouverte.</summary>
         public ICarte Carte { get; private set; }
 
@@ -69,6 +72,7 @@ namespace Arpendo.Client
         void Demarrer(Configuration configuration)
         {
             var android = new RelaisAndroid(configuration);
+            _vibrer = android.Vibrer;
             var relais = new RelaisAvecAdresse(android);
             var reprises = new Reprises(Task.Delay);
             var client = new ClientHttp(new TransportUnity(), reprises, android.NumeroDeBuild());
@@ -95,7 +99,7 @@ namespace Arpendo.Client
         void OuvrirLaCarte(HabillageDeLaCarte habillage, Func<string> jetonCourant)
         {
             Carte = Cartes.Choisir(Cartes.Fabrique);
-            Carte.Afficher(CameraDeLaCarte, jetonCourant);
+            Carte.Afficher(CameraDeLaCarte, jetonCourant, _vibrer);
             habillage.Ouvrir(CameraDeLaCarte, Carte.Logo);
             gameObject.AddComponent<RythmeDuRendu>().Suivre(_calques, CameraDeLaCarte);
         }

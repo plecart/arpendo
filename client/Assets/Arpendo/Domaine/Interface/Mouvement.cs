@@ -1,9 +1,9 @@
 namespace Arpendo.Domaine.Interface
 {
     /// <summary>
-    /// Les constantes de mouvement de la spec UX §1.6, seule source : durées, échelle et profondeur
-    /// d'appui (ADR client-07, « Mouvement »). Les durées sont en millisecondes, et chaque jeton
-    /// garde le nom que la spec lui donne (<c>motion-press</c> → <c>Press</c>).
+    /// Les constantes de mouvement de la spec UX (§1.6, et §3.3 pour <see cref="PulsationMs"/>), seule
+    /// source : durées, échelle et profondeur d'appui (ADR client-07, « Mouvement »). Les durées sont en
+    /// millisecondes, et chaque jeton garde le nom que la spec lui donne (<c>motion-press</c> → <c>Press</c>).
     /// </summary>
     /// <remarks>
     /// La sortie dure 75 % de l'entrée, une règle que le code calcule au lieu de la recopier ; la
@@ -38,6 +38,9 @@ namespace Arpendo.Domaine.Interface
 
         /// <summary><c>motion-map</c> : transition de couleur d'un hexagone capturé.</summary>
         public const int MapMs = 300;
+
+        /// <summary>La pulsation du bord d'une tuile capturée, aller et retour (spec UX §3.3) : sans jeton.</summary>
+        public const int PulsationMs = 400;
 
         /// <summary><c>motion-camera</c> : recentrage, glissement vers la tuile d'un joueur.</summary>
         public const int CameraMs = 600;

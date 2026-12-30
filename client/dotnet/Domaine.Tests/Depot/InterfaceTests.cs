@@ -129,7 +129,7 @@ namespace Arpendo.Domaine.Tests.Depot
         // Les constantes qui n'animent pas l'interface : la carte, la caméra, et un plafond.
         static readonly string[] HorsInterface =
         {
-            nameof(Mouvement.MapMs), nameof(Mouvement.CameraMs), nameof(Mouvement.ProfondeurDAppuiMaxDp),
+            nameof(Mouvement.MapMs), nameof(Mouvement.PulsationMs), nameof(Mouvement.CameraMs), nameof(Mouvement.ProfondeurDAppuiMaxDp),
         };
 
         static Dictionary<string, object> Constantes() =>
