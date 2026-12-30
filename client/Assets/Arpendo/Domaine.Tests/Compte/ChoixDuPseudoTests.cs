@@ -12,9 +12,9 @@ namespace Arpendo.Domaine.Tests.Compte
     /// <summary>
     /// La logique de l'écran du choix du pseudo (spec UX §4.1 ; issue #189, « Décisions »), sur une
     /// fausse horloge et un faux compte qui retient ses réponses : quand une requête part, ce que dit le
-    /// champ, la boîte de confirmation, et la relecture du compte après un envoi sans réponse. Ce
-    /// fichier tourne par <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de
-    /// NUnit 3.5 (ADR client-03, décision 2).
+    /// champ, l'enregistrement, et la relecture du compte après un envoi sans réponse. Ce fichier
+    /// tourne par <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de NUnit 3.5
+    /// (ADR client-03, décision 2).
     /// </summary>
     public class ChoixDuPseudoTests
     {
@@ -82,19 +82,18 @@ namespace Arpendo.Domaine.Tests.Compte
             public void LireLeCompte(string pseudo, int appel = 0) =>
                 Compte.Comptes[appel].SetResult(new ReponseDuCompte(Issues.De(IssueDEchange.Succes), "compte-1", pseudo));
 
-            /// <summary>« Alex », disponible, et la boîte ouverte.</summary>
-            public void OuvrirLaBoite()
+            /// <summary>« Alex », disponible, puis son envoi.</summary>
+            public Task Envoyer()
             {
                 Taper("Alex");
                 RepondreDisponible();
-                Choix.Continuer();
+                return Choix.Continuer();
             }
 
             /// <summary>L'envoi d'« Alex » resté sans réponse : la relecture du compte est due.</summary>
             public void PerdreLaReponse()
             {
-                OuvrirLaBoite();
-                Choix.Garder();
+                Envoyer();
                 Compte.Envois.Last().SetResult(Issues.De(IssueDEchange.DelaiDepasse));
             }
 
@@ -115,6 +114,7 @@ namespace Arpendo.Domaine.Tests.Compte
                     case "pris": Taper("Alex"); Repondre(false, "pseudo_indisponible"); break;
                     case "format-du-serveur": Taper("Alex"); Repondre(false, "pseudo_format"); break;
                     case "disponible": Taper("Alex"); RepondreDisponible(); break;
+                    case "envoi": Envoyer(); break;
                     case "injoignable":
                         Taper("Alex");
                         Compte.Disponibilites.Last().SetResult(new ReponseDeDisponibilite(Issues.De(IssueDEchange.ErreurServeur)));
@@ -151,6 +151,7 @@ namespace Arpendo.Domaine.Tests.Compte
         [TestCase("refuse", EtatDuChoix.Refus, IconeDeMessage.Erreur, "Ce pseudo n'est pas autorisé.")]
         [TestCase("pris", EtatDuChoix.Refus, IconeDeMessage.Erreur, "Alex est déjà pris.")]
         [TestCase("disponible", EtatDuChoix.Disponible, IconeDeMessage.Valide, "Alex est disponible.")]
+        [TestCase("envoi", EtatDuChoix.Disponible, IconeDeMessage.Valide, "Alex est disponible.")]
         [TestCase("injoignable", EtatDuChoix.ServeurInjoignable, IconeDeMessage.Avertissement, Injoignable)]
         [TestCase("hors-ligne", EtatDuChoix.HorsLigne, IconeDeMessage.Avertissement, AVerifier)]
         [TestCase("hors-ligne-vide", EtatDuChoix.HorsLigne, IconeDeMessage.Aucune, Aide)]
@@ -164,7 +165,7 @@ namespace Arpendo.Domaine.Tests.Compte
             Assert.That(choix.Message, Is.EqualTo(message));
             Assert.That(choix.PeutContinuer, Is.EqualTo(scenario == "disponible"));
             Assert.That(choix.PeutReessayer, Is.EqualTo(scenario == "injoignable"));
-            Assert.That(choix.Boite, Is.EqualTo(BoiteDeConfirmation.Fermee));
+            Assert.That(choix.EnvoiEnCours, Is.EqualTo(scenario == "envoi"));
         }
 
         // ─── La frappe ──────────────────────────────────────────────────────────────────────────
@@ -278,7 +279,7 @@ namespace Arpendo.Domaine.Tests.Compte
             Assert.That(banc.Changements, Is.EqualTo(changements));
         }
 
-        // La perte du focus à l'ouverture de la boîte passe par là : rien ne s'écrase.
+        // La touche d'action et la perte du focus passent par là : rien ne s'écrase.
         [TestCase("depart")]
         [TestCase("vide")]
         [TestCase("saisie")]
@@ -510,116 +511,92 @@ namespace Arpendo.Domaine.Tests.Compte
             Assert.That(banc.Compte.Appels, Is.EqualTo(new[] { "disponibilite:Alex" }));
         }
 
-        // ─── La boîte de confirmation ───────────────────────────────────────────────────────────
+        // ─── L'enregistrement ───────────────────────────────────────────────────────────────────
+
+        // Chaque entrée de l'écran.
+        static readonly Dictionary<string, Action<Banc>> Entrees = new Dictionary<string, Action<Banc>>
+        {
+            ["continuer"] = banc => banc.Choix.Continuer(),
+            ["validation"] = banc => banc.Choix.Valider(),
+            ["reessayer"] = banc => banc.Choix.Reessayer(),
+            ["frappe"] = banc => banc.Taper("Autre"),
+            ["image"] = banc => banc.Passer(1000),
+            ["coupure"] = banc => banc.Couper(),
+            ["retour-du-reseau"] = banc => { banc.Couper(); banc.Retablir(); },
+        };
+
+        static IEnumerable<string> NomsDesEntrees => Entrees.Keys;
 
         [Test]
-        public void Continuer_ouvre_la_boite_d_un_pseudo_disponible()
+        public void Continuer_envoie_aussitot_le_pseudo_disponible()
         {
             var banc = A("disponible");
+            var changements = banc.Changements;
 
-            banc.Choix.Continuer();
+            var envoi = banc.Choix.Continuer();
 
-            Assert.That(banc.Choix.Boite, Is.EqualTo(BoiteDeConfirmation.Ouverte));
-            Assert.That(banc.Compte.Appels.Count, Is.EqualTo(1));
+            Assert.That(envoi.IsCompleted, Is.False);
+            Assert.That(banc.Choix.EnvoiEnCours, Is.True);
+            Assert.That(banc.Changements, Is.EqualTo(changements + 1));
+            Assert.That(banc.Compte.Appels, Is.EqualTo(new[] { "disponibilite:Alex", "pseudo:Alex" }));
+        }
+
+        // Une écriture irréversible (décision 4 de #189) : un seul envoi, que rien ne double ni n'annule.
+        [TestCaseSource(nameof(NomsDesEntrees))]
+        public void Pendant_l_envoi_chaque_entree_est_sans_effet(string entree)
+        {
+            var banc = A("envoi");
+            var changements = banc.Changements;
+
+            Entrees[entree](banc);
+
+            Assert.That(banc.Choix.EnvoiEnCours, Is.True);
+            Assert.That(banc.Choix.Etat, Is.EqualTo(EtatDuChoix.Disponible));
+            Assert.That(banc.Choix.Texte, Is.EqualTo("Alex"));
+            Assert.That(banc.Changements, Is.EqualTo(changements));
+            Assert.That(banc.Compte.Appels, Is.EqualTo(new[] { "disponibilite:Alex", "pseudo:Alex" }));
         }
 
         [TestCase("depart")]
         [TestCase("saisie")]
+        [TestCase("vide")]
         [TestCase("verification")]
+        [TestCase("hors-du-jeu")]
+        [TestCase("espace")]
         [TestCase("trop-court")]
+        [TestCase("trop-long")]
+        [TestCase("refuse")]
         [TestCase("pris")]
+        [TestCase("format-du-serveur")]
         [TestCase("injoignable")]
         [TestCase("hors-ligne")]
+        [TestCase("hors-ligne-vide")]
+        [TestCase("hors-ligne-trop-court")]
         public void Continuer_est_sans_effet_sans_pseudo_disponible(string etat)
         {
             var banc = A(etat);
-            var changements = banc.Changements;
+            var (changements, appels) = (banc.Changements, banc.Compte.Appels.Count);
 
-            banc.Choix.Continuer();
+            var envoi = banc.Choix.Continuer();
 
-            Assert.That(banc.Choix.Boite, Is.EqualTo(BoiteDeConfirmation.Fermee));
+            Assert.That(envoi.IsCompleted, Is.True);
+            Assert.That(banc.Choix.EnvoiEnCours, Is.False);
             Assert.That(banc.Changements, Is.EqualTo(changements));
+            Assert.That(banc.Compte.Appels.Count, Is.EqualTo(appels));
         }
 
+        // L'envoi répond, ou son délai l'arrête : l'état hors ligne attend cette fin.
         [Test]
-        public void Modifier_ferme_la_boite_garde_le_texte_et_le_verdict_et_n_envoie_rien()
+        public void Le_reseau_perdu_pendant_l_envoi_se_dit_apres_la_reponse()
         {
-            var banc = new Banc();
-            banc.OuvrirLaBoite();
-
-            banc.Choix.Modifier();
-            banc.Passer(1000);
-
-            Assert.That(banc.Choix.Boite, Is.EqualTo(BoiteDeConfirmation.Fermee));
-            Assert.That(banc.Choix.Texte, Is.EqualTo("Alex"));
-            Assert.That(banc.Choix.PeutContinuer, Is.True);
-            Assert.That(banc.Compte.Appels, Is.EqualTo(new[] { "disponibilite:Alex" }));
-        }
-
-        [Test]
-        public void Boite_fermee_modifier_et_garder_sont_sans_effet()
-        {
-            var banc = A("disponible");
-            var changements = banc.Changements;
-
-            banc.Choix.Modifier();
-            banc.Choix.Garder();
-
-            Assert.That(banc.Changements, Is.EqualTo(changements));
-            Assert.That(banc.Compte.Appels.Count, Is.EqualTo(1));
-        }
-
-        // Le réseau perdu ne ferme pas la boîte : l'état hors ligne attend qu'elle le soit.
-        [Test]
-        public void Boite_ouverte_le_reseau_perdu_ne_change_rien_avant_sa_fermeture()
-        {
-            var banc = new Banc();
-            banc.OuvrirLaBoite();
-
+            var banc = A("envoi");
             banc.Couper();
-            Assert.That(banc.Choix.Boite, Is.EqualTo(BoiteDeConfirmation.Ouverte));
-            Assert.That(banc.Choix.Etat, Is.EqualTo(EtatDuChoix.Disponible));
 
-            banc.Choix.Modifier();
+            banc.Compte.Envois[0].SetResult(Issues.Refus(409, "pseudo_indisponible"));
+            Assert.That(banc.Choix.Etat, Is.EqualTo(EtatDuChoix.Refus));
+
             banc.Passer();
             Assert.That(banc.Choix.Etat, Is.EqualTo(EtatDuChoix.HorsLigne));
-        }
-
-        [Test]
-        public void Boite_ouverte_une_frappe_la_ferme()
-        {
-            var banc = new Banc();
-            banc.OuvrirLaBoite();
-
-            banc.Frapper("Alexi");
-
-            Assert.That(banc.Choix.Boite, Is.EqualTo(BoiteDeConfirmation.Fermee));
-            Assert.That(banc.Choix.Etat, Is.EqualTo(EtatDuChoix.Aide));
-        }
-
-        // ─── L'enregistrement ───────────────────────────────────────────────────────────────────
-
-        // Une écriture irréversible (décision 4 de #189) : un seul envoi, que rien ne double ni n'annule.
-        [Test]
-        public void Garder_n_envoie_qu_une_fois_et_rien_ne_change_pendant_l_envoi()
-        {
-            var banc = new Banc();
-            banc.OuvrirLaBoite();
-
-            var envoi = banc.Choix.Garder();
-            var changements = banc.Changements;
-            banc.Choix.Garder();
-            banc.Choix.Modifier();
-            banc.Choix.Continuer();
-            banc.Choix.Valider();
-            banc.Taper("Alexi");
-            banc.Couper();
-
-            Assert.That(envoi.IsCompleted, Is.False);
-            Assert.That(banc.Choix.Boite, Is.EqualTo(BoiteDeConfirmation.Envoi));
-            Assert.That(banc.Choix.Texte, Is.EqualTo("Alex"));
-            Assert.That(banc.Changements, Is.EqualTo(changements));
-            Assert.That(banc.Compte.Appels, Is.EqualTo(new[] { "disponibilite:Alex", "pseudo:Alex" }));
         }
 
         // Le succès, et le compte qui a déjà un pseudo : la séquence le relit (décision 5 de #189).
@@ -630,17 +607,16 @@ namespace Arpendo.Domaine.Tests.Compte
         };
 
         [TestCaseSource(nameof(Enregistres))]
-        public void Un_pseudo_enregistre_ferme_la_boite_et_reprend_la_sequence(string cas, IssueAuthentifiee issue)
+        public void Un_pseudo_enregistre_finit_l_envoi_et_reprend_la_sequence(string cas, IssueAuthentifiee issue)
         {
-            var banc = new Banc();
-            banc.OuvrirLaBoite();
-            banc.Choix.Garder();
+            var banc = A("envoi");
+            var changements = banc.Changements;
 
             banc.Compte.Envois[0].SetResult(issue);
 
-            Assert.That(banc.Reprises, Is.EqualTo(1));
-            Assert.That(banc.Choix.Boite, Is.EqualTo(BoiteDeConfirmation.Fermee));
             Assert.That(banc.Choix.Message, Is.EqualTo("Alex est disponible."));
+            Assert.That(banc.Changements, Is.EqualTo(changements + 1));
+            VerifierLaReprise(banc);
         }
 
         // Un refus est une réponse : le compte n'est à relire ni avant la vérification suivante, ni sur un
@@ -648,17 +624,17 @@ namespace Arpendo.Domaine.Tests.Compte
         [TestCase(409, "pseudo_indisponible", "Alex est déjà pris.")]
         [TestCase(422, "pseudo_refuse", "Ce pseudo n'est pas autorisé.")]
         [TestCase(422, "pseudo_format", Aide)]
-        public void Un_refus_ferme_la_boite_et_se_dit_au_champ(int statut, string code, string message)
+        public void Un_refus_finit_l_envoi_et_se_dit_au_champ(int statut, string code, string message)
         {
-            var banc = new Banc();
-            banc.OuvrirLaBoite();
-            banc.Choix.Garder();
+            var banc = A("envoi");
+            var changements = banc.Changements;
 
             banc.Compte.Envois[0].SetResult(Issues.Refus(statut, code));
 
-            Assert.That(banc.Choix.Boite, Is.EqualTo(BoiteDeConfirmation.Fermee));
+            Assert.That(banc.Choix.EnvoiEnCours, Is.False);
             Assert.That(banc.Choix.Etat, Is.EqualTo(EtatDuChoix.Refus));
             Assert.That(banc.Choix.Message, Is.EqualTo(message));
+            Assert.That(banc.Changements, Is.EqualTo(changements + 1));
             Assert.That(banc.Reprises, Is.EqualTo(0));
 
             banc.Taper("Alexi");
@@ -693,17 +669,16 @@ namespace Arpendo.Domaine.Tests.Compte
                     var relecture = banc.Choix.Reessayer();
                     return (banc, relecture, issue => banc.Compte.Comptes[0].SetResult(new ReponseDuCompte(issue)), banc.Compte.Comptes[0].SetException);
                 default:
-                    banc.OuvrirLaBoite();
-                    var envoi = banc.Choix.Garder();
+                    var envoi = banc.Envoyer();
                     return (banc, envoi, banc.Compte.Envois[0].SetResult, banc.Compte.Envois[0].SetException);
             }
         }
 
-        // La boîte est fermée, « Le serveur ne répond pas. », et l'essai suivant : il relit d'abord le
+        // L'envoi est fini, « Le serveur ne répond pas. », et l'essai suivant : il relit d'abord le
         // compte, sauf si aucun envoi n'est resté sans réponse.
         static void VerifierLeServeurInjoignable(Banc banc, Appel appel)
         {
-            Assert.That(banc.Choix.Boite, Is.EqualTo(BoiteDeConfirmation.Fermee));
+            Assert.That(banc.Choix.EnvoiEnCours, Is.False);
             Assert.That(banc.Choix.Etat, Is.EqualTo(EtatDuChoix.ServeurInjoignable));
             Assert.That(banc.Choix.Message, Is.EqualTo(Injoignable));
             Assert.That(banc.Choix.PeutReessayer, Is.True);
@@ -814,8 +789,10 @@ namespace Arpendo.Domaine.Tests.Compte
 
             Relancer(banc, voie);
             Assert.That(banc.Choix.Etat, Is.EqualTo(EtatDuChoix.Verification));
+            var changements = banc.Changements;
             banc.LireLeCompte("Alex");
 
+            Assert.That(banc.Changements, Is.EqualTo(changements), "aucune sortie n'a changé");
             Assert.That(banc.Compte.Appels, Is.EqualTo(new[] { "disponibilite:Alex", "pseudo:Alex", "compte" }));
             VerifierLaReprise(banc);
         }
@@ -876,7 +853,6 @@ namespace Arpendo.Domaine.Tests.Compte
                 case "envoi:pseudo_deja_choisi":
                 case "envoi:pseudo_indisponible":
                     banc.Choix.Continuer();
-                    banc.Choix.Garder();
                     banc.Compte.Envois.Last().SetResult(Issues.Refus(409, reponse.Substring("envoi:".Length)));
                     break;
                 default: banc.Repondre(false, reponse); break;
@@ -891,8 +867,7 @@ namespace Arpendo.Domaine.Tests.Compte
             var banc = new Banc();
             if (exception)
             {
-                banc.OuvrirLaBoite();
-                banc.Choix.Garder();
+                banc.Envoyer();
                 banc.Compte.Envois.Last().SetException(Panne);
             }
             else
@@ -903,7 +878,6 @@ namespace Arpendo.Domaine.Tests.Compte
             banc.LireLeCompte(null);
             banc.RepondreDisponible();
             banc.Choix.Continuer();
-            banc.Choix.Garder();
             banc.Compte.Envois.Last().SetResult(Issues.Refus(409, "pseudo_indisponible"));
 
             banc.Taper("Alex");
@@ -990,21 +964,15 @@ namespace Arpendo.Domaine.Tests.Compte
 
         // ─── La reprise de la séquence ──────────────────────────────────────────────────────────
 
-        // Signalée une fois, la boîte fermée ; ensuite plus aucune entrée n'a d'effet.
+        // Signalée une fois, aucun envoi en cours ; ensuite plus aucune entrée n'a d'effet.
         static void VerifierLaReprise(Banc banc)
         {
             Assert.That(banc.Reprises, Is.EqualTo(1));
-            Assert.That(banc.Choix.Boite, Is.EqualTo(BoiteDeConfirmation.Fermee));
+            Assert.That(banc.Choix.EnvoiEnCours, Is.False);
             var (texte, changements, appels) = (banc.Choix.Texte, banc.Changements, banc.Compte.Appels.Count);
 
-            banc.Choix.Valider();
-            banc.Choix.Reessayer();
-            banc.Choix.Continuer();
-            banc.Choix.Garder();
-            banc.Choix.Modifier();
-            banc.Taper("Autre");
-            banc.Couper();
-            banc.Retablir();
+            foreach (var entrer in Entrees.Values)
+                entrer(banc);
 
             Assert.That(banc.Choix.Texte, Is.EqualTo(texte));
             Assert.That(banc.Changements, Is.EqualTo(changements));
@@ -1046,7 +1014,7 @@ namespace Arpendo.Domaine.Tests.Compte
         // réponse de l'envoi, ou son exception, ne change plus rien.
         [TestCase(false)]
         [TestCase(true)]
-        public void Un_pseudo_relu_pendant_un_envoi_ferme_la_boite_et_reprend_la_sequence(bool exception)
+        public void Un_pseudo_relu_pendant_un_envoi_le_finit_et_reprend_la_sequence(bool exception)
         {
             var banc = new Banc();
             banc.PerdreLaReponse();
@@ -1055,16 +1023,16 @@ namespace Arpendo.Domaine.Tests.Compte
             banc.LireLeCompte(null, appel: 1);
             banc.RepondreDisponible();
             banc.Choix.Continuer();
-            banc.Choix.Garder();
+            var changements = banc.Changements;
 
             banc.LireLeCompte("Alex", appel: 0);
-            var changements = banc.Changements;
+            Assert.That(banc.Changements, Is.EqualTo(changements + 1));
             if (exception)
                 banc.Compte.Envois.Last().SetException(Panne);
             else
                 banc.Compte.Envois.Last().SetResult(Issues.Refus(409, "pseudo_indisponible"));
 
-            Assert.That(banc.Changements, Is.EqualTo(changements));
+            Assert.That(banc.Changements, Is.EqualTo(changements + 1));
             VerifierLaReprise(banc);
         }
     }

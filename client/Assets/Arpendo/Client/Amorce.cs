@@ -75,7 +75,7 @@ namespace Arpendo.Client
             var partie = new ClientDeLaPartie(relais, client, configuration.RacineApi);
             var sequence = SequenceDeDemarrage.DuJeu(client, configuration.RacineApi, relais, compte, partie, reprises);
             var connexion = new PiloteDeConnexion(_calques, Textes.Fr, configuration, relais);
-            var pseudo = new PiloteDuPseudo(_calques, Textes.Fr, compte);
+            var pseudo = new PiloteDuPseudo(Textes.Fr, compte);
             _accueil = new PiloteDeLAccueil(_calques, Textes.Fr, configuration, partie);
             var pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, client, connexion, pseudo, _accueil);
             pilote.Termine += () => AttendreLeJeton(new ClientDuJetonDeCarte(relais, client, configuration.RacineApi), reprises);

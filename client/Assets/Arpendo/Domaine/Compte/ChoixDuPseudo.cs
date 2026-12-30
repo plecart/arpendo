@@ -31,19 +31,6 @@ namespace Arpendo.Domaine.Compte
         HorsLigne,
     }
 
-    /// <summary>La boîte « Ce pseudo sera définitif » (spec UX §4.1, « Confirmation »).</summary>
-    public enum BoiteDeConfirmation
-    {
-        /// <summary>Fermée.</summary>
-        Fermee,
-
-        /// <summary>Ouverte, ses deux actions offertes.</summary>
-        Ouverte,
-
-        /// <summary>L'enregistrement est parti : ses deux actions attendent la réponse.</summary>
-        Envoi,
-    }
-
     /// <summary>
     /// La logique de l'écran du choix du pseudo (spec UX §4.1) : quand vérifier la disponibilité, ce que
     /// dit le champ, et l'enregistrement, une seule fois. La vue lui donne la saisie et les gestes, et
@@ -111,8 +98,11 @@ namespace Arpendo.Domaine.Compte
         /// <summary>Le message sous le champ, composé.</summary>
         public string Message { get; private set; }
 
-        /// <summary>La boîte de confirmation.</summary>
-        public BoiteDeConfirmation Boite { get; private set; }
+        /// <summary>
+        /// L'enregistrement est parti, sa réponse attendue : <see cref="Etat"/> reste
+        /// <see cref="EtatDuChoix.Disponible"/>, et aucune entrée n'a d'effet.
+        /// </summary>
+        public bool EnvoiEnCours { get; private set; }
 
         /// <summary>L'icône du message ; hors ligne, l'aide d'un champ vide n'en a pas.</summary>
         public IconeDeMessage Icone => Etat switch
@@ -124,8 +114,8 @@ namespace Arpendo.Domaine.Compte
             _ => IconeDeMessage.Aucune,
         };
 
-        /// <summary>« Continuer » est actif : le pseudo est valide et disponible.</summary>
-        public bool PeutContinuer => Etat == EtatDuChoix.Disponible;
+        /// <summary>« Continuer » est actif : le pseudo est valide et disponible, et n'est pas déjà parti.</summary>
+        public bool PeutContinuer => Etat == EtatDuChoix.Disponible && !EnvoiEnCours;
 
         /// <summary>« Réessayer » est offert.</summary>
         public bool PeutReessayer => Etat == EtatDuChoix.ServeurInjoignable;
@@ -140,25 +130,24 @@ namespace Arpendo.Domaine.Compte
         /// </summary>
         public event Action SequenceAReprendre;
 
-        // Ni la boîte ni la fin n'arrêtent le champ.
-        bool ChampActif => !fini && Boite == BoiteDeConfirmation.Fermee;
+        // Pendant l'envoi et après la fin, aucune entrée n'a d'effet.
+        bool ChampActif => !fini && !EnvoiEnCours;
 
         /// <summary>
-        /// Une frappe : elle périme tout résultat, ferme la boîte ouverte et remet l'aide ; hors
-        /// ligne, l'état reste, et le message suit le texte. Sans effet si le texte est le même ; ignorée
-        /// pendant l'envoi, où <see cref="Texte"/> reste le pseudo envoyé.
+        /// Une frappe : elle périme tout résultat et remet l'aide ; hors ligne, l'état reste, et le
+        /// message suit le texte. Sans effet si le texte est le même, ou pendant l'envoi, où
+        /// <see cref="Texte"/> reste le pseudo envoyé.
         /// </summary>
         /// <param name="texte">Le texte du champ.</param>
         /// <param name="maintenant">L'heure, de la même horloge que <see cref="Tic"/>.</param>
         public void Saisir(string texte, TimeSpan maintenant)
         {
-            if (fini || Boite == BoiteDeConfirmation.Envoi || texte == Texte)
+            if (!ChampActif || texte == Texte)
                 return;
             Texte = texte;
             derniereFrappe = maintenant;
             verdictDu = true;
             version++;
-            Boite = BoiteDeConfirmation.Fermee;
             (Etat, Message) = horsLigne ? (EtatDuChoix.HorsLigne, MessageHorsLigne()) : (EtatDuChoix.Aide, textes["pseudoAide"]);
             Change?.Invoke();
         }
@@ -175,7 +164,7 @@ namespace Arpendo.Domaine.Compte
 
         /// <summary>
         /// Une image : l'état du réseau, puis le verdict que l'inactivité de frappe a rendu dû. Sans effet
-        /// tant que la boîte n'est pas fermée.
+        /// pendant l'envoi : le réseau perdu se voit à l'image qui suit sa fin.
         /// </summary>
         /// <param name="maintenant">L'heure.</param>
         /// <param name="reseauPresent">Vrai si le téléphone a une interface réseau active. Au retour du
@@ -208,26 +197,10 @@ namespace Arpendo.Domaine.Compte
         /// <returns>La vérification lancée, une tâche terminée sinon.</returns>
         public Task Reessayer() => ChampActif && PeutReessayer ? RendreLeVerdict() : Task.CompletedTask;
 
-        /// <summary>« Continuer » : ouvre la boîte de confirmation. Sans effet si
-        /// <see cref="PeutContinuer"/> est faux.</summary>
-        public void Continuer()
-        {
-            if (ChampActif && PeutContinuer)
-                Mettre(BoiteDeConfirmation.Ouverte);
-        }
-
-        /// <summary>« Modifier », ou le retour Android : ferme la boîte ouverte, le texte et le verdict
-        /// gardés. Sans effet pendant l'envoi.</summary>
-        public void Modifier()
-        {
-            if (Boite == BoiteDeConfirmation.Ouverte)
-                Mettre(BoiteDeConfirmation.Fermee);
-        }
-
-        /// <summary>« Garder ce pseudo » : l'enregistre, en un seul envoi, jamais repris. Sans effet si la
-        /// boîte n'est pas ouverte, ou l'envoi déjà parti.</summary>
+        /// <summary>« Continuer » : enregistre le pseudo aussitôt, en un seul envoi, jamais repris. Sans
+        /// effet si <see cref="PeutContinuer"/> est faux.</summary>
         /// <returns>L'enregistrement lancé, une tâche terminée sinon.</returns>
-        public Task Garder() => Boite == BoiteDeConfirmation.Ouverte ? Enregistrer() : Task.CompletedTask;
+        public Task Continuer() => ChampActif && PeutContinuer ? Enregistrer() : Task.CompletedTask;
 
         // L'aide d'un champ vide, le refus d'un format invalide, ou la vérification d'un format valide.
         Task RendreLeVerdict()
@@ -295,7 +268,7 @@ namespace Arpendo.Domaine.Compte
             var demandee = version;
             relectureDue = true;
             envoisSansReponse++;
-            Mettre(BoiteDeConfirmation.Envoi);
+            Marquer(envoiEnCours: true);
             try
             {
                 var issue = await compte.ChoisirLePseudo(Texte);
@@ -366,18 +339,19 @@ namespace Arpendo.Domaine.Compte
         // Hors ligne, un format valide attend sa vérification ; l'aide dit la règle au reste.
         string MessageHorsLigne() => textes[Texte.Length > 0 && RefusDuFormat() == null ? "pseudoHorsLigne" : "pseudoAide"];
 
-        // Le champ, la boîte fermée. Un état garde son message : une frappe remet l'aide entre deux refus.
+        // Un état garde son message : une frappe remet l'aide entre deux refus. Celui qui suit un envoi le
+        // finit : l'envoi part de « disponible », et n'y revient pas.
         void Montrer(EtatDuChoix etat, string message)
         {
             if (etat == Etat)
                 return;
-            (Etat, Message, Boite) = (etat, message, BoiteDeConfirmation.Fermee);
+            (Etat, Message, EnvoiEnCours) = (etat, message, false);
             Change?.Invoke();
         }
 
-        void Mettre(BoiteDeConfirmation boite)
+        void Marquer(bool envoiEnCours)
         {
-            Boite = boite;
+            EnvoiEnCours = envoiEnCours;
             Change?.Invoke();
         }
 
@@ -387,8 +361,8 @@ namespace Arpendo.Domaine.Compte
                 return;
             fini = true;
             version++;
-            if (Boite != BoiteDeConfirmation.Fermee)
-                Mettre(BoiteDeConfirmation.Fermee);
+            if (EnvoiEnCours)
+                Marquer(envoiEnCours: false);
             SequenceAReprendre?.Invoke();
         }
     }

@@ -76,7 +76,7 @@ namespace Arpendo.Client.Tests.Interface
 
         Modale Ouvrir(Bouton annulation)
         {
-            var boite = new Modale("Ce pseudo sera définitif", "Corps", _action, annulation);
+            var boite = new Modale("Titre", "Corps", _action, annulation);
             boite.Ouvrir(_calques);
             return boite;
         }

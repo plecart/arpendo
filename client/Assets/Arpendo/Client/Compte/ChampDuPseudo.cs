@@ -59,9 +59,14 @@ namespace Arpendo.Client.Compte
             }
         }
 
-        /// <summary>Donne le focus à la saisie, le curseur en fin de texte : le clavier s'ouvre.</summary>
+        /// <summary>
+        /// Donne le focus à la saisie, le curseur en fin de texte : le clavier s'ouvre. Sans effet si elle l'a
+        /// déjà : le curseur reste où il est.
+        /// </summary>
         public void PrendreLeFocus()
         {
+            if (Saisie.focusController?.focusedElement == Saisie)
+                return;
             Saisie.Focus();
             CurseurEnFin();
             // Le clavier logiciel peut replacer le curseur en s'ouvrant (ChampDuCode).

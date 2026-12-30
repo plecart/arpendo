@@ -71,10 +71,13 @@ namespace Arpendo.Client.Compte
         /// <param name="enCours">Une vérification est en cours : l'indicateur.</param>
         /// <param name="peutContinuer">« Continuer » est actif.</param>
         /// <param name="peutReessayer">« Réessayer » est affiché.</param>
-        public void Afficher(string message, IconeDeMessage icone = IconeDeMessage.Aucune, bool enCours = false, bool peutContinuer = false, bool peutReessayer = false)
+        /// <param name="envoiEnCours">Le pseudo est parti : l'indicateur dans « Continuer ».</param>
+        public void Afficher(string message, IconeDeMessage icone = IconeDeMessage.Aucune, bool enCours = false, bool peutContinuer = false, bool peutReessayer = false,
+            bool envoiEnCours = false)
         {
             Champ.AfficherLeMessage(message, icone);
             Champ.EnCours = enCours;
+            _continuer.EnCours = envoiEnCours;
             _continuer.Actif = peutContinuer;
             _reessayer.style.display = peutReessayer ? DisplayStyle.Flex : DisplayStyle.None;
         }

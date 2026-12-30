@@ -12,25 +12,23 @@ namespace Arpendo.Client.Compte
 {
     /// <summary>
     /// Mène l'écran du choix du pseudo (spec UX §4.1) : il donne à <see cref="ChoixDuPseudo"/> la saisie,
-    /// les gestes, l'heure et le réseau, affiche ses sorties et ouvre sa boîte de confirmation. Poser
-    /// l'écran dans son calque est à qui le tient (<see cref="PiloteDuDemarrage"/>).
+    /// les gestes, l'heure et le réseau, et affiche ses sorties. Poser l'écran dans son calque est à qui
+    /// le tient (<see cref="PiloteDuDemarrage"/>).
     /// </summary>
     public sealed class PiloteDuPseudo
     {
         const int ImageMs = 16;
 
-        readonly Calques _calques;
         readonly IReadOnlyDictionary<string, string> _textes;
         readonly ICompteDuJoueur _compte;
         readonly Func<bool> _reseauPresent;
         readonly Func<TimeSpan> _maintenant;
         readonly Action<string> _annoncer;
         ChoixDuPseudo _choix;
-        Modale _boite;
         EtatDuChoix _etatAffiche;
+        bool _envoiAffiche;
         bool _horsLigne;
 
-        /// <param name="calques">La pile où s'ouvre la boîte de confirmation.</param>
         /// <param name="textes">La table des textes.</param>
         /// <param name="compte">Le compte du joueur.</param>
         /// <param name="reseauPresent">Vrai si le téléphone a un réseau ; par défaut,
@@ -39,17 +37,17 @@ namespace Arpendo.Client.Compte
         /// lancement.</param>
         /// <param name="annoncer">Fait lire un verdict au lecteur d'écran ; par défaut,
         /// <see cref="Accessibilite.Annoncer"/>.</param>
-        public PiloteDuPseudo(Calques calques, IReadOnlyDictionary<string, string> textes, ICompteDuJoueur compte,
+        public PiloteDuPseudo(IReadOnlyDictionary<string, string> textes, ICompteDuJoueur compte,
             Func<bool> reseauPresent = null, Func<TimeSpan> maintenant = null, Action<string> annoncer = null)
         {
-            (_calques, _textes, _compte) = (calques, textes, compte);
+            (_textes, _compte) = (textes, compte);
             _reseauPresent = reseauPresent ?? (() => TransportUnity.ReseauPresent);
             _maintenant = maintenant ?? (() => TimeSpan.FromSeconds(Time.realtimeSinceStartupAsDouble));
             _annoncer = annoncer ?? Accessibilite.Annoncer;
             Ecran = new EcranDuPseudo(textes);
             Ecran.Champ.Frappe += SurLaFrappe;
             Ecran.Champ.Validation += () => _choix.Valider();
-            Ecran.ContinuerDemande += () => _choix.Continuer();
+            Ecran.ContinuerDemande += () => Suivre(_choix.Continuer());
             Ecran.ReessayerDemande += () => Suivre(_choix.Reessayer());
             // Hors d'un panneau, le planificateur s'arrête.
             Ecran.schedule.Execute(Tic).Every(ImageMs);
@@ -65,7 +63,7 @@ namespace Arpendo.Client.Compte
         public EcranDuPseudo Ecran { get; }
 
         /// <summary>
-        /// La condition vraie du bandeau et son texte, ou rien : le réseau absent, boîte ouverte comprise. Il
+        /// La condition vraie du bandeau et son texte, ou rien : le réseau absent, l'envoi compris. Il
         /// est lu ici, et non dans les reprises : hors ligne, l'écran ne lance aucune requête.
         /// </summary>
         public IReadOnlyDictionary<ConditionDuBandeau, string> Conditions
@@ -124,8 +122,8 @@ namespace Arpendo.Client.Compte
         void Afficher()
         {
             RemettreLeTexte();
-            Ecran.Afficher(_choix.Message, _choix.Icone, _choix.Etat == EtatDuChoix.Verification, _choix.PeutContinuer, _choix.PeutReessayer);
-            SuivreLaBoite();
+            Ecran.Afficher(_choix.Message, _choix.Icone, _choix.Etat == EtatDuChoix.Verification, _choix.PeutContinuer, _choix.PeutReessayer, _choix.EnvoiEnCours);
+            SuivreLEnvoi();
             if (_choix.Etat == _etatAffiche)
                 return;
             _etatAffiche = _choix.Etat;
@@ -133,33 +131,13 @@ namespace Arpendo.Client.Compte
                 _annoncer(_choix.Message);
         }
 
-        void SuivreLaBoite()
+        void SuivreLEnvoi()
         {
-            if (_choix.Boite != BoiteDeConfirmation.Fermee)
-            {
-                _boite ??= OuvrirLaBoite();
-                _boite.EnCours = _choix.Boite == BoiteDeConfirmation.Envoi;
-            }
-            else if (_boite != null)
-            {
-                _boite.Fermer();
-                _boite = null;
-                // À l'image suivante : si la séquence reprend, l'écran aura quitté son panneau, et le clavier
-                // ne s'ouvrira pas pour rien.
+            // À l'image suivante : si la séquence reprend, l'écran aura quitté son panneau, et le clavier ne
+            // s'ouvrira pas pour rien.
+            if (_envoiAffiche && !_choix.EnvoiEnCours)
                 Ecran.schedule.Execute(Ecran.Champ.PrendreLeFocus);
-            }
-        }
-
-        // Une boîte neuve par ouverture : son texte porte le pseudo.
-        Modale OuvrirLaBoite()
-        {
-            var garder = Bouton.DAction(_textes["pseudoConfirmationAction"]);
-            var modifier = Bouton.Secondaire(_textes["pseudoConfirmationAnnuler"]);
-            garder.clicked += () => Suivre(_choix.Garder());
-            modifier.clicked += () => _choix.Modifier();
-            var boite = new Modale(_textes["pseudoConfirmationTitre"], string.Format(_textes["pseudoConfirmationCorps"], _choix.Texte), garder, modifier);
-            boite.Ouvrir(_calques);
-            return boite;
+            _envoiAffiche = _choix.EnvoiEnCours;
         }
 
         static void Suivre(Task tache) => Journal.Suivre("choix du pseudo", tache);
