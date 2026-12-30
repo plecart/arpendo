@@ -1,5 +1,5 @@
 /*
- * La marque : le bloc de l'Accueil (BlocDeMarque, spec UX §5), le signe et les formes de son dessin (Signe,
+ * La marque : le bloc de l'Accueil, dans l'ancien dessin (BlocDeMarque), le signe et les formes du nouveau (Signe,
  * Forme), le nom en grand (Logotype), la page verte qui les assemble (EcranDeMarque, §2.1, §4 et §11.2), et le signe
  * vu de près, avec la tête de page qu'il porte (SigneDePres, §4).
  */
@@ -9,7 +9,6 @@
     margin: 0 var(--space-4);
 }
 
-/* 96 dp de côté (§4). */
 .bloc-de-marque__signe {
     width: 96px;
     height: 96px;
@@ -23,8 +22,8 @@
 }
 
 /*
- * Le logotype (§1.2) : Roboto w500, une hauteur de capitale de 24 dp, soit un corps de 34 dp — une
- * capitale de Roboto en fait 0,711. Sa ligne est ramenée à son corps, pour que les écarts de §4 se
+ * Le logotype : Roboto w500 (§1.2), une hauteur de capitale de 24 dp, soit un corps de 34 dp — une
+ * capitale de Roboto en fait 0,711. Sa ligne est ramenée à son corps, pour que les écarts se
  * mesurent au mot. L'interlettrage d'USS se compte en centièmes de cadratin, malgré son unité : 2px
  * y sont les 0,02 em de la spec.
  */
@@ -65,6 +64,10 @@
 .tete {
     flex-shrink: 0;
     margin: var(--space-2) var(--space-5) 0 var(--space-5);
+}
+
+.tete > .texte {
+    color: var(--on-frame);
 }
 
 /* Celle de l'Accueil laisse 48 dp à l'icône Paramètres (§5), en plus de la marge. */

@@ -38,7 +38,7 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Le_bouton_de_Google_est_blanc_dans_les_deux_modes([Values] bool sombre)
         {
             yield return Regler(systeme => systeme.ModeSombre = sombre);
-            Assert.That((ColorUtility.ToHtmlStringRGB(Connexion.resolvedStyle.backgroundColor), ColorUtility.ToHtmlStringRGB(Connexion.Q<Texte>().resolvedStyle.color)),
+            Assert.That((ColorUtility.ToHtmlStringRGB(Connexion.resolvedStyle.backgroundColor), Couleur(Connexion.Q<Texte>())),
                 Is.EqualTo(("FFFFFF", "1F1F1F")));
         }
 

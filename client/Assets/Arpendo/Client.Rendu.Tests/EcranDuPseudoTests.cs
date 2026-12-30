@@ -16,14 +16,6 @@ namespace Arpendo.Client.Rendu.Tests
     /// <summary>La page du choix du pseudo, mise en page aux trois tailles d'écran du projet (spec UX §4, §4.1).</summary>
     public class EcranDuPseudoTests : TestsDeRendu
     {
-        // Mesures arrondies au pixel de chaque côté.
-        const float Pixel = 1f;
-
-        // Une barre d'état ordinaire d'Android.
-        const float Barre = 24f;
-
-        static readonly Vector2Int[] Tailles = { new Vector2Int(360, 800), new Vector2Int(411, 914), new Vector2Int(461, 1024) };
-
         // Un état de la spec UX §4.1 : ce que la page reçoit, puis ce qu'elle montre. Un état de plus est une ligne.
         sealed class Etat
         {
@@ -98,7 +90,7 @@ namespace Arpendo.Client.Rendu.Tests
         {
             yield return Montrer(Etats["serveur"], taille);
             var place = new Vector2(20f, taille.x - 40f);
-            Assert.That(_ecran.Titre.worldBound.min, Is.EqualTo(new Vector2(20f, Barre + 8f)));
+            Assert.That(_ecran.Titre.worldBound.min, Is.EqualTo(new Vector2(20f, BarreDEtat + 8f)));
             Assert.That(Saisie.worldBound.y, Is.EqualTo(0.355f * taille.y).Within(Pixel));
             Assert.That(Message.worldBound.y - Saisie.worldBound.yMax, Is.EqualTo(8f));
             Assert.That((Reessayer.worldBound.y - Message.worldBound.yMax, Reessayer.worldBound.height), Is.EqualTo((12f, 48f)));
@@ -148,7 +140,7 @@ namespace Arpendo.Client.Rendu.Tests
             Reglages.RayonDesCoins = 80f;
             yield return Montrer(Etats["disponible"], Tailles[0]);
             if (barre)
-                yield return Regler(systeme => systeme.ZoneSure = new Rect(0f, 60f, 360f, 740f - Barre));
+                yield return Regler(systeme => systeme.ZoneSure = new Rect(0f, 60f, 360f, 740f - BarreDEtat));
             Assert.That(800f - Continuer.worldBound.yMax, Is.EqualTo(barre ? 60f : Mathf.Max(40f, ZoneSure.MargeHorsDesCoins(16f, 80f))).Within(Pixel));
         }
 
@@ -218,7 +210,7 @@ namespace Arpendo.Client.Rendu.Tests
                 foreach (var lettre in pseudo)
                     Envoyer(KeyDownEvent.GetPooled(lettre, KeyCode.None, EventModifiers.None), Texte);
                 yield return MiseEnPage();
-                var largeur = Texte.MeasureTextSize(pseudo, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
+                var largeur = Texte.MesurerSurUneLigne(pseudo).x;
                 Assert.That((Saisie.value, Texte.worldBound.x), Is.EqualTo((pseudo, 20f)), "rien n'a défilé");
                 Assert.That(20f + largeur + 1f, Is.LessThanOrEqualTo(AuBout.worldBound.x - 8f), "le curseur compris, à space-2 de l'icône");
                 Assert.That(Saisie.worldBound, Is.EqualTo(saisie), "le trait garde sa place");
@@ -310,7 +302,7 @@ namespace Arpendo.Client.Rendu.Tests
             _ecran.Champ.Valeur = etat.Pseudo;
             Afficher(etat);
             yield return Regler(systeme => (systeme.EchelleDePolice, systeme.ZoneSure, systeme.HauteurDuClavier) =
-                (echelle, new Rect(0f, 0f, taille.x, taille.y - Barre), clavier ? Clavier(taille) : 0f));
+                (echelle, new Rect(0f, 0f, taille.x, taille.y - BarreDEtat), clavier ? Clavier(taille) : 0f));
             if (clavier)
                 _ecran.Champ.PrendreLeFocus();
             yield return SuiviDuClavier();
@@ -324,7 +316,5 @@ namespace Arpendo.Client.Rendu.Tests
                 (cible ?? Calques.panel.visualTree).SendEvent(evenement);
             }
         }
-
-        static string Couleur(VisualElement element) => ColorUtility.ToHtmlStringRGB(element.resolvedStyle.color);
     }
 }

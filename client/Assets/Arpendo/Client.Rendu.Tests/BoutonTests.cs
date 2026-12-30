@@ -52,7 +52,7 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That((bouton.resolvedStyle.borderTopWidth, ColorUtility.ToHtmlStringRGB(bouton.resolvedStyle.borderTopColor)), Is.EqualTo((1f, "C7C3B5")));
             Assert.That(ColorUtility.ToHtmlStringRGB(bouton.resolvedStyle.backgroundColor), Is.EqualTo("FDFBF6"));
             var icone = bouton.Q<Icone>();
-            Assert.That((icone.text, ColorUtility.ToHtmlStringRGB(icone.resolvedStyle.color)), Is.EqualTo((Icone.Recentrer, "123D1E")));
+            Assert.That((icone.text, Couleur(icone)), Is.EqualTo((Icone.Recentrer, "123D1E")));
             Assert.That((icone.worldBound.center, icone.layout.size), Is.EqualTo((bouton.worldBound.center, new Vector2(24f, 24f))));
             Assert.That(bouton.Q<Texte>().worldBound.height, Is.Zero, "le libellé ne s'affiche pas");
         }
@@ -161,8 +161,6 @@ namespace Arpendo.Client.Rendu.Tests
         static VisualElement Couche(Bouton bouton) => bouton.Q(className: "bouton__couche");
 
         static Texte Libelle(Bouton bouton) => bouton.Q<Texte>();
-
-        static string Couleur(Texte texte) => ColorUtility.ToHtmlStringRGB(texte.resolvedStyle.color);
 
         static string Couleur(VisualElement element, string variable) =>
             element.customStyle.TryGetValue(new CustomStyleProperty<Color>(variable), out var couleur) ? ColorUtility.ToHtmlStringRGB(couleur) : null;

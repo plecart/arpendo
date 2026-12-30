@@ -236,7 +236,7 @@ namespace Arpendo.Domaine.Tests.Compte
             Assert.That(banc.Compte.Appels.Count, Is.EqualTo(1));
         }
 
-        // Le compteur de caractères se lit sur Texte : il change même quand le message reste l'aide.
+        // La vue suit Texte, qui change même quand le message reste l'aide.
         [Test]
         public void Chaque_frappe_se_signale_une_fois()
         {

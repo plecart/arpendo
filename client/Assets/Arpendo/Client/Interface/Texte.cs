@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Interface
@@ -46,13 +45,13 @@ namespace Arpendo.Client.Interface
         }
 
         /// <summary>La hauteur d'une ligne, à l'échelle de police du moment, dans un panneau.</summary>
-        public float HauteurDeLigne => Mesurer("0").y;
+        public float HauteurDeLigne => this.MesurerSurUneLigne("0").y;
 
         /// <summary>La largeur de son plus long mot, sous laquelle il se couperait, dans un panneau.</summary>
         public float LargeurDuPlusLongMot => text.Split(' ').Max(LargeurDe);
 
         /// <summary>La largeur d'un contenu sur une seule ligne, au style de ce texte, dans un panneau.</summary>
-        public float LargeurDe(string contenu) => Mesurer(contenu).x;
+        public float LargeurDe(string contenu) => this.MesurerSurUneLigne(contenu).x;
 
         /// <summary>
         /// Ses lignes, de haut en bas, dans un panneau : la largeur de chacune, et le bas de ses lettres, jambages
@@ -62,9 +61,7 @@ namespace Arpendo.Client.Interface
         {
             var police = resolvedStyle.unityFontDefinition.fontAsset;
             var (metriques, echelle) = (police.faceInfo, resolvedStyle.fontSize / police.faceInfo.pointSize);
-            // Un caractère que la police n'a pas se dessine dans une autre, et n'est pas compté.
-            float Jambage(string ligne) => ligne.Where(lettre => police.HasCharacter(lettre)).Select(lettre => police.characterLookupTable[lettre].glyph.metrics)
-                .Select(lettre => lettre.horizontalBearingY - lettre.height).Append(0f).Min();
+            float Jambage(string ligne) => police.Lettres(ligne).Select(lettre => lettre.horizontalBearingY - lettre.height).Append(0f).Min();
 
             var lignes = new List<string>();
             foreach (var mot in text.Split(' '))
@@ -110,7 +107,5 @@ namespace Arpendo.Client.Interface
             // À l'image suivante : le défilement n'a pas encore mesuré ce qui dépasse.
             RegisterCallback<GeometryChangedEvent>(_ => schedule.Execute(Defiler));
         }
-
-        Vector2 Mesurer(string contenu) => MeasureTextSize(contenu, 0f, MeasureMode.Undefined, 0f, MeasureMode.Undefined);
     }
 }

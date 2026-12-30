@@ -21,7 +21,7 @@ namespace Arpendo.Client.Interface
         public const float Cote = 62f;
 
         // Le dessin validé éclaircit l'anneau et l'œuf du signe seul sur sa page, plus que le fichier
-        // (documents/audit-visuel/directions/a/source.html, SIGNE).
+        // (documents/audit-visuel/directions/g/script.js, signe).
         const float OpaciteDeLOeuf = 0.5f, OpaciteDeLAnneau = 0.74f;
 
         /// <summary>Le coin haut gauche du carré, dans le tracé.</summary>

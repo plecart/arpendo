@@ -7,7 +7,7 @@ using UnityEngine.Accessibility;
 namespace Arpendo.Client.Compte
 {
     /// <summary>
-    /// L'écran Connexion (spec UX §4), dans le calque <see cref="Calque.Ecran"/> : la page de marque, le bouton de
+    /// L'écran Connexion (spec UX §4), dans le calque <see cref="Calque.Ecran"/> : la page verte, le bouton de
     /// Google, la phrase d'acceptation et les deux liens juridiques sous lui. Il affiche l'état qu'on lui donne et
     /// n'en change pas de lui-même.
     /// </summary>

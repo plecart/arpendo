@@ -7,8 +7,8 @@ namespace Arpendo.Client.Interface
 {
     /// <summary>
     /// Le signe vu de tout près (spec UX §4, « La place du signe ») : son hexagone porte le titre, son anneau tramé
-    /// et son œuf séparent les zones de la page. Le même élément, à la même place, sur le pseudo, l'Accueil et la
-    /// couleur. Un décor, bord à bord, pour le toucher comme pour le lecteur d'écran.
+    /// et son œuf séparent les zones de la page. Fait pour le pseudo, l'Accueil et la couleur, à la même place sur les
+    /// trois. Un décor, bord à bord, pour le toucher comme pour le lecteur d'écran.
     /// </summary>
     /// <remarks>
     /// Il descend de ce qu'il lui manque pour porter la plus haute des têtes de ces trois pages, mesurées sur

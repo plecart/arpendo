@@ -123,7 +123,7 @@ namespace Arpendo.Client.Rendu.Tests
                 VerifierContenu(element);
 
             var blocs = textes.Where(texte => texte.GetFirstAncestorOfType<Button>() == null).Concat<VisualElement>(boutons).ToArray();
-            foreach (var (un, autre) in blocs.SelectMany((un, rang) => blocs.Skip(rang + 1).Select(autre => (un, autre))).Where(paire => !SousLeBandeau(paire.un, paire.autre)))
+            foreach (var (un, autre) in blocs.SelectMany((un, rang) => blocs.Skip(rang + 1).Select(autre => (un, autre))))
                 Assert.That(Visible(un).Overlaps(Visible(autre)), Is.False, $"{Decrire(un)} et {Decrire(autre)} se recouvrent");
             foreach (var bouton in boutons)
             {
@@ -132,10 +132,6 @@ namespace Arpendo.Client.Rendu.Tests
                 VerifierAtteignable(bouton);
             }
         }
-
-        // Le bandeau passe au-dessus de l'écran (spec UX §2.2) : à 200 %, il peut couvrir le nom, qui n'informe de
-        // rien, et lui seul.
-        static bool SousLeBandeau(VisualElement haut, VisualElement message) => haut is Logotype && message.GetFirstAncestorOfType<VueDuBandeau>() != null;
 
         // Du bord haut au bord bas, le toucher arrive au bouton : aucun calque ne le couvre.
         void VerifierAtteignable(Bouton bouton)

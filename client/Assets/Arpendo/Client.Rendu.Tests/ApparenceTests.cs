@@ -21,10 +21,10 @@ namespace Arpendo.Client.Rendu.Tests
             Calques[Calque.Ecran].Add(saisie);
             var texte = saisie.Q(className: TextField.inputUssClassName);
             yield return null;
-            Assert.That(ColorUtility.ToHtmlStringRGB(texte.resolvedStyle.color), Is.EqualTo("1A1D18"));
+            Assert.That(Couleur(texte), Is.EqualTo("1A1D18"));
 
             yield return Regler(systeme => systeme.ModeSombre = true);
-            Assert.That(ColorUtility.ToHtmlStringRGB(texte.resolvedStyle.color), Is.EqualTo("EDEAE0"));
+            Assert.That(Couleur(texte), Is.EqualTo("EDEAE0"));
         }
 
         // La spec UX §1.2 : taille et interligne, sous 410 dp de large, puis à partir de 410.
@@ -94,10 +94,8 @@ namespace Arpendo.Client.Rendu.Tests
             const int Fois = 20;
             var texte = Poser(jeton, "");
             yield return MiseEnPage();
-            float Largeur(string contenu) => texte.MeasureTextSize(contenu, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
-
-            var separees = lettres.Sum(lettre => Largeur(new string(lettre, Fois)));
-            Assert.That(Largeur(string.Concat(Enumerable.Repeat(lettres, Fois))), Is.EqualTo(separees).Within(lettres.Length));
+            var separees = lettres.Sum(lettre => texte.LargeurDe(new string(lettre, Fois)));
+            Assert.That(texte.LargeurDe(string.Concat(Enumerable.Repeat(lettres, Fois))), Is.EqualTo(separees).Within(lettres.Length));
         }
 
         Texte Poser(string jeton, string contenu)

@@ -7,6 +7,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Accessibility;
 using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Rendu.Tests
 {
@@ -18,6 +19,15 @@ namespace Arpendo.Client.Rendu.Tests
     {
         /// <summary>Le milieu de l'écran.</summary>
         protected static readonly Vector2 Centre = new Vector2(PanneauDeRendu.Largeur, PanneauDeRendu.Hauteur) / 2f;
+
+        /// <summary>Les trois tailles d'écran du projet.</summary>
+        protected static readonly Vector2Int[] Tailles = { new Vector2Int(360, 800), new Vector2Int(411, 914), new Vector2Int(461, 1024) };
+
+        /// <summary>L'écart entre deux mesures, arrondies au pixel de chaque côté.</summary>
+        protected const float Pixel = 1f;
+
+        /// <summary>Une barre d'état ordinaire d'Android.</summary>
+        protected const float BarreDEtat = 24f;
 
         PanneauDeRendu _panneau;
         Touchscreen[] _ecransDuPoste;
@@ -87,5 +97,8 @@ namespace Arpendo.Client.Rendu.Tests
         /// <summary>Les libellés que le lecteur d'écran lit, dans l'ordre.</summary>
         protected static IEnumerable<string> Lus(AccessibilityHierarchy hierarchie) =>
             hierarchie.rootNodes.Where(noeud => noeud.isActive).Select(noeud => noeud.label);
+
+        /// <summary>La couleur affichée d'un texte ou d'une icône, <c>RRGGBB</c>.</summary>
+        protected static string Couleur(VisualElement element) => ColorUtility.ToHtmlStringRGB(element.resolvedStyle.color);
     }
 }
