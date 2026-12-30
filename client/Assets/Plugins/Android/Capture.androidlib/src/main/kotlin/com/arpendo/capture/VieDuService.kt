@@ -30,7 +30,8 @@ internal interface ServiceDuSysteme {
  *
  * **Un service demandé passe au premier plan avant de s'arrêter** : Android tue sinon le processus
  * (javadoc de `Context.startForegroundService`, sources d'`android-36`). Il y manque sur un refus, ou
- * relancé sans rien à reprendre : le système peut alors tuer `:capture`, où aucune capture n'est en cours.
+ * relancé sans rien à reprendre, ou si la reprise attend trop longtemps la session : le système peut alors
+ * tuer `:capture`, où aucune capture n'est en cours.
  *
  * **Un refus se rattrape** : sans autorisation de localisation, le service ne se demande même pas ; et
  * Android peut refuser le démarrage depuis l'arrière-plan (`ForegroundServiceStartNotAllowedException`,
