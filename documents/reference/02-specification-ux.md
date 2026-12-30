@@ -904,7 +904,7 @@ mêlée de **20 %** de `#FDFBF6` en clair, de **25 %** de `#101310` en sombre.
 > | 0 % | 17,1 / 9,1 | 17,1 / 9,1 |
 > | 10 % | 15,4 / 7,7 | 15,7 / 8,4 |
 > | 15 % | — | 14,9 / 7,9 |
-> | 20 % | **13,6 / 5,7** | 14,3 / 7,6 |
+> | 20 % | **13,6 / 5,8** | 14,3 / 7,6 |
 > | 25 % | — | **13,5 / 7,2** |
 > | 30 % | 11,9 / 4,2 | 12,8 / 6,8 |
 > | 36 % | — | 11,9 / 6,3 |
@@ -2413,7 +2413,7 @@ l'écran de jeu, pas avant de valider ce document.
 
 | Point | Risque | Repli |
 |---|---|---|
-| **Mise en page à 200 %**, et métriques réelles de Lato pour le cadre et les trois onglets | Le seuil d'empilement du cadre (§7.1) n'est pas encore mesuré. L'écran de l'essai 3 n'avait ni ce cadre ni cette police | Mesurer à 1,0, puis en déduire le seuil. **Jamais de mise à l'échelle** (§7.1) |
+| **Mise en page à 200 %**, et métriques réelles de Lato pour le cadre et les trois onglets | Le seuil d'empilement du cadre (§7.1) n'est pas encore mesuré. L'essai 3 n'avait ni ce cadre ni cette police ; l'essai 4 les avait, sans mesurer à 200 % | Mesurer à 1,0, puis en déduire le seuil. **Jamais de mise à l'échelle** (§7.1) |
 | **Rayon des coins de l'écran** (§2.3) | Lu par Android 12 et plus : 115 px, soit 49 dp, sur le Nothing Phone (1) (PR #246) ; aucun autre téléphone n'est mesuré | 48 dp partout |
 | **Saisie de texte Android** | Pseudo (§4.1), code de partie (§5.2) | Ces deux champs seuls passent aux replis de saisie de l'ADR `client-05`, « Prototype 2 — la saisie en UI Toolkit » |
 | **Lisibilité au soleil** | L'essai 4 l'a jugée bonne dehors, mais sous un ciel gris | La juger en plein soleil, à l'arrêt visuel de #215 et aux premiers tests de jeu |
