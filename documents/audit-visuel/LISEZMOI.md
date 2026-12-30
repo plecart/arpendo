@@ -32,6 +32,7 @@ Depuis un clone neuf, dans ce dossier, avec Python (numpy, OpenCV, Pillow) et Ch
                                                           # code 1 s'il en reste ; ceux qu'on accepte s'impriment, avec leur raison
 
 `capturer_etats.py` et `mesurer_etats.py` se limitent par `--issue 250`, `--famille pages` ou `--ecrans accueil-parti,compte-banni`.
+Quand la carte change, tout recapturer, puis lire `git status` : le rendu est stable à l'octet, et une carte se voit aussi sous un voile.
 Un nom en `-bas` montre le bas de ce qui défile : il sert à juger, et ne se versionne pas.
 `capturer_etats.py --compte` ne capture rien ; `mesurer_etats.py --temoins` sème un défaut de chaque sorte et vérifie que l'outil le voit.
 
