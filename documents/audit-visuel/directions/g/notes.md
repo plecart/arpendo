@@ -137,3 +137,8 @@ Le mainteneur a validé la planche le 29 décembre 2026 ; ce qui vaut pour l'app
 - `partie`, `activite` : les hexagones n'ont pas le bord de 1 dp de UX §3.4 ; les états l'ont.
 - « Théo » et « Chloé », dans les feuilles, portent un accent que le format refuse (UX §4.1). Les états les gardent : « Chloé rejoint la partie »
   est l'exemple de UX §7.4.
+
+## Après l'essai sur le téléphone
+
+Le 30 décembre 2026 (#247) : le sol d'un territoire passe à 20 % le jour et 25 % la nuit, au lieu de 30 et 36, et la rue est un peu plus claire que
+lui (UX §3.3). Toutes les images qui montrent la carte sont refaites ; les autres n'ont pas bougé.
