@@ -286,6 +286,11 @@ async def test_un_identifiant_de_partie_mal_forme_rend_422(suivre: Suivre) -> No
 # ─── Les fins ─────────────────────────────────────────────────────────────────
 
 
+def jeton_de_deux_secondes(settings: Settings, joueur: OpenedSession) -> str:
+    cle = settings.auth_access_token_key.get_secret_value()
+    return issue_access_token(cle, joueur.account_id, joueur.session_id, datetime.now(UTC), 2)
+
+
 @pytest.mark.parametrize("terme_passe", [False, True], ids=["en-cours", "terme-passe"])
 async def test_le_flux_finit_a_l_echeance_du_jeton_qui_l_a_ouvert(
     suivre: Suivre,
@@ -297,9 +302,8 @@ async def test_le_flux_finit_a_l_echeance_du_jeton_qui_l_a_ouvert(
     terme_passe: bool,
 ) -> None:
     """Même si rien ne clôt la partie après son terme."""
-    cle = settings.auth_access_token_key.get_secret_value()
     ouverture = datetime.now(UTC)
-    jeton = issue_access_token(cle, moi.account_id, moi.session_id, ouverture, 2)
+    jeton = jeton_de_deux_secondes(settings, moi)
     flux = await suivre(depart, jeton=jeton)
     if terme_passe:
         horloge_utc.instant = commune.ends_at
@@ -432,11 +436,12 @@ async def test_une_ouverture_refusee_ne_finit_aucun_flux(
 
 
 @pytest.mark.parametrize(
-    "fin", ["recharger", "clôture", "départ", "client parti", "erreur", "remplacé"]
+    "fin", ["recharger", "clôture", "échéance", "départ", "client parti", "erreur", "remplacé"]
 )
 async def test_un_flux_fini_ne_laisse_rien_en_memoire(
     app: FastAPI,
     suivre: Suivre,
+    settings: Settings,
     moi: OpenedSession,
     commune: ActiveGame,
     depart: str,
@@ -449,7 +454,8 @@ async def test_un_flux_fini_ne_laisse_rien_en_memoire(
     async def echouer(*_: object) -> object:
         raise RuntimeError("lecture en échec")
 
-    flux = await suivre(None if fin == "recharger" else depart)
+    jeton = jeton_de_deux_secondes(settings, moi) if fin == "échéance" else None
+    flux = await suivre(None if fin == "recharger" else depart, jeton=jeton)
     if fin == "clôture":
         await clore(app, commune)
     elif fin == "départ":
