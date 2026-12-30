@@ -229,6 +229,9 @@ Pour une zone dont la ligne de `.claude/pipeline.config.md` déclare la cadence 
   demander.
 - **Le commit attend, pas le travail.** Une décision sensible fait un bloc à elle seule, codé en
   dernier quand l'ordre le permet. S'il reste du travail indépendant, son diff vert sort de l'arbre —
-  `git stash push -u -m "sensible-#<N>"`, son SHA noté au body : la pile est commune à tous les
+  `git stash push -u -m "sensible-#<N>"`, son SHA lu sur ce message par
+  `git stash list --format='%gd %H %gs'` et noté au body : la pile est commune à tous les
   worktrees —, pour ne pas se mêler au bloc suivant. Accordé, il revient par
-  `git stash apply <SHA>`, les tests rejouent, et la session PR commite.
+  `git stash apply <SHA>`, les tests rejouent, et la session PR commite ; refusé, le bloc se recode
+  selon la réponse. Dans les deux cas elle relit l'indice de ce SHA par la même liste et retire cette
+  seule entrée (`git stash drop stash@{n}`) — jamais `pop`, ni un `drop` sans indice.

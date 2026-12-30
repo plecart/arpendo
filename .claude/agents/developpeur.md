@@ -78,7 +78,7 @@ Toute question a une voie (`.claude/rules/contraintes.md`, règle d'or) :
 Arrêté, tu es **repris par `SendMessage`** avec la réponse, dans ton propre contexte : tu reprends
 là où tu t'es arrêté, sans refaire ce qui est commité.
 
-Zone sensible de `.claude/pipeline.config.md` touchée → tu le signales dès le commit qui assemble
+Écran à valider (zones sensibles de `.claude/pipeline.config.md`) touché → tu le signales dès le commit qui assemble
 l'écran : c'est la session PR qui prend l'arrêt humain, **une fois par PR**, à ce moment-là.
 `.claude/rules/contraintes.md`, « Points d'arrêt humains », en est la source unique.
 
