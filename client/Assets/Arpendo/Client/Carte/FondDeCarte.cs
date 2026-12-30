@@ -26,11 +26,12 @@ namespace Arpendo.Client.Carte
         /// un panneau.</summary>
         /// <param name="racine">La racine de l'interface.</param>
         public static void Suivre(VisualElement racine) => Systeme.Suivre(racine, () =>
-            Shader.SetGlobalVectorArray(Couleurs, Surfaces.Select(surface => Couleur(surface, Systeme.Courant.ModeSombre)).ToArray()));
+            Shader.SetGlobalVectorArray(Couleurs, Surfaces.Select(surface => Couleur(CouleursDuFond.Hexadecimale(surface, Systeme.Courant.ModeSombre))).ToArray()));
 
-        static Vector4 Couleur(SurfaceDuFond surface, bool sombre)
+        /// <summary>Une couleur du domaine, sous la forme <c>#RRVVBB</c>, telle que la lit un shader : opaque.</summary>
+        internal static Vector4 Couleur(string hexadecimale)
         {
-            ColorUtility.TryParseHtmlString(CouleursDuFond.Hexadecimale(surface, sombre), out var couleur);
+            ColorUtility.TryParseHtmlString(hexadecimale, out var couleur);
             return couleur;
         }
     }

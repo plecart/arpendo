@@ -17,6 +17,10 @@ namespace Arpendo.Carte
         /// <summary>Les couches vectorielles : routes, eau et bâti.</summary>
         public List<LayerVisualizerConstructor> Couches;
 
+        /// <summary>Les matériaux d'un paquet de tuiles : celui des tuiles à prendre, puis, pour les tuiles possédées, un par
+        /// aplat, dans l'ordre d'<see cref="Domaine.Carte.AplatDeTuile"/>.</summary>
+        public Material[] Tuiles;
+
         /// <summary>Le logo de l'attribution, celui du paquet du SDK (spec UX §7.0).</summary>
         public Texture2D Logo;
     }

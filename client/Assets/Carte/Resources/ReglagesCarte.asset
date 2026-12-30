@@ -1,115 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-9029101648717112899
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e926a31006c7a440ea45ffe7b2bcfff6, type: 3}
-  m_Name: Couche des routes
-  m_EditorClassIdentifier: MapboxComponentSystem::Mapbox.VectorModule.ComponentSystem.RoadComponentVisualizer.RoadComponentVisualizerObject
-  Settings:
-    GameObjectOffset: 0.001
-    RandomOffsetRange: 0.0001
-    RoadStyleSheet: {fileID: -2593127499870131110}
-  IsActive: 1
---- !u!21 &-8362084255776692651
-Material:
-  serializedVersion: 8
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Eau
-  m_Shader: {fileID: 4800000, guid: 82ecac9e8f4e95a4ab37ce60205af4aa, type: 3}
-  m_Parent: {fileID: 0}
-  m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
-  m_InvalidKeywords: []
-  m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
-  m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 2001
-  stringTagMap: {}
-  disabledShaderPasses: []
-  m_LockedProperties: 
-  m_SavedProperties:
-    serializedVersion: 3
-    m_TexEnvs: []
-    m_Ints:
-    - _Aplat: 0
-    - _SurfaceDuFond: 1
-    m_Floats: []
-    m_Colors: []
-  m_BuildTextureStacks: []
-  m_AllowLocking: 1
---- !u!21 &-8157278386980437291
-Material:
-  serializedVersion: 8
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Sol
-  m_Shader: {fileID: 4800000, guid: 82ecac9e8f4e95a4ab37ce60205af4aa, type: 3}
-  m_Parent: {fileID: 0}
-  m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
-  m_InvalidKeywords: []
-  m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
-  m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 2000
-  stringTagMap: {}
-  disabledShaderPasses: []
-  m_LockedProperties: 
-  m_SavedProperties:
-    serializedVersion: 3
-    m_TexEnvs: []
-    m_Ints:
-    - _Aplat: 0
-    - _SurfaceDuFond: 0
-    m_Floats: []
-    m_Colors: []
-  m_BuildTextureStacks: []
-  m_AllowLocking: 1
---- !u!114 &-7763259416996222023
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c6eb41c8ba1c475ab45d048dafafaf77, type: 3}
-  m_Name: "Couche du b\xE2ti"
-  m_EditorClassIdentifier: MapboxComponentSystem::Mapbox.VectorModule.ComponentSystem.BuildingComponentVisualizer.BuildingComponentVisualizerObject
-  Settings:
-    EnableTerrainSnapping: 0
-    RoundBuildingCorners: 0
-    Material: {fileID: 4254611865973213604}
-    ChamferExtrusionSettings:
-      OffsetInMeters: 1
-      ExtrusionOptions:
-        extrusionType: 1
-        propertyName: height
-        minimumHeight: 0
-        maximumHeight: 1000
-        extrusionScaleFactor: 1
-    BasicExtrusionSettings:
-      ExtrusionOptions:
-        extrusionType: 3
-        propertyName: height
-        minimumHeight: 0
-        maximumHeight: 15
-        extrusionScaleFactor: 1
-  IsActive: 1
---- !u!114 &-2593127499870131110
+--- !u!114 &-8604773752931535042
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -128,19 +19,19 @@ MonoBehaviour:
       Type: 0
     Width: 3.6
     PushUp: 0.0004
-    Material: {fileID: -836204404763164197}
+    Material: {fileID: 7329222330859541887}
   references:
     version: 2
     RefIds: []
---- !u!21 &-836204404763164197
+--- !u!21 &-8525593277879563370
 Material:
   serializedVersion: 8
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Routes
-  m_Shader: {fileID: 4800000, guid: 82ecac9e8f4e95a4ab37ce60205af4aa, type: 3}
+  m_Name: "Tuiles poss\xE9d\xE9es, Toit"
+  m_Shader: {fileID: 4800000, guid: 399cf2afeecfd594a8890467d5b95a85, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -148,39 +39,21 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 2002
+  m_CustomRenderQueue: 2004
   stringTagMap: {}
-  disabledShaderPasses: []
+  disabledShaderPasses:
+  - SRPDEFAULTUNLIT
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs: []
     m_Ints:
-    - _Aplat: 1
-    - _SurfaceDuFond: 4
+    - _Aplat: 2
     m_Floats: []
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1
---- !u!114 &11400000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0bbc57caad1aa944bad72b77de1ddeeb, type: 3}
-  m_Name: ReglagesCarte
-  m_EditorClassIdentifier: Arpendo.Carte::Arpendo.Carte.ReglagesCarte
-  Sol: {fileID: -8157278386980437291}
-  Couches:
-  - {fileID: -9029101648717112899}
-  - {fileID: 5966439463221743724}
-  - {fileID: -7763259416996222023}
-  Logo: {fileID: 2800000, guid: c52b784bff5954fb1b59d1ec2e17fc70, type: 3}
---- !u!21 &4254611865973213604
+--- !u!21 &-5715769881607068556
 Material:
   serializedVersion: 8
   m_ObjectHideFlags: 0
@@ -210,7 +83,170 @@ Material:
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1
---- !u!114 &5966439463221743724
+--- !u!114 &-4981199377482097220
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e926a31006c7a440ea45ffe7b2bcfff6, type: 3}
+  m_Name: Couche des routes
+  m_EditorClassIdentifier: MapboxComponentSystem::Mapbox.VectorModule.ComponentSystem.RoadComponentVisualizer.RoadComponentVisualizerObject
+  Settings:
+    GameObjectOffset: 0.001
+    RandomOffsetRange: 0.0001
+    RoadStyleSheet: {fileID: -8604773752931535042}
+  IsActive: 1
+--- !u!21 &-4399668641963741997
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Sol
+  m_Shader: {fileID: 4800000, guid: 82ecac9e8f4e95a4ab37ce60205af4aa, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2000
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints:
+    - _Aplat: 0
+    - _SurfaceDuFond: 0
+    m_Floats: []
+    m_Colors: []
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-1879370057745108116
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: "Tuiles poss\xE9d\xE9es, Mur"
+  m_Shader: {fileID: 4800000, guid: 399cf2afeecfd594a8890467d5b95a85, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2004
+  stringTagMap: {}
+  disabledShaderPasses:
+  - SRPDEFAULTUNLIT
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints:
+    - _Aplat: 3
+    m_Floats: []
+    m_Colors: []
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0bbc57caad1aa944bad72b77de1ddeeb, type: 3}
+  m_Name: ReglagesCarte
+  m_EditorClassIdentifier: Arpendo.Carte::Arpendo.Carte.ReglagesCarte
+  Sol: {fileID: -4399668641963741997}
+  Couches:
+  - {fileID: -4981199377482097220}
+  - {fileID: 3738360051481114050}
+  - {fileID: 1673497461581138189}
+  Tuiles:
+  - {fileID: 3166685370728658062}
+  - {fileID: 7112436142731098543}
+  - {fileID: 8964417797954580228}
+  - {fileID: -8525593277879563370}
+  - {fileID: -1879370057745108116}
+  Logo: {fileID: 2800000, guid: c52b784bff5954fb1b59d1ec2e17fc70, type: 3}
+--- !u!114 &1673497461581138189
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6eb41c8ba1c475ab45d048dafafaf77, type: 3}
+  m_Name: "Couche du b\xE2ti"
+  m_EditorClassIdentifier: MapboxComponentSystem::Mapbox.VectorModule.ComponentSystem.BuildingComponentVisualizer.BuildingComponentVisualizerObject
+  Settings:
+    EnableTerrainSnapping: 0
+    RoundBuildingCorners: 0
+    Material: {fileID: -5715769881607068556}
+    ChamferExtrusionSettings:
+      OffsetInMeters: 1
+      ExtrusionOptions:
+        extrusionType: 1
+        propertyName: height
+        minimumHeight: 0
+        maximumHeight: 1000
+        extrusionScaleFactor: 1
+    BasicExtrusionSettings:
+      ExtrusionOptions:
+        extrusionType: 3
+        propertyName: height
+        minimumHeight: 0
+        maximumHeight: 15
+        extrusionScaleFactor: 1
+  IsActive: 1
+--- !u!21 &3166685370728658062
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: "Tuiles \xE0 prendre"
+  m_Shader: {fileID: 4800000, guid: 399cf2afeecfd594a8890467d5b95a85, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2005
+  stringTagMap: {}
+  disabledShaderPasses:
+  - UniversalForward
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints:
+    - _Aplat: 0
+    m_Floats: []
+    m_Colors: []
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!114 &3738360051481114050
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -227,6 +263,126 @@ MonoBehaviour:
     GameObjectOffset: 0.0007
     Styles:
     - ClassName: water
-      Material: {fileID: -8362084255776692651}
+      Material: {fileID: 6620675092783429820}
       PushUp: 0.0004
   IsActive: 1
+--- !u!21 &6620675092783429820
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Eau
+  m_Shader: {fileID: 4800000, guid: 82ecac9e8f4e95a4ab37ce60205af4aa, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2001
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints:
+    - _Aplat: 0
+    - _SurfaceDuFond: 1
+    m_Floats: []
+    m_Colors: []
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &7112436142731098543
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: "Tuiles poss\xE9d\xE9es, Sol"
+  m_Shader: {fileID: 4800000, guid: 399cf2afeecfd594a8890467d5b95a85, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2004
+  stringTagMap: {}
+  disabledShaderPasses:
+  - SRPDEFAULTUNLIT
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints:
+    - _Aplat: 0
+    m_Floats: []
+    m_Colors: []
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &7329222330859541887
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Routes
+  m_Shader: {fileID: 4800000, guid: 82ecac9e8f4e95a4ab37ce60205af4aa, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2002
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints:
+    - _Aplat: 1
+    - _SurfaceDuFond: 4
+    m_Floats: []
+    m_Colors: []
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &8964417797954580228
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: "Tuiles poss\xE9d\xE9es, Rue"
+  m_Shader: {fileID: 4800000, guid: 399cf2afeecfd594a8890467d5b95a85, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2004
+  stringTagMap: {}
+  disabledShaderPasses:
+  - SRPDEFAULTUNLIT
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints:
+    - _Aplat: 1
+    m_Floats: []
+    m_Colors: []
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

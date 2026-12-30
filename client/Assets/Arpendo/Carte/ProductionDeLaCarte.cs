@@ -1,5 +1,7 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Arpendo.Domaine.Carte;
 using Mapbox.BaseModule.Data.Interfaces;
 using Mapbox.VectorModule.ComponentSystem.AreaComponent;
@@ -38,6 +40,8 @@ namespace Arpendo.Carte
             Eau,
             Routes,
             Bati,
+            TuilesPossedees,
+            TuilesAPrendre,
         }
 
         /// <summary>
@@ -61,6 +65,11 @@ namespace Arpendo.Carte
             var routes = Ajouter("Routes", Fond(Ordre.Routes, SurfaceDuFond.Route, AplatDeTuile.Rue));
             var bati = Ajouter("Bâti", Materiau(
                 "Arpendo/Bati", Ordre.Bati, ("_AplatDuToit", (int)AplatDeTuile.Toit), ("_AplatDuMur", (int)AplatDeTuile.Mur)));
+
+            reglages.Tuiles = ((AplatDeTuile[])Enum.GetValues(typeof(AplatDeTuile)))
+                .Select(aplat => Ajouter($"Tuiles possédées, {aplat}", Tuiles(Ordre.TuilesPossedees, "SRPDefaultUnlit", ("_Aplat", (int)aplat))))
+                .Prepend(Ajouter("Tuiles à prendre", Tuiles(Ordre.TuilesAPrendre, "UniversalForward")))
+                .ToArray();
 
             // Sans couche, un parc a la couleur du sol (spec UX §3.2). Les décalages verticaux sont ceux de
             // l'échantillon MapboxComponents du SDK 3.2.0 ; l'ordre, lui, vient des files.
@@ -92,6 +101,14 @@ namespace Arpendo.Carte
 
         static Material Fond(Ordre ordre, SurfaceDuFond surface, AplatDeTuile aplat) =>
             Materiau("Arpendo/Fond", ordre, ("_SurfaceDuFond", (int)surface), ("_Aplat", (int)aplat));
+
+        // Tuiles.shader a deux passes, connues par leur LightMode : le matériau coupe celle qui n'est pas la sienne.
+        static Material Tuiles(Ordre ordre, string passeCoupee, params (string, int)[] proprietes)
+        {
+            var materiau = Materiau("Arpendo/Tuiles", ordre, proprietes);
+            materiau.SetShaderPassEnabled(passeCoupee, false);
+            return materiau;
+        }
 
         static Material Materiau(string shader, Ordre ordre, params (string Nom, int Valeur)[] proprietes)
         {
