@@ -12,12 +12,12 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 100 textes, sans pluriel. Six ont
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 96 textes, sans pluriel. Cinq ont
         /// des paramètres, que <see cref="string.Format(string, object[])"/> compose :
-        /// <c>pseudoHorsDuJeu</c>, <c>pseudoCompteur</c>, <c>pseudoPris</c>, <c>pseudoDisponible</c>,
-        /// <c>pseudoConfirmationCorps</c> et <c>creerEncart</c>. Quatre familles finissent par la valeur
-        /// qu'elles nomment : <c>duree</c> et <c>dureeParlee</c>, <c>mois</c>, <c>couleur</c>. Une langue de
-        /// plus serait une table de plus, aux mêmes clés.
+        /// <c>pseudoHorsDuJeu</c>, <c>pseudoCompteur</c>, <c>pseudoPris</c>, <c>pseudoDisponible</c>
+        /// et <c>creerEncart</c>. Quatre familles finissent par la valeur qu'elles nomment : <c>duree</c> et
+        /// <c>dureeParlee</c>, <c>mois</c>, <c>couleur</c>. Une langue de plus serait une table de plus, aux
+        /// mêmes clés.
         /// </summary>
         /// <remarks>
         /// Une clé absente lève <see cref="KeyNotFoundException"/> à la lecture. Une clé doublée
@@ -154,24 +154,9 @@ namespace Arpendo.Domaine.Interface
             // le réseau pour être vérifié.
             { "pseudoHorsLigne", "Ton pseudo sera vérifié au retour du réseau." },
 
-            // Cité — spec UX §4.1, ne pas modifier. Bouton de l'écran du choix du pseudo : ouvre la
-            // boîte de confirmation.
+            // Cité — spec UX §4.1, ne pas modifier. Bouton de l'écran du choix du pseudo : l'enregistre
+            // aussitôt.
             { "pseudoContinuer", "Continuer" },
-
-            // Cité — spec UX §4.1, ne pas modifier. Titre de la boîte de confirmation du pseudo.
-            { "pseudoConfirmationTitre", "Ce pseudo sera définitif" },
-
-            // Cité — spec UX §4.1, ne pas modifier. Corps de la boîte de confirmation : {0}, comme dans
-            // `pseudoPris`.
-            { "pseudoConfirmationCorps", "Tu ne pourras plus changer {0}. Vérifie l'orthographe." },
-
-            // Cité — spec UX §4.1, ne pas modifier. Action de la boîte de confirmation : enregistre le
-            // pseudo.
-            { "pseudoConfirmationAction", "Garder ce pseudo" },
-
-            // Cité — spec UX §4.1, ne pas modifier. Annuler, dans la boîte de confirmation : la ferme,
-            // la saisie gardée.
-            { "pseudoConfirmationAnnuler", "Modifier" },
 
             // Cité — spec UX §5.2, ne pas modifier. Intitulé du bloc « Rejoindre une partie » de
             // l'Accueil, et libellé TalkBack du champ du code de partie.

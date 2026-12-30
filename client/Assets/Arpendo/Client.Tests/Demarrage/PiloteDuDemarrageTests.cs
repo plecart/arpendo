@@ -69,7 +69,7 @@ namespace Arpendo.Client.Tests.Demarrage
             _client = new ClientHttp(_serveur, reprises, 42);
             var connexion = new PiloteDeConnexion(_calques, Textes.Fr, new Configuration(), _relais, () => _reseauPresent);
             var compte = new ClientDuCompte(_relais, _client, "https://api.example");
-            _pseudo = new PiloteDuPseudo(_calques, Textes.Fr, compte, () => _reseauPresent, () => _maintenant);
+            _pseudo = new PiloteDuPseudo(Textes.Fr, compte, () => _reseauPresent, () => _maintenant);
             var partie = new ClientDeLaPartie(_relais, _client, "https://api.example");
             _accueil = new PiloteDeLAccueil(_calques, Textes.Fr, new Configuration(), partie, annoncer: _annonces.Add);
             var sequence = SequenceDeDemarrage.DuJeu(_client, "https://api.example", _relais, compte, partie, reprises);
@@ -197,9 +197,8 @@ namespace Arpendo.Client.Tests.Demarrage
             _pseudo.Ecran.Champ.Saisie.value = "Alex";
             _maintenant += TimeSpan.FromSeconds(1);
             _pseudo.Tic();
-            Toucher("Continuer");
             _serveur.Corps = @"{""id"":""compte-1"",""pseudo"":""Alex""}";
-            Toucher("Garder ce pseudo");
+            Toucher("Continuer");
             Assert.That((_calques[Calque.Ecran].childCount, _fins), Is.EqualTo((0, 1)));
         }
 

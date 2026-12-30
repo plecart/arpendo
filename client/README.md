@@ -603,10 +603,11 @@ le serveur.
 
 `ChoixDuPseudo` est la logique de l'écran du choix du pseudo (spec UX §4.1), sans vue ni minuterie ;
 `Compte/PiloteDuPseudo` la mène (« Le démarrage »). Elle reçoit la saisie, les gestes et, à chaque
-image, l'heure et l'état du réseau ; elle rend l'état du champ, son icône, son message composé et la
-boîte de confirmation. Une vérification de disponibilité part 400 ms après la dernière frappe, si le
+image, l'heure et l'état du réseau ; elle rend l'état du champ, son icône, son message composé et
+l'envoi en cours. Une vérification de disponibilité part 400 ms après la dernière frappe, si le
 format est valide, et sans frappe au retour du réseau, que le message annonce d'ici là ; une frappe ou
-une coupure périme la précédente. « Garder ce pseudo » n'envoie qu'une fois. Après un envoi sans réponse exploitable, le
+une coupure périme la précédente. « Continuer » enregistre le pseudo aussitôt, sans confirmation, en un
+seul envoi ; d'ici à la réponse, aucune entrée n'a d'effet. Après un envoi sans réponse exploitable, le
 compte est relu avant la vérification suivante, puis avant tout « déjà pris » : l'envoi a pu être
 enregistré, ou peut l'être encore, et la disponibilité dirait pris le pseudo du joueur lui-même. Un
 compte qui a son pseudo, une session perdue, un compte banni ou une mise à jour requise rendent la
@@ -982,11 +983,11 @@ la carte directement.
   se tait hors ligne et revient avec le réseau.
 - `Compte/PiloteDuPseudo` mène l'écran du choix du pseudo (spec UX §4.1) : une `ChoixDuPseudo` neuve
   par arrivée, à qui il donne la frappe, les gestes et, à chaque image, l'heure et le réseau. Il
-  ouvre une `Modale` neuve par confirmation, son action en `accent`, et annonce chaque verdict, et
-  le hors ligne, une fois au lecteur d'écran.
-  Le champ a le focus à l'arrivée, puis chaque fois que la boîte se ferme
-  sans que la séquence reprenne : le clavier se rouvre, le curseur en fin de texte. Hors ligne,
-  boîte ouverte comprise, le bandeau de priorité 6 vient du réseau qu'il lit lui-même, l'écran ne
+  annonce chaque verdict, et le hors ligne, une fois au lecteur d'écran. Pendant l'envoi, « Continuer »
+  montre son indicateur, et le champ remet le pseudo envoyé à chaque frappe ; la touche d'action du
+  clavier ne rend que le verdict du format, elle n'envoie jamais. Le champ a le focus à l'arrivée ; un
+  envoi qui échoue le lui rend s'il l'a perdu : le clavier se rouvre, le curseur en fin de texte. Hors
+  ligne, l'envoi compris, le bandeau de priorité 6 vient du réseau qu'il lit lui-même, l'écran ne
   lançant aucune requête. Le compte ayant son pseudo, la séquence se redéroule depuis la première
   étape.
 - `Partie/PiloteDeLAccueil` mène l'Accueil et sa feuille (spec UX §5 à §6) : une `EntreeEnPartie` et une

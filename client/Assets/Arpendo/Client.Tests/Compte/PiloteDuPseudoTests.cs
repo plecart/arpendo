@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Interface;
@@ -27,11 +26,10 @@ namespace Arpendo.Client.Tests.Compte
         const string Disponible = "Alex est disponible.";
         const string Pris = "Alex est déjà pris.";
         const string Injoignable = "Le serveur ne répond pas.";
-        const string Continuer = "Continuer", Garder = "Garder ce pseudo", Modifier = "Modifier", Reessayer = "Réessayer";
+        const string Continuer = "Continuer", Reessayer = "Réessayer";
 
         FauxRelais _relais;
         FausseTentative _serveur;
-        Calques _calques;
         PanneauDeTest _panneau;
         PiloteDuPseudo _pilote;
         TimeSpan _maintenant;
@@ -45,15 +43,13 @@ namespace Arpendo.Client.Tests.Compte
             _relais = new FauxRelais { Reponse = new Jeton("jeton", 1) };
             // Le même corps vaut pour les deux lectures : un compte sans pseudo, et un pseudo disponible.
             _serveur = new FausseTentative { Corps = @"{""id"":""compte-1"",""disponible"":true}" };
-            _calques = new Calques();
-            _panneau = new PanneauDeTest(_calques);
             (_maintenant, _reseauPresent, _reprises) = (TimeSpan.FromMinutes(1), true, 0);
             _annonces = new List<string>();
             var client = new ClientHttp(_serveur, new Reprises(_ => Task.CompletedTask), 42);
-            _pilote = new PiloteDuPseudo(_calques, Textes.Fr, new ClientDuCompte(_relais, client, "https://api.example"),
+            _pilote = new PiloteDuPseudo(Textes.Fr, new ClientDuCompte(_relais, client, "https://api.example"),
                 () => _reseauPresent, () => _maintenant, _annonces.Add);
             _pilote.SequenceAReprendre += () => _reprises++;
-            _calques[Calque.Ecran].Add(_pilote.Ecran);
+            _panneau = new PanneauDeTest(_pilote.Ecran);
             _pilote.Arriver();
         }
 
@@ -61,7 +57,7 @@ namespace Arpendo.Client.Tests.Compte
         public void Ranger() => _panneau.Dispose();
 
         [Test]
-        public void Le_pseudo_tape_verifie_confirme_et_enregistre_rend_la_main_a_la_sequence()
+        public void Le_pseudo_tape_verifie_et_enregistre_rend_la_main_a_la_sequence()
         {
             Assert.That((Message, Le(Continuer).Actif), Is.EqualTo((Aide, false)));
 
@@ -71,34 +67,31 @@ namespace Arpendo.Client.Tests.Compte
             Assert.That((Message, Le(Continuer).Actif), Is.EqualTo((Disponible, true)));
 
             Toucher(Continuer);
-            Assert.That(CorpsDeLaBoite, Is.EqualTo("Tu ne pourras plus changer Alex. Vérifie l'orthographe."));
-            Toucher(Garder);
             Assert.That(_serveur.Envoyes, Is.EqualTo(new[] { @"PUT {""pseudo"":""Alex""}" }));
-            Assert.That((BoiteOuverte, _reprises), Is.EqualTo((false, 1)));
+            Assert.That(_reprises, Is.EqualTo(1));
         }
 
         [Test]
-        public void Un_refus_a_l_enregistrement_ferme_la_boite_et_se_dit_au_champ()
+        public void Un_refus_a_l_enregistrement_se_dit_au_champ()
         {
             Taper("Alex");
-            Toucher(Continuer);
             (_serveur.Statut, _serveur.Corps) = (409, @"{""detail"":{""code"":""pseudo_indisponible""}}");
-            Toucher(Garder);
-            Assert.That((BoiteOuverte, Message, Le(Continuer).Actif, _reprises), Is.EqualTo((false, Pris, false, 0)));
+            Toucher(Continuer);
+            Assert.That((Message, Le(Continuer).Actif, _reprises), Is.EqualTo((Pris, false, 0)));
             Assert.That(_annonces, Is.EqualTo(new[] { Disponible, Pris }), "un verdict s'annonce une fois");
         }
 
+        // Le clavier ne réserve jamais un pseudo : il ne rend que le verdict du format (#250, décision 2).
         [Test]
-        public void Modifier_ferme_la_boite_sans_envoyer_et_la_suivante_porte_le_nouveau_pseudo()
+        public void La_validation_du_clavier_n_envoie_rien([Values] bool toucheDAction)
         {
-            Taper("Alex");
-            Toucher(Continuer);
-            Toucher(Modifier);
-            Assert.That((BoiteOuverte, _pilote.Ecran.Champ.Valeur, Le(Continuer).Actif), Is.EqualTo((false, "Alex", true)));
+            Taper("Al", inactivite: 0);
+            Valider(toucheDAction);
+            Assert.That(Message, Is.EqualTo("Il faut au moins 3 caractères."));
 
-            Taper("Alix");
-            Toucher(Continuer);
-            Assert.That(CorpsDeLaBoite, Does.Contain("Alix"));
+            Taper("Alex");
+            Valider(toucheDAction);
+            Assert.That((Message, Le(Continuer).Actif), Is.EqualTo((Disponible, true)));
             Assert.That(_serveur.Envoyes, Is.Empty);
         }
 
@@ -114,11 +107,6 @@ namespace Arpendo.Client.Tests.Compte
             _pilote.Tic();
             Assert.That((Message, _pilote.Conditions.Count), Is.EqualTo((Disponible, 0)));
             Assert.That(_annonces, Is.EqualTo(new[] { "Ton pseudo sera vérifié au retour du réseau.", Disponible }));
-
-            Toucher(Continuer);
-            _reseauPresent = false;
-            _pilote.Tic();
-            Assert.That((BoiteOuverte, _pilote.Conditions.Count), Is.EqualTo((true, 1)), "boîte ouverte comprise");
         }
 
         [Test]
@@ -136,17 +124,19 @@ namespace Arpendo.Client.Tests.Compte
 
         string Message => _pilote.Ecran.Champ.Message;
 
-        // Fermée, la boîte reste dans son calque le temps de sa sortie, qui demande un rendu, mais ses
-        // boutons ne se touchent plus.
-        bool BoiteOuverte => _calques.Query<Modale>().ToList().Any(boite => boite.Q<Bouton>().pickingMode == PickingMode.Position);
-
-        string CorpsDeLaBoite => _calques.Query<Modale>().Last().Q<Texte>(className: Texte.Corps).text;
-
-        Bouton Le(string libelle) => _calques.Query<Bouton>().Where(bouton => bouton.Libelle == libelle).Last();
+        Bouton Le(string libelle) => _pilote.Ecran.Query<Bouton>().Where(bouton => bouton.Libelle == libelle).First();
 
         bool Affiche(string libelle) => Le(libelle).style.display != DisplayStyle.None;
 
         void Toucher(string libelle) => Le(libelle).Appuyer();
+
+        // La touche d'action du clavier logiciel, ou la soumission de navigation.
+        void Valider(bool toucheDAction)
+        {
+            using var validation = toucheDAction ? (EventBase)KeyDownEvent.GetPooled('\n', KeyCode.Return, EventModifiers.None) : NavigationSubmitEvent.GetPooled();
+            validation.target = _pilote.Ecran.Champ.Saisie;
+            validation.target.SendEvent(validation);
+        }
 
         void Taper(string pseudo, int inactivite = 400)
         {

@@ -40,10 +40,6 @@ namespace Arpendo.Domaine.Tests.Interface
         [TestCase("pseudoDisponible", "{0} est disponible.")]
         [TestCase("pseudoHorsLigne", "Ton pseudo sera vérifié au retour du réseau.")]
         [TestCase("pseudoContinuer", "Continuer")]
-        [TestCase("pseudoConfirmationTitre", "Ce pseudo sera définitif")]
-        [TestCase("pseudoConfirmationCorps", "Tu ne pourras plus changer {0}. Vérifie l'orthographe.")]
-        [TestCase("pseudoConfirmationAction", "Garder ce pseudo")]
-        [TestCase("pseudoConfirmationAnnuler", "Modifier")]
         [TestCase("rejoindreTitre", "Rejoindre une partie")]
         [TestCase("codeAide", "Saisis le code à 6 caractères.")]
         [TestCase("creerTitre", "Créer une partie")]
@@ -137,9 +133,9 @@ namespace Arpendo.Domaine.Tests.Interface
         // Une clé retirée de la table fait rougir son cas ci-dessus et ce compte ; une clé ajoutée
         // sans son cas ne se voit qu'ici.
         [Test]
-        public void La_table_fr_compte_100_textes()
+        public void La_table_fr_compte_96_textes()
         {
-            Assert.That(Textes.Fr.Count, Is.EqualTo(100));
+            Assert.That(Textes.Fr.Count, Is.EqualTo(96));
         }
 
         // La table est partagée par tout le client : un transtypage ne doit pas suffire à l'écrire.

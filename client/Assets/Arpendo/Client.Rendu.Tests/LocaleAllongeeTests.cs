@@ -59,11 +59,6 @@ namespace Arpendo.Client.Rendu.Tests
                     new HabillageDeLaCarte(calques, textes).Ouvrir(camera, Texture2D.whiteTexture);
                 },
                 ["modale, compte banni"] = (calques, textes) => new Modale(null, textes["compteBanniMessage"], Bouton.DAction(textes["compteBanniActionFermer"])).Ouvrir(calques),
-                ["modale, confirmation du pseudo"] = (calques, textes) => new Modale(
-                    textes["pseudoConfirmationTitre"],
-                    string.Format(textes["pseudoConfirmationCorps"], "Alexandre-le-1er"),
-                    Bouton.DAction(textes["pseudoConfirmationAction"]),
-                    Bouton.Secondaire(textes["pseudoConfirmationAnnuler"])).Ouvrir(calques),
                 ["curseur de durée"] = (calques, textes) => calques[Calque.Ecran].Add(new CurseurDeDuree(textes) { style = { marginLeft = 16f, marginRight = 16f } }),
                 ["accueil"] = (calques, textes) => Accueil(calques, textes, textes["codeAide"]),
                 ["accueil, clavier ouvert"] = (calques, textes) => AuClavier(Accueil(calques, textes, textes["codeAide"])),
