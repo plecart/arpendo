@@ -84,7 +84,6 @@ namespace Arpendo.Domaine.Carte
         /// (§1.5) la remplace.</param>
         /// <param name="sombre">Vrai pour le mode sombre.</param>
         /// <param name="sousLeTraitInterne">Vrai sous le trait qui sépare deux tuiles d'un même joueur.</param>
-        /// <returns>La couleur.</returns>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="colorId"/> n'est pas dans la palette, ou
         /// <paramref name="aplat"/> n'a pas de couleur.</exception>
         public static string Aplat(AplatDeTuile aplat, int? colorId, bool sombre, bool sousLeTraitInterne = false)
@@ -105,7 +104,6 @@ namespace Arpendo.Domaine.Carte
         /// <summary>Le bord d'un territoire.</summary>
         /// <param name="colorId">Le <c>color_id</c> du propriétaire, ou <c>null</c>, comme pour un aplat.</param>
         /// <param name="sombre">Vrai pour le mode sombre.</param>
-        /// <returns>La couleur.</returns>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="colorId"/> n'est pas dans la palette.</exception>
         public static string Bord(int? colorId, bool sombre)
         {
@@ -114,8 +112,6 @@ namespace Arpendo.Domaine.Carte
         }
 
         /// <summary>Le cheveu qui finit un bord, du côté du voisin.</summary>
-        /// <param name="sombre">Vrai pour le mode sombre.</param>
-        /// <returns>La couleur.</returns>
         public static string Cheveu(bool sombre) => StyleDe(sombre).Cheveu;
 
         /// <summary>Le voile qui pâlit une tuile à prendre.</summary>
@@ -133,7 +129,6 @@ namespace Arpendo.Domaine.Carte
         /// <summary>Le tireté qui borde une tuile à prendre.</summary>
         /// <param name="maCouleur">Mon <c>color_id</c>.</param>
         /// <param name="sombre">Vrai pour le mode sombre.</param>
-        /// <returns>La couleur.</returns>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="maCouleur"/> n'est pas dans la
         /// palette.</exception>
         public static string Tirete(int maCouleur, bool sombre)

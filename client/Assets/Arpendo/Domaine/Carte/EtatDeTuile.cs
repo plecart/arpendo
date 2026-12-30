@@ -26,13 +26,11 @@ namespace Arpendo.Domaine.Carte
         /// <param name="tuile">Son index H3.</param>
         /// <param name="colorId">Le <c>color_id</c> du propriétaire ; absent ou hors de la palette, la tuile est
         /// possédée, sans couleur.</param>
-        /// <returns>Son état.</returns>
         public static EtatDeTuile Possedee(ulong tuile, int? colorId) =>
-            new EtatDeTuile(tuile, true, colorId is int recu && PaletteDesJoueurs.Contient(recu) ? colorId : null);
+            new EtatDeTuile(tuile, true, PaletteDesJoueurs.Reconnaitre(colorId));
 
         /// <summary>Une tuile libre.</summary>
         /// <param name="tuile">Son index H3.</param>
-        /// <returns>Son état.</returns>
         public static EtatDeTuile Libre(ulong tuile) => new EtatDeTuile(tuile, false, null);
     }
 }

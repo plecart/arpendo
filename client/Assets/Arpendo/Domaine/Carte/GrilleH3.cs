@@ -11,7 +11,7 @@ namespace Arpendo.Domaine.Carte
     /// La grille H3, par <c>pocketken.H3</c> : le contour d'une tuile et ses voisines, rien d'autre. Seul fichier qui
     /// référence la bibliothèque (ADR client-11, « Décision », point 1).
     /// </summary>
-    public static class GrilleH3
+    internal static class GrilleH3
     {
         // La résolution des tuiles (cadrage §4.1).
         const int Resolution = 10;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Arpendo.Domaine.Partie;
 
 namespace Arpendo.Domaine.Carte
 {
@@ -52,11 +53,11 @@ namespace Arpendo.Domaine.Carte
         readonly Dictionary<ulong, List<Tuile>> paquets = new Dictionary<ulong, List<Tuile>>();
         readonly AretesCommunes<(Tuile Tuile, int Cote)> aretes = new AretesCommunes<(Tuile, int)>();
 
-        // Hors de la palette, elle n'est celle d'aucune tuile.
-        int? maCouleur;
-
         // La capture en cours : la tuile, et ce que son paquet en montre encore, null si rien ne la dessinait.
         (Tuile Tuile, Aspect Avant)? capture;
+
+        /// <summary>Mon <c>color_id</c> ; <c>null</c> s'il manque ou n'est pas dans la palette.</summary>
+        public int? MaCouleur { get; private set; }
 
         /// <summary>L'index de la tuile dont la capture est en cours ; <c>null</c> s'il n'y en a pas.</summary>
         public ulong? Capturee => capture?.Tuile.Index;
@@ -69,7 +70,7 @@ namespace Arpendo.Domaine.Carte
         public IReadOnlyCollection<ulong> Remplacer(int? colorId, IEnumerable<EtatDeTuile> ensemble)
         {
             var retirees = tuiles.Values.Where(tuile => tuile.EstPossedee).Select(tuile => EtatDeTuile.Libre(tuile.Index));
-            return Appliquer(colorId, retirees.Concat(ensemble));
+            return Appliquer(PaletteDesJoueurs.Reconnaitre(colorId), retirees.Concat(ensemble));
         }
 
         /// <summary>Change des tuiles, ensemble.</summary>
@@ -77,7 +78,7 @@ namespace Arpendo.Domaine.Carte
         /// <returns>Les paquets à reconstruire : ceux des tuiles changées et de leurs voisines connues.</returns>
         /// <exception cref="ArgumentOutOfRangeException">Une tuile possédée n'a pas l'index d'une tuile : rien n'a
         /// changé.</exception>
-        public IReadOnlyCollection<ulong> Changer(IEnumerable<EtatDeTuile> changements) => Appliquer(maCouleur, changements);
+        public IReadOnlyCollection<ulong> Changer(IEnumerable<EtatDeTuile> changements) => Appliquer(MaCouleur, changements);
 
         /// <summary>Capture une tuile : elle prend ma couleur, comme par <see cref="Changer"/>, et devient
         /// <see cref="Capturee"/>. Sans effet si elle l'a déjà.</summary>
@@ -88,7 +89,7 @@ namespace Arpendo.Domaine.Carte
         {
             Connaitre(tuile);
             var avant = AspectDe(tuiles[tuile]);
-            var rendus = Changer(new[] { EtatDeTuile.Possedee(tuile, maCouleur) });
+            var rendus = Changer(new[] { EtatDeTuile.Possedee(tuile, MaCouleur) });
             if (rendus.Count == 0)
                 return rendus;
             capture = (tuiles[tuile], avant);
@@ -114,7 +115,7 @@ namespace Arpendo.Domaine.Carte
             if (dessinees.Count == 0)
                 return new PaquetDeTuiles(default, Array.Empty<TuileDessinee>());
             var origine = dessinees[0].Tuile.Sommets[0];
-            return new PaquetDeTuiles(origine.EnDegres(), dessinees.Select(tuile => Dessiner(tuile.Tuile, tuile.Aspect, origine)).ToArray());
+            return new PaquetDeTuiles(origine, dessinees.Select(tuile => Dessiner(tuile.Tuile, tuile.Aspect, origine)).ToArray());
         }
 
         IEnumerable<(Tuile Tuile, Aspect Aspect)> Contenu(ulong paquet)
@@ -136,10 +137,10 @@ namespace Arpendo.Domaine.Carte
                 Connaitre(etat.Tuile);
 
             var changees = new HashSet<Tuile>(derniers.Values.Select(Poser).Where(tuile => tuile != null));
-            if (nouvelleCouleur != maCouleur)
+            if (nouvelleCouleur != MaCouleur)
             {
                 changees.UnionWith(tuiles.Values.Where(EstAMoi));
-                maCouleur = nouvelleCouleur;
+                MaCouleur = nouvelleCouleur;
                 changees.UnionWith(tuiles.Values.Where(EstAMoi));
             }
 
@@ -180,7 +181,7 @@ namespace Arpendo.Domaine.Carte
             paquet.Add(tuile);
         }
 
-        bool EstAMoi(Tuile tuile) => maCouleur != null && tuile?.ColorId == maCouleur;
+        bool EstAMoi(Tuile tuile) => MaCouleur != null && tuile?.ColorId == MaCouleur;
 
         // Libre, une tuile est à prendre si elle touche une des miennes ; sinon, rien ne la dessine : null.
         Aspect AspectDe(Tuile tuile) => !tuile.EstPossedee && !tuile.Voisines.Any(EstAMoi) ? null : new Aspect

@@ -12,7 +12,7 @@ namespace Arpendo.Domaine.Carte
     /// quadrillage, et se cherche aussi dans la case voisine quand il est à moins de <see cref="Tolerance"/> d'elle.
     /// </remarks>
     /// <typeparam name="T">Ce qui désigne un côté pour l'appelant.</typeparam>
-    public sealed class AretesCommunes<T>
+    internal sealed class AretesCommunes<T>
     {
         // Des cases de 1,2 m à l'équateur, quand les milieux de deux côtés sont à des dizaines de mètres.
         const int CasesParTour = 1 << 25;

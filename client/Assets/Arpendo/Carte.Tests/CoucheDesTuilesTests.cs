@@ -90,6 +90,20 @@ namespace Arpendo.Carte.Tests
             Assert.That(Paquets(), Is.Empty);
         }
 
+        // Le rang 0 est celui d'une couleur qui manque, pas le mien.
+        [UnityTest]
+        public IEnumerator Sans_ma_couleur_aucun_bord_n_est_le_mien()
+        {
+            Shader.SetGlobalInteger("_Moi", 0);
+            _couche.Changer(new[] { EtatDeTuile.Possedee(TuilesDEssai.Ici, null) });
+            yield return MiseEnPage();
+            Assert.That(Shader.GetGlobalInteger("_Moi"), Is.EqualTo(-1));
+
+            _couche.Remplacer(Moi, new[] { EtatDeTuile.Possedee(TuilesDEssai.Ici, Moi) });
+            yield return MiseEnPage();
+            Assert.That(Shader.GetGlobalInteger("_Moi"), Is.EqualTo(Moi));
+        }
+
         [UnityTest]
         public IEnumerator Au_repos_la_couche_laisse_dormir_le_rendu_qu_un_changement_reveille()
         {
