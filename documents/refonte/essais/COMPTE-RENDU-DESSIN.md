@@ -32,7 +32,7 @@ dépend pas de l'appareil.
 
 ## Les cinq points
 
-| Point | À l'écran, sur l'émulateur | Reste au téléphone |
+| Point | À l'écran, sur l'émulateur | Sur le téléphone |
 |---|---|---|
 | 1. La carte repeinte (UX §3.2, §3.3) | Suit la spec : sol à la teinte du joueur, toits coupés net à la frontière, bord, cheveu, trait entre tuiles, tireté. **À la teinte du sol, les rues se perdaient en banlieue et au village** : elles sont maintenant un peu plus claires | Tient 30 images/s. La teinte des rues, dehors |
 | 2. La part d'éclaircissement | Trois niveaux par mode, en vue normale et dans deux vues daltoniennes ; distances mesurées ci-dessous | Nuit : **25 %**, choisi dans le noir. Jour : à choisir dehors |
