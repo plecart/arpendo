@@ -21,7 +21,7 @@ namespace Arpendo.Editeur.Tests
         [Test]
         public void Chaque_materiau_est_sur_un_shader_d_Arpendo_a_sa_surface_dans_l_ordre_du_peintre()
         {
-            var materiaux = SousAssets().OfType<Material>().OrderBy(materiau => materiau.renderQueue).Select(Decrire);
+            var materiaux = SousAssets().OfType<Material>().Select(Decrire).OrderBy(description => description, StringComparer.Ordinal);
 
             Assert.That(materiaux, Is.EqualTo(new[]
             {
@@ -29,6 +29,11 @@ namespace Arpendo.Editeur.Tests
                 "2001 Eau : Arpendo/Fond, _Aplat 0, _SurfaceDuFond 1",
                 "2002 Routes : Arpendo/Fond, _Aplat 1, _SurfaceDuFond 4",
                 "2003 Bâti : Arpendo/Bati, _AplatDuMur 3, _AplatDuToit 2",
+                "2004 Tuiles possédées, Mur : Arpendo/Tuiles, _Aplat 3",
+                "2004 Tuiles possédées, Rue : Arpendo/Tuiles, _Aplat 1",
+                "2004 Tuiles possédées, Sol : Arpendo/Tuiles, _Aplat 0",
+                "2004 Tuiles possédées, Toit : Arpendo/Tuiles, _Aplat 2",
+                "2005 Tuiles à prendre : Arpendo/Tuiles, _Aplat 0",
             }));
         }
 
