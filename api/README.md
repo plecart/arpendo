@@ -386,13 +386,13 @@ cause en un seul ticket. Une panne de sauvegarde vue une fois sur cent serait un
 le garde-fou de coût du cadrage (§13.11) reste entier pour tout le reste. `tests/test_sentry.py` le
 montre sur le vrai client, au taux de 0,01, le tirage fixé de part et d'autre.
 
-Cinq causes aujourd'hui : les deux de la surveillance des sauvegardes et `classement-divergent` (voir
-« Le worker »), `captures-nombreuses` (voir « Territoire »), et `session-perdue-en-partie`, de niveau
-avertissement — un rafraîchissement refusé à un joueur qui a
-une partie active, sauf après une déconnexion (ADR `backend-09`, décision 6), une fois par heure et
-par compte : un jeton refusé qu'on rejoue ne vide pas le quota de Sentry. Son message ne porte que la
-raison du refus. Elle part **avant** la ligne `auth.refresh_refuse`, que le SDK joindrait à
-l'événement comme fil d'Ariane, avec le compte et la session qu'elle nomme.
+Cinq causes aujourd'hui : les deux de la surveillance des sauvegardes et `classement-divergent`
+(voir « Le worker »), `captures-nombreuses` (voir « Territoire »), et `session-perdue-en-partie`, de
+niveau avertissement — un rafraîchissement refusé à un joueur qui a une partie active, sauf après
+une déconnexion (ADR `backend-09`, décision 6), une fois par heure et par compte : un jeton refusé
+qu'on rejoue ne vide pas le quota de Sentry. Son message ne porte que la raison du refus. Elle part
+**avant** la ligne `auth.refresh_refuse`, que le SDK joindrait à l'événement comme fil d'Ariane,
+avec le compte et la session qu'elle nomme.
 
 **Les lignes de journal atteignent Sentry**, et pas seulement stdout : l'intégration de
 journalisation du SDK en fait des breadcrumbs à partir de `INFO` et des événements à partir de
@@ -656,17 +656,17 @@ du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge hora
   statistiques de joueur, enfin `DELETE FROM account` ; sa docstring dit pourquoi dans cet ordre.
   Identités et sessions partent en cascade, `pseudo_claim` reste. Ses deux entrées :
   `DELETE /v1/compte`, et la suppression web, qui passe par le même vérificateur que la connexion,
-  ignore `banned` (décision 7) et rend `404 aucun_compte` sans compte lié au `sub`. Un téléphone qui tournerait encore reçoit
-  `401 session_inconnue` à sa requête suivante — et dès la requête en cours si elle attendait un
-  verrou de la suppression : rafraîchissement, choix du pseudo, lecture de l'avertissement, création
-  d'une partie, rejoint, départ ; la connexion crée alors un compte neuf, la déconnexion et les deux
-  suppressions rendent 204, et un lot de positions `409 aucune_partie_active`
-  (`tests/test_suppression.py`, route par route). Les participations du compte restent,
-  `player_game.account_id` vidé par la clé étrangère, avec leurs captures ; les tuiles de celle qui
-  vient de partir se libèrent ensuite, comme à tout départ (voir « Le worker »). Celle d'une partie
-  finie reste `active` et garde les siennes, puisqu'elle ne se quitte plus. Dans l'instantané de
-  fin, ses tuiles et ses points restent, et les statistiques de la partie, anonymes, ne changent
-  pas.
+  ignore `banned` (décision 7) et rend `404 aucun_compte` sans compte lié au `sub`. Un téléphone qui
+  tournerait encore reçoit `401 session_inconnue` à sa requête suivante — et dès la requête en cours
+  si elle attendait un verrou de la suppression : rafraîchissement, choix du pseudo, lecture de
+  l'avertissement, création d'une partie, rejoint, départ ; la connexion crée alors un compte neuf,
+  la déconnexion et les deux suppressions rendent 204, et un lot de positions
+  `409 aucune_partie_active` (`tests/test_suppression.py`, route par route). Les participations du
+  compte restent, `player_game.account_id` vidé par la clé étrangère, avec leurs captures ; les
+  tuiles de celle qui vient de partir se libèrent ensuite, comme à tout départ (voir « Le worker »).
+  Celle d'une partie finie reste `active` et garde les siennes, puisqu'elle ne se quitte plus. Dans
+  l'instantané de fin, ses tuiles et ses points restent, et les statistiques de la partie, anonymes,
+  ne changent pas.
 
 **Révoquer les sessions d'un compte** — pas de back-office (cadrage §12.6), une commande, dans un
 conteneur éphémère de l'`api`, depuis la racine :
@@ -806,11 +806,11 @@ worker ») : aucune route ne clôt une partie (cadrage §4.5).
 `tests/test_partie_routes.py` épingle l'ensemble exact des routes `/v1/partie` et `/v1/invitation`.
 
 **Le résultat** d'une partie finie se propose à chacun de ses joueurs jusqu'à ce qu'il le marque vu,
-quel que soit le téléphone (`domains/partie/resultat.py`). `resultat_a_voir`, dans `GET /v1/partie`, est
-l'identifiant de la dernière partie du joueur au terme atteint, où il était présent et dont il n'a
-pas marqué le résultat vu ; `null` sinon. La clé se remplit dès le terme, avant la clôture, que le
-`worker` écrit quelques secondes plus tard. Elle ne nomme jamais une partie quittée, donc jamais une
-partie `abandoned`, que tous ont quittée.
+quel que soit le téléphone (`domains/partie/resultat.py`). `resultat_a_voir`, dans `GET /v1/partie`,
+est l'identifiant de la dernière partie du joueur au terme atteint, où il était présent et dont il
+n'a pas marqué le résultat vu ; `null` sinon. La clé se remplit dès le terme, avant la clôture, que
+le `worker` écrit quelques secondes plus tard. Elle ne nomme jamais une partie quittée, donc jamais
+une partie `abandoned`, que tous ont quittée.
 
 - `lignes` est l'instantané de fin, `game_result` : les joueurs présents à la fin, par tuiles
   décroissantes, puis par `player_game_id`. `pseudo` vaut `null` si le compte est supprimé depuis.
@@ -926,9 +926,9 @@ GET /v1/partie/{id}/flux      Last-Event-ID: 1042
 - `event: recharger`, `data: {}`, sans `id`, puis la fin : l'état est à relire. Le curseur est absent,
   malformé, étranger au journal de cette partie, ou en retard de plus de 5 000 changements de tuiles
   (`MAX_CATCH_UP`). Un code d'erreur ferait rouvrir le client au même curseur.
-- `event: fin`, `data: {}`, sans `id`, puis la fin : la partie est close, et son résultat se lit (voir
-  « Partie »). Le flux reste ouvert le terme passé, jusqu'à cette clôture, que le `worker` écrit
-  quelques secondes plus tard ; les derniers changements partent avant `fin`.
+- `event: fin`, `data: {}`, sans `id`, puis la fin : la partie est close, et son résultat se lit
+  (voir « Partie »). Le flux reste ouvert le terme passé, jusqu'à cette clôture, que le `worker`
+  écrit quelques secondes plus tard ; les derniers changements partent avant `fin`.
 - Un battement, `: ping`, part toutes les 15 s de silence : c'est celui de FastAPI.
 - Le flux finit à l'arrêt de l'`api`, à l'échéance du jeton qui l'a ouvert, après `fin`, et après le
   message qui porte le départ de son propre joueur. Dans ces trois derniers cas, le rouvrir rend un
@@ -1225,8 +1225,8 @@ sous le verrou de la partie :
 Relancée sur une partie close, elle ne change rien. Une clôture qui échoue est journalisée avec
 l'identifiant de la partie, comme un tour de tâche en échec, et n'empêche pas les autres du même
 tour. Si les tuiles de `tile` ne donnent pas le même décompte que le journal, celui-ci l'emporte, et
-une alerte Sentry part après le commit : cause `classement-divergent`, avec le seul identifiant de la
-partie.
+une alerte Sentry part après le commit : cause `classement-divergent`, avec le seul identifiant de
+la partie.
 Les autres tâches du jeu (bilans du flux, envoi des push) arrivent avec leurs domaines.
 
 **L'arrêt passe par `signal.signal`, jamais par `loop.add_signal_handler`** : le second lève
@@ -1316,14 +1316,14 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
 - `src/arpendo_api/domains/` — un paquet par domaine métier. `compte/` (Compte & identité), ses
   routes montées sous `/v1` : module par module sous « Authentification ». `partie/` (Partie) :
   `models.py` les tables `game` et `player_game`, dont les règles sont des contraintes de la base
-  — une couleur, une seule participation active par partie : un index unique partiel —, et celles que
-  remplit la fin d'une partie, `game_result` (l'instantané de fin), `game_statistics` et
-  `player_statistics` ; `invitation.py` le code de partie — le tirer, normaliser une saisie —, `durees.py` les huit
-  durées et leur verrou de vol — les tables `code-partie.json` et `durees-partie.json` de
-  `contrats/` les épinglent —, `participation.py` les gestes : lire sa partie active, lire les
-  couleurs prises d'un code, créer, rejoindre, quitter, lire sa participation présente —,
-  `resultat.py` le résultat d'une partie finie, à voir, lu, puis marqué vu —,
-  `routes.py` ses routes, montées sous `/v1` (voir « Partie »). Une partie dont `ends_at` est
+  — une couleur, une seule participation active par partie : un index unique partiel —, et celles
+  que remplit la fin d'une partie, `game_result` (l'instantané de fin), `game_statistics` et
+  `player_statistics` ; `invitation.py` le code de partie — le tirer, normaliser une saisie —,
+  `durees.py` les huit durées et leur verrou de vol — les tables `code-partie.json` et
+  `durees-partie.json` de `contrats/` les épinglent —, `participation.py` les gestes : lire sa
+  partie active, lire les couleurs prises d'un code, créer, rejoindre, quitter, lire sa
+  participation présente —, `resultat.py` le résultat d'une partie finie, à voir, lu, puis marqué vu
+  —, `routes.py` ses routes, montées sous `/v1` (voir « Partie »). Une partie dont `ends_at` est
   atteint n'est plus active, même au statut `active`. Créer, rejoindre et quitter verrouillent le
   compte, puis la partie, toujours dans cet ordre.
   `territoire/` (Territoire) : `grid.py` la grille H3 — tuile d'une position, cellules parentes,

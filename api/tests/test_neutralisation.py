@@ -31,12 +31,12 @@ from lots import (
     point,
     s,
 )
-from sqlalchemy import update
+from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.compte.suppression import delete_account
-from arpendo_api.domains.partie.models import Game
+from arpendo_api.domains.partie.models import Game, GameStatistics, PlayerGame
 from arpendo_api.domains.partie.participation import ActiveGame
 from arpendo_api.domains.territoire import neutralisation
 from arpendo_api.domains.territoire.grid import cell_to_hex
@@ -282,6 +282,25 @@ async def test_sans_tuile_a_liberer_la_partie_se_clot_sans_lot(
 
     assert await statut_de(app, commune) == "abandoned"
     assert await types_du_journal(app, commune) == ["player_joined", "player_left", "game_ended"]
+
+
+async def test_une_partie_sans_aucune_participation_se_clot_sans_arreter_le_tour(
+    app: FastAPI, inscrire: Inscrire, moi: OpenedSession, commune: ActiveGame
+) -> None:
+    """Personne n'en est jamais parti : elle a duré zéro seconde."""
+    joueur = await inscrire()
+    autre = await creer_partie(app, joueur)
+    await faire_partir(app, joueur, autre)
+    async with fabrique_de(app).begin() as session:
+        await session.execute(delete(PlayerGame).where(PlayerGame.game_id == commune.id))
+
+    await neutraliser(app)
+
+    assert [await statut_de(app, partie) for partie in (commune, autre)] == ["abandoned"] * 2
+    assert {
+        ligne["game_id"]: (ligne["duration_seconds"], ligne["players"])
+        for ligne in await lignes_de(app, GameStatistics)
+    } == {commune.id: (0, 0), autre.id: (0, 1)}
 
 
 async def test_un_terme_passe_pendant_la_neutralisation_laisse_la_partie_abandonnee(
