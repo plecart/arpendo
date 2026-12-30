@@ -69,6 +69,17 @@ namespace Arpendo.Domaine.Tests.Depot
             Assert.That(grand.Except(Feuille("Commun.uss").Keys), Is.Empty);
         }
 
+        // Un jeton de taille est sans unité, pour le C# (EchelleDePolice) : font-size l'ignore sans un mot, et la
+        // règle ferait croire à une taille qui n'y est pas.
+        [Test]
+        public void Aucune_feuille_ne_donne_un_jeton_de_taille_a_font_size()
+        {
+            var feuilles = Directory.GetFiles(DansLInterface(), "*.uss", SearchOption.AllDirectories);
+
+            Assert.That(feuilles, Is.Not.Empty);
+            Assert.That(feuilles.Where(feuille => Regex.IsMatch(File.ReadAllText(feuille), @"(?m)^\s*font-size:\s*var\(--type-")), Is.Empty);
+        }
+
         [Test]
         public void Une_variable_en_commentaire_n_est_pas_declaree()
         {

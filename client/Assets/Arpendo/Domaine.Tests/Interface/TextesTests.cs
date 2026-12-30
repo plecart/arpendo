@@ -32,12 +32,11 @@ namespace Arpendo.Domaine.Tests.Interface
         [TestCase("pseudoHorsDuJeu", "Pas de {0} dans un pseudo.")]
         [TestCase("pseudoEspace", "Pas d'espace dans un pseudo.")]
         [TestCase("pseudoTropCourt", "Il faut au moins 3 caractères.")]
-        [TestCase("pseudoCompteur", "{0} / {1}")]
-        [TestCase("pseudoSousTitre", "Il sera visible par les autres joueurs.")]
+        [TestCase("pseudoDefinitif", "Définitif")]
         [TestCase("pseudoVerification", "Vérification…")]
         [TestCase("pseudoRefuse", "Ce pseudo n'est pas autorisé.")]
         [TestCase("pseudoPris", "{0} est déjà pris.")]
-        [TestCase("pseudoDisponible", "{0} est disponible.")]
+        [TestCase("pseudoDisponible", "{0} est disponible")]
         [TestCase("pseudoHorsLigne", "Ton pseudo sera vérifié au retour du réseau.")]
         [TestCase("pseudoContinuer", "Continuer")]
         [TestCase("rejoindreTitre", "Rejoindre une partie")]
@@ -134,9 +133,9 @@ namespace Arpendo.Domaine.Tests.Interface
         // Une clé retirée de la table fait rougir son cas ci-dessus et ce compte ; une clé ajoutée
         // sans son cas ne se voit qu'ici.
         [Test]
-        public void La_table_fr_compte_97_textes()
+        public void La_table_fr_compte_96_textes()
         {
-            Assert.That(Textes.Fr.Count, Is.EqualTo(97));
+            Assert.That(Textes.Fr.Count, Is.EqualTo(96));
         }
 
         // La table est partagée par tout le client : un transtypage ne doit pas suffire à l'écrire.

@@ -99,7 +99,7 @@ namespace Arpendo.Client.Demarrage
                     _connexion.Arriver(arret);
                     break;
                 case EcranDeDemarrage.ChoixDuPseudo:
-                    Montrer(_pseudo.Ecran, _hierarchieDuPseudo, () => _pseudo.Conditions);
+                    Montrer(_pseudo.Ecran, _hierarchieDuPseudo, () => _pseudo.Conditions, _pseudo.Ecran.Titre);
                     _pseudo.Arriver();
                     break;
                 case EcranDeDemarrage.Accueil:
@@ -123,12 +123,13 @@ namespace Arpendo.Client.Demarrage
             }
         }
 
-        void Montrer(VisualElement ecran, AccessibilityHierarchy hierarchie, Func<IReadOnlyDictionary<ConditionDuBandeau, string>> conditions)
+        void Montrer(VisualElement ecran, AccessibilityHierarchy hierarchie, Func<IReadOnlyDictionary<ConditionDuBandeau, string>> conditions, VisualElement titre = null)
         {
             _conditions = conditions;
             _calques[Calque.Ecran].Clear();
             _calques[Calque.Ecran].Add(ecran);
             _calques.Offrir(Calque.Ecran, hierarchie);
+            _bandeau.LigneAuDessus = titre;
             ActualiserLeBandeau();
         }
 

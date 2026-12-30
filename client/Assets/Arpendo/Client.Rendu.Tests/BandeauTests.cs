@@ -53,6 +53,27 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         [UnityTest]
+        public IEnumerator Il_se_pose_sous_la_ligne_qu_on_lui_donne_la_suit_et_remonte_sans_elle()
+        {
+            var ligne = new VisualElement { style = { height = 40f, marginTop = 30f } };
+            Calques[Calque.Ecran].Add(ligne);
+            _vue.LigneAuDessus = ligne;
+            Calques[Calque.Bandeau].Add(_vue);
+            Montrer((ConditionDuBandeau.PasDeReseau, UneLigne));
+            yield return MiseEnPage();
+            Assert.That(Cadre.worldBound.y, Is.EqualTo(70f + 16f));
+
+            ligne.style.height = 90f;
+            yield return MiseEnPage();
+            Assert.That(Cadre.worldBound.y, Is.EqualTo(120f + 16f));
+
+            _vue.LigneAuDessus = null;
+            ligne.style.height = 40f;
+            yield return MiseEnPage();
+            Assert.That(Cadre.worldBound.y, Is.EqualTo(16f));
+        }
+
+        [UnityTest]
         public IEnumerator Il_montre_la_condition_prioritaire_puis_la_suivante_puis_se_retire()
         {
             Calques[Calque.Bandeau].Add(_vue);

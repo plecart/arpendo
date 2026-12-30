@@ -45,14 +45,16 @@ namespace Arpendo.Client.Rendu.Tests
                 ["pseudo"] = (calques, textes) => Pseudo(calques, textes),
                 ["pseudo, vérification"] = (calques, textes) => Pseudo(calques, textes).Afficher(textes["pseudoVerification"], enCours: true),
                 ["pseudo, disponible"] = (calques, textes) =>
-                    Pseudo(calques, textes).Afficher(string.Format(textes["pseudoDisponible"], "Alexandre-le-1er"), IconeDeMessage.Valide, peutContinuer: true),
+                    Pseudo(calques, textes).Afficher(string.Format(textes["pseudoDisponible"], "Alex"), IconeDeMessage.Valide, peutContinuer: true),
+                ["pseudo, disponible, clavier ouvert"] = (calques, textes) =>
+                    AuClavier(Pseudo(calques, textes), string.Format(textes["pseudoDisponible"], "Alex"), IconeDeMessage.Valide),
                 ["pseudo, hors du jeu"] = (calques, textes) => Pseudo(calques, textes).Afficher(string.Format(textes["pseudoHorsDuJeu"], "é"), IconeDeMessage.Erreur),
                 ["pseudo, serveur injoignable"] = (calques, textes) =>
                     Pseudo(calques, textes).Afficher(textes["attenteServeurInjoignable"], IconeDeMessage.Avertissement, peutReessayer: true),
                 ["pseudo, hors ligne"] = (calques, textes) =>
                 {
                     Pseudo(calques, textes).Afficher(textes["pseudoHorsLigne"], IconeDeMessage.Avertissement);
-                    Bandeau(calques, ConditionDuBandeau.PasDeReseau, textes["bandeauPasDeReseau"]);
+                    Bandeau(calques, ConditionDuBandeau.PasDeReseau, textes["bandeauPasDeReseau"], ligneAuDessus: calques.Q<EcranDuPseudo>().Titre);
                 },
                 ["bandeau, pas de réseau"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.PasDeReseau, textes["bandeauPasDeReseau"]),
                 ["bandeau, session remplacée"] = (calques, textes) => Bandeau(calques, ConditionDuBandeau.SessionPerdueAuDemarrage, textes["bandeauSessionRemplacee"]),
@@ -132,9 +134,8 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         // Le bandeau passe au-dessus de l'écran (spec UX §2.2) : à 200 %, il peut couvrir le nom, qui n'informe de
-        // rien, ou le titre et le sous-titre du choix du pseudo, et eux seuls.
-        static bool SousLeBandeau(VisualElement haut, VisualElement message) =>
-            (haut is Logotype || haut.parent.ClassListContains("pseudo__contenu")) && message.GetFirstAncestorOfType<VueDuBandeau>() != null;
+        // rien, et lui seul.
+        static bool SousLeBandeau(VisualElement haut, VisualElement message) => haut is Logotype && message.GetFirstAncestorOfType<VueDuBandeau>() != null;
 
         // Du bord haut au bord bas, le toucher arrive au bouton : aucun calque ne le couvre.
         void VerifierAtteignable(Bouton bouton)
@@ -216,6 +217,12 @@ namespace Arpendo.Client.Rendu.Tests
             ecran.Champ.Saisie.Focus();
         }
 
+        static void AuClavier(EcranDuPseudo ecran, string message, IconeDeMessage icone)
+        {
+            ((FauxSysteme)Systeme.Courant).HauteurDuClavier = PanneauDeRendu.Clavier;
+            ecran.Afficher(message, icone, peutContinuer: true);
+        }
+
         static FeuilleDuParcours Couleur(Calques calques, IReadOnlyDictionary<string, string> textes)
         {
             var feuille = new FeuilleDuParcours(textes, "");
@@ -229,9 +236,9 @@ namespace Arpendo.Client.Rendu.Tests
             return attente;
         }
 
-        static void Bandeau(Calques calques, ConditionDuBandeau condition, string message, string reessayer = null)
+        static void Bandeau(Calques calques, ConditionDuBandeau condition, string message, string reessayer = null, VisualElement ligneAuDessus = null)
         {
-            var vue = new VueDuBandeau(new Dictionary<ActionDuBandeau, string> { [ActionDuBandeau.Reessayer] = reessayer });
+            var vue = new VueDuBandeau(new Dictionary<ActionDuBandeau, string> { [ActionDuBandeau.Reessayer] = reessayer }) { LigneAuDessus = ligneAuDessus };
             calques[Calque.Bandeau].Add(vue);
             vue.Afficher(new Dictionary<ConditionDuBandeau, string> { [condition] = message });
         }

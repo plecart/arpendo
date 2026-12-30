@@ -8,9 +8,8 @@ namespace Arpendo.Client.Interface
 {
     /// <summary>
     /// Un champ de saisie des écrans : la saisie, réglée pour le clavier logiciel, et sous elle une
-    /// ligne qui porte le message, son icône devant lui s'il en a une. Ses styles sont les classes de
-    /// <c>Champs.uss</c> ; ses textes suivent l'échelle de police du système
-    /// (<see cref="EchelleDePolice"/>).
+    /// ligne qui porte le message ; l'icône de l'état, devant lui ou au bout de la saisie. Ses styles sont les
+    /// classes de <c>Champs.uss</c>. La taille du texte saisi est à chaque champ.
     /// </summary>
     public abstract class ChampDeSaisie : VisualElement
     {
@@ -21,7 +20,7 @@ namespace Arpendo.Client.Interface
         public const int SansLimite = -1;
 
         readonly Icone _icone = new Icone();
-        readonly Texte _message = new Texte(Texte.Corps);
+        readonly Texte _message;
         readonly Indicateur _indicateur = new Indicateur();
         readonly VisualElement _pied;
         readonly string _libelle;
@@ -37,7 +36,9 @@ namespace Arpendo.Client.Interface
         /// Le nombre maximal de caractères de la saisie brute, ou <see cref="SansLimite"/> : un champ
         /// qui filtre ce qu'on y tape ne se borne pas avant son filtre, qui couperait un collage.
         /// </param>
-        protected ChampDeSaisie(string libelle, string aide, TouchScreenKeyboardType clavier, int longueurMaximale = SansLimite)
+        /// <param name="styleDuMessage">Le style du message, celui d'un <see cref="Texte"/>.</param>
+        /// <param name="iconeAuBout">Vrai pour l'icône au bout de la saisie, faux pour l'icône devant le message.</param>
+        protected ChampDeSaisie(string libelle, string aide, TouchScreenKeyboardType clavier, int longueurMaximale = SansLimite, string styleDuMessage = Texte.Corps, bool iconeAuBout = false)
         {
             _libelle = libelle;
             _aide = aide;
@@ -48,15 +49,18 @@ namespace Arpendo.Client.Interface
             Saisie = new TextField { keyboardType = clavier, autoCorrection = false, maxLength = longueurMaximale, hideMobileInput = true };
             Saisie.AddToClassList(ClasseUss + "__saisie");
             Saisie.Add(new Bloc(ClasseUss + "__contour"));
+            _message = new Texte(styleDuMessage);
             _message.AddToClassList(ClasseUss + "__message");
-            _message.CentrerSurLaPremiereLigne(_icone);
-            _pied = new Bloc(ClasseUss + "__pied", _icone, _message);
+            _pied = new Bloc(ClasseUss + "__pied", _message);
+            if (iconeAuBout)
+                Saisie.Add(_icone);
+            else
+                PoserDevantLeMessage(_icone);
             // Un message vide garde sa ligne : ce qui est dessous ne bouge pas à la frappe.
             _message.RegisterCallback<GeometryChangedEvent>(_ => _pied.style.minHeight = _message.HauteurDeLigne);
             Add(Saisie);
             Add(_pied);
 
-            EchelleDePolice.Suivre(Saisie.Q(className: TextField.inputUssClassName));
             EcrireAuClavier = saisie =>
             {
                 if (Saisie.touchScreenKeyboard is TouchScreenKeyboard ouvert)
@@ -77,8 +81,8 @@ namespace Arpendo.Client.Interface
         public string Message => _message.text;
 
         /// <summary>
-        /// Vrai le temps d'une vérification : un <see cref="Indicateur"/> au bord droit de la saisie, dans une
-        /// place qui lui est toujours gardée.
+        /// Vrai le temps d'une vérification : un <see cref="Indicateur"/> au bout de la saisie, dans une
+        /// place toujours gardée.
         /// </summary>
         public bool EnCours
         {
@@ -110,33 +114,32 @@ namespace Arpendo.Client.Interface
             EcrireAuClavier(saisie);
         }
 
-        /// <summary>Ajoute à droite du message un texte d'une ligne, centré sur sa première ligne.</summary>
-        protected void AjouterAuPied(Texte texte)
+        /// <summary>Pose une icône devant le message, centrée sur sa première ligne.</summary>
+        protected void PoserDevantLeMessage(Icone icone)
         {
-            _pied.Add(texte);
-            _message.CentrerSurLaPremiereLigne(texte);
+            _pied.Insert(0, icone);
+            _message.CentrerSurLaPremiereLigne(icone);
         }
 
         /// <summary>
         /// Ajoute à la hiérarchie d'accessibilité de l'écran la saisie
         /// (<see cref="Accessibilite.AjouterLeChamp"/>), puis ce qui est affiché sous elle.
         /// </summary>
-        public virtual void AjouterA(AccessibilityHierarchy hierarchie)
+        public void AjouterA(AccessibilityHierarchy hierarchie)
         {
             Accessibilite.AjouterLeChamp(hierarchie, Saisie, _libelle, _aide);
             Accessibilite.AjouterLeTexte(hierarchie, _message);
         }
 
         /// <summary>
-        /// Remplace le message sous la saisie et son icône. Le message prend la couleur de ✓ et de ✕ ; à côté
-        /// de ⚠, il garde la sienne. Le contour de la saisie prend celle de ✕.
+        /// Remplace le message sous la saisie et son icône. Le contour de la saisie prend la couleur de ✕ ; celle du
+        /// message est à chaque champ (<c>Champs.uss</c>), sous la classe de l'état.
         /// </summary>
         public void AfficherLeMessage(string texte, IconeDeMessage icone = IconeDeMessage.Aucune)
         {
             _message.text = texte;
             EnableInClassList(ClasseUss + "--erreur", icone == IconeDeMessage.Erreur);
-            _message.EnableInClassList(ClasseUss + "__message--valide", icone == IconeDeMessage.Valide);
-            _message.EnableInClassList(ClasseUss + "__message--erreur", icone == IconeDeMessage.Erreur);
+            EnableInClassList(ClasseUss + "--avertissement", icone == IconeDeMessage.Avertissement);
             var (glyphe, couleur) = Dessin(icone);
             _icone.Montrer(glyphe, couleur);
         }

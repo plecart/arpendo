@@ -1,71 +1,46 @@
 /*
- * L'écran du choix du pseudo (EcranDuPseudo) : spec UX §4.1.
+ * La page du choix du pseudo (EcranDuPseudo) : spec UX §4.1. Le C# place ce qui défile sous le signe, et lui donne
+ * sa marge du bas. Le champ est dans Champs.uss.
  */
 .pseudo {
-    background-color: var(--surface-dim);
+    background-color: var(--surface);
 }
 
-/* La place d'un bandeau de deux lignes au-dessus du titre, rendue au contenu trop haut avant qu'il défile. */
-.pseudo__haut {
+.pseudo .tete > .texte {
+    color: var(--on-frame);
+}
+
+.pseudo__defilement {
     flex-grow: 1;
     flex-basis: 0;
-    max-height: 104px;
 }
 
-/*
- * Le relief (§4.1) : des courbes de niveau tirées du signe, au trait de 1 dp, et leur sommet. Il tient au
- * titre, pas au haut de l'écran : le contenu qui prend la place du blanc le pousse vers le haut, et ce cadre
- * le coupe au bord de la zone sûre, pour qu'il ne passe pas sous la barre d'état.
- */
-.pseudo__relief {
-    position: absolute;
-    top: 0;
-    right: var(--space-4);
-    bottom: -24px;
-    width: 128px;
-    overflow: hidden;
+/* Au moins la hauteur visible : le vide pousse « Continuer » en bas. */
+.pseudo__colonne {
+    min-height: 100%;
+    padding: 0 var(--space-5);
 }
 
-/* Dessins blancs, que les jetons teintent dans les deux modes. */
-.pseudo__courbes {
-    position: absolute;
-    bottom: 0;
-    width: 128px;
-    height: 128px;
-    background-image: url("Images/relief-courbes.svg");
-    -unity-background-image-tint-color: var(--outline);
+/* Pour USS, le parent de ce qui défile est le défilement : une règle ne passe pas par cette colonne (mesuré, 6000.3.30f1). */
+.pseudo__defilement > .champ {
+    flex-shrink: 0;
 }
 
-/* Au centre des courbes, et assez haut pour qu'un bandeau d'une ligne (space-4 et 56 dp, §2.4) le couvre. */
-.pseudo__sommet {
-    position: absolute;
-    left: 50px;
-    top: 46px;
-    width: 22px;
-    height: 26px;
-    background-image: url("Images/relief-sommet.svg");
-    -unity-background-image-tint-color: var(--accent);
-}
-
-.pseudo__contenu {
-    flex-shrink: 1;
-    margin: 0 var(--space-4) var(--space-4) var(--space-4);
-}
-
-.pseudo__contenu .pseudo__sous-titre {
-    margin-top: var(--space-2);
-    color: var(--on-surface-muted);
-}
-
-.pseudo__saisie {
-    margin-top: var(--space-6);
-}
-
-.pseudo__saisie > .bouton {
+.pseudo__defilement > .bouton--secondaire {
     margin-top: var(--space-3);
 }
 
-/* Au bas de la zone, l'espace libre au-dessus. */
-.pseudo > .zone-sure > .bouton {
-    margin: auto var(--space-4) var(--space-4) var(--space-4);
+/* L'écart minimal entre deux cibles (§1.1), « Réessayer » et « Continuer ». */
+.pseudo__vide {
+    flex-grow: 1;
+    flex-shrink: 0;
+    min-height: var(--space-2);
+}
+
+.pseudo__bas {
+    flex-shrink: 0;
+}
+
+.pseudo > .zone-sure--clavier .bouton--action {
+    margin-bottom: var(--space-3);
 }

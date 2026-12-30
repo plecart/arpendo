@@ -215,7 +215,7 @@ bouton d'action s'inverse le jour (§1.9).
 fond, son contour et l'avancée de ses pointes lui viennent de l'USS, et l'avancée ne change pas quand le bouton
 grandit. Un bouton en porte deux, son état pressé sur son état normal : l'appui ne change que l'opacité du
 premier, rien ne se redessine. La cible tactile reste le rectangle.
-`Texte.CentrerSurLaPremiereLigne` tient une icône ou un compteur au milieu de la première ligne du texte
+`Texte.CentrerSurLaPremiereLigne` tient une icône au milieu de la première ligne du texte
 qu'il accompagne, à toute échelle de police ; `Texte.AmenerEnVue` fait défiler jusqu'au
 message qui paraît, ou jusqu'à ce qui se lit avec lui.
 `Bouton.EnCours` y remplace le libellé par un `Indicateur` (§13.2), qui tourne même animations coupées.
@@ -226,7 +226,8 @@ plus est une constante, ajoutée à `Icone.Glyphes`, que l'atlas de la police po
 
 `VueDuBandeau` et `Modale` (`Bandeau.uss`, `Modale.uss`), dans leur calque : le bandeau unique, à qui
 l'écran donne toutes les conditions vraies et leurs textes, et qui montre celle que `Bandeau.Resoudre`
-retient. Une action seule est à côté du message, et descend dessous dès qu'un mot, de l'un ou de l'autre, s'y
+retient. Sur une page qui a un titre en haut, il se pose sous sa ligne (`LigneAuDessus`), à toute échelle de police.
+Une action seule est à côté du message, et descend dessous dès qu'un mot, de l'un ou de l'autre, s'y
 couperait, mesuré sur les textes (§2.4) ; plus haut que la zone sûre, il s'y arrête et défile. Puis la boîte modale, un titre s'il en faut un, un corps, une action et son annulation.
 Celle-ci se désigne au constructeur : elle est sous l'action, à `space-3`, et le retour Android l'appuie ;
 sans elle, il ne ferme rien. `Modale.EnCours` montre l'indicateur dans l'action et tait le reste.
@@ -260,6 +261,11 @@ de l'accroche, avec son glyphe.
 - `Forme` : une forme en maillage déjà triangulé, d'une teinte, que l'USS lui donne avec son fichier et son
   opacité. Elle se pose sur le carré du signe et en déborde ; elle ne se redessine que si sa taille, son fichier
   ou sa teinte change, et refuse un fichier mal formé.
+- `SigneDePres` : le signe vu de tout près (§4), fond du pseudo, puis de l'Accueil et de la couleur, à la même place :
+  l'œuf et l'hexagone au `Painter2D`, l'anneau par la `Forme` de la trame. Il descend de ce qu'il lui manque pour porter la plus
+  haute des têtes de ces trois pages, qu'il compose, invisibles, dans la zone sûre, et mesure ligne à ligne
+  (`Texte.Lignes`) ; à 100 %, sous une barre d'état de 24 dp, il ne lui manque rien. `PoserDessous` fait suivre ce qui est sous lui. La classe
+  `tete` place un titre où il l'a mesuré ;
 - `Logotype` : le nom sur toute la largeur qu'on lui donne, du trait de sa première lettre à celui de sa
   dernière, d'après les métriques de la police.
 
@@ -272,11 +278,10 @@ prend ses couleurs, son contour et ses écarts aux règles de marque de Google, 
 `Images/logo-google.png`, à la page qui les porte, tel quel ; sa police reste Roboto, quand ces règles
 demandent Google Sans.
 
-`Compte/EcranDuPseudo` (`Pseudo.uss`) : l'écran du choix du pseudo (§4.1), une vue sans logique, que
-`PiloteDuPseudo` mène. « Continuer » est collé au clavier ; le titre, le champ et son message
-défilent au-dessus. Trop hauts, à 200 % clavier ouvert, ils réduisent d'abord le blanc du haut, puis
-chaque mise en page défile jusqu'au champ et son message : le titre sort de l'écran, le joueur peut
-l'y ramener. Dans ce blanc, le relief (`Images/`), un décor. Toucher « Continuer » ou « Réessayer »
+`Compte/EcranDuPseudo` (`Pseudo.uss`) : la page du choix du pseudo (§4.1), une vue sans logique, que
+`PiloteDuPseudo` mène, sur `SigneDePres`. Le champ est à la même hauteur clavier ouvert ou fermé ; « Continuer » est en
+bas, ou au-dessus du clavier. Quand ce qui est sous le signe n'y tient plus, à 200 % clavier ouvert surtout, tout
+défile, « Continuer » compris, et un message qui change ramène en haut. Toucher « Continuer » ou « Réessayer »
 laisse le focus au champ : le clavier, en se fermant, ôterait le bouton de sous le doigt, et Unity
 perdrait l'appui.
 
@@ -293,7 +298,7 @@ deux. Le message sous « Entrer dans la partie » prend sa place au corps, qui d
 
 `Arpendo.Client.Rendu.Tests` vérifie chaque écran en `fr-XA`, la police du système à 200 %, dans les deux
 modes, à 360 × 800 : tout texte entier, rien hors de son parent, aucun recouvrement — sauf, sous le
-bandeau, le nom, ou le titre et le sous-titre du choix du pseudo —, et chaque bouton
+bandeau, le nom —, et chaque bouton
 atteignable, en défilant s'il le faut. Un écran de plus est une ligne de la table `Ecrans` de
 `LocaleAllongeeTests`.
 
@@ -302,14 +307,15 @@ Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code,
 - `ChampDeSaisie`, leur base : un `TextField` sans autocorrection, son clavier logiciel et sa longueur
   maximale, `hideMobileInput` vrai, la valeur retenue au banc (#158, décision 7), puis une ligne sous
   lui qui porte le message. Il expose la saisie, le message, et `AjouterA`, qui donne à la saisie et à ce qui est sous elle leurs nœuds dans la
-  hiérarchie d'accessibilité de l'écran. `AfficherLeMessage` pose d'un coup le message et l'icône
-  devant lui, celle d'`IconeDeMessage` : ✓ et ✕ colorent aussi le message, ⚠ non, et ✕ le contour de la
-  saisie. Ce contour, un élément à part, passe de 1 à 2 dp au focus sans rien déplacer. `EnCours`
-  montre un `Indicateur` au bord droit de la saisie, dans une place toujours gardée : le texte ne bouge pas.
+  hiérarchie d'accessibilité de l'écran. `AfficherLeMessage` pose d'un coup le message et l'icône de l'état,
+  celle d'`IconeDeMessage`, devant lui ou au bout de la saisie ; ✕ colore aussi le trait de la
+  saisie. Ce trait, un élément à part, ne déplace rien. `EnCours`
+  montre un `Indicateur` au bout de la saisie, dans une place toujours gardée : le texte ne bouge pas.
   Un message vide garde sa ligne. Un texte que l'application remet dans la saisie passe par `Remplacer`, qui
   l'écrit aussi au clavier logiciel : ouvert, celui-ci remet le sien dans la saisie toutes les 100 ms ;
 - `Compte/ChampDuPseudo`, sous `Assets/Arpendo/Client/` : clavier `Default`, 16 caractères, le
-  compteur « 7 / 16 ». Il ne juge rien : il signale la frappe et la validation — touche d'action,
+  pseudo en `type-hero` sur un trait de 3 dp, à 24 % de la largeur de l'écran, plus petit dès qu'il ne tient plus sur sa ligne, mesuré.
+  À côté de ✓, « Définitif » et son cadenas prennent la place du message. Il ne juge rien : il signale la frappe et la validation — touche d'action,
   soumission de navigation, perte du focus —, et `ChoixDuPseudo` (« Le domaine ») lui donne son
   message ;
 - `Partie/ChampDuCode`, à côté : clavier `ASCIICapable`, `CodeDePartie.Saisir` à chaque
@@ -319,8 +325,7 @@ Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code,
   reposé aussi à la mise à jour suivante du panneau. Il signale la frappe, filtrée ; `EntreeEnPartie` lui
   donne son message.
 
-`Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors la hauteur, le rayon et l'épaisseur du contour, et
-les marges et le trait du thème par défaut, remis à zéro. La saisie du code est en `type-mono` : Roboto
+`Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors les mesures que son en-tête nomme. La saisie du code est en `type-mono` : Roboto
 Mono, interlettrée de 0,30 em.
 
 Les trois autres composants de l'entrée en partie, sous `Partie/`. Chacun affiche l'état qu'on lui donne et
@@ -350,8 +355,8 @@ Trois outils, réutilisables par les vues :
   et le lecteur d'écran passe outre. `Accessibilite.Annoncer` lui fait lire un texte apparu, sans déplacer son focus ;
 - `EchelleDePolice.Suivre` : la taille que l'USS donne à un texte, multipliée par l'échelle de police
   de `Systeme`, à chaud. UI Toolkit ne suit pas celle d'Android, que la spec UX §1.2 veut suivie
-  jusqu'à 200 %. La règle USS qui donne `font-size` redit sa valeur en `--taille-du-texte`, que lit le C# : la
-  taille posée suit aussi un changement de palier ou de classe ;
+  jusqu'à 200 %. La règle USS donne cette taille en `--taille-du-texte`, sans unité, que lit le C# : la
+  taille posée suit aussi un changement de palier ou de classe. Un `font-size` pris à un jeton de taille n'aurait aucun effet ;
 - `Ecran` : le passage des unités du panneau aux pixels de l'écran.
 
 `Jetons/` : les jetons de la spec UX §1 en variables USS (ADR `client-07`, « Jetons d'interface »),
@@ -370,12 +375,10 @@ en commentaire, au jeton. `letter-spacing` s'y écrit en px mais se compte en ce
 `client-07`, « Signe »). L'importeur SVG intégré à l'éditeur en fait une image vectorielle d'UI
 Toolkit sans paquet ajouté : son `.meta` porte `svgType: 3`, la valeur de `SVGType.VectorImage`.
 `signe-arpendo-blanc.svg` est le même dessin en blanc : le mode sombre le teinte de son accent, une
-teinte d'UI Toolkit multipliant la couleur du dessin. `relief-courbes.svg` et `relief-sommet.svg` : le
-relief du choix du pseudo (spec UX §4.1), l'œuf du signe à trois échelles et un cercle d'un côté, son
-hexagone de l'autre, blancs parce que chacun a sa teinte, `outline` et `accent`.
+teinte d'UI Toolkit multipliant la couleur du dessin.
 
-`Formes/` : le relief de la page verte, une forme par teinte, et la trame du signe vu de près (§4), que rien
-n'emploie encore. `Formes/Outils~/preparer_formes.py`, que l'éditeur ignore, les tire des tracés de
+`Formes/` : le relief de la page verte, une forme par teinte, et la trame du signe vu de près (§4).
+`Formes/Outils~/preparer_formes.py`, que l'éditeur ignore, les tire des tracés de
 `documents/audit-visuel` et en dit le format ; il les refait à l'octet près. Depuis la racine :
 
 ```
@@ -411,7 +414,8 @@ une variante, une ligne de `PolicesDInterface.Variantes` : `Lato-Bold-headline.a
 `Lato-Bold.asset` et son interligne à elle, sans copier ni l'atlas ni le matériau, qu'elle désigne. Un seul
 rapport sert les deux paliers d'un jeton quand la hauteur de ligne, qu'UI Toolkit arrondit au pixel supérieur,
 tombe juste à chacun, à 100 % comme à 200 % ; `type-display` et `type-label` en demandent deux, et
-`.grand-palier .type-display`, comme `.grand-palier .type-label`, désigne le second.
+`.grand-palier .type-display`, comme `.grand-palier .type-label`, désigne le second. `Lato-Bold-hero` et `Roboto-Medium-nom`
+servent le pseudo saisi et le nom en tête de l'Accueil, dont la spec ne dit pas l'interligne : c'est celui du dessin validé.
 
 `Typographie.uss` porte les styles de texte : une classe par jeton de la spec UX §1.2 et par graisse, sa
 taille et son `FontAsset`. Un jeton y entre avec le premier texte qui l'emploie.
@@ -421,6 +425,8 @@ par `just test-client`, donc en CI :
 
 - `Clair.uss` et `Sombre.uss` déclarent le même ensemble de variables, commentaires retirés ;
 - `GrandPalier.uss` ne redéclare que des variables de `Commun.uss` ;
+- aucune feuille ne donne un jeton de taille à `font-size`, qui l'ignorerait ;
+- l'application ne remplace une saisie que par `ChampDeSaisie.Remplacer` ;
 - `SansAnimation.uss` met à 0 chaque durée de `Commun.uss`, et rien d'autre ;
 - les variables `--motion-*` de `Commun.uss` ont les valeurs des constantes de `Mouvement`, sorties
   comprises, et chacune a la sienne — `MapMs`, `CameraMs` et la profondeur d'appui n'animent pas

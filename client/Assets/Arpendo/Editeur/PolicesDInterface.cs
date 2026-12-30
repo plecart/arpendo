@@ -65,6 +65,9 @@ namespace Arpendo.Editeur
             ("Lato-Bold", "headline", 25f / 21f), // 21 / 25 et 24 / 29
             ("Lato-Bold", "display", 29f / 25f),
             ("Lato-Bold", "display-grand", 34f / 30f),
+            // La spec n'en dit pas l'interligne : celui du dessin validé (documents/audit-visuel/directions/g/style.css).
+            ("Lato-Bold", "hero", 1.05f), // le pseudo saisi (§4.1), .grand-nom
+            ("Roboto-Medium", "nom", 1.1f), // le nom en tête de l'Accueil (§5), .marque
         };
 
         /// <summary>

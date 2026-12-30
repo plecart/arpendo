@@ -23,7 +23,8 @@ namespace Arpendo.Client.Tests.Compte
     public class PiloteDuPseudoTests
     {
         const string Aide = "3 à 16 caractères, lettres, chiffres, tiret et souligné.";
-        const string Disponible = "Alex est disponible.";
+        // Affiché, puis annoncé : la coche suffit à l'écran.
+        const string Definitif = "Définitif", Disponible = "Alex est disponible";
         const string Pris = "Alex est déjà pris.";
         const string Injoignable = "Le serveur ne répond pas.";
         const string Continuer = "Continuer", Reessayer = "Réessayer";
@@ -64,7 +65,7 @@ namespace Arpendo.Client.Tests.Compte
             Taper("Alex", inactivite: 399);
             Assert.That((Message, _serveur.Requetes.Count), Is.EqualTo((Aide, 0)));
             Patienter(1);
-            Assert.That((Message, Le(Continuer).Actif), Is.EqualTo((Disponible, true)));
+            Assert.That((Message, Le(Continuer).Actif), Is.EqualTo((Definitif, true)));
 
             Toucher(Continuer);
             Assert.That(_serveur.Envoyes, Is.EqualTo(new[] { @"PUT {""pseudo"":""Alex""}" }));
@@ -91,7 +92,7 @@ namespace Arpendo.Client.Tests.Compte
 
             Taper("Alex");
             Valider(toucheDAction);
-            Assert.That((Message, Le(Continuer).Actif), Is.EqualTo((Disponible, true)));
+            Assert.That((Message, Le(Continuer).Actif), Is.EqualTo((Definitif, true)));
             Assert.That(_serveur.Envoyes, Is.Empty);
         }
 
@@ -105,7 +106,7 @@ namespace Arpendo.Client.Tests.Compte
 
             _reseauPresent = true;
             _pilote.Tic();
-            Assert.That((Message, _pilote.Conditions.Count), Is.EqualTo((Disponible, 0)));
+            Assert.That((Message, _pilote.Conditions.Count), Is.EqualTo((Definitif, 0)));
             Assert.That(_annonces, Is.EqualTo(new[] { "Ton pseudo sera vérifié au retour du réseau.", Disponible }));
         }
 
@@ -119,7 +120,7 @@ namespace Arpendo.Client.Tests.Compte
 
             _relais.Exception = null;
             Toucher(Reessayer);
-            Assert.That((Message, Affiche(Reessayer)), Is.EqualTo((Disponible, false)));
+            Assert.That((Message, Affiche(Reessayer)), Is.EqualTo((Definitif, false)));
         }
 
         string Message => _pilote.Ecran.Champ.Message;
