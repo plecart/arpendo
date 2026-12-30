@@ -29,6 +29,17 @@ namespace Arpendo.Carte
         // En mètres (spec UX §3.2).
         const float PlafondDuBati = 15f;
 
+        // L'ordre du peintre, par file de rendu : l'URP trie par elle avant de trier par distance
+        // (UniversalRenderPipeline.cs, defaultOpaqueSortFlags, URP 17.3). Toutes sont opaques : jusqu'à 2500, le reste
+        // est à ce qui se dessine par-dessus, comme le marqueur du joueur.
+        enum Ordre
+        {
+            Sol = (int)RenderQueue.Geometry,
+            Eau,
+            Routes,
+            Bati,
+        }
+
         /// <summary>
         /// Remplace le contenu de <c>ReglagesCarte.asset</c>, créé s'il manque, en gardant son GUID.
         /// Point d'entrée du mode batch : <c>-executeMethod Arpendo.Carte.ProductionDeLaCarte.Produire</c>.
@@ -44,13 +55,15 @@ namespace Arpendo.Carte
             }
 
             // Sans couleur : les shaders la lisent en couleurs globales, que pose FondDeCarte.
-            reglages.Sol = Ajouter("Sol", Fond(SurfaceDuFond.Sol));
-            var routes = Ajouter("Routes", Fond(SurfaceDuFond.Route));
-            var eau = Ajouter("Eau", Fond(SurfaceDuFond.Eau));
-            var bati = Ajouter("Bâti", Materiau("Arpendo/Bati"));
+            // Une tuile possédée couvre l'eau comme le sol (spec UX §3.2).
+            reglages.Sol = Ajouter("Sol", Fond(Ordre.Sol, SurfaceDuFond.Sol, AplatDeTuile.Sol));
+            var eau = Ajouter("Eau", Fond(Ordre.Eau, SurfaceDuFond.Eau, AplatDeTuile.Sol));
+            var routes = Ajouter("Routes", Fond(Ordre.Routes, SurfaceDuFond.Route, AplatDeTuile.Rue));
+            var bati = Ajouter("Bâti", Materiau(
+                "Arpendo/Bati", Ordre.Bati, ("_AplatDuToit", (int)AplatDeTuile.Toit), ("_AplatDuMur", (int)AplatDeTuile.Mur)));
 
-            // Sans couche, un parc a la couleur du sol (spec UX §3.2). Les décalages verticaux, ceux de
-            // l'échantillon MapboxComponents du SDK 3.2.0, posent les routes au-dessus de l'eau.
+            // Sans couche, un parc a la couleur du sol (spec UX §3.2). Les décalages verticaux sont ceux de
+            // l'échantillon MapboxComponents du SDK 3.2.0 ; l'ordre, lui, vient des files.
             reglages.Couches = new List<LayerVisualizerConstructor>
             {
                 Ajouter("Couche des routes", Routes(Ajouter("Style des routes", StyleDesRoutes(routes)))),
@@ -77,14 +90,16 @@ namespace Arpendo.Carte
             return reglages;
         }
 
-        static Material Fond(SurfaceDuFond surface)
+        static Material Fond(Ordre ordre, SurfaceDuFond surface, AplatDeTuile aplat) =>
+            Materiau("Arpendo/Fond", ordre, ("_SurfaceDuFond", (int)surface), ("_Aplat", (int)aplat));
+
+        static Material Materiau(string shader, Ordre ordre, params (string Nom, int Valeur)[] proprietes)
         {
-            var materiau = Materiau("Arpendo/Fond");
-            materiau.SetInteger("_SurfaceDuFond", (int)surface);
+            var materiau = new Material(Shader.Find(shader)) { renderQueue = (int)ordre };
+            foreach (var (nom, valeur) in proprietes)
+                materiau.SetInteger(nom, valeur);
             return materiau;
         }
-
-        static Material Materiau(string shader) => new Material(Shader.Find(shader));
 
         // Une seule largeur pour toutes les routes, celle des rues de l'échantillon ; un style sans
         // filtre les prend toutes (ComponentFilterStack.Try).

@@ -91,6 +91,14 @@ par la normale. Aucun matériau ne porte de couleur : `Client/Carte/FondDeCarte`
 `SurfaceDuFond`, et les change avec le mode du téléphone, sans toucher aux tuiles. Le projet est en
 espace gamma, sans conversion. Une surface de plus allonge ce tableau dans les deux shaders.
 
+Tout se dessine dans l'ordre du peintre, par la file de rendu que `ProductionDeLaCarte` donne à chaque matériau :
+sol, eau, routes, bâti. L'URP trie par file avant de trier par distance (17.3 : `UniversalRenderPipeline.cs`,
+`defaultOpaqueSortFlags`, que prend `DrawObjectsPass`). Le sol, l'eau et les routes n'écrivent pas la profondeur :
+ils se recouvrent dans cet ordre à tout zoom, sans se battre, et le bâti passe devant eux. Lui seul l'écrit, pour
+départager toits et murs. Un ciel recouvrirait tout : la caméra s'efface sur une couleur unie (`FondDeLaCamera`). Les décalages en hauteur des couches, ceux de l'échantillon du SDK, ne décident plus de rien.
+Chaque surface écrit au stencil ce qu'elle devient dans un territoire, un rang d'`AplatDeTuile` : 1 pour une route, 2 pour
+un toit, 3 pour un mur, et 0 ailleurs. Le bâti se dessine donc en deux passes, les toits puis les murs.
+
 La vue est celle de `CameraDeCarte` (« Le domaine »), jamais celle du SDK. `Client/Carte/SuiviDeLaVue`,
 commun aux deux cartes, pose la caméra d'Unity dessus, au plus une fois par image, quand la vue ou les
 proportions de l'écran ont changé : le centre de la vue à l'origine du monde, 1 unité pour 1 000 m Mercator,
@@ -1117,6 +1125,14 @@ sélection.
 Un vert vide ne prouverait rien. Sans filtre, chaque mode doit trouver des tests : sans le SDK, par
 exemple, `Arpendo.Carte.Tests` ne compile pas, et PlayMode n'en trouverait aucun. Avec un filtre,
 il suffit que l'un des deux modes en trouve.
+
+Le palier 1 ouvre Unity sans carte graphique (`-nographics`), où rien ne se rend : les tests qui lisent des pixels, ceux
+de `BancDeLaCarte` (`Arpendo.Carte.Tests`), s'y ignorent. Après un changement de shader, de matériau ou de file de
+rendu, ils se jouent à part, depuis la racine, éditeur fermé sur `client/` :
+
+```
+unity test client --mode PlayMode --filter Arpendo.Carte.Tests --output client/Logs/rendu.xml -- -logFile client/Logs/rendu.log
+```
 
 Le domaine se teste aussi hors d'Unity, par `just test-client` (« Le domaine »), et le plugin
 Android par son harnais (« Le plugin Android »).

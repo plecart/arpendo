@@ -1,8 +1,9 @@
+using System;
 using System.Linq;
-using Arpendo.Domaine.Carte;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Arpendo.Editeur.Tests
 {
@@ -16,19 +17,27 @@ namespace Arpendo.Editeur.Tests
 
         static Object[] SousAssets() => AssetDatabase.LoadAllAssetRepresentationsAtPath(Chemin);
 
+        // La surface est un rang de SurfaceDuFond ; l'aplat, écrit ou lu au stencil, un rang d'AplatDeTuile.
         [Test]
-        public void Chaque_materiau_est_sur_un_shader_d_Arpendo_a_sa_surface()
+        public void Chaque_materiau_est_sur_un_shader_d_Arpendo_a_sa_surface_dans_l_ordre_du_peintre()
         {
-            var materiaux = SousAssets().OfType<Material>().Select(materiau =>
-                (materiau.name, materiau.shader.name, materiau.HasInteger("_SurfaceDuFond") ? (SurfaceDuFond?)materiau.GetInteger("_SurfaceDuFond") : null));
+            var materiaux = SousAssets().OfType<Material>().OrderBy(materiau => materiau.renderQueue).Select(Decrire);
 
-            Assert.That(materiaux, Is.EquivalentTo(new (string, string, SurfaceDuFond?)[]
+            Assert.That(materiaux, Is.EqualTo(new[]
             {
-                ("Sol", "Arpendo/Fond", SurfaceDuFond.Sol),
-                ("Eau", "Arpendo/Fond", SurfaceDuFond.Eau),
-                ("Routes", "Arpendo/Fond", SurfaceDuFond.Route),
-                ("Bâti", "Arpendo/Bati", null),
+                "2000 Sol : Arpendo/Fond, _Aplat 0, _SurfaceDuFond 0",
+                "2001 Eau : Arpendo/Fond, _Aplat 0, _SurfaceDuFond 1",
+                "2002 Routes : Arpendo/Fond, _Aplat 1, _SurfaceDuFond 4",
+                "2003 Bâti : Arpendo/Bati, _AplatDuMur 3, _AplatDuToit 2",
             }));
+        }
+
+        static string Decrire(Material materiau)
+        {
+            // Unity les rend sans ordre.
+            var proprietes = materiau.GetPropertyNames(MaterialPropertyType.Int).OrderBy(nom => nom, StringComparer.Ordinal)
+                .Select(nom => $", {nom} {materiau.GetInteger(nom)}");
+            return $"{materiau.renderQueue} {materiau.name} : {materiau.shader.name}{string.Concat(proprietes)}";
         }
 
         [Test]
