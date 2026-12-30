@@ -456,7 +456,7 @@ Remplacer l'un des trois par une variante de même contour annulerait la règle 
 
 **Pas de jeu d'icônes secondaire.** Une seule famille, une seule graisse. Les seuls dessins hors
 Phosphor sont ceux de l'identité — le signe, sa version vue de près et sa trame (§4), le relief de la
-Connexion, le personnage (§3.4.1), l'icône d'app, la silhouette de notification —, décrits dans
+Connexion, l'horizon de « Lève la tête » (§6), le personnage (§3.4.1), l'icône d'app, la silhouette de notification —, décrits dans
 `03-identite-visuelle.md` ; le logotype, lui, est du texte Roboto (§1.2).
 
 ### 1.9 Boutons et champ de saisie
@@ -1342,8 +1342,19 @@ l'échec à la validation.
 dernière chose lue avant la rue, et son bouton est celui qui fait entrer dans la partie : on ne joue pas
 sans l'avoir sous les yeux.
 
-**Forme.** **Une page verte**, sur le relief de la Connexion (§4) : la même image ouvre l'application et
-ouvre la partie.
+**Forme.** **Une page verte**, avec sa propre image, **l'horizon** : le terrain de la Connexion (§4) vu debout et
+de côté, l'hexagone du signe en soleil, trois collines et un village. Au premier coup d'œil, on ne la confond ni
+avec la Connexion, ni avec l'Accueil. L'image est un décor, muet pour le lecteur d'écran.
+
+| Aspect | Décision |
+|---|---|
+| Place | Du haut de l'écran, sous la barre d'état, à 3 % de la hauteur au-dessus du titre. **Aucun texte ne passe dessus** |
+| Quand la place manque | Elle se rogne sans se déformer : le ciel, le soleil et les collines se centrent, le village tient au bas |
+| Ciel | `on-frame-muted` en clair, `surface-dim` en sombre |
+| Soleil, qui est la lune en sombre | `#FDFBF6` en clair, `accent` en sombre |
+| Collines, de la plus lointaine à la plus proche | `page` à 56, 74 et 88 %, mêlé d'`on-frame-muted`. Jamais sur la carte : celle du milieu approche l'émeraude (§3.1) |
+| Village | `page` ; fenêtres à la teinte de la colline du milieu en clair, `accent` en sombre |
+| Barre d'état du système | Heure et icônes foncées en clair, où le ciel est pâle ; elles redeviennent claires en quittant la page |
 
 > **Titre** — « Lève la tête », en `type-hero`, sur deux lignes
 > **Deux règles**, une icône chacune — « Jamais au volant » · « Jamais dans un lieu privé »
@@ -2263,7 +2274,7 @@ succès : le retour de la carte **est** le message.
 
 ### 12.3 Séquence de demande
 
-**Une amorce est une page verte**, sur le relief de la Connexion, comme « Lève la tête » (§6) : la phrase, en
+**Une amorce est une page verte**, sur le relief de la Connexion : la phrase, en
 `type-display`, puis un bouton d'action, « Continuer », qui ouvre la boîte d'Android.
 
 1. **Localisation de base** — demandée à la première entrée en partie, avec une amorce interne
