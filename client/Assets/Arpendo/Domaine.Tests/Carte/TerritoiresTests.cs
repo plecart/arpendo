@@ -323,23 +323,31 @@ namespace Arpendo.Domaine.Tests.Carte
             Assert.That(origine.Longitude, Is.EqualTo(premier.Longitude).Within(1e-9));
         }
 
-        // Deux tuiles voisines, dans un même paquet ou dans deux, l'antiméridien entre elles ou non, se touchent.
+        // L'origine d'un paquet et ses sommets ne valent qu'ensemble : ici, plusieurs paquets de plusieurs tuiles. La
+        // projection est celle de la table ci-dessus, sans PointMercator.
         [TestCaseSource(typeof(LieuxDeTuiles), nameof(Tous))]
-        public void Les_tuiles_d_un_territoire_se_touchent_vues_de_son_centre(ulong centre)
+        public void Chaque_sommet_vu_du_centre_est_celui_de_la_grille_h3(ulong tuileDuCentre)
         {
-            var milieu = GrilleH3.Contour(centre)[0];
-            var disque = Disque(centre, 15);
-            var couche = new CoucheDEssai(null, disque.Select(tuile => (tuile, (int?)Autre)).ToArray());
+            const double RadiansParDegre = Math.PI / 180;
+            double Est(double longitude) => 6378137 * longitude * RadiansParDegre;
+            double Nord(double latitude) => 6378137 * Math.Asinh(Math.Tan(latitude * RadiansParDegre));
+            var centre = GrilleH3.Contour(tuileDuCentre)[0];
+            var couche = new CoucheDEssai(Moi, Disque(tuileDuCentre, 15).Select(tuile => (tuile, (int?)Moi)).ToArray());
 
-            Assert.That(disque.Select(tuile => couche.PaquetDe(tuile)).Distinct().Count(), Is.GreaterThan(1));
-            foreach (var tuile in disque)
+            var paquets = couche.Dessinees.GroupBy(tuile => couche.PaquetDe(tuile)).ToList();
+            Assert.That(paquets.Count(paquet => paquet.Count() > 1), Is.GreaterThan(1));
+            foreach (var paquet in paquets)
             {
-                var decalage = couche.PaquetDe(tuile).DepuisLeCentre(milieu);
-                foreach (var (est, nord) in couche[tuile].Sommets)
+                var decalage = paquet.Key.DepuisLeCentre(centre);
+                foreach (var tuile in paquet.Key.Tuiles)
                 {
-                    // Quinze tuiles de 150 m de haut, agrandies au plus de 2,4 par Mercator au 65e degré.
-                    Assert.That(Math.Abs(decalage.Est + est), Is.LessThan(6000));
-                    Assert.That(Math.Abs(decalage.Nord + nord), Is.LessThan(6000));
+                    var contour = GrilleH3.Contour(tuile.Tuile);
+                    var vus = tuile.Sommets.SelectMany(sommet => new[] { decalage.Est + sommet.Est, decalage.Nord + sommet.Nord });
+                    var attendus = contour.SelectMany(sommet => new[]
+                    {
+                        Est(Math.IEEERemainder(sommet.Longitude - centre.Longitude, 360)), Nord(sommet.Latitude) - Nord(centre.Latitude),
+                    });
+                    Assert.That(vus, Is.EqualTo(attendus).Within(0.01));
                 }
             }
         }
