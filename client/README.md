@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/CessionDuDoigt`, `Carte/FondDeCarte`, `Carte/VueDeRecentrer`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton, et les deux shaders du fond (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Carte/GrilleH3`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Carte/GrilleH3`, `Carte/Territoires` et ses types, `Carte/EstompageDesTraits`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Le démarrage fini (« Le démarrage »), `Amorce` attend le premier jeton de carte ; dans l'éditeur, elle
 n'attend rien. Elle choisit alors la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
@@ -644,6 +644,21 @@ carte, cinq surfaces dans deux modes (spec UX §3.2).
 `GrilleH3` donne le contour d'une tuile, en degrés, et l'index de ses voisines : le seul fichier qui
 référence `pocketken.H3`. La tuile d'une position, elle, ne se calcule pas ici : c'est le travail de `:capture`
 et du serveur (ADR `client-10`). Ses tests comparent sept tuiles à une table écrite par h3-py.
+
+`Territoires` tient les tuiles possédées et ma couleur, et en déduit ce que dessine la couche des tuiles (spec UX
+§3.3). Un ensemble la remplit (`Remplacer`), puis des lots de changements (`Changer`) : une tuile prend une couleur, ou
+redevient libre (`EtatDeTuile`). Un `color_id` absent ou hors de la palette donne une tuile possédée, sans couleur. Sans
+ma couleur, rien n'est à prendre. Chaque entrée rend les paquets à reconstruire : ceux des tuiles changées et de leurs
+voisines connues, aucun autre. Un paquet est la cellule parente de résolution 7. `Paquet` le rend (`PaquetDeTuiles`) :
+son origine, puis ses tuiles possédées et à prendre, leurs sommets en mètres Mercator depuis cette origine, et le trait
+de chaque côté — bord, interne, tireté ou rien. `PaquetDeTuiles.DepuisLeCentre` place cette origine par rapport au
+centre de la vue, par le plus court chemin en longitude. Le contour d'une tuile ne se calcule qu'une fois.
+
+Les tuiles à prendre se trouvent par `GrilleH3.Voisines` ; tout le reste vient des arêtes communes (`AretesCommunes`) :
+deux tuiles sont voisines si un de leurs côtés a le même milieu, à un millimètre près. Une tolérance est
+nécessaire : les sommets calculés sur le téléphone s'écartent de ceux de h3-py de 3,2 nm au plus (mesuré le 30 décembre
+2026, sur les six positions publiques). `EstompageDesTraits` donne la part de leur largeur que gardent les traits en
+dézoom : ils maigrissent ensemble sous une demi-tuile de 24 dp, hypothèse à régler à l'arrêt visuel de #215.
 
 `CameraDeCarte` est la logique de la caméra (spec UX §7.2), sans vue ni moteur. Elle reçoit le point à
 suivre, les doigts, « Recentrer » et le temps qui passe ; elle rend la vue — centre, zoom et orientation —,
