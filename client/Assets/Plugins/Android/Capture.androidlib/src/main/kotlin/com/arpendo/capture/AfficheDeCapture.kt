@@ -10,7 +10,8 @@ import android.os.Build
 /**
  * La notification permanente de la capture (UX §10.1) : le canal `capture`, « Capture en cours », sans
  * son ni vibration ; le titre « Arpendo », le texte du moteur ([texteDeCapture]) et un tap qui ramène
- * l'app. Visible en entier sur l'écran verrouillé : elle ne porte aucune position.
+ * l'app. Android la cache par défaut sur l'écran verrouillé, comme toute notification silencieuse ; un
+ * joueur qui l'y affiche la lit en entier : elle ne porte aucune position.
  */
 internal class AfficheDeCapture(private val contexte: Context) {
 

@@ -2062,7 +2062,7 @@ d'alerte »** (§10.3).
 | Propriété | Valeur | Motif |
 |---|---|---|
 | Canal | `capture` — « Capture en cours » | Un canal propre à la capture : des notifications de partie ajoutées plus tard (§11.1) auront le leur, et le joueur pourra couper l'un sans l'autre |
-| Importance | **`IMPORTANCE_LOW`** | Pas de son, pas de vibration, pas d'apparition en surimpression. Une notification qui vit des semaines et qui sonne est une désinstallation |
+| Importance | **`IMPORTANCE_LOW`** | Pas de son, pas de vibration, pas d'apparition en surimpression. Une notification qui vit des semaines et qui sonne est une désinstallation. Contrepartie acceptée : Android cache par défaut une notification silencieuse sur l'écran verrouillé ; elle se lit dans le volet, et le joueur peut l'afficher verrouillé par un réglage d'Android |
 | `ongoing` | vrai | Elle dit une capture en cours. Depuis Android 14, le joueur peut quand même la balayer, téléphone déverrouillé : la capture continue, et la notification revient à la mise à jour suivante de son texte, sans son (§10.2) |
 | `showWhen` | **faux** | Un horodatage sur une notification permanente vieillit et donne l'impression d'un service mort |
 | `onlyAlertOnce` | vrai | Les changements de texte ne réalertent pas |
@@ -2097,9 +2097,8 @@ métier écrite une seule fois — une divergence entre les deux produirait deux
 contradictoires pour un même incident.
 
 Le texte nominal porte le **compte de tuiles et le temps restant**, pas le score en points — « hex » y reste
-écrit, faute de pouvoir y dessiner l'hexagone du §7.1 — : c'est
-la valeur qui bouge, elle tient en peu de caractères, et sur un écran verrouillé c'est la seule
-chose qu'on lit. Il est mis à jour **au plus une fois par minute**, jamais à chaque capture — une
+écrit, faute de pouvoir y dessiner l'hexagone du §7.1 — : c'est la valeur qui bouge, et elle tient en
+peu de caractères. Il est mis à jour **au plus une fois par minute**, jamais à chaque capture — une
 notification qui se réécrit en continu réveille l'écran et vide la batterie, ce que §9.1 interdit.
 
 ### 10.3 Le cas où elle n'existe pas
