@@ -1,8 +1,9 @@
 /*
  * Les champs de saisie (ChampDeSaisie, ChampDuPseudo, ChampDuCode) : spec UX §1.7, §1.9, §4.1 et §5.2. Ce qui leur
  * est commun, puis chacun. Chaque valeur est une variable de Jetons/, hors la hauteur et le rayon du champ du code,
- * que son nouveau dessin (§1.9) remplacera, l'épaisseur des traits, la place de l'icône du pseudo, et les marges et le
- * trait que le thème par défaut donne à la saisie, remis à zéro ; ce qu'USS ne porte pas est dit en commentaire.
+ * que son nouveau dessin (§1.9) remplacera, l'interlettrage, l'épaisseur des traits, la ligne du pseudo et la place de
+ * son icône, et les marges et le trait que le thème par défaut donne à la saisie, remis à zéro ; ce qu'USS ne porte
+ * pas est dit en commentaire.
  */
 .champ__saisie {
     margin: 0;
@@ -65,7 +66,7 @@
 
 /*
  * Le code, en type-mono (§1.2, §1.7) ; 0,30 em d'interlettrage : letter-spacing s'écrit en px mais se compte en
- * centièmes de cadratin, donc suit l'échelle de police (mesuré par EcransDeMarqueTests, 6000.3.30f1).
+ * centièmes de cadratin, donc suit l'échelle de police (mesuré par ChampDeSaisieTests, 6000.3.30f1).
  */
 .champ--code .unity-base-text-field__input {
     /* Une hauteur minimale, pour que le texte à 200 % ne soit pas tronqué. */
@@ -93,7 +94,6 @@
 
 .champ--pseudo .unity-base-text-field__input {
     flex: 0 0 500%;
-    min-height: 0;
     padding: 0 0 7px 0;
     background-color: rgba(0, 0, 0, 0);
     --unity-cursor-color: var(--accent);

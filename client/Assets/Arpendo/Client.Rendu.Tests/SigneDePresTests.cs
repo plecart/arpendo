@@ -13,14 +13,6 @@ namespace Arpendo.Client.Rendu.Tests
     /// <summary>Le signe vu de près, mis en page aux trois tailles d'écran du projet (spec UX §4, « La place du signe »).</summary>
     public class SigneDePresTests : TestsDeRendu
     {
-        // Mesures arrondies au pixel de chaque côté.
-        const float Pixel = 1f;
-
-        // Une barre d'état ordinaire d'Android.
-        const float Barre = 24f;
-
-        static readonly Vector2Int[] Tailles = { new Vector2Int(360, 800), new Vector2Int(411, 914), new Vector2Int(461, 1024) };
-
         SigneDePres _signe;
 
         [SetUp]
@@ -29,7 +21,7 @@ namespace Arpendo.Client.Rendu.Tests
         [UnityTest]
         public IEnumerator A_100_pour_cent_il_est_aux_reperes_de_la_spec_et_la_trame_dans_son_carre([ValueSource(nameof(Tailles))] Vector2Int taille)
         {
-            yield return Montrer(taille, 1f, Barre);
+            yield return Montrer(taille, 1f, BarreDEtat);
             // Un point du tracé de signe-arpendo.svg, dans l'écran.
             Vector2 Place(float x, float y) => Carre.position + new Vector2(x - 24.3f, y - 22.3f) / 62f * Carre.width;
             Assert.That(Carre.width, Is.EqualTo(62f * 0.022f * taille.y).Within(Pixel));
@@ -44,7 +36,7 @@ namespace Arpendo.Client.Rendu.Tests
         // L'hexagone se relit ici sur le carré posé, et non sur le calcul qui l'a posé.
         [UnityTest]
         public IEnumerator Il_descend_de_ce_qu_il_faut_pour_porter_les_trois_tetes_et_pas_plus(
-            [ValueSource(nameof(Tailles))] Vector2Int taille, [Values(1f, 1.15f, 1.3f, 1.6f, 2f)] float echelle, [Values(Barre, 48f)] float barre)
+            [ValueSource(nameof(Tailles))] Vector2Int taille, [Values(1f, 1.15f, 1.3f, 1.6f, 2f)] float echelle, [Values(BarreDEtat, 48f)] float barre)
         {
             yield return Montrer(taille, echelle, barre);
             var textes = _signe.Query<Texte>().ToList();
@@ -57,14 +49,14 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(descente, Is.GreaterThan(-Pixel));
             if (descente > Pixel)
                 Assert.That(vides.Min(), Is.EqualTo(8f).Within(Pixel), "rien de plus que ce qui manque");
-            if (echelle == 1f && barre == Barre)
+            if (echelle == 1f && barre == BarreDEtat)
                 Assert.That(descente, Is.EqualTo(0f).Within(Pixel));
             if (echelle == 2f)
                 Assert.That(descente, Is.GreaterThan(30f), "deux lignes ne tiennent pas sans descendre");
         }
 
-        // Une ligne plus large que le double de sa distance à la pointe sort par la droite : aucune des trois têtes ne le
-        // fait aujourd'hui.
+        // Une ligne plus large que le double de sa distance à la pointe sort d'abord par la droite. Dans les trois têtes
+        // d'aujourd'hui, ce coin ne décide jamais de la descente : seul ce test le voit.
         [UnityTest]
         public IEnumerator Le_coin_droit_d_une_ligne_compte_comme_le_gauche()
         {
@@ -84,7 +76,7 @@ namespace Arpendo.Client.Rendu.Tests
             var dessous = new VisualElement();
             Calques[Calque.Ecran].Add(dessous);
             _signe.PoserDessous(dessous, 0.5f);
-            yield return Montrer(Tailles[0], echelle, Barre);
+            yield return Montrer(Tailles[0], echelle, BarreDEtat);
             var descente = Carre.y - Signe.Carre(new Vector2(0.42f * 360f, -0.12f * 800f), 62f * 0.022f * 800f).y;
             Assert.That(dessous.worldBound.y, Is.EqualTo(400f + descente).Within(Pixel));
         }
@@ -92,7 +84,7 @@ namespace Arpendo.Client.Rendu.Tests
         [UnityTest]
         public IEnumerator Il_ne_prend_ni_toucher_ni_lecture()
         {
-            yield return Montrer(Tailles[0], 1f, Barre);
+            yield return Montrer(Tailles[0], 1f, BarreDEtat);
             Assert.That(_signe.Query().Where(element => element.pickingMode == PickingMode.Position && !(element is ZoneSure)).ToList(), Is.Empty);
             Assert.That(Calques.panel.Pick(new Vector2(180f, 60f)), Is.Null);
             Assert.That(_signe.Query<Texte>().ToList().Select(texte => texte.resolvedStyle.visibility), Is.All.EqualTo(Visibility.Hidden));
@@ -104,7 +96,7 @@ namespace Arpendo.Client.Rendu.Tests
         {
             var texte = new Texte(Texte.Corps, Textes.Fr["miseAJourCorps"]);
             Calques[Calque.Ecran].Add(texte);
-            yield return Montrer(Tailles[0], echelle, Barre);
+            yield return Montrer(Tailles[0], echelle, BarreDEtat);
             var lignes = texte.Lignes().ToArray();
             var pas = 24f / 17f * texte.resolvedStyle.fontSize;
             Assert.That(lignes.Length * pas, Is.EqualTo(texte.layout.height).Within(Pixel));

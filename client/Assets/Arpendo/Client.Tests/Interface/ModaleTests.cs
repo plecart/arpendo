@@ -8,8 +8,8 @@ namespace Arpendo.Client.Tests.Interface
     /// <summary>La paire action / annulation de la boîte modale et le retour Android (spec UX §2.6).</summary>
     public class ModaleTests
     {
-        readonly Bouton _action = Bouton.DAction("Garder ce pseudo");
-        readonly Bouton _annulation = Bouton.Secondaire("Modifier");
+        readonly Bouton _action = Bouton.DAction("Action");
+        readonly Bouton _annulation = Bouton.Secondaire("Annuler");
         PanneauDeTest _panneau;
         Calques _calques;
         int _actions;

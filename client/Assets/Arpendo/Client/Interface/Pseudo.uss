@@ -6,10 +6,6 @@
     background-color: var(--surface);
 }
 
-.pseudo .tete > .texte {
-    color: var(--on-frame);
-}
-
 .pseudo__defilement {
     flex-grow: 1;
     flex-basis: 0;

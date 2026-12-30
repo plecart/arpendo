@@ -20,11 +20,6 @@ namespace Arpendo.Client.Rendu.Tests
     /// </summary>
     public class EcransDeMarqueTests : TestsDeRendu
     {
-        // Mesures arrondies au pixel de chaque côté.
-        const float Pixel = 1f;
-
-        static readonly Vector2Int[] Tailles = { new Vector2Int(360, 800), new Vector2Int(411, 914), new Vector2Int(461, 1024) };
-
         // Un état de plus est une ligne.
         static readonly Dictionary<string, Func<EcranDeMarque>> Etats = new Dictionary<string, Func<EcranDeMarque>>
         {
@@ -73,7 +68,7 @@ namespace Arpendo.Client.Rendu.Tests
             yield return Montrer(Connexion(), taille);
             var nom = Calques.Q<Logotype>();
             // Du trait du A à celui du o : la ligne compte en plus leurs blancs, 4,6 % du corps, et un interlettrage de 2 %.
-            var ligne = nom.MeasureTextSize(nom.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
+            var ligne = nom.MesurerSurUneLigne(nom.text).x;
             Assert.That(ligne - 0.066f * nom.resolvedStyle.fontSize, Is.EqualTo(taille.x - 40f).Within(Pixel));
             Assert.That(nom.worldBound.x, Is.EqualTo(20f).Within(Pixel));
 
@@ -277,7 +272,5 @@ namespace Arpendo.Client.Rendu.Tests
 
         // Hors de la réserve, invisible.
         Texte Texte(string contenu) => Calques.Query<Texte>().Where(texte => texte.text == contenu && texte.resolvedStyle.visibility == Visibility.Visible).First();
-
-        static string Couleur(Label texte) => ColorUtility.ToHtmlStringRGB(texte.resolvedStyle.color);
     }
 }

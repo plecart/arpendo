@@ -133,14 +133,11 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Le_code_se_saisit_en_chasse_fixe_interlettree([Values(1f, 2f)] float police)
         {
             yield return Regler(systeme => systeme.EchelleDePolice = police);
-            Vector2 Mesurer(string texte) => Texte.MeasureTextSize(texte, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined);
-            float Largeur(string texte) => Mesurer(texte).x;
+            float Largeur(string texte) => Texte.MesurerSurUneLigne(texte).x;
 
-            Assert.That((Texte.resolvedStyle.fontSize, Mesurer("K").y), Is.EqualTo((24f * police, 30f * police)));
+            Assert.That((Texte.resolvedStyle.fontSize, Texte.MesurerSurUneLigne("K").y), Is.EqualTo((24f * police, 30f * police)));
             Assert.That(Largeur("WWWWWW"), Is.EqualTo(Largeur("JJJJJJ")));
             Assert.That(Largeur("K7MP2Q") - Largeur("K7M"), Is.EqualTo(3f * 0.90f * 24f * police).Within(1.5f));
         }
-
-        static string Couleur(VisualElement element) => ColorUtility.ToHtmlStringRGB(element.resolvedStyle.color);
     }
 }

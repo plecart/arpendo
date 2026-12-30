@@ -1,5 +1,4 @@
 using System.Linq;
-using UnityEngine;
 using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
 
@@ -25,11 +24,11 @@ namespace Arpendo.Client.Interface
         /// La place du trait d'un mot sur sa ligne, en cadratins : le blanc avant lui, et sa largeur. Fonction pure.
         /// </summary>
         /// <param name="police">Une police qui porte ses caractères.</param>
-        /// <param name="mot">Le mot. Un caractère que la police n'a pas se dessine dans une autre, et n'est pas compté.</param>
+        /// <param name="mot">Le mot.</param>
         /// <param name="interlettrage">L'écart ajouté après chaque lettre, en cadratins.</param>
         public static (float Blanc, float Largeur) Trait(FontAsset police, string mot, float interlettrage)
         {
-            var lettres = mot.Where(lettre => police.HasCharacter(lettre)).Select(lettre => police.characterLookupTable[lettre].glyph.metrics).ToArray();
+            var lettres = police.Lettres(mot).ToArray();
             var (premiere, derniere) = (lettres[0], lettres[^1]);
             var avances = lettres.Sum(lettre => lettre.horizontalAdvance) - (derniere.horizontalAdvance - derniere.horizontalBearingX - derniere.width);
             return (premiere.horizontalBearingX / police.faceInfo.pointSize,

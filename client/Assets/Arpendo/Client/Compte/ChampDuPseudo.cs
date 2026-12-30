@@ -117,7 +117,7 @@ namespace Arpendo.Client.Compte
             float Largeur(float corps)
             {
                 _texte.style.fontSize = corps;
-                return _texte.MeasureTextSize(Saisie.value, 0f, MeasureMode.Undefined, 0f, MeasureMode.Undefined).x;
+                return _texte.MesurerSurUneLigne(Saisie.value).x;
             }
 
             var (corps, largeur) = (_corps, Largeur(_corps));

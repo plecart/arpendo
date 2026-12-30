@@ -5,7 +5,8 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Interface
 {
     /// <summary>
-    /// Le bloc de marque de l'Accueil : le signe, le logotype, l'accroche. Où il se place est à l'écran.
+    /// Le bloc de marque de l'Accueil, dans l'ancien dessin : le signe, le logotype, l'accroche. Où il se place est à
+    /// l'écran.
     /// </summary>
     public sealed class BlocDeMarque : VisualElement
     {
@@ -17,7 +18,7 @@ namespace Arpendo.Client.Interface
         {
             pickingMode = PickingMode.Ignore;
             AddToClassList("bloc-de-marque");
-            // Hors de l'échelle de police : sa taille se fixe en hauteur de capitale (spec UX §1.2).
+            // Hors de l'échelle de police (spec UX §1.2) : sa taille se fixe en hauteur de capitale.
             _logotype = new Label(textes["marqueNom"]) { pickingMode = PickingMode.Ignore };
             _logotype.AddToClassList("bloc-de-marque__logotype");
             _accroche = new Texte(Texte.Corps, textes["marqueAccroche"]);

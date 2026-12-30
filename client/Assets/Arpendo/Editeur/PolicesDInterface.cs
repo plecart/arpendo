@@ -90,7 +90,7 @@ namespace Arpendo.Editeur
             var source = AssetDatabase.LoadAssetAtPath<Font>(Dossier + police + ".ttf")
                 ?? throw new InvalidOperationException(Dossier + police + ".ttf est introuvable.");
             var asset = FontAsset.CreateFontAsset(source, CorpsDEchantillonnage, MargeDeGlyphe, GlyphRenderMode.SDF32, largeur, hauteur, enableMultiAtlasSupport: false);
-            // Sans le crénage : ses 9 742 paires porteraient chaque asset à 5 Mio, au-delà de la garde de taille.
+            // Sans le crénage : les 9 742 paires de Roboto auraient porté chaque asset à 5 Mio, au-delà de la garde de taille.
             if (!asset.TryAddCharacters(caracteres, out var absents))
                 throw new InvalidOperationException($"{police} : « {absents} » n'entre pas dans l'atlas.");
             asset.atlasPopulationMode = AtlasPopulationMode.Static;

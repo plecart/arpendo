@@ -261,7 +261,7 @@ de l'accroche, avec son glyphe.
 - `Forme` : une forme en maillage déjà triangulé, d'une teinte, que l'USS lui donne avec son fichier et son
   opacité. Elle se pose sur le carré du signe et en déborde ; elle ne se redessine que si sa taille, son fichier
   ou sa teinte change, et refuse un fichier mal formé.
-- `SigneDePres` : le signe vu de tout près (§4), fond du pseudo, puis de l'Accueil et de la couleur, à la même place :
+- `SigneDePres` : le signe vu de tout près (§4), fond du pseudo, et fait pour l'Accueil et la couleur, qui ne l'ont pas encore, à la même place :
   l'œuf et l'hexagone au `Painter2D`, l'anneau par la `Forme` de la trame. Il descend de ce qu'il lui manque pour porter la plus
   haute des têtes de ces trois pages, qu'il compose, invisibles, dans la zone sûre, et mesure ligne à ligne
   (`Texte.Lignes`) ; à 100 %, sous une barre d'état de 24 dp, il ne lui manque rien. `PoserDessous` fait suivre ce qui est sous lui. La classe
@@ -269,7 +269,7 @@ de l'accroche, avec son glyphe.
 - `Logotype` : le nom sur toute la largeur qu'on lui donne, du trait de sa première lettre à celui de sa
   dernière, d'après les métriques de la police.
 
-`BlocDeMarque` : le signe, le logotype et l'accroche de l'Accueil (§5).
+`BlocDeMarque` : le signe, le logotype et l'accroche de l'Accueil, dans l'ancien dessin.
 
 `Compte/EcranDeConnexion` (`Connexion.uss`) : l'écran Connexion de la spec UX §4, une vue sans logique —
 `Afficher` lui donne son état, elle lève `ConnexionDemandee`, et `PiloteDeConnexion` la mène. Sous l'action, la
@@ -297,9 +297,8 @@ l'avertissement (§6), que rien ne ferme que « J'ai compris », puis la couleur
 deux. Le message sous « Entrer dans la partie » prend sa place au corps, qui défile pour garder la grille en vue.
 
 `Arpendo.Client.Rendu.Tests` vérifie chaque écran en `fr-XA`, la police du système à 200 %, dans les deux
-modes, à 360 × 800 : tout texte entier, rien hors de son parent, aucun recouvrement — sauf, sous le
-bandeau, le nom —, et chaque bouton
-atteignable, en défilant s'il le faut. Un écran de plus est une ligne de la table `Ecrans` de
+modes à 360 × 800, et en clair à 461 × 1024 : tout texte entier, rien hors de son parent, aucun
+recouvrement, et chaque bouton atteignable, en défilant s'il le faut. Un écran de plus est une ligne de la table `Ecrans` de
 `LocaleAllongeeTests`.
 
 Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code, sur l'Accueil (§5.2) :
@@ -344,7 +343,7 @@ n'en change pas de lui-même : il lève le geste du joueur, et qui le tient rép
 
 Les couleurs des joueurs viennent de `PaletteDesJoueurs`, par `CouleurDuJoueur`, jamais d'une feuille de style.
 
-Trois outils, réutilisables par les vues :
+Quatre outils, réutilisables par les vues :
 
 - `Accessibilite.AjouterLeChamp` : le nœud `AccessibilityRole.TextField` d'un champ, son libellé et
   son indication, sa valeur, son cadre suivi à chaque mise en page, le focus donné au champ quand le
@@ -357,6 +356,7 @@ Trois outils, réutilisables par les vues :
   de `Systeme`, à chaud. UI Toolkit ne suit pas celle d'Android, que la spec UX §1.2 veut suivie
   jusqu'à 200 %. La règle USS donne cette taille en `--taille-du-texte`, sans unité, que lit le C# : la
   taille posée suit aussi un changement de palier ou de classe. Un `font-size` pris à un jeton de taille n'aurait aucun effet ;
+- `MesureDeTexte` : la taille d'un contenu sur une seule ligne, et les métriques de ses lettres dans une police ;
 - `Ecran` : le passage des unités du panneau aux pixels de l'écran.
 
 `Jetons/` : les jetons de la spec UX §1 en variables USS (ADR `client-07`, « Jetons d'interface »),
@@ -407,7 +407,7 @@ Ils sont statiques : leur atlas, le français complet et « © » pour Lato et R
 (`CodeDePartie.Alphabet`) pour Roboto Mono, `Icone.Glyphes` pour Phosphor, est dessiné par ce script.
 Dynamiques, ils se rempliraient dans l'asset du projet, qu'un Play Mode suivi d'un enregistrement
 salirait. Un caractère hors de l'atlas se dessine dans une police du système. Le crénage n'y est pas :
-ses paires porteraient chaque asset au-delà de `garde-taille`.
+celui de Roboto aurait porté chaque asset au-delà de `garde-taille`.
 
 Chacun porte aussi l'interligne de la spec UX §1.2, qu'USS n'a pas, en part de la taille. Un autre rapport est
 une variante, une ligne de `PolicesDInterface.Variantes` : `Lato-Bold-headline.asset` a les tables de
@@ -426,7 +426,7 @@ par `just test-client`, donc en CI :
 - `Clair.uss` et `Sombre.uss` déclarent le même ensemble de variables, commentaires retirés ;
 - `GrandPalier.uss` ne redéclare que des variables de `Commun.uss` ;
 - aucune feuille ne donne un jeton de taille à `font-size`, qui l'ignorerait ;
-- l'application ne remplace une saisie que par `ChampDeSaisie.Remplacer` ;
+- l'application ne remplace une saisie que par `ChampDeSaisie.Remplacer`, hors le filtre du code ;
 - `SansAnimation.uss` met à 0 chaque durée de `Commun.uss`, et rien d'autre ;
 - les variables `--motion-*` de `Commun.uss` ont les valeurs des constantes de `Mouvement`, sorties
   comprises, et chacune a la sienne — `MapMs`, `CameraMs` et la profondeur d'appui n'animent pas
