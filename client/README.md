@@ -672,8 +672,8 @@ calcule pas ici : c'est le travail de `:capture` et du serveur (ADR `client-10`)
 `Territoires` tient les tuiles possédées et ma couleur, et en déduit ce que dessine la couche des
 tuiles (spec UX §3.3) : les bords, les tuiles à prendre, et les paquets qu'un changement oblige à
 reconstruire. Les tuiles à prendre se trouvent par `GrilleH3.Voisines` ; tout le reste vient des arêtes
-communes (`AretesCommunes`), appariées à un millimètre près, car les sommets calculés sur le téléphone
-s'écartent de ceux de h3-py, de 3,2 nm au plus (mesuré le 30 décembre 2026, sur les six positions
+communes (`AretesCommunes`), appariées par le milieu de leurs côtés, dans une case de 1,2 m : les sommets
+calculés sur le téléphone s'écartent de ceux de h3-py, de 3,2 nm au plus (mesuré le 30 décembre 2026, sur les six positions
 publiques). `AnimationDeCapture` donne les courbes d'une capture, et `EstompageDesTraits` l'épaisseur
 que gardent les traits en dézoom.
 

@@ -11,7 +11,8 @@ namespace Arpendo.Client.Carte
     /// <summary>
     /// Un territoire d'exemple autour de la vue de départ, et des captures qui s'y rejouent, pour l'arrêt visuel de #215 :
     /// dans l'éditeur et la build de développement, jamais en production. #230, qui branche les vraies tuiles, le retire :
-    /// ce fichier, son test, son appel dans <see cref="Amorce"/> et son paragraphe de <c>client/README.md</c>.
+    /// ce fichier, son test, son appel dans <see cref="Amorce"/>, son paragraphe de <c>client/README.md</c>, et l'accès
+    /// d'<c>Arpendo.Client.Tests</c> au domaine (<c>Domaine/AssemblyInfo.cs</c>), qui ne sert qu'à ce test.
     /// </summary>
     public static class TerritoireDeDemonstration
     {

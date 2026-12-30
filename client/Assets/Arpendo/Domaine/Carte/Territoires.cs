@@ -92,8 +92,10 @@ namespace Arpendo.Domaine.Carte
             var rendus = Changer(new[] { EtatDeTuile.Possedee(tuile, MaCouleur) });
             if (rendus.Count == 0)
                 return rendus;
+            var paquets = new HashSet<ulong>(rendus) { tuile };
+            paquets.UnionWith(Terminer());
             capture = (tuiles[tuile], avant);
-            return new HashSet<ulong>(rendus) { tuile };
+            return paquets;
         }
 
         /// <summary>Termine la capture en cours, s'il y en a une : la tuile n'est plus que ce qu'elle est devenue.</summary>
@@ -146,9 +148,10 @@ namespace Arpendo.Domaine.Carte
 
             foreach (var voisine in changees.Where(EstAMoi).SelectMany(tuile => GrilleH3.Voisines(tuile.Index)).ToList())
                 Connaitre(voisine);
-            var rendus = new HashSet<ulong>(changees.SelectMany(tuile => tuile.Voisines.Append(tuile))
-                .Where(tuile => tuile != null).Select(tuile => PaquetDe(tuile.Index)));
-            if (changees.Count > 0)
+            var redessinees = new HashSet<Tuile>(changees.SelectMany(tuile => tuile.Voisines.Append(tuile)).Where(tuile => tuile != null));
+            var rendus = new HashSet<ulong>(redessinees.Select(tuile => PaquetDe(tuile.Index)));
+            // Un changement plus loin laisse la capture en cours aller à son terme.
+            if (redessinees.Any(tuile => tuile.Index == Capturee))
                 rendus.UnionWith(Terminer());
             return rendus;
         }
