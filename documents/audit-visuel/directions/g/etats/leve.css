@@ -1,0 +1,8 @@
+/* « Lève la tête », l'horizon. Rien que des jetons (UX §1.5), et trois mélanges de `page` et d'`on-frame-muted` pour les collines. */
+.leve-la-tete>*{--page:#123D1E;--brume:#C3CEC1;--ciel:var(--brume);--soleil:#FDFBF6;--fenetre:color-mix(in srgb,var(--page) 74%,var(--brume))}
+.leve-la-tete.sombre>*{--page:#0E2B17;--brume:#A9BBA8;--ciel:#101310;--soleil:#C9F7BE;--fenetre:#C9F7BE}
+.leve-la-tete>.bas{anchor-name:--texte;z-index:1}
+.horizon{position:absolute;inset:0 0 calc(anchor(--texte top) + 3cqh);overflow:hidden;background:var(--ciel)} .horizon svg{position:absolute;inset:0;width:100%;height:100%}
+.horizon .soleil{fill:var(--soleil)} .horizon .loin{fill:color-mix(in srgb,var(--page) 56%,var(--brume))} .horizon .milieu{fill:color-mix(in srgb,var(--page) 74%,var(--brume))} .horizon .pres-de{fill:color-mix(in srgb,var(--page) 88%,var(--brume))} .horizon .village{fill:var(--page)} .horizon .fenetres{fill:var(--fenetre)}
+/* De jour, le ciel est clair : la barre d'état passe à l'encre. */
+.leve-la-tete:not(.sombre) .etat{color:var(--encre)}

@@ -8,7 +8,7 @@ Support, non normatif : la spec UX, l'identité et le cadrage l'emportent. Le ra
 La direction **« g »**, validée le 28 décembre 2026. Ses écrans, de jour et de nuit, sont dans
 `captures/directions/g/`, à la taille du téléphone du mainteneur (461 × 1024 dp, images à l'échelle 3 ; à l'échelle 2 pour les six
 que #248 a repris) :
-`connexion`, `pseudo`, `pseudo-clavier`, `accueil`, `couleur`, `prudence-b` (« Lève la tête »), `jeu`,
+`connexion`, `pseudo`, `pseudo-clavier`, `accueil`, `couleur`, `leve` (« Lève la tête », à l'échelle 2), `jeu`,
 `jeu-nouvelles`, `partie`, `inviter`, `inviter-copie`, `activite`, `parametres` ; et pour le site, `cgu`,
 `cgu-bureau`, `suppression`, `suppression-bureau`.
 
