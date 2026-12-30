@@ -22,10 +22,9 @@ obligatoire.
 sérieusement, c'est casser la garde qu'il protège et la voir rougir — donc **modifier le code de
 production**, puis le restaurer ; dans l'arbre partagé, cela gèlerait la session PR et ses
 équipiers pendant toute la passe, sur un arbre qui bouge. Ils continuent ici pendant ce temps,
-sans rien attendre. Une session de relecture qui commit ou pousse depuis ce worktree a dépassé
-son rôle. Son worktree est celui de l'application, né à son démarrage et nettoyé par la session
-PR à son Étape 8 ; celui du sous-agent de repli a ses trois gestes — naissance, réutilisation,
-retrait — au même fichier, « Repli ».
+sans rien attendre. Un relecteur qui commit ou pousse depuis ce worktree a dépassé
+son rôle. Les trois gestes de ce worktree — naissance, réutilisation, retrait — sont dans
+[passe-relecture.md](passe-relecture.md), « Son worktree ».
 
 ## Le contrat du harnais de mutation et ses pièges
 
@@ -90,8 +89,8 @@ détection de la seule occurrence réelle, et seul ce rejeu l'a vu.
 « à l'écran » l'est sur le parcours où il a été conçu ; ses défauts vivent sur les autres. La
 lentille est un **script de navigateur rejouable** — la commande `e2e ciblé` de
 `.claude/pipeline.config.md`, cache HTTP désactivé, données jetables —, jamais une démonstration
-regardée : un parcours joué à la main ne se rejoue pas au commit suivant, et c'est la session de
-relecture qui le lance, dans son worktree, parce que la session PR l'a déjà fait vérifier sur le
+regardée : un parcours joué à la main ne se rejoue pas au commit suivant, et c'est le
+relecteur qui le lance, dans son worktree, parce que la session PR l'a déjà fait vérifier sur le
 chemin qu'elle a choisi. Matrice minimale, quatre points :
 
 1. chaque geste sur l'écran **renvoyé en erreur par le serveur** ;

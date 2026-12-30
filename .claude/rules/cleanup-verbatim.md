@@ -71,7 +71,7 @@ avant tout jugement, chaque finding cité par §.
   porte avec sa classe dans le brief du `developpeur` de correction (`cycle-pr` 4.2, « Le
   cliquet ») ; le `developpeur` pour ce que son propre cleanup trouve. Le test paramétré s'entend
   d'une classe de code ou de contrat : une population de prose normative ne s'épingle pas, elle se
-  relit par la passe « restrictions du delta » (`cycle-pr/references/session-relecture.md`,
+  relit par la passe « restrictions du delta » (`cycle-pr/references/passe-relecture.md`,
   « Réveil »).
 - **Passe « affirmations » — ce que le delta dit de lui-même.** Le prompt ci-dessus fait relire le
   **code** : duplication, naming, responsabilités. Il ne fait jamais relire les **affirmations

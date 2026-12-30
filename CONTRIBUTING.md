@@ -29,17 +29,17 @@ Chaque maillon nomme qui l'exécute ; la répartition des rôles est dans `CLAUD
 3. **Implémenter** — `cycle-pr`, porté par la session PR, qui orchestre et délègue : briefing
    pré-PR (relevés au `releveur`, cartographie à l'`executant`) → **PR draft ouverte avant tout
    code** → un `developpeur` neuf par bloc de plus de ~50 lignes : TDD red-green-refactor, cycle
-   `modif → test → cleanup → test → commit` (relecture à contexte vierge à chaque bloc strict, par la session
-   de relecture que la session PR démarre à son go) → cleanup holistique par un `developpeur`
-   neuf au-delà de 3 commits ou 150 lignes → relecture à contexte vierge finale, par la même
-   session → `gh pr ready` → CI → vérif de fumée → vérification d'avant-go par le `verificateur`,
+   `modif → test → cleanup → test → commit` (relecture à contexte vierge à chaque bloc strict, par le
+   `relecteur` de la PR) → cleanup holistique par un `developpeur`
+   neuf au-delà de 3 commits ou 150 lignes → relecture à contexte vierge finale, par le même
+   relecteur → `gh pr ready` → CI → vérif de fumée → vérification d'avant-go par le `verificateur`,
    que la session PR lance quand la PR ferme une issue ou croise une branche en vol → merge.
    Plusieurs PR en parallèle : `pr-paralleles` (la session lead démarre une session par issue,
    chacune dans un worktree de l'application, et tient le tableau
-   de bord — le go reste humain, dans la fenêtre de la PR). Trop peu d'issues prêtes : son étape 0
-   ouvre d'abord une session de triage et d'interrogatoire par issue, puis se termine sur la liste
-   des issues prêtes et une carte « démarrer la vague » : un lead neuf la conduit — préparer et
-   conduire sont deux sessions. Correctif évident (`contraintes.md`, barreau 3) : la **voie
+   de bord — le go de merge reste humain, dans la fenêtre de la PR). Trop peu d'issues prêtes : son
+   étape 0 ouvre d'abord une session de triage et d'interrogatoire par issue, puis la même session
+   conduit la vague. Lancer vaut go : le mainteneur ne revient que pour l'arrêt visuel et le merge,
+   sauf imprévu (`contraintes.md`, « Accords permanents »). Correctif évident (`contraintes.md`, barreau 3) : la **voie
    courte** de `cycle-pr`, sans issue ni draft, une passe de relecture, un go.
 3bis. **Amender** — `contradiction`, lancé par la session de dialogue dès qu'une de ses décisions
    contredit une source de vérité (section « Sources de vérité » de
@@ -50,7 +50,8 @@ Chaque maillon nomme qui l'exécute ; la répartition des rôles est dans `CLAUD
    confronte d'abord le delta aux sources de
    vérité (un § falsifié → `contradiction`), puis corrige la spec — corps et brief d'agent —
    des issues dont la planification est devenue fausse. Porté par la session PR en fin de
-   `cycle-pr` — collecte au `releveur`, go d'édition au mainteneur dans sa fenêtre ; pour une issue
+   `cycle-pr` — collecte au `releveur`, corrections factuelles appliquées d'office, go du mainteneur
+   pour une fermeture, un périmètre ou une décision ; pour une issue
    en lots coordonnés, par la coordinatrice au merge de la PR d'intégration.
 5. **Valider** — `plan-qa` → `execution-qa` → `bug-vers-issue`, chacun dans une session de
    dialogue, proposé quand un **thème se vide** de ses issues ouvertes. La QA ne re-teste jamais

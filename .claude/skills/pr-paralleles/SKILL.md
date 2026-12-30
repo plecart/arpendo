@@ -21,6 +21,37 @@ Prérequis : `.claude/pipeline.config.md` existe — sinon s'arrêter et propose
 - L'utilisateur veut « faire plusieurs PR en même temps ».
 - Trop peu d'issues sont prêtes pour une vague : l'étape 0 la prépare.
 
+## Garder le lead léger
+
+Chaque appel du lead relit tout son contexte : ce qui y entre se paie à chaque réveil jusqu'à la fin
+de la vague. Relevé le 2026-12-30 sur les leads des vagues 1 à 5 (population close, sauf la 5) :
+trois ou quatre appels par message reçu, un contexte monté jusqu'à 966 000 tokens. Les sessions
+démarrées se détachent (`sessions-liees.md`, « Détacher au démarrage ») ; pour le reste, trois règles.
+
+**Ce que le lead écrit — une ligne par événement.** Une forme, sans paragraphe, liste ni rappel des
+autres sessions :
+
+> `#N` — <ce qui vient de se passer> · <ce que cela débloque ou change pour la vague, ou « rien à faire »>
+
+Le reste vit au tableau de bord des sessions (étape 4), où le mainteneur le lit quand il veut. Le lead
+n'explique pas le travail d'une session, ne recopie pas sa question et ne donne pas d'avis sur une
+question posée dans une autre fenêtre, sauf si le mainteneur le lui demande : instruire cette question,
+c'est relire l'issue et le code que la session a déjà lus. Trois moments gardent la place qu'il leur
+faut : une proposition de vague ou de lot (étapes 0 et 2), un blocage ou une contradiction que le lead
+porte lui-même, le bilan de vague (étape 8).
+
+**Ce qu'une session envoie au lead — quatre motifs, une ligne.** Ceux de `sessions-liees.md`, « Fin de
+travail » : un blocage, un relais, une ressource partagée demandée ou rendue, la fin. **Jamais une
+question au mainteneur** : elle se pose dans la fenêtre de la session et n'en sort pas (même référence,
+« Messages »). Ni avancement, ni compte rendu, ni mesure : un détail utile à une autre session va aux
+Notes de la PR ou à l'issue, et le message n'en porte que l'adresse.
+
+**Ce que le lead lit — un champ, pas un document.** Vérifier une issue, c'est lire ses labels et la
+présence de son brief, pas son corps ; suivre une PR, `--json` et `--jq` sur les champs voulus. Une
+lecture large — corps d'issues, PRD, code, specs, crible de l'étape 0 — part à un `releveur`, ou à
+l'`executant` pour une cartographie, qui rend un tableau. Un tour qui ne change ni l'état d'une ligne
+du tableau ni une action du mainteneur se termine sans autre appel.
+
 ## Process
 
 ### 0. Préparer la vague — quand trop peu d'issues sont prêtes
@@ -56,9 +87,8 @@ visuel d'une surface visible de la config, service tiers, interrogatoire long) �
 trois phrases par issue de l'étape 2. `n` donné → `n` issues ; sans argument, le skill recommande
 un degré et le motive : domaines disjoints, chemin critique, temps du mainteneur, chaque
 interrogatoire se menant dans sa fenêtre. Les issues déjà prêtes y entrent sans session. Rien ne
-s'ouvre avant l'accord : la question nomme les sessions que l'accord démarrera, et demande l'accord
-d'archiver chacune une fois son issue vérifiée — session de tri comme session d'une issue `bug`
-(ci-dessous).
+s'ouvre avant l'accord : la question nomme les sessions que l'accord démarrera. Leur archivage ne se
+demande pas (`sessions-liees.md`, « Archiver — le contrôle de fin »).
 
 **Démarrer les sessions**, dans le tour de l'accord et dans celui-là seulement (étape 3, même
 raison) : le lead se nomme d'abord `vague-<k>` (`set_session_title` sur `"self"`, `<k>` lu comme
@@ -82,8 +112,9 @@ ton parent.
 Ne charge `task-observer` que sur demande du mainteneur (CLAUDE.md, « Observation continue »).
 Lis CLAUDE.md et .claude/pipeline.config.md.
 Invoque le skill `triage` (outil Skill) avec #N, puis `interroge-moi` avec #N s'il ne l'a pas
-lancé ; tes questions se posent au mainteneur, dans ta fenêtre. La transition qu'il accepte,
-applique-la par `triage`, brief d'agent publié, puis envoie à ton parent « interrogatoire #N
+lancé ; tes questions se posent au mainteneur, dans ta fenêtre. Une fois toutes tranchées et
+écrites, publie le brief d'agent et applique la transition par `triage`, sans redemander
+(.claude/rules/contraintes.md, « Accords permanents »), puis envoie à ton parent « interrogatoire #N
 terminé — ready-for-agent proposé » — ou « terminé — #N en <état> » si l'issue s'arrête ailleurs
 (.claude/skills/cycle-pr/references/sessions-liees.md, « Fin de travail »). Le message ne part
 qu'une fois la transition appliquée, y compris celui que demande `interroge-moi` à sa fin.
@@ -98,7 +129,7 @@ lecture. » par : « Ni branche ni commit, dans ton propre worktree. Premier ges
 à 5 de `pr-paralleles` étape 3, « Provisionner son worktree » ; la reproduction de `triage`
 (étape 3) se joue ici. » Le geste détache la tête sur le trunk sans créer de branche (mesuré le
 2026-10-19 sur un worktree jetable, git 2.47.1 : sortie 0, `HEAD` égal à `origin/main`,
-`git symbolic-ref -q HEAD` en 1). Elle s'archive sur l'accord de la proposition, comme une session
+`git symbolic-ref -q HEAD` en 1). Elle s'archive comme une session
 de tri, puis se nettoie comme à l'étape 8 (liens, worktree, échafaudage).
 
 **Fin — un message, puis GitHub.** Le message réveille le lead ; il ne prouve rien seul.
@@ -106,7 +137,7 @@ Pour chaque issue, `gh issue view <N> --json labels` porte `ready-for-agent` et
 `gh issue view <N> --comments` un `## Brief d'agent` ; une issue qui n'y est pas sort de la vague,
 dite au mainteneur, comme celle dont la session envoie un « bloquant » ; une session muette suit
 l'étape 7, « Session disparue ». **Une session de tri s'archive dès que le lead a vérifié son issue
-sur GitHub**, sur l'accord demandé à la proposition, comme la session d'une issue `bug`, et garde
+sur GitHub** et que le contrôle de fin passe, comme la session d'une issue `bug`, et garde
 `use_worktree: false` : l'archivage d'une session sans worktree ne détache pas la tête du dossier
 qu'elle partage, ici celui du lead (mesuré le 2026-11-03 dans un worktree, `sessions-liees.md`,
 « Nettoyage » ; clone principal non mesuré).
@@ -114,14 +145,14 @@ Archiver le lead de préparation archive avec lui ses sessions de tri, qui parta
 (description d'`archive_session` : « Archiving a session also archives its side sessions that share
 its worktree or have finished ») :
 la règle vaut tant que le lead de préparation vit. Chaque message reçu et
-vérifié, la préparation **se termine** : préparer la vague et la conduire sont deux sessions.
-Elle rend au mainteneur la liste des issues vérifiées, plus celles déjà prêtes de la
-proposition, et propose une carte « démarrer la vague » — `start_session`,
-`initiation: own_initiative`, `context: fresh`, brief : le skill `pr-paralleles` invoqué avec cette
-seule liste en argument —, que son clic démarre. Le lead de la vague naît donc neuf, sans le
-contexte de la préparation ; son premier geste le détache d'elle (`detach_session` sur `self`),
-pour qu'elle ne soit plus réveillée à chacune de ses fins de tour (description de l'outil, lue le
-2026-10-20 ; non mesuré).
+vérifié, **la session qui a préparé la vague la conduit** : elle passe à l'étape 1 avec les issues
+vérifiées, plus celles déjà prêtes de la proposition, et présente le lot de l'étape 2 dans ce même
+message. Un lead neuf seulement si sa fenêtre est déjà bien remplie : une carte « démarrer la
+vague » — `start_session`, `initiation: own_initiative`, `context: fresh`, brief : le skill
+`pr-paralleles` invoqué avec cette seule liste en argument —, que le clic du mainteneur démarre, et
+dont le premier geste est de se détacher (`detach_session` sur `self`, description de l'outil lue le
+2026-10-20 ; non mesuré). Carte non affichable — Remote Control, « Nothing was proposed » —, elle
+donne au mainteneur la commande `/pr-paralleles <liste>` à lancer.
 
 ### 1. Rassembler les issues candidates
 
@@ -159,10 +190,9 @@ risque de recouvrement), suivi pour chaque issue de **deux ou trois phrases en l
 qui disent ce qu'elle apporte à l'utilisateur final et ce qu'elle change dans le code — pas le
 titre reformulé, pas le brief recopié. Puis **demander confirmation** avant de créer quoi que ce
 soit. Recommander un degré de parallélisme raisonnable (souvent 2–4, ou le nombre donné en argument)
-plutôt que tout d'un coup. La question nomme les sessions que l'étape 3 démarrera, demande du même
-coup l'accord d'archiver chacune après le merge de sa PR (étape 8) et celui que chacune lance son
-`verificateur` d'avant-go (étape 6), et, si une issue du lot
-porte un sujet qui justifie `xhigh` (`CLAUDE.md`, « Orchestration », barème d'effort), l'accord
+plutôt que tout d'un coup. La question nomme les sessions que l'étape 3 démarrera — la réponse vaut
+go du briefing de chacune (`.claude/rules/contraintes.md`, « Accords permanents ») —, et, si une
+issue du lot porte un sujet qui justifie `xhigh` (`CLAUDE.md`, « Orchestration », barème d'effort), l'accord
 pour elle et le passage préalable du lead au dernier Opus, effort `xhigh`
 — le lead tourne sinon à `high` : la première session fixe le plafond de
 l'arbre (`sessions-liees.md`, « Héritage »). C'est la réponse à cette question qui ouvre le seul
@@ -175,17 +205,17 @@ Dans le tour où le mainteneur valide le lot (étape 2), et dans celui-là seule
 automatique (`.claude/skills/cycle-pr/references/coordinatrice.md`, « Au go du découpage ») —,
 le lead se nomme d'abord `vague-<k>`, comme à l'étape 0, puis démarre d'un coup une session par
 issue retenue, une par `start_session` : `initiation: user_asked`, `context: fresh`, worktree de
-l'application, `wake_when_done: true`, `title: <préfixe> › #<N>` (`sessions-liees.md`,
-« Identité », une racine se nomme d'abord), et pour `prompt` : le brief de l'étape 5. Le
+l'application, `title: <préfixe> › #<N>` (`sessions-liees.md`,
+« Identité », une racine se nomme d'abord), et pour `prompt` : le brief de l'étape 5 ; puis il les
+détache et les range (même référence, « Détacher au démarrage »). Le
 worktree se demande en clair,
 `use_worktree: true` : omis, l'outil donne à l'enfant le dossier du lead quand celui-ci travaille
 dans un dossier simple (description de l'outil, lue le 2026-10-18), et les premiers gestes des
 sessions basculeraient tour à tour la même branche. Le modèle et l'effort de chaque session suivent le
 barème de la coordinatrice (même référence, point 3), sous le plafond du lead (question de
 l'étape 2), fixé au démarrage et jamais changé en cours de session. Le lead ne
-démarre aucune session de relecture : chaque session PR démarre la sienne au go de son briefing,
-dans sa fenêtre, en est le parent et la nettoie
-(`.claude/skills/cycle-pr/references/session-relecture.md`).
+lance aucun `relecteur` : chaque session PR lance et retire le sien
+(`.claude/skills/cycle-pr/references/passe-relecture.md`).
 
 `start_session` rend le `session_id` (`local_…`) de chaque session : c'est son identité et
 l'adresse de ses messages (`sessions-liees.md`, « Identité »). Le lead l'inscrit au tableau
@@ -298,13 +328,11 @@ Les champs, tous requis :
 - `avancement` : de 0 à 100, par le barème ci-dessous ;
 - `resume` : une phrase en langage courant, réécrite à chaque appel, qui dit l'état courant et
   quand le mainteneur doit agir — « relecture indépendante en cours, 2 constats à corriger »,
-  « attend ton go », « bloquée : CI rouge sur main » ; sur le message « attend le
-  mainteneur : <question> » d'une session (`sessions-liees.md`, « Messages »), « attend ta
-  réponse : <question> » ;
+  « bloquée : CI rouge sur main » ; une question en attente n'y figure pas, l'application la
+  marque sur la session ;
 - `sessions` : les sessions de la colonne Session de ses lignes — relais et lots compris, des
-  sœurs que la chaîne de `startedBy` ne relie pas (étape 5) — et leurs descendantes, lues dans
-  `list_sessions {"linked": true}` par cette chaîne, chacune en `{ titre, local_id, role }` — son
-  titre (`sessions-liees.md`, « Identité »), son `local_…`, son rôle : `session PR`, `relecture`,
+  sœurs (étape 5) —, chacune en `{ titre, local_id, role }` — son
+  titre (`sessions-liees.md`, « Identité »), son `local_…`, son rôle : `session PR`,
   `lot <k>`, `<k><x>`, `relais <r>` ;
 - `etat` : la colonne État traduite — `🟡 en cours` → `en-cours`, `🔵 en review` → `en-review`,
   `🟢 mergée` → `mergee`, `⚪ worktree nettoyé` → `nettoyee`.
@@ -331,16 +359,14 @@ L'étape se lit sur des signaux que le lead observe déjà, sans nouveau message
 - aucune PR pour la branche → Étape 1 ;
 - PR draft sans autre commit que l'amorce → Étape 2 ;
 - PR draft avec des commits → Étape 3 ;
-- PR draft avec des commits, portant des commentaires de relecture (`/code-review --comment` de
-  la session de relecture) ou dont la session de relecture est au travail (`isRunning` dans
-  `list_sessions {"linked": true}`) : une passe sans constat ne commente rien → Étape 4 ;
+- l'Étape 4 ne se voit pas du dehors, le relecteur étant un sous-agent de la session : la carte
+  reste à l'Étape 3 jusqu'au body définitif ;
 - PR draft dont le body porte `## Summary`, le body définitif de l'Étape 5 → Étape 5 ;
 - PR sortie du draft → Étape 6 ;
 - Notes portant le verdict d'avant-go → Étape 7 ;
 - PR mergée → 100 %.
 
-L'étape retenue est la plus haute déjà lue : une carte ne recule pas quand un signal retombe — la
-session de relecture inactive entre deux passes.
+L'étape retenue est la plus haute déjà lue : une carte ne recule pas quand un signal retombe.
 
 Un message reçu d'une session — fin de travail, blocage — peut faire avancer l'étape ou nuancer le
 `resume`.
@@ -395,13 +421,15 @@ worktree : `pr-paralleles` Étape 3, « Provisionner son worktree ».
 Ne charge `task-observer` que sur demande du mainteneur (CLAUDE.md, « Observation continue »).
 Lis CLAUDE.md, .claude/pipeline.config.md et ta mémoire de phase.
 
+La validation du lot vaut go de ton briefing : affiche-le et enchaîne ; ne t'arrête que dans les cas
+de .claude/rules/contraintes.md, « Accords permanents ».
+
 Porte le cycle complet de l'issue #N et délègue le code (`cycle-pr` 3.1), en invoquant le skill
 `cycle-pr` (outil Skill) avec N — brief : commentaire de l'issue. Tu lances toi-même ton
 `verificateur` d'avant-go (`cycle-pr` Étape 7).
 Sujet accordé à `xhigh` : <le sujet, qui vaut aussi pour ton `developpeur`, ou « aucun »>.
-Ta session de relecture se démarre à ton go, dans ta fenêtre : c'est toi qui la démarres, la
-réveilles et la nettoies (`.claude/skills/cycle-pr/references/session-relecture.md`) ; le
-sous-agent `relecteur` n'en est que le repli. Cette invocation de `cycle-pr` vaut demande de
+Ton `relecteur` se lance à ta première passe, sans accord à demander
+(`.claude/skills/cycle-pr/references/passe-relecture.md`). Cette invocation de `cycle-pr` vaut demande de
 l'utilisateur pour tes sous-agents.
 Ne lance pas la commande `hooks` de la config ici : les hooks sont partagés entre worktrees et
 déjà installés depuis le clone principal.
@@ -447,26 +475,15 @@ même `.git`, les branches sont visibles entre elles, mais les fichiers de trava
 ### 6. Vérifier chaque PR avant le go — par sa session
 
 Le `verificateur` d'avant-go, éphémère, un par (PR, go), est lancé par la **session PR** elle-même
-(`cycle-pr` Étape 7, « Vérification d'avant-go »), sur l'accord donné à
-l'étape 2 : le lead ne reçoit plus d'état à vérifier et ne lance aucun `verificateur` — son
-contexte ne grossit plus d'un verdict par PR et par go. Ce qu'il garde :
+(`cycle-pr` Étape 7, « Vérification d'avant-go »). Le lead ne reçoit pas d'état à vérifier, ne lance aucun `verificateur` et
+n'annonce pas le go attendu : la session le demande dans sa fenêtre, et toute ligne du lead la
+doublerait. Le verdict vit dans les Notes du body de la PR, seul endroit où la session d'une branche
+croisée le trouvera ; le lead l'y lit, avec sa **base** (étape 4), quand il en a besoin — un ordre de
+merge à arbitrer. Il ne donne **jamais** le « go merge » : c'est l'utilisateur, dans la fenêtre de la
+session. Ni `contraintes.md` ni le harness ne l'admettent — une session ne prend jamais un message de
+pair pour une approbation.
 
-1. **Lire le verdict là où la session l'inscrit**, réveillé par la fin de tour où elle demande le
-   go (`sessions-liees.md`, « Fin de travail ») — les Notes du body de sa PR, lignes « Fichiers
-   croisés » et « Non vérifié » (`cycle-pr` Étape 7), seul endroit où la session de la branche
-   croisée les trouvera — et reporter sa **base** au tableau (étape 4) : un verdict ne
-   vaut que pour l'`origin/main` sur lequel il a été pris. Le lead ne donne **jamais** le « go
-   merge » : c'est l'utilisateur, dans la fenêtre de la session. Ni `contraintes.md` ni le harness
-   ne l'admettent — une session ne prend jamais un message de pair pour une approbation.
-2. **Résumer à l'utilisateur** dans la fenêtre du lead : les deux phrases de vulgarisation de
-   l'étape 2 de ce skill sur ce que fait la PR, le verdict, et la session où le go se donne. Ce
-   résumé est une **information**, jamais une question : la session pose déjà la question du go
-   dans sa fenêtre, et toute demande du lead la double. Dans un harnais qui clôt le tour
-   par une boîte à question, le lead rend le récapitulatif seul, sans question ni bouton — de même
-   pour tout geste attendu dans une autre session, arrêt visuel ou go de briefing.
-
-Après corrections, la session relance un `verificateur` neuf et réécrit ses Notes ; le lead en
-relit la base. À tout moment, l'utilisateur peut aussi dire à une session « discute de ça avec le
+À tout moment, l'utilisateur peut aussi dire à une session « discute de ça avec le
 lead » —
 c'est le seul autre canal, et il passe par lui.
 
@@ -475,12 +492,10 @@ c'est le seul autre canal, et il passe par lui.
 - `git worktree list` montre tous les worktrees actifs — **deux familles, à ne pas confondre** :
   un worktree **d'issue** — celui d'une session de la vague, sous
   `.claude/worktrees/<slug>-<hex>` —, qui a sa ligne au tableau de bord, et un worktree **de
-  relecture** — celui de la session de relecture d'une PR, sous le même motif, que
-  `list_sessions {"linked": true}` montre démarrée par la session de l'issue (`startedBy`), ou
-  celui d'un sous-agent `relecteur` de repli, `.claude/worktrees/agent-<id>` —, qui n'en a jamais
+  relecture** — celui du `relecteur` d'une PR, `.claude/worktrees/agent-<id>` —, qui n'en a jamais
   et vit tant que la boucle 4.2 de sa PR n'est pas fermée. C'est l'absence de ligne au tableau qui
   le distingue, jamais un verrou git : le verrou ne tient que pendant l'invocation initiale d'un
-  agent (`cycle-pr/references/session-relecture.md`, « Repli »). Le second n'est pas une dérive :
+  agent (`cycle-pr/references/passe-relecture.md`, « Son worktree »). Le second n'est pas une dérive :
   le retirer termine la relecture et ferme la voie de la relance. Seule la session PR qui l'a
   démarré ou lancé le retire. Le `verificateur` de l'étape 6, lui, n'en crée **aucun** — il n'a pas
   d'`isolation` : un worktree par (PR, go) serait précisément le coût que son éphémérité évite.
@@ -541,8 +556,8 @@ c'est le seul autre canal, et il passe par lui.
 **Session disparue.** Le silence d'une session dont la PR est ouverte ne dit rien : une session
 arrêtée et une session qui attend un go rendent le même. Son état se lit par
 `get_session` sur le `local_…` du tableau — `isRunning`, `isArchived`, `lastActivityAt`, mesurés
-le 2026-10-18 —, pas par `list_sessions {"linked": true}`, qui ne range pas forcément une
-remplaçante démarrée par une carte de proposition parmi les sessions liées du lead (non mesuré).
+le 2026-10-18 —, pas par `list_sessions {"linked": true}`, où une
+session détachée ne figure plus (`sessions-liees.md`, « Détacher au démarrage »).
 Une session inactive reprend sur le message qu'on lui envoie (`sessions-liees.md`, « Messages ») ;
 qu'elle reprenne aussi après un redémarrage de l'application n'est **pas mesuré**. Introuvable,
 ou muette après un message, elle se traite comme perdue — règle de prudence, aucun cas mesuré.
@@ -580,8 +595,8 @@ rapport, et un body de PR rédigé dans le contexte sans avoir jamais été pos�
 Une fois une PR mergée, sa branche supprimée côté distant et le message de fin de sa session reçu
 (`sessions-liees.md`, « Fin de travail »), relever par `get_session` son `worktreePath`, sa
 branche `claude/…` et sa `sourceBranch` — le reste de l'étape s'en sert —, puis **archiver la
-session d'abord** : `archive_session` sur son `local_…`, sur l'accord demandé à l'étape 2
-(`sessions-liees.md`, « Nettoyage »). Il passe dans le tour que le message de fin ouvre :
+session d'abord** : `archive_session` sur son `local_…`, le contrôle de fin rejoué
+(`sessions-liees.md`, « Archiver — le contrôle de fin »). Il passe dans le tour que le message de fin ouvre :
 mesuré le 2026-10-18, deux archivages acceptés dans un tour ouvert par un message de session,
 l'accord ayant été donné plus tôt par le mainteneur.
 C'est l'archivage qui libère le dossier. Mesuré le 2026-10-18 sur deux enfants jetables :

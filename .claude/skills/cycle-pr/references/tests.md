@@ -76,7 +76,7 @@ tournent sur son delta. Chacun lit l'une de ces choses :
 - la **forme d'une commande** écrite dans la prose.
 
 Jamais une phrase de comportement. Une classe de prose se relit par la passe « restrictions du
-delta » (`session-relecture.md`, « Réveil »), elle ne s'épingle pas : c'est le huitième cas de « Le
+delta » (`passe-relecture.md`, « Réveil »), elle ne s'épingle pas : c'est le huitième cas de « Le
 rouge se constate, il ne se suppose pas », ci-dessous.
 
 ---
@@ -176,7 +176,7 @@ test.** Huit cas à traiter explicitement :
   après un correctif qui construisait ses cas depuis le tuple du script.
 - **La garde cite une phrase de règle** (une table d'épingles sur une prose normative) → une garde
   ne cite pas une phrase de règle : une règle se relit par la passe « restrictions du delta »
-  (`session-relecture.md`, « Réveil ») ; une garde cite un chemin, un titre, un numéro ou la forme
+  (`passe-relecture.md`, « Réveil ») ; une garde cite un chemin, un titre, un numéro ou la forme
   d'une commande. Une table d'épingles laissait retirer en vert la moitié restrictive qu'aucune
   ancre ne couvrait ; la passe lit chaque ligne retirée sur le diff.
 

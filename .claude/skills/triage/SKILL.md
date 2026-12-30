@@ -22,7 +22,7 @@ Chaque commentaire ou issue publié sur GitHub pendant le triage (`comment`, `is
 
 ## Délégation
 
-La session garde le jugement : recommander, rédiger les notes et le brief, décider avec le mainteneur, demander le go. Le reste change de main :
+La session garde le jugement : recommander, rédiger les notes et le brief, décider avec le mainteneur. Le reste change de main :
 
 - **`releveur`** — le relevé des cinq catégories (« Collectes »), la lecture de l'issue, des fichiers de `.out-of-scope/` et du code autour des ancres données (« Lectures bornées »), la reproduction d'un bug (« Cases », commandes et attendus donnés), une question de bibliothèque ou une capacité de fournisseur par `context7` (« Questions de documentation ») ; une doc absente de l'index, ou plusieurs candidates, remonte à la session, qui la lit à la source ;
 - **`executant`**, en isolation `worktree` — le scratch de compilation de [brief-agent.md](brief-agent.md) (« Artefacts jetables »), le fichier `.out-of-scope/` sur la branche de sa PR, nom et texte donnés par la session ;
@@ -111,7 +111,7 @@ C'est la tâche de la session de tri de l'issue (« Invocation »).
 
 1. **Rassembler le contexte.** Un `releveur` rend l'issue complète (corps, commentaires, labels, milestone, rapporteur, dates), ses notes de triage antérieures, les concepts de `.out-of-scope/*.md` avec leur raison, les **domaines** de `.claude/pipeline.config.md` et les **thèmes (milestones) existants**, et l'exploration bornée du code sur les ancres que la session lui donne — glossaire métier, ADR du domaine concerné. La session en tire le reste : les questions déjà résolues, à ne pas reposer ; tout rejet antérieur ressemblant à cette issue, rapproché par concept ([hors-scope.md](hors-scope.md)) ; le domaine où rattacher l'issue plutôt que de créer un thème en double ([themes-milestones.md](themes-milestones.md)).
 
-2. **Recommander.** Indique au mainteneur ta recommandation de catégorie, d'état et de **thème** (un milestone existant qui colle, ou un nouveau thème à créer) avec ton raisonnement, ainsi qu'un bref résumé du code pertinent pour l'issue. Attends ses instructions.
+2. **Recommander.** Indique au mainteneur ta recommandation de catégorie, d'état et de **thème** (un milestone existant qui colle, ou un nouveau thème à créer) avec ton raisonnement, ainsi qu'un bref résumé du code pertinent pour l'issue. Attends ses instructions — sauf au cas « rédiger le brief » d'une issue déjà interrogée (étape 4), qui passe droit à l'étape 5.
 
    **Plancher** (`.claude/rules/taille-pr.md`, point 2 ; même plancher que `vers-issues` §3). Une issue estimée sous ~300 lignes ne fait pas une PR à elle seule : la recommandation nomme l'issue voisine du même domaine, prête en même temps, où elle entre comme critère, sous deux gardes — (a) elle n'y apporte aucune décision ouverte ; (b) elle en ressort si l'hôte se bloque. Le correctif évident (voie courte de `cycle-pr`) et l'urgence restent hors plancher. Le mainteneur tranche ; accepté, le critère entre dans le corps et le brief de l'hôte avec sa ligne au « Journal de spec », et la petite issue se ferme sur un renvoi à l'hôte, par le déroulé de `repercussions`, « Fermer en doublon ».
 
@@ -134,7 +134,7 @@ C'est la tâche de la session de tri de l'issue (« Invocation »).
    demande. Voir [themes-milestones.md](themes-milestones.md).
 
    - `needs-interrogation` — `label`, et les notes de triage de ce qui est déjà établi par `comment`. L'issue attend sa session d'interrogatoire ; ne rédige pas encore de brief d'agent.
-   - `ready-for-agent` et `ready-for-human` — ne se posent que sur une issue déjà interrogée (étape 4) — hors passage en force (« Changement d'état rapide ») : c'est le cas « rédiger le brief » de la session de tri. Le brief reprend ses décisions ([brief-agent.md](brief-agent.md)) ; au go du mainteneur, dans sa fenêtre, `brief write` **puis** `label` — une issue n'est jamais prête sans son brief.
+   - `ready-for-agent` et `ready-for-human` — ne se posent que sur une issue déjà interrogée (étape 4) — hors passage en force (« Changement d'état rapide ») : c'est le cas « rédiger le brief » de la session de tri. Le brief reprend ses décisions ([brief-agent.md](brief-agent.md)), puis `brief write` **et ensuite** `label`, sans redemander (`.claude/rules/contraintes.md`, « Accords permanents ») ; un point que les décisions laissent ouvert se pose d'abord — une issue n'est jamais prête sans son brief.
    - `ready-for-human` — son brief a la même structure qu'un brief d'agent, mais précise pourquoi cela ne peut pas être délégué (jugements à porter, accès externe, décisions de conception, tests manuels). Pour une issue « comptes et services tiers » : lister les capacités du fournisseur que les critères supposent, et **vérifier chacune à la source** — un `releveur` par `context7`, la session à défaut (« Délégation ») — avant de rendre la main (voir [brief-agent.md](brief-agent.md), « décisions verrouillées »).
    - `needs-info` — notes de triage (modèle ci-dessous) par `comment`, puis `label`.
    - `wontfix` (bug) — explication polie par `comment`, puis `label <N> --add wontfix --remove <état>` et `issue close <N> --reason not_planned`.

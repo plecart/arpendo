@@ -3,7 +3,7 @@
 Usage :
     python restrictions-du-delta.py <base>
 
-La passe « restrictions du delta » de la relecture (`cycle-pr/references/session-relecture.md`,
+La passe « restrictions du delta » de la relecture (`cycle-pr/references/passe-relecture.md`,
 « Réveil ») : une restriction retirée d'une règle — « Ne jamais interrompre pour le journal »
 devenu « Interrompre rarement pour le journal » — ne fait rougir aucun test ; elle se lit sur le
 diff, et chaque ligne rendue reçoit sa réponse dans le message de constats. Dans cet ordre :

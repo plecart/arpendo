@@ -59,10 +59,8 @@ draft (`gh pr ready --undo`), son body reçoit le briefing de l'Étape 1, et le 
    qualification de correctif évident s'y écrit avec sa preuve (Étape 1, « Porte d'entrée
    obligatoire »). Née d'une case ` 🔴 correctif évident — …` d'un
    plan de QA, la session la remplace par ` 🔴 PR #<M>` dès l'ouverture, par le geste de l'Étape 2.
-3. **Une passe** de relecture à contexte vierge : le sous-agent `relecteur`
-   ([references/session-relecture.md](references/session-relecture.md), « Repli »), sans session
-   liée ; avant lui, la session joue `/code-review medium` et, si le diff touche une surface
-   exposée, `/security-review` (même référence, « Repli »). Mêmes sévérités et même traitement
+3. **Une passe** de relecture à contexte vierge, par le `relecteur`
+   ([references/passe-relecture.md](references/passe-relecture.md)). Mêmes sévérités et même traitement
    qu'en 4.2.
 4. **CI verte**, lue dans `gh pr checks` — pas d'`attente-ci.py` en fond —, puis le relevé de
    conversation inscrit au body, sans `verificateur`, par
@@ -111,20 +109,14 @@ Produire un briefing écrit AVANT de créer la branche :
 - **Décisions verrouillées** — choix d'architecture / scope / format actés.
 - **Questions résiduelles** — découpage, format des données, transitions d'état, comportements,
   edge cases — **chacune avec sa voie** (`contraintes.md`, règle d'or) : une `[T]` se tranche
-  ici même, avec sa source, et rejoint les décisions verrouillées ; les `[V]` se posent toutes
-  ensemble, au go du briefing — l'accord pour démarrer sa session de relecture et l'archiver à
-  l'Étape 8 en fait partie, puisque `start_session` ne part que dans ce tour
-  ([references/session-relecture.md](references/session-relecture.md)), et hors vague
-  l'accord pour lancer soi-même le `verificateur` d'avant-go (Étape 7) ; et, si un bloc porte un
-  sujet du barème d'effort (`CLAUDE.md`, « Orchestration ») que rien n'a encore accordé, l'accord
-  `xhigh` pour le `developpeur` de ce bloc, avec sa raison.
-  Le go couvre aussi les relances de CI de la PR par `gh run rerun` ou par fermeture-réouverture
-  (Étapes 5 et 7), bornées ; une `[C]` arrête.
-  Une session liée prévient son parent avant de poser ses `[V]` : « attend le mainteneur :
-  <question> » ([references/sessions-liees.md](references/sessions-liees.md), « Messages »).
+  ici même, avec sa source, et rejoint les décisions verrouillées ; une `[V]` réversible prend une
+  hypothèse, inscrite sous « Questions en attente » (Étape 2) ; ce qui arrête est la liste de
+  `.claude/rules/contraintes.md`, « Accords permanents », et se pose en une seule question — un
+  accord `xhigh` pour le `developpeur` d'un bloc, avec sa raison, en fait partie (`CLAUDE.md`,
+  « Orchestration », barème d'effort).
 
-Lever les incertitudes **maintenant** : une `[V]` découverte après cinq commits coûte une
-demi-journée d'attente ; une `[T]` ne se pose jamais, elle se décide — la plupart appellent la
+Lever les incertitudes **maintenant** : une `[V]` difficile à défaire, découverte après cinq
+commits, coûte une demi-journée d'attente ; une `[T]` ne se pose jamais, elle se décide — la plupart appellent la
 réponse que le mainteneur donne toujours.
 
 **Ce que couvre le go du briefing.** → [references/briefing.md](references/briefing.md), « Ce que couvre le go du briefing ».
@@ -155,15 +147,17 @@ autre session que celle-ci.
 
 → [references/briefing.md](references/briefing.md), « Auto-challenge du plan — le plan est-il encore exact ? ».
 
-S'il y a un écart qui change le cours du dev, **s'arrêter et le remonter à l'utilisateur** avant le
-« go » — ne pas dérouler un plan périmé en silence. Si tout tient, le dire explicitement (« plan
+S'il y a un écart qui déplace le périmètre ou une décision verrouillée, **s'arrêter et le remonter
+à l'utilisateur** avant la première ligne de code — ne pas dérouler un plan périmé en silence. Si tout tient, le dire explicitement (« plan
 confirmé contre l'état actuel »).
 
 **Une réponse `[V]` du go qui contredit le brief l'amende avant la première ligne de code** → [references/briefing.md](references/briefing.md), « Une réponse `[V]` du go qui contredit le brief l'amende avant la première ligne de code ».
 
 **Découpage en plusieurs lots.** → [references/briefing.md](references/briefing.md), « Découpage en plusieurs lots ».
 
-Attendre un **« go » explicite**, puis créer la branche — trunk-based depuis `main`, derrière une
+**Afficher le briefing, puis enchaîner** : le lancement vaut go (`contraintes.md`, « Accords
+permanents »). Seul un des cas que cette section énumère arrête ici, et attend une réponse. Créer
+ensuite la branche — trunk-based depuis `main`, derrière une
 **porte**, c'est-à-dire une commande dont le code de sortie porte la condition :
 
 ```
@@ -202,7 +196,10 @@ gh pr create --draft --assignee @me \
 Closes #<N>
 
 ## Briefing (provisoire — remplacé à l'Étape 5)
-<le briefing validé à l'Étape 1>
+<le briefing de l'Étape 1>
+
+## Questions en attente
+<chaque `[V]` réversible avec l'hypothèse retenue, ou « aucune »>
 EOF
 )"
 ```
@@ -261,9 +258,8 @@ arrêt `decisions-vs-doc` (`[C]`), le point d'arrêt humain (zone sensible, une 
 commit qui assemble l'écran — 3.5) et le « go » de l'Étape 7. Une `[V]` dont une partie du travail
 ne dépend pas s'inscrit dans le body de la PR draft, sous « Questions en attente », avec
 l'hypothèse réversible retenue d'ici là, et le cycle continue sur cette partie ; elle sera posée
-groupée au prochain arrêt. Arrêtée sur une `[V]`, une session liée prévient d'abord son parent :
-« attend le mainteneur : <question> » ([references/sessions-liees.md](references/sessions-liees.md),
-« Messages »). Ailleurs, s'arrêter est une remise de main que personne n'a demandée.
+groupée au prochain arrêt. La question se pose dans cette fenêtre, sans prévenir le parent
+([references/sessions-liees.md](references/sessions-liees.md), « Messages »). Ailleurs, s'arrêter est une remise de main que personne n'a demandée.
 
 ### 3.1 Modification — en TDD (tracer bullet vertical)
 
@@ -433,16 +429,10 @@ première vérification d'avant-go. Puis la passe finale 4.2.
 
 **4.2 Relecture par un contexte vierge.** Le cleanup holistique est fait sous le brief de la
 session PR, avec les hypothèses qui ont produit le code ; il ne les met pas à l'épreuve. Le diff est donc
-relu par un lecteur qui ne les a pas : la **session de relecture** de la PR, que la session PR
-démarre au go du briefing, réveille par message et nettoie — protocole dans
-[references/session-relecture.md](references/session-relecture.md) —, et qui suit
-`.claude/agents/relecteur.md` : ce qu'elle reçoit, ce qu'elle vérifie, ce qu'elle rend. Le
-sous-agent `relecteur` en est le repli écrit (même référence, « Repli »). Un rôle ajouté
-dans `.claude/agents/` pendant cette session n'existe pas encore pour l'outil Agent : le repli
-`general-purpose` ne vaut que pour un rôle sans liste `tools:`, et `relecteur` en a une — un rôle à
-outils réduits se lance depuis une session neuve (`CLAUDE.md`, « Orchestration »), que la session PR
-ne démarre pas hors d'un tour humain : d'ici là, la relecture passe au relecteur humain,
-ci-dessous.
+relu par un lecteur qui ne les a pas : le sous-agent **`relecteur`** de la PR, que la session PR
+lance à la première passe, réveille par message et retire — protocole dans
+[references/passe-relecture.md](references/passe-relecture.md) —, et qui suit
+`.claude/agents/relecteur.md` : ce qu'il reçoit, ce qu'il vérifie, ce qu'il rend.
 L'invocation de `cycle-pr` — `/cycle-pr` tapé par l'utilisateur, ou prompt de démarrage d'une vague
 `pr-paralleles` — **vaut demande** pour ce sous-agent : une consigne de session « pas de
 sous-agent sans demande de l'utilisateur » est déjà satisfaite. S'il ne peut pas même être lancé,
@@ -458,45 +448,41 @@ qu'elle couvre et ce qu'elle ne voit pas — jamais de mémoire :
    concerne —, et la ligne **validation** si le delta touche `.claude/` ou `CLAUDE.md` — un
    `releveur` lancé par la session PR, qui rend le verdict et les lignes en échec ; sur zéro
    test collecté, la sortie brute du lanceur (3.2).
-2. La ligne **relecture**, en balayage mécanique du diff. C'est la session de relecture qui
+2. La ligne **relecture**, en balayage mécanique du diff. C'est le relecteur qui
    l'invoque, à chaque réveil — à la différence de `/code-review ultra`, qui demande un geste du
    mainteneur et reste hors pipeline.
-3. La ligne **restrictions**, jouée par la session de relecture à chaque réveil, juste après :
+3. La ligne **restrictions**, jouée par le relecteur à chaque réveil, juste après :
    chaque ligne restrictive que le delta retire de la prose normative reçoit sa réponse.
 4. La ligne **sécurité**, quand le diff touche une zone sensible ou une surface exposée
-   (section « Périmètre » de la config), jouée par la session de relecture. Sinon, le dire en une
+   (section « Périmètre » de la config), jouée par le relecteur. Sinon, le dire en une
    ligne et passer. Un échec d'outillage de la porte — précondition absente, commande qui échoue
    avant toute analyse — se dit dans « Relecture indépendante » du body, jamais en saut
    silencieux.
 
-**Ces deux commandes closent un tour — celui de la session de relecture.** Leur prompt exige
-une réponse finale faite de leur seul rapport — `/security-review` : « Your final reply must
-contain the markdown report and nothing else » ; `/code-review` : son outil de rapport, seule
-sortie. Jouées par la session PR, elles ont arrêté son cycle trois fois, la dernière après qu'une
-phrase les avait bornées ; dans la session de relecture, l'arrêt ne coûte rien
-(`session-relecture.md`, « Réveil »). En repli seulement, la session PR les joue : la consigne vaut
-alors pour la forme du rapport, pas pour l'arrêt du cycle, et elle enchaîne dans le même tour.
+**Ces deux commandes ne se jouent pas dans la session PR.** Elles y ont arrêté le cycle trois fois,
+leur prompt exigeant une réponse finale faite de leur seul rapport ; le relecteur, lui, continue sa
+passe (`passe-relecture.md`, « Réveil »), et un arrêt ne lui coûterait qu'un réveil.
 
 → [references/relecture.md](references/relecture.md), « Ces portes sont additives ».
 
-La session PR **pousse**, puis réveille la session de relecture par le message de
-`session-relecture.md` (« Réveil »), qui porte la plage, le SHA et, à la passe 1, les écarts au
-brief. À la première passe, celle-ci
+La session PR **pousse**, puis lance ou réveille le relecteur par le message de
+`passe-relecture.md` (« Réveil »), qui porte la plage, le SHA et, à la passe 1, les écarts au
+brief. À la première passe, il
 ne lit **que** le corps de l'issue et son brief d'agent (ou le briefing de l'Étape 1), les écarts
-au brief approuvés au go, la plage `<base>..HEAD` et le SHA complet de tête. Aux suivantes, elle a
-déjà tout cela : elle ne reçoit que la plage `<sha de fin de la passe précédente>..HEAD` et les constats de la précédente,
-corrigés ou écartés. Elle rend chaque critère d'acceptation ✅ / ❌ / ⚠️ avec preuve, la réponse à
+au brief, la plage `<base>..HEAD` et le SHA complet de tête. Aux suivantes, il a
+déjà tout cela : il ne reçoit que la plage `<sha de fin de la passe précédente>..HEAD` et les constats de la précédente,
+corrigés ou écartés. Il rend chaque critère d'acceptation ✅ / ❌ / ⚠️ avec preuve, la réponse à
 chaque ligne de la passe « restrictions du delta », puis ses constats classés bloquant / important
 / mineur, chacun avec fichier, raison et marqueur de provenance.
 
-**Une seule session de relecture pour la PR — toutes ses passes et la relance.** Pas de relecteur
+**Un seul relecteur pour la PR — toutes ses passes et la relance.** Pas de relecteur
 par préoccupation, pas de contre-vérificateur par constat, pas de workflow : chaque agent de plus
 repaye le contexte entier et rend ses constats à la même distance du code. Un constat bloquant se
 re-mesure par la session PR, dans son arbre, en une commande, avant d'en écrire le brief — jamais par
 un agent de plus.
 
-**Chaque passe revient à la session de la première, réveillée par message** — jamais à une
-session ni à un agent neufs. Son contexte est intact : elle a déjà lu le brief, les critères et les
+**Chaque passe revient au relecteur de la première, réveillé par message** — jamais à un agent
+neuf tant qu'il est joignable. Son contexte est intact : il a déjà lu le brief, les critères et les
 blocs précédents, et son worktree est en place. Sur un lot, la passe 2 confiée à un agent neuf a
 repayé **un contexte entier** pour un diff que le relecteur de la passe 1 connaissait déjà. Le
 coût se compare **par contact** — passe, reprise, relance —, tel que `bilan-session.py` le lit
@@ -528,8 +514,8 @@ production, une faille, une perte de données possible. *Important* : une régre
 verrait pas et qu'un changement plausible du code déclencherait. *Mineur* : tout le reste —
 lisibilité, nommage, doc, et « ce test pourrait tenir davantage ». Un constat qui n'entre dans
 aucune des deux premières est mineur, quelle que soit sa longueur — « ce test pourrait tenir
-davantage » en est le cas le plus fréquent. La session de relecture rend chaque mineur sous
-forme d'**édit précis** — fichier, ligne, remplacement — ou l'écarte elle-même avec sa raison.
+davantage » en est le cas le plus fréquent. Le relecteur rend chaque mineur sous
+forme d'**édit précis** — fichier, ligne, remplacement — ou l'écarte lui-même avec sa raison.
 Hors sévérité, le ***vide relevé*** : un constat qui demande un cas que ni le bloc ni les critères
 de l'issue ne portent. Il s'écrit aux Notes et à la passation, part au barreau 2 de « Création
 d'issues en cours de cycle » (`contraintes.md`), ne se corrige jamais dans la PR et ne déclenche
@@ -571,8 +557,8 @@ est strict, la passe finale sinon. Après la passe finale, la
 passe de plus est la **relance** : une **revue des commits de correction**, ciblée par un diff
 explicite (`<sha avant>..<sha après>`) et par la liste de ce que chaque commit prétend régler et du
 test qui épingle chacun, avec la question obligatoire : « qu'est-ce que ce correctif a cassé, ou
-fait rougir à tort, que la version précédente voyait ? ». Elle revient à la **session de relecture
-de la PR**, réveillée par message — son contexte est intact, elle n'a rien à relire —, jamais à un
+fait rougir à tort, que la version précédente voyait ? ». Elle revient au **relecteur
+de la PR**, réveillé par message — son contexte est intact, il n'a rien à relire —, jamais à un
 agent neuf. Un correctif est du code neuf écrit sous pression de conclure — c'est la partie la
 moins éprouvée de la PR, pas la plus sûre. Une relance qui trouve encore un bloquant ou un
 important en rouvre une, après correction ; un mineur suit la règle ci-dessus, et un vide relevé
@@ -580,13 +566,12 @@ ne rouvre rien (« Sévérité »). La boucle s'arrête
 sur une passe sans bloquant ni important, et le body le dit. Les constats écartés sont notés avec
 leur raison dans le body (Étape 5).
 
-C'est **cette fermeture** — et elle seule — qui autorise le nettoyage de la session de relecture
-(Étape 8) ou le retrait du worktree du sous-agent de repli : tant que la boucle peut rouvrir une
-relance, ils en sont le destinataire, et les retirer n'est pas un nettoyage, c'est une
-terminaison.
+C'est **cette fermeture** — et elle seule — qui autorise le retrait du worktree du relecteur :
+tant que la boucle peut rouvrir une relance, il en est le destinataire, et le retirer n'est pas un
+nettoyage, c'est une terminaison.
 
 **Pousser avant chaque réveil** — chaque passe, relance —, jamais en force :
-`/code-review --comment` commente la tête poussée. Une draft n'a aucun run (Étape 2) : chaque
+`/code-review` lit la tête poussée. Une draft n'a aucun run (Étape 2) : chaque
 passe relit un SHA sans verdict de CI, et un rouge de plateforme (3.2) se voit au passage en
 ready (Étape 5).
 
@@ -600,11 +585,10 @@ body définitif, puis de sortir du draft.
 - **Assignee**, **labels**, **milestone** : vérifier qu'ils sont toujours justes.
 - **Conserver la ligne `Closes #<N>`** — la perdre en réécrivant le body casserait à la fois la
   fermeture automatique de l'issue et la détection « en vol ».
-- **Vider « Questions en attente »** : toute `[V]` encore ouverte se pose maintenant — par une
-  session liée, après « attend le mainteneur : <question> » à son parent
-  ([references/sessions-liees.md](references/sessions-liees.md), « Messages ») —, groupée avec
-  le point d'arrêt humain s'il reste à prendre ; sa réponse rejoint les Notes, et l'hypothèse
-  retenue d'ici là se confirme ou se défait en un commit.
+- **Reporter « Questions en attente » aux Notes** : une `[V]` encore ouverte se pose avec l'arrêt
+  visuel s'il reste à prendre, sinon au go de merge (Étape 7), hypothèse retenue à l'appui ; elle
+  n'ouvre pas d'arrêt à elle seule. La réponse confirme l'hypothèse, ou la défait en un commit, que
+  suit une passe de relance (Étape 4, « La boucle »).
 - Remplacer le corps par un **body structuré** :
 
 ```markdown
@@ -923,11 +907,7 @@ un par (PR, go), qui ne rend qu'un verdict, **si la PR ferme une issue
 (`Closes`), porte des décisions verrouillées dans ses Notes, ou si `gh pr list` montre une autre
 branche en vol touchant ses fichiers ; sinon la porte de merge suffit**, sur le relevé de conversation que la session inscrit elle-même (ci-dessous) — en vague comme hors vague, le lead ne le lance plus (`pr-paralleles`
 Étape 6). Il reçoit le numéro de la PR, celui de l'issue, le chemin absolu du worktree et la liste des autres branches en vol (`gh pr list`), jamais le récit
-de la session. Hors vague et hors lot coordonné, l'accord du mainteneur se demande **avec les
-`[V]` du go du briefing** (Étape 1) — demandé à la fin, il attend la prochaine présence, quand
-il ne reste rien d'indépendant à faire. En vague, l'accord est celui du lot validé (`pr-paralleles` Étape 2) ; une
-session de lot coordonné : son accord est à [references/coordinatrice.md](references/coordinatrice.md),
-« La session de lot ».
+de la session. Aucun accord ne se demande pour lui (`contraintes.md`, « Accords permanents »).
 
 **Le verdict s'inscrit dans les Notes du body avant le go**, relu après écriture
 (`contraintes.md`, « Écritures sur un artefact distant ») — au moins sa ligne d'en-tête (base,
@@ -950,7 +930,8 @@ porte : il sort en 0 sans juger, et ne se chaîne jamais par `&&`.
 
 Le verdict rendu :
 
-- « rien à corriger » → demander le go, dans cette fenêtre ; en vague, le lead ne le redemande pas
+- « rien à corriger » → demander le go, dans cette fenêtre, avec ce que la session a décidé seule
+  (`contraintes.md`, « Points d'arrêt humains ») ; en vague, le lead ne le redemande pas
   (`pr-paralleles` Étape 6).
 - liste de corrections → les points partent ensemble à un `developpeur` neuf (3.1) ; le correctif
   se relit lui-même par la passe « affirmations » de `cleanup-verbatim.md` — chaque ligne de prose
@@ -1065,9 +1046,8 @@ un artefact daté : on coche ses cases, on ne réécrit pas son texte. (Tant que
 ouverte, c'était l'inverse : une réconciliation `repercussions` qui falsifiait une de ses lignes
 l'amendait — la clôture est ce qui fige le brief.)
 
-Puis **nettoyer la session de relecture** — archivage sur l'accord donné au go, worktree,
-échafaudage —, la boucle de 4.2 étant fermée
-([references/session-relecture.md](references/session-relecture.md), « Nettoyage »).
+Puis **retirer le worktree du relecteur**, s'il est encore là, la boucle de 4.2 étant fermée
+([references/passe-relecture.md](references/passe-relecture.md), « Son worktree »).
 
 **Cas découpé : reposer le lien des lots précédents.** GitHub ne lie une PR à une issue que par un
 mot-clé de fermeture, et seul le lot final en portait un (Étape 2) ; sans ce geste, l'issue
@@ -1112,7 +1092,7 @@ l'Étape 5 : `git push origin --delete captures/pr-<n>`.
 dépendance :
 
 ```
-python <répertoire de ce skill>/scripts/bilan-session.py <transcript .jsonl> [<relais .jsonl> …] [--relecture <transcript de la session de relecture .jsonl>] …
+python <répertoire de ce skill>/scripts/bilan-session.py <transcript .jsonl> [<relais .jsonl> …]
 ```
 
 → [references/cloture.md](references/cloture.md), « Les transcripts du bilan et ce que le script rend ».
@@ -1138,13 +1118,13 @@ demande directe sans issue —, un `grep` des ancres du diff sur `docs/` et sur 
 (`gh issue list --search <ancre>`) par la session, et une ligne dans le body. Quand elle est due,
 **immédiatement après le merge**, la session PR lance le skill `repercussions` — elle tient le
 brief, les Notes et les constats de la PR, c'est le moment où l'analyse est la plus riche. La
-collecte (delta, issues du thème, briefs pré-filtrés par ancre) part à un `releveur` ; le go
-d'édition se demande au mainteneur dans la fenêtre de la session PR.
+collecte (delta, issues du thème, briefs pré-filtrés par ancre) part à un `releveur` ; les
+corrections factuelles s'appliquent sans go, le reste se demande dans la fenêtre de la session PR
+(`contraintes.md`, « Accords permanents »).
 
 Il confronte le **delta réel** de la PR aux issues du **même thème** et à celles qui **mentionnent
 une ancre** du delta (symbole, format, module, décision), puis **corrige le corps** de celles dont
-la planification est devenue fausse — après un « go » explicite, et sans publier le moindre
-commentaire. C'est le pendant *sortant* de l'auto-challenge *entrant* de l'Étape 1.
+la planification est devenue fausse, sans publier le moindre commentaire. C'est le pendant *sortant* de l'auto-challenge *entrant* de l'Étape 1.
 
 Si une issue déjà `ready-for-agent` voit son **périmètre** ou une **décision verrouillée** modifié
 par cette passe, elle repasse en `needs-interrogation` : son interrogatoire portait sur une spec
@@ -1168,6 +1148,11 @@ fin de tour. **En vague parallèle, il part au lead** : c'est sur lui que le lea
 session, ce qui libère son worktree (mesuré le 2026-10-18), puis retire celui-ci — un dossier
 qui est le répertoire courant d'un processus ne s'efface pas (`pr-paralleles` Étape 8).
 Une session sait qu'elle a fini avant que le lead ne le sache : c'est elle qui porte ces faits.
+
+**Puis la session s'archive**, sans le demander, si le contrôle de fin passe
+([references/sessions-liees.md](references/sessions-liees.md), « Archiver — le contrôle de fin ») :
+session liée, elle envoie son message de fin et son parent l'archive ; racine, elle rend son
+récapitulatif puis s'archive elle-même.
 
 ## Les 5 idées à retenir
 
