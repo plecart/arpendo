@@ -91,49 +91,31 @@ par la normale. Aucun matériau ne porte de couleur : `Client/Carte/FondDeCarte`
 `SurfaceDuFond`, et les change avec le mode du téléphone, sans toucher aux tuiles. Le projet est en
 espace gamma, sans conversion. Une surface de plus allonge ce tableau dans les deux shaders.
 
-Tout se dessine dans l'ordre du peintre, par la file de rendu que `ProductionDeLaCarte` donne à chaque matériau :
-sol, eau, routes, bâti. L'URP trie par file avant de trier par distance (17.3 : `UniversalRenderPipeline.cs`,
-`defaultOpaqueSortFlags`, que prend `DrawObjectsPass`). Le sol, l'eau et les routes n'écrivent pas la profondeur :
-ils se recouvrent dans cet ordre à tout zoom, sans se battre, et le bâti passe devant eux. Lui seul l'écrit, pour
-départager toits et murs. Un ciel recouvrirait tout : la caméra s'efface sur une couleur unie (`FondDeLaCamera`). Les décalages en hauteur des couches, ceux de l'échantillon du SDK, ne décident plus de rien.
-Chaque surface écrit au stencil ce qu'elle devient dans un territoire, un rang d'`AplatDeTuile` : 1 pour une route, 2 pour
-un toit, 3 pour un mur, et 0 ailleurs. Le bâti se dessine donc en deux passes, les toits puis les murs.
+Tout se dessine dans l'ordre du peintre : `ProductionDeLaCarte` donne une file de rendu à chaque
+matériau, le sol, l'eau, les routes, le bâti, puis les tuiles. Les décalages en hauteur des couches,
+ceux de l'échantillon du SDK, ne décident plus de rien. Chaque surface écrit aussi au stencil ce
+qu'elle devient dans un territoire, un rang d'`AplatDeTuile`.
 
-La couche des tuiles vient ensuite (spec UX §3.3) : `CoucheDesTuiles` tient les `Territoires` (« Le domaine ») et donne à
-chacun de leurs paquets un maillage, `MaillageDeTuiles`, reconstruit à la fin de l'image où il a changé, et lui seul. Elle
-place les paquets autour du centre de la vue quand la vue ou l'écran change, et ne fait rien au repos. `Tuiles.shader` les
-peint au plan du sol, sans profondeur, après le bâti : l'appartenance se lit au point du sol, et un toit à cheval est coupé
-net à la frontière. Une tuile possédée se dessine quatre fois, une par aplat, là où le stencil porte cet aplat : un
-matériau pour chacun. Une tuile à prendre se dessine une fois, mêlée au fond. Chaque triangle va du centre de la tuile à
-un côté, et ses sommets portent les distances à ce côté, à celui d'avant et à celui d'après, d'où le shader tire les
-traits, nets jusque dans les coins. Les files 2004 à 2006 sont celles des tuiles ; ce qui se dessine par-dessus, comme le marqueur du joueur, prend
-au-dessus, sans dépasser 2500, la dernière file opaque.
+La couche des tuiles (spec UX §3.3) se peint au plan du sol, par-dessus le reste. `CoucheDesTuiles`
+donne un maillage à chaque paquet de `Territoires` (« Le domaine »), et ne reconstruit que ceux qu'un
+changement touche. `Tuiles.shader` lit au stencil s'il colore du sol, une rue, un toit ou un mur : un
+toit à cheval est coupé net à la frontière, sans que rien n'ait à calculer dans quelle tuile il est.
+Une tuile possédée se dessine donc quatre fois, une par aplat, chacune avec son matériau ; une tuile à
+prendre, une fois, mêlée au fond. Les couleurs et les largeurs de `CouleursDesTuiles` lui viennent de
+`Client/Carte/TeintesDesTuiles`, en valeurs globales de shader, comme celles du fond.
 
-Une capture s'anime sans réécrire de maillage à chaque image. Son paquet garde la tuile telle qu'elle était, et montre
-déjà ses voisines telles qu'elles deviennent ; un maillage de plus, la tuile seule telle qu'elle devient, se fond
-par-dessus, bord épaissi, par les quatre matériaux « Tuile capturée ». `CoucheDesTuiles` ne pose à chaque image que deux
-valeurs globales, `_CouleurDeLaCapture` et `_PulsationDeLaCapture`, tirées d'`AnimationDeCapture` (« Le domaine »), et
-réveille le rendu. À la fin, le paquet se reconstruit et ce maillage disparaît : il reste ce qu'aurait dessiné un
-changement sans animation.
+Une capture s'anime sans réécrire de maillage à chaque image : son paquet garde la tuile telle qu'elle
+était, et un maillage de plus, la tuile seule telle qu'elle devient, se fond par-dessus. Deux valeurs
+globales de shader, tirées d'`AnimationDeCapture`, y suffisent.
 
-`Client/Carte/TeintesDesTuiles` pose les couleurs et les largeurs de `CouleursDesTuiles` en valeurs globales de shader, une
-ligne de onze par aplat — la couleur manquante, puis les dix `color_id` —, et suit le mode comme `FondDeCarte`. La couche y
-ajoute mon `color_id` (`_Moi`) et les pixels d'un dp, estompage compris (`_PixelsParDp`).
+Les tuiles entrent par `ICarte`, avant ou après l'affichage : `RemplacerLesTuiles` pour l'ensemble,
+`ChangerLesTuiles` pour un lot, `CapturerLaTuile` pour celle où je me trouve, la seule qui s'anime et
+fasse vibrer le téléphone. `Amorce` tire la vibration du Pont (« Le plugin Android ») et la donne à
+`Afficher` ; la carte l'appelle elle-même, pour qu'aucune capture ne s'anime sans vibrer.
 
-Les tuiles entrent par `ICarte`, avant ou après `Afficher` : `RemplacerLesTuiles`, ma couleur et l'ensemble des tuiles
-possédées ; `ChangerLesTuiles`, un lot, sans animation ; `CapturerLaTuile`, celle où je me trouve, animée, et le téléphone
-vibre — la carte appelle elle-même l'action reçue par `Afficher`, que `Amorce` tire du Pont (« Le plugin Android ») : on
-n'anime pas sans vibrer. Animations coupées par le système, la couleur change d'un coup et le téléphone vibre quand même.
-Chacune réveille le rendu si elle change quelque chose, et termine alors d'un coup la capture en cours. Rien d'autre ne
-vide la couche : un chargement qui échoue n'appelle rien. `CarteAbsente` les ignore. Les vraies
-tuiles viennent avec #230.
-
-En attendant, `Client/Carte/TerritoireDeDemonstration` peuple la carte autour de la vue de départ, dans l'éditeur et la
-build de développement seulement : les dix couleurs, une tuile sans couleur, mon territoire et des tuiles à prendre. Toutes
-les 5 s, il joue l'étape suivante d'une boucle : la capture d'une tuile à prendre, celle d'une tuile d'un autre, la perte
-puis la reprise d'une tuile au cœur de mon territoire, et le retour au départ. Tout le fichier est sous
-`UNITY_EDITOR || DEVELOPMENT_BUILD`, comme son appel dans `Amorce` : la build de production ne le contient pas. #230 les
-retire, avec ce paragraphe et `TerritoireDeDemonstrationTests`.
+Les vraies tuiles viennent avec #230. D'ici là, `Client/Carte/TerritoireDeDemonstration` en montre
+dans l'éditeur et la build de développement, captures rejouées en boucle ; la build de production ne
+le contient pas.
 
 La vue est celle de `CameraDeCarte` (« Le domaine »), jamais celle du SDK. `Client/Carte/SuiviDeLaVue`,
 commun aux deux cartes, pose la caméra d'Unity dessus, au plus une fois par image, quand la vue ou les
@@ -180,8 +162,8 @@ sous une cible de 1 000 images par seconde : à la cible de 30, Unity attendait 
 sans lire un doigt (mesuré sur le téléphone le 27 décembre 2026). L'essai de décembre 2026 a mesuré, à une
 image par seconde, 39 % de puissance en moins qu'à 30 images rendues
 (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`). Un doigt, la caméra, une transition d'interface, un
-texte, la relecture du système, dont celle du mode, une tuile du SDK et un changement de la couche des tuiles le
-réveillent. Tout autre changement à l'écran — une animation menée par le code, par exemple — appelle
+texte, la relecture du système, une tuile du SDK et la couche des tuiles le réveillent. Tout autre
+changement à l'écran — une animation menée par le code, par exemple — appelle
 `RythmeDuRendu.Reveiller()`, ce que `Indicateur` ne fait pas.
 Avant la carte, rien ne change : les écrans d'entrée ont des indicateurs et un curseur de saisie.
 
@@ -620,16 +602,14 @@ par `client/dotnet/`, hors d'Unity, que l'éditeur ignore. Ce dossier porte :
   d'`Assets/Arpendo/Domaine.Tests/`, avec NUnit 3.14.0, la dernière 3.x ;
 - `Arpendo.Domaine.slnx`, la solution des deux, que lisent les commandes sans argument.
 
-Le domaine a une seule bibliothèque, `pocketken.H3` 4.5.0.1, qui exige NetTopologySuite 2.6.0 (ADR `client-10`
-et `client-11`). Unity prend les deux DLL du dépôt, `Assets/Plugins/H3/`, cible .NET Standard 2.1 des paquets
-NuGet, leurs licences à côté. Leur « Auto Reference » est décoché : seul l'asmdef du domaine les nomme, donc lui
-seul les voit, ce que vérifie `Arpendo.Editeur.Tests`. `client/dotnet/` les prend de NuGet, à la même version ;
-`Depot/BibliothequesTests` vérifie que ce sont les mêmes fichiers. Une montée de version change donc à la fois
-les DLL et le `.csproj`.
-
 Le même fichier de test tourne donc par `dotnet test` et en EditMode, dans `Arpendo.Domaine.Tests`.
 Il s'en tient au sous-ensemble de NUnit 3.5, celui d'Unity (ADR `client-03`, décision 2) : `[Test]`,
 `[TestCase]`, `[TestCaseSource]`, `Assert.That` et ses contraintes, `Assert.Throws`.
+
+Le domaine a une seule bibliothèque, `pocketken.H3`, qui exige NetTopologySuite (ADR `client-10` et
+`client-11`). Unity prend les DLL du dépôt, `Assets/Plugins/H3/` ; `client/dotnet/` les prend de NuGet,
+et un test vérifie que ce sont les mêmes fichiers : une montée de version change les DLL et le
+`.csproj` ensemble. Leur « Auto Reference » est décoché, et seul l'asmdef du domaine les nomme.
 
 Les tests qui lisent le dépôt — une table de `contrats/` à la racine (`contrats/LISEZMOI.md`), par
 exemple — vivent à part, dans `dotnet/Domaine.Tests/Depot/`, et ne tournent que par `dotnet test` :
@@ -686,38 +666,21 @@ injoignable, ou aucune quand l'issue ne tient ni à l'un ni à l'autre — aucun
 perdue, compte banni, mise à jour requise. `CouleursDuFond` est la table des dix couleurs du fond de
 carte, hors de tout territoire, cinq surfaces dans deux modes (spec UX §3.2).
 
-`GrilleH3` donne le contour d'une tuile, en degrés, et l'index de ses voisines : le seul fichier qui
-référence `pocketken.H3`. La tuile d'une position, elle, ne se calcule pas ici : c'est le travail de `:capture`
-et du serveur (ADR `client-10`). Ses tests comparent sept tuiles à une table écrite par h3-py.
+`GrilleH3` donne le contour d'une tuile et l'index de ses voisines. La tuile d'une position ne se
+calcule pas ici : c'est le travail de `:capture` et du serveur (ADR `client-10`).
 
-`Territoires` tient les tuiles possédées et ma couleur, et en déduit ce que dessine la couche des tuiles (spec UX
-§3.3). Un ensemble la remplit (`Remplacer`), puis des lots de changements (`Changer`) : une tuile prend une couleur, ou
-redevient libre (`EtatDeTuile`). Un `color_id` absent ou hors de la palette donne une tuile possédée, sans couleur. Sans
-ma couleur, rien n'est à prendre. Chaque entrée rend les paquets à reconstruire : ceux des tuiles changées et de leurs
-voisines connues, aucun autre. Un paquet est la cellule parente de résolution 7. `Paquet` le rend (`PaquetDeTuiles`) :
-son origine, puis ses tuiles possédées et à prendre, leurs sommets en mètres Mercator depuis cette origine, et le trait
-de chaque côté — bord, interne, tireté ou rien. `PaquetDeTuiles.DepuisLeCentre` place cette origine par rapport au
-centre de la vue, par le plus court chemin en longitude. Le contour d'une tuile ne se calcule qu'une fois.
+`Territoires` tient les tuiles possédées et ma couleur, et en déduit ce que dessine la couche des
+tuiles (spec UX §3.3) : les bords, les tuiles à prendre, et les paquets qu'un changement oblige à
+reconstruire. Les tuiles à prendre se trouvent par `GrilleH3.Voisines` ; tout le reste vient des arêtes
+communes (`AretesCommunes`), appariées à un millimètre près, car les sommets calculés sur le téléphone
+s'écartent de ceux de h3-py, de 3,2 nm au plus (mesuré le 30 décembre 2026, sur les six positions
+publiques). `AnimationDeCapture` donne les courbes d'une capture, et `EstompageDesTraits` l'épaisseur
+que gardent les traits en dézoom.
 
-`Capturer` donne ma couleur à une tuile et la garde en deux états jusqu'à `Terminer` : dans son paquet, telle qu'elle
-était ; seule, dans un paquet de plus rendu sous son propre index, telle qu'elle devient. Une seule capture est en cours :
-toute entrée qui change quelque chose la termine d'abord, et un test exige que chaque entrée de la classe ait son cas.
-`AnimationDeCapture` dit où en est l'animation après un temps écoulé : la part de la nouvelle couleur, en 300 ms
-(`motion-map`), et celle de la pulsation du bord, au plus fort à 200 ms et revenue à 400.
-
-Les tuiles à prendre se trouvent par `GrilleH3.Voisines` ; tout le reste vient des arêtes communes (`AretesCommunes`) :
-deux tuiles sont voisines si les milieux d'un de leurs côtés tombent dans la même case de 1,2 m, ou à moins d'un
-millimètre de part et d'autre d'une limite de case. Une tolérance est nécessaire : les sommets calculés sur le
-téléphone s'écartent de ceux de h3-py de 3,2 nm au plus (mesuré le 30 décembre 2026, sur les six positions publiques).
-
-`EstompageDesTraits` donne la part de leur largeur que gardent les traits en dézoom : ils maigrissent ensemble sous une
-demi-tuile de 24 dp, hypothèse à régler à l'arrêt visuel de #215.
-
-`CouleursDesTuiles` donne les couleurs de cette couche, par `color_id` et par mode, et la largeur de ses traits (spec UX
-§3.3) : le sol, la rue, le toit et le mur, nus ou sous le trait interne, le bord, puis le cheveu, et la pâleur et le tireté
-d'une tuile à prendre, et la largeur du bord au plus fort de la pulsation. Les teintes d'un joueur se tirent de `PaletteDesJoueurs` par mélange ; `outline` (§1.5) remplace une couleur qui
-manque, et `Depot/InterfaceTests` la compare à celle des feuilles USS. Les murs et le tireté de nuit ont les
-parts de la maquette, que la spec ne chiffre pas.
+`CouleursDesTuiles` donne les teintes et les largeurs de cette couche, tirées de `PaletteDesJoueurs` par
+mélange. Une couleur qui manque y est `outline`, que `Depot/InterfaceTests` compare aux feuilles USS.
+Ce que la spec ne chiffre pas — les murs, le tireté de nuit, la pulsation, l'estompage — vient de la
+maquette ou de l'essai de décembre 2026, et se règle à l'arrêt visuel de #215.
 
 `CameraDeCarte` est la logique de la caméra (spec UX §7.2), sans vue ni moteur. Elle reçoit le point à
 suivre, les doigts, « Recentrer » et le temps qui passe ; elle rend la vue — centre, zoom et orientation —,
@@ -920,9 +883,7 @@ même.
   implémente par `AndroidJavaProxy`. Les méthodes rendent la main aussitôt ; le travail et les
   rappels passent sur le fil principal d'Android. Le jeton de Google va de Credential Manager à
   `:capture` sans que le C# le voie ; l'adresse du compte lui revient avec la session ouverte. Une
-  réponse mal formée de `:capture` rend `echec(interne)` au rappel, sans lever. `vibrer` donne un
-  retour haptique léger par la vue de l'activité (`View.performHapticFeedback`), sans permission, et
-  suit le réglage du téléphone ;
+  réponse mal formée de `:capture` rend `echec(interne)` au rappel, sans lever ;
 - `Demarches`, hors d'Android : les enchaînements de la façade — le nonce, la feuille de Google puis
   la connexion ; la déconnexion ou la suppression, puis l'oubli de Google sur `fait` seulement.
   `Pont` ne fait que les construire et les appeler sur le fil principal ;
@@ -1171,9 +1132,10 @@ Un vert vide ne prouverait rien. Sans filtre, chaque mode doit trouver des tests
 exemple, `Arpendo.Carte.Tests` ne compile pas, et PlayMode n'en trouverait aucun. Avec un filtre,
 il suffit que l'un des deux modes en trouve.
 
-Le palier 1 ouvre Unity sans carte graphique (`-nographics`), où rien ne se rend : les tests qui lisent des pixels, ceux
-de `BancDeLaCarte` (`Arpendo.Carte.Tests`), s'y ignorent. Après un changement de shader, de matériau ou de file de
-rendu, ils se jouent à part, depuis la racine, éditeur fermé sur `client/` :
+Le palier 1 ouvre Unity sans carte graphique (`-nographics`), où rien ne se rend : les tests qui lisent
+des pixels, ceux de `BancDeLaCarte` (`Arpendo.Carte.Tests`), s'y ignorent. Après un changement de
+shader, de matériau ou de file de rendu, ils se jouent à part, depuis la racine, éditeur fermé sur
+`client/` :
 
 ```
 unity test client --mode PlayMode --filter Arpendo.Carte.Tests --output client/Logs/rendu.xml -- -logFile client/Logs/rendu.log
