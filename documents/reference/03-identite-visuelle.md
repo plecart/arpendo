@@ -108,7 +108,7 @@ appliquent cette règle ; elles diffèrent par le registre, pas par le principe.
 **L'écran est le signe vu de très près.** Son hexagone porte le titre d'une page, son anneau et son œuf en
 séparent les zones ; en jeu, un cadre aux coins tournés vers l'intérieur montre la ville comme par une
 fenêtre. Aucune ligne droite en tête de page, et aucune forme qui ne vienne du signe ou de la tuile
-(`02-specification-ux.md` §1.3).
+(`02-specification-ux.md` §1.3). Une seule exception : l'horizon de « Lève la tête », ses collines et ses maisons (§1.5).
 
 **Un seul vert, et du papier crème.** Le vert forêt peut couvrir une page — la Connexion, « Lève la tête » —
 ou encadrer la carte ; il reste la seule couleur de l'interface. Toutes les autres appartiennent aux
@@ -259,15 +259,18 @@ app), le signe se place à gauche du mot, hauteur égale à la hauteur de capita
 L'accroche « prends du terrain » vient **sous** le mot, en `type-body`, bas de
 casse, sans point final — discrète, conformément à ta réponse 9.2.
 
-**À l'écran, le signe a deux vues** (spec UX §4) :
+**À l'écran, le signe a trois vues** (spec UX §4 et §6) :
 
-- **De loin, en relief** — Connexion, attente, mise à jour, demandes de permission, « Lève la tête ». Le signe est le sommet d'un terrain en
+- **De loin, en relief** — Connexion, attente, mise à jour, demandes de permission. Le signe est le sommet d'un terrain en
   courbes de niveau. Chaque courbe est épaisse là où sa pente regarde la lumière, en haut à gauche, ou lui
   tourne le dos ; le terrain s'aplatit là où un mot se pose. Deux masques, lumière et ombre, à teinter :
   les mêmes dans les deux modes. Tracé : `documents/audit-visuel/directions/a/relief.py`.
 - **De tout près** — pseudo, Accueil, couleur. On ne voit que le bas de l'hexagone, un arc de l'anneau et
   un arc de l'œuf. L'anneau est une **trame** de points hexagonaux, plus dense vers la droite. Tracé :
   `documents/audit-visuel/directions/g/trames_g.py`.
+- **Debout, à l'horizon** — « Lève la tête ». Le même terrain, vu de côté et en aplats : l'hexagone du signe est
+  le soleil, la lune la nuit, au-dessus de trois collines et d'un village. Tracé :
+  `documents/audit-visuel/directions/g/etats/leve.js`.
 
 ```svg
 <svg viewBox="0 0 260 64" xmlns="http://www.w3.org/2000/svg" role="img"
