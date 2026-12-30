@@ -54,7 +54,7 @@ namespace Arpendo.Client.Compte
             get => Saisie.value;
             set
             {
-                Saisie.SetValueWithoutNotify(value);
+                Remplacer(value);
                 Compter();
             }
         }

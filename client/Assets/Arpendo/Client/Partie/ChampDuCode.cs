@@ -47,7 +47,7 @@ namespace Arpendo.Client.Partie
             set
             {
                 if (value != Saisie.value)
-                    Saisie.SetValueWithoutNotify(value);
+                    Remplacer(value);
             }
         }
 
@@ -77,7 +77,8 @@ namespace Arpendo.Client.Partie
 
         // Le curseur est lu dans le rappel de changement, avant la réécriture. Sur le téléphone, le
         // clavier logiciel replaçait le curseur en fin de texte après la réécriture (banc, 18
-        // décembre 2026) : la sélection se repose aussi à la mise à jour suivante du panneau.
+        // décembre 2026) : la sélection se repose aussi à la mise à jour suivante du panneau. Le code filtré ne
+        // s'écrit pas au clavier (Remplacer) : le filtre se rejoue chaque fois que le clavier remet son texte.
         void SurLeChangement(ChangeEvent<string> changement)
         {
             var saisie = changement.newValue;
