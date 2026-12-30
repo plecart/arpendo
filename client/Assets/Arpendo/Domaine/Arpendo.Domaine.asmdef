@@ -1,6 +1,11 @@
 {
     "name": "Arpendo.Domaine",
     "rootNamespace": "Arpendo.Domaine",
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "pocketken.H3.dll",
+        "NetTopologySuite.dll"
+    ],
     "autoReferenced": false,
     "noEngineReferences": true
 }

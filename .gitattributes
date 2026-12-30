@@ -20,7 +20,8 @@
 /client/android/gradlew     text eol=lf
 /client/android/gradlew.bat text eol=crlf
 
-# Polices, images, formes de l'interface et modèles : ni conversion de fin de ligne, ni diff, ni fusion texte.
+# Polices, images, formes de l'interface, modèles et bibliothèques : ni conversion de fin de ligne, ni diff, ni
+# fusion texte.
 *.ttf  binary
 *.otf  binary
 *.woff2 binary
@@ -31,6 +32,7 @@
 *.bytes binary
 *.fbx  binary
 *.glb  binary
+*.dll  binary
 
 # Fichiers que `infra/ressources_du_site.py` écrit en LF : relancé, il doit rendre les mêmes octets
 # sur tout poste.

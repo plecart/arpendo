@@ -1,7 +1,7 @@
 # ADR client-10 — Le contour des tuiles dans le processus Unity
 
-**Statut : Accepté** le 27 décembre 2026 · proposé le 27 décembre 2026 · interrogatoire de #215 ·
-voie T, acceptée par le mainteneur au merge de sa PR.
+**Statut : Accepté** le 27 décembre 2026 · point 1 remplacé par l'ADR client-11 le 30 décembre 2026 · proposé
+le 27 décembre 2026 · interrogatoire de #215 · voie T, acceptée par le mainteneur au merge de sa PR.
 
 **Corrigé le** 28 décembre 2026 : ce que la couche dessine (« Contexte »), d'après la nouvelle spec UX §3.3.
 Le bord large ne se trace qu'entre deux propriétaires ; un trait presque invisible sépare deux tuiles du même

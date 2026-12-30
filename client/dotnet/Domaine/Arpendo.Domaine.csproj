@@ -10,10 +10,18 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <!-- Un type ou un membre public sans commentaire XML lève CS1591, une erreur sous -warnaserror. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Copie les DLL des paquets, celles de netstandard2.1, à côté du domaine : les tests les y prennent. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="../../Assets/Arpendo/Domaine/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- La version du dépôt, sous Assets/Plugins/H3/ (ADR client-10, « Décision », point 4). « PrivateAssets » :
+         sans lui, les tests, en net10.0, prendraient du paquet une autre DLL que celle d'Unity. -->
+    <PackageReference Include="pocketken.H3" Version="[4.5.0.1]" PrivateAssets="all" />
   </ItemGroup>
 
 </Project>
