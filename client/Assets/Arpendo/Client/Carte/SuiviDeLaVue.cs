@@ -17,7 +17,7 @@ namespace Arpendo.Client.Carte
         // Les plans de coupe, en distances D de la caméra au centre de la vue. Sous 60°, le sol à l'écran va de
         // 0,75 D à 1,5 D de profondeur ; son point le plus loin est à 1,94 D de l'œil sur un écran carré, et le SDK
         // écarte les tuiles au-delà du plan lointain (UnityTileProvider). Serrés pour la précision de la
-        // profondeur : les routes ne sont qu'à 0,0003 unité au-dessus de l'eau, vues de 1 252 unités au zoom 6.
+        // profondeur, qui ne départage que les bâtiments entre eux (Arpendo.Carte, Fond.shader).
         const float PlanProche = 0.5f;
         const float PlanLointain = 2f;
 
