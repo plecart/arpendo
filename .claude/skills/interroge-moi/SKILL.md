@@ -136,7 +136,7 @@ arbitrage, question bloquante. Une session fermée pendant cette attente perd to
 écrit. Seule exception : la décision qui attend le merge de son amendement (« Délégation »).
 Tant qu'un point n'est pas tranché **et** écrit — question à poser, réponse attendue, amendement à
 merger —, la section « Décisions » s'ouvre par la ligne `⚠️ Interrogatoire en cours`. Elle se retire
-par un `issue edit`, même sans décision à ajouter, avant de proposer la transition. Sans elle, `triage` prendrait un
+par un `issue edit`, même sans décision à ajouter, avant d'annoncer la transition. Sans elle, `triage` prendrait un
 interrogatoire interrompu pour un interrogatoire terminé. Une session qui la trouve reprend aux
 questions qui restent, et aux points des lignes « À rouvrir » (`repercussions`), retirées avec elle.
 Chaque écriture passe par sa sous-commande (« Délégation ») :

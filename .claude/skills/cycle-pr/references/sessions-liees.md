@@ -30,7 +30,8 @@ de l'application ci-dessous porte sa date de mesure (relevé d'origine non joint
 
 L'application envoie au parent une note à chaque fin de tour d'un enfant, rapport cité compris. Ces
 notes ne sont jamais un signal (« Fin de travail ») et coûtent un réveil chacune : sur les leads des
-vagues 1 à 4, elles ont causé à elles seules 32 à 37 % des tokens relus (relevé le 2026-12-30). Un
+vagues 1 à 4, elles ont causé à elles seules 32 à 37 % des tokens relus (relevé le 2026-12-30 ; 17 %
+sur la vague 5, encore à son début). Un
 lead ou une coordinatrice **détache donc chaque session qu'il démarre**, dans le même tour, juste
 après `start_session` : `detach_session` sur son `local_…`, puis la range dans la section de la vague
 (`create_section` au titre du parent sans son rôle, `move_sessions`) — sans outil de barre latérale,
@@ -46,7 +47,8 @@ message et y répond. Ce que le détachement change :
 - il ne se défait pas depuis une session, et l'application le refuse à un enfant qui partage le
   worktree d'une autre session (description de l'outil, lue le 2026-12-30) : celui-là reste lié.
 
-Le brief donne à l'enfant l'adresse de son parent, qu'il soit détaché ou non.
+Le brief écrit en clair l'adresse du parent, lue par `get_session {"session_id":"self"}` : que le
+prompt système d'un enfant la garde après son détachement n'est pas mesuré.
 
 ## Identité — un identifiant, jamais un chemin
 
@@ -54,8 +56,8 @@ Le brief donne à l'enfant l'adresse de son parent, qu'il soit détaché ou non.
   (`to: local_…`). Il ne la lit pas dans `startedBy` : `list_sessions` exclut la session
   courante, donc l'enfant ne voit jamais sa propre ligne (mesuré le 2026-10-16, enfant jetable
   `local_1c8a08b0…`).
-- Le parent désigne l'enfant par le `session_id` (`local_…`) que `start_session` lui rend ; il le
-  retrouve dans `list_sessions {"linked": true}`, où la ligne de l'enfant porte `startedBy` égal à
+- Le parent désigne l'enfant par le `session_id` (`local_…`) que `start_session` lui rend ; tant
+  qu'il ne l'a pas détaché, il le retrouve dans `list_sessions {"linked": true}`, où la ligne de l'enfant porte `startedBy` égal à
   l'identifiant du parent (même mesure). C'est l'adresse de `SendMessage`.
 - Ni le titre d'une session, un repère que l'application ou le mainteneur peuvent changer
   (« Titre » ci-dessous), ni le chemin de son scratchpad : l'UUID du scratchpad est celui du
@@ -175,7 +177,9 @@ L'enfant envoie au parent, par `SendMessage`, un message explicite sous l'une de
 
 - « lot \<k>/\<n> terminé — PR #\<M> mergée dans \<base> — passation : \<chemin> »
 - « relais demandé — passation : \<chemin> »
-- « interrogatoire #\<N> terminé — ready-for-agent proposé »
+- « interrogatoire #\<N> terminé — \<état> posé »
+- « démarrée — #\<N>, \<branche>, `local_…` », pour une session que le lead n'a pas démarrée
+  lui-même : lot suivant d'un lot léger, relais
 - « terminé — \<livrable> », pour toute autre tâche
 - « bloquant : \<…> »
 - « créneau demandé : \<ressource>, \<durée> » et « créneau rendu : \<ressource> », pour une
@@ -207,7 +211,7 @@ Les fichiers antérieurs au 2026-10-16 nommaient le lot **à venir** (`…-issue
 écrit à la fin du lot 1) : ne pas en déduire le chemin d'une passation nouvelle.
 
 La passation se remet par son chemin, dans le message de fin, jamais par son texte : un fichier
-écrit dans un worktree part avec lui, et un rapport se lit tronqué à 400 caractères.
+écrit dans un worktree part avec lui, et un rapport cité se lit tronqué.
 
 ## Archiver — le contrôle de fin
 
@@ -221,15 +225,19 @@ fois : « cette session a-t-elle autre chose à faire ? ». Six points, chacun l
    source : une issue triée porte son état et son brief sur GitHub.
 2. **Clos** — l'Étape 8 de `cycle-pr` est faite, passe `repercussions` comprise quand elle est due.
 3. **Rien en attente** — aucune question posée sans réponse, aucun geste du mainteneur attendu.
-4. **Rien qui tourne** — ni sous-agent, ni commande de fond, ni session enfant au travail.
-5. **Rien de local** — `git status --porcelain --untracked-files=normal` vide dans son worktree, et
-   aucun commit absent du distant ; une session sans worktree propre n'a rien écrit dans le dossier
-   qu'elle partage.
+4. **Rien qui tourne** — ni sous-agent, ni commande de fond, ni session enfant au travail, lue par
+   `get_session` sur chaque `local_…` démarré : la liste des liées ne montre pas une détachée.
+5. **Rien de local** — `git status --porcelain --untracked-files=normal` vide dans son worktree ;
+   aucun commit non poussé : `git rev-parse <branche>` égal au `headRefOid` de la PR mergée
+   (`gh pr view <n> --json headRefOid`), le merge par rebase ayant réécrit les commits, ou sans PR
+   `git log <branche> --not --remotes` vide ; aucune autre branche ni entrée de `git stash list` créée
+   par elle. Une session sans worktree propre n'a rien écrit dans le dossier qu'elle partage.
 6. **Rien de promis** — chaque suite annoncée vit dans une issue, une PR ou une passation, nommée au
    récapitulatif.
 
-Tout tient : une session liée envoie son message de fin, et **son parent** rejoue 1, 3, 4 et 5 avant
-de l'archiver ; une racine rend son récapitulatif, puis s'archive (`archive_session` sur `"self"`,
+Tout tient : une session **démarrée par une autre, détachée ou non**, envoie son message de fin et ne
+s'archive jamais elle-même ; **son parent** rejoue 1, 3, 4 et 5 avant de l'archiver. Une racine, que
+personne n'a démarrée, rend son récapitulatif, puis s'archive (`archive_session` sur `"self"`,
 qui termine la conversation), sauf si le mainteneur vient de lui écrire. Un point manque : la session
 reste ouverte et le nomme, sans demander si elle doit s'archiver. Refusé par l'application — session
 épinglée, ouverte à l'écran —, l'archivage se dit en une ligne et ne se contourne pas.

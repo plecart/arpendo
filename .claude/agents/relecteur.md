@@ -46,7 +46,7 @@ Toutes tes commandes s'exécutent dans ce worktree, la commande de test comprise
 l'environnement. Si une pile touchée n'y est pas installée, lance d'abord sa commande `install`.
 Tu n'écris aucun fichier du dépôt hors d'une mutation restaurée : un fichier de travail va
 dans ton scratchpad. Tu n'as pas de `Write`, et le garde d'isolation refuse un
-heredoc : il l'écrit par un script Python (`python -c`).
+heredoc : tu l'écris par un script Python (`python -c`).
 
 **Commande de fond bornée** — toute commande susceptible de dépasser ~2 min part en arrière-plan
 avec un `timeout` ; une recherche se borne au dépôt (`git grep`, le worktree), jamais un `find` sur

@@ -166,14 +166,20 @@ renvoient. Un accord couvre ce qu'il nomme, rien d'autre ; le go de merge dans l
      hypothèse réversible, inscrite sous « Questions en attente » ;
   3. un plan devenu faux — l'auto-challenge trouve un écart qui déplace le périmètre ou une
      décision verrouillée ;
-  4. plus de 3 blocs estimés, ou un découpage en lots que l'issue ne porte pas ;
-  5. une dépense, ou un effort `xhigh` non accordé.
+  4. plus de 3 blocs estimés, un découpage en lots que l'issue ne porte pas, ou des lots
+     coordonnés, dont les sessions ne démarrent que dans un tour du mainteneur
+     (`cycle-pr/references/coordinatrice.md`, « Au go du découpage ») ;
+  5. une dépense, ou un effort `xhigh` non accordé ;
+  6. un outil de la pipeline en panne (`cycle-pr` Étape 1, « Éprouver les outils d'abord »).
 - **Un commit vert sur une branche de PR** ne demande jamais d'accord, quelle que soit la zone : la
   relecture, puis le go de merge le couvrent.
 - **Le brief d'une issue interrogée** — section « Décisions » close, sans question ouverte — se
   publie, et l'issue passe à `ready-for-agent` ou `ready-for-human`.
-- **Les répercussions factuelles d'un merge** s'appliquent aux issues, puis se résument. Fermer une
-  issue, ou toucher son périmètre ou une décision verrouillée, se demande toujours.
+- **Les répercussions factuelles d'un merge** s'appliquent aux issues, puis se résument, diff à
+  l'appui : référence ou contrat déplacé, dépendance levée, travail déjà livré retiré, critère ajouté
+  pour un vide que le merge a laissé et que l'issue possède déjà (« Création d'issues en cours de
+  cycle », barreau 2). Se demandent toujours : fermer une issue, revenir sur une décision
+  verrouillée, changer ce que l'issue promet de livrer.
 - **Une session qui a tout fini s'archive**, derrière le contrôle de fin de
   `.claude/skills/cycle-pr/references/sessions-liees.md`, « Archiver — le contrôle de fin ». Un
   point qui manque : elle reste ouverte et dit lequel.

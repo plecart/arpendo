@@ -34,5 +34,5 @@ formule pas.
   nommément sur cette issue. Dans le doute : périmètre réduit dans le corps, jamais fermeture.
 - **Tout re-découpage non trivial ou conflit de conception se remonte au mainteneur.** Ce skill
   corrige une planification devenue fausse ; il ne refait pas la conception à sa place.
-- **Ne pas élargir l'édition** au-delà du diff présenté et validé. Corriger une coquille au passage,
-  c'est déjà écrire sans « go ».
+- **Ne pas élargir l'édition** au-delà du diff écrit à l'étape 4. Corriger une coquille au passage,
+  c'est déjà écrire autre chose que ce que le mainteneur lira.

@@ -14,8 +14,8 @@ Mouvement **amont** de la pipeline, symétrique de `repercussions`.
 | Ce qui falsifie | la décision qui vient d'être prise | le diff mergé |
 | Ce qui devient faux | un **§ de document**, puis les issues | des **corps d'issues** |
 
-Les deux partagent la même discipline : **deux citations ou rien**, un diff avant/après, et aucune
-écriture sans « go ». Ce skill ne la réimplémente pas côté issues — il **délègue à
+Les deux partagent la même discipline : **deux citations ou rien**, un diff avant/après. Ici, aucune
+écriture sans « go » ; `repercussions` n'en demande un que pour les cas de sa « Règle d'or ». Ce skill ne la réimplémente pas côté issues — il **délègue à
 `repercussions`** une fois sa PR mergée, et, démarré par une passe `repercussions`, la fait
 reprendre quelle que soit la sortie (étape 5).
 
