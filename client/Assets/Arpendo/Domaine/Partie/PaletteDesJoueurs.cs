@@ -30,6 +30,9 @@ namespace Arpendo.Domaine.Partie
         /// <returns>Vrai de 1 à 10.</returns>
         public static bool Contient(int colorId) => colorId >= 1 && colorId <= Hexadecimales.Count;
 
+        // Un color_id reçu : lui-même, ou null s'il est absent ou hors de la palette.
+        internal static int? Reconnaitre(int? colorId) => colorId is int recu && Contient(recu) ? colorId : null;
+
         /// <summary>La couleur d'un <c>color_id</c>.</summary>
         /// <param name="colorId">Un <c>color_id</c>, de 1 à 10.</param>
         /// <returns>La couleur, sous la forme <c>#RRVVBB</c>.</returns>

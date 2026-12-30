@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Arpendo.Client
 {
     /// <summary>
-    /// La carte vue du client (ADR client-03, décision 3), réduite à ce qu'<see cref="Amorce"/>
+    /// La carte vue du client (ADR client-03, décision 3), réduite à ce qu'il en
     /// appelle. Elle ne connaît aucun type Mapbox : <c>Arpendo.Carte</c> l'implémente avec le SDK,
     /// <see cref="CarteAbsente"/> sans lui.
     /// </summary>

@@ -4,7 +4,6 @@ using Arpendo.Client;
 using Arpendo.Client.Carte;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Carte;
-using Arpendo.Domaine.Partie;
 using UnityEngine;
 
 namespace Arpendo.Carte
@@ -48,11 +47,7 @@ namespace Arpendo.Carte
             (_camera, _oeil, _reglages, _vibrer, _horloge) = (camera, Camera.main, reglages, vibrer, horloge);
 
         /// <summary>Remplace ma couleur et toutes les tuiles, comme <see cref="Territoires.Remplacer"/>.</summary>
-        public void Remplacer(int? maCouleur, IEnumerable<EtatDeTuile> ensemble)
-        {
-            Demander(_territoires.Remplacer(maCouleur, ensemble));
-            Shader.SetGlobalInteger("_Moi", maCouleur is int moi && PaletteDesJoueurs.Contient(moi) ? moi : Personne);
-        }
+        public void Remplacer(int? maCouleur, IEnumerable<EtatDeTuile> ensemble) => Demander(_territoires.Remplacer(maCouleur, ensemble));
 
         /// <summary>Change des tuiles, comme <see cref="Territoires.Changer"/>.</summary>
         public void Changer(IEnumerable<EtatDeTuile> changements) => Demander(_territoires.Changer(changements));
@@ -92,6 +87,7 @@ namespace Arpendo.Carte
             foreach (var paquet in _aReconstruire)
                 Reconstruire(paquet);
             _aReconstruire.Clear();
+            Shader.SetGlobalInteger("_Moi", _territoires.MaCouleur ?? Personne);
             Placer();
             _vueSuivie = vue;
         }

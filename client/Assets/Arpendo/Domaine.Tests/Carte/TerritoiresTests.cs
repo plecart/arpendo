@@ -122,6 +122,7 @@ namespace Arpendo.Domaine.Tests.Carte
         {
             var couche = new CoucheDEssai(maCouleur, (Ici, Moi), (ACote, null));
 
+            Assert.That(couche.MaCouleur, Is.Null);
             Assert.That(couche.APrendre, Is.Empty);
             Assert.That(couche.Dessinees, Is.EquivalentTo(new[] { Ici, ACote }));
         }
@@ -448,9 +449,6 @@ namespace Arpendo.Domaine.Tests.Carte
             var sommets = couche[Index(tuile)].Sommets.SelectMany(sommet => new double[] { sommet.Est, sommet.Nord });
 
             Assert.That(sommets, Is.EqualTo(attendus).Within(0.001));
-            var (origine, premier) = (couche.PaquetDe(Index(tuile)).Origine, GrilleH3.Contour(Index(tuile))[0]);
-            Assert.That(origine.Latitude, Is.EqualTo(premier.Latitude).Within(1e-9));
-            Assert.That(origine.Longitude, Is.EqualTo(premier.Longitude).Within(1e-9));
         }
 
         // L'origine d'un paquet et ses sommets ne valent qu'ensemble : ici, plusieurs paquets de plusieurs tuiles. La
@@ -503,7 +501,7 @@ namespace Arpendo.Domaine.Tests.Carte
 
             public CoucheDEssai(int? maCouleur, params (ulong Tuile, int? ColorId)[] ensemble) => Remplacer(maCouleur, ensemble);
 
-            public int? MaCouleur { get; private set; }
+            public int? MaCouleur => territoires.MaCouleur;
 
             /// <summary>Les paquets qu'a rendus la dernière entrée.</summary>
             public IReadOnlyCollection<ulong> Rendus { get; private set; }
@@ -520,11 +518,8 @@ namespace Arpendo.Domaine.Tests.Carte
 
             public PaquetDeTuiles PaquetDe(ulong index) => paquets.Values.Single(paquet => paquet.Tuiles.Any(tuile => tuile.Tuile == index));
 
-            public void Remplacer(int? maCouleur, params (ulong Tuile, int? ColorId)[] ensemble)
-            {
-                MaCouleur = maCouleur;
+            public void Remplacer(int? maCouleur, params (ulong Tuile, int? ColorId)[] ensemble) =>
                 Relire(territoires.Remplacer(maCouleur, ensemble.Select(tuile => EtatDeTuile.Possedee(tuile.Tuile, tuile.ColorId))));
-            }
 
             public void Changer(params EtatDeTuile[] changements) => Relire(territoires.Changer(changements));
 

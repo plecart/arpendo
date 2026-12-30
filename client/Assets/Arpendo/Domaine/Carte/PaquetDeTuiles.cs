@@ -42,8 +42,8 @@ namespace Arpendo.Domaine.Carte
         /// prendre.</summary>
         public int? ColorId { get; }
 
-        /// <summary>Les sommets, dans l'ordre du contour, en mètres Mercator depuis
-        /// <see cref="PaquetDeTuiles.Origine"/> : six, ou cinq pour un pentagone.</summary>
+        /// <summary>Les sommets, dans l'ordre du contour, en mètres Mercator depuis l'origine du paquet
+        /// (<see cref="PaquetDeTuiles.DepuisLeCentre"/>) : six, ou cinq pour un pentagone.</summary>
         public IReadOnlyList<(float Est, float Nord)> Sommets { get; }
 
         /// <summary>Le trait de chaque côté ; le premier va du premier sommet au deuxième.</summary>
@@ -53,22 +53,20 @@ namespace Arpendo.Domaine.Carte
     /// <summary>Les tuiles à dessiner ensemble, dans un seul maillage.</summary>
     public sealed class PaquetDeTuiles
     {
-        internal PaquetDeTuiles(PointDeCarte origine, IReadOnlyList<TuileDessinee> tuiles)
+        // L'un des sommets ; un autre, peut-être, à la reconstruction suivante.
+        readonly PointMercator origine;
+
+        internal PaquetDeTuiles(PointMercator origine, IReadOnlyList<TuileDessinee> tuiles)
         {
-            Origine = origine;
+            this.origine = origine;
             Tuiles = tuiles;
         }
-
-        /// <summary>Le point d'où se mesurent les sommets : l'un d'eux. Il peut changer d'une reconstruction à l'autre.
-        /// Sans tuile, il ne veut rien dire.</summary>
-        public PointDeCarte Origine { get; }
 
         /// <summary>Les tuiles, possédées et à prendre ; aucune quand le paquet s'est vidé.</summary>
         public IReadOnlyList<TuileDessinee> Tuiles { get; }
 
-        /// <summary>L'origine, vue du centre de la caméra, par le plus court chemin en longitude.</summary>
-        /// <param name="centre">Le centre de la vue.</param>
-        /// <returns>Le décalage, en mètres Mercator.</returns>
-        public (double Est, double Nord) DepuisLeCentre(PointDeCarte centre) => PointMercator.De(centre).Vers(PointMercator.De(Origine));
+        /// <summary>L'origine des sommets, en mètres Mercator depuis le centre de la vue, par le plus court chemin en
+        /// longitude.</summary>
+        public (double Est, double Nord) DepuisLeCentre(PointDeCarte centre) => PointMercator.De(centre).Vers(origine);
     }
 }
