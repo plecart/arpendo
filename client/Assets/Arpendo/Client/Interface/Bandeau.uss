@@ -1,6 +1,7 @@
 /*
- * Le bandeau (VueDuBandeau) : spec UX §2.4. Sa hauteur est un résultat, jamais une consigne. Son
- * élévation, elev-1, n'a pas de propriété USS : le contour de 1 dp de §1.3 le détache du fond.
+ * Le bandeau (VueDuBandeau) : spec UX §2.4. Sa hauteur est un résultat, jamais une consigne ; plus haut que la
+ * zone sûre, il s'y arrête et défile. Son élévation, elev-1, n'a pas de propriété USS : le contour de 1 dp de
+ * §1.3 le détache du fond.
  */
 .bandeau {
     margin: var(--space-4);
@@ -73,11 +74,22 @@
 
 /*
  * Le message cède sa place d'abord : l'action, un mot souvent, s'y couperait. Au-delà de la moitié de la
- * rangée, elle se replie aussi.
+ * rangée, elle se replie aussi, et si un mot n'y tient plus, elle descend.
  */
 .bandeau__rangee > .bouton {
     max-width: 50%;
     margin-left: var(--space-2);
+}
+
+.bandeau__rangee--dessous {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.bandeau__rangee--dessous > .bouton {
+    align-self: flex-end;
+    max-width: 100%;
+    margin: var(--space-2) 0 0 0;
 }
 
 /* De quoi tenir « Réglages » et « Masquer pour cette partie » sur une rangée, à 360 dp de large (§2.4). */

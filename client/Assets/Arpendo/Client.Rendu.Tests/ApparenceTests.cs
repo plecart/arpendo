@@ -34,6 +34,7 @@ namespace Arpendo.Client.Rendu.Tests
             (Texte.Intertitre, (21f, 25f), (24f, 29f)),
             (Texte.Corps, (17f, 24f), (19f, 27f)),
             (Texte.CorpsGras, (17f, 24f), (19f, 27f)),
+            (Texte.Etiquette, (14f, 18f), (16f, 20f)),
             (Texte.Legende, (12f, 16f), (13f, 17f)),
         };
 

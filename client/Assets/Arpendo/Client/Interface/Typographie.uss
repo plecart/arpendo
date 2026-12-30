@@ -42,6 +42,16 @@
     -unity-font-definition: url("Polices/Lato-Bold.asset");
 }
 
+.type-label {
+    --taille-du-texte: var(--type-label-size);
+    font-size: var(--type-label-size);
+    -unity-font-definition: url("Polices/Lato-Regular-label.asset");
+}
+
+.grand-palier .type-label {
+    -unity-font-definition: url("Polices/Lato-Regular-label-grand.asset");
+}
+
 .type-caption {
     --taille-du-texte: var(--type-caption-size);
     font-size: var(--type-caption-size);

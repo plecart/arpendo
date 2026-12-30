@@ -1,5 +1,5 @@
 /*
- * L'écran du choix du pseudo (EcranDuPseudo) : spec UX §4.1. Le blanc du haut est celui de Connexion.
+ * L'écran du choix du pseudo (EcranDuPseudo) : spec UX §4.1.
  */
 .pseudo {
     background-color: var(--surface-dim);

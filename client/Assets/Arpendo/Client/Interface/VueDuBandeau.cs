@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Arpendo.Domaine.Interface;
+using UnityEngine;
 using UnityEngine.Accessibility;
 using UnityEngine.UIElements;
 
@@ -14,6 +15,9 @@ namespace Arpendo.Client.Interface
     /// </summary>
     public sealed class VueDuBandeau : VisualElement
     {
+        // L'écart entre le message et une action à côté de lui : --space-2, de Bandeau.uss.
+        const float EcartDeLAction = 8f;
+
         readonly IReadOnlyDictionary<ActionDuBandeau, string> _libelles;
         readonly VisualElement _rangee = new Bloc("bandeau__rangee");
         readonly VisualElement _rangeeDActions = new Bloc("bandeau__actions");
@@ -33,13 +37,20 @@ namespace Arpendo.Client.Interface
             _message.AddToClassList("bandeau__message");
             _message.CentrerSurLaPremiereLigne(_icone);
             _rangee.Add(new Bloc("bandeau__texte", _icone, _message));
-            var boite = new Bloc("bandeau__boite", _rangee, _rangeeDActions, new Bloc("bandeau__contour"));
+            // La marge reprise par la rangée d'actions (Bandeau.uss) ferait paraître la barre horizontale.
+            var defilement = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            defilement.Add(_rangee);
+            defilement.Add(_rangeeDActions);
+            var boite = new Bloc("bandeau__boite", defilement, new Bloc("bandeau__contour"));
             // Le toucher ne traverse pas le bandeau vers l'écran.
             var cadre = new Bloc("bandeau", boite) { pickingMode = PickingMode.Position };
             var zone = new ZoneSure();
             zone.Add(cadre);
             Add(zone);
 
+            // La largeur de la rangée, et les deux textes, qui grandissent avec la police.
+            foreach (var element in new VisualElement[] { _rangee, _message, _boutons[0] })
+                element.RegisterCallback<GeometryChangedEvent>(_ => PlacerLActionSeule());
             _boutons[0].clicked += () => ActionDemandee?.Invoke(_entree.Actions[0]);
             _boutons[1].clicked += () => ActionDemandee?.Invoke(_entree.Actions[1]);
             _ouverture = new OuvertureAnimee(cadre);
@@ -64,6 +75,7 @@ namespace Arpendo.Client.Interface
             _message.text = conditions[entree.Condition];
             if (entree != _entree)
                 Composer(entree);
+            PlacerLActionSeule();
             _ouverture.Ouvrir();
         }
 
@@ -90,6 +102,20 @@ namespace Arpendo.Client.Interface
             _rangeeDActions.Add(_boutons[1]);
             foreach (var (bouton, action) in _boutons.Zip(entree.Actions, (bouton, action) => (bouton, action)))
                 bouton.Libelle = _libelles[action];
+        }
+
+        // À côté du message tant qu'aucun mot ne s'y coupe : ceux du libellé dans la moitié de la rangée, la part que
+        // Bandeau.uss lui laisse, ceux du message dans ce qu'il reste. Dessous sinon (spec UX §2.4).
+        void PlacerLActionSeule()
+        {
+            var largeur = _rangee.layout.width;
+            // Une rangée jamais mise en page n'a rien à mesurer : sa mise en page rappellera.
+            if (_entree == null || !(largeur > 0f))
+                return;
+            var (action, moitie) = (_boutons[0], largeur / 2f);
+            var reste = largeur - _icone.layout.width - _message.resolvedStyle.marginLeft - EcartDeLAction - Mathf.Min(action.LargeurDUneLigne, moitie);
+            _rangee.EnableInClassList("bandeau__rangee--dessous",
+                _entree.Actions.Count == 1 && (action.LargeurMinimale > moitie || _message.LargeurDuPlusLongMot > reste));
         }
 
         static (string Glyphe, string Couleur) Dessin(Severite severite) => severite switch

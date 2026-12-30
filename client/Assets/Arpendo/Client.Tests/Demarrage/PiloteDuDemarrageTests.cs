@@ -384,7 +384,7 @@ namespace Arpendo.Client.Tests.Demarrage
             return bandeau != null && bandeau.style.display == DisplayStyle.Flex ? bandeau.Q<Texte>(className: "bandeau__message").text : null;
         }
 
-        string Message() => _calques.Q(className: "connexion__message").Q<Texte>().text;
+        string Message() => _calques.Q(className: "ecran-de-marque__message").Q<Texte>().text;
 
         Bouton BoutonDeConnexion => Le(SeConnecter);
 

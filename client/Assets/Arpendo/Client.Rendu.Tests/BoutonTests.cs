@@ -24,6 +24,23 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That((Couleur(Surface(bouton), Fond), Couleur(Libelle(bouton))), Is.EqualTo(("123D1E", "FDFBF6")));
         }
 
+        // Le jour, l'accent est le fond de la page (spec UX §1.9).
+        [UnityTest]
+        public IEnumerator Sur_une_page_verte_le_bouton_d_action_s_inverse_le_jour([Values] bool sombre)
+        {
+            var page = new VisualElement();
+            page.AddToClassList("page-verte");
+            Calques[Calque.Ecran].Add(page);
+            var bouton = Bouton.DAction("Réessayer");
+            page.Add(bouton);
+            yield return Regler(systeme => (systeme.ModeSombre, systeme.EchelleDesAnimations) = (sombre, 0f));
+            Assert.That((Couleur(Surface(bouton), Fond), Couleur(Libelle(bouton))), Is.EqualTo(sombre ? ("C9F7BE", "101310") : ("FDFBF6", "123D1E")));
+
+            bouton.Appuyer();
+            yield return MiseEnPage();
+            Assert.That((Couche(bouton).resolvedStyle.opacity, Couleur(Couche(bouton), Fond)), Is.EqualTo(sombre ? (1f, "D2F8C8") : (0.1f, "123D1E")));
+        }
+
         [UnityTest]
         public IEnumerator Le_bouton_flottant_est_un_rond_de_56_dp_a_icone_seule_a_toute_echelle([Values(1f, 2f)] float echelle)
         {

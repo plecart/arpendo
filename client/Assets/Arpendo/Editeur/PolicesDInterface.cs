@@ -59,6 +59,8 @@ namespace Arpendo.Editeur
         /// </summary>
         public static readonly (string Police, string Jeton, float Interligne)[] Variantes =
         {
+            ("Lato-Regular", "label", 18f / 14f),
+            ("Lato-Regular", "label-grand", 20f / 16f),
             ("Lato-Regular", "caption", 17f / 13f), // 12 / 16 et 13 / 17
             ("Lato-Bold", "headline", 25f / 21f), // 21 / 25 et 24 / 29
             ("Lato-Bold", "display", 29f / 25f),

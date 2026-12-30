@@ -12,7 +12,7 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 96 textes, sans pluriel. Cinq ont
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 97 textes, sans pluriel. Cinq ont
         /// des paramètres, que <see cref="string.Format(string, object[])"/> compose :
         /// <c>pseudoHorsDuJeu</c>, <c>pseudoCompteur</c>, <c>pseudoPris</c>, <c>pseudoDisponible</c>
         /// et <c>creerEncart</c>. Quatre familles finissent par la valeur qu'elles nomment : <c>duree</c> et
@@ -28,18 +28,17 @@ namespace Arpendo.Domaine.Interface
         /// <example><c>Textes.Fr["attenteActionReessayer"]</c> rend « Réessayer ».</example>
         public static readonly IReadOnlyDictionary<string, string> Fr = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>
         {
-            // Le nom — ne se traduit jamais. Le logotype le compose en Roboto w500, hauteur de
-            // capitale 24 dp (UX §4, amendement du 3 septembre 2026) ; il est dans la table parce
-            // qu'aucun texte n'est écrit en dur dans l'interface (ADR client-07).
+            // Le nom — ne se traduit jamais. Le logotype le compose en Roboto w500 (UX §1.2) ; il est
+            // dans la table parce qu'aucun texte n'est écrit en dur dans l'interface (ADR client-07).
             { "marqueNom", "Arpendo" },
 
-            // Cité — cadrage §1, ne pas modifier. Accroche du bloc marque (signe, nom, accroche),
-            // sous le logotype : écran d'attente (UX §2.1), Connexion (UX §4), Accueil (UX §5).
+            // Cité — cadrage §1, ne pas modifier. Accroche, sous le nom : écran d'attente (UX §2.1),
+            // Connexion (UX §4), Accueil (UX §5).
             { "marqueAccroche", "prends du terrain" },
 
             // Cité — spec UX §2.1 et §4, ne pas modifier. Écran d'attente du démarrage, serveur
             // injoignable à n'importe quelle étape de la séquence, avec le bouton « Réessayer » ;
-            // jamais le Menu. Et message en ligne de l'écran Connexion, au-dessus de son bouton.
+            // jamais le Menu. Et message de l'écran Connexion. À la place de l'accroche.
             { "attenteServeurInjoignable", "Le serveur ne répond pas." },
 
             // Écran d'attente (UX §2.1) : relance la séquence de démarrage.
@@ -85,16 +84,18 @@ namespace Arpendo.Domaine.Interface
             // l'écran Connexion : son action principale.
             { "connexionAction", "Se connecter avec Google" },
 
-            // Cité — spec UX §4, ne pas modifier. Message en ligne au-dessus du bouton de connexion :
-            // tout échec autre que l'annulation, le réseau, le compte banni et le serveur ou Google
-            // injoignable.
+            // Cité — spec UX §4, ne pas modifier. Message à la place de l'accroche : tout échec autre
+            // que l'annulation, le réseau, le compte banni et le serveur ou Google injoignable.
             { "connexionEchec", "La connexion a échoué. Réessaie." },
 
-            // Cité — spec UX §4, ne pas modifier. Lien juridique sous le bouton de connexion.
-            { "connexionLienConfidentialite", "Politique de confidentialité" },
+            // Cité — spec UX §4, ne pas modifier. Phrase d'acceptation sous le bouton de connexion, dans
+            // tous ses états ; ce n'est pas un lien.
+            { "connexionAcceptation", "En te connectant, tu acceptes les conditions d'utilisation." },
 
-            // Cité — spec UX §4, ne pas modifier. Lien juridique sous le bouton de connexion, après
-            // `connexionLienConfidentialite`.
+            // Cité — spec UX §4, ne pas modifier. Lien juridique sous `connexionAcceptation`.
+            { "connexionLienConfidentialite", "Confidentialité" },
+
+            // Cité — spec UX §4, ne pas modifier. Lien juridique, après `connexionLienConfidentialite`.
             { "connexionLienCgu", "CGU" },
 
             // Cité — spec UX §4, ne pas modifier. Modale du compte banni (« Erreur — refus

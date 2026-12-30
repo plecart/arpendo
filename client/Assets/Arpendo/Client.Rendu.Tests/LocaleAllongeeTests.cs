@@ -32,10 +32,15 @@ namespace Arpendo.Client.Rendu.Tests
                 ["mise à jour"] = (calques, textes) => calques[Calque.Bloquant].Add(new EcranDeMiseAJour(textes)),
                 ["connexion"] = (calques, textes) => Connexion(calques, textes),
                 ["connexion, message"] = (calques, textes) => Connexion(calques, textes).Afficher(message: textes["connexionEchec"]),
-                ["connexion, bandeau"] = (calques, textes) =>
+                ["connexion, session perdue"] = (calques, textes) =>
                 {
                     Connexion(calques, textes);
                     Bandeau(calques, ConditionDuBandeau.SessionPerdueAuDemarrage, textes["bandeauSessionRemplacee"]);
+                },
+                ["connexion, hors ligne"] = (calques, textes) =>
+                {
+                    Connexion(calques, textes).Afficher(horsLigne: true);
+                    Bandeau(calques, ConditionDuBandeau.PasDeReseau, textes["bandeauPasDeReseau"]);
                 },
                 ["pseudo"] = (calques, textes) => Pseudo(calques, textes),
                 ["pseudo, vérification"] = (calques, textes) => Pseudo(calques, textes).Afficher(textes["pseudoVerification"], enCours: true),
@@ -102,7 +107,8 @@ namespace Arpendo.Client.Rendu.Tests
             yield return Regler(systeme => (systeme.ModeSombre, systeme.EchelleDePolice) = (format.Sombre, 2f));
             yield return FinDeTransition();
 
-            var textes = Calques.Query<Label>().Where(texte => texte.worldBound.height > 0f && texte.text.Length > 0 && !(texte is Icone)).ToList();
+            // Un texte invisible ne tient qu'une place : la réserve de la page verte (EcranDeMarque).
+            var textes = Calques.Query<Label>().Where(texte => texte.worldBound.height > 0f && texte.text.Length > 0 && !(texte is Icone) && texte.resolvedStyle.visibility == Visibility.Visible).ToList();
             var boutons = Calques.Query<Bouton>().Where(bouton => bouton.worldBound.height > 0f).ToList();
             Assert.That(textes, Is.Not.Empty);
             foreach (var texte in textes)
@@ -125,10 +131,10 @@ namespace Arpendo.Client.Rendu.Tests
             }
         }
 
-        // Le bandeau passe au-dessus de l'écran (spec UX §2.2) : à 200 %, il peut couvrir le bloc de marque,
-        // qui n'informe de rien, ou le titre et le sous-titre du choix du pseudo, et eux seuls.
+        // Le bandeau passe au-dessus de l'écran (spec UX §2.2) : à 200 %, il peut couvrir le nom, qui n'informe de
+        // rien, ou le titre et le sous-titre du choix du pseudo, et eux seuls.
         static bool SousLeBandeau(VisualElement haut, VisualElement message) =>
-            (haut.GetFirstAncestorOfType<BlocDeMarque>() != null || haut.parent.ClassListContains("pseudo__contenu")) && message.GetFirstAncestorOfType<VueDuBandeau>() != null;
+            (haut is Logotype || haut.parent.ClassListContains("pseudo__contenu")) && message.GetFirstAncestorOfType<VueDuBandeau>() != null;
 
         // Du bord haut au bord bas, le toucher arrive au bouton : aucun calque ne le couvre.
         void VerifierAtteignable(Bouton bouton)
@@ -143,6 +149,9 @@ namespace Arpendo.Client.Rendu.Tests
             var place = texte.contentRect.size;
             var lignes = texte.MeasureTextSize(texte.text, place.x, VisualElement.MeasureMode.AtMost, 0f, VisualElement.MeasureMode.Undefined);
             Assert.That(texte.isElided, Is.False, $"{Decrire(texte)} est tronqué");
+            // Le nom en grand se règle sur son trait, sans les blancs de sa ligne (EcransDeMarqueTests).
+            if (texte is Logotype)
+                return;
             Assert.That(lignes.x, Is.LessThanOrEqualTo(place.x + Tolerance), $"{Decrire(texte)} déborde en largeur");
             // Le logotype a la hauteur de son corps, et non celle de sa ligne (Marque.uss).
             if (!texte.ClassListContains("bloc-de-marque__logotype"))

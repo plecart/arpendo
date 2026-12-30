@@ -3,50 +3,36 @@ using System.Collections.Generic;
 using Arpendo.Client.Interface;
 using UnityEngine;
 using UnityEngine.Accessibility;
-using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Compte
 {
     /// <summary>
-    /// L'écran Connexion (spec UX §4), dans le calque <see cref="Calque.Ecran"/> : le bloc de marque dans le
-    /// tiers haut, le bouton de Google en bande basse et les deux liens juridiques sous lui. Il affiche
-    /// l'état qu'on lui donne et n'en change pas de lui-même.
+    /// L'écran Connexion (spec UX §4), dans le calque <see cref="Calque.Ecran"/> : la page de marque, le bouton de
+    /// Google, la phrase d'acceptation et les deux liens juridiques sous lui. Il affiche l'état qu'on lui donne et
+    /// n'en change pas de lui-même.
     /// </summary>
-    public sealed class EcranDeConnexion : VisualElement
+    public sealed class EcranDeConnexion : EcranDeMarque
     {
-        readonly BlocDeMarque _bloc;
-        readonly ScrollView _defilement = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden };
-        readonly Texte _message = new Texte(Texte.Corps);
-        readonly Bouton _connexion;
+        readonly Texte _phrase;
         readonly Bouton[] _liens;
 
         /// <param name="textes">La table des textes (<see cref="Domaine.Interface.Textes"/>).</param>
-        /// <param name="adresseDeConfidentialite">L'adresse de « Politique de confidentialité ».</param>
+        /// <param name="adresseDeConfidentialite">L'adresse de « Confidentialité ».</param>
         /// <param name="adresseDesCgu">L'adresse de « CGU ».</param>
         /// <param name="ouvrir">Ouvre une adresse hors de l'application ; par défaut,
         /// <see cref="Application.OpenURL"/>.</param>
         public EcranDeConnexion(IReadOnlyDictionary<string, string> textes, string adresseDeConfidentialite, string adresseDesCgu, Action<string> ouvrir = null)
+            : base(textes, Bouton.Google(textes["connexionAction"]))
         {
             ouvrir ??= Application.OpenURL;
-            _bloc = new BlocDeMarque(textes);
-            _connexion = Bouton.Google(textes["connexionAction"]);
-            _connexion.clicked += () => ConnexionDemandee?.Invoke();
-            _liens = new[] { Bouton.Lien(textes["connexionLienConfidentialite"]), Bouton.Lien(textes["connexionLienCgu"]) };
+            ActionDeLaPage.clicked += () => ConnexionDemandee?.Invoke();
+            _phrase = new Texte(Texte.Etiquette, textes["connexionAcceptation"]);
+            _phrase.AddToClassList("connexion__phrase");
+            _liens = new[] { Bouton.Lien(textes["connexionLienConfidentialite"], Texte.Etiquette), Bouton.Lien(textes["connexionLienCgu"], Texte.Etiquette) };
             _liens[0].clicked += () => ouvrir(adresseDeConfidentialite);
             _liens[1].clicked += () => ouvrir(adresseDesCgu);
-
-            AddToClassList("calque");
-            AddToClassList("connexion");
-            _defilement.AddToClassList("connexion__message");
-            _defilement.Add(_message);
-            var zone = new ZoneSure();
-            zone.Add(new Bloc("connexion__haut"));
-            zone.Add(_bloc);
-            zone.Add(new Bloc("connexion__milieu", _defilement));
-            zone.Add(_connexion);
-            zone.Add(new Bloc("connexion__liens", _liens));
-            Add(zone);
-            Afficher();
+            PoserSousLAction(_phrase);
+            PoserSousLAction(new Bloc("connexion__liens", _liens));
         }
 
         /// <summary>Le joueur a touché le bouton de Google.</summary>
@@ -58,24 +44,21 @@ namespace Arpendo.Client.Compte
         /// </summary>
         /// <param name="enCours">Une connexion est en cours : l'indicateur, et le bouton désactivé.</param>
         /// <param name="horsLigne">Pas de réseau : le bouton désactivé.</param>
-        /// <param name="message">Le message en ligne au-dessus du bouton, ou <c>null</c>.</param>
+        /// <param name="message">Le message à la place de l'accroche, ou <c>null</c>.</param>
         public void Afficher(bool enCours = false, bool horsLigne = false, string message = null)
         {
-            _connexion.EnCours = enCours;
-            _connexion.Actif = !horsLigne;
-            _message.text = message ?? "";
-            _defilement.style.display = message == null ? DisplayStyle.None : DisplayStyle.Flex;
+            ActionDeLaPage.EnCours = enCours;
+            ActionDeLaPage.Actif = !horsLigne;
+            AfficherLeMessage(message);
         }
 
-        /// <summary>Ajoute à la hiérarchie d'accessibilité ce que l'écran affiche, de haut en bas.</summary>
-        public void AjouterA(AccessibilityHierarchy hierarchie)
+        /// <inheritdoc/>
+        public override void AjouterA(AccessibilityHierarchy hierarchie)
         {
-            _bloc.AjouterA(hierarchie);
-            Accessibilite.AjouterLeTexte(hierarchie, _message);
-            _connexion.AjouterA(hierarchie);
+            base.AjouterA(hierarchie);
+            Accessibilite.AjouterLeTexte(hierarchie, _phrase);
             foreach (var lien in _liens)
                 lien.AjouterA(hierarchie);
-            _defilement.verticalScroller.valueChanged += _ => hierarchie.RefreshNodeFrames();
         }
     }
 }

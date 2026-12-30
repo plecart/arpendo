@@ -20,7 +20,7 @@
 /client/android/gradlew     text eol=lf
 /client/android/gradlew.bat text eol=crlf
 
-# Polices, images et modèles : ni conversion de fin de ligne, ni diff, ni fusion texte.
+# Polices, images, formes de l'interface et modèles : ni conversion de fin de ligne, ni diff, ni fusion texte.
 *.ttf  binary
 *.otf  binary
 *.woff2 binary
@@ -28,6 +28,7 @@
 *.jpg  binary
 *.jpeg binary
 *.webp binary
+*.bytes binary
 *.fbx  binary
 *.glb  binary
 

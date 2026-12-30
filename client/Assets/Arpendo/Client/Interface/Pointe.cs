@@ -1,4 +1,3 @@
-using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -81,14 +80,6 @@ namespace Arpendo.Client.Interface
             }
         }
 
-        void Tracer(Painter2D crayon, float retrait)
-        {
-            var sommets = Sommets(contentRect.size, _dessin.Avancee, retrait);
-            crayon.BeginPath();
-            crayon.MoveTo(sommets[0]);
-            foreach (var sommet in sommets.Skip(1))
-                crayon.LineTo(sommet);
-            crayon.ClosePath();
-        }
+        void Tracer(Painter2D crayon, float retrait) => crayon.TracerLeContour(Sommets(contentRect.size, _dessin.Avancee, retrait));
     }
 }

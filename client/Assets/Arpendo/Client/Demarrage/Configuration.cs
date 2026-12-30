@@ -23,7 +23,7 @@ namespace Arpendo.Client.Demarrage
         /// <summary>L'identifiant du client OAuth Web, que Credential Manager demande (<c>serverClientId</c>).</summary>
         public string ClientWeb;
 
-        /// <summary>L'adresse de la page « Politique de confidentialité », en <c>https://</c> (spec UX §4).</summary>
+        /// <summary>L'adresse de la page « Confidentialité », en <c>https://</c> (spec UX §4).</summary>
         public string AdresseDeConfidentialite;
 
         /// <summary>L'adresse de la page « CGU », en <c>https://</c> (spec UX §4).</summary>

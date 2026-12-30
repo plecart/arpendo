@@ -155,6 +155,50 @@
     color: var(--on-surface-muted);
 }
 
+/*
+ * Une page verte, bord à bord (spec UX §4, §1.9) : son texte est en on-frame, et le jour, son bouton d'action
+ * s'inverse. La spec ne dit pas sa couleur pressée : celle du libellé, à 10 %, comme sur les autres boutons.
+ */
+.page-verte {
+    background-color: var(--page);
+}
+
+.page-verte .texte {
+    color: var(--on-frame);
+}
+
+.page-verte .bouton--action > .bouton__fond {
+    --pointe-fond: #FDFBF6;
+}
+
+.page-verte .bouton--action > .bouton__libelle {
+    color: #123D1E;
+}
+
+.page-verte .bouton--action > .bouton__couche {
+    --pointe-fond: #123D1E;
+}
+
+.page-verte .bouton--action:active > .bouton__couche {
+    opacity: 0.1;
+}
+
+.sombre .page-verte .bouton--action > .bouton__fond {
+    --pointe-fond: var(--accent);
+}
+
+.sombre .page-verte .bouton--action > .bouton__libelle {
+    color: var(--on-accent);
+}
+
+.sombre .page-verte .bouton--action > .bouton__couche {
+    --pointe-fond: var(--accent-pressed);
+}
+
+.sombre .page-verte .bouton--action:active > .bouton__couche {
+    opacity: 1;
+}
+
 /* Le message d'un échec sous son bouton (ActionEtMessage). */
 .action__message {
     margin-top: var(--space-2);

@@ -33,21 +33,23 @@ namespace Arpendo.Client.Rendu.Tests
 
         Bouton[] Liens => _ecran.Query<Bouton>(className: "bouton--lien").ToList().ToArray();
 
+        // Les couleurs de sa marque, sur le vert de jour comme de nuit (spec UX §1.9, §4).
         [UnityTest]
-        public IEnumerator La_marque_est_dans_le_tiers_haut_et_l_action_en_bande_basse_un_message_ne_les_deplace_pas()
+        public IEnumerator Le_bouton_de_Google_est_blanc_dans_les_deux_modes([Values] bool sombre)
         {
-            yield return MiseEnPage();
-            var (marque, connexion) = (_ecran.Q<BlocDeMarque>().worldBound, Connexion.worldBound);
-            Assert.That(_ecran.Q(className: "bloc-de-marque__signe").worldBound.yMax, Is.LessThan(800f / 3f));
-            Assert.That(connexion, Is.EqualTo(new Rect(16f, 670f, 328f, 58f)));
-            Assert.That(Liens.Select(lien => (lien.worldBound.y, lien.worldBound.height)), Is.EqualTo(new[] { (736f, 48f), (736f, 48f) }));
-            Assert.That(Liens[1].worldBound.xMin - Liens[0].worldBound.xMax, Is.GreaterThanOrEqualTo(8f));
+            yield return Regler(systeme => systeme.ModeSombre = sombre);
+            Assert.That((ColorUtility.ToHtmlStringRGB(Connexion.resolvedStyle.backgroundColor), ColorUtility.ToHtmlStringRGB(Connexion.Q<Texte>().resolvedStyle.color)),
+                Is.EqualTo(("FFFFFF", "1F1F1F")));
+        }
 
-            _ecran.Afficher(message: Textes.Fr["connexionEchec"]);
+        [UnityTest]
+        public IEnumerator Trop_larges_les_liens_passent_l_un_sous_l_autre_a_8_dp()
+        {
+            foreach (var lien in Liens)
+                lien.Libelle = "Un libellé long pour un lien";
             yield return MiseEnPage();
-            var message = _ecran.Query<Texte>().Where(texte => texte.text == Textes.Fr["connexionEchec"]).First();
-            Assert.That(message.worldBound.yMax, Is.EqualTo(connexion.yMin - 16f));
-            Assert.That((_ecran.Q<BlocDeMarque>().worldBound, Connexion.worldBound), Is.EqualTo((marque, connexion)));
+            var (haut, bas) = (Liens[0].worldBound, Liens[1].worldBound);
+            Assert.That((haut.x, bas.x, bas.yMin - haut.yMax), Is.EqualTo((20f, 20f, 8f)));
         }
 
         // L'indicateur tourne animations coupées : un état, pas une transition (spec UX §1.6).
@@ -61,7 +63,7 @@ namespace Arpendo.Client.Rendu.Tests
             var angle = indicateur.resolvedStyle.rotate.angle.value;
             yield return new WaitForSecondsRealtime(0.1f);
             Assert.That(indicateur.resolvedStyle.rotate.angle.value, Is.Not.EqualTo(angle));
-            Assert.That(Connexion.Q<Texte>().resolvedStyle.visibility, Is.EqualTo(Visibility.Hidden));
+            Assert.That(new[] { Connexion.Q<Texte>(), Connexion.Q(className: "bouton__logo") }.Select(element => element.resolvedStyle.visibility), Is.All.EqualTo(Visibility.Hidden));
             Assert.That((Connexion.Actif, Connexion.resolvedStyle.opacity), Is.EqualTo((false, 1f)));
 
             Connexion.Appuyer();
@@ -84,21 +86,22 @@ namespace Arpendo.Client.Rendu.Tests
             _ecran.Afficher(horsLigne: true);
             yield return MiseEnPage();
             Connexion.Appuyer();
-            Assert.That((_demandes, Connexion.Actif), Is.EqualTo((0, false)));
+            Assert.That((_demandes, Connexion.Actif, Connexion.resolvedStyle.opacity), Is.EqualTo((0, false, 0.38f)));
             Assert.That(Connexion.Q<Texte>().resolvedStyle.visibility, Is.EqualTo(Visibility.Visible));
         }
 
         [UnityTest]
-        public IEnumerator Le_lecteur_d_ecran_lit_la_marque_le_message_puis_les_actions_et_le_bouton_en_cours_garde_son_libelle()
+        public IEnumerator Le_lecteur_d_ecran_lit_la_page_de_haut_en_bas_et_le_bouton_en_cours_garde_son_libelle()
         {
             var hierarchie = new AccessibilityHierarchy();
             _ecran.AjouterA(hierarchie);
             yield return MiseEnPage();
-            Assert.That(Lus(hierarchie), Is.EqualTo(new[] { "Arpendo", "prends du terrain", "Se connecter avec Google", "Politique de confidentialité", "CGU" }));
+            var sousLAccroche = new[] { "Se connecter avec Google", "En te connectant, tu acceptes les conditions d'utilisation.", "Confidentialité", "CGU" };
+            Assert.That(Lus(hierarchie), Is.EqualTo(new[] { "Arpendo", "prends du terrain" }.Concat(sousLAccroche)));
 
             _ecran.Afficher(enCours: true, message: "message");
             yield return MiseEnPage();
-            Assert.That(Lus(hierarchie), Is.EqualTo(new[] { "Arpendo", "prends du terrain", "message", "Se connecter avec Google", "Politique de confidentialité", "CGU" }));
+            Assert.That(Lus(hierarchie), Is.EqualTo(new[] { "Arpendo", "message" }.Concat(sousLAccroche)));
             Assert.That(hierarchie.rootNodes.Where(noeud => noeud.state == AccessibilityState.Disabled).Select(noeud => noeud.label),
                 Is.EqualTo(new[] { "Se connecter avec Google" }));
         }
