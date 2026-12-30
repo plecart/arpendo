@@ -36,7 +36,7 @@ dépend pas de l'appareil.
 | Point | Verdict | Capture | Coût mesuré sur le téléphone |
 |---|---|---|---|
 | 1. La carte repeinte (UX §3.2, §3.3) | **Tient en changeant ceci** : la rue d'un territoire est un peu plus claire que son sol. À la même teinte, elle disparaissait hors des villes denses | `telephone-lieux`, `rues-jour`, `rues-nuit` | 30 images/s tenues à 3 000 tuiles et MSAA 4x |
-| 2. La part d'éclaircissement | **Tient en changeant ceci** : 20 % le jour et 25 % la nuit, au lieu de 30 et 36 % | `niveaux-jour`, `niveaux-nuit` | Aucun : une couleur dans une table |
+| 2. La part d'éclaircissement | **Tient en changeant ceci** : 20 % le jour et 25 % la nuit, au lieu de 30 et 36 % | `telephone-jour` à 20 %, `telephone-nuit` à 25 % ; les trois niveaux : `niveaux-jour`, `niveaux-nuit` | Aucun : une couleur dans une table |
 | 3. Le cadre (§7.1) | **Tient** | `telephone-jour`, `telephone-nuit` | 0,2 à 0,5 ms du fil principal, carte immobile |
 | 4. Le signe, sa trame et le relief (§4) | **Tient**, en maillage | `telephone-jour`, `telephone-nettete` | 0,4 Mio de mémoire, 54 Ko dans l'APK, premier affichage d'une page vide |
 | 5. Le personnage (§3.4.1) | **Tient** | `telephone-jour`, `telephone-nuit` | Aucun ralentissement mesuré |
@@ -193,8 +193,8 @@ géométrie pour le disque :
 Nothing Phone (1), Android 15, Nothing OS 3.2, écran 1080 × 2400 à 60 Hz, 461 × 1024 dp. Le 30 décembre 2026 vers minuit,
 téléphone branché, à 25 ou 26 °C.
 
-![De jour : la carte, la Connexion, le pseudo, les dix couleurs](dessin/telephone-jour.webp)
-![De nuit : idem](dessin/telephone-nuit.webp)
+![De jour, sol à 20 % : la carte, la Connexion, le pseudo, les dix couleurs](dessin/telephone-jour.webp)
+![De nuit, sol à 25 % : idem](dessin/telephone-nuit.webp)
 ![Le Vésinet, Giverny, la vue de loin, et la République sans réseau](dessin/telephone-lieux.webp)
 
 ### Temps de trame
@@ -243,6 +243,7 @@ Dans une pièce noire, le mainteneur a comparé les niveaux, les rues et les vue
 
 Dehors, en plein jour, **sous un ciel gris**, le mainteneur a refait la comparaison :
 - **sol à 20 %** ;
+- prune et magenta, ocre et vert pomme : distincts, en vue normale et dans les deux vues daltoniennes ;
 - rues plus claires : gardées ;
 - score, temps, nouvelles et personnage : lisibles ;
 - Connexion, pseudo et dix couleurs : bons.
