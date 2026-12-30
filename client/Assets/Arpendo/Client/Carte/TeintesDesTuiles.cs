@@ -42,6 +42,7 @@ namespace Arpendo.Client.Carte
             Shader.SetGlobalFloat("_LargeurDuCheveu", (float)CouleursDesTuiles.LargeurDuCheveu);
             Shader.SetGlobalFloat("_LargeurDuTraitInterne", (float)CouleursDesTuiles.LargeurDuTraitInterne);
             Shader.SetGlobalFloat("_LargeurDuTirete", (float)CouleursDesTuiles.LargeurDuTirete);
+            Shader.SetGlobalFloat("_LargeurDeLaPulsation", (float)CouleursDesTuiles.LargeurDeLaPulsation);
         }
 
         // Les joueurs du premier aplat, puis ceux du suivant.

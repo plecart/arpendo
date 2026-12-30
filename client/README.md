@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/CessionDuDoigt`, `Carte/FondDeCarte`, `Carte/TeintesDesTuiles`, `Carte/VueDeRecentrer`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton ; `CoucheDesTuiles` et `MaillageDeTuiles` ; les deux shaders du fond et celui des tuiles (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Carte/GrilleH3`, `Carte/Territoires` et ses types, `Carte/EstompageDesTraits`, `Carte/CouleursDesTuiles`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Carte/GrilleH3`, `Carte/Territoires` et ses types, `Carte/EstompageDesTraits`, `Carte/CouleursDesTuiles`, `Carte/AnimationDeCapture`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Le démarrage fini (« Le démarrage »), `Amorce` attend le premier jeton de carte ; dans l'éditeur, elle
 n'attend rien. Elle choisit alors la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
@@ -106,17 +106,27 @@ peint au plan du sol, sans profondeur, après le bâti : l'appartenance se lit a
 net à la frontière. Une tuile possédée se dessine quatre fois, une par aplat, là où le stencil porte cet aplat : un
 matériau pour chacun. Une tuile à prendre se dessine une fois, mêlée au fond. Chaque triangle va du centre de la tuile à
 un côté, et ses sommets portent les distances à ce côté, à celui d'avant et à celui d'après, d'où le shader tire les
-traits, nets jusque dans les coins. Les files 2004 et 2005 sont celles des tuiles ; ce qui se dessine par-dessus, comme le marqueur du joueur, prend
+traits, nets jusque dans les coins. Les files 2004 à 2006 sont celles des tuiles ; ce qui se dessine par-dessus, comme le marqueur du joueur, prend
 au-dessus, sans dépasser 2500, la dernière file opaque.
+
+Une capture s'anime sans réécrire de maillage à chaque image. Son paquet garde la tuile telle qu'elle était, et montre
+déjà ses voisines telles qu'elles deviennent ; un maillage de plus, la tuile seule telle qu'elle devient, se fond
+par-dessus, bord épaissi, par les quatre matériaux « Tuile capturée ». `CoucheDesTuiles` ne pose à chaque image que deux
+valeurs globales, `_CouleurDeLaCapture` et `_PulsationDeLaCapture`, tirées d'`AnimationDeCapture` (« Le domaine »), et
+réveille le rendu. À la fin, le paquet se reconstruit et ce maillage disparaît : il reste ce qu'aurait dessiné un
+changement sans animation.
 
 `Client/Carte/TeintesDesTuiles` pose les couleurs et les largeurs de `CouleursDesTuiles` en valeurs globales de shader, une
 ligne de onze par aplat — la couleur manquante, puis les dix `color_id` —, et suit le mode comme `FondDeCarte`. La couche y
 ajoute mon `color_id` (`_Moi`) et les pixels d'un dp, estompage compris (`_PixelsParDp`).
 
-Les tuiles entrent par `ICarte` : `RemplacerLesTuiles`, ma couleur et l'ensemble des tuiles possédées, puis
-`ChangerLesTuiles`, avant ou après `Afficher`. Chacune réveille le rendu si elle change quelque chose. Rien d'autre ne vide
-la couche : un chargement qui échoue n'appelle rien. `CarteAbsente` les ignore. Personne ne les appelle encore : les vraies
-tuiles viennent avec #230.
+Les tuiles entrent par `ICarte`, avant ou après `Afficher` : `RemplacerLesTuiles`, ma couleur et l'ensemble des tuiles
+possédées ; `ChangerLesTuiles`, un lot, sans animation ; `CapturerLaTuile`, celle où je me trouve, animée, et le téléphone
+vibre — la carte appelle elle-même l'action reçue par `Afficher`, que `Amorce` tire du Pont (« Le plugin Android ») : on
+n'anime pas sans vibrer. Animations coupées par le système, la couleur change d'un coup et le téléphone vibre quand même.
+Chacune réveille le rendu si elle change quelque chose, et termine alors d'un coup la capture en cours. Rien d'autre ne
+vide la couche : un chargement qui échoue n'appelle rien. `CarteAbsente` les ignore. Personne ne les appelle encore : les
+vraies tuiles viennent avec #230.
 
 La vue est celle de `CameraDeCarte` (« Le domaine »), jamais celle du SDK. `Client/Carte/SuiviDeLaVue`,
 commun aux deux cartes, pose la caméra d'Unity dessus, au plus une fois par image, quand la vue ou les
@@ -682,6 +692,12 @@ son origine, puis ses tuiles possédées et à prendre, leurs sommets en mètres
 de chaque côté — bord, interne, tireté ou rien. `PaquetDeTuiles.DepuisLeCentre` place cette origine par rapport au
 centre de la vue, par le plus court chemin en longitude. Le contour d'une tuile ne se calcule qu'une fois.
 
+`Capturer` donne ma couleur à une tuile et la garde en deux états jusqu'à `Terminer` : dans son paquet, telle qu'elle
+était ; seule, dans un paquet de plus rendu sous son propre index, telle qu'elle devient. Une seule capture est en cours :
+toute entrée qui change quelque chose la termine d'abord, et un test exige que chaque entrée de la classe ait son cas.
+`AnimationDeCapture` dit où en est l'animation après un temps écoulé : la part de la nouvelle couleur, en 300 ms
+(`motion-map`), et celle de la pulsation du bord, au plus fort à 200 ms et revenue à 400.
+
 Les tuiles à prendre se trouvent par `GrilleH3.Voisines` ; tout le reste vient des arêtes communes (`AretesCommunes`) :
 deux tuiles sont voisines si les milieux d'un de leurs côtés tombent dans la même case de 1,2 m, ou à moins d'un
 millimètre de part et d'autre d'une limite de case. Une tolérance est nécessaire : les sommets calculés sur le
@@ -692,7 +708,7 @@ demi-tuile de 24 dp, hypothèse à régler à l'arrêt visuel de #215.
 
 `CouleursDesTuiles` donne les couleurs de cette couche, par `color_id` et par mode, et la largeur de ses traits (spec UX
 §3.3) : le sol, la rue, le toit et le mur, nus ou sous le trait interne, le bord, puis le cheveu, et la pâleur et le tireté
-d'une tuile à prendre. Les teintes d'un joueur se tirent de `PaletteDesJoueurs` par mélange ; `outline` (§1.5) remplace une couleur qui
+d'une tuile à prendre, et la largeur du bord au plus fort de la pulsation. Les teintes d'un joueur se tirent de `PaletteDesJoueurs` par mélange ; `outline` (§1.5) remplace une couleur qui
 manque, et `Depot/InterfaceTests` la compare à celle des feuilles USS. Les murs et le tireté de nuit ont les
 parts de la maquette, que la spec ne chiffre pas.
 

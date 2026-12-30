@@ -31,10 +31,16 @@ Shader "Arpendo/Tuiles"
     float _LargeurDuCheveu;
     float _LargeurDuTraitInterne;
     float _LargeurDuTirete;
+    float _LargeurDeLaPulsation;
 
     // Mon rang, ou -1, et les pixels d'un dp de trait, estompage compris : posés par CoucheDesTuiles.
     int _Moi;
     float _PixelsParDp;
+
+    // Où en est la capture en cours (AnimationDeCapture) : la part de la nouvelle couleur, et celle de l'épaisseur que
+    // prend le bord. Posées par CoucheDesTuiles, elles aussi.
+    float _CouleurDeLaCapture;
+    float _PulsationDeLaCapture;
 
     // Un sommet d'un des triangles d'une tuile, du centre à un côté (MaillageDeTuiles).
     struct Tuile
@@ -59,6 +65,52 @@ Shader "Arpendo/Tuiles"
         float large = dp * _PixelsParDp;
         return saturate((min(large, distance + 0.5) - max(0, distance - 0.5)) / clamp(distance + 0.5, 1e-3, 1));
     }
+
+    struct Possedee
+    {
+        float4 position : SV_POSITION;
+        float3 distances : TEXCOORD0;
+        nointerpolation float3 bords : TEXCOORD1;
+        nointerpolation half4 aplat : TEXCOORD2;
+        nointerpolation half4 interne : TEXCOORD3;
+        // Sa couleur, puis sa largeur, en dp.
+        nointerpolation float4 bord : TEXCOORD4;
+    };
+
+    Possedee SommetPossede(Tuile tuile)
+    {
+        int joueur = (int)round(tuile.genre.x * 255);
+        Possedee trace;
+        trace.position = TransformObjectToHClip(tuile.position);
+        trace.distances = tuile.places.xyz;
+        trace.bords = tuile.genre.yzw;
+        trace.aplat = _AplatsDesTuiles[_Aplat * JOUEURS + joueur];
+        trace.interne = _AplatsSousLeTraitInterne[_Aplat * JOUEURS + joueur];
+        trace.bord = float4(_BordsDesTuiles[joueur].rgb, joueur == _Moi ? _LargeurDeMonBord : _LargeurDuBordDUnAutre);
+        return trace;
+    }
+
+    float PlusProche(float3 distances, bool3 lesquelles)
+    {
+        float3 retenues = lesquelles ? distances : 1e6;
+        return min(retenues.x, min(retenues.y, retenues.z));
+    }
+
+    // La pulsation épaissit tous les côtés : un bord depuis sa largeur, un trait interne depuis rien.
+    half3 Peindre(Possedee trace, float pulsation)
+    {
+        float3 d = trace.distances;
+        d /= float3(ParPixel(d.x), ParPixel(d.y), ParPixel(d.z));
+        bool3 bords = trace.bords > 0.5;
+        float bord = PlusProche(d, bords);
+        float interne = PlusProche(d, !bords);
+
+        // Les deux tuiles tracent chacune leur moitié du trait interne.
+        half3 couleur = lerp(trace.aplat.rgb, trace.interne.rgb, Couverture(interne, _LargeurDuTraitInterne / 2));
+        couleur = lerp(couleur, trace.bord.rgb, Couverture(interne, _LargeurDeLaPulsation * pulsation));
+        couleur = lerp(couleur, trace.bord.rgb, Couverture(bord, lerp(trace.bord.w, _LargeurDeLaPulsation, pulsation)));
+        return lerp(couleur, _CheveuDesTuiles.rgb, Couverture(bord, _LargeurDuCheveu));
+    }
     ENDHLSL
 
     SubShader
@@ -68,7 +120,7 @@ Shader "Arpendo/Tuiles"
         ZTest Always
         ZWrite Off
 
-        // Un matériau ne garde qu'une des deux passes (ProductionDeLaCarte).
+        // Un matériau ne garde qu'une des trois passes (ProductionDeLaCarte).
         Pass
         {
             Name "Possedees"
@@ -76,51 +128,31 @@ Shader "Arpendo/Tuiles"
             Stencil { Ref [_Aplat] Comp Equal }
 
             HLSLPROGRAM
-            #pragma vertex Sommet
+            #pragma vertex SommetPossede
             #pragma fragment Pixel
 
-            struct Trace
+            half4 Pixel(Possedee trace) : SV_Target
             {
-                float4 position : SV_POSITION;
-                float3 distances : TEXCOORD0;
-                nointerpolation float3 bords : TEXCOORD1;
-                nointerpolation half4 aplat : TEXCOORD2;
-                nointerpolation half4 interne : TEXCOORD3;
-                // Sa couleur, puis sa largeur, en dp.
-                nointerpolation float4 bord : TEXCOORD4;
-            };
-
-            Trace Sommet(Tuile tuile)
-            {
-                int joueur = (int)round(tuile.genre.x * 255);
-                Trace trace;
-                trace.position = TransformObjectToHClip(tuile.position);
-                trace.distances = tuile.places.xyz;
-                trace.bords = tuile.genre.yzw;
-                trace.aplat = _AplatsDesTuiles[_Aplat * JOUEURS + joueur];
-                trace.interne = _AplatsSousLeTraitInterne[_Aplat * JOUEURS + joueur];
-                trace.bord = float4(_BordsDesTuiles[joueur].rgb, joueur == _Moi ? _LargeurDeMonBord : _LargeurDuBordDUnAutre);
-                return trace;
+                return half4(Peindre(trace, 0), 1);
             }
+            ENDHLSL
+        }
 
-            float PlusProche(float3 distances, bool3 lesquelles)
+        // La tuile capturée, telle qu'elle devient, fondue sur ce qu'elle était.
+        Pass
+        {
+            Name "Capturee"
+            Tags { "LightMode" = "UniversalForwardOnly" }
+            Stencil { Ref [_Aplat] Comp Equal }
+            Blend One OneMinusSrcAlpha
+
+            HLSLPROGRAM
+            #pragma vertex SommetPossede
+            #pragma fragment Pixel
+
+            half4 Pixel(Possedee trace) : SV_Target
             {
-                float3 retenues = lesquelles ? distances : 1e6;
-                return min(retenues.x, min(retenues.y, retenues.z));
-            }
-
-            half4 Pixel(Trace trace) : SV_Target
-            {
-                float3 d = trace.distances;
-                d /= float3(ParPixel(d.x), ParPixel(d.y), ParPixel(d.z));
-                bool3 bords = trace.bords > 0.5;
-                float bord = PlusProche(d, bords);
-
-                // Les deux tuiles tracent chacune leur moitié du trait interne.
-                half4 couleur = lerp(trace.aplat, trace.interne, Couverture(PlusProche(d, !bords), _LargeurDuTraitInterne / 2));
-                couleur.rgb = lerp(couleur.rgb, trace.bord.rgb, Couverture(bord, trace.bord.w));
-                couleur.rgb = lerp(couleur.rgb, _CheveuDesTuiles.rgb, Couverture(bord, _LargeurDuCheveu));
-                return couleur;
+                return half4(Peindre(trace, _PulsationDeLaCapture), 1) * _CouleurDeLaCapture;
             }
             ENDHLSL
         }

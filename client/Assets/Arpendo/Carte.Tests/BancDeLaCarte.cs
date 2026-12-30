@@ -94,6 +94,9 @@ namespace Arpendo.Carte.Tests
             return _image.GetPixel((int)place.x, (int)place.y);
         }
 
+        /// <summary>La dernière image, entière.</summary>
+        protected Color32[] Image() => _image.GetPixels32();
+
         protected static Color Hexadecimale(string couleur)
         {
             ColorUtility.TryParseHtmlString(couleur, out var lue);

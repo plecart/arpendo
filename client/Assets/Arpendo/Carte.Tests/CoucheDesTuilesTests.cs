@@ -11,14 +11,20 @@ using UnityEngine.TestTools;
 
 namespace Arpendo.Carte.Tests
 {
-    /// <summary>Les maillages de la couche des tuiles, un par paquet : ce qu'ils portent, et leur place.</summary>
+    /// <summary>
+    /// Les maillages de la couche des tuiles, un par paquet : ce qu'ils portent, et leur place ; puis la capture, et ce
+    /// qui l'interrompt.
+    /// </summary>
     public class CoucheDesTuilesTests : TestsDeRendu
     {
-        const int Moi = 7;
+        const int Moi = TuilesDEssai.Moi;
 
         CameraDeCarte _camera;
         CoucheDesTuiles _couche;
         GameObject _oeil;
+        ReglagesCarte _reglages;
+        int _vibrations;
+        double _maintenant;
 
         [SetUp]
         public void Installer()
@@ -26,8 +32,12 @@ namespace Arpendo.Carte.Tests
             _oeil = new GameObject("Caméra", typeof(Camera)) { tag = "MainCamera" };
             _camera = CameraDEssai.Creer();
             _couche = new GameObject("Tuiles").AddComponent<CoucheDesTuiles>();
-            _couche.Suivre(_camera, Resources.Load<ReglagesCarte>(nameof(ReglagesCarte)).Tuiles);
+            _reglages = Resources.Load<ReglagesCarte>(nameof(ReglagesCarte));
+            (_vibrations, _maintenant) = (0, 100);
+            Suivre();
         }
+
+        void Suivre() => _couche.Suivre(_camera, _reglages, () => _vibrations++, () => _maintenant);
 
         [TearDown]
         public void Ranger()
@@ -92,6 +102,107 @@ namespace Arpendo.Carte.Tests
             yield return MiseEnPage();
             Assert.That(OnDemandRendering.renderFrameInterval, Is.EqualTo(1));
         }
+
+        // ─── La capture ─────────────────────────────────────────────────────────────────────────
+
+        [UnityTest]
+        public IEnumerator Une_capture_vibre_une_fois_et_s_anime_400_ms(
+            [ValueSource(typeof(TuilesDEssai), nameof(TuilesDEssai.CasDeCapture))] string cas)
+        {
+            _couche.Remplacer(Moi, TuilesDEssai.AvantLaCapture[cas]);
+            yield return MiseEnPage();
+            Assert.That(Animees(), Is.Zero);
+
+            _couche.Capturer(TuilesDEssai.Ici);
+            yield return MiseEnPage();
+            Assert.That((Animees(), _vibrations), Is.EqualTo((1, 1)));
+
+            _maintenant += 0.399;
+            yield return MiseEnPage();
+            Assert.That(Animees(), Is.EqualTo(1));
+
+            _maintenant += 0.002;
+            yield return MiseEnPage();
+            Assert.That((Animees(), _vibrations), Is.EqualTo((0, 1)));
+        }
+
+        [UnityTest]
+        public IEnumerator Une_seconde_capture_termine_la_premiere_et_dure_400_ms_elle_aussi()
+        {
+            _couche.Remplacer(Moi, new EtatDeTuile[0]);
+            _couche.Capturer(TuilesDEssai.Ici);
+            yield return MiseEnPage();
+            _maintenant += 0.2;
+            _couche.Capturer(GrilleH3.Voisines(TuilesDEssai.Ici)[0]);
+            yield return MiseEnPage();
+            Assert.That((Animees(), _vibrations), Is.EqualTo((1, 2)));
+
+            _maintenant += 0.399;
+            yield return MiseEnPage();
+            Assert.That(Animees(), Is.EqualTo(1));
+
+            _maintenant += 0.002;
+            yield return MiseEnPage();
+            Assert.That((Animees(), _vibrations), Is.EqualTo((0, 2)));
+        }
+
+        [UnityTest]
+        public IEnumerator Un_lot_ne_s_anime_ni_ne_vibre_et_termine_la_capture_en_cours()
+        {
+            _couche.Remplacer(Moi, new EtatDeTuile[0]);
+            _couche.Capturer(TuilesDEssai.Ici);
+            yield return MiseEnPage();
+
+            _couche.Changer(GrilleH3.Voisines(TuilesDEssai.Ici).Select(tuile => EtatDeTuile.Possedee(tuile, Moi)));
+            yield return MiseEnPage();
+
+            Assert.That((Animees(), _vibrations), Is.EqualTo((0, 1)));
+        }
+
+        [UnityTest]
+        public IEnumerator Animations_coupees_la_couleur_change_d_un_coup_et_le_telephone_vibre()
+        {
+            yield return Regler(systeme => systeme.EchelleDesAnimations = 0f);
+            _couche.Remplacer(Moi, new EtatDeTuile[0]);
+
+            _couche.Capturer(TuilesDEssai.Ici);
+            yield return MiseEnPage();
+
+            Assert.That((Animees(), _vibrations), Is.EqualTo((0, 1)));
+            Assert.That(Paquets().Single().sharedMesh.GetIndexCount(1), Is.EqualTo(18), "ma tuile, déjà possédée");
+        }
+
+        [UnityTest]
+        public IEnumerator Avant_l_affichage_une_capture_ne_s_anime_ni_ne_vibre()
+        {
+            Object.DestroyImmediate(_couche.gameObject);
+            var objet = new GameObject("Tuiles");
+            objet.SetActive(false);
+            _couche = objet.AddComponent<CoucheDesTuiles>();
+            _couche.Capturer(TuilesDEssai.Ici);
+
+            Suivre();
+            objet.SetActive(true);
+            yield return MiseEnPage();
+
+            Assert.That((Paquets().Length, Animees(), _vibrations), Is.EqualTo((1, 0, 0)));
+        }
+
+        [UnityTest]
+        public IEnumerator Le_rendu_reste_eveille_le_temps_d_une_capture_et_pas_plus()
+        {
+            _couche.gameObject.AddComponent<RythmeDuRendu>().Suivre(Calques, _camera);
+            _couche.Capturer(TuilesDEssai.Ici);
+            yield return new WaitForSecondsRealtime(1.3f);
+            Assert.That(OnDemandRendering.renderFrameInterval, Is.EqualTo(1), "l'animation, à l'arrêt sur sa première image");
+
+            _maintenant += 1;
+            yield return new WaitForSecondsRealtime(1.3f);
+            Assert.That(OnDemandRendering.renderFrameInterval, Is.EqualTo(30));
+        }
+
+        // Les maillages qui se fondent sur la couche.
+        int Animees() => _couche.GetComponentsInChildren<Renderer>().Count(rendu => rendu.sharedMaterials.Contains(_reglages.TuileCapturee.Last()));
 
         MeshFilter[] Paquets() => _couche.GetComponentsInChildren<MeshFilter>();
     }

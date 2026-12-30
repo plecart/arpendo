@@ -21,7 +21,9 @@ namespace Arpendo.Client
         /// <param name="jetonCourant">Rend le jeton Mapbox à employer, ou <c>null</c> quand aucun n'est
         /// valide ; à relire à chaque emploi, en mémoire seulement. <c>null</c> lui-même dans l'éditeur,
         /// où la carte prend le jeton du poste.</param>
-        void Afficher(CameraDeCarte camera, Func<string> jetonCourant);
+        /// <param name="vibrer">Donne un retour haptique léger : la carte l'appelle à chaque capture
+        /// (<see cref="CapturerLaTuile"/>).</param>
+        void Afficher(CameraDeCarte camera, Func<string> jetonCourant, Action vibrer);
 
         /// <summary>
         /// Remplace ma couleur et toutes les tuiles de la couche (spec UX §3.3), avant ou après <see cref="Afficher"/>.
@@ -33,11 +35,22 @@ namespace Arpendo.Client
         /// <exception cref="ArgumentOutOfRangeException">Un index n'est pas celui d'une tuile : rien n'a changé.</exception>
         void RemplacerLesTuiles(int? maCouleur, IEnumerable<EtatDeTuile> ensemble);
 
-        /// <summary>Change des tuiles de la couche, ensemble, avant ou après <see cref="Afficher"/>.</summary>
+        /// <summary>Change des tuiles de la couche, ensemble, sans animation ni vibration, avant ou après
+        /// <see cref="Afficher"/>.</summary>
         /// <param name="changements">L'état que prend chaque tuile.</param>
         /// <exception cref="ArgumentOutOfRangeException">Une tuile possédée n'a pas l'index d'une tuile : rien n'a
         /// changé.</exception>
         void ChangerLesTuiles(IEnumerable<EtatDeTuile> changements);
+
+        /// <summary>
+        /// Capture la tuile où se trouve le joueur : elle prend ma couleur, animée, et le téléphone vibre, même quand le
+        /// système coupe les animations (spec UX §3.3). Sans effet si elle a déjà ma couleur ; avant
+        /// <see cref="Afficher"/>, elle change comme par <see cref="ChangerLesTuiles"/>. Tout changement qui arrive avant
+        /// la fin de l'animation la termine d'un coup.
+        /// </summary>
+        /// <param name="tuile">Son index H3.</param>
+        /// <exception cref="ArgumentOutOfRangeException">L'index n'est pas celui d'une tuile : rien n'a changé.</exception>
+        void CapturerLaTuile(ulong tuile);
 
         /// <summary>
         /// Le logo que le fournisseur des données exige sur la carte, à montrer tel quel (spec UX §7.0) ;

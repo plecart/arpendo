@@ -11,11 +11,11 @@ using UnityEngine.TestTools;
 namespace Arpendo.Carte.Tests
 {
     /// <summary>
-    /// Les pixels de la couche des tuiles (spec UX §3.3) : dans chacune de trois tuiles, une rue, un bâtiment et du sol.
+    /// Les pixels de la couche des tuiles (spec UX §3.3), sur des tuiles qui ont chacune une rue, un bâtiment et du sol.
     /// </summary>
     public class RenduDesTuilesTests : BancDeLaCarte
     {
-        const int Moi = 7;
+        const int Moi = TuilesDEssai.Moi;
 
         // Depuis le centre d'une tuile, en unités du monde.
         static readonly Vector3 Sol = new Vector3(-0.04f, 0f, 0.02f);
@@ -23,61 +23,123 @@ namespace Arpendo.Carte.Tests
         static readonly Vector3 Immeuble = new Vector3(0.03f, 0f, 0.02f);
         static readonly Vector3 TailleDeLImmeuble = new Vector3(0.03f, 0.015f, 0.03f);
 
+        CoucheDesTuiles _couche;
+        double _maintenant;
+
         [UnityTest]
         public IEnumerator Chaque_surface_a_sa_couleur_dans_la_tuile_possedee_dans_celle_a_prendre_et_dans_la_libre([Values] bool sombre)
         {
-            yield return Regler(systeme => systeme.ModeSombre = sombre);
-            TeintesDesTuiles.Suivre(Calques);
-            var camera = CameraDEssai.Creer();
-            Ajouter<SuiviDeLaVue>().Suivre(camera);
-            var couche = Ajouter<CoucheDesTuiles>();
-            couche.Suivre(camera, Materiaux.Tuiles);
-
-            couche.Remplacer(Moi, new[] { EtatDeTuile.Possedee(TuilesDEssai.Ici, Moi) });
-            yield return MiseEnPage();
-            var maillage = couche.GetComponentInChildren<MeshFilter>();
-            Vector3 Centre(int tuile) => maillage.transform.TransformPoint(maillage.sharedMesh.vertices[18 * tuile]);
+            yield return OuvrirSurMaTuile(sombre);
             // Les six à prendre d'abord, puis la mienne.
-            var mienne = Centre(6);
-            var aPrendre = Enumerable.Range(0, 6).Select(Centre).OrderBy(centre => Mathf.Abs(centre.x - mienne.x)).First();
+            var mienne = Sommet(6, 0);
+            var aPrendre = Enumerable.Range(0, 6).Select(tuile => Sommet(tuile, 0)).OrderBy(centre => Mathf.Abs(centre.x - mienne.x)).First();
             var libre = 2 * aPrendre - mienne;
-            Poser(Matiere("Sol"), Vector3.zero, new Vector3(5f, 0f, 5f));
-            foreach (var centre in new[] { mienne, aPrendre, libre })
-            {
-                Poser(Matiere("Routes"), centre + Rue, new Vector3(0.05f, 0f, 0.02f));
-                Poser(Matiere("Bâti"), centre + Immeuble, TailleDeLImmeuble);
-            }
+            Batir(mienne, aPrendre, libre);
 
             yield return Rendre();
 
             string Fond(SurfaceDuFond surface) => CouleursDuFond.Hexadecimale(surface, sombre);
-            string Teinte(AplatDeTuile aplat) => CouleursDesTuiles.Aplat(aplat, Moi, sombre);
             var fond = new[] { Fond(SurfaceDuFond.Sol), Fond(SurfaceDuFond.Route), Fond(SurfaceDuFond.ToitLibre), Fond(SurfaceDuFond.Mur) };
             var (voile, opacite) = CouleursDesTuiles.Paleur(Moi, sombre);
-            Verifier("la mienne", mienne, new[]
-            {
-                Teinte(AplatDeTuile.Sol), Teinte(AplatDeTuile.Rue), PaletteDesJoueurs.Hexadecimale(Moi), Teinte(AplatDeTuile.Mur),
-            });
+            Verifier("la mienne", mienne, MesAplats(sombre));
             Verifier("à prendre", aPrendre, fond, couleur => Color.Lerp(couleur, Hexadecimale(voile), (float)opacite), tolerance: 1);
             Verifier("libre", libre, fond);
 
-            couche.Remplacer(Moi, Enumerable.Empty<EtatDeTuile>());
+            _couche.Remplacer(Moi, Enumerable.Empty<EtatDeTuile>());
             yield return Rendre();
 
             Verifier("rendue", mienne, fond);
             Verifier("qui ne l'est plus", aPrendre, fond);
         }
 
+        [UnityTest]
+        public IEnumerator Une_tuile_capturee_fond_vers_sa_couleur_pulse_et_finit_comme_sans_animation(
+            [ValueSource(typeof(TuilesDEssai), nameof(TuilesDEssai.CasDeCapture))] string cas, [Values] bool sombre)
+        {
+            yield return OuvrirSurMaTuile(sombre);
+            var (centre, milieuDUnCote) = (Sommet(6, 0), (Sommet(6, 1) + Sommet(6, 2)) / 2);
+            // À 5 dp du côté : au-delà des 3,6 dp du bord, en deçà des 8 de la pulsation.
+            var sousLaPulsation = Vector3.MoveTowards(milieuDUnCote, centre, 0.009f);
+            Batir(centre);
+            var avant = TuilesDEssai.AvantLaCapture[cas];
+            _couche.Remplacer(Moi, avant);
+            yield return Rendre();
+            var departs = Points(centre).Select(Vu).ToArray();
+
+            _couche.Capturer(TuilesDEssai.Ici);
+            yield return Rendre();
+            Assert.That(Points(centre).Select(Vu), Is.EqualTo(departs), "à la première image");
+
+            _maintenant += 0.2;
+            yield return Rendre();
+            // 1 - (1/3)³ : aux deux tiers de motion-map.
+            const float Part = 26 / 27f;
+            var (points, arrivees) = (Points(centre), MesAplats(sombre));
+            for (var surface = 0; surface < points.Length; surface++)
+                Attendre(Vu(points[surface]), Color.Lerp(departs[surface], Hexadecimale(arrivees[surface]), Part), $"à 200 ms, surface {surface}", tolerance: 1);
+            // À 1/27 près de l'ancienne couleur, dix niveaux au plus.
+            Attendre(Vu(sousLaPulsation), Hexadecimale(CouleursDesTuiles.Bord(Moi, sombre)), "la pulsation", tolerance: 10);
+
+            _maintenant += 0.2;
+            yield return Rendre();
+            var animee = Image();
+            _couche.Remplacer(Moi, avant);
+            yield return MiseEnPage();
+            _couche.Changer(new[] { EtatDeTuile.Possedee(TuilesDEssai.Ici, Moi) });
+            yield return Rendre();
+            Assert.That(animee.SequenceEqual(Image()), "à la fin, au pixel près");
+            Verifier("capturée", centre, MesAplats(sombre));
+        }
+
+        IEnumerator OuvrirSurMaTuile(bool sombre)
+        {
+            yield return Regler(systeme => systeme.ModeSombre = sombre);
+            TeintesDesTuiles.Suivre(Calques);
+            var camera = CameraDEssai.Creer();
+            Ajouter<SuiviDeLaVue>().Suivre(camera);
+            _couche = Ajouter<CoucheDesTuiles>();
+            _couche.Suivre(camera, Materiaux, vibrer: null, () => _maintenant);
+            _couche.Remplacer(Moi, new[] { EtatDeTuile.Possedee(TuilesDEssai.Ici, Moi) });
+            yield return MiseEnPage();
+        }
+
+        // Le sommet d'une tuile du maillage : au rang 0, son centre ; aux rangs 1 et 2, les bouts d'un côté.
+        Vector3 Sommet(int tuile, int rang)
+        {
+            var maillage = _couche.GetComponentInChildren<MeshFilter>();
+            return maillage.transform.TransformPoint(maillage.sharedMesh.vertices[18 * tuile + rang]);
+        }
+
+        void Batir(params Vector3[] centres)
+        {
+            Poser(Matiere("Sol"), Vector3.zero, new Vector3(5f, 0f, 5f));
+            foreach (var centre in centres)
+            {
+                Poser(Matiere("Routes"), centre + Rue, new Vector3(0.05f, 0f, 0.02f));
+                Poser(Matiere("Bâti"), centre + Immeuble, TailleDeLImmeuble);
+            }
+        }
+
+        // Ceux d'une de mes tuiles, dans l'ordre de Points.
+        static string[] MesAplats(bool sombre) => new[] { AplatDeTuile.Sol, AplatDeTuile.Rue, AplatDeTuile.Toit, AplatDeTuile.Mur }
+            .Select(aplat => CouleursDesTuiles.Aplat(aplat, Moi, sombre)).ToArray();
+
+        // Un point du sol, de la rue, du toit et du mur d'une tuile.
+        static Vector3[] Points(Vector3 centre) => new[]
+        {
+            centre + Sol,
+            centre + Rue,
+            centre + Immeuble + Vector3.up * TailleDeLImmeuble.y,
+            centre + Immeuble + new Vector3(0f, TailleDeLImmeuble.y / 2f, -TailleDeLImmeuble.z / 2f),
+        };
+
         // Les couleurs du sol, de la rue, du toit et du mur d'une tuile ; mêlées au fond, à un arrondi près.
         void Verifier(string tuile, Vector3 centre, string[] couleurs, System.Func<Color, Color> melange = null, int tolerance = 0)
         {
-            var toit = centre + Immeuble + Vector3.up * TailleDeLImmeuble.y;
-            var mur = centre + Immeuble + new Vector3(0f, TailleDeLImmeuble.y / 2f, -TailleDeLImmeuble.z / 2f);
-            var points = new[] { ("sol", centre + Sol), ("rue", centre + Rue), ("toit", toit), ("mur", mur) };
-            foreach (var ((surface, point), couleur) in points.Zip(couleurs, (point, couleur) => (point, couleur)))
+            foreach (var (point, couleur) in Points(centre).Zip(couleurs, (point, couleur) => (point, couleur)))
             {
                 var attendue = Hexadecimale(couleur);
-                Attendre(Vu(point), melange?.Invoke(attendue) ?? attendue, $"{surface}, tuile {tuile}", tolerance);
+                Attendre(Vu(point), melange?.Invoke(attendue) ?? attendue, $"tuile {tuile}, {point - centre}", tolerance);
             }
         }
     }

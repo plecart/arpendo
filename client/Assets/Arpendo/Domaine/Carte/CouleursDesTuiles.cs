@@ -45,6 +45,10 @@ namespace Arpendo.Domaine.Carte
         /// <summary>La largeur du tireté d'une tuile à prendre, en dp.</summary>
         public const double LargeurDuTirete = 1.7;
 
+        /// <summary>La largeur du bord d'une tuile capturée, au plus fort de sa pulsation, en dp : celle de la maquette
+        /// (<c>BORD_QUI_PULSE</c>), à régler à l'arrêt visuel de #215.</summary>
+        public const double LargeurDeLaPulsation = 8;
+
         const string Papier = "#FDFBF6";
         const string Encre = "#1A1D18";
         const string Craie = "#EDEAE0";

@@ -97,6 +97,7 @@ namespace Arpendo.Domaine.Tests.Carte
             Assert.That(CouleursDesTuiles.LargeurDuCheveu, Is.EqualTo(0.7));
             Assert.That(CouleursDesTuiles.LargeurDuTraitInterne, Is.EqualTo(0.5));
             Assert.That(CouleursDesTuiles.LargeurDuTirete, Is.EqualTo(1.7));
+            Assert.That(CouleursDesTuiles.LargeurDeLaPulsation, Is.EqualTo(8), "la maquette");
         }
 
         [TestCase(0)]

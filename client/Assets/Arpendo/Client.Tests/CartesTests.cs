@@ -16,7 +16,7 @@ namespace Arpendo.Client.Tests
         {
             public Texture2D Logo => null;
 
-            public void Afficher(CameraDeCarte camera, Func<string> jetonCourant)
+            public void Afficher(CameraDeCarte camera, Func<string> jetonCourant, Action vibrer)
             {
             }
 
@@ -25,6 +25,10 @@ namespace Arpendo.Client.Tests
             }
 
             public void ChangerLesTuiles(IEnumerable<EtatDeTuile> changements)
+            {
+            }
+
+            public void CapturerLaTuile(ulong tuile)
             {
             }
         }

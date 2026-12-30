@@ -9,8 +9,11 @@ namespace Arpendo.Domaine.Carte
     /// les rend par paquets ; chaque entrée dit quels paquets elle oblige à reconstruire.
     /// </summary>
     /// <remarks>
-    /// Un paquet est la cellule parente de résolution 7 : 343 tuiles au plus, dont les sommets tiennent dans des indices
-    /// de 16 bits.
+    /// <para>Un paquet est la cellule parente de résolution 7 : 343 tuiles au plus, dont les sommets tiennent dans des
+    /// indices de 16 bits.</para>
+    /// <para>Une capture s'anime, une seule à la fois : d'ici à <see cref="Terminer"/>, la tuile capturée est un paquet de
+    /// plus, sous son propre index, seule et telle qu'elle devient, à fondre sur celui qui la garde telle qu'elle était.
+    /// Toute entrée qui change quelque chose la termine d'abord.</para>
     /// </remarks>
     public sealed class Territoires
     {
@@ -37,12 +40,26 @@ namespace Arpendo.Domaine.Carte
             public int? ColorId { get; set; }
         }
 
+        // Ce qui se dessine d'une tuile.
+        sealed class Aspect
+        {
+            public bool APrendre;
+            public int? ColorId;
+            public TraitDeTuile[] Traits;
+        }
+
         readonly Dictionary<ulong, Tuile> tuiles = new Dictionary<ulong, Tuile>();
         readonly Dictionary<ulong, List<Tuile>> paquets = new Dictionary<ulong, List<Tuile>>();
         readonly AretesCommunes<(Tuile Tuile, int Cote)> aretes = new AretesCommunes<(Tuile, int)>();
 
         // Hors de la palette, elle n'est celle d'aucune tuile.
         int? maCouleur;
+
+        // La capture en cours : la tuile, et ce que son paquet en montre encore, null si rien ne la dessinait.
+        (Tuile Tuile, Aspect Avant)? capture;
+
+        /// <summary>L'index de la tuile dont la capture est en cours ; <c>null</c> s'il n'y en a pas.</summary>
+        public ulong? Capturee => capture?.Tuile.Index;
 
         /// <summary>Remplace ma couleur et toutes les tuiles : une tuile absente de l'ensemble redevient libre.</summary>
         /// <param name="colorId">Mon <c>color_id</c> ; absent ou hors de la palette, aucune tuile n'est à prendre.</param>
@@ -62,19 +79,51 @@ namespace Arpendo.Domaine.Carte
         /// changé.</exception>
         public IReadOnlyCollection<ulong> Changer(IEnumerable<EtatDeTuile> changements) => Appliquer(maCouleur, changements);
 
+        /// <summary>Capture une tuile : elle prend ma couleur, comme par <see cref="Changer"/>, et devient
+        /// <see cref="Capturee"/>. Sans effet si elle l'a déjà.</summary>
+        /// <param name="tuile">Son index H3.</param>
+        /// <returns>Les paquets à reconstruire, dont celui de la tuile seule.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">L'index n'est pas celui d'une tuile : rien n'a changé.</exception>
+        public IReadOnlyCollection<ulong> Capturer(ulong tuile)
+        {
+            Connaitre(tuile);
+            var avant = AspectDe(tuiles[tuile]);
+            var rendus = Changer(new[] { EtatDeTuile.Possedee(tuile, maCouleur) });
+            if (rendus.Count == 0)
+                return rendus;
+            capture = (tuiles[tuile], avant);
+            return new HashSet<ulong>(rendus) { tuile };
+        }
+
+        /// <summary>Termine la capture en cours, s'il y en a une : la tuile n'est plus que ce qu'elle est devenue.</summary>
+        /// <returns>Les paquets à reconstruire, dont celui de la tuile seule, désormais vide.</returns>
+        public IReadOnlyCollection<ulong> Terminer()
+        {
+            if (!(Capturee is ulong tuile))
+                return Array.Empty<ulong>();
+            capture = null;
+            return new[] { PaquetDe(tuile), tuile };
+        }
+
         /// <summary>Ce qu'un paquet dessine.</summary>
         /// <param name="paquet">L'index du paquet, tel que rendu par une entrée.</param>
         /// <returns>Le paquet ; sans tuile, s'il n'a rien à dessiner.</returns>
         public PaquetDeTuiles Paquet(ulong paquet)
         {
-            // Libre, une tuile est à prendre si elle touche une des miennes ; sinon, rien ne la dessine.
-            var dessinees = paquets.TryGetValue(paquet, out var connues)
-                ? connues.Where(tuile => tuile.EstPossedee || tuile.Voisines.Any(EstAMoi)).ToList()
-                : new List<Tuile>();
+            var dessinees = Contenu(paquet).Where(tuile => tuile.Aspect != null).ToList();
             if (dessinees.Count == 0)
                 return new PaquetDeTuiles(default, Array.Empty<TuileDessinee>());
-            var origine = dessinees[0].Sommets[0];
-            return new PaquetDeTuiles(origine.EnDegres(), dessinees.Select(tuile => Dessiner(tuile, origine)).ToArray());
+            var origine = dessinees[0].Tuile.Sommets[0];
+            return new PaquetDeTuiles(origine.EnDegres(), dessinees.Select(tuile => Dessiner(tuile.Tuile, tuile.Aspect, origine)).ToArray());
+        }
+
+        IEnumerable<(Tuile Tuile, Aspect Aspect)> Contenu(ulong paquet)
+        {
+            if (paquet == Capturee)
+                return new[] { (tuiles[paquet], AspectDe(tuiles[paquet])) };
+            return paquets.TryGetValue(paquet, out var connues)
+                ? connues.Select(tuile => (tuile, tuile.Index == Capturee ? capture?.Avant : AspectDe(tuile)))
+                : Enumerable.Empty<(Tuile, Aspect)>();
         }
 
         IReadOnlyCollection<ulong> Appliquer(int? nouvelleCouleur, IEnumerable<EtatDeTuile> etats)
@@ -96,8 +145,11 @@ namespace Arpendo.Domaine.Carte
 
             foreach (var voisine in changees.Where(EstAMoi).SelectMany(tuile => GrilleH3.Voisines(tuile.Index)).ToList())
                 Connaitre(voisine);
-            return new HashSet<ulong>(changees.SelectMany(tuile => tuile.Voisines.Append(tuile))
+            var rendus = new HashSet<ulong>(changees.SelectMany(tuile => tuile.Voisines.Append(tuile))
                 .Where(tuile => tuile != null).Select(tuile => PaquetDe(tuile.Index)));
+            if (changees.Count > 0)
+                rendus.UnionWith(Terminer());
+            return rendus;
         }
 
         // La tuile, si cet état la change ; sinon null.
@@ -130,12 +182,20 @@ namespace Arpendo.Domaine.Carte
 
         bool EstAMoi(Tuile tuile) => maCouleur != null && tuile?.ColorId == maCouleur;
 
-        static TuileDessinee Dessiner(Tuile tuile, PointMercator origine) => new TuileDessinee(
+        // Libre, une tuile est à prendre si elle touche une des miennes ; sinon, rien ne la dessine : null.
+        Aspect AspectDe(Tuile tuile) => !tuile.EstPossedee && !tuile.Voisines.Any(EstAMoi) ? null : new Aspect
+        {
+            APrendre = !tuile.EstPossedee,
+            ColorId = tuile.ColorId,
+            Traits = tuile.Voisines.Select(voisine => Trait(tuile, voisine)).ToArray(),
+        };
+
+        static TuileDessinee Dessiner(Tuile tuile, Aspect aspect, PointMercator origine) => new TuileDessinee(
             tuile.Index,
-            !tuile.EstPossedee,
-            tuile.ColorId,
+            aspect.APrendre,
+            aspect.ColorId,
             tuile.Sommets.Select(origine.Vers).Select(sommet => ((float)sommet.Est, (float)sommet.Nord)).ToArray(),
-            tuile.Voisines.Select(voisine => Trait(tuile, voisine)).ToArray());
+            aspect.Traits);
 
         static TraitDeTuile Trait(Tuile tuile, Tuile voisine)
         {
