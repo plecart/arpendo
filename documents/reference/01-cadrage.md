@@ -236,7 +236,7 @@ Deux conditions, et deux seulement :
 **Implémentation :**
 
 - Distinguer en base `ended_by_timer` et `abandoned`. Le classement n'a de sens que dans le
-  premier cas ; dans le second on affiche « partie abandonnée », sans podium.
+  premier cas ; dans le second, aucun tableau des scores ne s'ouvre : chacun a choisi de partir.
 - Ordre impératif : **neutralisation → clôture**, sinon le dernier joueur sort en laissant
   ses hexagones orphelins.
 
@@ -2132,6 +2132,18 @@ rares : au Vésinet par endroits, à Giverny partout.
 
 Raisonnement : `documents/archive/decision-rues-dans-un-territoire.md`. Répercuté au §7.2, au schéma du §13.0 et
 dans `02-specification-ux.md` (§3.2, §3.3, §5.3, §14, §15.1, §15.2).
+
+### 18.23 Révision du 30 décembre 2026, la fin d'une partie abandonnée
+
+L'interrogatoire de #192 a demandé qui verrait cette feuille : seulement des joueurs partis d'eux-mêmes, devant un tableau
+sans joueur ni score.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §4.5 : « dans le second on affiche « partie abandonnée », sans podium » | **Aucun tableau des scores ne s'ouvre** : chacun a choisi de partir |
+
+Raisonnement : `documents/archive/decision-partie-abandonnee.md`. Répercuté au §4.5 et dans `02-specification-ux.md`
+(§9, §13.1). Le §8.4 ne change pas : l'historique, hors MVP, garde les parties abandonnées.
 
 ---
 
