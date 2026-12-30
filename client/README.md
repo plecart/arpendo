@@ -655,10 +655,12 @@ de chaque côté — bord, interne, tireté ou rien. `PaquetDeTuiles.DepuisLeCen
 centre de la vue, par le plus court chemin en longitude. Le contour d'une tuile ne se calcule qu'une fois.
 
 Les tuiles à prendre se trouvent par `GrilleH3.Voisines` ; tout le reste vient des arêtes communes (`AretesCommunes`) :
-deux tuiles sont voisines si un de leurs côtés a le même milieu, à un millimètre près. Une tolérance est
-nécessaire : les sommets calculés sur le téléphone s'écartent de ceux de h3-py de 3,2 nm au plus (mesuré le 30 décembre
-2026, sur les six positions publiques). `EstompageDesTraits` donne la part de leur largeur que gardent les traits en
-dézoom : ils maigrissent ensemble sous une demi-tuile de 24 dp, hypothèse à régler à l'arrêt visuel de #215.
+deux tuiles sont voisines si les milieux d'un de leurs côtés tombent dans la même case de 1,2 m, ou à moins d'un
+millimètre de part et d'autre d'une limite de case. Une tolérance est nécessaire : les sommets calculés sur le
+téléphone s'écartent de ceux de h3-py de 3,2 nm au plus (mesuré le 30 décembre 2026, sur les six positions publiques).
+
+`EstompageDesTraits` donne la part de leur largeur que gardent les traits en dézoom : ils maigrissent ensemble sous une
+demi-tuile de 24 dp, hypothèse à régler à l'arrêt visuel de #215.
 
 `CouleursDesTuiles` donne les couleurs de cette couche, par `color_id` et par mode, et la largeur de ses traits (spec UX
 §3.3) : le sol, la rue, le toit et le mur, nus ou sous le trait interne, le bord, puis le cheveu, et la pâleur et le tireté

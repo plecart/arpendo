@@ -53,7 +53,7 @@ namespace Arpendo.Domaine.Carte
         // Un tour ramène à la même colonne.
         static (int, int) Case(double est, double nord)
         {
-            var colonne = (int)Math.Floor(est) % CasesParTour;
+            var colonne = (int)Math.Floor(est);
             return (colonne < 0 ? colonne + CasesParTour : colonne, (int)Math.Floor(nord));
         }
     }
