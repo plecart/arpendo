@@ -37,11 +37,12 @@ dépend pas de l'appareil.
 |---|---|---|---|
 | 1. La carte repeinte (UX §3.2, §3.3) | **Tient en changeant ceci** : la rue d'un territoire est un peu plus claire que son sol. À la même teinte, elle disparaissait hors des villes denses | `telephone-lieux`, `rues-jour`, `rues-nuit` | 30 images/s tenues à 3 000 tuiles et MSAA 4x |
 | 2. La part d'éclaircissement | **Tient en changeant ceci** : 20 % le jour et 25 % la nuit, au lieu de 30 et 36 % | `niveaux-jour`, `niveaux-nuit` | Aucun : une couleur dans une table |
-| 3. Le cadre (§7.1) | **Tient** | `telephone-jour`, `telephone-nuit` | Aucun ralentissement mesuré |
+| 3. Le cadre (§7.1) | **Tient** | `telephone-jour`, `telephone-nuit` | 0,2 à 0,5 ms du fil principal, carte immobile |
 | 4. Le signe, sa trame et le relief (§4) | **Tient**, en maillage | `telephone-jour`, `telephone-nettete` | 0,4 Mio de mémoire, 54 Ko dans l'APK, premier affichage d'une page vide |
 | 5. Le personnage (§3.4.1) | **Tient** | `telephone-jour`, `telephone-nuit` | Aucun ralentissement mesuré |
 
-Les captures sont dans `dessin/`. Celles qui suivent, jusqu'à « Sur le téléphone », viennent de l'émulateur.
+Les captures sont dans `dessin/`. Celles qui suivent, jusqu'à « Sur le téléphone », viennent de l'émulateur,
+sauf `telephone-nettete`.
 
 ![Jour : l'app d'essai à gauche de chaque paire, la maquette à droite](dessin/comparaison-jour.webp)
 ![Nuit : idem](dessin/comparaison-nuit.webp)
@@ -148,7 +149,7 @@ mesurée : 1,3 Mo pour la trame, 4,2 Mo pour le relief, en ASTC 4×4.
 La nuit, l'anneau est en `#5E8E69`, le jeton `trame` de UX §1.5.
 
 **Retenu : le maillage**, d'après le téléphone. Il y est lissé : le crénelage du tableau ci-dessus est propre à l'émulateur.
-La décision 10 garde la voie la moins chère qui reste nette. La texture reste nette aussi, pour environ 6 Mo de mémoire ;
+La décision 10 garde la voie la moins chère qui reste nette. La texture reste nette aussi, pour environ 6 Mio de mémoire ;
 la vectorielle garde son défaut sur le téléphone.
 
 | Sur le téléphone | Témoin sans forme | Vectorielle | Texture | Maillage |
@@ -158,7 +159,9 @@ la vectorielle garde son défaut sur le téléphone.
 | Mémoire physique ajoutée, trame | 0 | 1,9 Mio | 1,6 Mio | 0,1 Mio |
 | Mémoire physique ajoutée, relief | 0 | 0,7 Mio | 4,1 Mio | 0,05 Mio |
 
-Le temps va de la création de l'élément à la fin de l'image côté processeur ; le travail du GPU n'y est pas.
+Le temps va de la création de l'élément à la fin de l'image côté processeur ; le travail du GPU n'y est pas. Les 0,4 Mio
+retenus pour le maillage sont la mémoire que compte Unity, plus haute que sa mémoire physique (0,15 Mio) ; les 6 Mio de la
+texture sont de la mémoire physique.
 
 ![Sur le téléphone, grossi quatre fois : vectorielle, texture, maillage ; le relief, puis la trame](dessin/telephone-nettete.webp)
 
@@ -217,7 +220,9 @@ tuiles. Intervalle entre deux images, en millisecondes. Une image est en retard 
   image en retard sur 12 130, carte déplacée ; cause non cherchée.
 - **Marge** : sans plafond, 2 644 images en 45 s, soit près de 59 par seconde pour un écran à 60 Hz. L'essai 3 en rendait
   43 dans la même vue. Les deux applications diffèrent trop pour dire d'où vient le gain.
-- **Le cadre et le personnage** ne changent aucun intervalle à 30 images/s.
+- **Le cadre et le personnage** ne changent aucun intervalle à 30 images/s. Carte immobile, le cadre ajoute 0,2 à
+  0,5 ms au temps médian du fil principal : 5,1 à 5,3 ms en vue de jeu, 11,0 à 11,5 en vue large. Carte déplacée, l'écart du
+  cadre, comme celui du personnage, se perd dans le bruit.
 - **Aucun repli de la décision 3** n'est nécessaire : trait entre tuiles, cheveu et tireté restent.
 - `gpuFrameTime` reste inexploitable sous OpenGL ES, comme à l'essai 3 : il compte l'attente.
 

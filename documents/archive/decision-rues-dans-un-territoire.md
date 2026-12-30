@@ -4,7 +4,7 @@
 raisonnement, pour qu'il ne soit pas rouvert sans élément nouveau.*
 
 **Date :** 29 décembre 2026. **Déclencheur :** l'arrêt `decisions-vs-doc` levé par l'essai du dessin sur la vraie carte
-(issue #247, PR #253).
+(issue #247, PR #253, reprise par la PR #259).
 
 ## La contradiction
 
