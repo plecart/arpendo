@@ -13,6 +13,7 @@ refus s'écrit en règle `ignore` de `.github/dependabot.yml`, jamais en fermetu
 
 Les refus du client tiennent aussi à une cause plus haute, lue par un test chacune : le NUnit 3.5
 d'Unity pour NUnit, l'éditeur du projet pour AGP et le wrapper, le H3 du serveur pour h3-java.
+Celle de `pocketken.H3`, la DLL du dépôt, se lit dans `client/dotnet/Domaine.Tests/Depot/`.
 """
 
 import json
@@ -44,6 +45,7 @@ REFUS_ATTENDUS = [
     ("docker-compose", "/infra", {"dependency-name": "postgres", "versions": [">=18"]}),
     ("docker", "/infra/postgres", {"dependency-name": "postgres", "versions": [">=18"]}),
     ("nuget", "/client/dotnet", {"dependency-name": "NUnit", "versions": [">=4"]}),
+    ("nuget", "/client/dotnet", {"dependency-name": "pocketken.H3", "versions": [">4.5.0.1"]}),
     (
         "gradle",
         "/client/android",
@@ -58,7 +60,7 @@ REFUS_ATTENDUS = [
 ]
 """Les règles `ignore` voulues, par écosystème et répertoire — décidées le 07/12/2026, la
 troisième le 13/12/2026 avec l'image `postgres` du dépôt, celles du client le 13/12/2026
-(#156), celle de h3-java le 28/12/2026."""
+(#156), celle de h3-java le 28/12/2026, celle de pocketken.H3 le 30/12/2026 (#215)."""
 
 EDITEUR_DES_OUTILS = "6000.3.30f1"
 """L'éditeur dont la page « Gradle version compatibility » d'Unity donne AGP 9.1.1 et Gradle 9.3.1
@@ -97,8 +99,15 @@ def _nunit_epingle() -> Version:
     return Version(reference.attrib["Version"])
 
 
+def _pocketken_epingle() -> Version:
+    """La version exacte de `pocketken.H3` que référence le domaine, entre crochets."""
+    return _une_version(
+        "dotnet/Domaine/Arpendo.Domaine.csproj", r'Include="pocketken\.H3" Version="\[([^\]]+)\]"'
+    )
+
+
 def _une_version(chemin: str, motif: str) -> Version:
-    """L'unique version que `motif` capture dans un fichier Gradle de `client/`."""
+    """L'unique version que `motif` capture dans un fichier de `client/`."""
     (version,) = re.findall(motif, (CLIENT / chemin).read_text(encoding="utf-8"))
     return Version(version)
 
@@ -141,6 +150,7 @@ CAUSES: dict[tuple[str, str], tuple[Callable[[], Version], Callable[[Version], V
     ("/infra", "postgres"): (_postgres_du_compose, _majeure_suivante),
     ("/infra/postgres", "postgres"): (_postgres_du_dockerfile, _majeure_suivante),
     ("/client/dotnet", "NUnit"): (_nunit_epingle, _majeure_suivante),
+    ("/client/dotnet", "pocketken.H3"): (_pocketken_epingle, _correctif_suivant),
     ("/client/android", "com.android.library"): (_agp_epingle, _correctif_suivant),
     ("/client/android", "gradle-wrapper"): (_gradle_epingle, _correctif_suivant),
     ("/client/Assets/Plugins/Android/Capture.androidlib", "com.uber:h3"): (
