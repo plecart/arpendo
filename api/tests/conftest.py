@@ -935,6 +935,15 @@ def client_sentry(
     return sentry_sdk.Client(**recues[0], **options, transport=transport), transport
 
 
+@contextmanager
+def sentry_local(taux: float = 1.0) -> Iterator[TransportEnMemoire]:
+    """Le client de `client_sentry`, à la portée du contexte, toutes intégrations actives."""
+    client, transport = client_sentry(taux)
+    with sentry_sdk.isolation_scope() as portee:
+        portee.set_client(client)
+        yield transport
+
+
 KID = "cle-locale-de-test"
 """Le `kid` sous lequel le faux JWKS publie la clé de la suite — Google sans Google (ADR
 `backend-12`) : `JwksLocal`, `Forge` et leurs fixtures servent la connexion et la suppression

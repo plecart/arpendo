@@ -8,19 +8,18 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-import sentry_sdk
 from conftest import (
     Horloge,
     HorlogeUtc,
     Lignes,
     Ouvrir,
-    client_sentry,
     creer_partie,
     modifier_session,
     ouvrir_remplacee,
     poser_statut,
     refus,
     relire_session,
+    sentry_local,
 )
 from fastapi import FastAPI
 from httpx import AsyncClient, Response
@@ -239,9 +238,7 @@ async def _evenements_du_refus(
     Au taux de 0,01 et sous un tirage qui écarte toute erreur ordinaire : seule une alerte part.
     """
     monkeypatch.setattr("sentry_sdk.client.random.random", lambda: 0.5)
-    local, transport = client_sentry(taux=0.01)
-    with sentry_sdk.isolation_scope() as portee:
-        portee.set_client(local)
+    with sentry_local(taux=0.01) as transport:
         assert (await _rafraichir(client, jeton)).is_error, "témoin : le jeton n'est pas refusé"
     return transport.evenements
 

@@ -32,8 +32,17 @@ from conftest import (
 )
 from fastapi import FastAPI
 from httpx import AsyncClient, Response
-from lots import REPUBLIQUE, corps_de, lignes_de, lot, participation, point
-from sqlalchemy import func, insert, select, update
+from lots import (
+    REPUBLIQUE,
+    clore,
+    corps_de,
+    lignes_de,
+    lot,
+    marcher,
+    participation,
+    point,
+)
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.core.logs import configure_logging
@@ -41,12 +50,7 @@ from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.models import Account, AuthIdentity, AuthSession, PseudoClaim
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.compte.suppression import delete_account
-from arpendo_api.domains.partie.models import (
-    Game,
-    GameResult,
-    GameStatistics,
-    PlayerStatistics,
-)
+from arpendo_api.domains.partie.models import GameResult, GameStatistics, PlayerStatistics
 from arpendo_api.domains.partie.participation import ActiveGame
 from arpendo_api.domains.territoire.models import PositionBatch
 from arpendo_api.main import create_app
@@ -293,46 +297,6 @@ async def test_supprimer_un_compte_hors_partie_ne_change_pas_ses_departs(
     assert await journal_de(app, partie) == journal
 
 
-async def _clore(app: FastAPI, partie: ActiveGame, *pseudos: str | None) -> None:
-    """Clôt la partie et écrit ce qu'elle garde, un pseudo par participation, par couleur."""
-    joueurs = [p.id for p in await participations_de(app, partie)]
-    async with fabrique_de(app).begin() as session:
-        await session.execute(
-            update(Game).where(Game.id == partie.id).values(status="ended_by_timer")
-        )
-        for couleur, (joueur, pseudo) in enumerate(zip(joueurs, pseudos, strict=True), start=1):
-            await session.execute(
-                insert(GameResult).values(
-                    player_game_id=joueur,
-                    pseudo=pseudo,
-                    color_id=couleur,
-                    pattern_id="plein",
-                    tiles=couleur,
-                    score=100 * couleur,
-                )
-            )
-            await session.execute(
-                insert(PlayerStatistics).values(
-                    player_game_id=joueur,
-                    captures=couleur,
-                    steals=0,
-                    steals_suffered=0,
-                    distinct_tiles=couleur,
-                )
-            )
-        await session.execute(
-            insert(GameStatistics).values(
-                game_id=partie.id,
-                duration_seconds=86_400,
-                players=len(joueurs),
-                players_at_end=len(joueurs),
-                captures=3,
-                steals=0,
-                distinct_tiles=3,
-            )
-        )
-
-
 async def test_supprimer_un_compte_retire_son_pseudo_et_ses_statistiques_des_parties_finies(
     app: FastAPI, forge: Forge, inscrire: Inscrire, horloge_utc: HorlogeUtc, supprimer: Supprimer
 ) -> None:
@@ -341,14 +305,15 @@ async def test_supprimer_un_compte_retire_son_pseudo_et_ses_statistiques_des_par
     joueur, autre = await inscrire(forge.sub), await inscrire()
     partagee = await creer_partie(app, joueur)
     await rejoindre_partie(app, autre, partagee.code, 2)
-    await _clore(app, partagee, joueur.pseudo, autre.pseudo)
-    seul = await creer_partie(app, joueur)
-    await _clore(app, seul, joueur.pseudo)
+    await marcher(app, joueur, horloge_utc.instant, REPUBLIQUE)
+    await clore(app, partagee)
+    await clore(app, await creer_partie(app, joueur))
     d_autre = await participation(app, autre)
     resultats = await lignes_de(app, GameResult)
     statistiques = await lignes_de(app, PlayerStatistics)
     des_parties = await lignes_de(app, GameStatistics)
     assert (len(resultats), len(statistiques), len(des_parties)) == (3, 3, 2), "témoin"
+    assert all(ligne["pseudo"] for ligne in resultats), "témoin"
 
     await supprimer(joueur)
 
@@ -483,7 +448,8 @@ lit que `pseudo_claim`, le jeton Mapbox ne lit que la mémoire de l'api, et les 
 partie ne lisent que `game` et `player_game`. Aucune course à perdre. L'état et le flux relisent les
 pseudos, mais dans un instantané, sans verrou : d'avant la suppression, ou d'après, et ils rendent
 alors `403 non_participant` ; un flux déjà admis finit au départ de son joueur. Les deux routes du
-résultat ne touchent que la participation et l'instantané de fin, qui survivent au compte."""
+résultat ne touchent que la partie, la participation et l'instantané de fin, qui survivent au
+compte."""
 
 
 async def _pendant_une_suppression(

@@ -9,8 +9,7 @@ de leurs valeurs ne ressemble à des secondes ni à une version : l'événement 
 
 import json
 import logging
-from collections.abc import Awaitable, Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
@@ -19,11 +18,10 @@ import sentry_sdk
 from conftest import (
     Inscrire,
     Lignes,
-    TransportEnMemoire,
     autorisation,
-    client_sentry,
     creer_partie,
     notre_handler_seul,
+    sentry_local,
 )
 from fastapi import FastAPI, Request
 from httpx import ASGITransport, AsyncClient
@@ -52,14 +50,6 @@ LOT = (
 """Un lot de positions, à une, deux et six décimales."""
 
 
-@contextmanager
-def _sentry_local() -> Iterator[TransportEnMemoire]:
-    client, transport = client_sentry()
-    with sentry_sdk.isolation_scope() as portee:
-        portee.set_client(client)
-        yield transport
-
-
 def _sans_coordonnee(*rendus: object) -> bool:
     ecrit = json.dumps(rendus, ensure_ascii=False)
     return "87.6" not in ecrit and "167.3" not in ecrit
@@ -85,7 +75,7 @@ def test_un_gabarit_fautif_n_envoie_aucun_argument_a_sentry(
     `sentry_sdk/integrations/logging.py`, 2.68.1). L'alerte qui suit porterait le fil."""
     notre_handler_seul()
 
-    with _sentry_local() as transport:
+    with sentry_local() as transport:
         try:
             raise RuntimeError("lot refusé")
         except RuntimeError:
@@ -102,7 +92,7 @@ def test_un_gabarit_fautif_n_envoie_aucun_argument_a_sentry(
 def test_une_correspondance_en_argument_perd_ses_coordonnees_grossieres() -> None:
     """Le SDK joint à l'événement les arguments bruts de la ligne, hors des emplacements que son
     propre filtre par clé visite."""
-    with _sentry_local() as transport:
+    with sentry_local() as transport:
         logging.getLogger("arpendo_api.essai").error("vu à %s", {"lat": 87.6, "lon": 167})
 
     (evenement,) = transport.evenements
@@ -113,7 +103,7 @@ def test_une_correspondance_en_argument_perd_ses_coordonnees_grossieres() -> Non
 def test_un_argument_seul_reste_dans_les_parametres_de_l_evenement() -> None:
     """Une limite du README : le message rendu perd la décimale que le gabarit nomme, l'argument
     brut est un nombre isolé, que rien ne nomme."""
-    with _sentry_local() as transport:
+    with sentry_local() as transport:
         logging.getLogger("arpendo_api.essai").error("lat=%s", 87.6)
 
     (evenement,) = transport.evenements
@@ -131,7 +121,7 @@ async def _erreur_de_base(
     qui en serait parti vers Sentry. `table` : une table temporaire à créer d'abord."""
     moteur = create_engine(settings)
     try:
-        with _sentry_local() as transport:
+        with sentry_local() as transport:
             async with moteur.connect() as connexion:
                 if table is not None:
                     await connexion.execute(text(f"CREATE TEMPORARY TABLE {table}"))
@@ -219,7 +209,7 @@ async def test_le_corps_d_une_requete_en_erreur_perd_ses_coordonnees(
     """La route lève une erreur qui recopie le lot : le corps joint et le texte de l'erreur sont
     les deux voies, dans l'événement comme dans la ligne qu'uvicorn écrit."""
     configure_logging()
-    with _sentry_local() as transport:
+    with sentry_local() as transport:
         app = create_app(settings)
         _poser_la_route(app, recevoir)
         hote = ASGITransport(app=app)
@@ -278,7 +268,7 @@ async def test_la_route_des_lots_n_ecrit_aucune_coordonnee(
         monkeypatch.setattr(routes, "apply_batch", echouer)
 
     configure_logging()
-    with _sentry_local() as transport:
+    with sentry_local() as transport:
         servie = create_app(settings)
         async with (
             servie.router.lifespan_context(servie),

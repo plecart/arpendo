@@ -119,7 +119,7 @@ class GameResult(Base):
 
     Ni elle ni les statistiques ne référencent ``account`` : la clôture, qui tient la partie,
     attendrait le compte que tient une suppression, qui attend la partie (décision 5 de #192). La
-    suppression du compte les efface donc elle-même.
+    suppression du compte retire donc elle-même le pseudo, et les statistiques du joueur.
 
     Attributs :
         pseudo: celui du joueur à la fin, ``None`` une fois son compte supprimé.
@@ -142,7 +142,7 @@ class GameStatistics(Base):
 
     Attributs :
         duration_seconds: de la création au terme, ou au dernier départ.
-        players: les participations ; un joueur revenu en a deux.
+        players: les participations ; un joueur en a une par passage.
         distinct_tiles: les tuiles prises au moins une fois.
     """
 

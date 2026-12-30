@@ -23,6 +23,7 @@ from lots import (
     appliquer,
     hexa,
     liberer,
+    lieux_eloignes,
     lignes_de,
     lot,
     marcher,
@@ -44,8 +45,7 @@ from arpendo_api.domains.territoire.models import Tile
 from arpendo_api.domains.territoire.neutralisation import neutralize_departed, neutralize_next
 from arpendo_api.worker import TASKS
 
-LIEUX: tuple[Lieu, ...] = tuple((48.80 + rang / 100, 2.35) for rang in range(5))
-"""Cinq tuiles, à plus d'un kilomètre l'une de l'autre."""
+LIEUX = lieux_eloignes(5)
 
 
 @pytest.fixture
