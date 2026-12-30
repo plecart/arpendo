@@ -36,7 +36,7 @@ disparaissait.
 ## Ce qui a été répercuté
 
 - `documents/reference/02-specification-ux.md` : §6, §1.8 (dessins hors Phosphor), §12.3 (les amorces gardent le relief).
-- `documents/reference/03-identite-visuelle.md` : §1, §1.5.
+- `documents/reference/03-identite-visuelle.md` : §1, §1.5, §4.8.
 - `documents/audit-visuel/` : écrans `leve`, `leve-attente`, `leve-echec`, `leve-200` ; les images `prudence-*` ne valent plus.
 - À suivre : l'issue #251, captures, critère de l'image et brief.
 - Inchangés : la Connexion, l'attente, la mise à jour et les amorces ; l'identité §4.7, journal du 28 décembre ; l'ordre et
