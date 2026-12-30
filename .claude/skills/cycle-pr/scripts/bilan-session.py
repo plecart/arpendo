@@ -138,7 +138,7 @@ INJECTED = (
 # `tool_use` d'un transcript de session qui en satisfait une est sa première porte (`Profile`) ;
 # une forme de plus s'ajoute par une ligne. `STARTED_SESSION` tient lieu de toute session que le
 # même transcript a démarrée **plus haut** par `START_SESSION_TOOL`, et c'est aussi ce que le
-# libellé en rend. Pour une session PR, c'est la session de relecture qu'elle démarre au go de son
+# libellé en rend. Pour une session PR d'avant le 2026-12-30, c'est la session de relecture démarrée au go de son
 # briefing ; la limite qu'en tire un transcript qui en démarre d'autres est dans la docstring du
 # module.
 # Population : `PORTES` dans la suite, tenue égale à cette table.

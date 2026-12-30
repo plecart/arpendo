@@ -70,7 +70,7 @@ dont le sujet le justifie (point 3), le geste tombant avant tout enfant. Dans ce
 
 Le brief d'une session de lot porte : le bloc du lot dans le corps de l'issue, l'effort retenu, le
 sujet accordé à `xhigh` s'il y en a un, la
-branche d'intégration, son lead, et la consigne « porte le cycle complet et délègue le code »
+branche d'intégration, l'adresse `local_…` de la coordinatrice, son lead, et la consigne « porte le cycle complet et délègue le code »
 (`cycle-pr` 3.1). Il nomme toujours son lead — celui de la vague, ou « aucun » :
 sans ce nom, la règle « à défaut l'émettrice » de `cycle-pr` (« Vague parallèle ») ferait de la
 coordinatrice le lead. Le premier lot non mergé — le lot 1, ou celui où reprend une issue déjà

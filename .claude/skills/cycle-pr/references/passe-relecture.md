@@ -10,7 +10,8 @@ mainteneur dans sa fenêtre et supportait que les commandes intégrées closent 
 14 au 30 décembre : sur 21 sessions de relecture, une seule a reçu un message du mainteneur, et
 chacune partait d'environ 115 000 tokens de contexte contre 43 000 au `relecteur`, relus à chaque
 appel. Et un sous-agent joue les deux commandes intégrées puis continue son tour (essayé le
-2026-12-30, `general-purpose`, v. « Réveil »).
+2026-12-30 sur `general-purpose` ; le rôle `relecteur` ne les a pas encore jouées, ses outils `Skill`
+et `Agent` datant du même jour).
 
 ## Lancement — à la première passe, sans accord à demander
 
@@ -47,7 +48,9 @@ chaque réveil : la tête bouge entre deux passes.
 
 1. Les deux vérifications de `relecteur.md` — où suis-je, puis détachement sur le SHA reçu.
 2. La ligne « relecture » de `.claude/pipeline.config.md`, par l'outil Skill. Elle s'exécute à
-   part et ne rend que ses constats : chaque appel est une relecture payée, un par réveil. **Ses deux
+   part et ne rend que ses constats : chaque appel est une relecture payée, un par réveil — trois
+   appels dans un même contexte ont chacun rejoué la commande (2026-12-30), qui ne se dit donc plus
+   « already loaded » comme le 2026-10-20. **Ses deux
    options `--include-…` sont obligatoires** : sans elles, les constats mineurs et ceux qu'elle classe
    antérieurs sont retirés sans le dire — mesuré le 2026-12-30 sur une PR, « No important
    findings » pour cinq constats, dont deux classés antérieurs sur une section que la PR ajoutait. Un
@@ -77,6 +80,10 @@ chaque réveil : la tête bouge entre deux passes.
    relevés`, puis ce que `relecteur.md` ordonne, les constats de chaque commande intégrée et les
    observations candidates.
 
+Une commande intégrée qui n'a pas tourné à ce réveil — « already loaded », refus, erreur — se rapporte
+« non jouée », jamais « sans constat » ; « Repli » s'applique. Un second appel de `/security-review`
+dans le même contexte n'est pas mesuré.
+
 Un rapport rendu sans cette ligne d'en-tête, ou fait du seul rapport d'une commande, est une passe
 inachevée : la session PR répond « reprends la passe <k> à l'étape <n> ».
 
@@ -95,8 +102,9 @@ ne merge pas : un constat se rapporte.
   message rappelle les deux vérifications **dans leur ordre** et ne demande jamais de restaurer
   une mutation avant elles : un agent repris peut reprendre dans l'arbre vivant de la session PR.
 - **Retrait — à la fermeture de la boucle**, par la session qui l'a lancé, relance faite ou dernier
-  constat traité s'il n'y en a pas ; jamais avant : tant qu'une relance peut s'ouvrir, il en est le
-  destinataire. Le verrou (`.git/worktrees/<id>/locked`) ne tient que pendant l'invocation initiale :
+  constat traité s'il n'y en a pas ; jamais avant, tant qu'une relance peut s'ouvrir. Une exception :
+  la session PR qui passe la main à un relais le retire avant sa passation, le relais ne pouvant pas
+  le reprendre. Le verrou (`.git/worktrees/<id>/locked`) ne tient que pendant l'invocation initiale :
   son absence ne dit rien de la vitalité de l'agent. `git worktree remove <chemin>` —
   `git worktree unlock` d'abord s'il refuse —, puis
   `git merge-base --is-ancestor worktree-agent-<id> origin/<trunk> && git branch -D worktree-agent-<id>` :

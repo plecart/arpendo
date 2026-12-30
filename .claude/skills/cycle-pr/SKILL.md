@@ -459,7 +459,8 @@ qu'elle couvre et ce qu'elle ne voit pas — jamais de mémoire :
    avant toute analyse — se dit dans « Relecture indépendante » du body, jamais en saut
    silencieux.
 
-**Ces deux commandes ne se jouent pas dans la session PR.** Elles y ont arrêté le cycle trois fois,
+**Ces deux commandes ne se jouent pas dans la session PR**, sauf en repli (`passe-relecture.md`,
+« Repli »), où elle enchaîne dans le même tour. Elles y ont arrêté le cycle trois fois,
 leur prompt exigeant une réponse finale faite de leur seul rapport ; le relecteur, lui, continue sa
 passe (`passe-relecture.md`, « Réveil »), et un arrêt ne lui coûterait qu'un réveil.
 
@@ -566,8 +567,8 @@ ne rouvre rien (« Sévérité »). La boucle s'arrête
 sur une passe sans bloquant ni important, et le body le dit. Les constats écartés sont notés avec
 leur raison dans le body (Étape 5).
 
-C'est **cette fermeture** — et elle seule — qui autorise le retrait du worktree du relecteur :
-tant que la boucle peut rouvrir une relance, il en est le destinataire, et le retirer n'est pas un
+C'est **cette fermeture** — et elle seule, hors relais de la session PR (`passe-relecture.md`, « Son
+worktree ») — qui autorise le retrait du worktree du relecteur : tant que la boucle peut rouvrir une relance, il en est le destinataire, et le retirer n'est pas un
 nettoyage, c'est une terminaison.
 
 **Pousser avant chaque réveil** — chaque passe, relance —, jamais en force :
@@ -1151,8 +1152,8 @@ Une session sait qu'elle a fini avant que le lead ne le sache : c'est elle qui p
 
 **Puis la session s'archive**, sans le demander, si le contrôle de fin passe
 ([references/sessions-liees.md](references/sessions-liees.md), « Archiver — le contrôle de fin ») :
-session liée, elle envoie son message de fin et son parent l'archive ; racine, elle rend son
-récapitulatif puis s'archive elle-même.
+démarrée par une autre, détachée ou non, elle envoie son message de fin et son parent l'archive ;
+lancée par le mainteneur, elle rend son récapitulatif puis s'archive elle-même.
 
 ## Les 5 idées à retenir
 

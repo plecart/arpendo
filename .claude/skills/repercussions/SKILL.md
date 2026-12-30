@@ -33,11 +33,12 @@ C'est la règle qui structure tout le reste.
   ouverte**, ou, sans PR entre deux lots légers, par le prompt du lot suivant (étape 5). C'est la
   seule sortie commentée du skill.
 
-**Règle d'or** : ce skill n'écrit jamais **en silence**. Une correction factuelle — référence,
-contrat déplacé, case déjà couverte, dépendance, complétion — s'applique sans attendre
-(`.claude/rules/contraintes.md`, « Accords permanents »), et le récapitulatif de l'étape 6 montre
-chaque diff. **Trois cas demandent un « go »** : l'édition touche le **périmètre** de l'issue ou une
-**décision verrouillée** ; elle ferme une issue ; elle est ambiguë.
+**Règle d'or** : ce skill n'écrit jamais **en silence**. Une correction factuelle, au sens de
+`.claude/rules/contraintes.md`, « Accords permanents », qui en porte la liste, s'applique sans
+attendre, et le récapitulatif de l'étape 6 montre chaque diff. **Trois cas demandent un « go »** :
+l'édition revient sur une **décision verrouillée** ou change ce que l'issue promet de livrer ; elle
+ferme une issue ; elle est ambiguë. Une édition qui renvoie l'issue en `needs-interrogation`
+(étape 5) relève toujours du premier cas.
 
 ## Délégation
 

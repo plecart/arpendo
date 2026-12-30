@@ -94,9 +94,11 @@ demande pas (`sessions-liees.md`, « Archiver — le contrôle de fin »).
 raison) : le lead se nomme d'abord `vague-<k>` (`set_session_title` sur `"self"`, `<k>` lu comme
 le dit l'étape 4), puis démarre une session par issue à préparer — une issue `bug` à part, voir
 plus bas —, `start_session` avec `initiation: user_asked`, `context: fresh`, `use_worktree: false`
-écrit en clair, `wake_when_done: true`, `title: <préfixe> › #<N> tri` (`sessions-liees.md`,
+écrit en clair, `title: <préfixe> › #<N> tri` (`sessions-liees.md`,
 « Identité », une racine se nomme d'abord), `model` et `effort` écrits
-(même référence, « Héritage »).
+(même référence, « Héritage »). Une session de tri partage le dossier du lead : elle reste liée si
+l'application refuse de la détacher, et ses notes de fin de tour s'ignorent sans appel ni ligne. Une
+session d'issue `bug`, qui a son worktree, se détache et se range (« Détacher au démarrage »).
 La session
 n'écrit que dans GitHub et lit le code dans le dossier du lead — qui, tant que ses sessions
 lisent, n'y écrit rien et n'y change pas de branche ; omis, `use_worktree` lui donne un worktree à
@@ -104,8 +106,8 @@ elle dès que le lead travaille dans un worktree (description de l'outil, lue le
 brief :
 
 ```
-Tu es une session de préparation de vague, démarrée par la session lead — ton parent, dont
-l'adresse est dans ton prompt système. Tu n'écris que dans GitHub : ni fichier, ni branche, ni
+Tu es une session de préparation de vague, démarrée par la session lead — ton parent,
+<local_… du lead>. Tu n'écris que dans GitHub : ni fichier, ni branche, ni
 commande du projet hors lecture. Une écriture qu'un skill exige — ADR, amendement d'un document
 (`decisions-vs-doc`), `.out-of-scope/` (`triage`) — ne se fait pas ici : « bloquant : <…> » à
 ton parent.
@@ -115,7 +117,7 @@ Invoque le skill `triage` (outil Skill) avec #N, puis `interroge-moi` avec #N s'
 lancé ; tes questions se posent au mainteneur, dans ta fenêtre. Une fois toutes tranchées et
 écrites, publie le brief d'agent et applique la transition par `triage`, sans redemander
 (.claude/rules/contraintes.md, « Accords permanents »), puis envoie à ton parent « interrogatoire #N
-terminé — ready-for-agent proposé » — ou « terminé — #N en <état> » si l'issue s'arrête ailleurs
+terminé — ready-for-agent posé » — ou « terminé — #N en <état> » si l'issue s'arrête ailleurs
 (.claude/skills/cycle-pr/references/sessions-liees.md, « Fin de travail »). Le message ne part
 qu'une fois la transition appliquée, y compris celui que demande `interroge-moi` à sa fin.
 ```
@@ -212,7 +214,7 @@ worktree se demande en clair,
 `use_worktree: true` : omis, l'outil donne à l'enfant le dossier du lead quand celui-ci travaille
 dans un dossier simple (description de l'outil, lue le 2026-10-18), et les premiers gestes des
 sessions basculeraient tour à tour la même branche. Le modèle et l'effort de chaque session suivent le
-barème de la coordinatrice (même référence, point 3), sous le plafond du lead (question de
+barème de `.claude/skills/cycle-pr/references/coordinatrice.md`, « Au go du découpage », point 3, sous le plafond du lead (question de
 l'étape 2), fixé au démarrage et jamais changé en cours de session. Le lead ne
 lance aucun `relecteur` : chaque session PR lance et retire le sien
 (`.claude/skills/cycle-pr/references/passe-relecture.md`).
@@ -327,8 +329,7 @@ Les champs, tous requis :
 - `titre` : `#<N> <titre court de l'issue>` ;
 - `avancement` : de 0 à 100, par le barème ci-dessous ;
 - `resume` : une phrase en langage courant, réécrite à chaque appel, qui dit l'état courant et
-  quand le mainteneur doit agir — « relecture indépendante en cours, 2 constats à corriger »,
-  « bloquée : CI rouge sur main » ; une question en attente n'y figure pas, l'application la
+  quand le mainteneur doit agir — « bloquée : CI rouge sur main » ; une question en attente n'y figure pas, l'application la
   marque sur la session ;
 - `sessions` : les sessions de la colonne Session de ses lignes — relais et lots compris, des
   sœurs (étape 5) —, chacune en `{ titre, local_id, role }` — son
@@ -402,18 +403,19 @@ coordinatrice (`.claude/skills/cycle-pr/references/coordinatrice.md`). En lot l�
 en repli, la session qui finit un lot écrit, après sa passe
 `repercussions`, le prompt du lot suivant depuis
 `.claude/skills/cycle-pr/references/prompt-lot-suivant.md` et le **remet au mainteneur** ;
-la session neuve crée sa branche, puis envoie au lead son `local_…` (`get_session` sur `self`,
-mesuré le 2026-10-18) et
-sa branche. Le lead l'inscrit au tableau (étape 4), et répond par ce que lui seul sait : base du
-moment, PR en vol, fichiers croisés. Le lead ne réécrit plus le prompt à chaque frontière — c'est
+la session neuve crée sa branche, puis envoie au lead le message « démarrée » de `sessions-liees.md`
+(« Fin de travail »), son `local_…` lu par `get_session` sur `self` (mesuré le 2026-10-18). Le lead
+l'inscrit au tableau (étape 4), et ne répond que s'il sait un croisement de fichiers ou un ordre de
+merge qu'elle ne peut pas lire dans `gh pr list`. Le lead ne réécrit plus le prompt à chaque frontière — c'est
 exactement ce qui faisait grossir son contexte.
 
 **Le brief**, dans cet ordre :
 
 ```
-Tu es la session de l'issue #N, démarrée par la session lead de la vague — ton parent, dont
-l'adresse est dans ton prompt système : ton interlocuteur pour la vérification avant merge de
-`cycle-pr` (Étape 7).
+Tu es la session de l'issue #N, démarrée par la session lead de la vague — ton parent,
+<local_… du lead>, à qui tu n'écris que les messages de
+.claude/skills/cycle-pr/references/sessions-liees.md, « Fin de travail ». Tes questions au mainteneur
+se posent dans ta fenêtre, sans l'en prévenir.
 Premier geste, avant toute écriture :
 `git fetch origin && git checkout -b <type>/<slug> --no-track origin/main`
 (.claude/skills/cycle-pr/references/sessions-liees.md, « Premier geste »). Puis provisionne ton
@@ -729,9 +731,9 @@ compte moins de 3 PR de plus de 1 500 lignes.
   première cause de conflits.
 - Chaque session suit `cycle-pr` à la lettre (le parallélisme ne dispense d'aucune étape, ni du
   cleanup pass verbatim).
-- **Une mesure se reproduit avant d'arbitrer.** Quand une session soumet au lead un écart au brief
-  fondé sur une mesure, le lead écrit la commande qui joue ce que le programme fait réellement, un
-  `releveur` la lance, avant de choisir entre les options : elles partagent toutes cette prémisse. Mesuré : une écriture
+- **Une mesure se reproduit avant d'arbitrer.** Un écart au brief fondé sur une mesure s'arbitre dans
+  la session PR, avec le mainteneur s'il est `[V]`, pas chez le lead. Elle écrit la commande qui joue
+  ce que le programme fait réellement, un `releveur` la lance, avant de choisir entre les options : elles partagent toutes cette prémisse. Mesuré : une écriture
   refusée à la racine d'un volume, quand le programme écrit dans un sous-dossier qui l'accepte, a
   coûté un arbitrage à défaire.
 - **Jamais d'auto-merge dans le trunk**, même en parallèle : chaque PR vers le trunk attend son
