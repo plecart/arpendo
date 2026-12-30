@@ -244,7 +244,7 @@ le lead ou la coordinatrice l'archive ; sinon elle est racine, comme l'est toujo
 compte pas au point 4 de la sortante. Pour la sortante d'un relais, le livrable du point 1 est la
 passation relue ; le point 2 est sans objet ; le point 5 garde l'arbre propre et compare la tête
 locale à `origin/<branche>`, un stash en attente étant nommé, SHA compris, dans la passation. Une racine rend son récapitulatif, puis s'archive (`archive_session` sur `"self"`,
-qui termine la conversation), sauf si le mainteneur vient de lui écrire. Un point manque : la session
+qui termine la conversation), sauf s'il lui reste une demande du mainteneur à traiter. Un point manque : la session
 reste ouverte et le nomme, sans demander si elle doit s'archiver. Refusé par l'application — session
 épinglée, ouverte à l'écran —, l'archivage se dit en une ligne et ne se contourne pas.
 
