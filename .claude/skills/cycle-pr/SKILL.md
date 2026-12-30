@@ -254,8 +254,8 @@ code de niveau strict (`.claude/pipeline.config.md`, « Qualité »), la **passe
 de ce bloc ; l'annonce de
 l'étape suivante (« Next : commit 2/3 ») est un **titre**, pas une demande d'autorisation. Les
 seuls arrêts légitimes du cycle : une question `[V]` dont dépend **tout** ce qui reste à faire, un
-arrêt `decisions-vs-doc` (`[C]`), le point d'arrêt humain (zone sensible, une fois par PR, au
-commit qui assemble l'écran — 3.5) et le « go » de l'Étape 7. Une `[V]` dont une partie du travail
+arrêt `decisions-vs-doc` (`[C]`), le point d'arrêt humain (écran, une fois par PR, au
+commit qui l'assemble ; commit sensible, une fois par décision — 3.5) et le « go » de l'Étape 7. Une `[V]` dont une partie du travail
 ne dépend pas s'inscrit dans le body de la PR draft, sous « Questions en attente », avec
 l'hypothèse réversible retenue d'ici là, et le cycle continue sur cette partie ; elle sera posée
 groupée au prochain arrêt. La question se pose dans cette fenêtre, sans prévenir le parent
@@ -367,6 +367,10 @@ Uniquement si tout passe. Message = **titre conventional commit seul** (préfixe
 ```
 git commit -m "type(scope): description"
 ```
+
+Dans une zone à la cadence « commit sensible », la session PR répond d'abord aux trois questions de
+`.claude/rules/contraintes.md`, « L'arrêt de commit sensible » : elle commite, ou s'arrête et explique.
+Le brief du `developpeur` dit alors de rendre le bloc vert **sans le commiter**.
 
 Pas de corps, pas de footer, pas de `Co-Authored-By`, pas de numéro de PR. Breaking change : `!`
 dans le titre.

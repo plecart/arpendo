@@ -171,8 +171,9 @@ renvoient. Un accord couvre ce qu'il nomme, rien d'autre ; le go de merge dans l
      (`cycle-pr/references/coordinatrice.md`, « Au go du découpage ») ;
   5. une dépense, ou un effort `xhigh` non accordé ;
   6. un outil de la pipeline en panne (`cycle-pr` Étape 1, « Éprouver les outils d'abord »).
-- **Un commit vert sur une branche de PR** ne demande jamais d'accord, quelle que soit la zone : la
-  relecture, puis le go de merge le couvrent.
+- **Un commit vert sur une branche de PR** ne demande pas d'accord : la relecture, puis le go de
+  merge le couvrent. Seule exception, un commit qui change une décision sensible (« L'arrêt de commit
+  sensible »).
 - **Le brief d'une issue interrogée** — section « Décisions » close, sans question ouverte — se
   publie, et l'issue passe à `ready-for-agent` ou `ready-for-human`.
 - **Les répercussions factuelles d'un merge** s'appliquent aux issues, puis se résument, diff à
@@ -186,7 +187,7 @@ renvoient. Un accord couvre ce qu'il nomme, rien d'autre ; le go de merge dans l
 
 ## Points d'arrêt humains
 - Dans un cycle sans imprévu, il en reste deux : l'**arrêt visuel**, si un écran change, et le **go
-  de merge**. Le récapitulatif qui demande ce go porte ce que la session a décidé seule : les
+  de merge** — trois si la PR touche une décision sensible (« L'arrêt de commit sensible »). Le récapitulatif qui demande ce go porte ce que la session a décidé seule : les
   hypothèses de « Questions en attente », les écarts au brief et les réserves de la relecture.
 - Un geste que seul le mainteneur peut faire — brancher un appareil, poser un secret, se connecter
   à une console — se demande quand il bloque, groupé avec l'arrêt suivant sinon.
@@ -206,3 +207,21 @@ renvoient. Un accord couvre ce qu'il nomme, rien d'autre ; le go de merge dans l
   `developpeur` le lui signale.
 - Une zone sensible **ajoutée** par le projet suit la même cadence, sauf si sa ligne dans
   `.claude/pipeline.config.md` en déclare une autre.
+
+### L'arrêt de commit sensible
+Pour une zone dont la ligne de `.claude/pipeline.config.md` déclare la cadence « commit sensible ».
+
+- **Ce qui le déclenche est une décision, jamais un fichier.** Avant de commiter dans la zone, la
+  session PR se demande si le commit change **qui a accès à quoi**, **la vie d'un secret ou d'une
+  session** — création, stockage, durée, révocation —, ou **une donnée perdue, exposée ou effacée sans
+  retour**. Trois « non » : elle commite, et inscrit la réponse aux Notes en une ligne. Un « oui » :
+  elle s'arrête. Un renommage, un test, un commentaire, une doc ou une mise en page n'y répondent pas
+  « oui », même dans un fichier de la zone.
+- **Une fois par décision.** Les commits qui appliquent une décision déjà accordée, corrections de
+  relecture comprises, ne la redemandent pas ; un correctif qui la modifie, si.
+- **La question s'explique en langage courant**, dans cet ordre : ce qui change pour l'utilisateur ;
+  **pourquoi c'est sensible**, lequel des trois « oui » ; ce qui arriverait au pire si c'était faux ;
+  l'autre voie écartée, et pourquoi ; la recommandation. Écrire ces lignes est aussi le contrôle de
+  l'agent sur sa propre décision : s'il ne sait pas remplir l'une d'elles, il instruit avant de
+  demander.
+- **Le commit attend, pas le travail** : la session avance sur ce qui n'en dépend pas.
