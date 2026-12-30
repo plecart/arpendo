@@ -45,13 +45,6 @@ class ActiveGame(NamedTuple):
     pattern_id: str
 
 
-class Participation(NamedTuple):
-    """La participation présente d'un joueur, et le terme de sa partie."""
-
-    id: uuid.UUID
-    ends_at: datetime
-
-
 class ParticipationRefused(Exception):
     """Une entrée en partie, une lecture ou un départ, refusés.
 
@@ -106,7 +99,7 @@ async def own_participation(
     game_id: uuid.UUID,
     required: ColumnElement[bool],
     refusal: str,
-) -> Participation:
+) -> uuid.UUID:
     """La participation de ce joueur, s'il est présent dans cette partie et qu'elle remplit cette
     condition.
 
@@ -114,27 +107,27 @@ async def own_participation(
         ParticipationRefused: ``non_participant``, partie inconnue et joueur parti compris, puis
             ``refusal``.
     """
-    found = (
-        await session.execute(
-            select(PlayerGame.id, Game.ends_at, required.label("met"))
-            .join(Game, Game.id == PlayerGame.game_id)
-            .where(
-                PlayerGame.account_id == account_id,
-                PlayerGame.game_id == game_id,
-                PlayerGame.status == ACTIVE,
-            )
+    present = (
+        select(PlayerGame.id, required)
+        .join(Game, Game.id == PlayerGame.game_id)
+        .where(
+            PlayerGame.account_id == account_id,
+            PlayerGame.game_id == game_id,
+            PlayerGame.status == ACTIVE,
         )
-    ).one_or_none()
+    )
+    found = (await session.execute(present)).tuples().one_or_none()
     if found is None:
         raise ParticipationRefused("non_participant")
-    if not found.met:
+    player_game_id, met = found
+    if not met:
         raise ParticipationRefused(refusal)
-    return Participation(found.id, found.ends_at)
+    return player_game_id
 
 
 async def present_participation(
     session: AsyncSession, account_id: uuid.UUID, game_id: uuid.UUID, now: datetime
-) -> Participation:
+) -> uuid.UUID:
     """La participation de ce joueur, s'il est présent dans cette partie et qu'elle dure encore.
 
     Raises:
