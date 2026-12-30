@@ -650,11 +650,12 @@ du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge hora
   `null`, `pseudo_format`, `pseudo_refuse` ou `pseudo_indisponible`.
 - **La suppression** est un service, `delete_account` — le `supprimer_compte` de l'ADR `backend-10`,
   décision 5 —, en une transaction : le verrou du compte, celui de ses parties actives, le départ
-  définitif de sa partie active (voir « Partie »), l'effacement de ses lots de positions dans toutes
-  ses participations, puis `DELETE FROM account` ; sa docstring dit pourquoi dans cet ordre. Identités
-  et sessions partent en cascade, `pseudo_claim` reste. Ses deux entrées : `DELETE /v1/compte`, et la
-  suppression web, qui passe par le même vérificateur que la connexion, ignore `banned` (décision 7)
-  et rend `404 aucun_compte` sans compte lié au `sub`. Un téléphone qui tournerait encore reçoit
+  définitif de sa partie active (voir « Partie »), puis, dans toutes ses participations,
+  l'effacement de ses lots de positions, de son pseudo dans l'instantané de fin et de ses
+  statistiques de joueur, enfin `DELETE FROM account` ; sa docstring dit pourquoi dans cet ordre.
+  Identités et sessions partent en cascade, `pseudo_claim` reste. Ses deux entrées :
+  `DELETE /v1/compte`, et la suppression web, qui passe par le même vérificateur que la connexion,
+  ignore `banned` (décision 7) et rend `404 aucun_compte` sans compte lié au `sub`. Un téléphone qui tournerait encore reçoit
   `401 session_inconnue` à sa requête suivante — et dès la requête en cours si elle attendait un
   verrou de la suppression : rafraîchissement, choix du pseudo, lecture de l'avertissement, création
   d'une partie, rejoint, départ ; la connexion crée alors un compte neuf, la déconnexion et les deux
@@ -662,8 +663,9 @@ du compte, `routes.py` les routes, montées sous `/v1`, `purge.py` la purge hora
   (`tests/test_suppression.py`, route par route). Les participations du compte restent,
   `player_game.account_id` vidé par la clé étrangère, avec leurs captures ; les tuiles de celle qui
   vient de partir se libèrent ensuite, comme à tout départ (voir « Le worker »). Celle d'une partie
-  finie reste `active` et garde les siennes, puisqu'elle ne se quitte plus. Les instantanés
-  entreront dans le service avec leur table.
+  finie reste `active` et garde les siennes, puisqu'elle ne se quitte plus. Dans l'instantané de
+  fin, ses tuiles et ses points restent, et les statistiques de la partie, anonymes, ne changent
+  pas.
 
 **Révoquer les sessions d'un compte** — pas de back-office (cadrage §12.6), une commande, dans un
 conteneur éphémère de l'`api`, depuis la racine :
@@ -1267,8 +1269,9 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
 - `src/arpendo_api/domains/` — un paquet par domaine métier. `compte/` (Compte & identité), ses
   routes montées sous `/v1` : module par module sous « Authentification ». `partie/` (Partie) :
   `models.py` les tables `game` et `player_game`, dont les règles sont des contraintes de la base
-  — une couleur, une seule participation active par partie : un index unique partiel —,
-  `invitation.py` le code de partie — le tirer, normaliser une saisie —, `durees.py` les huit
+  — une couleur, une seule participation active par partie : un index unique partiel —, et celles que
+  remplit la fin d'une partie, `game_result` (l'instantané de fin), `game_statistics` et
+  `player_statistics` ; `invitation.py` le code de partie — le tirer, normaliser une saisie —, `durees.py` les huit
   durées et leur verrou de vol — les tables `code-partie.json` et `durees-partie.json` de
   `contrats/` les épinglent —, `participation.py` les gestes : lire sa partie active, lire les
   couleurs prises d'un code, créer, rejoindre, quitter, lire sa participation présente —,

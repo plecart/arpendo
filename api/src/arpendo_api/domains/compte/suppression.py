@@ -4,11 +4,17 @@ et la page web."""
 import uuid
 from datetime import datetime
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.domains.compte.models import GOOGLE, Account, AuthIdentity
-from arpendo_api.domains.partie.models import ACTIVE, Game, PlayerGame
+from arpendo_api.domains.partie.models import (
+    ACTIVE,
+    Game,
+    GameResult,
+    PlayerGame,
+    PlayerStatistics,
+)
 from arpendo_api.domains.partie.participation import active_game, leave_game
 from arpendo_api.domains.territoire.models import PositionBatch
 
@@ -25,14 +31,15 @@ async def delete_account(session: AsyncSession, account_id: uuid.UUID, now: date
        avant que l'étape 2 ne la tienne, ne se quitte plus : la participation y reste ``active``.
     4. L'effacement de ses lots de positions, dans toutes ses participations. Une instruction à
        part : elle voit le lot que le verrou a attendu.
-    5. ``DELETE FROM account`` : ses identités (le ``sub``) et ses sessions partent en cascade ;
+    5. Son pseudo retiré de ses lignes d'instantané, dont les tuiles et les points restent, et
+       l'effacement de ses statistiques de joueur ; celles de la partie, anonymes, restent.
+    6. ``DELETE FROM account`` : ses identités (le ``sub``) et ses sessions partent en cascade ;
        ``pseudo_claim`` reste — une empreinte sans texte ni compte, qui empêche de reprendre le
        pseudo. Ses participations restent, sans compte : leur clé étrangère vide
        ``player_game.account_id``.
 
     Les captures et les verrous de vol restent avec les participations ; les tuiles de celle qui
-    vient de partir se libèrent ensuite, au worker. Les lignes d'instantané n'ont pas encore de
-    table : leur étape de la décision 5 se placera avant le ``DELETE``.
+    vient de partir se libèrent ensuite, au worker.
     """
     await session.execute(select(Account.id).where(Account.id == account_id).with_for_update())
     await session.execute(
@@ -52,6 +59,14 @@ async def delete_account(session: AsyncSession, account_id: uuid.UUID, now: date
     own_player_games = select(PlayerGame.id).where(PlayerGame.account_id == account_id)
     await session.execute(
         delete(PositionBatch).where(PositionBatch.player_game_id.in_(own_player_games))
+    )
+    await session.execute(
+        update(GameResult)
+        .where(GameResult.player_game_id.in_(own_player_games))
+        .values(pseudo=None)
+    )
+    await session.execute(
+        delete(PlayerStatistics).where(PlayerStatistics.player_game_id.in_(own_player_games))
     )
     await session.execute(delete(Account).where(Account.id == account_id))
 

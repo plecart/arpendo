@@ -55,7 +55,13 @@ from arpendo_api.domains.compte.pseudo import choose_pseudo
 from arpendo_api.domains.compte.sessions import OpenedSession, open_session
 from arpendo_api.domains.compte.tokens import issue_access_token, new_refresh_token
 from arpendo_api.domains.partie.invitation import new_code
-from arpendo_api.domains.partie.models import Game, PlayerGame
+from arpendo_api.domains.partie.models import (
+    Game,
+    GameResult,
+    GameStatistics,
+    PlayerGame,
+    PlayerStatistics,
+)
 from arpendo_api.domains.partie.participation import (
     ActiveGame,
     active_game,
@@ -534,7 +540,18 @@ async def parties_nettoyees(app: FastAPI) -> AsyncIterator[None]:
     declencheur = "ALTER TABLE capture_event {} TRIGGER capture_event_ajout_seul"
     async with fabrique_de(app)() as session:
         await session.execute(text(declencheur.format("DISABLE")))
-        for modele in (PositionBatch, StealLock, Tile, CaptureEvent, GameEvent, PlayerGame, Game):
+        for modele in (
+            PositionBatch,
+            StealLock,
+            Tile,
+            CaptureEvent,
+            GameEvent,
+            GameResult,
+            GameStatistics,
+            PlayerStatistics,
+            PlayerGame,
+            Game,
+        ):
             await session.execute(delete(modele))
         await session.execute(text(declencheur.format("ENABLE")))
         await session.commit()

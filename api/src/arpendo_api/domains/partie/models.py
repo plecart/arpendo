@@ -15,10 +15,11 @@ from arpendo_api.db.ids import uuid7
 from arpendo_api.domains.partie.invitation import ALPHABET, CODE_LENGTH
 
 ACTIVE = "active"
+ENDED_BY_TIMER = "ended_by_timer"
 ABANDONED = "abandoned"
 LEFT = "left"
 
-GAME_STATUSES = (ACTIVE, "ended_by_timer", ABANDONED)
+GAME_STATUSES = (ACTIVE, ENDED_BY_TIMER, ABANDONED)
 """Les statuts d'une partie (cadrage §4.5)."""
 
 PLAYER_GAME_STATUSES = (ACTIVE, LEFT)
@@ -75,6 +76,10 @@ class PlayerGame(Base):
 
     Le départ définitif la passe à ``left``, à l'instant ``left_at`` ; le joueur qui revient en
     reçoit une neuve.
+
+    Attributs :
+        result_seen_at: la première lecture du résultat de la partie, ``None`` tant qu'il n'est pas
+            vu.
     """
 
     __tablename__ = "player_game"
@@ -105,3 +110,63 @@ class PlayerGame(Base):
     joined_at: Mapped[datetime]
     left_at: Mapped[datetime | None]
     last_batch_at: Mapped[datetime | None]
+    result_seen_at: Mapped[datetime | None]
+
+
+class GameResult(Base):
+    """Une ligne de l'instantané de fin (cadrage §8.4) : le résultat d'un joueur présent à la fin de
+    sa partie, jamais recalculé.
+
+    Ni elle ni les statistiques ne référencent ``account`` : la clôture, qui tient la partie,
+    attendrait le compte que tient une suppression, qui attend la partie (décision 5 de #192). La
+    suppression du compte les efface donc elle-même.
+
+    Attributs :
+        pseudo: celui du joueur à la fin, ``None`` une fois son compte supprimé.
+    """
+
+    __tablename__ = "game_result"
+
+    player_game_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("player_game.id"), primary_key=True
+    )
+    pseudo: Mapped[str | None]
+    color_id: Mapped[int]
+    pattern_id: Mapped[str]
+    tiles: Mapped[int]
+    score: Mapped[int]
+
+
+class GameStatistics(Base):
+    """Les statistiques d'une partie finie, anonymes, gardées sans limite (cadrage §12.3).
+
+    Attributs :
+        duration_seconds: de la création au terme, ou au dernier départ.
+        players: les participations ; un joueur revenu en a deux.
+        distinct_tiles: les tuiles prises au moins une fois.
+    """
+
+    __tablename__ = "game_statistics"
+
+    game_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("game.id"), primary_key=True)
+    duration_seconds: Mapped[int]
+    players: Mapped[int]
+    players_at_end: Mapped[int]
+    captures: Mapped[int]
+    steals: Mapped[int]
+    distinct_tiles: Mapped[int]
+
+
+class PlayerStatistics(Base):
+    """Les statistiques d'un joueur présent à la fin de sa partie, effacées avec son compte
+    (cadrage §12.3)."""
+
+    __tablename__ = "player_statistics"
+
+    player_game_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("player_game.id"), primary_key=True
+    )
+    captures: Mapped[int]
+    steals: Mapped[int]
+    steals_suffered: Mapped[int]
+    distinct_tiles: Mapped[int]
