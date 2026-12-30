@@ -1,25 +1,26 @@
 /*
  * Les champs de saisie (ChampDeSaisie, ChampDuPseudo, ChampDuCode) : spec UX §1.7, §1.9, §4.1 et §5.2.
- * Chaque valeur est une variable de Jetons/, hors l'épaisseur du contour, et les marges et le trait
- * que le thème par défaut donne à la saisie, remis à zéro ; ce qu'USS ne porte pas est dit en commentaire.
+ * Chaque valeur est une variable de Jetons/, hors la hauteur et le rayon du champ, que son nouveau dessin
+ * (§1.9) remplacera, l'épaisseur du contour, et les marges et le trait que le thème par défaut donne à la
+ * saisie, remis à zéro ; ce qu'USS ne porte pas est dit en commentaire.
  */
 .champ__saisie {
     margin: 0;
 }
 
 .champ__saisie .unity-base-text-field__input {
-    /* 56 dp (§4.1) : la valeur de ce jeton, faute d'un jeton propre au champ ; une hauteur
-       minimale, pour que le texte à 200 % ne soit pas tronqué. */
-    min-height: var(--touch-target-fab);
+    /* Une hauteur minimale, pour que le texte à 200 % ne soit pas tronqué. */
+    min-height: 56px;
     /* La place de l'indicateur, gardée en permanence : le texte ne bouge pas quand il paraît. */
     padding-right: var(--space-12);
     /* Le trait est à champ__contour : ni celui d'Unity, ni son bleu au focus et au survol. */
     border-width: 0;
-    border-radius: var(--radius-sm);
+    border-radius: 8px;
     background-color: var(--surface);
     color: var(--on-surface);
     /* Le curseur est noir par défaut, invisible en mode sombre. */
     --unity-cursor-color: var(--on-surface);
+    --taille-du-texte: var(--type-body-size);
     font-size: var(--type-body-size);
 }
 
@@ -31,7 +32,7 @@
     bottom: 0;
     left: 0;
     border-width: 1px;
-    border-radius: var(--radius-sm);
+    border-radius: 8px;
     border-color: var(--outline);
 }
 
@@ -56,10 +57,14 @@
     color: var(--on-surface-muted);
 }
 
-/* type-mono (§1.2, §1.7) ; 0,20 em d'interlettrage, qu'USS compte en centièmes de cadratin : 20px. */
+/*
+ * type-mono (§1.2, §1.7) ; 0,30 em d'interlettrage : letter-spacing s'écrit en px mais se compte en centièmes de
+ * cadratin, donc suit l'échelle de police (mesuré par EcransDeMarqueTests, 6000.3.30f1).
+ */
 .champ--code .unity-base-text-field__input {
+    --taille-du-texte: var(--type-mono-size);
     font-size: var(--type-mono-size);
-    letter-spacing: 20px;
+    letter-spacing: 30px;
     -unity-font-definition: url("Polices/RobotoMono-Medium.asset");
 }
 

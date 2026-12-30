@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 66e1d122687902842b7b19f3457c7948
+guid: cb89781b4319f2847abf871ec4e62091
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Roboto
+  - Lato
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

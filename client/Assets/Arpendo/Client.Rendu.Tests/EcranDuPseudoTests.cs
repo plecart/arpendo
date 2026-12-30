@@ -40,7 +40,7 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Saisie.worldBound, Is.EqualTo(new Rect(16f, sousTitre.yMax + 24f, 328f, 56f)));
             Assert.That(Message.worldBound.yMin, Is.EqualTo(Saisie.worldBound.yMax + 8f));
             Assert.That(Reessayer.worldBound, Is.EqualTo(new Rect(16f, Message.worldBound.yMax + 12f, 328f, 48f)));
-            Assert.That(Continuer.worldBound, Is.EqualTo(new Rect(16f, 728f, 328f, 56f)));
+            Assert.That(Continuer.worldBound, Is.EqualTo(new Rect(16f, 726f, 328f, 58f)));
         }
 
         [UnityTest]

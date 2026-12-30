@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Arpendo.Client.Interface;
 using NUnit.Framework;
@@ -8,17 +9,19 @@ using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Rendu.Tests
 {
-    /// <summary>Les boutons, mis en page au thème du jeu (spec UX §1.4, §1.5).</summary>
+    /// <summary>Les boutons, mis en page au thème du jeu (spec UX §1.3 à §1.6, §1.9).</summary>
     public class BoutonTests : TestsDeRendu
     {
+        const string Fond = "--pointe-fond", Contour = "--pointe-contour";
+
         [UnityTest]
-        public IEnumerator Le_bouton_d_action_a_56_dp_de_haut_et_la_couleur_d_accent()
+        public IEnumerator Le_bouton_d_action_a_la_hauteur_de_son_palier_et_la_couleur_d_accent([Values(360, 461)] int largeur)
         {
             var bouton = Poser(Bouton.DAction("Réessayer"));
-            yield return null;
-            Assert.That(bouton.layout.height, Is.EqualTo(56f));
-            Assert.That(ColorUtility.ToHtmlStringRGB(bouton.resolvedStyle.backgroundColor), Is.EqualTo("123D1E"));
-            Assert.That(ColorUtility.ToHtmlStringRGB(bouton.Q<Label>().resolvedStyle.color), Is.EqualTo("FFFFFF"));
+            Redimensionner(new Vector2Int(largeur, 800));
+            yield return Regler(_ => { });
+            Assert.That(bouton.layout.height, Is.EqualTo(largeur == 360 ? 58f : 64f));
+            Assert.That((Couleur(Surface(bouton), Fond), Couleur(Libelle(bouton))), Is.EqualTo(("123D1E", "FDFBF6")));
         }
 
         [UnityTest]
@@ -48,31 +51,53 @@ namespace Arpendo.Client.Rendu.Tests
                 bouton.Appuyer();
             yield return MiseEnPage();
             Assert.That(action.resolvedStyle.scale.value.x, Is.EqualTo(0.98f));
-            Assert.That(ColorUtility.ToHtmlStringRGB(action.resolvedStyle.backgroundColor), Is.EqualTo("052D11"));
-            Assert.That(sansAccent.Select(bouton => bouton.Q(className: "bouton__couche").resolvedStyle.opacity), Is.All.EqualTo(0.1f));
+            Assert.That((Couche(action).resolvedStyle.opacity, Couleur(Couche(action), Fond)), Is.EqualTo((1f, "052D11")));
+            Assert.That(sansAccent.Select(bouton => Couche(bouton).resolvedStyle.opacity), Is.All.EqualTo(0.1f));
+        }
+
+        [UnityTest]
+        public IEnumerator L_appui_passe_en_fondu_sans_rien_redessiner()
+        {
+            var bouton = Poser(Bouton.DAction("Action"));
+            yield return MiseEnPage();
+            var (couche, dessins) = (Couche(bouton), 0);
+            foreach (var pointe in bouton.Query<Pointe>().ToList())
+                pointe.generateVisualContent += _ => dessins++;
+
+            Doigt.Poser(Calques.panel, bouton.worldBound.center);
+            var opacites = new List<float>();
+            for (var fin = Time.realtimeSinceStartup + 0.3f; Time.realtimeSinceStartup < fin;)
+            {
+                yield return null;
+                opacites.Add(couche.resolvedStyle.opacity);
+            }
+            Doigt.Lever(Calques.panel, bouton.worldBound.center);
+            Assert.That((opacites.Any(opacite => opacite > 0f && opacite < 1f), opacites.Last(), dessins), Is.EqualTo((true, 1f, 0)));
         }
 
         // Le thème d'Unity estompe tout élément désactivé : le libellé n'y serait plus lisible.
         [UnityTest]
-        public IEnumerator Desactive_il_ne_s_estompe_pas()
+        public IEnumerator Desactive_il_change_de_couleurs_et_ne_s_estompe_pas()
         {
-            var boutons = new[] { Poser(Bouton.DAction("Action")), Poser(Bouton.Secondaire("Secondaire")), Poser(Bouton.Texte("Texte")) };
+            var (action, secondaire, texte) = (Poser(Bouton.DAction("Action")), Poser(Bouton.Secondaire("Secondaire")), Poser(Bouton.Texte("Texte")));
+            var boutons = new[] { action, secondaire, texte };
             foreach (var bouton in boutons)
                 bouton.Actif = false;
             yield return MiseEnPage();
-            Assert.That(boutons.Select(bouton => bouton.resolvedStyle.opacity), Is.All.EqualTo(1f));
+            Assert.That(boutons.Select(bouton => (bouton.resolvedStyle.opacity, Couleur(Libelle(bouton)))), Is.All.EqualTo((1f, "5C6157")));
+            Assert.That((Couleur(Surface(action), Fond), Couleur(Surface(secondaire), Contour)), Is.EqualTo(("E3E8DD", "C7C3B5")));
+
+            action.EnCours = true;
+            yield return MiseEnPage();
+            Assert.That(Couleur(Surface(action), Fond), Is.EqualTo("123D1E"), "l'action lancée garde son accent");
         }
 
         [UnityTest]
-        public IEnumerator Le_bouton_secondaire_a_48_dp_de_haut_et_grandit_avec_son_libelle()
+        public IEnumerator Le_bouton_secondaire_a_48_dp_de_haut_et_son_contour_en_accent()
         {
-            var bouton = Poser(Bouton.Secondaire("Vérifier de nouveau la disponibilité"));
+            var bouton = Poser(Bouton.Secondaire("Réessayer"));
             yield return MiseEnPage();
-            Assert.That(bouton.layout.height, Is.EqualTo(48f));
-
-            yield return Regler(systeme => systeme.EchelleDePolice = 2f);
-            // Deux lignes de type-label à 200 %, space-2 de part et d'autre, et le contour.
-            Assert.That(bouton.layout.height, Is.EqualTo(2f * 40f + 16f + 2f).Within(0.5f));
+            Assert.That((bouton.layout.height, Couleur(Surface(bouton), Contour), Couleur(Libelle(bouton))), Is.EqualTo((48f, "123D1E", "123D1E")));
         }
 
         [UnityTest]
@@ -85,12 +110,27 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         [UnityTest]
-        public IEnumerator Un_libelle_trop_long_se_replie_et_le_bouton_grandit()
+        public IEnumerator Un_libelle_trop_long_se_replie_et_le_bouton_grandit_sans_toucher_la_pointe([Values(360, 461)] int largeur)
         {
-            var bouton = Poser(Bouton.DAction("Se connecter avec un compte Google"));
+            var boutons = new[] { Poser(Bouton.DAction("Se connecter avec un compte Google")), Poser(Bouton.Secondaire("Se connecter avec un compte Google")) };
+            Redimensionner(new Vector2Int(largeur, 800));
             yield return Regler(systeme => systeme.EchelleDePolice = 2f);
-            // Deux lignes de type-label à 200 %, et space-2 de part et d'autre.
-            Assert.That(bouton.layout.height, Is.EqualTo(2f * 40f + 16f).Within(0.5f));
+            foreach (var bouton in boutons)
+            {
+                // Deux lignes de type-body à 200 %, et space-2 de part et d'autre.
+                Assert.That(bouton.layout.height, Is.EqualTo(2f * (largeur == 360 ? 48f : 54f) + 16f).Within(1f));
+                Assert.That(Surface(bouton).worldBound, Is.EqualTo(bouton.worldBound));
+                Assert.That(Libelle(bouton).worldBound.xMin - bouton.worldBound.xMin, Is.GreaterThanOrEqualTo(largeur == 360 ? 16f : 18f), "l'avancée");
+            }
+        }
+
+        // La cible est le rectangle : ses coins, hors de la surface, répondent aussi (spec UX §1.4).
+        [UnityTest]
+        public IEnumerator Un_bouton_en_pointe_se_touche_dans_tout_son_rectangle()
+        {
+            var bouton = Poser(Bouton.DAction("Action"));
+            yield return MiseEnPage();
+            Assert.That(Calques.panel.Pick(bouton.worldBound.min + Vector2.one), Is.SameAs(bouton));
         }
 
         Bouton Poser(Bouton bouton)
@@ -98,5 +138,16 @@ namespace Arpendo.Client.Rendu.Tests
             Calques[Calque.Ecran].Add(bouton);
             return bouton;
         }
+
+        static VisualElement Surface(Bouton bouton) => bouton.Q(className: "bouton__fond");
+
+        static VisualElement Couche(Bouton bouton) => bouton.Q(className: "bouton__couche");
+
+        static Texte Libelle(Bouton bouton) => bouton.Q<Texte>();
+
+        static string Couleur(Texte texte) => ColorUtility.ToHtmlStringRGB(texte.resolvedStyle.color);
+
+        static string Couleur(VisualElement element, string variable) =>
+            element.customStyle.TryGetValue(new CustomStyleProperty<Color>(variable), out var couleur) ? ColorUtility.ToHtmlStringRGB(couleur) : null;
     }
 }

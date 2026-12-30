@@ -25,8 +25,8 @@ namespace Arpendo.Client.Rendu.Tests
             var (signe, logotype, accroche) = (Cadre(attente, "signe"), Cadre(attente, "logotype"), Cadre(attente, "accroche"));
             Assert.That((signe.size, signe.center.x), Is.EqualTo((new Vector2(96f, 96f), 180f)));
             Assert.That((logotype.yMin - signe.yMax, accroche.yMin - logotype.yMax), Is.EqualTo((12f, 8f)));
-            // De l'encoche (40) au haut de la bande basse (56 + 16) au-dessus de la barre de gestes (24).
-            Assert.That((signe.yMin + accroche.yMax) / 2f, Is.EqualTo((40f + 800f - 24f - 72f) / 2f).Within(0.5f));
+            // De l'encoche (40) au haut de la bande basse (58 + 16) au-dessus de la barre de gestes (24).
+            Assert.That((signe.yMin + accroche.yMax) / 2f, Is.EqualTo((40f + 800f - 24f - 74f) / 2f).Within(0.5f));
         }
 
         [UnityTest]
@@ -44,7 +44,8 @@ namespace Arpendo.Client.Rendu.Tests
             attente.AfficherLEchec(true);
             yield return MiseEnPage();
             Assert.That(attente.Q<BlocDeMarque>().worldBound, Is.EqualTo(place));
-            Assert.That(attente.Q<Bouton>().worldBound, Is.EqualTo(new Rect(16f, 728f, 328f, 56f)));
+            var hauteur = echelle == 1f ? 58f : 48f + 16f;
+            Assert.That(attente.Q<Bouton>().worldBound, Is.EqualTo(new Rect(16f, 784f - hauteur, 328f, hauteur)));
         }
 
         [UnityTest]

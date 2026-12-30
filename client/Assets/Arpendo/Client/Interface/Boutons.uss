@@ -1,22 +1,54 @@
 /*
- * Les boutons (Bouton) : spec UX §1.4 (cibles tactiles), §1.6 (retour d'appui) et §1.9 (aspects). Une
- * hauteur est toujours un minimum : à 200 %, le libellé se replie et le bouton grandit.
+ * Les boutons (Bouton) : spec UX §1.3 (la pointe), §1.4 (cibles tactiles), §1.6 (retour d'appui) et §1.9
+ * (aspects). Une hauteur est toujours un minimum : à 200 %, le libellé se replie et le bouton grandit.
  */
 .bouton {
     flex-shrink: 0;
     margin: 0;
     border-width: 0;
-    border-radius: var(--radius-sm);
     background-color: rgba(0, 0, 0, 0);
     align-items: center;
     justify-content: center;
-    transition-property: scale, background-color;
+    transition-property: scale;
     transition-duration: var(--motion-press-sortie);
     transition-timing-function: var(--ease-sortie);
 }
 
 .bouton:active {
     scale: var(--motion-press-echelle);
+    transition-duration: var(--motion-press-entree);
+    transition-timing-function: var(--ease-entree);
+}
+
+.bouton__libelle {
+    -unity-text-align: middle-center;
+}
+
+/* La surface d'un bouton en pointe, dessinée (Pointe) ; la cible tactile reste son rectangle. */
+.pointe {
+    --pointe-bout: var(--pointe-avancee);
+}
+
+.bouton__fond,
+.bouton__couche {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+
+/* L'état pressé, par-dessus la surface : seule son opacité transite, rien ne se redessine (§1.6). */
+.bouton__couche {
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: var(--motion-press-sortie);
+    transition-timing-function: var(--ease-sortie);
+}
+
+/* Le « state layer Material », hors d'une surface d'accent : la couleur du libellé, à 10 %. */
+.bouton:active > .bouton__couche {
+    opacity: 0.1;
     transition-duration: var(--motion-press-entree);
     transition-timing-function: var(--ease-entree);
 }
@@ -35,10 +67,18 @@
     translate: -50% -50%;
 }
 
+/* Plus large que l'avancée : le libellé ne touche pas la pointe. */
+.bouton--action,
+.bouton--secondaire {
+    padding: var(--space-2) var(--space-6);
+}
+
 .bouton--action {
-    min-height: var(--touch-target-fab);
-    padding: var(--space-2) var(--space-4);
-    background-color: var(--accent);
+    min-height: var(--bouton-action-hauteur);
+}
+
+.bouton--action > .bouton__fond {
+    --pointe-fond: var(--accent);
 }
 
 .bouton--action > .bouton__libelle,
@@ -46,22 +86,37 @@
     color: var(--on-accent);
 }
 
-.bouton--action:active {
-    background-color: var(--accent-pressed);
+.bouton--action > .bouton__couche {
+    --pointe-fond: var(--accent-pressed);
 }
 
-/* Sans fond, son contour le dit bouton. */
+.bouton--action:active > .bouton__couche {
+    opacity: 1;
+}
+
 .bouton--secondaire {
     min-height: var(--touch-target-min);
-    padding: var(--space-2) var(--space-4);
-    border-width: 1px;
-    border-color: var(--accent);
+}
+
+.bouton--secondaire > .bouton__fond {
+    --pointe-trait: 2;
+    --pointe-contour: var(--accent);
+}
+
+.bouton--secondaire > .bouton__couche {
+    --pointe-fond: var(--accent);
 }
 
 .bouton--texte {
     min-width: var(--touch-target-min);
     min-height: var(--touch-target-min);
     padding: var(--space-1) var(--space-2);
+}
+
+/* La spec ne dit pas la forme de son appui. */
+.bouton--texte > .bouton__couche {
+    border-radius: 8px;
+    background-color: var(--accent);
 }
 
 .bouton--secondaire > .bouton__libelle,
@@ -74,28 +129,6 @@
     color: var(--on-surface-muted);
 }
 
-/* Sur la carte, à icône seule (§7.2) : le contour de 1 dp le détache du fond ; USS n'a pas d'ombre (§1.3). */
-.bouton--flottant {
-    width: var(--touch-target-fab);
-    height: var(--touch-target-fab);
-    border-width: 1px;
-    border-radius: var(--radius-full);
-    border-color: var(--outline);
-    background-color: var(--surface);
-}
-
-.bouton--flottant > .bouton__couche {
-    border-radius: var(--radius-full);
-}
-
-.bouton--flottant > .bouton__libelle {
-    display: none;
-}
-
-.bouton__icone {
-    color: var(--accent);
-}
-
 /*
  * Désactivé (spec UX §1.9) : des jetons, et non l'opacité du thème d'Unity, qui rend le
  * libellé illisible ; celui de Google a la sienne (Connexion.uss). L'action lancée garde son accent.
@@ -104,16 +137,16 @@
     opacity: 1;
 }
 
-.bouton--action:disabled {
-    background-color: var(--outline);
+.bouton--action:disabled > .bouton__fond {
+    --pointe-fond: var(--accent-light);
 }
 
-.bouton--action.bouton--en-cours:disabled {
-    background-color: var(--accent);
+.bouton--action.bouton--en-cours:disabled > .bouton__fond {
+    --pointe-fond: var(--accent);
 }
 
-.bouton--secondaire:disabled {
-    border-color: var(--outline);
+.bouton--secondaire:disabled > .bouton__fond {
+    --pointe-contour: var(--outline);
 }
 
 .bouton--action:disabled > .bouton__libelle,
@@ -122,36 +155,8 @@
     color: var(--on-surface-muted);
 }
 
-.bouton__libelle {
-    -unity-text-align: middle-center;
-}
-
 /* Le message d'un échec sous son bouton (ActionEtMessage). */
 .action__message {
     margin-top: var(--space-2);
     -unity-text-align: upper-center;
-}
-
-/* Le « state layer Material » de §1.6, hors d'une surface d'accent : la couleur du libellé, à 10 %. */
-.bouton__couche {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    border-radius: var(--radius-sm);
-    background-color: var(--accent);
-    opacity: 0;
-    transition-property: opacity;
-    transition-duration: var(--motion-press-sortie);
-    transition-timing-function: var(--ease-sortie);
-}
-
-.bouton--secondaire:active > .bouton__couche,
-.bouton--texte:active > .bouton__couche,
-.bouton--google:active > .bouton__couche,
-.bouton--flottant:active > .bouton__couche {
-    opacity: 0.1;
-    transition-duration: var(--motion-press-entree);
-    transition-timing-function: var(--ease-entree);
 }

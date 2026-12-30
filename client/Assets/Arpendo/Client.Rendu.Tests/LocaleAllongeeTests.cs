@@ -17,8 +17,9 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Rendu.Tests
 {
     /// <summary>
-    /// Chaque écran en <c>fr-XA</c>, la police du système à 200 %, dans les deux modes : tout texte est
-    /// entier, et rien ne se recouvre (spec UX §0, §1.2 ; ADR client-07, « <c>fr-XA</c> »).
+    /// Chaque écran en <c>fr-XA</c>, la police du système à 200 %, dans les deux modes et aux deux paliers de
+    /// largeur : tout texte est entier, et rien ne se recouvre (spec UX §0, §1.2 ; ADR client-07,
+    /// « <c>fr-XA</c> »).
     /// </summary>
     public class LocaleAllongeeTests : TestsDeRendu
     {
@@ -81,15 +82,24 @@ namespace Arpendo.Client.Rendu.Tests
 
         static IEnumerable<string> Noms => Ecrans.Keys;
 
+        // Le mode ne change que des couleurs : l'écran large n'en passe qu'un.
+        static readonly (bool Sombre, Vector2Int Taille)[] Formats =
+        {
+            (false, new Vector2Int(PanneauDeRendu.Largeur, PanneauDeRendu.Hauteur)),
+            (true, new Vector2Int(PanneauDeRendu.Largeur, PanneauDeRendu.Hauteur)),
+            (false, new Vector2Int(461, 1024)),
+        };
+
         // Vide, la table ne donnerait aucun cas à vérifier, et rien ne rougirait.
         [Test]
         public void La_table_a_des_ecrans() => Assert.That(Ecrans, Is.Not.Empty);
 
         [UnityTest]
-        public IEnumerator Tout_texte_est_entier_et_rien_ne_se_recouvre([ValueSource(nameof(Noms))] string ecran, [Values] bool sombre)
+        public IEnumerator Tout_texte_est_entier_et_rien_ne_se_recouvre([ValueSource(nameof(Noms))] string ecran, [ValueSource(nameof(Formats))] (bool Sombre, Vector2Int Taille) format)
         {
+            Redimensionner(format.Taille);
             Ecrans[ecran](Calques, LocaleAllongee.Deriver(Textes.Fr));
-            yield return Regler(systeme => (systeme.ModeSombre, systeme.EchelleDePolice) = (sombre, 2f));
+            yield return Regler(systeme => (systeme.ModeSombre, systeme.EchelleDePolice) = (format.Sombre, 2f));
             yield return FinDeTransition();
 
             var textes = Calques.Query<Label>().Where(texte => texte.worldBound.height > 0f && texte.text.Length > 0 && !(texte is Icone)).ToList();

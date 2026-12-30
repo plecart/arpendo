@@ -39,7 +39,7 @@ namespace Arpendo.Client.Rendu.Tests
             yield return MiseEnPage();
             var (marque, connexion) = (_ecran.Q<BlocDeMarque>().worldBound, Connexion.worldBound);
             Assert.That(_ecran.Q(className: "bloc-de-marque__signe").worldBound.yMax, Is.LessThan(800f / 3f));
-            Assert.That(connexion, Is.EqualTo(new Rect(16f, 672f, 328f, 56f)));
+            Assert.That(connexion, Is.EqualTo(new Rect(16f, 670f, 328f, 58f)));
             Assert.That(Liens.Select(lien => (lien.worldBound.y, lien.worldBound.height)), Is.EqualTo(new[] { (736f, 48f), (736f, 48f) }));
             Assert.That(Liens[1].worldBound.xMin - Liens[0].worldBound.xMax, Is.GreaterThanOrEqualTo(8f));
 

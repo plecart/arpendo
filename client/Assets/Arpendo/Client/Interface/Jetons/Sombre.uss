@@ -7,16 +7,22 @@
     --surface: #1A1E1A;
     --surface-dim: #101310;
     --on-surface: #EDEAE0;
-    --on-surface-muted: #9CA096;
+    --on-surface-muted: #A9AEA3;
     --outline: #3A403A;
-    --scrim: rgba(0, 0, 0, 0.55); /* #000000 à 55 % */
+    --scrim: rgba(16, 19, 16, 0.5); /* #101310 à 50 %, dans les deux modes */
     --accent: #C9F7BE;
     --on-accent: #101310;
     --accent-pressed: #D2F8C8;
-    --accent-light: #23331F;
+    --accent-light: #2A3329;
+    --stroke: #9CA096;
+    --band: #202620;
+    --image: #25512F;
+    --trame: #5E8E69;
+    --page: #0E2B17;
     --frame: #173F21;
-    --on-frame: #EDEAE0;
     --frame-edge: #7FA386;
+    --on-frame: #EDEAE0;
+    --on-frame-muted: #A9BBA8;
     --danger: #F2B8B5;
     --warning: #F5C77E;
 }

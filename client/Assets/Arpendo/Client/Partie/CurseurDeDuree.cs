@@ -23,7 +23,7 @@ namespace Arpendo.Client.Partie
         static readonly List<DureeDePartie> Durees = DureeDePartie.Toutes.ToList();
 
         readonly IReadOnlyDictionary<string, string> _textes;
-        readonly Texte _valeur = new Texte(Texte.Corps);
+        readonly Texte _valeur = new Texte(Texte.CorpsGras);
         readonly VisualElement _ligne = new VisualElement { focusable = true };
         readonly VisualElement _rail;
         readonly VisualElement _poignee = new Bloc("curseur__poignee");

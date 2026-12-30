@@ -59,8 +59,8 @@
 }
 
 .pastille {
-    width: var(--touch-target-fab);
-    height: var(--touch-target-fab);
+    width: 56px;
+    height: 56px;
     margin: var(--space-1);
     padding: 0;
     border-width: 0;
@@ -90,7 +90,7 @@
     right: 0;
     bottom: 0;
     left: 0;
-    border-radius: var(--radius-full);
+    border-radius: 28px;
 }
 
 .pastille__disque {

@@ -22,7 +22,7 @@ namespace Arpendo.Client.Interface
             (Corps, Action, Poignee) = (corps, action, poignee);
             if (titre != null)
             {
-                Titre = new Texte(Texte.Titre, titre);
+                Titre = new Texte(Texte.Intertitre, titre);
                 Titre.AddToClassList("feuille__titre");
                 Accessibilite.AjouterLeTexte(Hierarchie, Titre);
             }

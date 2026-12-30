@@ -10,41 +10,38 @@
     --space-2: 8px;
     --space-3: 12px;
     --space-4: 16px;
+    --space-5: 20px;
     --space-6: 24px;
     --space-8: 32px;
     --space-12: 48px;
 
     /*
-     * §1.2 Typographie : les tailles. La graisse et l'interligne, qu'USS ne porte pas, viennent du
-     * FontAsset que désigne la classe du jeton (Typographie.uss). Les chiffres tabulaires (tnum) non
-     * plus : UI Toolkit ne les applique pas.
+     * §1.2 Typographie : les tailles sous 410 dp de large ; GrandPalier.uss porte les autres. La graisse et
+     * l'interligne, qu'USS ne porte pas, viennent du FontAsset que désigne la classe du jeton
+     * (Typographie.uss). Les chiffres tabulaires (tnum) non plus : ceux de Lato ont tous la même avance.
+     * Sans unité, une longueur est en px (doc Unity 6000.3, « USS data types ») ; avec « px », le C#, qui relit
+     * ces tailles et l'avancée de la pointe, ne les lirait pas.
      */
-    --type-display-size: 32px;      /* interligne 38, graisse 700 */
-    --type-title-size: 24px;        /* interligne 30, graisse 600 */
-    --type-headline-size: 20px;     /* interligne 26, graisse 600 */
-    --type-body-size: 16px;         /* interligne 24, graisse 400 */
-    --type-label-size: 14px;        /* interligne 20, graisse 500 */
-    --type-caption-size: 12px;      /* interligne 16, graisse 400 */
-    --type-mono-size: 20px;         /* interligne 26, graisse 500, monospace */
-    --type-mono-display-size: 40px; /* interligne 48, graisse 500, monospace */
+    --type-display-size: 25;  /* interligne 29, graisse 700 */
+    --type-headline-size: 21; /* interligne 25, graisse 700 */
+    --type-body-size: 17;     /* interligne 24, graisse 400 ou 700 */
+    --type-caption-size: 12;  /* interligne 16, graisse 400 */
+    --type-mono-size: 24;     /* interligne 30, graisse 500, monospace, aux deux paliers */
 
     /*
-     * L'interlettrage s'exprime en em, jamais en dp (§1.2, §1.7) : 0,01 em sur type-caption, 0,20 em
-     * sur type-mono et type-mono-display. Il est à la classe du jeton, avec son premier texte :
-     * letter-spacing s'y écrit en px, mais se compte en centièmes de cadratin (1px pour 0,01 em) et
-     * suit donc la taille de police du système (mesuré par EcransDeMarqueTests, 6000.3.30f1).
+     * §1.3 Formes : le coin rentrant du cadre de la carte, deux rayons, et l'avancée de la pointe, qui ne
+     * grandit pas avec le bouton. Les élévations (elev-0 à elev-6) n'ont pas de propriété USS : aucune ombre.
      */
-
-    /* §1.3 Rayons. Les élévations (elev-0 à elev-6) n'ont pas de propriété USS : aucune ombre. */
-    --radius-sm: 8px;
+    --corner-frame: 18px;
     --radius-md: 16px;
-    --radius-lg: 28px;
-    --radius-full: 9999px; /* ∞ */
-    --corner-frame: 18px; /* le coin rentrant du cadre de la carte */
+    --radius-google: 4px;
+    --pointe-avancee: 16;
 
-    /* §1.4 Cibles tactiles. L'écart entre deux cibles est --space-2 ; la marge de bord, --space-4. */
+    /* §1.4 Cibles tactiles. L'écart entre deux cibles est --space-2. */
     --touch-target-min: 48px;
-    --touch-target-fab: 56px;
+
+    /* §1.9 La hauteur minimale du bouton d'action. */
+    --bouton-action-hauteur: 58px;
 
     /*
      * §1.6 Mouvement d'interface : les valeurs des constantes de Mouvement (Arpendo.Domaine), qu'une

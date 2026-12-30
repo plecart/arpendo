@@ -8,14 +8,20 @@
     --on-surface: #1A1D18;
     --on-surface-muted: #5C6157;
     --outline: #C7C3B5;
-    --scrim: rgba(26, 29, 24, 0.4); /* #1A1D18 à 40 % */
+    --scrim: rgba(16, 19, 16, 0.5); /* #101310 à 50 %, dans les deux modes */
     --accent: #123D1E;
-    --on-accent: #FFFFFF;
+    --on-accent: #FDFBF6;
     --accent-pressed: #052D11;
-    --accent-light: #E8EFE9;
+    --accent-light: #E3E8DD;
+    --stroke: #5C6157;
+    --band: #E2E1D2;
+    --image: #123D1E;
+    --trame: #123D1E;
+    --page: #123D1E;
     --frame: #123D1E;
-    --on-frame: #FDFBF6;
     --frame-edge: #123D1E; /* sans bord en clair (§7.1) : la couleur du cadre */
+    --on-frame: #FDFBF6;
+    --on-frame-muted: #C3CEC1;
     --danger: #B3261E;
     --warning: #7A4F00;
 }

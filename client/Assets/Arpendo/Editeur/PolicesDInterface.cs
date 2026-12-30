@@ -6,22 +6,24 @@ using UnityEngine;
 using UnityEngine.TextCore;
 using UnityEngine.TextCore.LowLevel;
 using UnityEngine.TextCore.Text;
+using Object = UnityEngine.Object;
 
 namespace Arpendo.Editeur
 {
     /// <summary>
-    /// Produit les <see cref="FontAsset"/> de l'interface, un par graisse de Roboto, un pour le code de
-    /// partie en Roboto Mono et un pour les glyphes de Phosphor, à côté de leur police
-    /// (<c>Client/Interface/Polices/</c>). Ils sont la conséquence de ce script, jamais écrits à la main :
-    /// ils se changent ici, puis se rejouent.
+    /// Produit les <see cref="FontAsset"/> de l'interface, à côté de leur police
+    /// (<c>Client/Interface/Polices/</c>) : un par police, qui porte son atlas, et ses variantes, qui n'en
+    /// changent que l'interligne. Ils sont la conséquence de ce script, jamais écrits à la main : ils se
+    /// changent ici, puis se rejouent.
     /// </summary>
     /// <remarks>
     /// <para>Statiques : l'atlas est dessiné ici, une fois. Un <see cref="FontAsset"/> dynamique se
     /// remplit dans l'asset du projet, que le premier enregistrement de l'éditeur réécrit alors avec
     /// son atlas (mesuré le 22 décembre 2026, 6000.3.30f1). Un caractère hors de l'atlas se dessine
     /// dans une police du système.</para>
-    /// <para>USS n'a pas d'interligne : celui de la spec UX §1.2 est écrit dans les métriques de
-    /// chaque graisse, un seul par graisse.</para>
+    /// <para>USS n'a pas d'interligne : celui de la spec UX §1.2 est écrit dans les métriques, en part de la
+    /// taille. Les deux paliers d'un jeton partagent un <see cref="FontAsset"/> quand un même rapport rend la
+    /// hauteur de ligne de chacun, à 100 % et à 200 %, une fois arrondie.</para>
     /// </remarks>
     public static class PolicesDInterface
     {
@@ -39,17 +41,28 @@ namespace Arpendo.Editeur
             "°·×€«»“”‘’…–—©\u00A0";
 
         /// <summary>
-        /// Chaque police ; son interligne en em, celui du jeton de la spec UX §1.2 que sa graisse sert
-        /// d'abord ; ce que son atlas porte, et la taille de cet atlas.
+        /// Chaque police ; son interligne en em, celui du jeton de la spec UX §1.2 qu'elle sert d'abord ; ce
+        /// que son atlas porte, et la taille de cet atlas.
         /// </summary>
         public static readonly (string Police, float Interligne, string Caracteres, int Largeur, int Hauteur)[] Polices =
         {
-            ("Roboto-Regular", 24f / 16f, Francais, 512, 1024), // type-body
-            ("Roboto-Medium", 20f / 14f, Francais, 512, 1024), // type-label
-            ("Roboto-SemiBold", 30f / 24f, Francais, 512, 1024), // type-title
-            ("Roboto-Bold", 38f / 32f, Francais, 512, 1024), // type-display
-            ("RobotoMono-Medium", 26f / 20f, CodeDePartie.Alphabet, 512, 256), // type-mono (§1.7)
+            ("Lato-Regular", 24f / 17f, Francais, 512, 1024), // type-body, 17 / 24 et 19 / 27
+            ("Lato-Bold", 24f / 17f, Francais, 512, 1024), // type-body
+            ("Roboto-Medium", 24f / 17f, Francais, 512, 1024), // le bouton Google, à la taille de type-body, et le logotype
+            ("RobotoMono-Medium", 30f / 24f, CodeDePartie.Alphabet, 512, 256), // type-mono (§1.7)
             ("Phosphor", 1f, Icone.Glyphes, 256, 256), // un dessin de 24 dp dans un carré de 24 dp (§1.8)
+        };
+
+        /// <summary>
+        /// Les autres interlignes d'une police : sa police, le jeton qu'il sert, qui nomme le fichier
+        /// (<c>Lato-Bold-headline.asset</c>), et l'interligne en em.
+        /// </summary>
+        public static readonly (string Police, string Jeton, float Interligne)[] Variantes =
+        {
+            ("Lato-Regular", "caption", 17f / 13f), // 12 / 16 et 13 / 17
+            ("Lato-Bold", "headline", 25f / 21f), // 21 / 25 et 24 / 29
+            ("Lato-Bold", "display", 29f / 25f),
+            ("Lato-Bold", "display-grand", 34f / 30f),
         };
 
         /// <summary>
@@ -63,6 +76,8 @@ namespace Arpendo.Editeur
         {
             foreach (var (police, interligne, caracteres, largeur, hauteur) in Polices)
                 Ecrire(Dossier + police + ".asset", Fabriquer(police, interligne, caracteres, largeur, hauteur));
+            foreach (var (police, jeton, interligne) in Variantes)
+                EcrireLaVariante(police, $"{police}-{jeton}", interligne);
         }
 
         static FontAsset Fabriquer(string police, float interligne, string caracteres, int largeur, int hauteur)
@@ -118,6 +133,27 @@ namespace Arpendo.Editeur
             existant.material = materiau;
             EditorUtility.SetDirty(existant);
             AssetDatabase.SaveAssetIfDirty(existant);
+        }
+
+        // Une copie des tables de la police, sur son atlas et son matériau à elle : ni l'un ni l'autre n'est copié.
+        static void EcrireLaVariante(string police, string nom, float interligne)
+        {
+            var principal = AssetDatabase.LoadAssetAtPath<FontAsset>(Dossier + police + ".asset");
+            var variante = Object.Instantiate(principal);
+            variante.name = nom;
+            variante.faceInfo = AvecLInterligne(principal.faceInfo, interligne);
+            (variante.atlasTextures, variante.material) = (principal.atlasTextures, principal.material);
+
+            var chemin = Dossier + nom + ".asset";
+            var existante = AssetDatabase.LoadAssetAtPath<FontAsset>(chemin);
+            if (existante == null)
+            {
+                AssetDatabase.CreateAsset(variante, chemin);
+                return;
+            }
+            EditorUtility.CopySerialized(variante, existante);
+            EditorUtility.SetDirty(existante);
+            AssetDatabase.SaveAssetIfDirty(existante);
         }
     }
 }

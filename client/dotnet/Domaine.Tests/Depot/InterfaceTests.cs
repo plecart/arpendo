@@ -33,7 +33,7 @@ namespace Arpendo.Domaine.Tests.Depot
         static Dictionary<string, string> Feuille(string nom) =>
             Variables(File.ReadAllText(DansLInterface("Jetons", nom)));
 
-        // ─── Les deux thèmes ────────────────────────────────────────────────────────────────────
+        // ─── Les thèmes et le palier ────────────────────────────────────────────────────────────────────
 
         // Ne voit pas une variable retirée des deux thèmes à la fois : c'est la relecture de la spec
         // UX §1.5 qui la voit.
@@ -44,6 +44,16 @@ namespace Arpendo.Domaine.Tests.Depot
 
             Assert.That(clair, Is.Not.Empty);
             Assert.That(Feuille("Sombre.uss").Keys, Is.EquivalentTo(clair));
+        }
+
+        // Une mesure mal nommée n'y remplacerait rien, sans un mot.
+        [Test]
+        public void Le_grand_palier_ne_redeclare_que_des_mesures_communes()
+        {
+            var grand = Feuille("GrandPalier.uss").Keys;
+
+            Assert.That(grand, Is.Not.Empty);
+            Assert.That(grand.Except(Feuille("Commun.uss").Keys), Is.Empty);
         }
 
         [Test]

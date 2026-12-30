@@ -12,34 +12,29 @@ namespace Arpendo.Client.Interface
     /// </remarks>
     public static class EchelleDePolice
     {
+        // La taille posée par le C# couvre celle de l'USS : la règle qui donne font-size la redit ici.
+        static readonly CustomStyleProperty<float> TailleDeLUss = new CustomStyleProperty<float>("--taille-du-texte");
+
         /// <summary>
         /// Fait suivre à <paramref name="texte"/> l'échelle de police du système, le temps qu'il est
-        /// dans un panneau. Sa taille de base est celle qu'il a à sa première mise en page.
+        /// dans un panneau. Sa taille de base est le <c>--taille-du-texte</c> de la règle qui le vise, qu'une
+        /// classe peut changer ; sans elle, il garde sa taille.
         /// </summary>
-        /// <remarks>
-        /// ponytail: la taille de base est lue une fois ; une classe USS qui la changerait ensuite
-        /// serait couverte par la taille posée. Relire la base à chaque style résolu le jour où un
-        /// texte change de taille par classe.
-        /// </remarks>
         public static void Suivre(VisualElement texte)
         {
-            var tailleDeBase = 0f;
+            var taille = 0f;
 
             void Appliquer()
             {
-                if (tailleDeBase > 0f)
-                    texte.style.fontSize = tailleDeBase * Systeme.Courant.EchelleDePolice;
+                if (taille > 0f)
+                    texte.style.fontSize = taille * Systeme.Courant.EchelleDePolice;
             }
 
-            void Mesurer(GeometryChangedEvent _)
+            texte.RegisterCallback<CustomStyleResolvedEvent>(resolu =>
             {
-                if (tailleDeBase > 0f)
-                    return;
-                tailleDeBase = texte.resolvedStyle.fontSize;
-                Appliquer();
-            }
-
-            texte.RegisterCallback<GeometryChangedEvent>(Mesurer);
+                if (resolu.customStyle.TryGetValue(TailleDeLUss, out taille))
+                    Appliquer();
+            });
             Systeme.Suivre(texte, Appliquer);
         }
     }
