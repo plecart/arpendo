@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Arpendo.Client.Carte;
 using Arpendo.Domaine.Carte;
 using UnityEngine;
@@ -28,6 +29,19 @@ namespace Arpendo.Client
             plan.name = nameof(CarteAbsente);
             plan.transform.localScale = Vector3.one * Agrandissement;
             plan.AddComponent<SuiviDeLaVue>().Suivre(camera);
+        }
+
+        /// <summary>Sans effet : la couche des tuiles se dessine sur le fond du SDK.</summary>
+        /// <param name="maCouleur">Ignorée.</param>
+        /// <param name="ensemble">Ignoré.</param>
+        public void RemplacerLesTuiles(int? maCouleur, IEnumerable<EtatDeTuile> ensemble)
+        {
+        }
+
+        /// <summary>Sans effet, comme <see cref="RemplacerLesTuiles"/>.</summary>
+        /// <param name="changements">Ignorés.</param>
+        public void ChangerLesTuiles(IEnumerable<EtatDeTuile> changements)
+        {
         }
     }
 }

@@ -25,6 +25,7 @@ namespace Arpendo.Carte.Tests
         readonly List<(string Vue, float DistanceDeLaCamera)> _couvertures = new List<(string, float)>();
         CameraDeCarte _camera;
         Camera _oeil;
+        CarteMapbox _mapbox;
         CarteDuSdk _carte;
 
         [SetUp]
@@ -33,7 +34,9 @@ namespace Arpendo.Carte.Tests
             _couvertures.Clear();
             _camera = CameraDEssai.Creer();
             _oeil = new GameObject("Caméra", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
-            new CarteMapbox().Afficher(_camera, jetonCourant: null);
+            _mapbox = new CarteMapbox();
+            _mapbox.RemplacerLesTuiles(7, new[] { EtatDeTuile.Possedee(TuilesDEssai.Ici, 7) });
+            _mapbox.Afficher(_camera, jetonCourant: null);
             _carte = Object.FindFirstObjectByType<CarteDuSdk>();
             _carte.InitializeOnStart = false;
             // Ce que la destruction de la carte attend.
@@ -92,6 +95,21 @@ namespace Arpendo.Carte.Tests
             Assert.That(_oeil.transform.position.magnitude, Is.EqualTo(avant / 2f).Within(1e-3f));
             Assert.That(_couvertures, Is.Empty);
         }
+
+        [UnityTest]
+        public IEnumerator Les_tuiles_recues_avant_l_affichage_se_montrent_et_celles_d_apres_les_changent()
+        {
+            yield return null;
+            yield return null;
+            Assert.That(PaquetsDeTuiles(), Is.EqualTo(1));
+
+            _mapbox.ChangerLesTuiles(new[] { EtatDeTuile.Libre(TuilesDEssai.Ici) });
+            yield return null;
+            yield return null;
+            Assert.That(PaquetsDeTuiles(), Is.Zero);
+        }
+
+        int PaquetsDeTuiles() => _carte.GetComponentInChildren<CoucheDesTuiles>().GetComponentsInChildren<MeshRenderer>().Length;
 
         sealed class ServiceSansTuiles : MapService
         {

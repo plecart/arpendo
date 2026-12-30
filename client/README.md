@@ -113,6 +113,11 @@ au-dessus, sans dépasser 2500, la dernière file opaque.
 ligne de onze par aplat — la couleur manquante, puis les dix `color_id` —, et suit le mode comme `FondDeCarte`. La couche y
 ajoute mon `color_id` (`_Moi`) et les pixels d'un dp, estompage compris (`_PixelsParDp`).
 
+Les tuiles entrent par `ICarte` : `RemplacerLesTuiles`, ma couleur et l'ensemble des tuiles possédées, puis
+`ChangerLesTuiles`, avant ou après `Afficher`. Chacune réveille le rendu si elle change quelque chose. Rien d'autre ne vide
+la couche : un chargement qui échoue n'appelle rien. `CarteAbsente` les ignore. Personne ne les appelle encore : les vraies
+tuiles viennent avec #230.
+
 La vue est celle de `CameraDeCarte` (« Le domaine »), jamais celle du SDK. `Client/Carte/SuiviDeLaVue`,
 commun aux deux cartes, pose la caméra d'Unity dessus, au plus une fois par image, quand la vue ou les
 proportions de l'écran ont changé : le centre de la vue à l'origine du monde, 1 unité pour 1 000 m Mercator,
@@ -158,8 +163,9 @@ sous une cible de 1 000 images par seconde : à la cible de 30, Unity attendait 
 sans lire un doigt (mesuré sur le téléphone le 27 décembre 2026). L'essai de décembre 2026 a mesuré, à une
 image par seconde, 39 % de puissance en moins qu'à 30 images rendues
 (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`). Un doigt, la caméra, une transition d'interface, un
-texte, la relecture du système et une tuile le réveillent. Tout autre changement à l'écran — un calque de la
-carte, une animation menée par le code — appelle `RythmeDuRendu.Reveiller()`, ce que `Indicateur` ne fait pas.
+texte, la relecture du système, dont celle du mode, une tuile du SDK et un changement de la couche des tuiles le
+réveillent. Tout autre changement à l'écran — une animation menée par le code, par exemple — appelle
+`RythmeDuRendu.Reveiller()`, ce que `Indicateur` ne fait pas.
 Avant la carte, rien ne change : les écrans d'entrée ont des indicateurs et un curseur de saisie.
 
 ## La scène
