@@ -306,7 +306,8 @@ Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code,
   devant lui, celle d'`IconeDeMessage` : ✓ et ✕ colorent aussi le message, ⚠ non, et ✕ le contour de la
   saisie. Ce contour, un élément à part, passe de 1 à 2 dp au focus sans rien déplacer. `EnCours`
   montre un `Indicateur` au bord droit de la saisie, dans une place toujours gardée : le texte ne bouge pas.
-  Un message vide garde sa ligne ;
+  Un message vide garde sa ligne. Un texte que l'application remet dans la saisie passe par `Remplacer`, qui
+  l'écrit aussi au clavier logiciel : ouvert, celui-ci remet le sien dans la saisie toutes les 100 ms ;
 - `Compte/ChampDuPseudo`, sous `Assets/Arpendo/Client/` : clavier `Default`, 16 caractères, le
   compteur « 7 / 16 ». Il ne juge rien : il signale la frappe et la validation — touche d'action,
   soumission de navigation, perte du focus —, et `ChoixDuPseudo` (« Le domaine ») lui donne son

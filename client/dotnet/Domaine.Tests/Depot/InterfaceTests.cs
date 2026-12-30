@@ -33,6 +33,19 @@ namespace Arpendo.Domaine.Tests.Depot
         static Dictionary<string, string> Feuille(string nom) =>
             Variables(File.ReadAllText(DansLInterface("Jetons", nom)));
 
+        // ─── La saisie ──────────────────────────────────────────────────────────────────────────────────
+
+        // Une écriture qui ne passe pas par ChampDeSaisie.Remplacer laisse au clavier logiciel l'ancien texte, qui
+        // revient dans la saisie. La seule autre est le filtre du code, qui se rejoue.
+        [Test]
+        public void L_application_ne_remplace_une_saisie_que_par_la_methode_commune()
+        {
+            var ecritures = Directory.EnumerateFiles(Racine.Chemin("client", "Assets", "Arpendo", "Client"), "*.cs", SearchOption.AllDirectories)
+                .SelectMany(fichier => Regex.Matches(File.ReadAllText(fichier), @"\bSaisie\.(SetValueWithoutNotify\(\w+\)|(value|text) = )").Select(ecriture => $"{Path.GetFileName(fichier)} : {ecriture.Value}"));
+
+            Assert.That(ecritures, Is.EquivalentTo(new[] { "ChampDeSaisie.cs : Saisie.SetValueWithoutNotify(saisie)", "ChampDuCode.cs : Saisie.SetValueWithoutNotify(code)" }));
+        }
+
         // ─── Les thèmes et le palier ────────────────────────────────────────────────────────────────────
 
         // Ne voit pas une variable retirée des deux thèmes à la fois : c'est la relecture de la spec

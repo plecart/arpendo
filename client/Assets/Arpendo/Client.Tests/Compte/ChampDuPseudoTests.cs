@@ -32,5 +32,15 @@ namespace Arpendo.Client.Tests.Compte
                 Assert.That((frappes, champ.Saisie.value), Is.EqualTo((1, "Alex")));
             }
         }
+
+        // Resté au clavier logiciel, l'ancien texte reviendrait dans la saisie au dixième de seconde suivant.
+        [Test]
+        public void Un_texte_remis_l_est_aussi_au_clavier()
+        {
+            var clavier = "Alexi";
+            var champ = new ChampDuPseudo(Textes.Fr) { EcrireAuClavier = texte => clavier = texte };
+            champ.Valeur = "Alex";
+            Assert.That((champ.Valeur, clavier), Is.EqualTo(("Alex", "Alex")));
+        }
     }
 }

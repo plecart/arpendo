@@ -22,6 +22,23 @@ namespace Arpendo.Client.Tests.Partie
             }
         }
 
+        // Resté au clavier logiciel, l'ancien texte reviendrait dans la saisie au dixième de seconde suivant. Le filtre,
+        // lui, n'y écrit rien : il se rejoue.
+        [Test]
+        public void Un_code_remis_l_est_aussi_au_clavier_un_code_filtre_non()
+        {
+            var clavier = "k7mp2";
+            var champ = new ChampDuCode(Textes.Fr) { EcrireAuClavier = texte => clavier = texte };
+            using (new PanneauDeTest(champ))
+            {
+                champ.Saisie.value = "k7mp2";
+                Assert.That((champ.Code, clavier), Is.EqualTo(("K7MP2", "k7mp2")));
+
+                champ.Code = "K7M";
+                Assert.That((champ.Code, clavier), Is.EqualTo(("K7M", "K7M")));
+            }
+        }
+
         // La valeur retenue au banc (issue #158, décision 7), que les écrans reprennent avec le champ.
         [Test]
         public void Le_champ_masque_la_barre_de_saisie_native()

@@ -57,6 +57,11 @@ namespace Arpendo.Client.Interface
             Add(_pied);
 
             EchelleDePolice.Suivre(Saisie.Q(className: TextField.inputUssClassName));
+            EcrireAuClavier = saisie =>
+            {
+                if (Saisie.touchScreenKeyboard is TouchScreenKeyboard ouvert)
+                    ouvert.text = saisie;
+            };
             AfficherLeMessage(aide);
         }
 
@@ -64,6 +69,9 @@ namespace Arpendo.Client.Interface
         /// La saisie : sa valeur, ses événements et son focus.
         /// </summary>
         public TextField Saisie { get; }
+
+        /// <summary>Remplace le texte du clavier logiciel, s'il est ouvert ; un test, qui n'en a pas, met le sien.</summary>
+        public Action<string> EcrireAuClavier { get; set; }
 
         /// <summary>Le message affiché sous la saisie.</summary>
         public string Message => _message.text;
@@ -90,6 +98,17 @@ namespace Arpendo.Client.Interface
         /// clavier resterait ouvert sur l'écran suivant.
         /// </summary>
         public void FermerLeClavier() => Saisie.Blur();
+
+        /// <summary>
+        /// Remplace la saisie par un texte que l'application décide, sans lever de changement. Le clavier logiciel
+        /// le reçoit aussi : ouvert, il remet son propre texte dans la saisie toutes les 100 ms (sources d'Unity
+        /// 6000.3, TouchScreenTextEditorEventHandler.DoPollTouchScreenKeyboard).
+        /// </summary>
+        protected void Remplacer(string saisie)
+        {
+            Saisie.SetValueWithoutNotify(saisie);
+            EcrireAuClavier(saisie);
+        }
 
         /// <summary>Ajoute à droite du message un texte d'une ligne, centré sur sa première ligne.</summary>
         protected void AjouterAuPied(Texte texte)
