@@ -1,5 +1,6 @@
 """Les routes de la partie (décision 8 de #190) : lire sa partie active, en créer une, vérifier un
-code, rejoindre, quitter — et le débit des codes inconnus."""
+code, rejoindre, quitter — et le débit des codes inconnus. Celles du résultat : `test_resultat.py`.
+"""
 
 import asyncio
 import uuid
@@ -35,7 +36,7 @@ JOUR = 86_400
 
 CODE_INCONNU = "K7MP2Q"
 
-AUCUNE_PARTIE = {"partie": None, "avertissement_lu": False}
+AUCUNE_PARTIE = {"partie": None, "avertissement_lu": False, "resultat_a_voir": None}
 
 
 class Joueur:
@@ -92,6 +93,8 @@ def test_les_routes_de_la_partie_sont_celles_ci_et_aucune_n_en_clot_une(app: Fas
         ("PUT", "/v1/partie/{game_id}/depart"),
         ("GET", "/v1/partie/{game_id}/etat"),
         ("GET", "/v1/partie/{game_id}/flux"),
+        ("GET", "/v1/partie/{game_id}/resultat"),
+        ("PUT", "/v1/partie/{game_id}/resultat/vu"),
     }
 
 
@@ -114,7 +117,7 @@ async def test_creer_rend_la_partie_et_y_fait_entrer_son_createur(
         "pattern_id": "plein",
     }
     lue = await joueur.lire()
-    assert (lue.status_code, lue.json()) == (200, {"partie": partie, "avertissement_lu": False})
+    assert (lue.status_code, lue.json()) == (200, {**AUCUNE_PARTIE, "partie": partie})
 
 
 async def test_une_partie_se_relit_apres_une_nouvelle_connexion(
@@ -133,11 +136,12 @@ async def test_sans_partie_active_la_lecture_rend_null(
 ) -> None:
     joueur = await arriver()
     jamais_entre = await joueur.lire()
-    await joueur.creer(DEMI_HEURE)
+    partie = (await joueur.creer(DEMI_HEURE)).json()["id"]
     horloge_utc.instant += timedelta(seconds=DEMI_HEURE)
     echue = await joueur.lire()
 
-    assert [(r.status_code, r.json()) for r in (jamais_entre, echue)] == [(200, AUCUNE_PARTIE)] * 2
+    assert (jamais_entre.status_code, jamais_entre.json()) == (200, AUCUNE_PARTIE)
+    assert (echue.status_code, echue.json()) == (200, {**AUCUNE_PARTIE, "resultat_a_voir": partie})
 
 
 async def test_un_joueur_en_partie_n_en_cree_pas_une_seconde(arriver: Arriver) -> None:

@@ -58,7 +58,8 @@ class ParticipationRefused(Exception):
     Attributs :
         code: ``deja_dans_une_partie``, ``code_inconnu``, ``partie_terminee``,
             ``partie_complete`` ou ``couleur_prise`` à l'entrée ; ``non_participant`` ou
-            ``partie_terminee`` à la lecture et au départ.
+            ``partie_terminee`` à la lecture et au départ ; ``non_participant`` ou
+            ``partie_en_cours`` au résultat.
     """
 
     def __init__(self, code: str) -> None:
@@ -99,18 +100,23 @@ async def active_game(
     return None if found is None else ActiveGame._make(found)
 
 
-async def present_participation(
-    session: AsyncSession, account_id: uuid.UUID, game_id: uuid.UUID, now: datetime
+async def own_participation(
+    session: AsyncSession,
+    account_id: uuid.UUID,
+    game_id: uuid.UUID,
+    required: ColumnElement[bool],
+    refusal: str,
 ) -> Participation:
-    """La participation de ce joueur, s'il est présent dans cette partie et qu'elle dure encore.
+    """La participation de ce joueur, s'il est présent dans cette partie et qu'elle remplit cette
+    condition.
 
     Raises:
         ParticipationRefused: ``non_participant``, partie inconnue et joueur parti compris, puis
-            ``partie_terminee``.
+            ``refusal``.
     """
     found = (
         await session.execute(
-            select(PlayerGame.id, Game.ends_at, is_active(now).label("active"))
+            select(PlayerGame.id, Game.ends_at, required.label("met"))
             .join(Game, Game.id == PlayerGame.game_id)
             .where(
                 PlayerGame.account_id == account_id,
@@ -121,9 +127,20 @@ async def present_participation(
     ).one_or_none()
     if found is None:
         raise ParticipationRefused("non_participant")
-    if not found.active:
-        raise ParticipationRefused("partie_terminee")
+    if not found.met:
+        raise ParticipationRefused(refusal)
     return Participation(found.id, found.ends_at)
+
+
+async def present_participation(
+    session: AsyncSession, account_id: uuid.UUID, game_id: uuid.UUID, now: datetime
+) -> Participation:
+    """La participation de ce joueur, s'il est présent dans cette partie et qu'elle dure encore.
+
+    Raises:
+        ParticipationRefused: ``non_participant``, puis ``partie_terminee``.
+    """
+    return await own_participation(session, account_id, game_id, is_active(now), "partie_terminee")
 
 
 async def _refuse_second_game(session: AsyncSession, account_id: uuid.UUID, now: datetime) -> None:
