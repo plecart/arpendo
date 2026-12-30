@@ -125,8 +125,15 @@ possédées ; `ChangerLesTuiles`, un lot, sans animation ; `CapturerLaTuile`, ce
 vibre — la carte appelle elle-même l'action reçue par `Afficher`, que `Amorce` tire du Pont (« Le plugin Android ») : on
 n'anime pas sans vibrer. Animations coupées par le système, la couleur change d'un coup et le téléphone vibre quand même.
 Chacune réveille le rendu si elle change quelque chose, et termine alors d'un coup la capture en cours. Rien d'autre ne
-vide la couche : un chargement qui échoue n'appelle rien. `CarteAbsente` les ignore. Personne ne les appelle encore : les
-vraies tuiles viennent avec #230.
+vide la couche : un chargement qui échoue n'appelle rien. `CarteAbsente` les ignore. Les vraies
+tuiles viennent avec #230.
+
+En attendant, `Client/Carte/TerritoireDeDemonstration` peuple la carte autour de la vue de départ, dans l'éditeur et la
+build de développement seulement : les dix couleurs, une tuile sans couleur, mon territoire et des tuiles à prendre. Toutes
+les 5 s, il joue l'étape suivante d'une boucle : la capture d'une tuile à prendre, celle d'une tuile d'un autre, la perte
+puis la reprise d'une tuile au cœur de mon territoire, et le retour au départ. Tout le fichier est sous
+`UNITY_EDITOR || DEVELOPMENT_BUILD`, comme son appel dans `Amorce` : la build de production ne le contient pas. #230 les
+retire, avec ce paragraphe et `TerritoireDeDemonstrationTests`.
 
 La vue est celle de `CameraDeCarte` (« Le domaine »), jamais celle du SDK. `Client/Carte/SuiviDeLaVue`,
 commun aux deux cartes, pose la caméra d'Unity dessus, au plus une fois par image, quand la vue ou les
