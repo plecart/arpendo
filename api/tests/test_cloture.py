@@ -10,18 +10,17 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-import sentry_sdk
 from conftest import (
     HorlogeUtc,
     Inscrire,
     TransportEnMemoire,
     attendre_un_verrou,
-    client_sentry,
     creer_partie,
     en_concurrence,
     fabrique_de,
     faire_partir,
     journal_de,
+    sentry_local,
     statut_de,
 )
 from fastapi import FastAPI
@@ -94,7 +93,7 @@ async def empecher(app: FastAPI, partie: ActiveGame) -> None:
 
 
 async def ecrit(app: FastAPI) -> dict[str, list[dict[str, Any]]]:
-    """Tout ce qu'une clôture peut écrire, et ce qu'elle lit."""
+    """Tout ce qu'une clôture ou un lot peut écrire."""
     modeles = (GameResult, GameStatistics, PlayerStatistics, GameEvent)
     return await base(app) | {m.__tablename__: await lignes_de(app, m) for m in modeles}
 
@@ -239,15 +238,8 @@ async def test_un_compte_supprime_autour_de_la_cloture_laisse_une_ligne_sans_pse
 
 @pytest.fixture
 def sentry() -> Iterator[TransportEnMemoire]:
-    """Le vrai client, toutes intégrations actives, sur un transport en mémoire."""
-    local, transport = client_sentry()
-    with sentry_sdk.isolation_scope() as portee:
-        portee.set_client(local)
+    with sentry_local() as transport:
         yield transport
-
-
-def alertes(transport: TransportEnMemoire) -> list[dict[str, Any]]:
-    return [e for e in transport.evenements if e.get("fingerprint", [None])[0] == ALERT]
 
 
 async def _retirer_une_tuile(app: FastAPI, partie: ActiveGame, _: uuid.UUID) -> None:
@@ -322,9 +314,9 @@ async def test_une_divergence_dont_le_commit_echoue_n_alerte_pas(
         await close_due_games(ressources)
 
     assert await statut_de(app, commune) == "active"
-    assert alertes(sentry) == []
     (echec,) = sentry.evenements
-    assert str(commune.id) in json.dumps(echec["logentry"]), "l'échec, lui, est signalé"
+    assert "fingerprint" not in echec, "ce n'est pas l'alerte"
+    assert str(commune.id) in json.dumps(echec["logentry"])
 
 
 async def test_sans_divergence_aucune_alerte_ne_part(

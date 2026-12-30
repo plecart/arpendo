@@ -41,6 +41,11 @@ PORTE_SAINT_MARTIN: Lieu = (48.8665, 2.3553)
 """Trois tuiles à plus de 350 m l'une de l'autre, celles de `regles-de-capture.json`."""
 
 
+def lieux_eloignes(nombre: int) -> tuple[Lieu, ...]:
+    """Autant de lieux, à plus d'un kilomètre l'un de l'autre : une tuile chacun."""
+    return tuple((48.80 + rang / 100, 2.35) for rang in range(nombre))
+
+
 def s(secondes: float) -> timedelta:
     return timedelta(seconds=secondes)
 
@@ -159,7 +164,7 @@ async def jouer_une_partie(
     À la fin, `moi` a A, B, C ; Alice, D ; Chloé, E. Un voisin prend les six dans une autre partie.
     Rend Chloé, et sa seconde participation.
     """
-    a, b, c, d, e, f = ((48.80 + rang / 100, 2.35) for rang in range(6))
+    a, b, c, d, e, f = lieux_eloignes(6)
 
     def heure_suivante() -> datetime:
         app.state.clock.instant += timedelta(hours=1)

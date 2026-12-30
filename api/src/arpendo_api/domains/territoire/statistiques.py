@@ -32,8 +32,8 @@ async def record_game_statistics(
     """La ligne anonyme de la partie, quelle que soit sa fin.
 
     Args:
-        ended_at: l'instant de fin, en expression SQL : une colonne de ``game``, ou une
-            sous-requête.
+        ended_at: l'instant de fin, en expression SQL qui peut lire ``game`` ; jamais ``NULL``,
+            que la colonne de la durée refuse.
     """
     players = (
         select(
