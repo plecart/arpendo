@@ -51,6 +51,7 @@ namespace Arpendo.Client
             GetComponent<UIDocument>().rootVisualElement.Add(_calques);
             FondDeLaCamera.Suivre(_calques, Camera.main);
             FondDeCarte.Suivre(_calques);
+            TeintesDesTuiles.Suivre(_calques);
             // Hors d'Android, dans l'éditeur, il n'y a ni Pont ni configuration. Sur Android, l'application
             // refuse de démarrer sans la sienne (cadrage §14.1) : ni écran ni carte.
             if (Application.platform == RuntimePlatform.Android)

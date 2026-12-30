@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Arpendo.Domaine.Carte;
 using UnityEngine;
 
@@ -21,6 +22,22 @@ namespace Arpendo.Client
         /// valide ; à relire à chaque emploi, en mémoire seulement. <c>null</c> lui-même dans l'éditeur,
         /// où la carte prend le jeton du poste.</param>
         void Afficher(CameraDeCarte camera, Func<string> jetonCourant);
+
+        /// <summary>
+        /// Remplace ma couleur et toutes les tuiles de la couche (spec UX §3.3), avant ou après <see cref="Afficher"/>.
+        /// Rien d'autre ne la vide : un chargement qui échoue n'appelle rien, et les dernières tuiles connues restent.
+        /// </summary>
+        /// <param name="maCouleur">Mon <c>color_id</c> ; absent ou hors de la palette, aucune tuile n'est à
+        /// prendre.</param>
+        /// <param name="ensemble">Les tuiles possédées ; vide, la couche ne montre rien.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Un index n'est pas celui d'une tuile : rien n'a changé.</exception>
+        void RemplacerLesTuiles(int? maCouleur, IEnumerable<EtatDeTuile> ensemble);
+
+        /// <summary>Change des tuiles de la couche, ensemble, avant ou après <see cref="Afficher"/>.</summary>
+        /// <param name="changements">L'état que prend chaque tuile.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Une tuile possédée n'a pas l'index d'une tuile : rien n'a
+        /// changé.</exception>
+        void ChangerLesTuiles(IEnumerable<EtatDeTuile> changements);
 
         /// <summary>
         /// Le logo que le fournisseur des données exige sur la carte, à montrer tel quel (spec UX §7.0) ;

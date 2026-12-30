@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Arpendo.Domaine.Carte;
 using NUnit.Framework;
 using UnityEngine;
@@ -16,6 +17,14 @@ namespace Arpendo.Client.Tests
             public Texture2D Logo => null;
 
             public void Afficher(CameraDeCarte camera, Func<string> jetonCourant)
+            {
+            }
+
+            public void RemplacerLesTuiles(int? maCouleur, IEnumerable<EtatDeTuile> ensemble)
+            {
+            }
+
+            public void ChangerLesTuiles(IEnumerable<EtatDeTuile> changements)
             {
             }
         }
