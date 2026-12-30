@@ -2058,7 +2058,7 @@ se ferme et la feuille s'ouvre. App en arrière-plan ou fermée : aucune notific
 | Cas | Rendu |
 |---|---|
 | **Partie terminée par le timer** | Titre « Tableau des scores ». La liste complète, dans l'ordre du classement, sans podium. La ligne du joueur est mise en avant |
-| **Partie abandonnée** | Titre « Partie abandonnée », corps « Tous les joueurs ont quitté la partie. » Aucune liste : il ne reste ni joueur ni score (cadrage §4.5) |
+| **Partie abandonnée** | Aucune feuille ne s'ouvre : chacun a choisi de partir, et le dernier l'a lu avant de confirmer (§7.4 ; cadrage §4.5) |
 
 Chaque ligne est celle de l'onglet « Joueurs » (§7.4) — hexagone, pseudo, **tuiles**, points en dessous —,
 sans la fraîcheur : les tuiles avant les points, comme dans le cadre (§7.1).
@@ -2070,7 +2070,7 @@ partie n'apparaissent pas au classement. »
 mécanisme de revanche au MVP, et proposer une action qui recrée une partie vide avec les mêmes
 personnes serait un composant inventé.
 
-**États.** Normal : ci-dessus. Vide : la partie abandonnée, ci-dessus. Chargement : indicateur (§13.2). Erreur : « Le classement n'est pas
+**États.** Normal : ci-dessus. Vide : sans objet, une partie terminée par le timer a toujours au moins un joueur. Chargement : indicateur (§13.2). Erreur : « Le classement n'est pas
 arrivé. » + « Réessayer ». Hors ligne : si l'instantané n'a pas été reçu, état d'erreur ; il est
 figé côté serveur et ne changera plus, donc un réessai réussira. Désactivé : sans objet.
 
@@ -2299,7 +2299,6 @@ Récapitulatif consolidé de tous les états vides, de chargement et d'erreur du
 | Onglet « Activité » (§7.4) | « Rien à relever pour l'instant. » | — |
 | Nouvelles sur la carte (§7.2.1) | **Aucun texte.** Un état vide posé sur le jeu serait du bruit | — |
 | Couche hexagones | Aucun texte — le vide est l'état de départ normal | — |
-| Tableau des scores d'une partie abandonnée | « Tous les joueurs ont quitté la partie. » | « Fermer » |
 
 ### 13.2 États de chargement
 
