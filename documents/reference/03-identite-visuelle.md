@@ -635,6 +635,16 @@ mainteneur : `documents/audit-visuel/`. Raisonnement :
 | **§1.7** | Le moins de texte possible |
 | **§1.10** | Les pages d'`arpendo.fr`, qu'aucun document ne décrivait |
 
+### 4.8 L'image de « Lève la tête » — 30 décembre 2026
+
+La page se confondait avec la Connexion, dont elle avait le fond. Raisonnement :
+`documents/archive/decision-horizon-de-leve-la-tete.md`.
+
+| § | Modification |
+|---|---|
+| **§1** | L'horizon est la seule forme en tête de page qui ne vienne ni du signe ni de la tuile |
+| **§1.5** (miroir : spec §6) | Une troisième vue du signe, debout, à l'horizon ; « Lève la tête » quitte le relief |
+
 ---
 
 *Document produit le 13 août 2026. Tous les ΔE sont en OKLab ×100. Le validateur est
