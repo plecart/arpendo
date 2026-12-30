@@ -45,7 +45,8 @@ message et y répond. Ce que le détachement change :
   vague, et l'état d'une session se lit par `get_session` sur lui, jamais dans la liste des liées ;
 - l'archivage du parent n'emporte plus l'enfant ;
 - il ne se défait pas depuis une session, et l'application le refuse à un enfant qui partage le
-  worktree d'une autre session (description de l'outil, lue le 2026-12-30) : celui-là reste lié.
+  worktree d'une autre session, ou né d'une carte que le mainteneur a cliquée (description de
+  l'outil, lue le 2026-12-30) : celui-là reste lié, et ses notes s'ignorent sans appel.
 
 Le brief écrit en clair l'adresse du parent, lue par `get_session {"session_id":"self"}` : que le
 prompt système d'un enfant la garde après son détachement n'est pas mesuré.
@@ -192,7 +193,8 @@ quatre appels sur tout son contexte (`pr-paralleles`, « Garder le lead léger �
 
 Toute forme admet un suffixe, « — enfants au travail : `local_…`, … », que porte le message d'une
 session qui a démarré des enfants encore au travail : un identifiant par enfant (« Identité »),
-pour la session qui l'archivera (« Nettoyage »). Le suffixe suit le dernier champ : un `<chemin>`
+pour la session qui l'archivera, **une fois ces enfants finis** (« Archiver — le contrôle de fin »,
+point 4). Le suffixe suit le dernier champ : un `<chemin>`
 s'arrête avant « — enfants au travail ».
 
 En vague, le même message part aussi au
