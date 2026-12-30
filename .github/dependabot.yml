@@ -104,6 +104,11 @@ updates:
       # dans `client/Packages/packages-lock.json`.
       - dependency-name: "NUnit"
         versions: [">=4"]
+      # La DLL que lit `dotnet test` est, à l'octet, celle du dépôt (ADR client-10, « Décision »,
+      # point 4) : le bot monterait l'une sans l'autre. Réexamen : quand la grille ou l'éditeur
+      # demande une montée — les deux changent alors ensemble, avec la table de h3-py.
+      - dependency-name: "pocketken.H3"
+        versions: [">4.5.0.1"]
 
   # Le harnais Gradle des `.androidlib` : AGP, que déclare son `build.gradle.kts`, et le wrapper.
   - package-ecosystem: "gradle"
