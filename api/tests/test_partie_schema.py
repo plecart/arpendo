@@ -11,7 +11,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.schema import CreateIndex, CreateTable
 
-from arpendo_api.domains.partie.models import Game, PlayerGame
+from arpendo_api.domains.partie.models import (
+    Game,
+    GameResult,
+    GameStatistics,
+    PlayerGame,
+    PlayerStatistics,
+)
 
 # ─── Ce que déclarent les modèles ─────────────────────────────────────────────
 
@@ -43,6 +49,9 @@ DDL_DES_MODELES = [
     (PlayerGame, "CONSTRAINT ck_player_game_color_id CHECK (color_id BETWEEN 1 AND 10)"),
     (PlayerGame, "pattern_id TEXT DEFAULT 'plein' NOT NULL"),
     (PlayerGame, "CONSTRAINT ck_player_game_pattern_id CHECK (pattern_id IN ('plein'))"),
+    (GameResult, "CONSTRAINT pk_game_result PRIMARY KEY (player_game_id)"),
+    (GameStatistics, "CONSTRAINT pk_game_statistics PRIMARY KEY (game_id)"),
+    (PlayerStatistics, "CONSTRAINT pk_player_statistics PRIMARY KEY (player_game_id)"),
 ]
 """Ce que la comparaison de `test_migrations.py` ne voit pas du modèle : `CHECK`, défauts, clés
 primaires. Les tests de la base, plus bas, n'éprouvent que la migration."""
@@ -233,3 +242,58 @@ async def test_une_couleur_prise_reste_libre_dans_une_autre_partie(
 ) -> None:
     for _ in range(2):
         await participer(transaction, game_id=await inserer_partie(transaction))
+
+
+# ─── game_result, game_statistics, player_statistics ──────────────────────────
+
+RESULTAT = {"pseudo": "Alice", "color_id": 1, "pattern_id": "plein", "tiles": 2, "score": 200}
+STATISTIQUES_DE_PARTIE = {
+    "duration_seconds": 3_600,
+    "players": 1,
+    "players_at_end": 1,
+    "captures": 2,
+    "steals": 0,
+    "distinct_tiles": 2,
+}
+STATISTIQUES_DE_JOUEUR = {"captures": 2, "steals": 0, "steals_suffered": 0, "distinct_tiles": 2}
+
+
+@pytest.mark.parametrize(
+    ("modele", "visee"),
+    [
+        (GameResult, "player_game.id"),
+        (GameStatistics, "game.id"),
+        (PlayerStatistics, "player_game.id"),
+    ],
+)
+def test_ce_que_garde_une_partie_finie_ne_reference_jamais_le_compte(
+    modele: type[DeclarativeBase], visee: str
+) -> None:
+    """Une clé vers `account` ferait attendre à la clôture, qui tient la partie, une suppression qui
+    tient le compte et attend la partie (décision 5 de #192)."""
+    assert [cle.target_fullname for cle in table_de(modele).foreign_keys] == [visee]
+
+
+@pytest.mark.parametrize(
+    ("modele", "valeurs"),
+    [
+        (GameResult, RESULTAT),
+        (GameResult, {**RESULTAT, "pseudo": None}),
+        (GameStatistics, STATISTIQUES_DE_PARTIE),
+        (PlayerStatistics, STATISTIQUES_DE_JOUEUR),
+    ],
+    ids=["resultat", "resultat-sans-pseudo", "de-la-partie", "du-joueur"],
+)
+async def test_une_partie_finie_garde_une_ligne_par_participation_ou_par_partie(
+    transaction: AsyncSession, modele: type[DeclarativeBase], valeurs: dict[str, object]
+) -> None:
+    (cle,) = table_de(modele).primary_key
+    partie = await inserer_partie(transaction)
+    joueur = await participer(transaction, game_id=partie)
+    ligne = {cle.name: partie if modele is GameStatistics else joueur, **valeurs}
+
+    await transaction.execute(insert(modele).values(**ligne))
+
+    assert (await transaction.execute(select(table_de(modele)))).mappings().one() == ligne
+    with attendu(f"pk_{modele.__tablename__}"):
+        await transaction.execute(insert(modele).values(**ligne))
