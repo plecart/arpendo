@@ -47,10 +47,10 @@ namespace Arpendo.Domaine.Tests.Depot
         }
 
         // Le groupe de signatures de la table, la classe des constantes du domaine, ses signatures, et
-        // leur nombre : le constructeur et les cinq méthodes de la façade, les neuf rappels.
+        // leur nombre : le constructeur et les six méthodes de la façade, les neuf rappels.
         static readonly object[] GroupesDeSignatures =
         {
-            new object[] { "methodes", typeof(NomsDuPont.Methodes), NomsDuPont.Methodes.Parametres, 6 },
+            new object[] { "methodes", typeof(NomsDuPont.Methodes), NomsDuPont.Methodes.Parametres, 7 },
             new object[] { "rappels", typeof(NomsDuPont.Rappels), NomsDuPont.Rappels.Parametres, 9 },
         };
 
@@ -61,9 +61,9 @@ namespace Arpendo.Domaine.Tests.Depot
         /// </summary>
         /// <remarks>
         /// Le cliquet : les signatures que le C# appelle ou reçoit par JNI, recensées depuis
-        /// <c>Pont.kt</c> — le constructeur, les cinq méthodes publiques de la façade et les neuf
-        /// méthodes de <c>Rappel</c> : 15 signatures, 15 que la table n'épinglait pas, 14 par leur nom
-        /// seulement, le constructeur en rien.
+        /// <c>Pont.kt</c> — le constructeur, les six méthodes publiques de la façade et les neuf
+        /// méthodes de <c>Rappel</c> : 16 signatures. Sur les 15 d'avant <c>vibrer</c>, la table n'en
+        /// épinglait aucune, 14 par leur nom seulement, le constructeur en rien.
         /// </remarks>
         [TestCaseSource(nameof(GroupesDeSignatures))]
         public void Un_groupe_de_signatures_du_pont_est_celui_du_domaine(

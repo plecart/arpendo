@@ -72,7 +72,8 @@
     "jetonAcces": ["boolean", "Rappel"],
     "seDeconnecter": ["Rappel"],
     "supprimerCompte": ["Rappel"],
-    "numeroDeBuild": []
+    "numeroDeBuild": [],
+    "vibrer": []
   },
   "rappels": {
     "sessionOuverte": ["String", "long", "String", "String", "String"],

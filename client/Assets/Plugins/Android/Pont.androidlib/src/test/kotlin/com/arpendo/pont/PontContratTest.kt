@@ -52,8 +52,7 @@ class PontContratTest {
     /**
      * Les signatures du constructeur et des méthodes publiques de la façade, puis celles du rappel :
      * un paramètre ajouté, retiré, retypé ou déplacé d'un seul côté rougit, si les deux paramètres
-     * déplacés n'ont pas le même type. Le cliquet est dans `PontContratTests.cs`, côté C# : 15
-     * signatures, 15 que la table n'épinglait pas.
+     * déplacés n'ont pas le même type. Le cliquet est dans `PontContratTests.cs`, côté C#.
      */
     @Test
     fun les_methodes_du_pont_sont_les_signatures_publiques_de_la_facade() {
@@ -113,7 +112,7 @@ class PontContratTest {
         const val NOMBRE_DE_MESSAGES = 14
         const val NOMBRE_DE_CLES = 11
         const val NOMBRE_DE_CLASSES = 2
-        const val NOMBRE_DE_METHODES = 6
+        const val NOMBRE_DE_METHODES = 7
         const val NOMBRE_DE_RAPPELS = 9
         const val NOMBRE_DE_CODES_DE_PONT = 3
 

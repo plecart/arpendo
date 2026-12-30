@@ -67,6 +67,9 @@ namespace Arpendo.Client.Compte
         public long NumeroDeBuild() =>
             pont.Call<long>(NomsDuPont.Methodes.NumeroDeBuild, NomsDuPont.Methodes.Arguments(NomsDuPont.Methodes.NumeroDeBuild));
 
+        /// <summary>Un retour haptique léger, si le joueur n'a pas coupé celui du téléphone.</summary>
+        public void Vibrer() => pont.Call(NomsDuPont.Methodes.Vibrer, NomsDuPont.Methodes.Arguments(NomsDuPont.Methodes.Vibrer));
+
         // Appelle la méthode de Pont avec ses arguments, puis un rappel qui termine la tâche.
         Task<ReponseDuRelais> Appeler(string methode, params object[] arguments)
         {

@@ -65,6 +65,9 @@ namespace Arpendo.Domaine.Compte
             /// <summary><c>numeroDeBuild()</c> : le <c>versionCode</c> de l'application, un <c>long</c>.</summary>
             public const string NumeroDeBuild = "numeroDeBuild";
 
+            /// <summary><c>vibrer()</c> : un retour haptique léger.</summary>
+            public const string Vibrer = "vibrer";
+
             /// <summary>La signature de chaque méthode : ce que le C# passe, que <see cref="Arguments"/> vérifie.</summary>
             public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> Parametres = new Dictionary<string, IReadOnlyList<string>>
             {
@@ -74,6 +77,7 @@ namespace Arpendo.Domaine.Compte
                 [SeDeconnecter] = new[] { TypeRappel },
                 [SupprimerCompte] = new[] { TypeRappel },
                 [NumeroDeBuild] = new string[0],
+                [Vibrer] = new string[0],
             };
 
             /// <summary>

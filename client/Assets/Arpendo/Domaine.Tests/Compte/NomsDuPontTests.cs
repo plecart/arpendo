@@ -24,6 +24,7 @@ namespace Arpendo.Domaine.Tests.Compte
             new object[] { "seDeconnecter", new object[] { new object() } },
             new object[] { "supprimerCompte", new object[] { new object() } },
             new object[] { "numeroDeBuild", new object[0] },
+            new object[] { "vibrer", new object[0] },
         };
 
         [TestCaseSource(nameof(AppelsConformes))]
