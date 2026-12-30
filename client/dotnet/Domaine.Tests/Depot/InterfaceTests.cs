@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
 
@@ -101,6 +102,14 @@ namespace Arpendo.Domaine.Tests.Depot
             var uss = ":root {\n    --a: 1px; /* --b: 2px; */\n    /*\n    --c: 3px;\n    */\n}";
 
             Assert.That(Variables(uss).Keys, Is.EquivalentTo(new[] { "--a" }));
+        }
+
+        // La couche des tuiles est peinte par un shader, qui ne lit pas l'USS.
+        [TestCase("Clair.uss", false)]
+        [TestCase("Sombre.uss", true)]
+        public void Une_tuile_sans_couleur_connue_est_a_la_couleur_outline(string feuille, bool sombre)
+        {
+            Assert.That(CouleursDesTuiles.Aplat(AplatDeTuile.Toit, null, sombre), Is.EqualTo(Feuille(feuille)["--outline"]));
         }
 
         // ─── Le mouvement ───────────────────────────────────────────────────────────────────────

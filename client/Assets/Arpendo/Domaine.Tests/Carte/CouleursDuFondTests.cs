@@ -12,11 +12,11 @@ namespace Arpendo.Domaine.Tests.Carte
     /// </summary>
     public class CouleursDuFondTests
     {
-        [TestCase(SurfaceDuFond.Sol, "#E9E7E1", "#191D1A")]
-        [TestCase(SurfaceDuFond.Eau, "#DCE2E8", "#10161C")]
-        [TestCase(SurfaceDuFond.ToitLibre, "#E3E0D7", "#232722")]
-        [TestCase(SurfaceDuFond.Mur, "#D9D5CA", "#2E332D")]
-        [TestCase(SurfaceDuFond.Route, "#FFFFFF", "#3C403C")]
+        [TestCase(SurfaceDuFond.Sol, "#EAE5D8", "#1B201B")]
+        [TestCase(SurfaceDuFond.Eau, "#CCDCE4", "#142F3D")]
+        [TestCase(SurfaceDuFond.ToitLibre, "#E3E0D7", "#2A302A")]
+        [TestCase(SurfaceDuFond.Mur, "#D7D2C5", "#171B17")]
+        [TestCase(SurfaceDuFond.Route, "#FDFBF6", "#3C433C")]
         public void Chaque_surface_a_sa_couleur_par_mode(SurfaceDuFond surface, string clair, string sombre)
         {
             Assert.That(CouleursDuFond.Hexadecimale(surface, sombre: false), Is.EqualTo(clair));

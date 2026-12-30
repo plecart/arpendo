@@ -11,8 +11,8 @@ namespace Arpendo.Client.Rendu.Tests
     public class FondDeCarteTests : TestsDeRendu
     {
         // Sol, eau, toit libre, mur, route : l'ordre que lisent les shaders.
-        static readonly string[] Clair = { "E9E7E1", "DCE2E8", "E3E0D7", "D9D5CA", "FFFFFF" };
-        static readonly string[] Sombre = { "191D1A", "10161C", "232722", "2E332D", "3C403C" };
+        static readonly string[] Clair = { "EAE5D8", "CCDCE4", "E3E0D7", "D7D2C5", "FDFBF6" };
+        static readonly string[] Sombre = { "1B201B", "142F3D", "2A302A", "171B17", "3C433C" };
 
         [UnityTest]
         public IEnumerator Les_couleurs_globales_suivent_le_mode_a_chaud()
