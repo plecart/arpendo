@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Reflection;
 using System.Threading.Tasks;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Interface;
@@ -102,6 +103,45 @@ namespace Arpendo.Client.Rendu.Tests
             Calques[Calque.Ecran].Add(_pilote.Ecran);
             _pilote.Arriver();
             Assert.That((Focalise, Saisie.value), Is.EqualTo(((VisualElement)Saisie, "")));
+        }
+
+        // Le champ prend le focus avant sa première mise en page : son curseur se dessinait à la hauteur du dernier texte
+        // mesuré, jusqu'à la frappe. La page revient neuve, ou la même. Celle du SetUp a pu se dessiner avant le test.
+        [UnityTest]
+        public IEnumerator Le_curseur_d_un_champ_vide_a_la_hauteur_de_la_ligne_a_chaque_arrivee([Values] bool neuve)
+        {
+            for (var arrivee = 1; arrivee <= 3; arrivee++)
+            {
+                _pilote.Ecran.RemoveFromHierarchy();
+                if (neuve || arrivee == 1)
+                    Arriver();
+                else
+                {
+                    Calques[Calque.Ecran].Add(_pilote.Ecran);
+                    _pilote.Arriver();
+                }
+                var texte = Saisie.Q(className: TextField.inputUssClassName).Q<TextElement>();
+                var enCache = false;
+                texte.generateVisualContent += _ => enCache = DuCurseur<bool>(texte, "get_IsCachedPermanent");
+                yield return FinDeTransition();
+                Assert.That((Focalise, Saisie.value, texte.resolvedStyle.fontSize), Is.EqualTo(((VisualElement)Saisie, "", 0.24f * PanneauDeRendu.Largeur)), $"arrivée {arrivee}");
+                Assert.That(enCache, Is.True, $"au dernier dessin, arrivée {arrivee}");
+                Assert.That(DuCurseur<float>(texte, "GetCharacterHeightFromIndex", 0), Is.EqualTo(1.05f * 0.24f * PanneauDeRendu.Largeur).Within(1f), $"arrivée {arrivee}");
+
+                Saisie.value = "Alex";
+                yield return MiseEnPage();
+                Saisie.value = "";
+                yield return MiseEnPage();
+            }
+        }
+
+        // Ce que TextElement.DrawCaret lit, et qu'Unity ne publie pas : la hauteur du curseur, qui n'est celle de ce texte
+        // que s'il est en cache au moment du dessin.
+        static T DuCurseur<T>(TextElement texte, string membre, params object[] arguments)
+        {
+            const BindingFlags Interne = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+            var poignee = typeof(TextElement).GetProperty("uitkTextHandle", Interne).GetValue(texte);
+            return (T)poignee.GetType().GetMethod(membre, Interne).Invoke(poignee, arguments);
         }
 
         // Le planificateur rend le verdict 400 ms après la frappe.
