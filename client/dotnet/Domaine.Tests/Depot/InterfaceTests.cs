@@ -35,15 +35,30 @@ namespace Arpendo.Domaine.Tests.Depot
 
         // ─── La saisie ──────────────────────────────────────────────────────────────────────────────────
 
+        static IEnumerable<string> EcrituresDirectes(string source) =>
+            Regex.Matches(source, @"\bSaisie\.(SetValueWithoutNotify\([^;]*\)|(value|text) = )").Select(ecriture => ecriture.Value);
+
         // Une écriture qui ne passe pas par ChampDeSaisie.Remplacer laisse au clavier logiciel l'ancien texte, qui
         // revient dans la saisie. La seule autre est le filtre du code, qui se rejoue.
         [Test]
         public void L_application_ne_remplace_une_saisie_que_par_la_methode_commune()
         {
             var ecritures = Directory.EnumerateFiles(Racine.Chemin("client", "Assets", "Arpendo", "Client"), "*.cs", SearchOption.AllDirectories)
-                .SelectMany(fichier => Regex.Matches(File.ReadAllText(fichier), @"\bSaisie\.(SetValueWithoutNotify\(\w+\)|(value|text) = )").Select(ecriture => $"{Path.GetFileName(fichier)} : {ecriture.Value}"));
+                .SelectMany(fichier => EcrituresDirectes(File.ReadAllText(fichier)).Select(ecriture => $"{Path.GetFileName(fichier)} : {ecriture}"));
 
             Assert.That(ecritures, Is.EquivalentTo(new[] { "ChampDeSaisie.cs : Saisie.SetValueWithoutNotify(saisie)", "ChampDuCode.cs : Saisie.SetValueWithoutNotify(code)" }));
+        }
+
+        [TestCase("Saisie.SetValueWithoutNotify(code);", 1)]
+        [TestCase("Saisie.SetValueWithoutNotify(\"\");", 1)]
+        [TestCase("Ecran.Champ.Saisie.SetValueWithoutNotify(_choix.Texte);", 1)]
+        [TestCase("Saisie.SetValueWithoutNotify(texte.Trim());", 1)]
+        [TestCase("Champ.Saisie.value = \"\";", 1)]
+        [TestCase("Saisie.text = texte;", 1)]
+        [TestCase("if (Saisie.value == texte) return Saisie.value;", 0)]
+        public void Une_ecriture_directe_se_voit_quel_que_soit_son_argument(string source, int ecritures)
+        {
+            Assert.That(EcrituresDirectes(source).Count(), Is.EqualTo(ecritures));
         }
 
         // ─── Les thèmes et le palier ────────────────────────────────────────────────────────────────────
