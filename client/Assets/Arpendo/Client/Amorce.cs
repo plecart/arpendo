@@ -102,6 +102,9 @@ namespace Arpendo.Client
             Carte.Afficher(CameraDeLaCarte, jetonCourant, _vibrer);
             habillage.Ouvrir(CameraDeLaCarte, Carte.Logo);
             gameObject.AddComponent<RythmeDuRendu>().Suivre(_calques, CameraDeLaCarte);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            StartCoroutine(TerritoireDeDemonstration.Rejouer(Carte));
+#endif
         }
     }
 }
