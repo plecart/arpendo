@@ -84,7 +84,7 @@ class Pont(private val activite: Activity) {
     /**
      * Reçoit les événements de la capture, sans fin, à la place du précédent abonné. **À faire avant de
      * démarrer la capture** : ce qui se passe sans abonné est perdu, sauf l'état du réseau et la perte à
-     * dire, redits à chaque abonnement et à chaque liaison.
+     * dire, redits à chaque abonnement, à chaque liaison et à chaque retour au premier plan.
      */
     fun abonnerCapture(rappel: RappelDeCapture) = auFilPrincipal { capture.abonner(rappel) }
 
@@ -213,14 +213,18 @@ interface RappelDeCapture {
     fun lotAbandonne(dernierInstantMs: Long)
 
     /**
-     * L'état du réseau, au démarrage de la capture, à chaque changement et à chaque liaison.
+     * L'état du réseau, au démarrage de la capture, à chaque changement, à chaque liaison et à chaque
+     * retour au premier plan.
      *
      * @param etat l'un du groupe `etats_reseau` de `contrats/pont.json`.
      * @param issue ce qui l'explique, l'une du groupe `issues` ; `null` s'il est stable.
      */
     fun etatReseau(etat: String, issue: String?)
 
-    /** Des positions ont été perdues. Redit à chaque liaison, jusqu'à [Pont.accuserPerte]. */
+    /**
+     * Des positions ont été perdues. Redit à chaque liaison et à chaque retour au premier plan, jusqu'à
+     * [Pont.accuserPerte].
+     */
     fun perte()
 
     /** La capture s'est arrêtée d'elle-même ; [raison] est l'une du groupe `raisons_arret`. */
