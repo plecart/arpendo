@@ -1,7 +1,7 @@
 # Client Unity d'Arpendo
 
 Le client Android d'Arpendo : un projet Unity 6.3 en URP, avec le SDK Mapbox pour Unity. Ses
-décisions vivent dans les ADR `client-01` à `client-08` (`documents/adr/`).
+décisions vivent dans les ADR `client-01` à `client-11` (`documents/adr/`).
 
 ## Éditeur
 
@@ -29,7 +29,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 | `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/CessionDuDoigt`, `Carte/FondDeCarte`, `Carte/VueDeRecentrer`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton, et les deux shaders du fond (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Carte/GrilleH3`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Le démarrage fini (« Le démarrage »), `Amorce` attend le premier jeton de carte ; dans l'éditeur, elle
 n'attend rien. Elle choisit alors la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
@@ -575,6 +575,13 @@ par `client/dotnet/`, hors d'Unity, que l'éditeur ignore. Ce dossier porte :
   d'`Assets/Arpendo/Domaine.Tests/`, avec NUnit 3.14.0, la dernière 3.x ;
 - `Arpendo.Domaine.slnx`, la solution des deux, que lisent les commandes sans argument.
 
+Le domaine a une seule bibliothèque, `pocketken.H3` 4.5.0.1, qui exige NetTopologySuite 2.6.0 (ADR `client-10`
+et `client-11`). Unity prend les deux DLL du dépôt, `Assets/Plugins/H3/`, cible .NET Standard 2.1 des paquets
+NuGet, leurs licences à côté. Leur « Auto Reference » est décoché : seul l'asmdef du domaine les nomme, donc lui
+seul les voit, ce que vérifie `Arpendo.Editeur.Tests`. `client/dotnet/` les prend de NuGet, à la même version ;
+`Depot/BibliothequesTests` vérifie que ce sont les mêmes fichiers. Une montée de version change donc à la fois
+les DLL et le `.csproj`.
+
 Le même fichier de test tourne donc par `dotnet test` et en EditMode, dans `Arpendo.Domaine.Tests`.
 Il s'en tient au sous-ensemble de NUnit 3.5, celui d'Unity (ADR `client-03`, décision 2) : `[Test]`,
 `[TestCase]`, `[TestCaseSource]`, `Assert.That` et ses contraintes, `Assert.Throws`.
@@ -633,6 +640,10 @@ bandeau tant que la carte n'est pas ouverte (spec UX §2.4 et §3.2) : pas de r�
 injoignable, ou aucune quand l'issue ne tient ni à l'un ni à l'autre — aucune session, session
 perdue, compte banni, mise à jour requise. `CouleursDuFond` est la table des dix couleurs du fond de
 carte, cinq surfaces dans deux modes (spec UX §3.2).
+
+`GrilleH3` donne le contour d'une tuile, en degrés, et l'index de ses voisines : le seul fichier qui
+référence `pocketken.H3`. La tuile d'une position, elle, ne se calcule pas ici : c'est le travail de `:capture`
+et du serveur (ADR `client-10`). Ses tests comparent sept tuiles à une table écrite par h3-py.
 
 `CameraDeCarte` est la logique de la caméra (spec UX §7.2), sans vue ni moteur. Elle reçoit le point à
 suivre, les doigts, « Recentrer » et le temps qui passe ; elle rend la vue — centre, zoom et orientation —,
