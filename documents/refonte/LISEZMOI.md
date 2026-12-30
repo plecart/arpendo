@@ -17,12 +17,14 @@ chaque chantier et les décisions du mainteneur.
 - `etudes/` : les cinq livrables du studio.
 - `notes/` : les neuf fiches du studio.
 - `essais/` : les trois comptes rendus de l'essai Unity — la carte et la capture sur émulateur,
-  puis les deux sur un vrai téléphone (`COMPTE-RENDU-TELEPHONE.md`).
+  puis les deux sur un vrai téléphone (`COMPTE-RENDU-TELEPHONE.md`) ; et le compte rendu du dessin du
+  28 décembre 2026 (`COMPTE-RENDU-DESSIN.md`, images dans `dessin/`), écrit dans ce dépôt.
 
 ## D'où viennent les copies
 
 `etudes/`, `notes/` et `essais/` sont des copies non modifiées, prises le 6 décembre 2026, sauf
-`essais/COMPTE-RENDU-TELEPHONE.md`, pris le 13 décembre 2026. Une seule retouche : ce dernier et
+`essais/COMPTE-RENDU-TELEPHONE.md`, pris le 13 décembre 2026, et sauf `essais/COMPTE-RENDU-DESSIN.md` et
+`essais/dessin/`, écrits ici. Une seule retouche : `COMPTE-RENDU-TELEPHONE.md` et
 `essais/COMPTE-RENDU.md` ne citent plus les empreintes des jetons Mapbox — les quatre premiers
 octets d'un SHA-256 du jeton, qui ne le révèlent pas, retirés par hygiène dans un dépôt public.
 Elles ne suivent pas les évolutions ultérieures de leur original.
