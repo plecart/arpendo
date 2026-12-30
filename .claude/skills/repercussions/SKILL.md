@@ -366,7 +366,8 @@ Une ligne par issue fermée réconciliée. C'est la **clé d'idempotence** de l'
 cinq lignes, compacter les plus anciennes en une seule (« Réconciliée avec #12, #19, #23 »).
 
 **Repasser en `needs-interrogation`** toute issue `ready-for-agent` ou `ready-for-human` dont
-l'édition touche le **périmètre** ou une **décision verrouillée**, par
+l'édition revient sur une **décision verrouillée** ou change ce que l'issue **promet de livrer** — ni
+un critère ajouté par complétion, ni un travail déjà livré qu'on retire —, par
 `label <n> --add needs-interrogation --remove <ready-for-agent | ready-for-human>` (labels réels :
 mapping de `.claude/pipeline.config.md`) : son interrogatoire portait sur une spec qui n'existe
 plus, il doit être refait. Une simple mise à jour de référence ne déclenche pas ce retour en
@@ -377,13 +378,13 @@ interrogées en commentaire (`triage`, étape 4), une ligne « Décisions antér
 
 ```markdown
 ⚠️ Interrogatoire en cours
-À rouvrir après #47 : <le périmètre ou la décision touchés>
+À rouvrir après #47 : <la décision ou la promesse touchée>
 ```
 
 Sans la première, `triage` lit la section comme un interrogatoire terminé (étape 4, « Déjà
 interrogée ») et rédige un brief sur des décisions périmées. Une issue en
 `needs-interrogation` déjà interrogée — section « Décisions », ou décisions en commentaire
-(`triage`, étape 4) — dont le périmètre ou une décision est touché les reçoit aussi, sans changer
+(`triage`, étape 4) — dont une décision ou la promesse est touchée les reçoit aussi, sans changer
 de label. Un signal déjà présent ne se double pas : seule la ligne « À rouvrir » s'ajoute.
 
 **Fermer en doublon** — seul cas où ce skill ferme quelque chose. Exige un recouvrement **total et

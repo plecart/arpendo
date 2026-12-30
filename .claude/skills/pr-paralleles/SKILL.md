@@ -40,8 +40,9 @@ c'est relire l'issue et le code que la session a déjà lus. Trois moments garde
 faut : une proposition de vague ou de lot (étapes 0 et 2), un blocage ou une contradiction que le lead
 porte lui-même, le bilan de vague (étape 8).
 
-**Ce qu'une session envoie au lead — quatre motifs, une ligne.** Ceux de `sessions-liees.md`, « Fin de
-travail » : un blocage, un relais, une ressource partagée demandée ou rendue, la fin. **Jamais une
+**Ce qu'une session envoie au lead — cinq motifs, une ligne.** Ceux de `sessions-liees.md`, « Fin de
+travail » : un blocage, un relais, une ressource partagée demandée ou rendue, le démarrage d'une
+session que le lead n'a pas lancée, la fin. **Jamais une
 question au mainteneur** : elle se pose dans la fenêtre de la session et n'en sort pas (même référence,
 « Messages »). Ni avancement, ni compte rendu, ni mesure : un détail utile à une autre session va aux
 Notes de la PR ou à l'issue, et le message n'en porte que l'adresse.
