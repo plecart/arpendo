@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using Arpendo.Domaine.Carte;
 using NUnit.Framework;
+using static Arpendo.Domaine.Tests.Carte.LieuxDeTuiles;
 
 namespace Arpendo.Domaine.Tests.Carte
 {
@@ -13,7 +14,7 @@ namespace Arpendo.Domaine.Tests.Carte
     /// </summary>
     public class GrilleH3Tests
     {
-        // Un centimètre au sol. Relevé le 30 décembre 2026 : 0 m d'écart sous .NET, 3 nm au plus sur un téléphone
+        // Un centimètre au sol. Relevé le 30 décembre 2026 : 0 m d'écart sous .NET, 3,2 nm au plus sur un téléphone
         // ARM64 en IL2CPP.
         const double ToleranceEnMetres = 0.01;
 
@@ -92,8 +93,6 @@ namespace Arpendo.Domaine.Tests.Carte
             Assert.Throws<ArgumentOutOfRangeException>(() => GrilleH3.Contour(Index(index)));
             Assert.Throws<ArgumentOutOfRangeException>(() => GrilleH3.Voisines(Index(index)));
         }
-
-        static ulong Index(string hexadecimal) => Convert.ToUInt64(hexadecimal, 16);
 
         static double EnMetres(PointDeCarte point, double latitude, double longitude)
         {

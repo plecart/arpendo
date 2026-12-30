@@ -45,6 +45,11 @@ namespace Arpendo.Domaine.Carte
         public PointMercator Decaler(double versEst, double versNord) =>
             new PointMercator(est + versEst, nord + versNord);
 
+        /// <summary>Le chemin d'ici à l'autre point, le plus court en longitude : il traverse l'antiméridien s'il le
+        /// faut.</summary>
+        public (double Est, double Nord) Vers(PointMercator autre) =>
+            (Math.IEEERemainder(autre.est - est, Circonference), autre.nord - nord);
+
         public PointDeCarte EnDegres() => new PointDeCarte(
             (2 * Math.Atan(Math.Exp(nord / Rayon)) - Math.PI / 2) * Angles.DegresParRadian,
             est / Rayon * Angles.DegresParRadian);
