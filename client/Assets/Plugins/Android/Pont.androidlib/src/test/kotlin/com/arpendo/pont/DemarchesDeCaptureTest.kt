@@ -119,6 +119,20 @@ class DemarchesDeCaptureTest {
         assertEquals("à la reliaison", listOf("11{premier_plan=true}"), envois)
     }
 
+    @Test
+    fun le_retour_au_premier_plan_redit_l_abonnement_avant_lui_l_arriere_plan_non() {
+        relier()
+        demarches.abonner(capture)
+        envois.clear()
+
+        demarches.premierPlan(true)
+        assertEquals("au retour", listOf("10{}", "11{premier_plan=true}"), envois)
+
+        envois.clear()
+        demarches.premierPlan(false)
+        assertEquals("au départ", listOf("11{premier_plan=false}"), envois)
+    }
+
     // ─── Les événements ───────────────────────────────────────────────────────────────────────
 
     // Une position entière, aux types du relais.

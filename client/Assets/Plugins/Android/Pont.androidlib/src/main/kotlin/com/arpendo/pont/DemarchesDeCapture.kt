@@ -16,8 +16,15 @@ internal class DemarchesDeCapture(private val relais: Relais, private val journa
     /** Abonne [rappel] aux événements, à la place du précédent. */
     fun abonner(rappel: RappelDeCapture) = relais.abonner { rappel.recevoir(it, journal) }
 
-    /** Dit à `:capture`, maintenant et à chaque liaison, si l'app est au premier plan. */
-    fun premierPlan(oui: Boolean) = relais.annoncer(Courrier(Nature.DEMANDE_PREMIER_PLAN, mapOf(Cle.PREMIER_PLAN to oui)))
+    /**
+     * Dit à `:capture`, maintenant et à chaque liaison, si l'app est au premier plan. Au retour, l'abonnement
+     * se redit d'abord : en arrière-plan, Android peut geler ce processus, et `:capture`, dont un envoi
+     * échoue, le croit mort et l'oublie (supposé, à mesurer au téléphone).
+     */
+    fun premierPlan(oui: Boolean) {
+        if (oui) relais.reabonner()
+        relais.annoncer(Courrier(Nature.DEMANDE_PREMIER_PLAN, mapOf(Cle.PREMIER_PLAN to oui)))
+    }
 
     /** Démarre la capture de [partie], ou la confirme. */
     fun demarrer(partie: String, finMs: Long, rappel: Rappel) =

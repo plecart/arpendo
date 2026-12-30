@@ -54,7 +54,12 @@ internal class Relais {
      */
     fun abonner(abonne: (Courrier) -> Unit) {
         this.abonne = abonne
-        envoyer?.invoke(prochainId++, ABONNEMENT)
+        reabonner()
+    }
+
+    /** Redit l'abonnement, s'il y en a un et que le relais est lié : `:capture` a pu l'oublier, encore lié. */
+    fun reabonner() {
+        if (abonne != null) envoyer?.invoke(prochainId++, ABONNEMENT)
     }
 
     /**
@@ -75,7 +80,7 @@ internal class Relais {
      */
     fun relier(envoyer: (id: Int, courrier: Courrier) -> Unit) {
         this.envoyer = envoyer
-        if (abonne != null) envoyer(prochainId++, ABONNEMENT)
+        reabonner()
         annonce?.let { envoyer(prochainId++, it) }
         // Sur une copie : un envoi qui répondrait aussitôt retirerait sa demande pendant le parcours.
         enAttente.toMap().forEach { (id, demande) -> envoyer(id, demande.courrier) }

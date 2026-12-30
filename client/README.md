@@ -869,8 +869,8 @@ même.
   la connexion ; la déconnexion ou la suppression, puis l'oubli de Google sur `fait` seulement.
   `Pont` ne fait que les construire et les appeler sur le fil principal ;
 - `DemarchesDeCapture`, hors d'Android : les demandes de la capture, l'abonnement à ses événements et
-  le premier plan ; `SuiviDuPremierPlan` lit celui-ci au cycle de vie de l'activité d'Unity, démarrée
-  ou arrêtée ;
+  le premier plan, dont chaque retour redit l'abonnement ; `SuiviDuPremierPlan` lit celui-ci au cycle
+  de vie de l'activité d'Unity, démarrée ou arrêtée ;
 - `Relais`, hors d'Android : l'identifiant de chaque demande, son attente, sa réponse à son rappel,
   et, à chaque liaison, l'abonnement puis le premier plan redits, avant les demandes sans réponse.
   Une capture déjà acceptée ne se redemande pas : `:capture` la reprend par la partie qu'il garde.
