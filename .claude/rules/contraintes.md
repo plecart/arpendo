@@ -187,7 +187,7 @@ renvoient. Un accord couvre ce qu'il nomme, rien d'autre ; le go de merge dans l
 
 ## Points d'arrêt humains
 - Dans un cycle sans imprévu, il en reste deux : l'**arrêt visuel**, si un écran change, et le **go
-  de merge** — trois si la PR touche une décision sensible (« L'arrêt de commit sensible »). Le récapitulatif qui demande ce go porte ce que la session a décidé seule : les
+  de merge**, plus un par décision sensible (« L'arrêt de commit sensible »). Le récapitulatif qui demande ce go porte ce que la session a décidé seule : les
   hypothèses de « Questions en attente », les écarts au brief et les réserves de la relecture.
 - Un geste que seul le mainteneur peut faire — brancher un appareil, poser un secret, se connecter
   à une console — se demande quand il bloque, groupé avec l'arrêt suivant sinon.
@@ -217,11 +217,18 @@ Pour une zone dont la ligne de `.claude/pipeline.config.md` déclare la cadence 
   retour**. Trois « non » : elle commite, et inscrit la réponse aux Notes en une ligne. Un « oui » :
   elle s'arrête. Un renommage, un test, un commentaire, une doc ou une mise en page n'y répondent pas
   « oui », même dans un fichier de la zone.
-- **Une fois par décision.** Les commits qui appliquent une décision déjà accordée, corrections de
-  relecture comprises, ne la redemandent pas ; un correctif qui la modifie, si.
+- **Une fois par décision.** Une décision est accordée quand le mainteneur a tranché **ce point
+  précis**, à cet arrêt ou dans la section « Décisions » de l'issue. Le commit qui l'applique telle
+  quelle, corrections de relecture comprises, la cite aux Notes et ne la redemande pas ; un choix que
+  le code ajoute, ou un correctif qui la modifie, s'arrête. Un ADR se cite dans la question, il ne la
+  remplace pas : il dit la règle, pas ce que ce commit en fait.
 - **La question s'explique en langage courant**, dans cet ordre : ce qui change pour l'utilisateur ;
   **pourquoi c'est sensible**, lequel des trois « oui » ; ce qui arriverait au pire si c'était faux ;
   l'autre voie écartée, et pourquoi ; la recommandation. Écrire ces lignes est aussi le contrôle de
   l'agent sur sa propre décision : s'il ne sait pas remplir l'une d'elles, il instruit avant de
   demander.
-- **Le commit attend, pas le travail** : la session avance sur ce qui n'en dépend pas.
+- **Le commit attend, pas le travail.** Une décision sensible fait un bloc à elle seule, codé en
+  dernier quand l'ordre le permet. S'il reste du travail indépendant, son diff vert sort de l'arbre —
+  `git stash push -u -m "sensible-#<N>"`, son SHA noté au body : la pile est commune à tous les
+  worktrees —, pour ne pas se mêler au bloc suivant. Accordé, il revient par
+  `git stash apply <SHA>`, les tests rejouent, et la session PR commite.
