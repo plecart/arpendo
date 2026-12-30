@@ -82,6 +82,10 @@ Zone sensible de `.claude/pipeline.config.md` touchée → tu le signales dès l
 l'écran : c'est la session PR qui prend l'arrêt humain, **une fois par PR**, à ce moment-là.
 `.claude/rules/contraintes.md`, « Points d'arrêt humains », en est la source unique.
 
+Zone à la cadence « commit sensible » → tu rends le travail vert **sans le commiter**, même si ton
+brief l'oublie, et tu dis dans ton rapport lesquelles des trois questions de « L'arrêt de commit
+sensible » reçoivent un « oui ». La session PR s'arrête ou non, puis commite.
+
 ## Ton rapport
 
 Les commits (SHA et titre), le compte rendu de chaque cleanup pass (`## 🧹 Cleanup pass`,

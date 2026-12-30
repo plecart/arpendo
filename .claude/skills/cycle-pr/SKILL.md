@@ -263,6 +263,10 @@ groupée au prochain arrêt. La question se pose dans cette fenêtre, sans prév
 
 ### 3.1 Modification — en TDD (tracer bullet vertical)
 
+**Dans une zone à la cadence « commit sensible »** (`.claude/pipeline.config.md`, « Périmètre »), tout
+brief — bloc, cleanup, correctifs, mineurs, au `developpeur` comme à l'`executant` — dit de rendre le
+travail vert **sans le commiter** : la session PR le commite, après les trois questions de 3.5.
+
 **La session PR écrit le bloc ; un `developpeur` neuf le code** (`.claude/agents/developpeur.md`)
 **dès que le bloc dépasse ~50 lignes de diff ou ajoute un module ; en dessous, la session code
 elle-même** — le brief coûterait plus que le code. Le brief d'un bloc porte ses fichiers, ses
@@ -370,7 +374,6 @@ git commit -m "type(scope): description"
 
 Dans une zone à la cadence « commit sensible », la session PR répond d'abord aux trois questions de
 `.claude/rules/contraintes.md`, « L'arrêt de commit sensible » : elle commite, ou s'arrête et explique.
-Le brief du `developpeur` dit alors de rendre le bloc vert **sans le commiter**.
 
 Pas de corps, pas de footer, pas de `Co-Authored-By`, pas de numéro de PR. Breaking change : `!`
 dans le titre.
@@ -628,7 +631,7 @@ body définitif, puis de sortir du draft.
 
 ### Point d'arrêt humain
 
-Sur une zone sensible, il a été pris au commit qui assemble l'écran (3.5). Si l'écran a bougé
+Pour un écran, il a été pris au commit qui assemble l'écran (3.5). Si l'écran a bougé
 depuis, rejouer la vérification sur ce qui a changé (Étape 7, « Rejouer les vérifications
 périmées ») **avant `gh pr ready`**.
 

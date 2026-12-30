@@ -38,8 +38,8 @@ Chaque maillon nomme qui l'exécute ; la répartition des rôles est dans `CLAUD
    chacune dans un worktree de l'application, et tient le tableau
    de bord — le go de merge reste humain, dans la fenêtre de la PR). Trop peu d'issues prêtes : son
    étape 0 ouvre d'abord une session de triage et d'interrogatoire par issue, puis la même session
-   conduit la vague. Lancer vaut go : le mainteneur ne revient que pour l'arrêt visuel et le merge,
-   sauf imprévu (`contraintes.md`, « Accords permanents »). Correctif évident (`contraintes.md`, barreau 3) : la **voie
+   conduit la vague. Lancer vaut go : le mainteneur ne revient que pour l'arrêt visuel, une décision
+   sensible et le merge, sauf imprévu (`contraintes.md`, « Accords permanents »). Correctif évident (`contraintes.md`, barreau 3) : la **voie
    courte** de `cycle-pr`, sans issue ni draft, une passe de relecture, un go.
 3bis. **Amender** — `contradiction`, lancé par la session de dialogue dès qu'une de ses décisions
    contredit une source de vérité (section « Sources de vérité » de
