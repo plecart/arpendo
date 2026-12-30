@@ -38,7 +38,7 @@ namespace Arpendo.Client.Interface
             AddToClassList("calque");
             AddToClassList("modale");
             if (titre != null)
-                AjouterLeTexte(new Texte(Texte.Titre, titre));
+                AjouterLeTexte(new Texte(Texte.Intertitre, titre));
             AjouterLeTexte(new Texte(Texte.Corps, corps));
             _textes.AddToClassList("modale__textes");
             _textes.verticalScroller.valueChanged += _ => _hierarchie.RefreshNodeFrames();

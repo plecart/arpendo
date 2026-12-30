@@ -9,17 +9,17 @@ namespace Arpendo.Client.Interface
     /// </summary>
     public sealed class Texte : Label
     {
-        /// <summary>Le style <c>type-title</c>.</summary>
-        public const string Titre = "type-title";
+        /// <summary>Le style <c>type-display</c>.</summary>
+        public const string Titre = "type-display";
 
         /// <summary>Le style <c>type-headline</c>.</summary>
         public const string Intertitre = "type-headline";
 
-        /// <summary>Le style <c>type-body</c>.</summary>
+        /// <summary>Le style <c>type-body</c>, graisse 400.</summary>
         public const string Corps = "type-body";
 
-        /// <summary>Le style <c>type-label</c>.</summary>
-        public const string Libelle = "type-label";
+        /// <summary>Le style <c>type-body</c>, graisse 700.</summary>
+        public const string CorpsGras = "type-body-700";
 
         /// <summary>Le style <c>type-caption</c>.</summary>
         public const string Legende = "type-caption";

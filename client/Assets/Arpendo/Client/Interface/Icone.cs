@@ -36,8 +36,11 @@ namespace Arpendo.Client.Interface
         /// <summary><c>CrosshairSimple</c>, une mire.</summary>
         public const string Recentrer = "\uE1D8";
 
+        /// <summary><c>Lock</c>, un cadenas.</summary>
+        public const string Cadenas = "\uE2FA";
+
         /// <summary>Tous les glyphes ci-dessus, ceux que l'atlas de Phosphor porte.</summary>
-        public const string Glyphes = Info + Avertissement + Bloquant + Valide + Invalide + Coche + Recentrer;
+        public const string Glyphes = Info + Avertissement + Bloquant + Valide + Invalide + Coche + Recentrer + Cadenas;
 
         /// <summary>Une icône, sans dessin tant que <see cref="Montrer"/> n'en donne pas.</summary>
         public Icone()

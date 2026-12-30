@@ -1,0 +1,12 @@
+/*
+ * Les mesures d'un écran d'au moins 410 dp de large (spec UX §1.2, §1.3, §1.9), sous la classe qu'Apparence
+ * pose sur la racine de l'interface ; celles d'un écran plus étroit sont dans Commun.uss.
+ */
+.grand-palier {
+    --type-display-size: 30;  /* interligne 34 */
+    --type-headline-size: 24; /* interligne 29 */
+    --type-body-size: 19;     /* interligne 27 */
+    --type-caption-size: 13;  /* interligne 17 */
+    --pointe-avancee: 18;
+    --bouton-action-hauteur: 64px;
+}

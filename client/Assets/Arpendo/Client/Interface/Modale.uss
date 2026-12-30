@@ -47,7 +47,7 @@
     margin-bottom: var(--space-4);
 }
 
-.modale__textes .type-title {
+.modale__textes .type-headline {
     margin-bottom: var(--space-3);
 }
 

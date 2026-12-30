@@ -26,7 +26,7 @@ namespace Arpendo.Client.Carte
         };
 
         // Les hauteurs du cadre (§7.1), en dp : de part et d'autre du palier de largeur (§0), et au-dessus de la zone sûre.
-        const float HauteurEtroite = 66f, HauteurLarge = 72f, LargeurDUnEcranLarge = 410f, AuDessusDeLaZoneSure = 40f;
+        const float HauteurEtroite = 66f, HauteurLarge = 72f, AuDessusDeLaZoneSure = 40f;
 
         readonly Bouton[] _liens;
 
@@ -88,7 +88,7 @@ namespace Arpendo.Client.Carte
             if (pixelsParUnite <= 0f)
                 return;
             var systeme = Systeme.Courant;
-            var normale = panel.visualTree.layout.width < LargeurDUnEcranLarge ? HauteurEtroite : HauteurLarge;
+            var normale = panel.visualTree.layout.width < Apparence.LargeurDuGrandPalier ? HauteurEtroite : HauteurLarge;
             Cadre.style.minHeight = Mathf.Max(normale, systeme.ZoneSure.yMin / pixelsParUnite + AuDessusDeLaZoneSure);
         }
     }

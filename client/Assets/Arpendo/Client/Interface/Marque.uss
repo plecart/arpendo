@@ -49,7 +49,7 @@
 }
 
 /*
- * La zone utile est la hauteur moins la bande basse, 56 dp et leur marge. Les deux moitiés prennent le
+ * La zone utile est la hauteur moins la bande basse, un bouton d'action et sa marge. Les deux moitiés prennent le
  * reste à parts égales, la seconde en plus de la bande : le bloc est centré sans regarder leur contenu.
  */
 .ecran-de-marque__haut {
@@ -59,7 +59,7 @@
 
 .ecran-de-marque__bas {
     flex-grow: 1;
-    flex-basis: var(--touch-target-fab);
+    flex-basis: var(--bouton-action-hauteur);
     margin: 0 var(--space-4) var(--space-4) var(--space-4);
     justify-content: flex-end;
 }
@@ -74,6 +74,6 @@
     -unity-text-align: upper-center;
 }
 
-.ecran-de-marque__textes .type-title {
+.ecran-de-marque__textes .type-display {
     margin-bottom: var(--space-3);
 }

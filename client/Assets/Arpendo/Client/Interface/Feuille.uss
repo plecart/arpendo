@@ -23,8 +23,8 @@
     bottom: 0;
     left: 0;
     height: 55%;
-    border-top-left-radius: var(--radius-lg);
-    border-top-right-radius: var(--radius-lg);
+    border-top-left-radius: 28px;
+    border-top-right-radius: 28px;
     background-color: var(--surface);
     translate: 0 100%;
     transition-property: translate;
@@ -50,7 +50,7 @@
     justify-content: center;
 }
 
-/* 32 × 4 dp (§2.5). UI Toolkit dessine radius-full en ellipse hors d'un carré (6000.3.30f1). */
+/* 32 × 4 dp. */
 .feuille__poignee {
     width: var(--space-8);
     height: var(--space-1);

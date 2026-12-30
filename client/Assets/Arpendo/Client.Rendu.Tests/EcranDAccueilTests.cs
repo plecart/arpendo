@@ -49,8 +49,8 @@ namespace Arpendo.Client.Rendu.Tests
             var hauts = new[] { Marque, Saisie.worldBound, Rejoindre.worldBound, _ecran.Q(className: "accueil__ou").worldBound, _ecran.Q<CurseurDeDuree>().worldBound, Creer.worldBound };
             Assert.That(hauts.Select(cadre => cadre.y), Is.Ordered);
             Assert.That(Marque.yMin, Is.GreaterThanOrEqualTo(barre + 8f));
-            Assert.That(Creer.worldBound, Is.EqualTo(new Rect(16f, 800f - barre - 16f - 56f, 328f, 56f)));
-            Assert.That((Rejoindre.worldBound.size, Saisie.worldBound.size), Is.EqualTo((new Vector2(328f, 56f), new Vector2(328f, 56f))));
+            Assert.That(Creer.worldBound, Is.EqualTo(new Rect(16f, 800f - barre - 16f - 58f, 328f, 58f)));
+            Assert.That((Rejoindre.worldBound.size, Saisie.worldBound.size), Is.EqualTo((new Vector2(328f, 58f), new Vector2(328f, 56f))));
         }
 
         // Une frappe n'y touche pas : ni le premier caractère, qui retire l'aide, ni un code complet.

@@ -13,10 +13,8 @@
     margin-right: var(--space-2);
 }
 
-/* type-body, graisse 500. */
 .curseur__valeur {
     margin-left: auto;
-    -unity-font-definition: url("Polices/Roboto-Medium.asset");
 }
 
 /* La ligne entière se saisit. Le rail s'y arrête à un demi-diamètre de poignée des bords. */
@@ -35,13 +33,13 @@
 .curseur__poignee {
     position: absolute;
     top: 50%;
-    border-radius: var(--radius-full);
     translate: -50% -50%;
 }
 
 .curseur__cran {
     width: var(--space-2);
     height: var(--space-2);
+    border-radius: 4px;
     background-color: var(--outline);
 }
 
@@ -53,6 +51,7 @@
 .curseur__poignee {
     width: 22px;
     height: 22px;
+    border-radius: 11px;
     background-color: var(--accent);
 }
 

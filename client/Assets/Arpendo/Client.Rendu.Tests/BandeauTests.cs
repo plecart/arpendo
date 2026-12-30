@@ -95,7 +95,7 @@ namespace Arpendo.Client.Rendu.Tests
             yield return Regler(systeme => systeme.EchelleDePolice = echelle);
             var libelle = _vue.Q<Bouton>().Q<Texte>();
             Assert.That(libelle.text, Is.EqualTo("Réglages"));
-            Assert.That(libelle.layout.height, Is.EqualTo(20f * echelle));
+            Assert.That(libelle.layout.height, Is.EqualTo(24f * echelle));
         }
 
         [UnityTest]

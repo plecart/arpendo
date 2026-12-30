@@ -21,18 +21,24 @@ namespace Arpendo.Editeur.Tests
 
         static IEnumerable<string> Polices => PolicesDInterface.Polices.Select(police => police.Police);
 
-        static IEnumerable<string> Graisses => Polices.Where(police => police.StartsWith("Roboto-"));
+        // L'interligne de chaque FontAsset, ceux des variantes compris.
+        static readonly Dictionary<string, float> Interlignes = PolicesDInterface.Polices.Select(police => (Nom: police.Police, police.Interligne))
+            .Concat(PolicesDInterface.Variantes.Select(variante => (Nom: Nom(variante), variante.Interligne)))
+            .ToDictionary(police => police.Nom, police => police.Interligne);
+
+        static IEnumerable<string> Toutes => Interlignes.Keys;
+
+        // Celles qui composent les textes du jeu.
+        static IEnumerable<string> DuTexte => Toutes.Where(police => police.StartsWith("Lato-") || police.StartsWith("Roboto-"));
+
+        static IEnumerable<string> DeLato => Toutes.Where(police => police.StartsWith("Lato-"));
+
+        static string Nom((string Police, string Jeton, float Interligne) variante) => $"{variante.Police}-{variante.Jeton}";
 
         static FontAsset Charger(string police) => AssetDatabase.LoadAssetAtPath<FontAsset>(PolicesDInterface.Dossier + police + ".asset");
 
-        [Test]
-        public void Roboto_a_ses_quatre_graisses()
-        {
-            Assert.That(Graisses, Is.EquivalentTo(new[] { "Roboto-Regular", "Roboto-Medium", "Roboto-SemiBold", "Roboto-Bold" }));
-        }
-
         // Dynamique, il se remplirait dans l'asset du projet, qu'un Play Mode salirait.
-        [TestCaseSource(nameof(Polices))]
+        [TestCaseSource(nameof(Toutes))]
         public void Est_statique_son_atlas_dessine(string police)
         {
             var asset = Charger(police);
@@ -41,11 +47,32 @@ namespace Arpendo.Editeur.Tests
             Assert.That(AssetDatabase.IsSubAsset(asset.atlasTexture), Is.True);
         }
 
-        [TestCaseSource(nameof(Graisses))]
-        public void Couvre_le_francais_et_tous_les_textes_du_jeu(string graisse)
+        [Test]
+        public void Une_variante_ne_copie_ni_l_atlas_ni_le_materiau_de_sa_police()
+        {
+            foreach (var variante in PolicesDInterface.Variantes)
+            {
+                var (asset, principal) = (Charger(Nom(variante)), Charger(variante.Police));
+                Assert.That((asset.atlasTexture, asset.material), Is.EqualTo((principal.atlasTexture, principal.material)), asset.name);
+                Assert.That(asset.glyphTable.Select(glyphe => glyphe.index), Is.EqualTo(principal.glyphTable.Select(glyphe => glyphe.index)));
+                Assert.That(AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(asset)), Is.EqualTo(new[] { asset }), "aucun sous-asset");
+            }
+        }
+
+        [TestCaseSource(nameof(DuTexte))]
+        public void Couvre_le_francais_et_tous_les_textes_du_jeu(string police)
         {
             var caracteres = Francais + string.Concat(Textes.Fr.Values);
-            Assert.That(caracteres.Distinct().Where(caractere => !Charger(graisse).HasCharacter(caractere)), Is.Empty);
+            Assert.That(caracteres.Distinct().Where(caractere => !Charger(police).HasCharacter(caractere)), Is.Empty);
+        }
+
+        // UI Toolkit n'applique pas tnum : un score ne danse pas, parce que les chiffres de Lato ont tous la même
+        // avance (spec UX §1.2, « Chiffres tabulaires »).
+        [TestCaseSource(nameof(DeLato))]
+        public void Les_dix_chiffres_ont_la_meme_avance(string police)
+        {
+            var avances = "0123456789".Select(chiffre => Charger(police).characterLookupTable[chiffre].glyph.metrics.horizontalAdvance);
+            Assert.That(avances.Distinct().Count(), Is.EqualTo(1));
         }
 
         [Test]
@@ -60,11 +87,11 @@ namespace Arpendo.Editeur.Tests
             Assert.That(Icone.Glyphes.Where(glyphe => !Charger("Phosphor").HasCharacter(glyphe)), Is.Empty);
         }
 
-        [TestCaseSource(nameof(Polices))]
+        [TestCaseSource(nameof(Toutes))]
         public void Porte_l_interligne_de_la_spec(string police)
         {
             var metriques = Charger(police).faceInfo;
-            var attendu = PolicesDInterface.Polices.Single(ligne => ligne.Police == police).Interligne * metriques.pointSize;
+            var attendu = Interlignes[police] * metriques.pointSize;
             Assert.That(metriques.lineHeight, Is.EqualTo(attendu).Within(0.2).Percent);
             Assert.That(metriques.ascentLine - metriques.descentLine, Is.EqualTo(attendu).Within(0.2).Percent);
         }

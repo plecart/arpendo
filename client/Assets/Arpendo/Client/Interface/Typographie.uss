@@ -1,13 +1,14 @@
 /*
- * Les styles de texte de la spec UX §1.2, une classe par jeton : sa taille, et le FontAsset de sa
- * graisse, qui porte aussi son interligne (Arpendo.Editeur.PolicesDInterface). Un jeton entre ici avec
- * le premier texte qui l'emploie. La couleur est à la vue.
+ * Les styles de texte de la spec UX §1.2, une classe par jeton et par graisse : sa taille, et le FontAsset
+ * qui porte sa graisse et son interligne (Arpendo.Editeur.PolicesDInterface). Un jeton entre ici avec le
+ * premier texte qui l'emploie. --taille-du-texte redit la taille à EchelleDePolice, qui la multiplie par
+ * l'échelle de police du système. La couleur est à la vue.
  */
 :root {
-    -unity-font-definition: url("Polices/Roboto-Regular.asset");
+    -unity-font-definition: url("Polices/Lato-Regular.asset");
 }
 
-/* Un texte affiché (Texte) : il se replie, et sa boîte est celle de ses lignes. */
+/* Un texte affiché (Texte) : il se replie, sa boîte est celle de ses lignes. */
 .texte {
     margin: 0;
     padding: 0;
@@ -15,29 +16,36 @@
     color: var(--on-surface);
 }
 
-.type-title {
-    font-size: var(--type-title-size);
-    -unity-font-definition: url("Polices/Roboto-SemiBold.asset");
+.type-display {
+    --taille-du-texte: var(--type-display-size);
+    font-size: var(--type-display-size);
+    -unity-font-definition: url("Polices/Lato-Bold-display.asset");
+}
+
+.grand-palier .type-display {
+    -unity-font-definition: url("Polices/Lato-Bold-display-grand.asset");
 }
 
 .type-headline {
+    --taille-du-texte: var(--type-headline-size);
     font-size: var(--type-headline-size);
-    -unity-font-definition: url("Polices/Roboto-SemiBold.asset");
+    -unity-font-definition: url("Polices/Lato-Bold-headline.asset");
 }
 
-.type-body {
+.type-body,
+.type-body-700 {
+    --taille-du-texte: var(--type-body-size);
     font-size: var(--type-body-size);
 }
 
-.type-label {
-    font-size: var(--type-label-size);
-    -unity-font-definition: url("Polices/Roboto-Medium.asset");
+.type-body-700 {
+    -unity-font-definition: url("Polices/Lato-Bold.asset");
 }
 
-/* +0,01 em d'interlettrage (§1.2), qu'USS compte en centièmes de cadratin : 1px. */
 .type-caption {
+    --taille-du-texte: var(--type-caption-size);
     font-size: var(--type-caption-size);
-    letter-spacing: 1px;
+    -unity-font-definition: url("Polices/Lato-Regular-caption.asset");
 }
 
 /* Une icône (Icone) : 24 dp (§1.8), jamais à l'échelle de police, un dessin et non un texte. */

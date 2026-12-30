@@ -179,7 +179,9 @@ Un test y met le sien (`FauxSysteme`), à chaud.
 
 `Apparence` en tire deux classes, sur la racine de l'interface : `sombre`, que `Jetons/Sombre.uss`
 attend pour redéclarer les couleurs, et `sans-animation`, que `Jetons/SansAnimation.uss` attend pour
-mettre toutes les durées à 0. Les vues ne lisent que des variables : elles changent de mode sans être
+mettre toutes les durées à 0. Elle y pose une troisième classe, `grand-palier`, d'après la largeur de
+l'écran, à partir de 410 dp : `Jetons/GrandPalier.uss` l'attend pour agrandir le texte et les boutons
+(spec UX §1.2). Les vues ne lisent que des variables : elles changent de mode ou de palier sans être
 recréées. L'éditeur est en mode clair, animé.
 
 `Calques` : la pile de calques de la spec UX §2.2, racine de l'interface dans le seul `UIDocument`.
@@ -202,11 +204,16 @@ ce qu'on voit avant la carte, et derrière elle. Le C# ne lit une variable
 que sur l'élément qu'une règle USS vise : `Calques.uss` y reprend le jeton, seule source de la couleur.
 
 `Texte` et `Bouton` (`Typographie.uss`, `Boutons.uss`) : tout texte affiché, à son style et à l'échelle
-de police du système, et les boutons : celui d'action (56 dp, accent), le secondaire (48 dp, contour
+de police du système, et les boutons : celui d'action (58 / 64 dp, accent), le secondaire (48 dp, contour
 et libellé en accent), le bouton texte (48 dp), le lien, son pendant en `type-caption`, celui de
-Google, et le flottant, un rond de 56 dp sur la carte, à icône seule, que son libellé nomme au lecteur
-d'écran. Un texte se replie, un bouton grandit avec lui. Désactivé (§1.9), un bouton prend des couleurs en
-retrait, sans l'opacité du thème d'Unity ; celui de Google garde les siennes, à 38 % d'opacité.
+Google (`Connexion.uss`), et le flottant, un rond de 56 dp sur la carte (`Recentrer.uss`), à icône seule, que
+son libellé nomme au lecteur d'écran. Un texte se replie, un bouton grandit avec lui. Désactivé (§1.9), un
+bouton prend des couleurs en retrait, sans l'opacité du thème d'Unity ; celui de Google garde les siennes, à
+38 % d'opacité.
+`Pointe` dessine au `Painter2D` la surface de l'action et du secondaire, en pointe des deux côtés (§1.3) : son
+fond, son contour et l'avancée de ses pointes lui viennent de l'USS, et l'avancée ne change pas quand le bouton
+grandit. Un bouton en porte deux, son état pressé sur son état normal : l'appui ne change que l'opacité du
+premier, rien ne se redessine. La cible tactile reste le rectangle.
 `Texte.CentrerSurLaPremiereLigne` tient une icône ou un compteur au milieu de la première ligne du texte
 qu'il accompagne, à toute échelle de police ; `Texte.AmenerEnVue` fait défiler jusqu'au
 message qui paraît, ou jusqu'à ce qui se lit avec lui.
@@ -294,9 +301,9 @@ Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code,
   reposé aussi à la mise à jour suivante du panneau. Il signale la frappe, filtrée ; `EntreeEnPartie` lui
   donne son message.
 
-`Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors l'épaisseur du contour, et
+`Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors la hauteur, le rayon et l'épaisseur du contour, et
 les marges et le trait du thème par défaut, remis à zéro. La saisie du code est en `type-mono` : Roboto
-Mono, interlettrée de 0,20 em.
+Mono, interlettrée de 0,30 em.
 
 Les trois autres composants de l'entrée en partie, sous `Partie/`. Chacun affiche l'état qu'on lui donne et
 n'en change pas de lui-même : il lève le geste du joueur, et qui le tient répond.
@@ -325,14 +332,17 @@ Trois outils, réutilisables par les vues :
   et le lecteur d'écran passe outre. `Accessibilite.Annoncer` lui fait lire un texte apparu, sans déplacer son focus ;
 - `EchelleDePolice.Suivre` : la taille que l'USS donne à un texte, multipliée par l'échelle de police
   de `Systeme`, à chaud. UI Toolkit ne suit pas celle d'Android, que la spec UX §1.2 veut suivie
-  jusqu'à 200 % ;
+  jusqu'à 200 %. La règle USS qui donne `font-size` redit sa valeur en `--taille-du-texte`, que lit le C# : la
+  taille posée suit aussi un changement de palier ou de classe ;
 - `Ecran` : le passage des unités du panneau aux pixels de l'écran.
 
 `Jetons/` : les jetons de la spec UX §1 en variables USS (ADR `client-07`, « Jetons d'interface »),
 aux noms des jetons de la spec. `Commun.uss` porte les espacements, les tailles du texte, les
-rayons, les cibles tactiles et le mouvement d'interface ; `Clair.uss` et `Sombre.uss`, les couleurs
-de chrome de chaque mode, sous les mêmes variables ; `SansAnimation.uss`, les durées à 0. Une valeur
-se relit dans la spec, jamais ailleurs. 1 px y vaut 1 dp : `Assets/Interface/Panneau.asset` est en
+formes, les cibles tactiles et le mouvement d'interface ; `GrandPalier.uss`, ce qui change à partir de 410 dp
+de large ; `Clair.uss` et `Sombre.uss`, les couleurs de chrome de chaque mode, sous les mêmes variables, toutes
+celles de la spec ; `SansAnimation.uss`, les durées à 0. Une taille de texte y entre avec son premier emploi. Une
+mesure de l'ancien dessin, qui n'a plus de jeton, est écrite dans la feuille de l'écran qui l'emploie encore.
+Une valeur se relit dans la spec, jamais ailleurs. 1 px y vaut 1 dp : `Assets/Interface/Panneau.asset` est en
 taille physique constante à 160 dpi de référence (« La scène »). Ce qu'USS ne sait pas porter —
 l'interligne, une graisse autre que `bold`, l'ombre d'une élévation, les chiffres tabulaires — est dit
 en commentaire, au jeton. `letter-spacing` s'y écrit en px mais se compte en centièmes de cadratin :
@@ -346,13 +356,14 @@ teinte d'UI Toolkit multipliant la couleur du dessin. `relief-courbes.svg` et `r
 relief du choix du pseudo (spec UX §4.1), l'œuf du signe à trois échelles et un cercle d'un côté, son
 hexagone de l'autre, blancs parce que chacun a sa teinte, `outline` et `accent`.
 
-`Polices/` : Roboto en quatre graisses — `Regular`, `Medium`, `SemiBold`, `Bold`, soit 400, 500, 600
-et 700 —, Roboto Mono en `Medium`, pour le code de partie (dépôt `googlefonts/RobotoMono`, commit
-`111eb14`), et Phosphor, graisse Regular (v2.1.2), avec leurs licences : `Roboto-OFL.txt` et
-`RobotoMono-OFL.txt`, la SIL Open Font License 1.1, et `Phosphor-LICENSE.txt`, MIT. Elles sont importées
-par défaut.
+`Polices/` : Lato en `Regular` et `Bold`, soit 400 et 700, pour tout le texte — les fichiers de
+`documents/audit-visuel/directions/d/polices/`, sans changement : la licence réserve le nom à la police
+intacte —, Roboto en `Medium`, soit 500, pour le logotype et le bouton Google, Roboto Mono en `Medium`, pour le
+code de partie (dépôt `googlefonts/RobotoMono`, commit `111eb14`), et Phosphor, graisse Regular (v2.1.2), avec
+leurs licences : `Lato-OFL.txt`, `Roboto-OFL.txt` et `RobotoMono-OFL.txt`, la SIL Open Font License 1.1, et
+`Phosphor-LICENSE.txt`, MIT. Elles sont importées par défaut.
 
-À côté de chacune, son `FontAsset`, que désigne `-unity-font-definition`.
+À côté de chacune, son `FontAsset`, que désigne `-unity-font-definition`, et ses variantes d'interligne.
 `Arpendo.Editeur.PolicesDInterface.Produire()` les écrit, jamais une main ; un passage de plus garde
 leurs GUID :
 
@@ -363,22 +374,27 @@ unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -exec
 Une feuille de style importée avant l'asset qu'elle désigne ne le voit pas : elle se réimporte, un
 changement de son texte suffit.
 
-Ils sont statiques : leur atlas, le français complet et « © » pour Roboto, l'alphabet du code
+Ils sont statiques : leur atlas, le français complet et « © » pour Lato et Roboto, l'alphabet du code
 (`CodeDePartie.Alphabet`) pour Roboto Mono, `Icone.Glyphes` pour Phosphor, est dessiné par ce script.
 Dynamiques, ils se rempliraient dans l'asset du projet, qu'un Play Mode suivi d'un enregistrement
 salirait. Un caractère hors de l'atlas se dessine dans une police du système. Le crénage n'y est pas :
-ses paires porteraient chaque asset au-delà de `garde-taille`. Chacun porte aussi
-l'interligne de la spec UX §1.2, qu'USS n'a pas : un seul par graisse, celui de `type-body`,
-`type-label`, `type-title`, `type-display` ou `type-mono` ; un `type-caption` a donc 18 dp d'interligne
-au lieu de 16, un `type-headline` 25 au lieu de 26.
+ses paires porteraient chaque asset au-delà de `garde-taille`.
 
-`Typographie.uss` porte les styles de texte : une classe par jeton de la spec UX §1.2, sa taille et
-son `FontAsset`. Un jeton y entre avec le premier texte qui l'emploie.
+Chacun porte aussi l'interligne de la spec UX §1.2, qu'USS n'a pas, en part de la taille. Un autre rapport est
+une variante, une ligne de `PolicesDInterface.Variantes` : `Lato-Bold-headline.asset` a les tables de
+`Lato-Bold.asset` et son interligne à elle, sans copier ni l'atlas ni le matériau, qu'elle désigne. Un seul
+rapport sert les deux paliers d'un jeton quand la hauteur de ligne, qu'UI Toolkit arrondit au pixel supérieur,
+tombe juste à chacun, à 100 % comme à 200 % ; `type-display` en demande deux, et `.grand-palier .type-display`
+désigne le second.
+
+`Typographie.uss` porte les styles de texte : une classe par jeton de la spec UX §1.2 et par graisse, sa
+taille et son `FontAsset`. Un jeton y entre avec le premier texte qui l'emploie.
 
 Les gardes de ces fichiers vivent dans `dotnet/Domaine.Tests/Depot/InterfaceTests.cs` et tournent
 par `just test-client`, donc en CI :
 
 - `Clair.uss` et `Sombre.uss` déclarent le même ensemble de variables, commentaires retirés ;
+- `GrandPalier.uss` ne redéclare que des variables de `Commun.uss` ;
 - `SansAnimation.uss` met à 0 chaque durée de `Commun.uss`, et rien d'autre ;
 - les variables `--motion-*` de `Commun.uss` ont les valeurs des constantes de `Mouvement`, sorties
   comprises, et chacune a la sienne — `MapMs`, `CameraMs` et la profondeur d'appui n'animent pas

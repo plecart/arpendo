@@ -5,8 +5,9 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Interface
 {
     /// <summary>
-    /// Un bouton de l'interface, son libellé en <c>type-label</c> à l'échelle de police du système et son
+    /// Un bouton de l'interface, son libellé en <c>type-body</c> gras à l'échelle de police du système et son
     /// retour d'appui <c>motion-press</c> (spec UX §1.4, §1.6, §1.9). Un appui lève <see cref="Button.clicked"/>.
+    /// La cible tactile d'un bouton en pointe est son rectangle.
     /// </summary>
     public sealed class Bouton : Button
     {
@@ -15,13 +16,21 @@ namespace Arpendo.Client.Interface
         Indicateur _indicateur;
         bool _actif = true;
 
-        Bouton(string libelle, string aspect, string style = Interface.Texte.Libelle)
+        Bouton(string libelle, string aspect, string style = Interface.Texte.CorpsGras, bool enPointe = false)
         {
             // Les styles du bouton par défaut d'Unity ne s'appliquent plus.
             ClearClassList();
             AddToClassList("bouton");
             AddToClassList(aspect);
-            Add(new Bloc("bouton__couche"));
+            // Sans elle, l'échelle de l'appui fait redessiner ce que le bouton porte.
+            usageHints = UsageHints.DynamicTransform;
+            if (enPointe)
+            {
+                Add(new Pointe("bouton__fond"));
+                Add(new Pointe("bouton__couche"));
+            }
+            else
+                Add(new Bloc("bouton__couche"));
             // Un élément qui a un enfant ne mesure plus son propre texte : le libellé en est un aussi.
             _libelle = new Texte(style, libelle);
             _libelle.AddToClassList("bouton__libelle");
@@ -71,11 +80,11 @@ namespace Arpendo.Client.Interface
             }
         }
 
-        /// <summary>Le bouton de l'action principale : 56 dp de haut, sur l'accent.</summary>
-        public static Bouton DAction(string libelle) => new Bouton(libelle, "bouton--action");
+        /// <summary>Le bouton de l'action principale, en pointe : 58 ou 64 dp de haut, sur l'accent.</summary>
+        public static Bouton DAction(string libelle) => new Bouton(libelle, "bouton--action", enPointe: true);
 
-        /// <summary>L'action secondaire, sans fond : 48 dp de haut, son contour et son libellé en accent.</summary>
-        public static Bouton Secondaire(string libelle) => new Bouton(libelle, "bouton--secondaire");
+        /// <summary>L'action secondaire, en pointe, sans fond : 48 dp de haut, son contour et son libellé en accent.</summary>
+        public static Bouton Secondaire(string libelle) => new Bouton(libelle, "bouton--secondaire", enPointe: true);
 
         /// <summary>Un bouton texte, sans fond : 48 dp au moins de côté.</summary>
         public static Bouton Texte(string libelle) => new Bouton(libelle, "bouton--texte");
@@ -88,16 +97,17 @@ namespace Arpendo.Client.Interface
             return lien;
         }
 
-        /// <summary>Le bouton de connexion aux règles de marque de Google (<c>Connexion.uss</c>) : 56 dp de haut.</summary>
+        /// <summary>Le bouton de connexion aux règles de marque de Google (<c>Connexion.uss</c>) : 58 dp de haut.</summary>
         public static Bouton Google(string libelle)
         {
-            var bouton = new Bouton(libelle, "bouton--google");
+            var bouton = new Bouton(libelle, "bouton--google", Interface.Texte.Corps);
             bouton.Insert(bouton.IndexOf(bouton._libelle), new Bloc("bouton__logo"));
             return bouton;
         }
 
         /// <summary>
-        /// Un bouton flottant sur la carte, 56 dp, rond, à icône seule : son libellé ne se lit qu'au lecteur d'écran.
+        /// Un bouton flottant sur la carte, rond, à icône seule (<c>Recentrer.uss</c>) : son libellé ne se lit
+        /// qu'au lecteur d'écran.
         /// </summary>
         /// <param name="glyphe">L'un des glyphes d'<see cref="Icone"/>.</param>
         /// <param name="libelle">Son nom.</param>

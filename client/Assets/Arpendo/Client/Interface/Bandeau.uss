@@ -80,11 +80,20 @@
     margin-left: var(--space-2);
 }
 
-/* Deux actions qui ne tiennent plus côte à côte passent l'une sous l'autre. */
+/* De quoi tenir « Réglages » et « Masquer pour cette partie » sur une rangée, à 360 dp de large (§2.4). */
+.bandeau .bouton {
+    padding: var(--space-1);
+}
+
+/*
+ * Deux actions qui ne tiennent plus côte à côte passent l'une sous l'autre. Chacune porte son écart à sa
+ * gauche, que la rangée reprend.
+ */
 .bandeau__actions {
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: flex-end;
+    margin-left: -8px;
 }
 
 .bandeau__actions > .bouton {

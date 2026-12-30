@@ -64,7 +64,7 @@ namespace Arpendo.Client.Rendu.Tests
             yield return MiseEnPage();
         }
 
-        // Deux passes : la taille d'un texte ne se met à l'échelle qu'une fois mesurée.
+        // Deux passes : un écran élargi ne prend les tailles de son palier qu'à la mise en page d'après.
         protected static IEnumerator MiseEnPage()
         {
             yield return null;
