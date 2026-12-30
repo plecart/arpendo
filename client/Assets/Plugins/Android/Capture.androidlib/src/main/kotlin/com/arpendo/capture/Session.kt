@@ -67,19 +67,32 @@ sealed interface ReponseSuppression {
     class Echec(val code: String) : ReponseSuppression
 }
 
+/** Ce que [Session.envoyer] rend. Des classes simples : leur texte ne porte ni jeton ni corps. */
+sealed interface ReponseAuthentifiee {
+    /** L'échange tel quel : succès, refus ou panne, second 401 compris. */
+    class Recue(val echange: Echange) : ReponseAuthentifiee
+
+    /** Aucun jeton d'accès, et [reponse] dit pourquoi : jamais un [ReponseJeton.Jeton]. */
+    class SansJeton(val reponse: ReponseJeton) : ReponseAuthentifiee
+
+    /** La requête n'a plus lieu d'être : elle n'est pas partie, ou n'a pas été rejouée après un 401. */
+    object SansObjet : ReponseAuthentifiee
+}
+
 /**
  * La session du joueur dans `:capture` (ADR backend-11, « Décision », points 1, 3, 4, 6 et 7) :
  * seule à appeler les routes `/v1/auth/…` et `DELETE /v1/compte`, seule à tenir le jeton de
- * rafraîchissement, par le [Magasin].
+ * rafraîchissement, par le [Magasin]. Les lots de positions partent par [envoyer].
  *
  * **Une par processus.** À sa création, elle lit le magasin : une session écrite passe en mémoire,
  * sans jeton d'accès ; une session illisible est perdue, de raison `stockage` (point 6).
  *
- * **Un seul verrou** sérialise toutes ses méthodes : un seul rafraîchissement à la fois, quel que
- * soit l'appelant — le relais du C#, le démarrage du téléphone —, et le second demandeur trouve le
- * jeton frais. Les méthodes sont bloquantes : jamais sur le fil principal.
- * ponytail: un verrou pour tout — un nonce attend la fin d'un rafraîchissement ; un verrou par
- * route le jour où cette attente se mesure.
+ * **Un seul verrou** sérialise toutes ses méthodes, appelables depuis plusieurs fils : un seul
+ * rafraîchissement à la fois, quel que soit l'appelant — le relais du C#, le démarrage du téléphone,
+ * l'envoi d'un lot —, et le second demandeur trouve le jeton frais. Seul l'échange d'[envoyer] se
+ * fait hors de lui. Les méthodes sont bloquantes : jamais sur le fil principal.
+ * ponytail: un verrou pour tout le reste — un nonce attend la fin d'un rafraîchissement ; un verrou
+ * par route le jour où cette attente se mesure.
  *
  * **Le code d'un échec** ([ReponseNonce.Echec], [ReponseConnexion.Echec],
  * [ReponseSuppression.Echec]) : la raison de l'échange (`detail.code` du serveur) s'il en porte
@@ -97,12 +110,19 @@ sealed interface ReponseSuppression {
  * Elle ne journalise rien, et aucun jeton n'entre dans le texte d'une réponse.
  *
  * @param magasin le magasin de la session, lu à la création.
- * @param client le client HTTP d'une racine d'api, demandé à chaque requête.
+ * @param client le client HTTP d'une racine d'api, demandé à chaque requête, depuis plusieurs fils à
+ *   la fois.
  * @param horloge l'heure, en millisecondes depuis l'epoch : `System::currentTimeMillis`. Elle date
  *   l'échéance d'un jeton, et mesure aussi le seuil et l'attente d'un échec.
  *   ponytail: durées sur l'horloge murale, qu'un recul de l'heure du téléphone prolonge ;
  *   `elapsedRealtime` le jour où un recul d'heure se mesure.
  * @param espacement l'espacement des reprises du rafraîchissement.
+ * @param surFin prévenu quand la session prend fin : à la déconnexion, avant sa requête ; à la
+ *   suppression du compte, une fois le serveur d'accord ; à la perte, quelle qu'en soit la raison, celle
+ *   d'un magasin illisible comprise, dès la création. Une fois par fin, jamais sans session. Il passe
+ *   avant l'effacement du magasin : si le disque lève, la session reste, et sa prochaine fin
+ *   prévient de nouveau. Une connexion qui remplace une session n'en est pas une. Appelé sous le
+ *   verrou : il ne rappelle pas la session, ne bloque pas et ne lève pas.
  * @throws java.io.IOException si le magasin ne se lit pas, ou si la perte d'une session illisible
  *   ne s'écrit pas : une panne du disque n'est pas une session perdue.
  */
@@ -111,6 +131,7 @@ class Session(
     private val client: (racine: String) -> ClientHttp,
     private val horloge: () -> Long,
     private val espacement: Espacement = Espacement(),
+    private val surFin: () -> Unit = {},
 ) {
     private val verrou = Any()
 
@@ -124,7 +145,10 @@ class Session(
     init {
         when (val lecture = magasin.lire()) {
             is Lecture.Presente -> session = lecture.session
-            Lecture.Illisible -> magasin.perdre(STOCKAGE)
+            Lecture.Illisible -> {
+                surFin()
+                magasin.perdre(STOCKAGE)
+            }
             Lecture.Aucune -> Unit
         }
     }
@@ -192,7 +216,8 @@ class Session(
      *    [ReponseJeton.AucuneSession] sinon.
      * 2. Le jeton en mémoire, sans requête, si [forcer] est faux et qu'il lui reste plus que son
      *    seuil : 60 s, ou le quart de son `expires_in` si ce quart est plus court.
-     * 3. Avant l'échéance du dernier échec : [ReponseJeton.Reseau] de son issue, sans requête.
+     * 3. Avant l'échéance du dernier échec : [ReponseJeton.Reseau] de son issue, sans requête, sauf si
+     *    [reessayer] l'a levée.
      * 4. Sinon `POST /v1/auth/refresh`, et la table du point 4 :
      *    - un succès qui porte `access_token` et `expires_in` entier positif : le jeton, gardé en
      *      mémoire, l'espacement remis à zéro ; un succès incomplet est un `ReponseInvalide` ;
@@ -217,10 +242,67 @@ class Session(
     }
 
     /**
-     * Se déconnecte (point 3) : `POST /v1/auth/logout` au mieux, s'il y a une session — son issue
-     * ne change rien —, puis le magasin effacé, perte notée comprise : une déconnexion voulue n'a
-     * rien à apprendre au joueur. Ne lève pour aucune panne réseau. Le magasin s'efface même quand
-     * la requête lève.
+     * Envoie une requête à jeton d'accès, un lot de positions (points 3 et 4), à la racine de la
+     * session. Le jeton de [jetonAcces] se prend sous le verrou, l'échange se fait hors de lui : un
+     * envoi lent ne retarde pas les autres méthodes.
+     *
+     * Obtenir ce jeton peut attendre longtemps — le verrou, un rafraîchissement, avant le premier départ
+     * comme avant le rejeu. L'appelant se prononce donc après l'attente, par [corps], juste avant chaque
+     * départ. Une fois le corps rendu, la requête est partie : sa connexion peut encore durer, et rien ne
+     * la rappelle.
+     *
+     * Un 401 se rejoue une fois : sous le jeton qu'un autre appel a obtenu entre-temps, sinon sous un
+     * jeton forcé. Un second 401 se rend tel quel, la session gardée : seul le rafraîchissement
+     * la perd. Si une autre connexion l'a remplacée pendant l'envoi, le 401 se rend sans rejeu : la
+     * requête d'un compte ne se rejoue pas sous le jeton d'un autre. Cela ne vaut que du rejeu : un nouvel
+     * appel part sous la session du moment, et une connexion qui en remplace une autre ne prévient pas
+     * [surFin]. L'appelant arrête lui-même ce qui appartenait au compte précédent.
+     *
+     * @param corps le corps de la requête, demandé hors du verrou à chaque tentative, une fois le jeton
+     *   obtenu : l'heure d'envoi qu'il porte est celle du rejeu. `null` : la requête n'a plus lieu d'être,
+     *   et rien ne part, pas même une requête sans corps.
+     * @return [ReponseAuthentifiee.Recue], le dernier échange ; [ReponseAuthentifiee.SansJeton] si
+     *   aucun jeton n'est disponible, sans envoi — ou sans rejeu, après un 401 ;
+     *   [ReponseAuthentifiee.SansObjet] si [corps] a rendu `null`, sans envoi ou sans rejeu de même.
+     * @throws java.io.IOException comme [jetonAcces] ; et ce que [ClientHttp.envoyer] laisse passer.
+     */
+    fun envoyer(methode: String, chemin: String, corps: () -> JSONObject?): ReponseAuthentifiee {
+        val (depart, premier) = synchronized(verrou) { session to jetonAcces(forcer = false) }
+        if (depart == null || premier !is ReponseJeton.Jeton) return ReponseAuthentifiee.SansJeton(premier)
+        fun tenter(jeton: ReponseJeton.Jeton): ReponseAuthentifiee {
+            val client = client(depart.racine)
+            // En dernier : rien ne s'attend plus entre le corps et le départ.
+            val contenu = corps() ?: return ReponseAuthentifiee.SansObjet
+            return ReponseAuthentifiee.Recue(client.envoyer(Requete(methode, chemin, contenu, jeton.valeur)))
+        }
+
+        val reponse = tenter(premier)
+        if (reponse !is ReponseAuthentifiee.Recue || reponse.echange.issue != Issue.NonAuthentifie) return reponse
+        val second = synchronized(verrou) {
+            if (session != null && session !== depart) return reponse
+            jetonAcces(forcer = acces?.jeton?.valeur == premier.valeur)
+        }
+        return if (second is ReponseJeton.Jeton) tenter(second) else ReponseAuthentifiee.SansJeton(second)
+    }
+
+    /**
+     * Lève l'attente d'un rafraîchissement échoué : la prochaine demande de jeton part aussitôt, quand
+     * le joueur demande à réessayer. N'envoie rien, et l'espacement garde sa progression : un nouvel
+     * échec attend le délai suivant. L'attente d'un 429, `Retry-After` ou non, reste : c'est le serveur
+     * qui la demande (point 4). Sans session ou sans attente, sans effet.
+     */
+    fun reessayer(): Unit = synchronized(verrou) {
+        if (attente?.issue != Issue.TropDeRequetes) attente = null
+    }
+
+    /** Vrai si une session est gardée. Aucune requête, mais l'attente du verrou. */
+    fun presente(): Boolean = synchronized(verrou) { session != null }
+
+    /**
+     * Se déconnecte (point 3) : [surFin] d'abord, puis `POST /v1/auth/logout` au mieux, s'il y a une
+     * session — son issue ne change rien —, puis le magasin effacé, perte notée comprise : une
+     * déconnexion voulue n'a rien à apprendre au joueur. Ne lève pour aucune panne réseau. Le magasin
+     * s'efface même quand la requête lève.
      *
      * @throws java.io.IOException si le magasin ne s'efface pas.
      * @throws java.net.UnknownServiceException ou [java.io.InterruptedIOException], que
@@ -228,7 +310,10 @@ class Session(
      */
     fun seDeconnecter(): Unit = synchronized(verrou) {
         try {
-            session?.let { client(it.racine).envoyer(Requete("POST", "/v1/auth/logout", corpsDeRafraichissement(it))) }
+            session?.let {
+                surFin()
+                client(it.racine).envoyer(Requete("POST", "/v1/auth/logout", corpsDeRafraichissement(it)))
+            }
         } finally {
             oublier { effacer() }
         }
@@ -259,6 +344,7 @@ class Session(
         val echange = client(racine).envoyer(Requete("DELETE", "/v1/compte", jetonAcces = jeton.valeur))
         return when {
             echange.issue == Issue.Succes -> {
+                surFin()
                 oublier { effacer() }
                 ReponseSuppression.Fait
             }
@@ -281,6 +367,7 @@ class Session(
         return when (echange.issue) {
             Issue.NonAuthentifie, Issue.CompteBanni -> {
                 val raison = connue(echange.raison)
+                surFin()
                 oublier { perdre(raison) }
                 ReponseJeton.SessionPerdue(raison)
             }

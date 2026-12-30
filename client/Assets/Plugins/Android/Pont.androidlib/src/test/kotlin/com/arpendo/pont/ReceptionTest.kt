@@ -25,6 +25,7 @@ class ReceptionTest {
         Triple(Courrier(109, mapOf("code" to "stockage")), null, "echec(stockage)"),
         Triple(Courrier(101, mapOf("valeur" to "nonce")), null, "echec(interne)"),
         Triple(Courrier(42), null, "echec(interne)"),
+        Triple(Courrier(205), null, "echec(interne)"),
     )
 
     @Test
@@ -69,7 +70,7 @@ class ReceptionTest {
 
     @Test
     fun la_table_couvre_chaque_reponse_du_relais() {
-        val reponses = Nature.entries.filterNot { it.name.startsWith("DEMANDE_") }.map { it.what }.toSet()
+        val reponses = Nature.entries.map { it.what }.filter { it in 101..200 }.toSet()
 
         assertEquals(reponses, table.map { it.first.what }.filter { it in reponses }.toSet())
     }

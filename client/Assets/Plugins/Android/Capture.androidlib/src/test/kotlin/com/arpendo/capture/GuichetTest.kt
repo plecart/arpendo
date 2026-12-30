@@ -10,7 +10,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.IOException
 
 /**
- * Le guichet du relais, hors d'Android : chaque réponse de [Session] codée en courrier, et la ligne
+ * Le guichet de la session, hors d'Android : chaque réponse de [Session] codée en courrier, et la ligne
  * de journal qui la résume.
  */
 class GuichetTest {
@@ -93,7 +93,7 @@ class GuichetTest {
 
     @Test
     fun la_table_couvre_chaque_reponse_du_relais() {
-        val reponses = Nature.entries.filterNot { it.name.startsWith("DEMANDE_") }.map { it.what }.toSet()
+        val reponses = Nature.entries.map { it.what }.filter { it in 101..200 }.toSet()
 
         assertEquals(reponses, table.map { it.what }.toSet())
     }
@@ -165,6 +165,8 @@ class GuichetTest {
             "id_token absent" to Courrier(Nature.DEMANDE_CONNEXION, mapOf("racine" to serveur.racine)),
             "forcer non booléen" to Courrier(Nature.DEMANDE_JETON_ACCES, mapOf("forcer" to "true")),
             "what d'une réponse" to Courrier(Nature.JETON),
+            "what d'un événement" to Courrier(Nature.PERTE),
+            "demande du moteur" to Courrier(Nature.DEMANDE_ARRET),
             "what inconnu" to Courrier(42),
         )
 

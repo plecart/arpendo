@@ -11,6 +11,7 @@ using Arpendo.Client.Tests.Reseau;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Demarrage;
 using Arpendo.Domaine.Interface;
+using Arpendo.Domaine.Partie;
 using Arpendo.Domaine.Reseau;
 using NUnit.Framework;
 using UnityEngine;
@@ -52,6 +53,8 @@ namespace Arpendo.Client.Tests.Demarrage
         TimeSpan _maintenant;
         bool _reseauPresent;
         int _fins;
+        List<EcranDeDemarrage> _arrets;
+        List<PartieActive> _parties;
         List<string> _annonces;
 
         [SetUp]
@@ -64,6 +67,8 @@ namespace Arpendo.Client.Tests.Demarrage
             _panneau = new PanneauDeTest(_calques);
             _reseauPresent = true;
             _fins = 0;
+            _arrets = new List<EcranDeDemarrage>();
+            _parties = new List<PartieActive>();
             _annonces = new List<string>();
             var reprises = new Reprises(_ => _espacement.Task);
             _client = new ClientHttp(_serveur, reprises, 42);
@@ -72,9 +77,10 @@ namespace Arpendo.Client.Tests.Demarrage
             _pseudo = new PiloteDuPseudo(_calques, Textes.Fr, compte, () => _reseauPresent, () => _maintenant);
             var partie = new ClientDeLaPartie(_relais, _client, "https://api.example");
             _accueil = new PiloteDeLAccueil(_calques, Textes.Fr, new Configuration(), partie, annoncer: _annonces.Add);
-            var sequence = SequenceDeDemarrage.DuJeu(_client, "https://api.example", _relais, compte, partie, reprises);
+            var sequence = SequenceDeDemarrage.DuJeu(_client, "https://api.example", _relais, compte, partie, reprises, _parties.Add);
             _pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, _client, connexion, _pseudo, _accueil);
             _pilote.Termine += () => _fins++;
+            _pilote.Arrete += _arrets.Add;
         }
 
         [TearDown]
@@ -99,6 +105,7 @@ namespace Arpendo.Client.Tests.Demarrage
             _pilote.Derouler();
             Assert.That((Ecrans(), LeBandeau()), Is.EqualTo((ecrans, bandeau)));
             Assert.That((_fins, _calques[Calque.Bandeau].childCount), Is.EqualTo(ecrans == "" ? (1, 0) : (0, 1)));
+            Assert.That(_arrets.Count, Is.EqualTo(ecrans == "" ? 0 : 1));
         }
 
         [Test]
@@ -222,6 +229,7 @@ namespace Arpendo.Client.Tests.Demarrage
         {
             ArriverSurLAccueil();
             Assert.That((Ecrans(), LeBandeau(), _fins), Is.EqualTo(("EcranDAccueil", (string)null, 0)));
+            Assert.That(_arrets, Is.EqualTo(new[] { EcranDeDemarrage.Accueil }));
             Assert.That(Lus(), Does.Contain(Textes.Fr["accueilOu"]));
 
             Toucher("Créer une partie");
@@ -237,6 +245,7 @@ namespace Arpendo.Client.Tests.Demarrage
             _serveur.Routes[LireLaPartie] = (200, EnPartie);
             Toucher("Entrer dans la partie");
             Assert.That((Ecrans(), _fins), Is.EqualTo(("", 1)));
+            Assert.That((_arrets.Count, string.Join(", ", _parties.Select(partie => partie.Id))), Is.EqualTo((1, "partie-1")));
             Assert.That(_serveur.Envoyes, Is.EqualTo(new[] { "PUT {}", @"POST {""duration_seconds"":86400,""color_id"":3}" }));
             Assert.That(AssistiveSupport.activeHierarchy, Is.Null);
         }

@@ -30,6 +30,22 @@ class PontContratTest {
     }
 
     @Test
+    fun les_etats_du_reseau_du_pont_sont_ceux_de_l_expedition() {
+        val etats = groupe("etats_reseau")
+
+        assertEquals(NOMBRE_D_ETATS_DU_RESEAU, etats.size)
+        assertEquals(etats.toSet(), EtatReseau.entries.map { it.name }.toSet())
+    }
+
+    @Test
+    fun les_raisons_d_arret_du_pont_sont_celles_du_moteur() {
+        val raisons = groupe("raisons_arret")
+
+        assertEquals(NOMBRE_DE_RAISONS_D_ARRET, raisons.size)
+        assertEquals(raisons.toSet(), RaisonDArret.entries.map { it.name }.toSet())
+    }
+
+    @Test
     fun les_messages_du_pont_sont_les_natures_du_relais() {
         val objet = contratDuPont().getJSONObject("messages")
         val messages = objet.keys().asSequence().associateWith { objet.getInt(it) }
@@ -43,10 +59,8 @@ class PontContratTest {
         val cles = groupe("cles")
 
         assertEquals(NOMBRE_DE_CLES, cles.size)
-        assertEquals(
-            cles.toSet(),
-            setOf(Cle.RACINE, Cle.ID_TOKEN, Cle.FORCER, Cle.VALEUR, Cle.JETON, Cle.EXP, Cle.COMPTE_ID, Cle.PSEUDO, Cle.RAISON, Cle.ISSUE, Cle.CODE),
-        )
+        // Par réflexion : une constante ajoutée ici seulement rougit aussi.
+        assertEquals(cles.toSet(), Cle::class.java.declaredFields.filter { it.type == String::class.java }.map { it.get(null) }.toSet())
     }
 
     @Test
@@ -81,8 +95,10 @@ class PontContratTest {
         // Épinglés : un nom retiré des deux côtés passerait sans eux.
         const val NOMBRE_D_ISSUES = 12
         const val NOMBRE_DE_RAISONS = 6
-        const val NOMBRE_DE_MESSAGES = 14
-        const val NOMBRE_DE_CLES = 11
+        const val NOMBRE_D_ETATS_DU_RESEAU = 3
+        const val NOMBRE_DE_RAISONS_D_ARRET = 4
+        const val NOMBRE_DE_MESSAGES = 26
+        const val NOMBRE_DE_CLES = 23
         const val NOMBRE_DE_CODES = 4
     }
 }

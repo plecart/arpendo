@@ -161,8 +161,7 @@ test-one-android FILTRE:
     done
     [ "$trouve" -eq 1 ] || { echo "Aucun test de :capture ni de :pont ne répond au filtre $1" >&2; exit 1; }
 
-# Les tests instrumentés de `Capture` — h3-java par `newSystemInstance()`, le chiffre du Keystore,
-# `:capture` tué puis relancé —, sur l'appareil branché.
+# Les tests instrumentés de `Capture` (`client/README.md`, « Le harnais »), sur l'appareil branché.
 #
 # `--device-id <série>`, ici comme pour `run-client` : l'appareil d'`adb devices` à viser. Quand adb
 # liste un même téléphone deux fois sous Windows, par son adresse `IP:port` et par son nom mDNS,

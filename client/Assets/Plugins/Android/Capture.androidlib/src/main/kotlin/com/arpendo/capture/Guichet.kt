@@ -1,17 +1,17 @@
 package com.arpendo.capture
 
 /**
- * Le guichet du relais, hors d'Android (ADR backend-11, « Décision », point 3) : une demande de
+ * Le guichet de la session, hors d'Android (ADR backend-11, « Décision », point 3) : une demande de
  * `Pont`, décodée en appel de la [Session], et sa réponse codée en [Courrier]. [ServiceCapture] ne
  * fait que passer les `Message` d'Android de l'un à l'autre, et [DemarrageRecu] y passe sa demande du
- * démarrage.
+ * démarrage. Les demandes de la capture ont le leur, [GuichetDeCapture].
  */
 object Guichet {
 
     /**
      * Le code de l'échec d'une demande que `:capture` n'a pas su traiter : une exception de la
-     * session — panne du disque, configuration refusée, fil interrompu —, une demande mal formée ou
-     * inconnue. `contrats/pont.json` l'épingle, groupe `codes`.
+     * session — panne du disque, configuration refusée, fil interrompu — ou du moteur, une demande mal
+     * formée ou inconnue. `contrats/pont.json` l'épingle, groupe `codes`.
      */
     const val INTERNE = "interne"
 
@@ -33,8 +33,15 @@ object Guichet {
      *   un `what` inconnu ou celui d'une réponse. Ne lève pour aucune demande ni aucune panne de la
      *   session : toute demande a sa réponse. Seul [journal] pourrait lever.
      */
-    fun traiter(demande: Courrier, session: () -> Session, journal: (String) -> Unit): Courrier = try {
-        repondre(demande, session).also { journal(resumer(demande, it)) }
+    fun traiter(demande: Courrier, session: () -> Session, journal: (String) -> Unit): Courrier =
+        repondreToujours(demande, journal) { repondre(demande, session) }
+
+    /**
+     * Ce que rend [repondre], ou [Nature.ECHEC] de code [INTERNE] pour toute exception, et la ligne de
+     * journal de la demande : la règle des deux guichets.
+     */
+    internal fun repondreToujours(demande: Courrier, journal: (String) -> Unit, repondre: () -> Courrier): Courrier = try {
+        repondre().also { journal(resumer(demande, it)) }
     } catch (e: Exception) {
         echec(INTERNE).also { journal("${resumer(demande, it)} : ${e.javaClass.name}") }
     }
@@ -102,7 +109,8 @@ object Guichet {
 
     private fun nom(courrier: Courrier) = Nature.de(courrier.what)?.nom ?: courrier.what.toString()
 
-    private fun echec(code: String) = Courrier(Nature.ECHEC, mapOf(Cle.CODE to code))
+    /** L'échec de code [code]. */
+    internal fun echec(code: String) = Courrier(Nature.ECHEC, mapOf(Cle.CODE to code))
 
     // Les seules valeurs qu'une ligne de journal recopie : aucune n'est un secret.
     private val SANS_SECRET = listOf(Cle.ISSUE, Cle.RAISON, Cle.CODE)

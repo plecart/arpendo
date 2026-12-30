@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Arpendo.Domaine.Reseau;
 
 namespace Arpendo.Domaine.Compte
 {
@@ -8,13 +9,15 @@ namespace Arpendo.Domaine.Compte
     /// Les chaînes que le C# échange avec <c>Pont.androidlib</c> (ADR client-06, « Décision », point
     /// 4) : les classes qu'il nomme à <c>AndroidJavaObject</c> et <c>AndroidJavaProxy</c>, les méthodes
     /// qu'il appelle et les rappels qu'il reçoit, avec leurs signatures, et ce que ces rappels portent
-    /// — codes d'échec et raisons d'une session perdue. Ce sont des chaînes : sans table, une faute de
-    /// frappe ne se verrait que sur le téléphone. <c>contrats/pont.json</c> les épingle, une classe
-    /// imbriquée par groupe, au même nom ; <c>Capture</c> et <c>Pont</c> y comparent les leurs.
+    /// — codes d'échec, raisons d'une session perdue ou d'une capture arrêtée, états du réseau. Ce sont
+    /// des chaînes : sans table, une faute de frappe ne se verrait que sur le téléphone.
+    /// <c>contrats/pont.json</c> les épingle, une classe imbriquée par groupe, au même nom ;
+    /// <c>Capture</c> et <c>Pont</c> y comparent les leurs.
     /// </summary>
     /// <remarks>
     /// Une signature est la liste des types Java des paramètres, dans l'ordre de <c>Pont.kt</c>, sous
-    /// leur nom simple : <c>String</c>, <c>long</c>, <c>boolean</c>, <c>Activity</c>, <c>Rappel</c>.
+    /// leur nom simple : <c>String</c>, <c>long</c>, <c>double</c>, <c>boolean</c>, <c>Activity</c>,
+    /// <c>Rappel</c>, <c>RappelDeCapture</c>.
     /// JNI cherche une méthode par son nom et ces types : un paramètre ajouté, retiré ou retypé d'un
     /// côté seulement, ou deux paramètres de types différents échangés, et l'appel ne la trouve plus.
     /// Deux paramètres de même type échangés passent : seul l'ordre des lectures les distingue.
@@ -24,9 +27,11 @@ namespace Arpendo.Domaine.Compte
         // Les types Java d'une signature, sous leur nom simple.
         const string TypeChaine = "String";
         const string TypeLong = "long";
+        const string TypeDouble = "double";
         const string TypeBooleen = "boolean";
         const string TypeActivite = "Activity";
         const string TypeRappel = "Rappel";
+        const string TypeRappelDeCapture = "RappelDeCapture";
 
         /// <summary>Les noms complets des classes de <c>Pont</c> que le C# nomme : groupe <c>classes</c>.</summary>
         public static class Classes
@@ -36,6 +41,9 @@ namespace Arpendo.Domaine.Compte
 
             /// <summary>L'interface des réponses de la façade, que le C# implémente par <c>AndroidJavaProxy</c>.</summary>
             public const string Rappel = "com.arpendo.pont.Rappel";
+
+            /// <summary>L'interface des événements de la capture, que le C# implémente de même.</summary>
+            public const string RappelDeCapture = "com.arpendo.pont.RappelDeCapture";
         }
 
         /// <summary>
@@ -65,6 +73,22 @@ namespace Arpendo.Domaine.Compte
             /// <summary><c>numeroDeBuild()</c> : le <c>versionCode</c> de l'application, un <c>long</c>.</summary>
             public const string NumeroDeBuild = "numeroDeBuild";
 
+            /// <summary><c>abonnerCapture(rappel)</c> : les événements de la capture, avant de la démarrer.</summary>
+            public const string AbonnerCapture = "abonnerCapture";
+
+            /// <summary><c>demarrerCapture(partie, finMs, rappel)</c> : la capture d'une partie, jusqu'à sa
+            /// fin, en millisecondes depuis l'epoch.</summary>
+            public const string DemarrerCapture = "demarrerCapture";
+
+            /// <summary><c>arreterCapture(rappel)</c> : l'arrêt de la capture, partie oubliée.</summary>
+            public const string ArreterCapture = "arreterCapture";
+
+            /// <summary><c>reessayerCapture(rappel)</c> : l'envoi des positions en attente, aussitôt.</summary>
+            public const string ReessayerCapture = "reessayerCapture";
+
+            /// <summary><c>accuserPerte(rappel)</c> : le joueur a vu le message de la perte.</summary>
+            public const string AccuserPerte = "accuserPerte";
+
             /// <summary>La signature de chaque méthode : ce que le C# passe, que <see cref="Arguments"/> vérifie.</summary>
             public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> Parametres = new Dictionary<string, IReadOnlyList<string>>
             {
@@ -74,6 +98,11 @@ namespace Arpendo.Domaine.Compte
                 [SeDeconnecter] = new[] { TypeRappel },
                 [SupprimerCompte] = new[] { TypeRappel },
                 [NumeroDeBuild] = new string[0],
+                [AbonnerCapture] = new[] { TypeRappelDeCapture },
+                [DemarrerCapture] = new[] { TypeChaine, TypeLong, TypeRappel },
+                [ArreterCapture] = new[] { TypeRappel },
+                [ReessayerCapture] = new[] { TypeRappel },
+                [AccuserPerte] = new[] { TypeRappel },
             };
 
             /// <summary>
@@ -84,8 +113,8 @@ namespace Arpendo.Domaine.Compte
             /// <param name="methode">L'une des constantes de cette classe.</param>
             /// <param name="arguments">Les arguments, dans l'ordre de la signature : une chaîne ou
             /// <c>null</c> pour <c>String</c>, un <c>long</c> pour <c>long</c>, un <c>bool</c> pour
-            /// <c>boolean</c>, tout objet non nul pour <c>Activity</c> et <c>Rappel</c>, que seul le
-            /// téléphone sait distinguer.</param>
+            /// <c>boolean</c>, tout objet non nul pour <c>Activity</c>, <c>Rappel</c> et
+            /// <c>RappelDeCapture</c>, que seul le téléphone sait distinguer.</param>
             /// <returns><paramref name="arguments"/>, tels quels.</returns>
             /// <exception cref="ArgumentException">Leur nombre, ou le type de l'un d'eux, n'est pas celui
             /// de la signature ; <paramref name="arguments"/> est nul.</exception>
@@ -149,6 +178,50 @@ namespace Arpendo.Domaine.Compte
                 [Reseau] = new[] { TypeChaine },
                 [MiseAJourRequise] = new string[0],
                 [Fait] = new string[0],
+            };
+        }
+
+        /// <summary>
+        /// Les méthodes de l'interface <c>RappelDeCapture</c>, une par événement de la capture, et leurs
+        /// signatures : groupe <c>rappels_de_capture</c>. Un instant est en millisecondes sur l'horloge
+        /// monotone du téléphone : il rapproche une position du lot qui la couvre.
+        /// </summary>
+        public static class RappelsDeCapture
+        {
+            /// <summary>
+            /// <c>position(instantMs, latitude, longitude, margeM, tuile, immobile, simulee)</c> ; <c>tuile</c>
+            /// est l'index H3 en hexadécimal, comme l'api l'écrit.
+            /// </summary>
+            public const string Position = "position";
+
+            /// <summary><c>lotApplique(dernierInstantMs, reponse)</c> ; <c>reponse</c> est le corps JSON de l'api.</summary>
+            public const string LotApplique = "lotApplique";
+
+            /// <summary><c>lotAbandonne(dernierInstantMs)</c>.</summary>
+            public const string LotAbandonne = "lotAbandonne";
+
+            /// <summary><c>etatReseau(etat, issue)</c> : l'un d'<see cref="EtatsDuReseau"/>, et le nom d'une
+            /// <see cref="Reseau.IssueDEchange"/>, <c>null</c> s'il est stable.</summary>
+            public const string EtatReseau = "etatReseau";
+
+            /// <summary><c>perte()</c>, redit jusqu'à <see cref="Methodes.AccuserPerte"/>.</summary>
+            public const string Perte = "perte";
+
+            /// <summary><c>captureArretee(raison)</c> : l'une de <see cref="RaisonsDArret"/>.</summary>
+            public const string CaptureArretee = "captureArretee";
+
+            /// <summary>
+            /// La signature de chaque rappel : ce que le C# reçoit, que
+            /// <see cref="Territoire.LectureDesRappels.Lire"/> vérifie avant de le lire.
+            /// </summary>
+            public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> Parametres = new Dictionary<string, IReadOnlyList<string>>
+            {
+                [Position] = new[] { TypeLong, TypeDouble, TypeDouble, TypeDouble, TypeChaine, TypeBooleen, TypeBooleen },
+                [LotApplique] = new[] { TypeLong, TypeChaine },
+                [LotAbandonne] = new[] { TypeLong },
+                [EtatReseau] = new[] { TypeChaine, TypeChaine },
+                [Perte] = new string[0],
+                [CaptureArretee] = new[] { TypeChaine },
             };
         }
 
@@ -220,17 +293,61 @@ namespace Arpendo.Domaine.Compte
             internal static readonly IReadOnlyList<string> Toutes = new[] { SessionRemplacee, SessionInconnue, SessionExpiree, SessionFermee, CompteBanni, Stockage };
         }
 
-        // Vrai si les arguments ont la signature : autant que de types, chacun du sien. Une classe
-        // d'Android ou de Pont n'est vérifiée que non nulle : le C# n'en voit que le mandataire.
-        internal static bool Convient(IReadOnlyList<string> types, object[] arguments) =>
+        /// <summary>Les états du réseau, que porte <c>etatReseau</c> : groupe <c>etats_reseau</c>.</summary>
+        public static class EtatsDuReseau
+        {
+            /// <summary>Aucun échec constaté.</summary>
+            public const string Stable = "Stable";
+
+            /// <summary>Un échec constaté : les positions attendent encore.</summary>
+            public const string Instable = "Instable";
+
+            /// <summary>Coupé depuis 5 min : les positions sont perdues, et ne s'empilent plus.</summary>
+            public const string Coupe = "Coupe";
+        }
+
+        /// <summary>
+        /// Les raisons d'une capture qui s'arrête d'elle-même, que porte <c>captureArretee</c> : groupe
+        /// <c>raisons_arret</c>.
+        /// </summary>
+        public static class RaisonsDArret
+        {
+            /// <summary>La partie est finie.</summary>
+            public const string Fin = "Fin";
+
+            /// <summary>Plus de session : perdue, ou fermée par le joueur.</summary>
+            public const string Session = "Session";
+
+            /// <summary>Le serveur refuse cette version (426).</summary>
+            public const string MiseAJour = "MiseAJour";
+
+            /// <summary>L'autorisation de localisation manque.</summary>
+            public const string Autorisation = "Autorisation";
+        }
+
+        /// <summary>
+        /// Les arguments d'un appel ou d'un rappel ont-ils sa signature : autant que de types, chacun du
+        /// sien ? Une classe d'Android ou de <c>Pont</c> n'est vérifiée que non nulle : le C# n'en voit que
+        /// le mandataire.
+        /// </summary>
+        /// <param name="types">Les types Java de la signature, dans l'ordre.</param>
+        /// <param name="arguments">Les arguments, tels que JNI les passe ou les livre.</param>
+        public static bool Convient(IReadOnlyList<string> types, object[] arguments) =>
             arguments != null && arguments.Length == types.Count && types.Zip(arguments, Convient).All(convient => convient);
 
         static bool Convient(string type, object argument) => type switch
         {
             TypeChaine => argument == null || argument is string,
             TypeLong => argument is long,
+            TypeDouble => argument is double,
             TypeBooleen => argument is bool,
             _ => argument != null,
         };
+
+        // L'issue de ce nom exact, ou null : Enum.Parse accepterait aussi un numéro.
+        internal static IssueDEchange? IssueNommee(string nom) =>
+            nom != null && Enum.IsDefined(typeof(IssueDEchange), nom)
+                ? (IssueDEchange)Enum.Parse(typeof(IssueDEchange), nom)
+                : (IssueDEchange?)null;
     }
 }

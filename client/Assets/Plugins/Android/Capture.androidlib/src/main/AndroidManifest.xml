@@ -1,18 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- La bibliothèque du processus « :capture » (ADR client-06, décision 1). Le service du relais et le
-     récepteur du démarrage y tournent, non exportés (ADR backend-11, décisions 3 et 6) : le système
-     joint le récepteur quand même. Le service de premier plan, la localisation et la file des lots,
-     avec leurs autorisations, viendront avec l'issue de la capture, qui étendra ce service. -->
+<!-- La bibliothèque du processus « :capture » (ADR client-06, décision 1). Son service — le relais, et
+     le service de premier plan de la capture — et le récepteur du démarrage et de la mise à jour y
+     tournent, non exportés (ADR backend-11, décisions 3 et 6) : le système joint le récepteur quand même.
+     Le récepteur du réveil n'a que l'alarme de l'app pour appelant.
+
+     Localisation précise, approximative (Android l'exige avec elle) et en arrière-plan, et notifications :
+     l'app les demande à l'exécution (cadrage §9.3), par #229, comme l'exemption de batterie. Ni compteur de
+     pas (issue #228, décision 5), ni alarme exacte, qui demanderait une autorisation. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application>
         <service
             android:name="com.arpendo.capture.ServiceCapture"
             android:exported="false"
+            android:foregroundServiceType="location"
             android:process=":capture" />
 
         <receiver
@@ -21,7 +33,13 @@
             android:process=":capture">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name="com.arpendo.capture.ReveilRecu"
+            android:exported="false"
+            android:process=":capture" />
     </application>
 </manifest>

@@ -30,10 +30,8 @@ class PontContratTest {
         val cles = liste("cles")
 
         assertEquals(NOMBRE_DE_CLES, cles.size)
-        assertEquals(
-            cles.toSet(),
-            setOf(Cle.RACINE, Cle.ID_TOKEN, Cle.FORCER, Cle.VALEUR, Cle.JETON, Cle.EXP, Cle.COMPTE_ID, Cle.PSEUDO, Cle.RAISON, Cle.ISSUE, Cle.CODE),
-        )
+        // Par réflexion : une constante ajoutée ici seulement rougit aussi.
+        assertEquals(cles.toSet(), Cle::class.java.declaredFields.filter { it.type == String::class.java }.map { it.get(null) }.toSet())
     }
 
     @Test
@@ -42,18 +40,17 @@ class PontContratTest {
     }
 
     @Test
-    fun les_classes_du_pont_sont_la_facade_et_le_rappel() {
+    fun les_classes_du_pont_sont_la_facade_et_ses_rappels() {
         val classes = paires("classes")
 
         assertEquals(NOMBRE_DE_CLASSES, classes.size)
-        assertEquals(classes, mapOf("pont" to Pont::class.java.name, "rappel" to Rappel::class.java.name))
+        assertEquals(classes, mapOf("pont" to Pont::class.java.name, "rappel" to Rappel::class.java.name, "rappel_de_capture" to RappelDeCapture::class.java.name))
     }
 
     /**
-     * Les signatures du constructeur et des méthodes publiques de la façade, puis celles du rappel :
+     * Les signatures du constructeur et des méthodes publiques de la façade, puis celles des rappels :
      * un paramètre ajouté, retiré, retypé ou déplacé d'un seul côté rougit, si les deux paramètres
-     * déplacés n'ont pas le même type. Le cliquet est dans `PontContratTests.cs`, côté C# : 15
-     * signatures, 15 que la table n'épinglait pas.
+     * déplacés n'ont pas le même type. Le cliquet est dans `PontContratTests.cs`, côté C#.
      */
     @Test
     fun les_methodes_du_pont_sont_les_signatures_publiques_de_la_facade() {
@@ -69,6 +66,14 @@ class PontContratTest {
 
         assertEquals(NOMBRE_DE_RAPPELS, rappels.size)
         assertEquals(rappels, publiques(Rappel::class.java))
+    }
+
+    @Test
+    fun les_rappels_de_capture_du_pont_sont_les_signatures_du_rappel_de_capture() {
+        val rappels = signatures("rappels_de_capture")
+
+        assertEquals(NOMBRE_DE_RAPPELS_DE_CAPTURE, rappels.size)
+        assertEquals(rappels, publiques(RappelDeCapture::class.java))
     }
 
     @Test
@@ -97,7 +102,8 @@ class PontContratTest {
 
     // Les signatures publiques qu'une classe déclare elle-même : ses constructeurs, sous le nom que
     // JNI leur donne, et ses méthodes, hors ceux et celles que Kotlin engendre (synthétiques). Les
-    // types sont ceux de Java, sous leur nom simple : String, long, boolean, Activity, Rappel.
+    // types sont ceux de Java, sous leur nom simple : String, long, double, boolean, Activity, Rappel,
+    // RappelDeCapture.
     private fun publiques(classe: Class<*>): Set<String> {
         val constructeurs = classe.constructors.filter { !it.isSynthetic }
             .map { signature(CONSTRUCTEUR, it.parameterTypes.map(Class<*>::getSimpleName)) }
@@ -110,11 +116,12 @@ class PontContratTest {
 
     private companion object {
         // Épinglés : un nom retiré des deux côtés passerait sans eux.
-        const val NOMBRE_DE_MESSAGES = 14
-        const val NOMBRE_DE_CLES = 11
-        const val NOMBRE_DE_CLASSES = 2
-        const val NOMBRE_DE_METHODES = 6
+        const val NOMBRE_DE_MESSAGES = 26
+        const val NOMBRE_DE_CLES = 23
+        const val NOMBRE_DE_CLASSES = 3
+        const val NOMBRE_DE_METHODES = 11
         const val NOMBRE_DE_RAPPELS = 9
+        const val NOMBRE_DE_RAPPELS_DE_CAPTURE = 6
         const val NOMBRE_DE_CODES_DE_PONT = 3
 
         // Le nom que JNI donne à un constructeur, celui du groupe methodes.

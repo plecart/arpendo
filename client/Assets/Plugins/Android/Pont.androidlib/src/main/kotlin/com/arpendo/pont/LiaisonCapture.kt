@@ -20,8 +20,8 @@ import android.os.RemoteException
  * le contexte de l'application : la liaison dure autant que le processus Unity. Quand `:capture` meurt,
  * le système appelle `onServiceDisconnected`, garde la liaison, puis rappelle `onServiceConnected` au
  * prochain démarrage du service (javadoc de `ServiceConnection`, sources d'`android-36`) : le relais
- * renvoie alors les demandes restées sans réponse. Ces rappels du système, et les réponses de
- * `:capture`, arrivent sur le fil principal, où le relais doit être appelé.
+ * renvoie alors l'abonnement, l'annonce et les demandes restées sans réponse. Ces rappels du système,
+ * et les courriers de `:capture`, arrivent sur le fil principal, où le relais doit être appelé.
  *
  * ponytail: `onBindingDied` n'est pas traité — la javadoc le donne pour une mise à jour de
  * l'application qui héberge le service, ici la même, qu'une mise à jour tue avec lui ; une reliaison
@@ -34,7 +34,7 @@ import android.os.RemoteException
  */
 internal class LiaisonCapture(contexte: Context, private val relais: Relais) : ServiceConnection {
 
-    // Les réponses de :capture, sur le fil principal : le Message est lu avant son recyclage.
+    // Les réponses et les événements de :capture, sur le fil principal : le Message est lu avant son recyclage.
     private val reponses = Messenger(
         Handler(Looper.getMainLooper()) { message ->
             relais.recevoir(message.arg1, Courrier(message.what, valeurs(message.data)))
@@ -67,7 +67,7 @@ internal class LiaisonCapture(contexte: Context, private val relais: Relais) : S
     }
 }
 
-// Le Bundle de valeurs du relais : chaînes, Long et booléens ; toute autre valeur lève
+// Le Bundle de valeurs du relais : chaînes, Long, Double et booléens ; toute autre valeur lève
 // IllegalArgumentException. ServiceCapture, dans Capture, dont Pont ne dépend pas, a le même, et la
 // même lecture, valeurs().
 private fun bundle(valeurs: Map<String, Any>): Bundle = Bundle().apply {
@@ -75,8 +75,9 @@ private fun bundle(valeurs: Map<String, Any>): Bundle = Bundle().apply {
         when (valeur) {
             is String -> putString(cle, valeur)
             is Long -> putLong(cle, valeur)
+            is Double -> putDouble(cle, valeur)
             is Boolean -> putBoolean(cle, valeur)
-            else -> throw IllegalArgumentException("$cle : ni chaîne, ni Long, ni booléen (${valeur.javaClass.name})")
+            else -> throw IllegalArgumentException("$cle : ni chaîne, ni Long, ni Double, ni booléen (${valeur.javaClass.name})")
         }
     }
 }

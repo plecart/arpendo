@@ -26,10 +26,10 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/CessionDuDoigt`, `Carte/FondDeCarte`, `Carte/VueDeRecentrer`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/CessionDuDoigt`, `Carte/FondDeCarte`, `Carte/VueDeRecentrer`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, `FacadeDuPont`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Territoire/`, la localisation sur le téléphone (« La localisation ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton, et les deux shaders du fond (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp`, `Territoire/`, la localisation du joueur vue du jeu (« La localisation ») | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Le démarrage fini (« Le démarrage »), `Amorce` attend le premier jeton de carte ; dans l'éditeur, elle
 n'attend rien. Elle choisit alors la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
@@ -738,12 +738,51 @@ même.
 
 - `Tuiles` : l'index H3 de la tuile d'une position, en résolution 10 (cadrage §4.1), par h3-java
   4.5.1, épinglé dans son `build.gradle` ;
-- `ClientHttp` : le client HTTP des routes `/v1/auth/…` et `/v1/compte` (ADR `backend-11`), par
-  `HttpURLConnection` et `org.json` de la plateforme. Chaque requête porte `X-Client-Build`. Chaque
-  échange se classe en une `Issue`, aux règles et aux noms d'`IssueDEchange` du domaine (« Le
-  domaine »). Seuls une configuration refusée (`UnknownServiceException`) et un fil interrompu
+- `Releveur` : de la position brute d'Android au `Releve` — la position filtrée, sa tuile, et si le
+  joueur est immobile —, la seule forme qui sort vers la file, Unity et le serveur. Il ignore une
+  position que le serveur refuserait, une marge d'erreur nulle, et la dernière position répétée. Il
+  enchaîne le `Filtre` de Kalman (cadrage §13.2), qui lisse les coordonnées selon la marge d'erreur
+  sans changer celle-ci, repart de la position brute après plus de 30 s de trou et laisse passer une
+  position simulée telle quelle, puis l'`Immobilite` : 2 min sans sortir d'un rayon de 25 m, ou de la
+  marge d'erreur quand elle est plus grande. `Position` et `Releve` ne montrent ni coordonnée ni
+  tuile dans leur texte ;
+- `Cadence` : l'intervalle à demander au GPS (cadrage §9.1), 1 s au premier plan ; en arrière-plan,
+  5, 10, 20 ou 30 s selon la vitesse, pour un point tous les 50 m au plus ;
+- `ClientHttp` : le client HTTP des routes `/v1/auth/…`, `/v1/compte` et des lots de positions (ADR
+  `backend-11`), par `HttpURLConnection` et `org.json` de la plateforme. Chaque requête porte
+  `X-Client-Build`. Chaque échange se classe en une `Issue`, aux règles et aux noms
+  d'`IssueDEchange` du domaine (« Le domaine »), et rend l'heure du serveur, l'en-tête `Date` de toute
+  réponse. Seuls une configuration refusée (`UnknownServiceException`) et un fil interrompu
   lèvent, au lieu d'une panne qu'on reprendrait ;
 - `Espacement` : l'attente entre deux reprises, 1 s doublée à chaque échec jusqu'à 30 s ;
+- `Expedition` : la file des positions d'une partie, ses lots et l'état du réseau (cadrage §10), sans
+  fil ni horloge : l'appelant passe l'instant, prend un `Lot`, l'envoie par `Session.envoyer`, rend la
+  réponse et apprend ce qu'elle entraîne (`Suite`). Un lot toutes les 3 s au premier plan, un par
+  minute au plus en arrière-plan ; immobile, ce qui reste part, puis plus rien, sauf en coupure. Un
+  échec se réessaie sous le même identifiant, à l'`Espacement` ; un 429 attend `Retry-After` et n'est pas
+  un échec ; un refus qui porte un code de l'api n'abandonne que son lot. Un échec constaté et une
+  position de 5 min font la coupure : la file est vidée, une perte reste à dire, et seul le dernier
+  relevé, même immobile, sert d'essai. Tout reste en mémoire ;
+- `Lot` : de 1 à 300 positions figées sous un identifiant, et leur JSON (`api/README.md`,
+  « Territoire »), dont les dates se refont à chaque tentative. Passé la fin de la partie, à 5 min
+  de son plus ancien point, ou annulé par un arrêt, il n'a plus de corps : il ne part pas, même pris avant
+  et retenu depuis par la session ;
+- `Moteur` : la capture d'une partie, de son démarrage à sa fin. Il assemble le `Releveur`,
+  l'`Expedition`, le `PiloteGps` et la partie gardée, sur un seul fil, sans rien d'Android : il demande
+  au téléphone par `Appareil` et parle à Unity par `Ecouteur`. Chaque appel vérifie d'abord la fin, à
+  l'heure du serveur — l'en-tête `Date` de la dernière réponse signée de l'api — ou, avant toute
+  réponse, à celle du téléphone. La fin et la session perdue effacent la partie du disque ; une version
+  refusée (426) et une autorisation retirée la gardent ;
+- `PiloteGps` : le GPS adaptatif (cadrage §9.1). En arrière-plan, immobile ou sans position depuis
+  2 min, il arrête le GPS et arme le capteur de mouvement ; sans ce capteur, il garde une position
+  toutes les 2 min ;
+- `PartieGardee` et `MagasinDePartie` : ce que `:capture` garde pour reprendre sans Unity, dans le
+  fichier `partie` de `noBackupFilesDir`, en clair : l'identifiant de la partie, sa fin, le dernier
+  nombre de tuiles et la perte à dire, jamais une position. Illisible, il s'efface. `peutRepartir` dit
+  si la capture peut repartir : lancée par le système, elle exige « Toujours autoriser » ; par Unity,
+  « Pendant l'utilisation » suffit ;
+- `texteDeCapture` : le texte de la notification permanente (UX §10.2),
+  `124 hex · 2 j 04 h restantes`, au format de UX §7.1, en minutes sous 10 min ;
 - `Magasin` : la session de `:capture` — racine de l'api et jeton de rafraîchissement —, chiffrée
   par un `Chiffre`, écrite dans un temporaire puis renommée, dans `noBackupFilesDir` ; et, en clair,
   la raison de la dernière session perdue. `ChiffreKeystore` chiffre en AES-256-GCM, par une clé
@@ -755,37 +794,87 @@ même.
   plus court. Au rafraîchissement, un 401 ou un 403 `compte_banni` perd la session : le magasin
   l'efface et garde la raison, qu'une `Session` neuve rend encore après un redémarrage. Un 429
   attend `Retry-After`, un 426 rend `MiseAJourRequise`, toute autre panne attend l'`Espacement` ;
-  la session est gardée. La connexion écrit le magasin avant de répondre ;
-- `Capture` : le point unique qui crée la `Session` du processus, une fois, avec son magasin, ses
-  clients HTTP — le `versionCode` lu au `PackageManager`, le réseau au `ConnectivityManager` — et
-  l'horloge du système ; et le fil où elle travaille, que partagent le service et le récepteur ;
-- `ServiceCapture` : le service du relais, dans `:capture`, non exporté. `Pont` s'y lie par son nom
-  et lui parle par `Messenger` : `what` porte la nature de la demande ou de la réponse (`Nature`),
-  `arg1` l'identifiant de la demande, renvoyé dans sa réponse, et le `Bundle` les valeurs (`Cle`).
-  Le `Guichet`, hors d'Android, traite chaque demande sur le fil de la session, code sa réponse et
-  écrit sa ligne de journal, sous l'étiquette `ArpendoCapture` : les noms de la demande et de la
-  réponse, et seulement l'issue, la raison ou le code, jamais un jeton
+  la session est gardée. La connexion écrit le magasin avant de répondre. `envoyer` porte une
+  requête à jeton, un lot de positions : l'échange se fait hors du verrou, et un 401 se rejoue une
+  fois, sous un jeton neuf, sans jamais perdre la session. Le corps se demande juste avant chaque
+  départ, le jeton obtenu ; sans corps, rien ne part, et la réponse est `SansObjet`. `reessayer` lève
+  l'attente d'un rafraîchissement échoué, sauf celle d'un 429. `surFin` prévient quand elle prend fin :
+  à la déconnexion, avant sa requête, à la suppression du compte et à la perte ;
+- `Capture` : le point unique qui crée la `Session` du processus, une fois, quel que soit le fil qui
+  la demande, avec son magasin, ses clients HTTP — le `versionCode` lu au `PackageManager`, le réseau
+  au `ConnectivityManager` — et l'horloge du système ; le fil de la session, et le `Montage` ;
+- `Regie`, hors d'Android : le seul moteur du processus et tout ce qui l'appelle, chacun sur son fil —
+  la session, le moteur, les envois. Elle construit le moteur à son premier usage ; h3-java absent se dit
+  au journal et rend `echec(interne)`, sans toucher à la session. À la demande du système et à chaque
+  retour au premier plan, elle reprend la partie gardée si elle peut repartir, et l'efface si elle est
+  finie. Une ligne de journal le dit : `reprise : oui, session true, localisation Toujours`. La fin de la
+  session y arrête la capture, et le réseau revenu lève l'attente du jeton avant de réessayer ;
+- `VieDuService`, hors d'Android : quand demander, passer au premier plan et arrêter le service. Sans
+  localisation précise, ou si Android refuse (`SecurityException`,
+  `ForegroundServiceStartNotAllowedException`), `capture_arretee(Autorisation)` part à l'abonné, la
+  partie reste gardée, et le journal dit `service refusé : …`. Refusé au passage au premier plan, le
+  service déjà demandé peut coûter son processus à `:capture` : Android tue celui qui n'y passe pas.
+  Relancé par le système, il attend le texte de la capture reprise pour y passer ;
+- `Envois`, hors d'Android : un lot par `Session.envoyer`, sur le fil des envois, le téléphone tenu
+  éveillé. Une exception vaut `ServeurInjoignable` : le moteur a toujours sa réponse ;
+- `Montage` : ces trois-là posés sur leurs fils et sur les classes du système, qui ne décident
+  rien. `AppareilAndroid` : le rappel par `Handler`, qui tarde quand le téléphone dort ; le réveil par
+  `setAndAllowWhileIdle`, sans autorisation, livré à `ReveilRecu`, jamais en avance mais parfois une heure
+  après ; le capteur de mouvement significatif. `PositionsGps` : `LocationManager` sur le fournisseur
+  « gps », sans Play Services ; une position sans marge d'erreur s'ignore, une date future est ramenée à
+  l'instant présent ; une position unique s'attend 1 min au plus, même téléphone endormi. `VeilleAndroid` :
+  un verrou de veille partiel, borné à 90 s ;
+- `AfficheDeCapture` : la notification permanente (UX §10.1), canal `capture`, icône
+  `res/drawable/ic_capture.xml`. Le moteur la réaffiche une fois par minute au plus : balayée, elle
+  revient ;
+- `MesureDesMarges` : en build de développement seulement, les positions reçues par tranche de marge
+  d'erreur (10, 20, 30, 50, 100 m), vrais fixes satellites et positions hybrides à part, au journal une
+  fois par minute au plus : `marges : satellites ≤10:3 … · hybrides ≤10:0 …`, sans aucune coordonnée ;
+- `ServiceCapture`, dans `:capture`, non exporté : le service du relais, et le service de premier plan de
+  type `location` tant qu'une capture est en cours. Il survit à l'app balayée, et le système le relance
+  s'il le tue (`START_STICKY`). `Pont` s'y lie par son nom et lui parle par `Messenger` : `what` porte la
+  nature de la demande, de la réponse ou de l'événement (`Nature`), `arg1` l'identifiant de la demande,
+  renvoyé dans sa réponse, nul pour un événement, et le `Bundle` les valeurs (`Cle`).
+  Le `Guichet`, hors d'Android, traite chaque demande de la session sur le fil de celle-ci, code sa
+  réponse et écrit sa ligne de journal, sous l'étiquette `ArpendoCapture` : les noms de la demande
+  et de la réponse, et seulement l'issue, la raison ou le code, jamais un jeton
   (`demande_jeton_acces → reseau(PasDeReseau)`). Une exception, une demande mal formée ou inconnue
   rendent `echec(interne)`, et le journal ne nomme que la classe de l'exception ;
-- `DemarrageRecu` : au démarrage du téléphone (`BOOT_COMPLETED`), `:capture` lit son magasin et,
-  s'il porte une session, la rafraîchit une fois, sans Unity ; sa ligne de journal commence par
-  `démarrage : `. Le service de premier plan, la localisation et la file des lots viendront avec
-  l'issue de la capture.
+- `Accueil`, hors d'Android : passe chaque demande au fil de son guichet, celui de la session ou celui
+  du moteur. Une demande de la capture n'attend jamais la session, que le réseau bloque ;
+- `GuichetDeCapture`, hors d'Android : une demande de la capture en appel du `Moteur`, sur son fil.
+  Il répond `fait` dès que le moteur l'a prise ; une autorisation manquante revient par l'événement
+  `capture_arretee`, pas en `echec` ;
+- `Abonnement`, hors d'Android : ce que le moteur dit à Unity, codé en événements — `position`, `lot`,
+  `lot_abandonne`, `etat_reseau`, `perte`, `capture_arretee` —, vers le dernier abonné. Sans abonné, tout
+  se jette ; l'état du réseau et la perte à dire se redisent à l'abonnement. Aucun événement ne va au
+  journal ;
+- `DemarrageRecu` : au démarrage du téléphone (`BOOT_COMPLETED`) et à la mise à jour de l'app
+  (`MY_PACKAGE_REPLACED`), `:capture` reprend sans Unity la partie gardée, si elle peut repartir. Au
+  démarrage, il rafraîchit ensuite la session, une fois, s'il y en a une ; sa ligne de journal commence
+  par `démarrage : `.
 
 `Pont` porte :
 
 - `Pont` : la façade que le C# appelle par `AndroidJavaObject` — `seConnecter`, `jetonAcces`,
-  `seDeconnecter`, `supprimerCompte`, `numeroDeBuild` —, et `Rappel`, l'interface que le C#
-  implémente par `AndroidJavaProxy`. Les méthodes rendent la main aussitôt ; le travail et les
-  rappels passent sur le fil principal d'Android. Le jeton de Google va de Credential Manager à
-  `:capture` sans que le C# le voie ; l'adresse du compte lui revient avec la session ouverte. Une
-  réponse mal formée de `:capture` rend `echec(interne)` au rappel, sans lever ;
+  `seDeconnecter`, `supprimerCompte`, `numeroDeBuild`, et pour la capture `abonnerCapture`,
+  `demarrerCapture`, `arreterCapture`, `reessayerCapture`, `accuserPerte` —, et les deux interfaces
+  que le C# implémente par `AndroidJavaProxy` : `Rappel`, les réponses, et `RappelDeCapture`, les
+  événements de la capture. Les méthodes rendent la main aussitôt ; le travail et les rappels
+  passent sur le fil principal d'Android. Le jeton de Google va de Credential Manager à `:capture`
+  sans que le C# le voie ; l'adresse du compte lui revient avec la session ouverte. Une réponse mal
+  formée de `:capture` rend `echec(interne)` au rappel, sans lever. Un événement illisible s'ignore,
+  avec une ligne de journal sous l'étiquette `ArpendoPont`, sans aucune valeur ;
 - `Demarches`, hors d'Android : les enchaînements de la façade — le nonce, la feuille de Google puis
   la connexion ; la déconnexion ou la suppression, puis l'oubli de Google sur `fait` seulement.
   `Pont` ne fait que les construire et les appeler sur le fil principal ;
+- `DemarchesDeCapture`, hors d'Android : les demandes de la capture, l'abonnement à ses événements et
+  le premier plan, dont chaque retour redit l'abonnement ; `SuiviDuPremierPlan` lit celui-ci au cycle
+  de vie de l'activité d'Unity, démarrée ou arrêtée ;
 - `Relais`, hors d'Android : l'identifiant de chaque demande, son attente, sa réponse à son rappel,
-  et le renvoi des demandes sans réponse quand `:capture`, tué, est relancé. `LiaisonCapture` le lie
-  au service par `BIND_AUTO_CREATE`, depuis le contexte de l'application ;
+  et, à chaque liaison, l'abonnement puis le premier plan redits, avant les demandes sans réponse.
+  Une capture déjà acceptée ne se redemande pas : `:capture` la reprend par la partie qu'il garde.
+  `LiaisonCapture` le lie au service par `BIND_AUTO_CREATE`, depuis le contexte de l'application ;
 - `ConnexionGoogle`, l'interface de la connexion Google que `Demarches` emploie, et
   `ConnexionCredentialManager`, qui la porte sur le téléphone : `GetSignInWithGoogleOption` sous le
   nonce de `:capture`, et l'effacement de son état à la déconnexion et à la suppression du compte.
@@ -794,9 +883,10 @@ même.
   d'AGP 9.1.1 refuse.
 
 Les noms que les deux bibliothèques et le C# se passent en chaînes sont épinglés par
-`contrats/pont.json` (`contrats/LISEZMOI.md`) : issues, raisons, codes `what`, clés de `Bundle`,
-nom du service, codes d'échec propres à chacun, et les signatures de la façade et de ses rappels —
-nom et types des paramètres, dans l'ordre.
+`contrats/pont.json` (`contrats/LISEZMOI.md`) : issues, raisons d'une session perdue ou d'une
+capture arrêtée, états du réseau, codes `what`, clés de `Bundle`, nom du service, codes d'échec
+propres à chacun, et les signatures de la façade et de ses rappels — nom et types des paramètres,
+dans l'ordre.
 
 Unity ne pose qu'un `.meta` par bibliothèque, celui du dossier. À la build, il les copie dans
 l'export Gradle, sous `unityLibrary/Capture.androidlib/` et `unityLibrary/Pont.androidlib/`, où
@@ -851,22 +941,27 @@ les tuiles attendues est notée en tête du fichier.
 
 Les tests JVM du client HTTP, de la session et du guichet parlent à un faux serveur, `HttpServer` du
 JDK, sur `127.0.0.1`, ceux de la session sous une horloge réglable ; ceux du magasin chiffrent par
-AES-GCM du JDK. Ceux de `Pont` éprouvent le relais, la réception des réponses et les enchaînements
-de la façade hors d'Android, sans `Messenger`, Credential Manager joué par une `ConnexionGoogle`
-factice. La JVM de test n'a d'`org.json` que les bouchons d'`android.jar` : les deux modules
-prennent celui de Maven, en dépendance de test seulement. Le `PontContratTest` de chaque module lit
-`contrats/pont.json` en remontant du dossier du module jusqu'à la racine du dépôt — celui de `Pont`
-compare aussi, par réflexion, les signatures de la façade et de ses rappels ; Gradle ne compte pas
-ce fichier parmi les entrées de la tâche, et les tests JVM tournent donc à chaque lancement, jamais
-« à jour ».
+AES-GCM du JDK. Ceux du guichet de la capture jouent le vrai moteur sur un téléphone simulé ; ceux de la
+régie, le même moteur, la vraie session et la vraie vie du service, sur des fils que le test fait avancer
+un à un. Ceux de `Pont` éprouvent le relais, l'abonnement et le premier plan à travers une mort de
+`:capture`, la réception des réponses et des événements, et les enchaînements de la façade hors
+d'Android, sans `Messenger`, Credential Manager joué par une `ConnexionGoogle` factice. La JVM de test n'a
+d'`org.json` que les bouchons d'`android.jar` : les deux modules prennent celui de Maven, en
+dépendance de test seulement. Le `PontContratTest` de chaque module lit `contrats/pont.json` en
+remontant du dossier du module jusqu'à la racine du dépôt — celui de `Pont` compare aussi, par
+réflexion, les signatures de la façade et de ses rappels ; Gradle ne compte pas ce fichier parmi les
+entrées de la tâche, et les tests JVM tournent donc à chaque lancement, jamais « à jour ».
 
 Les classes du système restent minces et se vérifient sur l'appareil. Les tests instrumentés de
 `Capture`, dans `src/androidTest/`, éprouvent le chiffre du Keystore — ce qu'une instance chiffre,
 une autre le déchiffre ; un octet altéré lève — et `:capture` tué puis relancé : une session écrite
 vers une racine injoignable, `demande_jeton_acces` rend `reseau` par le service, le processus
 `:capture` est tué, la liaison `BIND_AUTO_CREATE` le relance, et `demande_jeton_acces` rend encore
-`reseau` — la session relue du magasin, pas `aucune_session`. `ConnexionCredentialManager` se
-vérifie sur le téléphone.
+`reseau` — la session relue du magasin, pas `aucune_session`. Ils éprouvent aussi le canal et les
+drapeaux de la notification, les valeurs du relais à travers un `Parcel`, et la capture demandée sans
+autorisation de localisation : `capture_arretee(Autorisation)`, sans service ni plantage. Ce dernier test
+s'ignore si l'autorisation est accordée au paquet de test. `ConnexionCredentialManager` se vérifie sur le
+téléphone.
 
 **Le redémarrage, sans Unity** (ADR `backend-11`, décision 6) n'est pas un test instrumenté : il se
 joue à la main, sur un appareil où une build de développement s'est connectée.
@@ -876,8 +971,10 @@ joue à la main, sur un appareil où une build de développement s'est connecté
 3. Redémarrer le téléphone, `adb reboot`, sans rouvrir l'app, et le déverrouiller une fois :
    `BOOT_COMPLETED` n'arrive qu'à l'utilisateur déverrouillé (javadoc d'`Intent`, sources
    d'`android-36`).
-4. Attendu, dans le journal relancé : `démarrage : demande_jeton_acces → jeton`, et une requête
-   `POST /v1/auth/refresh` dans le journal de l'api. Sans réseau,
+4. Attendu, dans le journal relancé : si une partie est gardée, `reprise : oui, …` et la notification
+   de la capture, sans « Toujours autoriser » `reprise : non, …` ; puis
+   `démarrage : demande_jeton_acces → jeton`, et une requête `POST /v1/auth/refresh` dans le journal de
+   l'api. Sans réseau,
    `démarrage : demande_jeton_acces → reseau(PasDeReseau)` ; une session perdue,
    `… → session_perdue(<raison>)`. Une ligne `… → aucune_session` dirait le magasin non lu.
 
@@ -906,16 +1003,18 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   `IssueDeConnexion` : une panne y arrive en `Echec(code)`, le code étant celui du serveur, le nom d'une
   `IssueDEchange`, ou un code de `:capture` ou de `Pont` ; un code inconnu est un échec ;
 - `NomsDuPont`, les chaînes que le C# échange avec Android — classes, méthodes, rappels, codes,
-  raisons — et les signatures des méthodes et des rappels, épinglées par `contrats/pont.json`
-  (`Depot/PontContratTests.cs`) ; `Methodes.Arguments` vérifie les arguments de chaque appel de la
-  façade contre sa signature.
+  raisons, états du réseau — et les signatures des méthodes et des rappels, épinglées par
+  `contrats/pont.json` (`Depot/PontContratTests.cs`) ; `Methodes.Arguments` vérifie les arguments de
+  chaque appel de la façade contre sa signature.
 
 `Arpendo.Client` :
 
-- `Compte/RelaisAndroid`, le relais sur le téléphone : la façade `Pont` par `AndroidJavaObject`, sur
-  l'activité d'Unity, et un `AndroidJavaProxy` de `Rappel` par appel, dont la réponse revient sur le
-  fil d'Unity ; `NumeroDeBuild()`, le `versionCode` que rend `Pont`. Chaque appel, constructeur
+- `FacadeDuPont`, la façade `Pont` par `AndroidJavaObject`, sur l'activité d'Unity : une seule par
+  processus, que partagent le relais et la localisation. Un `AndroidJavaProxy` de `Rappel` par
+  demande, un de `RappelDeCapture` pour la capture ; chaque rappel revient sur le fil d'Unity, dans
+  l'ordre. `NumeroDeBuild()` est le `versionCode` que rend `Pont`. Chaque appel, constructeur
   compris, passe ses arguments par `NomsDuPont.Methodes.Arguments` ;
+- `Compte/RelaisAndroid`, le relais sur le téléphone, par cette façade ;
 - `Compte/RelaisAvecAdresse`, qui garde l'adresse du compte Google dans les `PlayerPrefs` à la
   session ouverte, et l'efface au `Fait` de la déconnexion et de la suppression (story 31) ;
 - `Reseau/ClientAuthentifie`, un `GET`, un `PUT` ou un `POST` sur une route à jeton, par
@@ -951,12 +1050,40 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
 La déconnexion et la suppression du compte n'ont pas encore d'écran. Pour revenir à l'écran Connexion
 sur un téléphone, effacer les données de l'application : `adb shell pm clear com.arpendo.game`.
 
+## La localisation
+
+Le code métier ne connaît que `ILocationProvider` (cadrage §13.2, « Parade structurelle ») : ni
+`:capture`, ni Android, ni `Pont`.
+
+`Domaine/Territoire/` :
+
+- `ILocationProvider` : démarrer pour une partie et sa fin, arrêter, réessayer, dire que la perte a
+  été montrée ; et un événement, `Recu`, qui rend une classe par cas — `PositionRecue`,
+  `LotApplique`, `LotAbandonne`, `EtatDesEnvois`, `PositionsPerdues`, `LocalisationArretee`.
+  S'abonner avant de démarrer : rien n'est gardé pour un abonné tardif. Au retour au premier plan,
+  tout ce qui s'est passé arrive d'un coup, plusieurs positions de suite comprises ; l'état du réseau
+  et la perte peuvent se répéter. Le texte de ces classes n'est que leur nom : ni coordonnée ni tuile
+  au journal ;
+- `LocalisationDeLaPartie`, quand suivre le joueur : dans la partie que trouve la séquence, et de
+  nouveau à chaque retour au premier plan. L'Accueil arrête la localisation. L'Accueil, Connexion,
+  une partie finie ou une session perdue font oublier la partie ; une autorisation manquante ou une
+  mise à jour requise, non ;
+- `LectureDesRappels`, qui lit un rappel de la capture tel qu'`AndroidJavaProxy` le livre ; illisible,
+  il s'ignore.
+
+`Arpendo.Client` :
+
+- `Territoire/LocationProviderAndroid`, l'implémentation sur le téléphone, par `FacadeDuPont`,
+  abonnée dès sa création. Une demande en échec et un rappel illisible vont au journal, par leur nom
+  (`localisation : …`), sans aucune valeur ;
+- `Territoire/LectureDuLot`, la réponse JSON d'un lot (`api/README.md`, « Territoire »).
+
 ## Le démarrage
 
 `Amorce` compose, sur Android, la séquence de démarrage du domaine (`SequenceDeDemarrage.DuJeu` : la
-version, la session, le pseudo, puis la partie active) et ce qui la mène. Hors d'Android, dans
-l'éditeur, elle ouvre
-la carte directement.
+version, la session, le pseudo, puis la partie active) et ce qui la mène. La partie trouvée et l'écran
+de chaque arrêt vont à `LocalisationDeLaPartie` (« La localisation »). Hors d'Android, dans l'éditeur,
+elle ouvre la carte directement, sans localisation.
 
 - `Demarrage/PiloteDuDemarrage` déroule la séquence sous l'écran d'attente et montre l'écran de son
   arrêt : l'échec et « Réessayer », Connexion, le choix du pseudo, l'Accueil, ou la mise à jour, qui s'ouvre

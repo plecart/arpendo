@@ -2,9 +2,7 @@ package com.arpendo.capture
 
 import org.json.JSONObject
 import java.io.File
-import java.io.FileOutputStream
 import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 
 /**
  * Une session gardée sur le téléphone : la racine de l'api, qu'elle connaît sans Unity après un
@@ -130,24 +128,6 @@ class Magasin(dossier: File, private val chiffre: Chiffre) {
     fun effacer() {
         Files.deleteIfExists(fichierSession.toPath())
         Files.deleteIfExists(fichierPerte.toPath())
-    }
-
-    // Le temporaire est vidé sur le disque avant le renommage : sans quoi un arrêt brutal pourrait
-    // laisser, sous le nom définitif, un fichier vide. Lu seulement : cet ordre ne se voit qu'après
-    // une coupure de courant, qu'aucun test JVM ne simule. ATOMIC_MOVE remplace la cible (rename(2)
-    // sous Android) ; REPLACE_EXISTING dit l'intention, ignoré à côté de lui (javadoc de
-    // Files.move). Le temporaire, de nom fixe, est retiré quoi qu'il arrive.
-    private fun ecrireAtomiquement(cible: File, octets: ByteArray) {
-        val temporaire = File(cible.path + ".tmp")
-        try {
-            FileOutputStream(temporaire).use { flux ->
-                flux.write(octets)
-                flux.fd.sync()
-            }
-            Files.move(temporaire.toPath(), cible.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } finally {
-            temporaire.delete()
-        }
     }
 
     private companion object {

@@ -12,10 +12,11 @@ import org.junit.rules.ErrorCollector
  * les demandes parties vers `:capture`, les gestes de Google et les appels du rappel.
  *
  * Le cliquet : les enchaînements recensés depuis les méthodes de la façade (`contrats/pont.json`,
- * groupe `methodes`), qui passent par le relais — 4 sur 6, le constructeur et `numeroDeBuild` n'y
- * passent pas —, et leurs chemins : 3 pour la connexion (nonce refusé, feuille sans jeton, succès), 1
- * pour le jeton, 2 pour la déconnexion et 2 pour la suppression (`fait` ou non). 8 chemins, 8 sans
- * test avant ce fichier ; chacun a son cas ci-dessous.
+ * groupe `methodes`), qui passent par le relais — quatre pour la session, le constructeur et
+ * `numeroDeBuild` n'y passant pas ; la capture a le sien, `DemarchesDeCaptureTest` —, et leurs chemins :
+ * 3 pour la connexion (nonce refusé, feuille sans jeton, succès), 1 pour le jeton, 2 pour la déconnexion
+ * et 2 pour la suppression (`fait` ou non). 8 chemins, 8 sans test avant ce fichier ; chacun a son cas
+ * ci-dessous.
  */
 class DemarchesTest {
 

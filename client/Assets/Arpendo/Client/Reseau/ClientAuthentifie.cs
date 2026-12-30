@@ -76,6 +76,22 @@ namespace Arpendo.Client.Reseau
             // locale du téléphone.
             DateTimeOffset.TryParse(valeur, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date) ? date : (DateTimeOffset?)null;
 
+        /// <summary>Un corps JSON de l'api.</summary>
+        /// <typeparam name="T">Sa forme, comme pour <see cref="Obtenir{T}"/>.</typeparam>
+        /// <param name="json">Le texte du corps.</param>
+        /// <returns>Le corps, ou <c>null</c> s'il ne se lit pas dans cette forme.</returns>
+        public static T LireLeCorps<T>(string json) where T : class
+        {
+            try
+            {
+                return JsonUtility.FromJson<T>(json);
+            }
+            catch (ArgumentException)
+            {
+                return null;
+            }
+        }
+
         Task<(IssueAuthentifiee Issue, EchangeHttp Recu)> Envoyer(string methode, string chemin, object corps)
         {
             var octets = Encoding.UTF8.GetBytes(JsonUtility.ToJson(corps));
@@ -97,18 +113,7 @@ namespace Arpendo.Client.Reseau
 
         // Le corps d'un succès, que la classification a lu en objet JSON ; null sans succès, pour un 204,
         // ou s'il n'a pas la forme de T.
-        static T Lire<T>(IssueAuthentifiee issue, EchangeHttp recu) where T : class
-        {
-            if (issue.Echange?.Issue != IssueDEchange.Succes || recu.Corps == null)
-                return null;
-            try
-            {
-                return JsonUtility.FromJson<T>(Encoding.UTF8.GetString(recu.Corps));
-            }
-            catch (ArgumentException)
-            {
-                return null;
-            }
-        }
+        static T Lire<T>(IssueAuthentifiee issue, EchangeHttp recu) where T : class =>
+            issue.Echange?.Issue == IssueDEchange.Succes && recu.Corps != null ? LireLeCorps<T>(Encoding.UTF8.GetString(recu.Corps)) : null;
     }
 }
