@@ -828,8 +828,8 @@ entre deux parties empêche le joueur d'avoir « sa » couleur.
 
 **Décision :** un fond **sans éclairage, en couleurs globales**, en quatre surfaces — sol, eau,
 bâti, routes. Les parcs fondent dans le sol : leur vert heurte le vert pomme et l'émeraude. Ni bord
-de route, ni libellé. **Dans un territoire, le sol et la rue prennent la même teinte**, tirée de la
-couleur du joueur ; ailleurs, la rue garde sa couleur (§3.3).
+de route, ni libellé. **Dans un territoire, le sol prend une teinte tirée de la couleur du joueur, et la
+rue la même, un peu plus claire** ; ailleurs, la rue garde sa couleur (§3.3).
 
 **En mode sombre, les couleurs globales passent à leur jeu sombre** (table ci-dessous), sans
 recharger la carte.
@@ -842,9 +842,9 @@ Hiérarchie visuelle voulue (`mapbox-cartography`) :
 
 | Rang | Élément | Traitement |
 |---|---|---|
-| 1 | Territoires | Opaques : les toits à la couleur exacte du joueur, ses murs plus foncés, le sol et les rues à la même teinte adoucie (§3.3). Toits coupés à la frontière de la tuile — faisabilité établie à l'essai (§15.1) |
+| 1 | Territoires | Opaques : les toits à la couleur exacte du joueur, ses murs plus foncés, le sol à une teinte adoucie, les rues un peu plus claires que lui (§3.3). Toits coupés à la frontière de la tuile — faisabilité établie à l'essai (§15.1) |
 | 2 | Marqueur du joueur | La seule chose vivante : il suit le joueur (§3.4.1) |
-| 3 | Routes et chemins | Formes uniquement ; neutres hors territoire, à la teinte du sol dedans |
+| 3 | Routes et chemins | Formes uniquement ; neutres hors territoire ; dedans, un peu plus claires que le sol |
 | 4 | Eau | Bleu-gris désaturé, **jamais une teinte de la palette joueur** ; une tuile possédée la couvre |
 | 5 | Bâti | En relief, plafonné vers 15 m ; murs et toit neutres sur une tuile libre — faisabilité établie à l'essai (§15.1) ; sur une tuile possédée, rang 1 |
 
@@ -891,25 +891,32 @@ du sol, elle se bat en profondeur avec lui en dézoom, la caméra à une vingtai
 Une seule table de couleurs, alimentée par la même source que le reste de l'interface — les
 hexagones de la liste des joueurs lisent la même table (DRY).
 
-**Le remplissage.** Le sol et la rue d'un territoire ont **une seule teinte** : la couleur du joueur
-mêlée de `#FDFBF6` en clair, de `#101310` en sombre. La part de départ, celle du dessin, est de **30 %** en
-clair et de **36 %** en sombre.
+**Le remplissage.** Le sol d'un territoire a **une seule teinte** : la couleur du joueur
+mêlée de **20 %** de `#FDFBF6` en clair, de **25 %** de `#101310` en sombre.
 
-> **Cette part n'est pas arrêtée : elle se choisit à l'essai sur téléphone.** Éclaircir rapproche les
-> couleurs entre elles. Distances entre les sols de deux joueurs, pire paire, vision normale puis pire
+> **Ces parts sont choisies à l'œil, sur le Nothing Phone (1)** : le jour dehors, sous un ciel gris ; la nuit dans le noir ;
+> chaque fois en vue normale et en vue daltonienne simulée (`documents/refonte/essais/COMPTE-RENDU-DESSIN.md`). Éclaircir
+> rapproche les couleurs entre elles. Distances entre les sols de deux joueurs, pire paire, vision normale puis pire
 > daltonisme (rouge-vert), là où le §3.1 demande 15 et 8 :
 >
 > | Part | Clair | Sombre |
 > |---|---|---|
 > | 0 % | 17,1 / 9,1 | 17,1 / 9,1 |
 > | 10 % | 15,4 / 7,7 | 15,7 / 8,4 |
-> | 20 % | 13,6 / 5,7 | 14,3 / 7,6 |
+> | 15 % | — | 14,9 / 7,9 |
+> | 20 % | **13,6 / 5,7** | 14,3 / 7,6 |
+> | 25 % | — | **13,5 / 7,2** |
 > | 30 % | 11,9 / 4,2 | 12,8 / 6,8 |
 > | 36 % | — | 11,9 / 6,3 |
 >
-> L'essai compare trois parts, avec les paires les plus proches côte à côte : prune et magenta, ocre et
-> vert pomme. Les toits, à la couleur exacte, et le bord assombri aident ; l'essai dit s'ils suffisent. La
-> valeur retenue s'écrit ici.
+> Les parts retenues passent sous ces deux minimums : c'est accepté, parce que les toits, à la couleur exacte, et le bord
+> séparent les territoires.
+
+**La rue d'un territoire se détache un peu de son sol** : la teinte du sol, mêlée de **18 %** de `#FDFBF6` en clair, de
+**10 %** de `#EDEAE0` en sombre. À la teinte exacte du sol, elle disparaît là où les immeubles sont rares ; au double,
+elle hache les grandes places (`documents/refonte/essais/COMPTE-RENDU-DESSIN.md`). Le prix, pour un daltonien : entre la
+rue d'un joueur et le sol d'un autre, 2,7 le jour et 1,6 la nuit au pire, sol à 20 et 25 %. Le bord et les toits
+séparent. Vérifiée sur le téléphone, de jour et de nuit.
 
 **Le bord d'un territoire.** Tracé par le shader, à l'intérieur du territoire, à la couleur du joueur
 **assombrie en clair** (42 % de `#1A1D18`) et **éclaircie en sombre** (38 % de `#EDEAE0`) : **3,6 dp** pour
@@ -1297,7 +1304,7 @@ large et tiennent dans les 320 disponibles.
 | Erreur | « Les couleurs disponibles ne sont pas arrivées. » + « Réessayer » |
 
 **Aperçu.** Le morceau de carte montre ce que le joueur va réellement voir, ce qu'un hexagone isolé ne fait
-pas — deux couleurs proches se distinguent mieux sur leurs rues et leurs toits. Avant tout choix, ses trois
+pas — deux couleurs proches se comparent mieux sur un vrai territoire, avec ses toits, son sol et ses rues. Avant tout choix, ses trois
 tuiles sont libres.
 
 **Textes.** Titre « Choisis ta couleur » · bouton **« Suivant »** quand l'avertissement suit (§6),
@@ -2353,7 +2360,7 @@ retrouver où une décision est spécifiée.
 | 2 | Participants : modale ou panneau glissant | **Panneau glissant**, onglet « Joueurs » | §7.4 |
 | 3 | Flux d'activité : modale ou panneau | **Des nouvelles** en bas à gauche de la carte, effacées après 8 s, et un **onglet « Activité »** pour la liste entière | §7.2.1, §7.4 |
 | 4 | Dessin des motifs `pattern_id` | Recette de rendu spécifiée, **rien livré au MVP** | §15.2 |
-| 5 | Fond de carte | **Sans éclairage, couleurs globales**, quatre surfaces, sans libellé ; dans un territoire, sol et rue à la même teinte | §3.2 |
+| 5 | Fond de carte | **Sans éclairage, couleurs globales**, quatre surfaces, sans libellé ; dans un territoire, sol à la teinte du joueur, rue un peu plus claire | §3.2 |
 | 6 | Traitement visuel de la variation de score | Tuiles avant points · symétrie hausse/baisse · pastille de delta au-dessus du personnage · bilan de retour | §7.1 |
 | 7 | Rendu de l'agrégation au dézoom | **Sans objet au MVP** — la partie arrive entière, sans agrégation | §3.3 |
 | 8 | Rendu de l'état « carte masquée » | Carte non instanciée | §12.2 |
@@ -2378,14 +2385,19 @@ Le cadrage impose de signaler ce qui n'est pas réalisable plutôt que de le sp�
 Par deux essais sur émulateur Android, le 4 décembre 2026 : la carte (essai 1), puis la capture
 app fermée (essai 2). Puis par l'essai 3, en IL2CPP ARM64 sur un vrai téléphone, un Nothing
 Phone (1) de 2022, achevé le 12 décembre 2026
-(`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`).
+(`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`). Enfin par l'essai 4, le dessin du 28 décembre, sur le même
+téléphone, le 30 décembre 2026 (`documents/refonte/essais/COMPTE-RENDU-DESSIN.md`).
 
 | Élément | Base |
 |---|---|
 | Rues réelles en maillages, hexagones sous les routes | Essais 1 et 3 |
 | Jeton changé à chaud : invalide, il coupe les tuiles ; le suivant les rétablit | Essais 1 et 3 |
-| Cache disque : une zone déjà vue s'affiche entière sans réseau (§3.2, état hors ligne) | Essai 3 |
+| Cache disque : une zone déjà vue s'affiche entière sans réseau (§3.2, état hors ligne) | Essais 3 et 4 |
 | **Temps de trame à 3 000 hexagones, MSAA 4x** : la cadence de 30 images/s tient, intervalle au 95e centile de 33,5 à 33,7 ms — la période de 33,3 ms plus la gigue —, avec environ 10 ms de marge. En vue de jeu, 60 images/s ne tiennent pas en MSAA 4x (≈ 43) | Essai 3 |
+| **Temps de trame du dessin** (§3.2, §3.3, §3.4.1, §7.1) : 3 000 tuiles H3 sur la vraie carte, MSAA 4x, cadre et personnage compris. 30 images/s tiennent en vue de jeu et en vue large, carte immobile ou déplacée : 33,6 à 33,7 ms au 95e centile, 1 image en retard sur 12 130. Sans plafond, près de 59 images/s | Essai 4 |
+| **La carte du dessin** (§3.2, §3.3) : sol, rue, bord, cheveu, tireté, de jour et de nuit, place de la République, au Vésinet, à Giverny et de loin. Le bâti écrit toit ou mur au stencil, et les tuiles se dessinent ensuite au plan du sol : la coupe des toits est nette, sans texture de propriété | Essai 4 |
+| **Le cadre** (§7.1), **le personnage** (§3.4.1) et **les nouvelles** (§7.2.1), lisibles dehors sous un ciel gris et dans le noir | Essai 4 |
+| **Le signe vu de près, sa trame et le relief** (§4), en maillage : nets, 0,4 Mio de mémoire et 54 Ko dans l'APK, affichés aussi vite qu'une page vide. Une texture reste nette pour environ 6 Mio ; l'image vectorielle abîme des courbes du relief | Essai 4 |
 | **Batterie** : l'écran de jeu, rendu à la demande au repos, marqueur immobile, consomme 1,16 fois Google Maps à la même place et au même zoom, pour un plafond de 1,25. Une animation continue y ajoute 70 % (§3.4.1) | Essai 3 |
 | **Toits à la couleur du territoire** (§3.2) : matériau du bâti remplacé sans toucher au SDK, hauteur plafonnée, toits coupés net à la frontière de la tuile. Sur une frontière oblique, la découpe fait des marches de 2 m, un texel de la texture de propriété ; la cellule calculée dans le shader, ou une texture plus fine près de la caméra, les efface | Essai 3 |
 | **Lecteur d'écran** : chaque nœud prononcé avec son rôle, double tap reçu sur chaque nœud activable, focus gardé dans une modale et rendu à la fermeture. Le test d'accessibilité reste obligatoire : le point ne se vérifie pas à l'œil | Essais 1 et 3 |
@@ -2396,17 +2408,15 @@ Phone (1) de 2022, achevé le 12 décembre 2026
 
 ### 15.2 À vérifier au démarrage de l'implémentation
 
-L'essai 3 ne couvre pas ces points ; aucun ne bloque la conception. Ils sont à lever avant d'écrire
+Les essais ne couvrent pas ces points ; aucun ne bloque la conception. Ils sont à lever avant d'écrire
 l'écran de jeu, pas avant de valider ce document.
 
 | Point | Risque | Repli |
 |---|---|---|
 | **Mise en page à 200 %**, et métriques réelles de Lato pour le cadre et les trois onglets | Le seuil d'empilement du cadre (§7.1) n'est pas encore mesuré. L'écran de l'essai 3 n'avait ni ce cadre ni cette police | Mesurer à 1,0, puis en déduire le seuil. **Jamais de mise à l'échelle** (§7.1) |
-| **Le dessin du 28 décembre 2026 dans Unity** : cadre aux coins rentrants, signe vu de près et sa trame, relief de la Connexion | Dessiné en page web : rien n'a tourné dans Unity | Un essai court avant tout écran ; chaque forme trop coûteuse se redessine, avec le mainteneur |
-| **Rayon des coins de l'écran** (§2.3) | Lu par Android 12 et plus ; valeur réelle du Nothing Phone (1) inconnue | 48 dp partout |
+| **Rayon des coins de l'écran** (§2.3) | Lu par Android 12 et plus : 115 px, soit 49 dp, sur le Nothing Phone (1) (PR #246) ; aucun autre téléphone n'est mesuré | 48 dp partout |
 | **Saisie de texte Android** | Pseudo (§4.1), code de partie (§5.2) | Ces deux champs seuls passent aux replis de saisie de l'ADR `client-05`, « Prototype 2 — la saisie en UI Toolkit » |
-| **Direction réelle de la carte** : fond, rues à la teinte du territoire et **part d'éclaircissement**, bord, tuile à prendre, mode sombre (§3.2, §3.3) | L'essai 3 a dessiné une grille régulière, pas la grille H3, aux couleurs indicatives, sous les routes. Le dessin n'a été jugé que sur un lieu | Les regarder sur le téléphone, à l'arrêt visuel de l'écran Jeu |
-| **Lisibilité au soleil** | Les mesures de l'essai 3 ont été faites de nuit | La juger dehors, aux premiers tests de jeu |
+| **Lisibilité au soleil** | L'essai 4 l'a jugée bonne dehors, mais sous un ciel gris | La juger en plein soleil, à l'arrêt visuel de #215 et aux premiers tests de jeu |
 | **Mode jeu de Nothing OS** | Il ajoute une fenêtre système à bouton sans libellé, que le lecteur d'écran parcourt, modale ouverte comprise | Hors de portée de l'app : à surveiller au test d'accessibilité |
 | **Motifs `pattern_id`** | Le passage à 50 joueurs (cadrage §5.2) | **Rien n'est livré au MVP** (§15.3) |
 

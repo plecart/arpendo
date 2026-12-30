@@ -348,18 +348,19 @@ l'app, sinon elle devient une nuisance quotidienne sur une partie longue.
 **Style minimaliste sans texte**, façon Pokémon Go : routes, rues et chemins visibles en formes
 uniquement. **Aucun libellé, aucun nom de rue.**
 
-**Dans un territoire, le sol et la rue prennent la même teinte, tirée de la couleur du joueur** —
-éclaircie en mode clair, assombrie en mode sombre. Le toit d'un bâtiment garde la couleur exacte. Hors
-territoire, la rue garde la couleur du fond (par l'ordre de rendu des maillages — pas de transparence).
+**Dans un territoire, le sol prend une teinte tirée de la couleur du joueur** — éclaircie en mode clair,
+assombrie en mode sombre —, **et la rue la même teinte, un peu plus claire**. Le toit d'un bâtiment garde la
+couleur exacte. Hors territoire, la rue garde la couleur du fond (par l'ordre de rendu des maillages — pas de
+transparence).
 
 Conséquences :
 
 - **L'appartenance se lit au sol** : le bord d'une tuile reste droit, par-dessus les rues comme sous les
-  immeubles, et le territoire d'un joueur se lit d'un bloc. Les rues restent visibles : leur teinte
-  tranche avec celle des toits.
+  immeubles, et le territoire d'un joueur se lit d'un bloc. Les rues restent visibles partout, même là où
+  aucun immeuble ne les borde : leur teinte se détache un peu du sol, sans hacher le territoire.
 - Le contraste des couleurs joueur se valide contre le fond de carte : c'est la contrainte ΔE 15
   ci-dessous. L'empilement simplifie également le futur travail sur les motifs (§5.2).
-- **La part d'éclaircissement se règle à l'essai sur téléphone.** Plus elle est forte, plus deux
+- **La part d'éclaircissement est choisie sur le téléphone** : 20 % le jour, 25 % la nuit. Plus elle est forte, plus deux
   territoires se ressemblent, surtout pour un daltonien (`02-specification-ux.md` §3.3).
 - **L'opacité de 60 % hors ligne est retirée.** Elle rapproche l'ocre et l'émeraude à ΔE 6,1 sur
   sol clair. La coupure se dit par le bandeau et le header figé (§10.1).
@@ -1050,7 +1051,7 @@ managé** (ADR `backend-01`).
 graph TB
     subgraph CLIENT["📱 CLIENT — Unity 6.3 (C#), Android d'abord"]
         UI["Écrans<br/>Connexion · Menu · Jeu · Scores<br/>+ Modale Paramètres partagée"]
-        MAP["SDK Mapbox pour Unity v3.2 — module vecteur<br/>Fond sans éclairage ni texte<br/>Territoire : sol et rues à la même teinte (§7.2)<br/>Marqueur : modèle de la scène"]
+        MAP["SDK Mapbox pour Unity v3.2 — module vecteur<br/>Fond sans éclairage ni texte<br/>Territoire : sol à la teinte du joueur, rues un peu plus claires (§7.2)<br/>Marqueur : modèle de la scène"]
         LOC["LocationProvider (interface abstraite)<br/>└─ impl. plugin Kotlin, processus :capture<br/>Service premier plan + notif. permanente<br/>Kalman · détection isMock · reprise HTTP"]
         LDB["Cache local<br/>Tuiles Mapbox · partie · file de positions"]
     end
@@ -2119,6 +2120,19 @@ validée le 28 décembre 2026. Aucune règle du jeu ne change.
 Raisonnement : `documents/archive/decision-dessin-du-28-decembre.md`. Répercuté dans les § cités, §5.2 et
 §15 compris ; dans `02-specification-ux.md`, `03-identite-visuelle.md` et le glossaire.
 
+### 18.22 Révision du 30 décembre 2026, le sol et les rues d'un territoire
+
+L'essai du dessin, sur la vraie carte, a montré qu'une rue à la teinte du sol disparaît là où les immeubles sont
+rares : au Vésinet par endroits, à Giverny partout.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §7.2 : « Dans un territoire, le sol et la rue prennent la même teinte » | **La rue est un peu plus claire que le sol**, dans la même teinte |
+| §7.2 : « La part d'éclaircissement se règle à l'essai sur téléphone » | **Réglée : 20 % le jour, 25 % la nuit** |
+
+Raisonnement : `documents/archive/decision-rues-dans-un-territoire.md`. Répercuté au §7.2, au schéma du §13.0 et
+dans `02-specification-ux.md` (§3.2, §3.3, §5.3, §14, §15.1, §15.2).
+
 ---
 
 ## 19. Instruction pour la reprise en session
@@ -2171,6 +2185,7 @@ non. Quand un sujet est repris, sa ligne part d'ici vers le § qui le spécifie.
 | **Bandeau de mise à jour recommandée fermable** — l'action « Fermer » du bandeau de mise à jour recommandée, et la mémoire de cette fermeture | 4 septembre 2026 | **La version recommandée elle-même est sortie du MVP le 5 décembre 2026** (§14.1) : ce report ne se rouvre qu'avec elle, dans la spec UX (§2.4, table des priorités, et §11.2). Le mécanisme a été **construit puis retiré** au HITL du lot 2c de #46 : il demandait un stockage local (`shared_preferences`, un service de la couche Data) que plus rien d'autre ne réclame au MVP, et la règle de rappel — ne pas revenir pour la **même** version, revenir à la suivante — est une comparaison de **seuils**, jamais d'identifiants. Le rouvrir, c'est rouvrir les deux |
 | **Notifications push** — fin de partie imminente, fin de partie et classement, puis réengagement, avec leurs préférences par catégorie | 5 décembre 2026 | Cadrage **§14.2** et **§12.6** : le MVP n'envoie aucune notification système, **à condition que le push reste ajoutable**. Le rouvrir, c'est ajouter le jeton d'appareil, sa table de préférences par catégorie (comme `auth_identity` pour les fournisseurs) et un service d'envoi : FCM est sorti avec Valkey (ADR `backend-01`) |
 | **Entrées du flux d'activité au-delà de la structure** — bilan périodique, paliers de territoire, changement de tête, vols agrégés, rythme exceptionnel, et la bande de distance avec son centre de gravité | 5 décembre 2026 | Cadrage **§11.2**, **§11.3** et **§11.5**, où chacune est décrite et marquée « hors MVP ». Elles attendent l'étude de leurs textes et du seuil du « rythme exceptionnel » (chantier 6 bis du registre de la refonte) |
+| **Réglage de qualité graphique** — le joueur baisse la qualité du rendu, pour économiser la batterie ou gagner des images par seconde | 29 décembre 2026 | Spec UX **§8**, où il entrerait dans les Paramètres, et **§3.3**, pour ce que chaque niveau retire à la carte. Le MVP n'a qu'une qualité, à 30 images par seconde et MSAA 4x (spec UX §15.1). Aucun niveau n'est défini |
 
 **Pourquoi les deux animations vont ensemble.** Elles ont été reportées d'un même geste, au HITL du
 lot 2b de #46, avec ce motif : *« pour un MVP c'est très bien, ici on y ajoutera de l'animation et
