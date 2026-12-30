@@ -28,8 +28,8 @@ const message = document.getElementById("message");
 
 let motEcrit = false;
 
-/** Vrai dès qu'une suppression reste sans réponse connue : le compte est peut-être effacé. Seul un
- * 204 ou un 404 établit de nouveau son état. */
+/** Vrai dès qu'une suppression reste sans réponse connue : un compte est peut-être effacé. Le doute
+ * dure jusqu'au rechargement : un 404 peut venir d'un autre compte Google. */
 let sortInconnu = false;
 
 /** Le numéro de l'essai en cours. Un essai abandonné — mot défait, jeton reçu, essai suivant — garde
@@ -49,10 +49,11 @@ function abandonnerLEssai() {
   reessayer.hidden = true;
 }
 
-/** Tant que le sort du compte est inconnu, aucun message ne dit qu'il n'a pas été supprimé. L'aspect
- * suit le message affiché : seul « Aucun compte » refuse le champ. */
+/** Tant que le sort d'un compte est inconnu, aucun message ne dit qu'il n'a pas été supprimé. Seul
+ * « Aucun compte » s'affiche encore : il ne parle que du compte Google de cet essai. L'aspect suit
+ * le message affiché : lui seul refuse le champ. */
 function annoncer(cas) {
-  const affiche = sortInconnu ? "autre" : cas;
+  const affiche = sortInconnu && cas !== 404 ? "autre" : cas;
   message.textContent = MESSAGES[affiche];
   champ.setAttribute("aria-invalid", affiche === 404);
 }
@@ -157,7 +158,6 @@ async function supprimerLeCompte(jeton) {
     // Pas de réponse : « autre ».
   }
   if (cas === "autre") sortInconnu = true;
-  if (cas === 204 || cas === 404) sortInconnu = false;
   if (cas === 204) {
     montrerLaFin();
     return;
