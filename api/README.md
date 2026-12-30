@@ -386,8 +386,9 @@ cause en un seul ticket. Une panne de sauvegarde vue une fois sur cent serait un
 le garde-fou de coût du cadrage (§13.11) reste entier pour tout le reste. `tests/test_sentry.py` le
 montre sur le vrai client, au taux de 0,01, le tirage fixé de part et d'autre.
 
-Trois causes aujourd'hui : les deux de la surveillance des sauvegardes (voir « Le worker »), et
-`session-perdue-en-partie`, de niveau avertissement — un rafraîchissement refusé à un joueur qui a
+Cinq causes aujourd'hui : les deux de la surveillance des sauvegardes et `classement-divergent` (voir
+« Le worker »), `captures-nombreuses` (voir « Territoire »), et `session-perdue-en-partie`, de niveau
+avertissement — un rafraîchissement refusé à un joueur qui a
 une partie active, sauf après une déconnexion (ADR `backend-09`, décision 6), une fois par heure et
 par compte : un jeton refusé qu'on rejoue ne vide pas le quota de Sentry. Son message ne porte que la
 raison du refus. Elle part **avant** la ligne `auth.refresh_refuse`, que le SDK joindrait à
@@ -519,7 +520,7 @@ décrite ici. En ajout seul, c'est la source de l'audit, du débogage et du flux
 | `seq` | la position dans le journal entier, tirée de la séquence `journal_seq` (`bigint`) que partage `capture_event` : le curseur du flux est une position dans le journal, pas dans une table |
 | `game_id` | la partie, clé étrangère vers `game` |
 | `type` | l'un des cinq de `GAME_EVENT_TYPES` — `player_joined`, `player_left`, `tiles_neutralized`, `game_ending`, `game_ended` —, contrôlé par la contrainte `ck_game_event_type`, et par elle seule |
-| `payload` | le détail propre au type, `{}` par défaut ; pour `player_joined` et `player_left`, `{"player_game_id": "…"}`, sans pseudo ni compte ; pour `tiles_neutralized`, `{"player_game_id": "…", "count": 2, "cells": ["8a…", "8a…"]}`, les tuiles d'un lot, en hexadécimal ; pour `game_ended`, `{"status": "abandoned"}`, le statut de fin de la partie |
+| `payload` | le détail propre au type, `{}` par défaut ; pour `player_joined` et `player_left`, `{"player_game_id": "…"}`, sans pseudo ni compte ; pour `tiles_neutralized`, `{"player_game_id": "…", "count": 2, "cells": ["8a…", "8a…"]}`, les tuiles d'un lot, en hexadécimal ; pour `game_ended`, `{"status": "ended_by_timer"}` ou `{"status": "abandoned"}`, le statut de fin de la partie |
 | `created_at` | l'instant de l'écriture, `now()` par défaut |
 
 L'application n'envoie ni `seq` ni, quand elle n'a rien à dire, `payload` et `created_at` : la
@@ -1138,6 +1139,7 @@ TASKS: Mapping[str, tuple[float, Task]] = {
     "sessions": (PURGE_INTERVAL, purge_dead_sessions),
     "positions": (PURGE_INTERVAL, purge_old_batches),
     "neutralisation": (NEUTRALIZE_INTERVAL, neutralize_departed),
+    "cloture": (CLOSE_INTERVAL, close_due_games),
 }
 ```
 
@@ -1151,7 +1153,7 @@ laissées à tourner sur des ressources déjà fermées. L'attente entre deux to
 l'**événement d'arrêt** et non sur le temps — sans quoi un `docker compose stop` devrait patienter
 jusqu'au prochain réveil, ce qui deviendra insupportable à la première tâche horaire.
 
-Cinq tâches aujourd'hui. Le **battement** repose toutes les 10 secondes la date de
+Six tâches aujourd'hui. Le **battement** repose toutes les 10 secondes la date de
 `/tmp/arpendo-worker-battement` ; le fichier n'a pas de contenu — c'est sa date que lit la sonde
 du conteneur. La **surveillance des sauvegardes** (`worker/backups.py`, ADR `backend-03`,
 décision 2) tourne toutes les heures : elle lit `archive_mode` et `pg_stat_archiver`, puis la date
@@ -1178,9 +1180,27 @@ les 5 secondes. Elle cherche son travail en base : les joueurs partis qui possè
 tuiles, par un départ ou par la suppression de leur compte, et les parties `active` sans joueur,
 même après leur terme. Elle libère ces tuiles par lots de 500, une transaction par lot sous le
 verrou de la partie, chacun écrit au journal en `tiles_neutralized` ; après le dernier, elle passe
-la partie sans joueur à `abandoned` et écrit `game_ended`. Arrêtée, elle reprend où elle en était.
-Les autres tâches du jeu (fin de partie, bilans du flux, envoi des push) arrivent avec leurs
-domaines.
+la partie sans joueur à `abandoned`, écrit sa ligne de statistiques, dont la durée s'arrête au
+dernier départ, et `game_ended`. Arrêtée, elle reprend où elle en était.
+La **clôture** (`domains/territoire/cloture.py`, cadrage §4.5 ; ADR `backend-03`, « Le rejeu du
+classement ») tourne toutes les 5 secondes. Elle cherche les parties `active` au terme atteint où un
+joueur est présent ; sans joueur, une partie est à la neutralisation. Pour chacune, une transaction
+sous le verrou de la partie :
+
+- elle la passe à `ended_by_timer` ;
+- elle rejoue le journal des captures — une tuile est à l'auteur de sa dernière capture, et à
+  personne s'il est parti — et en écrit l'instantané de fin, `game_result` : une ligne par joueur
+  présent, sans pseudo si son compte est supprimé ;
+- elle écrit les statistiques (`domains/territoire/statistiques.py`) : une ligne anonyme pour la
+  partie, une par joueur présent dont le compte existe ;
+- elle écrit `game_ended`.
+
+Relancée sur une partie close, elle ne change rien. Une clôture qui échoue est journalisée avec
+l'identifiant de la partie, comme un tour de tâche en échec, et n'empêche pas les autres du même
+tour. Si les tuiles de `tile` ne donnent pas le même décompte que le journal, celui-ci l'emporte, et
+une alerte Sentry part après le commit : cause `classement-divergent`, avec le seul identifiant de la
+partie.
+Les autres tâches du jeu (bilans du flux, envoi des push) arrivent avec leurs domaines.
 
 **L'arrêt passe par `signal.signal`, jamais par `loop.add_signal_handler`** : le second lève
 `NotImplementedError` sous Windows, où ce projet se développe. Le gestionnaire s'exécute hors du
@@ -1285,7 +1305,8 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `position_batch` ; `positions.py` l'application d'un lot sous le verrou de sa partie ; `routes.py`
   sa route, montée sous `/v1` (voir « Territoire ») ; `purge.py` la purge des lots ;
   `neutralisation.py` la libération des tuiles d'un joueur parti et la clôture d'une partie sans
-  joueur (voir « Le worker »).
+  joueur ; `cloture.py` celle d'une partie à son terme et son instantané de fin ; `statistiques.py`
+  les statistiques que les deux écrivent (voir « Le worker »).
   `flux/` (Flux & notifications) : `lecture.py` l'état d'une partie et ses changements depuis un
   curseur ; `diffusion.py` les flux ouverts, leurs réveils et l'écoute de PostgreSQL ; `routes.py`
   les routes de l'état et du flux, montées sous `/v1` (voir « État et flux »).

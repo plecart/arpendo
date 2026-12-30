@@ -8,14 +8,16 @@ arrêt.
 
 import uuid
 
-from sqlalchemy import and_, delete, exists, select, union, update
+from sqlalchemy import and_, delete, exists, func, select, union, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.core.journal import record_event
 from arpendo_api.core.resources import Resources
 from arpendo_api.domains.partie.models import ABANDONED, ACTIVE, LEFT, Game, PlayerGame
+from arpendo_api.domains.partie.participation import HAS_PLAYERS
 from arpendo_api.domains.territoire.grid import cell_to_hex
 from arpendo_api.domains.territoire.models import Tile
+from arpendo_api.domains.territoire.statistiques import record_game_statistics
 
 NEUTRALIZE_INTERVAL = 5.0
 """Secondes entre deux tours."""
@@ -28,10 +30,7 @@ _LEFT_WITH_TILES = and_(
     PlayerGame.status == LEFT, exists().where(Tile.owner_player_game_id == PlayerGame.id)
 )
 
-_DESERTED = and_(
-    Game.status == ACTIVE,
-    ~exists().where(PlayerGame.game_id == Game.id, PlayerGame.status == ACTIVE),
-)
+_DESERTED = and_(Game.status == ACTIVE, ~HAS_PLAYERS)
 """Une partie à clore. Sans regarder son terme : vidée de ses joueurs, elle finit ``abandoned``
 même s'il passe pendant la neutralisation."""
 
@@ -62,6 +61,8 @@ async def _close_if_deserted(session: AsyncSession, game_id: uuid.UUID) -> None:
         .returning(Game.id)
     )
     if closed is not None:
+        last_departure = select(func.max(PlayerGame.left_at)).where(PlayerGame.game_id == game_id)
+        await record_game_statistics(session, game_id, last_departure.scalar_subquery())
         await record_event(session, game_id, "game_ended", {"status": ABANDONED})
 
 

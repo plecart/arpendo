@@ -16,7 +16,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any, NamedTuple
 
-from sqlalchemy import ColumnElement, Row, and_, insert, select, update
+from sqlalchemy import ColumnElement, Row, and_, exists, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -72,6 +72,11 @@ _GAME_COLUMNS = (Game.id, Game.code, Game.ends_at, Game.steal_cooldown_seconds)
 def is_active(now: datetime) -> ColumnElement[bool]:
     """Une partie dont le terme est atteint est finie, même si rien ne l'a encore close."""
     return and_(Game.status == ACTIVE, Game.ends_at > now)
+
+
+HAS_PLAYERS = exists().where(PlayerGame.game_id == Game.id, PlayerGame.status == ACTIVE)
+"""Quelqu'un est présent dans la partie. C'est ce qui départage ses deux fins : la clôture au terme
+(``domains/territoire/cloture.py``) et la neutralisation (décision 2 de #192)."""
 
 
 async def active_game(
