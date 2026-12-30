@@ -112,6 +112,10 @@ l'écran, pas ce réglage : il est déjà plus grand que tout texte à 200 %. Un
 doubler de hauteur. Son texte entier reste annoncé par le lecteur d'écran et affiché dans l'onglet
 « Activité » (§7.4).
 
+**Un repli écrit « à 200 % » se mesure, il ne se choisit pas.** Partout où ce document dit qu'à 200 % un contenu
+se replie, descend ou défile, il le fait dès qu'il ne tient plus dans sa place, mesuré sur les textes réels, à
+toute taille de police et à toute largeur d'écran, et pas avant. « 200 % » dit où le regarder, pas où il se déclenche.
+
 **Traitement propre à l'identité** — il ne touche pas à l'échelle ci-dessus, qui reste invariante :
 
 - **Deux graisses, pas une de plus** : 400 pour lire, 700 pour ce qui compte — un titre, un nombre, une
