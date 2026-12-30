@@ -818,6 +818,8 @@ une partie `abandoned`, que tous ont quittée.
 - `moi` est vrai sur la ligne du joueur qui demande, et sur elle seule.
 - Marquer vu garde la date de la première fois ; rejoué, le même `204`.
 
+Un identifiant qui n'est pas un UUID rend `422 requete_invalide` ; puis :
+
 | Refus des deux routes, dans l'ordre où ils se testent | Quand |
 |---|---|
 | `403 non_participant` | le joueur n'est jamais entré dans cette partie, l'a quittée, ou elle n'existe pas : le même refus |
