@@ -6,8 +6,8 @@ reste vaut.
 
 ## Contexte
 
-- **La couche dessine les tuiles à prendre** : libres, et voisines de mon territoire (spec UX §3.3). Le serveur
-  n'envoie que les tuiles possédées : l'index d'une tuile libre, le client doit le trouver lui-même.
+- **La couche dessine les tuiles à prendre** : libres, et voisines de mon territoire (spec UX §3.3). Elle ne reçoit
+  que les tuiles possédées (brief de #215) : l'index d'une tuile libre, elle doit le trouver elle-même.
 - **L'ADR client-10 ne le couvre pas**, et le dit (sa ligne « Corrigé le »). Il réserve `pocketken.H3` au contour
   (« Décision », point 1), et déduit les voisines des arêtes communes (point 2), ce qui ne vaut qu'entre deux tuiles
   déjà connues.
