@@ -62,7 +62,9 @@ async def _close_if_deserted(session: AsyncSession, game_id: uuid.UUID) -> None:
     )
     if closed is not None:
         last_departure = select(func.max(PlayerGame.left_at)).where(PlayerGame.game_id == game_id)
-        await record_game_statistics(session, game_id, last_departure.scalar_subquery())
+        # Sans aucune participation, personne n'est parti : elle n'a pas duré.
+        ended_at = func.coalesce(last_departure.scalar_subquery(), Game.created_at)
+        await record_game_statistics(session, game_id, ended_at)
         await record_event(session, game_id, "game_ended", {"status": ABANDONED})
 
 
