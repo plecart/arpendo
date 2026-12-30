@@ -62,9 +62,9 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
 - test pipeline : `just test-pipeline`                # `.claude/tests/`, dans `just test` ; ni service ni `.env`, mais le SDK .NET 10, un JDK et `ANDROID_HOME` (`dotnet test` et Gradle, `.claude/tests/test_mutation.py`)
 - test brut    : `rtk proxy just test`        # sortie du lanceur sans le résumé du hook RTK du poste (cycle-pr 3.2)
 - validation   : `claude plugin validate . --strict` # depuis la racine, poste seul, pas en CI ; jouée par un `releveur` avant chaque push d'un delta sur `.claude/` ou `CLAUDE.md` (`cycle-pr` 3.2) ; sans `--strict`, un avertissement sort en 0 ; mesuré le 2026-12-14 (v2.1.295) : verte sur l'arbre, sortie 1 sur un `SKILL.md` sans frontmatter
-- relecture    : `/code-review medium <n> --comment` # commande intégrée au binaire, pas un skill du dépôt ; `<n>` : numéro de la PR ; jouée par la session de relecture à chaque réveil (`cycle-pr/references/session-relecture.md`, « Réveil ») ; le niveau passé n'est pas garanti, elle rapporte celui de l'en-tête rendu
-- restrictions : `python .claude/skills/cycle-pr/scripts/restrictions-du-delta.py <début>` # passe « restrictions du delta » ; `<début>` : début de la plage relue ; même session, même référence
-- sécurité     : `/security-review`           # commande intégrée au binaire ; seulement si le diff touche une zone sensible ou une surface exposée (« Périmètre ») ; même session, même référence
+- relecture    : `/code-review medium <n> --include-nits --include-pre-existing` # commande intégrée au binaire, pas un skill du dépôt ; `<n>` : numéro de la PR ; jouée par le `relecteur` à chaque réveil (`cycle-pr/references/passe-relecture.md`, « Réveil ») ; sans les deux options, elle retire des constats sans le dire ; jamais `--comment` ni `--fix` ; le niveau passé n'est pas garanti
+- restrictions : `python .claude/skills/cycle-pr/scripts/restrictions-du-delta.py <début>` # passe « restrictions du delta » ; `<début>` : début de la plage relue ; même rôle, même référence
+- sécurité     : `/security-review`           # commande intégrée au binaire ; seulement si le diff touche une zone sensible ou une surface exposée (« Périmètre ») ; même rôle, même référence
 - lint         : `just lint`                  # dont `lint-client` (`dotnet build -warnaserror --no-incremental`) et `lint-android` (`./gradlew lint`)
 - format       : `just fmt`                   # écrit ; dont `fmt-client` (`dotnet format`) ; pas de formateur Kotlin
 - format:check : `just fmt-check`             # vérifie sans écrire ; dont `fmt-check-client`
@@ -158,8 +158,8 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
     (adaptateur du SDK) avec `Carte.Tests/`
   - Flux & notifications : `api/src/arpendo_api/domains/flux/`, `client/Assets/Arpendo/*/Flux/`
 - zones sensibles (arrêt humain — cadence dans `.claude/rules/contraintes.md`) : écrans à valider
-  visuellement · authentification, **à sa cadence propre : avant chaque commit qui la touche** —
-  ce qu'on y valide se lit dans le diff, pas à l'écran
+  visuellement · authentification, **sans arrêt propre** : `/security-review` à la relecture
+  (« sécurité »), et le récapitulatif du go de merge nomme ce que la PR y change
   — l'arrêt sur les migrations de schéma est levé tant qu'aucun environnement ne porte de données
   réelles ; à réintroduire au premier déploiement
 - hors périmètre : monétisation · analytics produit · iOS (phase 2) · modale « Mes hexagones »

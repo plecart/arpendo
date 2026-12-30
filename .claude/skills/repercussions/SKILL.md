@@ -33,13 +33,16 @@ C'est la règle qui structure tout le reste.
   ouverte**, ou, sans PR entre deux lots légers, par le prompt du lot suivant (étape 5). C'est la
   seule sortie commentée du skill.
 
-**Règle d'or** : ce skill **propose**, il n'écrit jamais en silence. Aucune édition sans **« go »
-explicite** du mainteneur.
+**Règle d'or** : ce skill n'écrit jamais **en silence**. Une correction factuelle — référence,
+contrat déplacé, case déjà couverte, dépendance, complétion — s'applique sans attendre
+(`.claude/rules/contraintes.md`, « Accords permanents »), et le récapitulatif de l'étape 6 montre
+chaque diff. **Trois cas demandent un « go »** : l'édition touche le **périmètre** de l'issue ou une
+**décision verrouillée** ; elle ferme une issue ; elle est ambiguë.
 
 ## Délégation
 
 La session garde le jugement : le delta réel et ses ancres, la confrontation et ses deux
-citations, les diffs présentés, le go demandé au mainteneur. Le reste change de main :
+citations, les diffs présentés, le go des cas qui en demandent un. Le reste change de main :
 
 - **`releveur`** — la collecte (« Collectes ») : la PR mergée et ses fichiers, `git log`, les
   issues du thème, les matchs d'ancre, les PR ouvertes, le compte d'issues ouvertes d'un
@@ -243,9 +246,10 @@ Deux niveaux, et deux seulement :
   produirait du travail à jeter.
 - **à ajuster** — la spec reste globalement valable, une référence ou un périmètre doit être repris.
 
-### 4. Présenter les corrections sous forme de diff
+### 4. Écrire les corrections sous forme de diff
 
-Sous `## 🔭 Répercussions`, **uniquement les issues impactées**, groupées par niveau :
+Chaque bloc dit s'il s'applique d'office ou s'il attend un go (« Règle d'or ») ; les premiers
+partent à l'étape 5 sans attendre la réponse aux seconds. Sous `## 🔭 Répercussions`, **uniquement les issues impactées**, groupées par niveau :
 
 ```
 #52 — Export CSV des factures                        [bloquant] [dormante]
@@ -278,9 +282,9 @@ Si aucune issue n'est impactée, le dire en une ligne — « Aucune répercussio
 rend fausse la planification d'aucune issue examinée. » — et passer à l'étape 6, l'étape 7 restant
 due : la QA d'un thème vidé ne dépend pas des issues impactées.
 
-### 5. Appliquer — sur « go » explicite
+### 5. Appliquer — les corrections factuelles d'office, le reste sur « go »
 
-Après le « go » (global, ou issue par issue si le mainteneur préfère trier).
+Les blocs factuels tout de suite ; les autres après leur « go », global ou issue par issue.
 
 #### Issues dormantes → éditer la spec, sur ses deux supports
 
@@ -313,7 +317,7 @@ oublié, pas une passe terminée.
 **Relire le corps — et le brief — juste avant d'écrire** : c'est la lecture de la session
 ci-dessus, faite au moment d'écrire. S'ils ont changé depuis la présentation du diff — une autre
 passe de répercussions a pu passer entre-temps, ou le mainteneur a édité — ne pas écrire
-par-dessus : re-présenter le diff recalculé. Deux merges rapprochés font tourner deux passes qui
+par-dessus : recalculer le diff, et le re-présenter s'il attendait un go. Deux merges rapprochés font tourner deux passes qui
 peuvent viser la même issue.
 
 #### Issues en vol → signaler sur la PR, ne rien éditer
@@ -399,7 +403,7 @@ Au moindre cas ambigu — re-découpage non trivial, conflit de conception, ferm
 spec devenue fausse, avec la recommandation (poursuivre en intégrant la correction, ou mettre en
 pause). C'est la seule information de ce rapport qui est urgente.
 
-Puis : ce qui a été édité, ce qui est repassé en `needs-interrogation`, ce qui a été fermé, les
+Puis : ce qui a été édité, **le diff de chaque correction appliquée d'office** compris, ce qui est repassé en `needs-interrogation`, ce qui a été fermé, les
 points laissés à l'arbitrage, et le nombre d'issues non examinées.
 
 **Session démarrée par une autre** — une session `contradiction` (son prompt système nomme le
@@ -445,8 +449,8 @@ accord, dans ce tour, démarrer la session : `start_session`, `initiation: user_
 - **Il ne crée aucune issue.** Un besoin non couvert révélé par la clôture n'est pas une
   répercussion, c'est du travail neuf — et il suit `.claude/rules/contraintes.md`,
   « Création d'issues en cours de cycle ». Si une issue ouverte possède le sujet, ce skill y
-  **ajoute le critère dans la même passe** — bloc marqué `[complétion]` à l'étape 4, appliqué sur
-  le même « go » par `issue edit --body-file` (et `brief write` si le brief porte les critères),
+  **ajoute le critère dans la même passe** — bloc marqué `[complétion]` à l'étape 4, appliqué
+  d'office par `issue edit --body-file` (et `brief write` si le brief porte les critères),
   corps et brief lus par la session elle-même comme à l'étape 5 (« Éditer le corps »), ligne de
   journal « Complétée après #<fermée> — <le vide, d'où il vient> ». Sinon, un brouillon
   dans sa propre session, démarrée dans le tour où le mainteneur l'accepte — `start_session`,

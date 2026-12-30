@@ -15,10 +15,10 @@ et leurs renvois de position (« ci-dessous », « plus bas ») depuis l'emplace
    compris.
 4. **Deux filets de cleanup** : un par commit (regard local), un sur la PR entière avant la
    passe finale (4.1, regard global, inter-commits) — et une relecture à contexte vierge
-   **par bloc strict** (une passe pour une PR à un commit de code ; voie courte : un sous-agent),
+   **par bloc strict** (une passe pour une PR à un commit de code),
    à la frontière de chaque bloc strict puis à la fin, qui relit aussi les blocs légers ou sans
-   test, jamais par commit, par **une seule session de relecture pour toute la PR**, démarrée au go et réveillée par message, dans son propre
-   worktree, avec une passe de plus tant que la dernière trouve un bloquant ou un important. Elle ne se nettoie qu'à
+   test, jamais par commit, par **un seul `relecteur` pour toute la PR**, réveillé par message, dans son propre
+   worktree, avec une passe de plus tant que la dernière trouve un bloquant ou un important. Il ne se retire qu'à
    la fermeture de la boucle : plus tôt, la relance n'a plus de destinataire.
 5. La PR n'est **terminée qu'après la passe `repercussions`**, quand elle est due (`cycle-pr`
    Étape 8) : un merge peut bouleverser les
@@ -58,12 +58,9 @@ contact** — lu dans son propre transcript, sous `<uuid>/subagents/`, reprises 
 plan compris ; pas sa sortie, que ce transcript sous-compte —, les points de contact humains et
 les appels d'outils ; puis le **profil de contexte** de chaque session : cache lu par quart des
 appels, première porte de relecture et part du cache lu après elle, composition en caractères.
-**La session de relecture, quand la PR en a une, se donne par `--relecture`**, une option par
-transcript, ses relais compris : ses jetons, ses sous-agents et son profil se rendent, sans
-entrer dans la durée, les attentes ni le temps des sous-agents — fusionnée avec la session PR,
-elle en fermerait les attentes (docstring de `waits`).
-Son transcript vit sous le dossier de projet de son propre worktree, et le script lit les
-sous-agents rangés sous le dossier de chaque transcript (`subagents`).
+Le `relecteur` y figure parmi les sous-agents. L'option `--relecture` ne sert qu'à re-mesurer un
+cycle antérieur au 2026-12-30, relu par une session liée : une option par transcript, ses relais
+compris, sans entrer dans la durée ni les attentes (docstring de `waits`).
 
 ## La ligne de comparaison au cycle précédent porte l'attente hors absences
 

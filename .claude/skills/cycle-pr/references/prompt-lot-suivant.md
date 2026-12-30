@@ -59,9 +59,8 @@ commentaire (`gh issue view \<N> --comments`). Lequel l'emporte quand ils diverg
 Étape 1, « Auto-challenge du plan ». \<Si lot intermédiaire : la forme du corps de PR d'un lot qui
 ne ferme pas l'issue est à `cycle-pr` Étape 2, « Cas découpé ».>
 
-Ta session de relecture se démarre à ton go, dans ta fenêtre : c'est toi qui la démarres, la
-réveilles et la nettoies (`cycle-pr/references/session-relecture.md`) ; le sous-agent `relecteur`
-n'en est que le repli.
+Ton `relecteur` se lance à ta première passe, sans accord à demander : un seul pour ta PR, repris
+par message (`cycle-pr/references/passe-relecture.md`).
 
 **Ce que mon lot a payé et que le tien n'a pas à re-dériver** — un point par ligne, chacun avec
 l'artefact qui le porte, jamais l'énoncé seul :
@@ -101,10 +100,9 @@ Bilan de la session sortante, déposé hors du dépôt :
 Entrées du journal d'observations déjà écrites pour ce cycle : \<numéros | aucune> — ne les
 réécris pas (`CLAUDE.md`, « Observation continue »).
 
-Ta session de relecture : `\<local_…>`, démarrée par la session sortante — tu la réveilles par
-message, et elle répond à l'émetteur du réveil ; ses notes de fin de tour vont à son parent, la
-session sortante : envoie chaque réveil avec `notify_when_idle: true` (`session-relecture.md`,
-« Réveil »).
+Relecture : dernière passe \<k> sur `\<SHA>`, constats \<traités | encore ouverts : …>. Le
+`relecteur` de la session sortante ne se reprend pas d'ici : lances-en un neuf, et donne-lui ces
+constats (`passe-relecture.md`, « Lancement »). La session sortante a retiré son worktree.
 
 \<Si vague `pr-paralleles` : \<adresse du lead> ; ton premier message au lead : `pr-paralleles`
 Étape 5, « Session relayée ».>

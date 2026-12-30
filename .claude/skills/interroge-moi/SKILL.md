@@ -176,8 +176,9 @@ traverse ne se découvre qu'au briefing d'une session ultérieure, en arrêt de 
 L'amendement qu'un arrêt décide part par une PR, et la décision attend son merge (« Délégation »).
 
 Puis, si la session partait d'une issue en `needs-interrogation`, dire au mainteneur que l'issue
-peut passer à `ready-for-agent` (ou `ready-for-human`) — la transition et le brief appartiennent à
-`triage`. Dans le tour où il l'accepte, démarrer la **session de tri qui rédige le brief** :
+passe à `ready-for-agent` (ou `ready-for-human`) — la transition et le brief appartiennent à
+`triage`, et ne se redemandent pas (`.claude/rules/contraintes.md`, « Accords permanents »). Dans le
+tour de sa dernière réponse, démarrer la **session de tri qui rédige le brief** :
 `start_session`, `initiation: user_asked`, `context: fresh`, `use_worktree: false`,
 `title: <préfixe> › tri` (`sessions-liees.md`, « Identité », une racine se nomme d'abord),
 prompt `/triage <N>` et rien
@@ -187,5 +188,5 @@ interrogatoire et tri — la préparation de vague, `pr-paralleles` Étape 0 —
 
 **Session démarrée par une autre** (son prompt système nomme le parent,
 `.claude/skills/cycle-pr/references/sessions-liees.md`, « Identité ») : une fois les décisions
-écrites et la transition proposée, prévenir le parent par le message de fin de la même référence
+écrites et la transition annoncée, prévenir le parent par le message de fin de la même référence
 (« Fin de travail ») — la fin du tour ne le prévient pas.

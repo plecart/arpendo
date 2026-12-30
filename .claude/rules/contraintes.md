@@ -56,8 +56,9 @@ lettre en tête de la question ou de la décision : `[T]`, `[V]` ou `[C]`.
 
 - **Voie V — vision.** Ce que l'utilisateur voit, le contenu, le ton, le périmètre, un compromis
   produit : tout choix qu'un autre expert technique ferait autrement **pour une raison de goût ou
-  de produit**. Elle attend le mainteneur, mais **groupée** — au go du briefing, à l'arrêt visuel
-  ou avant le go du merge —, jamais seule au fil de l'eau. En attendant, l'agent avance sur ce qui
+  de produit**. Elle attend le mainteneur, mais **groupée** — à l'arrêt visuel ou au go du merge,
+  et dès le briefing seulement si elle est difficile à défaire (« Accords permanents ») —, jamais
+  seule au fil de l'eau. En attendant, l'agent avance sur ce qui
   n'en dépend pas, en notant sous la question l'hypothèse réversible qu'il retient d'ici là ; il
   ne rend la main que si tout ce qui reste dépend de la réponse. Un `developpeur` ne la pose pas :
   il note son hypothèse et rend la `[V]` dans son rapport, et la session de dialogue les groupe ;
@@ -150,7 +151,39 @@ Quelle que soit la voie :
   l'`executant` ; l'amendement d'une source de vérité reste à la session de dialogue
   (`decisions-vs-doc.md`, « Deux sorties »).
 
+## Accords permanents — ce qui ne se redemande pas
+Donnés par le mainteneur le 2026-12-30, après relevé : du 14 au 30 décembre, ces questions
+recevaient presque toujours la même réponse. Cette section est leur **seule** source, les skills y
+renvoient. Un accord couvre ce qu'il nomme, rien d'autre ; le go de merge dans le trunk n'en fait
+**jamais** partie.
+
+- **Lancer vaut go.** Lancer `cycle-pr` sur une issue, valider le lot d'une vague ou un découpage
+  vaut go du briefing, `verificateur` d'avant-go et relances de CI bornées compris. Le briefing
+  s'affiche, s'inscrit au body de la PR draft, et le cycle continue dans le même tour. Il ne
+  s'arrête, avant la première ligne de code, que sur :
+  1. une `[C]`, ou une issue non interrogée ;
+  2. une `[V]` difficile à défaire, ou dont dépend tout ce qui reste ; toute autre `[V]` prend une
+     hypothèse réversible, inscrite sous « Questions en attente » ;
+  3. un plan devenu faux — l'auto-challenge trouve un écart qui déplace le périmètre ou une
+     décision verrouillée ;
+  4. plus de 3 blocs estimés, ou un découpage en lots que l'issue ne porte pas ;
+  5. une dépense, ou un effort `xhigh` non accordé.
+- **Un commit vert sur une branche de PR** ne demande jamais d'accord, quelle que soit la zone : la
+  relecture, puis le go de merge le couvrent.
+- **Le brief d'une issue interrogée** — section « Décisions » close, sans question ouverte — se
+  publie, et l'issue passe à `ready-for-agent` ou `ready-for-human`.
+- **Les répercussions factuelles d'un merge** s'appliquent aux issues, puis se résument. Fermer une
+  issue, ou toucher son périmètre ou une décision verrouillée, se demande toujours.
+- **Une session qui a tout fini s'archive**, derrière le contrôle de fin de
+  `.claude/skills/cycle-pr/references/sessions-liees.md`, « Archiver — le contrôle de fin ». Un
+  point qui manque : elle reste ouverte et dit lequel.
+
 ## Points d'arrêt humains
+- Dans un cycle sans imprévu, il en reste deux : l'**arrêt visuel**, si un écran change, et le **go
+  de merge**. Le récapitulatif qui demande ce go porte ce que la session a décidé seule : les
+  hypothèses de « Questions en attente », les écarts au brief et les réserves de la relecture.
+- Un geste que seul le mainteneur peut faire — brancher un appareil, poser un secret, se connecter
+  à une console — se demande quand il bloque, groupé avec l'arrêt suivant sinon.
 - Seule zone sensible par défaut : l'**UI à valider visuellement**. Un projet peut en déclarer
   d'autres dans `.claude/pipeline.config.md` (section « Périmètre ») ; sans déclaration, aucun
   autre changement — schéma, migration, authentification — ne provoque d'arrêt.

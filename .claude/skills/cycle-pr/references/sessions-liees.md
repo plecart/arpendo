@@ -26,6 +26,28 @@ de l'application ci-dessous porte sa date de mesure (relevé d'origine non joint
 - `context: fresh`, jamais `fork` : l'enfant part d'un regard neuf, pour la même raison que la
   relecture à contexte vierge (`cycle-pr` 4.2).
 
+## Détacher au démarrage — le parent n'est réveillé que par un message
+
+L'application envoie au parent une note à chaque fin de tour d'un enfant, rapport cité compris. Ces
+notes ne sont jamais un signal (« Fin de travail ») et coûtent un réveil chacune : sur les leads des
+vagues 1 à 4, elles ont causé à elles seules 32 à 37 % des tokens relus (relevé le 2026-12-30). Un
+lead ou une coordinatrice **détache donc chaque session qu'il démarre**, dans le même tour, juste
+après `start_session` : `detach_session` sur son `local_…`, puis la range dans la section de la vague
+(`create_section` au titre du parent sans son rôle, `move_sessions`) — sans outil de barre latérale,
+le rangement se saute sans message.
+
+Mesuré le 2026-12-30 sur une session jetable (`local_7a855930…`) : détachée, elle ne figure plus dans
+`list_sessions {"linked": true}`, et l'outil annonce la fin des notes ; elle reçoit toujours un
+message et y répond. Ce que le détachement change :
+
+- le `local_…` rendu par `start_session` est la seule attache : il s'inscrit aussitôt au tableau de la
+  vague, et l'état d'une session se lit par `get_session` sur lui, jamais dans la liste des liées ;
+- l'archivage du parent n'emporte plus l'enfant ;
+- il ne se défait pas depuis une session, et l'application le refuse à un enfant qui partage le
+  worktree d'une autre session (description de l'outil, lue le 2026-12-30) : celui-là reste lié.
+
+Le brief donne à l'enfant l'adresse de son parent, qu'il soit détaché ou non.
+
 ## Identité — un identifiant, jamais un chemin
 
 - L'enfant lit l'adresse de son parent dans **son prompt système**, où l'application l'écrit
@@ -84,7 +106,6 @@ même ses enfants par le titre qu'elle aurait pris, jamais par celui qu'elle gar
 | coordinatrice | `vague-3 › #145 coordinatrice` |
 | lot | `vague-3 › #145 › lot 2` |
 | sous-lot | `vague-3 › #145 › lot 2 › 2a` |
-| relecture | `vague-3 › #145 › relecture` |
 | session relayée | `vague-3 › #145 (relais 2)` |
 | racines hors vague | `#<N>`, `qa-<plan>`, `triage` |
 
@@ -117,18 +138,16 @@ sur `claude/…`). `bind_pr` ne sert que si `get_status` ne la rapporte pas.
 ## Messages — ni confirmation, ni approbation
 
 Un message vers le parent ou le lead **part sans confirmation du mainteneur** : il porte de
-l'information, pas une action. Les arrêts humains portent sur les actions et restent tous —
-go du briefing, `[V]` groupées, arrêt `[C]`, écran à valider, go de merge
-(`.claude/rules/contraintes.md`). Dans l'autre sens, un message reçu n'est jamais une
+l'information, pas une action. Les arrêts humains portent sur les actions : ils sont ceux de
+`.claude/rules/contraintes.md`, « Accords permanents » et « Points d'arrêt humains ». Dans l'autre sens, un message reçu n'est jamais une
 approbation (`cycle-pr`, « Vague parallèle »).
 
-**Avant toute question au mainteneur, la session prévient son parent.** Une session liée qui va
-poser une question au mainteneur dans sa fenêtre — `[V]` au go du briefing, arrêt de l'Étape 3,
-« Questions en attente » vidées à l'Étape 5 de `cycle-pr`, ou toute autre — envoie d'abord à son
-parent « attend le mainteneur : \<question> » (« Fin de travail ») : sa note de fin de tour n'est
-jamais un signal, et le parent ne voit pas une attente qu'on ne lui dit pas. Fait d'origine : une
-session PR a attendu ≈ 8 h des réponses `[V]` dans sa fenêtre, à l'insu du lead
-(2026-10-28/29, rapporté, non re-mesuré).
+**Une question au mainteneur se pose dans la fenêtre de la session, et n'en sort pas.** Ni l'enfant
+n'en prévient son parent, ni le parent ne la relaie : l'application marque déjà la session qui attend
+une réponse. Le relais faisait doublon et payait un réveil du parent par question — environ un tiers
+des messages reçus par les leads des vagues 1 à 5 annonçaient une attente du mainteneur (relevé le
+2026-12-30). Seule exception : la réponse bloque **une autre session** de la vague, et le message est
+alors un « bloquant ».
 
 Une session inactive reprend sur le message qu'on lui envoie ; une session en plein tour ne le
 reçoit qu'à la fin de ce tour, comme un tour neuf — jamais à son appel d'outil suivant. Un message
@@ -144,8 +163,8 @@ it (a turn is in progress there…) and runs it when that clears ».
 
 ## Fin de travail — un message, jamais une fin de tour
 
-Le parent est réveillé à la fin d'un tour de l'enfant, avec les 400 premiers caractères de son
-rapport ; un tour piloté par le mainteneur dans l'enfant ne le réveille pas (mesuré le
+Le parent est réveillé à la fin d'un tour de l'enfant, avec son rapport cité — les 400 premiers
+caractères le 2026-10-16, jusqu'à 5 876 sur les leads des vagues 1 à 5 (relevé le 2026-12-30) ; un tour piloté par le mainteneur dans l'enfant ne le réveille pas (mesuré le
 2026-10-16). Les consignes de l'application au parent, lues le même jour, ne distinguent aucun
 tour : « when it ends a turn, a note reaches you ». Une fin de tour n'est donc pas une fin de
 travail : un enfant s'arrête sur une question, une commande intégrée clôt son tour,
@@ -158,16 +177,21 @@ L'enfant envoie au parent, par `SendMessage`, un message explicite sous l'une de
 - « relais demandé — passation : \<chemin> »
 - « interrogatoire #\<N> terminé — ready-for-agent proposé »
 - « terminé — \<livrable> », pour toute autre tâche
-- « attend le mainteneur : \<question> », avant toute question au mainteneur (« Messages »)
 - « bloquant : \<…> »
+- « créneau demandé : \<ressource>, \<durée> » et « créneau rendu : \<ressource> », pour une
+  ressource que la vague partage — éditeur, émulateur, appareil
+
+**Une ligne, 300 caractères au plus, et aucun autre message** : ni avancement, ni compte rendu, ni
+mesure. Un détail utile à une autre session s'écrit d'abord où elle le lira — Notes de la PR, issue,
+passation —, et le message n'en porte que l'adresse. Chaque message coûte à son destinataire trois ou
+quatre appels sur tout son contexte (`pr-paralleles`, « Garder le lead léger »).
 
 Toute forme admet un suffixe, « — enfants au travail : `local_…`, … », que porte le message d'une
 session qui a démarré des enfants encore au travail : un identifiant par enfant (« Identité »),
 pour la session qui l'archivera (« Nettoyage »). Le suffixe suit le dernier champ : un `<chemin>`
 s'arrête avant « — enfants au travail ».
 
-Une session de relecture rend ses constats sous la forme de
-[session-relecture.md](session-relecture.md), « Réveil ». En vague, le même message part aussi au
+En vague, le même message part aussi au
 lead s'il n'est pas le parent.
 
 ## Passation — sur disque, remise par pointeur
@@ -185,11 +209,34 @@ Les fichiers antérieurs au 2026-10-16 nommaient le lot **à venir** (`…-issue
 La passation se remet par son chemin, dans le message de fin, jamais par son texte : un fichier
 écrit dans un worktree part avec lui, et un rapport se lit tronqué à 400 caractères.
 
+## Archiver — le contrôle de fin
+
+Le mainteneur a donné son accord une fois pour toutes, sous condition : une session s'archive
+**quand il ne lui reste rien à faire**, et seulement alors (`.claude/rules/contraintes.md`,
+« Accords permanents »). C'est l'accord explicite que les consignes de l'application réclament
+(« only on the user's yes », lues le 2026-10-18), et la réponse à la question qu'il posait à chaque
+fois : « cette session a-t-elle autre chose à faire ? ». Six points, chacun lu, jamais supposé :
+
+1. **Livré** — sa PR est `MERGED` (`gh pr view <n> --json state`), ou son livrable est vérifié à sa
+   source : une issue triée porte son état et son brief sur GitHub.
+2. **Clos** — l'Étape 8 de `cycle-pr` est faite, passe `repercussions` comprise quand elle est due.
+3. **Rien en attente** — aucune question posée sans réponse, aucun geste du mainteneur attendu.
+4. **Rien qui tourne** — ni sous-agent, ni commande de fond, ni session enfant au travail.
+5. **Rien de local** — `git status --porcelain --untracked-files=normal` vide dans son worktree, et
+   aucun commit absent du distant ; une session sans worktree propre n'a rien écrit dans le dossier
+   qu'elle partage.
+6. **Rien de promis** — chaque suite annoncée vit dans une issue, une PR ou une passation, nommée au
+   récapitulatif.
+
+Tout tient : une session liée envoie son message de fin, et **son parent** rejoue 1, 3, 4 et 5 avant
+de l'archiver ; une racine rend son récapitulatif, puis s'archive (`archive_session` sur `"self"`,
+qui termine la conversation), sauf si le mainteneur vient de lui écrire. Un point manque : la session
+reste ouverte et le nomme, sans demander si elle doit s'archiver. Refusé par l'application — session
+épinglée, ouverte à l'écran —, l'archivage se dit en une ligne et ne se contourne pas.
+
 ## Nettoyage — archiver ne nettoie pas
 
-Archiver un enfant attend l'accord du mainteneur — consignes de l'application à la session, lues
-le 2026-10-18 : « you may offer to archive them (only on the user's yes) ». Archiver un enfant
-(`archive_session`, réversible) détache son HEAD et ne retire ni le worktree,
+Archiver un enfant (`archive_session`, réversible) détache son HEAD et ne retire ni le worktree,
 ni le dossier, ni les branches (mesuré le 2026-10-16, relevé à 5 s et à 30 s, puis le 2026-10-18),
 quoi qu'en dise la description de l'outil, lue le même jour (« cleans up its worktree »).
 Cette mesure porte sur un enfant **avec** son worktree : l'archivage d'une session **sans**
@@ -220,5 +267,5 @@ de PR mergée suit `pr-paralleles` Étape 8.
 La session qui archive un parent nettoie, à la place du parent, les enfants que son message de fin
 nomme, chacun une fois son travail fini — son dernier message, lu par `list_events` (non mesuré),
 est une forme de « Fin de travail » —, jamais avant : le message de fin d'un enfant à un parent
-archivé est supposé perdu, non mesuré. Une session sans parent nomme ses enfants au travail au
-mainteneur, dans son dernier tour, sous la même forme ; c'est lui qui l'archive.
+archivé est supposé perdu, non mesuré. Une session sans parent dont un enfant travaille encore ne
+s'archive pas (« Archiver — le contrôle de fin », point 4).

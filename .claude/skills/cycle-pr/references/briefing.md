@@ -60,8 +60,8 @@ le choix des commandes, qui reste à la session.
 - **Au-delà de ~3 blocs estimés**, le briefing porte la ligne **« pourquoi un seul sujet »** : ce
   qui lie les morceaux au test du sujet (`taille-pr.md`, point 1), et le coût des deux voies — une
   PR, ou une PR de plus par lot à ≈ 30 M de tokens et 5 à 8 contacts du mainteneur chacune, plus 13
-  à 44 M de coordination pour un lot coordonné. Le mainteneur tranche au go
-  (point 6).
+  à 44 M de coordination pour un lot coordonné. Le mainteneur tranche avant le
+  code (point 6).
 - **Une économie se cadre sur son poste dominant mesuré**. Quand le critère
   d'acceptation est une économie — tokens, temps, minutes de CI —, le briefing porte, avant tout
   découpage, la répartition mesurée du coût actuel par poste (session et sous-agents, par modèle,
@@ -72,6 +72,9 @@ le choix des commandes, qui reste à la session.
   une issue visait les sous-agents, 22,5 % des tokens, et a livré 18 lots pour 9 annoncés.
 
 ## Ce que couvre le go du briefing
+
+**Le lancement vaut go** (`.claude/rules/contraintes.md`, « Accords permanents », qui dit aussi ce
+qui arrête) ; quand le briefing s'arrête, la réponse du mainteneur est ce go.
 
 **Le go du briefing couvre les relances de CI de la PR** (`cycle-pr` Étapes 5 et 7) :
 `gh run rerun <run>`, run entier, quand le trunk a avancé ; `gh pr close` puis `gh pr reopen`
@@ -133,8 +136,8 @@ interfaces, appelants) à l'`executant`, le jugement à la session PR :
   hypothèse à re-vérifier en source officielle, comme une interface qui a pu bouger : aucune gate
   ne rougit quand il devient faux.
 - **Un écart au brief s'écrit sous une forme réfutable** : ce qui change, l'argument qui le rend sûr,
-  et « ceci est faux si … ». Le go approuve l'intention, il ne vérifie pas l'argument : la session PR
-  transmet chaque écart au relecteur à la passe 1 (`session-relecture.md`, « Réveil »).
+  et « ceci est faux si … ». Il s'affiche au briefing, et la session PR le
+  transmet au relecteur à la passe 1, qui en éprouve l'argument (`passe-relecture.md`, « Réveil »).
 - **Énoncer à voix haute** sous un titre `## 🔍 Auto-challenge du plan` : ce qui reste valable, ce
   qui a changé, et les ajustements proposés (fichiers en plus/en moins, décision à rouvrir, scope à
   resserrer ou re-découper).
@@ -160,9 +163,8 @@ pendant une vague, le briefing nomme ce cas, et la session devient la **coordina
 lots : elle n'écrit pas de code, et son go — le go du découpage — fait démarrer les sessions de
 lot, ou chacune à son ouverture ([references/coordinatrice.md](references/coordinatrice.md)). Une
 issue à un seul lot ne change rien : la session porte le cycle elle-même et délègue le code (3.1).
-Une session de lot coordonné attend le go ci-dessous dans sa fenêtre comme toute session PR, et y
-démarre sa session de relecture — sauf go délégué à la coordinatrice, qui lève l'attente et passe
-la relecture au repli `relecteur` (même référence, « La session de lot »).
+Une session de lot coordonné suit la même règle que toute session PR : le go du découpage vaut le
+sien (même référence, « La session de lot »).
 
 ## La PR est le premier artefact produit, pas le dernier
 

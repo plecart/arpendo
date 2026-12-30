@@ -31,7 +31,7 @@ Règle d'une étude du 2026-10-29 (relevé d'origine non joint au seed).
      de son brief (`cycle-pr` 3.5). Un dépassement tient en une ligne de Notes. Seul le
      **périmètre** rouvre le découpage.
 6. **Au-delà de ~3 blocs estimés**, le briefing dit pourquoi c'est un seul sujet, avec le coût des
-   deux voies, et le mainteneur tranche au go.
+   deux voies, et le mainteneur tranche avant le code (`contraintes.md`, « Accords permanents »).
 7. **À chaque frontière de bloc, la session lit sa fenêtre** — la part de son contexte déjà
    consommée. Si un relais s'annonce, elle rejoue le test du point 1 : deux sujets, elle coupe en
    lot léger ; un seul, elle relaie (`cycle-pr` Étape 8, « Relais en cours de cycle »).

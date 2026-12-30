@@ -27,10 +27,9 @@ dernier lot ») — et `tableau_de_bord_retirer` à son nettoyage final (même s
 `sessions` excepté, même saut silencieux si l'outil manque, et l'avancement par la formule des
 lots, écrits une fois à cette étape de `pr-paralleles`. Une carte par issue : les lots en sont des
 `sessions`, `role` `lot <k>` ou `<k><x>`, jamais des cartes. N'ayant pas de colonne Session, elle
-lit ses `sessions` dans `list_sessions {"linked": true}` : celles qu'elle a démarrées et leurs
-descendantes, relectures comprises, plus les relais que « Relais en cours de lot » lui annonce,
-sœurs que la chaîne de `startedBy` ne relie pas ; sa propre session aussi, lue par
-`get_session {"session_id":"self"}` — `list_sessions` l'exclut —, `role` `coordinatrice`. Son
+garde ses `sessions` elle-même : le `local_…` rendu par chaque `start_session`, inscrit au body de la
+PR d'intégration, plus les relais que « Relais en cours de lot » lui annonce ; sa propre session
+aussi, lue par `get_session {"session_id":"self"}`, `role` `coordinatrice`. Son
 `etat` suit la PR d'intégration : `en-cours` en draft, `en-review` hors du draft, `mergee` au merge.
 
 ## Au go du découpage — démarrer des sessions dans un tour du mainteneur
@@ -39,10 +38,8 @@ sœurs que la chaîne de `startedBy` ne relie pas ; sa propre session aussi, lue
 automatique (provoqué par le lead d'une vague le 2026-10-16) ;
 seul un tour ouvert par le mainteneur le démarre, et seulement sur sa demande écrite (consignes de
 l'application à la session, lues le 2026-10-18 ; mesuré le même jour). Le go du
-découpage est ce tour : la question du go nomme donc les n sessions qu'il fera démarrer, avec
-l'accord pour le `verificateur` de chaque lot (`cycle-pr` Étape 7, « Vérification d'avant-go »), et
-annonce un go par lot, dans sa fenêtre : chaque session de lot y démarre sa session de relecture
-— sauf go délégué, où la relecture passe au repli `relecteur` (« La session de lot »).
+découpage est ce tour : la question du go nomme donc les n sessions qu'il fera démarrer, et vaut go
+du briefing de chaque lot (`.claude/rules/contraintes.md`, « Accords permanents »).
 La coordinatrice y tourne sur le dernier Opus, effort `high` : un enfant n'étant ni plus fort ni d'effort plus haut
 que son parent (`sessions-liees.md`, « Héritage »), la question du go ne demande au mainteneur
 `/effort xhigh` — et le dernier Opus au sélecteur de modèle — que si le découpage contient un lot
@@ -58,7 +55,7 @@ dont le sujet le justifie (point 3), le geste tombant avant tout enfant. Dans ce
 3. **Les sessions de lot** : la coordinatrice se renomme d'abord `<son titre> coordinatrice`
    (`set_session_title` sur `"self"` ; `sessions-liees.md`, « Identité »), puis démarre d'un coup
    les sessions des lots non mergés, une par `start_session` — `initiation: user_asked`,
-   `context: fresh`, worktree de l'application, `wake_when_done: true`, `use_worktree: true`
+   `context: fresh`, worktree de l'application, `use_worktree: true`
    (omis, l'outil peut donner à l'enfant le dossier de la coordinatrice — `pr-paralleles`
    Étape 3), `title: <préfixe> › lot <k>` (`sessions-liees.md`, « Identité », une racine se
    nomme d'abord), suffixe
@@ -67,7 +64,8 @@ dont le sujet le justifie (point 3), le geste tombant avant tout enfant. Dans ce
    `/effort` en cours de session sur le cache n'est pas mesuré) : `high` par défaut, `xhigh` si le
    mainteneur l'a accordé pour le sujet du lot (`CLAUDE.md`, « Orchestration », barème d'effort),
    `medium` pour un lot de doc ou de config seule ; `max` n'est pas au barème ; `model` et `effort`
-   toujours écrits (`sessions-liees.md`, « Héritage »). La forme démarrée à son ouverture remplace ce
+   toujours écrits (`sessions-liees.md`, « Héritage »). Elle les détache aussitôt (même référence,
+   « Détacher au démarrage »). La forme démarrée à son ouverture remplace ce
    démarrage, pas le renommage (« La session de lot »).
 
 Le brief d'une session de lot porte : le bloc du lot dans le corps de l'issue, l'effort retenu, le
@@ -82,9 +80,8 @@ tour ».
 
 ## Ouvrir le lot suivant — deux preuves, jamais une note
 
-Réveillée par la fin de tour d'une session de lot, la coordinatrice ne tient la note automatique
-que pour un réveil, jamais pour un signal (`sessions-liees.md`, « Fin de travail »). Elle ouvre le
-lot k+1 sur deux preuves :
+La coordinatrice n'est réveillée que par un message (`sessions-liees.md`, « Détacher au
+démarrage »). Elle ouvre le lot k+1 sur deux preuves :
 
 1. le message « lot <k>/<n> terminé — PR #<M> mergée dans <branche d'intégration> — passation :
    <chemin> », reçu de la session du lot k ;
@@ -130,7 +127,7 @@ git frère `<dossier du clone>--<N>-<k>` sur la tête à jour de la branche d'in
 fichier de démarrage qui lui tient lieu de brief — identité, go, mesures, fin —,
 `passations/<date>-issue-<N>-lot-<k>-demarrage.md` au dossier de passation (`sessions-liees.md`,
 « Passation ») ; puis elle appelle `start_session` — `cwd` : ce dossier, `use_worktree: false`,
-`model` et `effort` du point 3, `context: fresh`, `wake_when_done: true` — dans le premier tour
+`model` et `effort` du point 3, `context: fresh` — dans le premier tour
 ouvert par un message du mainteneur, seul geste humain qui reste (« Au go du découpage », premier
 paragraphe). Précédent mesuré : quatre lots d'une même issue (2026-10-21).
 
@@ -149,28 +146,18 @@ Ce que le brief de la coordinatrice change au cycle de `cycle-pr` :
   (3.5), diff holistique (4.1), plage du relecteur (4.2), base de branche et verdict (Étape 7) —,
   le trunk, `main` comme `origin/main`, se lit `origin/<type>/<slug>`. Contre le trunk, chaque
   mesure compterait les lots déjà mergés.
-- **Le go du briefing est humain, dans la fenêtre de la session de lot, ou délégué à la
-  coordinatrice** quand le mainteneur le lui accorde, relayé par le fichier de démarrage et
-  valable seulement pour un briefing sans `[V]`, sans écart au bloc du lot et sans `[C]`. Hors de
-  ce cas, la session s'arrête à son Étape 1. Sur un go délégué hors de ce cas, elle prévient
-  d'abord la coordinatrice, puis pose la question au mainteneur dans la fenêtre du lot ; son
-  message : « attend le mainteneur : <question> » (`sessions-liees.md`, « Messages »). Sur un go
-  humain, une `[V]` ou un écart avec le bloc du lot se posent au même go, et elle prévient d'abord
-  la coordinatrice : « attend le mainteneur : <[V] ou écart> — go humain, session de relecture à
-  démarrer ». Sa note de fin de tour n'est pas un signal. Le go
-  conditionnel qui précédait la session de relecture a pris fin avec elle.
-- **Sa session de relecture** : la session de lot la démarre à son go humain, en est le parent et la
-  nettoie à son Étape 8 ([session-relecture.md](session-relecture.md)) — jamais la coordinatrice,
-  qui serait réveillée à chaque fin de tour de la session de relecture pour rien. Au go délégué,
-  sans tour du mainteneur, la relecture passe par le repli sous-agent `relecteur`
-  (`session-relecture.md`, « Repli »), sauf si un tour humain s'ouvre dans la fenêtre du lot avant
-  la passe : il démarre alors la session de relecture.
+- **Le go du découpage vaut go de son briefing** : elle ne s'arrête à son Étape 1 que sur un des
+  cas de `.claude/rules/contraintes.md`, « Accords permanents » — un écart au bloc du lot est un
+  plan devenu faux. Elle pose alors sa question dans sa fenêtre, sans prévenir la coordinatrice
+  (`sessions-liees.md`, « Messages »).
+- **Son `relecteur`** : la session de lot le lance et le retire elle-même
+  ([passe-relecture.md](passe-relecture.md)), jamais la coordinatrice.
 - **Sa PR** vise la branche d'intégration ; son body s'ouvre par
   « En vol pour #<N> (lot <k>/<n>) », sans `Closes`.
 - **La vérification d'avant-go** : la session lance elle-même son `verificateur` (`cycle-pr`
-  Étape 7), jamais la coordinatrice ni le lead, sur l'accord du go du découpage.
+  Étape 7), jamais la coordinatrice ni le lead.
 - **Le merge** suit `cycle-pr` Étape 7, « Le merge d'un lot » : sans go, par le script.
-- **Son Étape 8 se borne à cocher ses critères, nettoyer sa session de relecture et écrire sa
+- **Son Étape 8 se borne à cocher ses critères, retirer le worktree de son relecteur et écrire sa
   passation** — en dernier, liste vide ou arbitrée (`cycle-pr` Étape 8, « Cas découpé ») —, puis
   le message de fin à la coordinatrice. L'issue reste ouverte : aucun label d'état ne tombe, et
   `repercussions` ne tourne pas ici.
@@ -202,8 +189,8 @@ lot suivant »).
 
 Le nettoyage des sessions de lot — archivage, worktree, échafaudage `claude/…` (`sessions-liees.md`,
 « Nettoyage »), branche de lot mergée par `--rebase` (`pr-paralleles` Étape 8), ancien worktree
-d'un relais — se fait une fois, après ce merge, sur un seul accord du mainteneur, que l'archivage
-demande (`sessions-liees.md`, « Nettoyage »).
+d'un relais — se fait une fois, après ce merge, derrière le contrôle de fin
+(`sessions-liees.md`, « Archiver — le contrôle de fin »).
 
 ## Repli — la passation manuelle
 

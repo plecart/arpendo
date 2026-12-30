@@ -164,7 +164,7 @@ pas choisi par tâche, il est choisi par rôle** au moment de créer l'équipier
 | Rôle | Modèle | Confier |
 |---|---|---|
 | `developpeur` | Opus, effort `high` | l'implémentation TDD d'un bloc borné et sa doc descriptive, la correction de tests rouges |
-| `relecteur` | Opus, effort `high` | le protocole de relecture à contexte vierge d'un diff (`cycle-pr` 4.2), suivi par la session de relecture de la PR dans son propre worktree — sous-agent en repli |
+| `relecteur` | Opus, effort `high` | le protocole de relecture à contexte vierge d'un diff (`cycle-pr` 4.2), commandes intégrées comprises, dans son propre worktree — **un seul par PR**, repris par message |
 | `executant` | Sonnet, effort `high` | codage et commit d'une tranche entièrement spécifiée, cartographie du code, passes mécaniques, mise en place d'`init-projet` |
 | `releveur` | Haiku, effort `medium` | relevés sans décision : tests, lint, format, croisements, édits verbatim, écritures distantes verbatim |
 | `verificateur` | Opus, effort `medium` | la vérification d'avant-go d'une PR (`cycle-pr` Étape 7), **éphémère, un par (PR, go)**, sans worktree et sans lancer de commande du projet |
@@ -183,14 +183,14 @@ Déléguer à un rôle sans
 décision suppose que la session ait écrit la tranche entièrement — fichiers, signatures, tests
 attendus, comportement — avant l'envoi : si la spécifier demande encore de réfléchir, c'est son
 travail. L'effort d'une session PR se fixe à son démarrage — le brief de `start_session`, ou
-`/effort` avant le briefing — et ne change plus en cours de session : un accord `xhigh` donné au go
-du briefing vaut pour ses équipiers, celui d'une session d'issue ou de lot se donne avant qu'elle
+`/effort` avant le briefing — et ne change plus en cours de session : un accord `xhigh` donné à
+l'arrêt du briefing vaut pour ses équipiers, celui d'une session d'issue ou de lot se donne avant qu'elle
 démarre, au go du lot ou du découpage, où le lead et la coordinatrice reçoivent aussi le leur.
 
 **Le barème d'effort : `high` au plus, `xhigh` sur accord.** Il vaut pour les sessions et pour les
 équipiers. `xhigh` coûte trop cher pour un usage courant, du code de niveau strict compris : il se
 réserve à un sujet particulier — sécurité ou authentification, concurrence, migration ou perte de
-données possible —, proposé avec sa raison au go du briefing ou du découpage, et le mainteneur
+données possible —, proposé avec sa raison au briefing, au lot ou au découpage, et le mainteneur
 l'accorde pour ce sujet seul. `max` n'est pas au barème. La coordinatrice et le lead tournent à
 `high` et ne reçoivent `/effort xhigh` qu'au go, avant tout enfant, quand un tel sujet est accordé
 (`cycle-pr/references/coordinatrice.md`, « Au go du découpage »). Une session tourne sur le dernier
@@ -227,8 +227,8 @@ plancher de contexte qui va avec ; celui-là se lance depuis une session neuve.
 aussi en démarrer d'autres, complètes, dans l'application de bureau (`start_session`) : le lead
 d'une vague `pr-paralleles`, une par issue — à son étape 0 pour la trier et l'interroger, puis
 pour la développer ; la coordinatrice d'une issue en lots coordonnés, une par lot et une par
-sous-lot — **un sous-lot est un lot** ; la session PR, une session de relecture par PR, au go de son briefing
-(`.claude/skills/cycle-pr/references/session-relecture.md`).
+sous-lot — **un sous-lot est un lot**. La relecture d'une PR, elle, est un sous-agent de sa session
+(`.claude/skills/cycle-pr/references/passe-relecture.md`).
 Leur protocole — héritage, identité, premier geste, messages, fin de travail, passation,
 nettoyage — vit dans `.claude/skills/cycle-pr/references/sessions-liees.md`, seule source.
 
