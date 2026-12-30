@@ -123,7 +123,14 @@ namespace Arpendo.Client.Compte
             var (corps, largeur) = (_corps, Largeur(_corps));
             while (largeur > place)
                 largeur = Largeur(corps *= place / largeur);
+            PreparerLeCurseur();
         }
+
+        // Unity dessine le curseur à la hauteur du texte qu'il garde en cache, sinon à celle du dernier texte mesuré, n'importe
+        // lequel (sources 6000.3, TextElement.DrawCaret et TextHandle.textInfo). Il l'y met à la prise du focus, sauf
+        // avant la première mise en page, où le champ n'a pas encore sa police : c'est l'arrivée sur la page. Lire la
+        // place du curseur l'y met.
+        void PreparerLeCurseur() => _ = ((ITextSelection)_texte).cursorPosition;
 
         void SurLaFrappe()
         {

@@ -324,6 +324,13 @@ Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code,
   reposé aussi à la mise à jour suivante du panneau. Il signale la frappe, filtrée ; `EntreeEnPartie` lui
   donne son message.
 
+Dans une build de release, la bibliothèque de saisie d'Android que livre Unity (GameTextInput, étiquette
+`gti.InputConnection`) écrit au journal d'Android, en niveau D, tout texte que l'application remet au clavier. Mesuré sur
+l'émulateur le 31 décembre 2026, au clavier tactile, par `logcat -b all` : le code de partie y paraît
+(`setState: 'KWYHUX'`), parce que son filtre le réécrit ; le pseudo, seulement quand l'application le réécrit, à une frappe
+pendant l'envoi ; ce qui se tape sans réécriture n'y paraît pas. Ce journal ne se lit que par l'application elle-même, par adb ou dans un
+rapport de bug. Aucun réglage du client ne le coupe sans la réduction du code (R8), qui n'est pas activée.
+
 `Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors les mesures que son en-tête nomme. La saisie du code est en `type-mono` : Roboto
 Mono, interlettrée de 0,30 em.
 
