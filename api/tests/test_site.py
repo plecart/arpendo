@@ -288,7 +288,7 @@ def test_les_conditions_portent_leurs_sections_dans_l_ordre() -> None:
         "Ce que les autres joueurs voient",
         "Les règles du jeu",
         "Signaler un joueur",
-        "Bannissement",
+        "Fermeture d'un compte",
         "Ce que nous garantissons, et ce que nous ne garantissons pas",
         "Changement de ces conditions",
         "Droit applicable",
@@ -296,16 +296,29 @@ def test_les_conditions_portent_leurs_sections_dans_l_ordre() -> None:
 
 
 def test_les_conditions_portent_leurs_liens_et_eux_seuls() -> None:
-    """Dans l'ordre de la page : l'éditeur, les autres joueurs, le signalement, le bannissement."""
+    """Dans l'ordre de la page : l'éditeur, les autres joueurs, le signalement, la fermeture."""
     contact = "mailto:arpendo.game@gmail.com"
     assert _Page(_texte(CGU)).liens == [
         contact,
         "/confidentialite",
         "/confidentialite",
         contact,
-        contact,
         "/suppression-du-compte",
     ]
+
+
+def test_les_conditions_disent_la_fermeture_d_un_compte() -> None:
+    """Le texte validé de #258, décision 4, au mot près."""
+    assert (
+        "Si tu ne respectes pas ces règles, nous pouvons fermer ton compte. Ton accès au jeu "
+        "s'arrête aussitôt. Tu peux toujours effacer tes données sur la page de suppression."
+    ) in _elements(CGU, "p")
+
+
+@pytest.mark.parametrize("page", [CONFIDENTIALITE, CGU], ids=lambda page: page.name)
+def test_un_texte_juridique_ne_parle_pas_de_bannissement(page: Path) -> None:
+    """#258, décisions 4 et 5 : un compte est « fermé »."""
+    assert re.findall(r"\bbann\w*", _Page(_texte(page)).texte, re.IGNORECASE) == []
 
 
 def test_la_politique_nomme_les_quatre_destinataires() -> None:
