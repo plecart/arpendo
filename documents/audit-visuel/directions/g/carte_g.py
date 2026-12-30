@@ -6,6 +6,7 @@
                                    # apercu-<mode>-libre.webp, avant tout choix ; et une carte par situation (SITUATIONS)
 
 Même méthode que la direction « a » (carte_a.py : appartenance lue au sol, distance aux six côtés), autre dessin :
+- le sol et la rue d'un territoire à la teinte du joueur, la rue un peu plus claire (UX §3.3, choisi à l'essai de #247) ;
 - une seule limite par territoire, ni épaisse ni fine : 3 dp de la couleur du joueur, assombrie, et un cheveu clair ;
 - entre mes tuiles, un fil blanc (variante « fil ») ou presque rien (variante « masse ») ;
 - la tuile à prendre est un brouillon : le sol pâli et un tireté léger à ma couleur.
@@ -59,13 +60,15 @@ SITUATIONS = {
 STYLES = {
     "clair": {
         "fond": {"sol": "#EAE5D8", "eau": "#CCDCE4", "toit": "#E3E0D7", "mur": "#D7D2C5", "route": "#FDFBF6"},
-        "sol_possede": (PAPIER, 0.30), "mur_possede": (ENCRE, 0.20), "bord": (ENCRE, 0.42), "reserve": (PAPIER, 1.0),
+        "sol_possede": (PAPIER, 0.20), "rue_possedee": (PAPIER, 0.18),
+        "mur_possede": (ENCRE, 0.20), "bord": (ENCRE, 0.42), "reserve": (PAPIER, 1.0),
         "fil": (PAPIER, 0.62), "masse": (ENCRE, 0.10), "libre": (ENCRE, 0.09), "prenable": (PAPIER, 0.55),
         "tirete": (ENCRE, 0.0), "tirete_du_bleu": "#3B6DF4",
     },
     "sombre": {
         "fond": {"sol": "#1B201B", "eau": "#142F3D", "toit": "#2A302A", "mur": "#171B17", "route": "#3C433C"},
-        "sol_possede": (NUIT, 0.36), "mur_possede": (NUIT, 0.32), "bord": (CRAIE, 0.38), "reserve": (NUIT, 1.0),
+        "sol_possede": (NUIT, 0.25), "rue_possedee": (CRAIE, 0.10),
+        "mur_possede": (NUIT, 0.32), "bord": (CRAIE, 0.38), "reserve": (NUIT, 1.0),
         "fil": (CRAIE, 0.45), "masse": (NUIT, 0.22), "libre": (CRAIE, 0.08), "prenable": (MA_COULEUR, 0.14),
         "tirete": (CRAIE, 0.36), "tirete_du_bleu": "#7B9AEB",
     },
@@ -107,7 +110,8 @@ def composer(style, territoires, maille="fil", prenables=True, moi=MOI, pulse=No
     for joueur in set(territoires.values()):
         c = carte.rvb(carte.JOUEURS[joueur])
         sol, mur = (meler(c, carte.rvb(style[n][0]), style[n][1]) for n in ("sol_possede", "mur_possede"))
-        couleurs[a_qui == joueur] = np.stack([sol, sol, c, mur, sol])
+        rue = meler(sol, carte.rvb(style["rue_possedee"][0]), style["rue_possedee"][1])
+        couleurs[a_qui == joueur] = np.stack([sol, sol, c, mur, rue])
     if prenables:
         pale, part = style["prenable"]
         couleurs[contact] = meler(couleurs[contact], carte.rvb(carte.JOUEURS[moi] if pale is MA_COULEUR else pale), part)
