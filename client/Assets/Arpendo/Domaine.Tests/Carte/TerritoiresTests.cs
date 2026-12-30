@@ -313,8 +313,10 @@ namespace Arpendo.Domaine.Tests.Carte
             {
                 ["Terminer"] = (couche => couche.Terminer(), Moi, new (ulong, int?)[] { (Ici, Moi) }),
                 ["Capturer une voisine"] = (couche => couche.Capturer(ACote), Moi, new (ulong, int?)[] { (Ici, Moi), (ACote, Moi) }),
-                ["Changer une tuile lointaine"] =
-                    (couche => couche.Changer(EtatDeTuile.Possedee(SurLAntimeridien, Autre)), Moi, new (ulong, int?)[] { (Ici, Moi), (SurLAntimeridien, Autre) }),
+                ["Capturer une tuile lointaine"] =
+                    (couche => couche.Capturer(SurLAntimeridien), Moi, new (ulong, int?)[] { (Ici, Moi), (SurLAntimeridien, Moi) }),
+                ["Changer une voisine"] =
+                    (couche => couche.Changer(EtatDeTuile.Possedee(ACote, Autre)), Moi, new (ulong, int?)[] { (Ici, Moi), (ACote, Autre) }),
                 ["Changer la tuile capturée"] =
                     (couche => couche.Changer(EtatDeTuile.Possedee(Ici, Autre)), Moi, new (ulong, int?)[] { (Ici, Autre) }),
                 ["Changer la tuile capturée, rendue libre"] = (couche => couche.Changer(EtatDeTuile.Libre(Ici)), Moi, new (ulong, int?)[0]),
@@ -334,6 +336,7 @@ namespace Arpendo.Domaine.Tests.Carte
             entree(couche);
 
             Assert.That(couche.Capturee, Is.Not.EqualTo(Ici));
+            Assert.That(couche.Description(Ici), Is.Empty, "la tuile seule, qui s'animait");
             var attendue = new CoucheDEssai(maCouleur, reste);
             Assert.That(couche.Description().Where(DIci), Is.EqualTo(attendue.Description().Where(DIci)));
             couche.Terminer();
@@ -366,6 +369,22 @@ namespace Arpendo.Domaine.Tests.Carte
             Assert.Throws<ArgumentOutOfRangeException>(() => couche.Changer(EtatDeTuile.Possedee(0, Moi)));
 
             Assert.That(couche.Capturee, Is.EqualTo(Ici));
+        }
+
+        // Les captures des autres joueurs arrivent sans cesse : elles ne coupent pas la mienne.
+        [Test]
+        public void Une_tuile_lointaine_qui_change_laisse_la_capture_aller_a_son_terme()
+        {
+            var couche = new CoucheDEssai(Moi);
+            couche.Capturer(Ici);
+            var pendant = couche.Description().Where(DIci).ToList();
+
+            couche.Changer(EtatDeTuile.Possedee(SurLAntimeridien, Autre));
+
+            Assert.That(couche.Capturee, Is.EqualTo(Ici));
+            Assert.That(couche.Description().Where(DIci), Is.EqualTo(pendant));
+            couche.Terminer();
+            Assert.That(couche.Description(), Is.EqualTo(new CoucheDEssai(Moi, (Ici, Moi), (SurLAntimeridien, Autre)).Description()));
         }
 
         [Test]
