@@ -1,22 +1,23 @@
 # Essai 4 : le dessin du 28 décembre 2026 dans Unity — compte rendu
 
-**État au 29 décembre 2026 : partie émulateur faite, partie téléphone à faire.** Le téléphone du
-mainteneur n'était pas disponible (issue #247).
+**État au 30 décembre 2026 : émulateur, mesures sur le téléphone et partie nuit faits. Reste la sortie de jour**
+(issue #247).
 
 **Ce que l'émulateur montre :** les cinq points du dessin se tracent dans Unity, de jour et de nuit. Le signe, sa
 trame et le relief se superposent à la maquette ; le cadre et la hauteur du personnage suivent la
-spec là où elle en diffère. **Aucun verdict n'est rendu :** il y manque les coûts et la lisibilité dehors.
+spec là où elle en diffère. **Sur le Nothing Phone (1), la carte tient 30 images/s**, cadre et personnage
+compris (« Sur le téléphone »). Les verdicts attendent la lisibilité dehors, de jour.
 Un défaut a déjà changé le dessin : **hors d'une ville dense, les rues disparaissaient dans un territoire** (« 1. La carte »).
-Un temps ou une mémoire lus sur l'émulateur ne valent rien ; aucun n'est écrit ici. Seul le poids, qui ne dépend
-pas de l'appareil, est mesuré.
+Un temps ou une mémoire lus sur l'émulateur ne valent rien ; ceux de ce compte rendu viennent du téléphone. Le poids ne
+dépend pas de l'appareil.
 
 ## Versions et conditions
 
 - **App d'essai** : « Essai dessin », `com.arpendo.essai.dessin`, à côté d'Arpendo. Unity 6000.3.30f1, URP
   17.3.0, IL2CPP **ARM64 seul**, build de release, OpenGL ES 3, MSAA 4x. APK de 42,1 Mo.
 - **Code** : branche `essai/dessin-unity`, poussée et **jamais mergée**. L'APK du téléphone est celle du commit
-  `239af90`, SHA-256
-  `c3f61ed61d2b86f9d608353a186ba0518590cdf33fb008c31207f53856371ca5`. #214, #215 et #250
+  `de7a88d`, SHA-256
+  `ba4979e2a53acca4f9286d9d2c1573e5a860012180bb5931b91feea69c3b063d`. #214, #215 et #250
   peuvent lire la branche ; elle se supprime à la clôture de la dernière des trois. Rien n'en entre dans l'AAB du jeu.
 - **Émulateur** : `Pixel_9_Pro_XL`, Android 16 (API 36), x86_64. Il fait tourner l'APK ARM64 par traduction :
   celle qu'on y a vue est celle qu'on installera sur le téléphone. Captures à la taille du Nothing Phone
@@ -25,19 +26,19 @@ pas de l'appareil, est mesuré.
   deuxième corrige les traits plus fins qu'un pixel, la troisième ajoute le réglage des rues.
 - **Tuiles** : 3 000 tuiles H3 réelles de résolution 10 par lieu, calculées d'avance par h3-py, plus les tuiles
   à prendre. Lieux publics : place de la République, Le Vésinet, Giverny.
-- **Carte** : la vraie, celle du SDK Mapbox 3.2.0, avec un jeton collé dans l'app par le mainteneur, puis effacé avec les
-  données de l'app. Il ne figure ni dans les captures, ni dans le journal d'Android, ni dans la branche.
+- **Carte** : la vraie, celle du SDK Mapbox 3.2.0, avec un jeton collé dans l'app par le mainteneur. Effacé de l'émulateur ; sur le
+  téléphone, il s'effacera avec l'app, après la sortie de jour. Il ne figure ni dans les captures, ni dans le journal d'Android, ni dans la branche.
 - **© Mapbox © OpenStreetMap** pour toutes les cartes de ce compte rendu.
 
 ## Les cinq points
 
 | Point | À l'écran, sur l'émulateur | Reste au téléphone |
 |---|---|---|
-| 1. La carte repeinte (UX §3.2, §3.3) | Suit la spec : sol à la teinte du joueur, toits coupés net à la frontière, bord, cheveu, trait entre tuiles, tireté. **À la teinte du sol, les rues se perdaient en banlieue et au village** : elles sont maintenant un peu plus claires | 30 images/s à 3 000 tuiles, vue de jeu et vue large ; la teinte des rues |
-| 2. La part d'éclaircissement | Trois niveaux par mode, en vue normale et dans deux vues daltoniennes ; distances mesurées ci-dessous | Le choix du mainteneur, dehors, de jour et de nuit |
-| 3. Le cadre (§7.1) | Suit la spec, en haut et en bas, sans jour entre les pièces ; bord clair de 1 dp la nuit | Son coût, au-dessus d'une carte qui bouge ; lisibilité dehors du score, du temps et des nouvelles |
-| 4. Le signe, sa trame et le relief (§4) | Superposables à la maquette ; **à 1080 px de large, la texture est la seule des trois voies sans défaut vu** | Premier affichage et mémoire de chaque voie |
-| 5. Le personnage (§3.4.1) | Se détache de sa propre couleur, dans les dix couleurs, sur le sol comme sur le toit | Son coût ; lisibilité dehors |
+| 1. La carte repeinte (UX §3.2, §3.3) | Suit la spec : sol à la teinte du joueur, toits coupés net à la frontière, bord, cheveu, trait entre tuiles, tireté. **À la teinte du sol, les rues se perdaient en banlieue et au village** : elles sont maintenant un peu plus claires | Tient 30 images/s. La teinte des rues, dehors |
+| 2. La part d'éclaircissement | Trois niveaux par mode, en vue normale et dans deux vues daltoniennes ; distances mesurées ci-dessous | Nuit : **25 %**, choisi dans le noir. Jour : à choisir dehors |
+| 3. Le cadre (§7.1) | Suit la spec, en haut et en bas, sans jour entre les pièces ; bord clair de 1 dp la nuit | Aucun ralentissement mesuré. Se lit dans le noir ; à juger de jour |
+| 4. Le signe, sa trame et le relief (§4) | Superposables à la maquette ; **à 1080 px de large, la texture est la seule des trois voies sans défaut vu** | **Le maillage** : le moins cher, et net sur le téléphone |
+| 5. Le personnage (§3.4.1) | Se détache de sa propre couleur, dans les dix couleurs, sur le sol comme sur le toit | Aucun ralentissement mesuré. Se lit dans le noir ; à juger de jour |
 
 ![Jour : l'app d'essai à gauche de chaque paire, la maquette à droite](dessin/comparaison-jour.webp)
 ![Nuit : idem](dessin/comparaison-nuit.webp)
@@ -143,8 +144,20 @@ mesurée : 1,3 Mo pour la trame, 4,2 Mo pour le relief, en ASTC 4×4.
 La nuit, l'anneau est en `#5E8E69`, la valeur de #249, inscrite au jeton `trame` de UX §1.5
 sur `main`.
 
-**Provisoirement, la texture.** La décision 10 garde la voie la moins chère qui reste nette. Le maillage, le
-plus léger, ne l'est pas ; la vectorielle abîme le relief. La mesure sur le téléphone confirme ou non.
+**Retenu : le maillage**, d'après le téléphone. Il y est lissé : le crénelage du tableau ci-dessus est propre à l'émulateur.
+La décision 10 garde la voie la moins chère qui reste nette. La texture reste nette aussi, pour environ 6 Mo de mémoire ;
+la vectorielle garde son défaut sur le téléphone.
+
+| Sur le téléphone | Témoin sans forme | Vectorielle | Texture | Maillage |
+|---|---|---|---|---|
+| Premier affichage, trame, médiane de 5 | 5,9 ms | 13,3 ms | 5,8 ms | 6,0 ms |
+| Premier affichage, relief, médiane de 5 | 5,4 ms | 7,1 ms | 8,3 ms | 6,0 ms |
+| Mémoire physique ajoutée, trame | 0 | 1,9 Mio | 1,6 Mio | 0,1 Mio |
+| Mémoire physique ajoutée, relief | 0 | 0,7 Mio | 4,1 Mio | 0,05 Mio |
+
+Le temps va de la création de l'élément à la fin de l'image côté processeur ; le travail du GPU n'y est pas.
+
+![Sur le téléphone, grossi quatre fois : vectorielle, texture, maillage ; le relief, puis la trame](dessin/telephone-nettete.webp)
 
 ### 5. Le personnage
 
@@ -169,20 +182,59 @@ géométrie pour le disque :
   mesure de mémoire.
 - **L'import SVG d'Unity ne garde pas la fenêtre du dessin** : l'essai place chaque tracé par ses bornes.
 
-## Reste au téléphone
+## Sur le téléphone
 
-L'APK est prête. Dans l'app, « Série complète » enchaîne les mesures en 9 min, sans ordinateur.
+Nothing Phone (1), Android 15, Nothing OS 3.2, écran 1080 × 2400 à 60 Hz, 461 × 1024 dp. Le 30 décembre 2026 vers minuit,
+téléphone branché, à 25 ou 26 °C.
 
-1. **Au bureau** : installer l'APK, coller le jeton Mapbox dans l'app, ouvrir les trois lieux pour remplir le
-   cache, vérifier qu'ils s'ouvrent réseau coupé, régler « Rue : douce », lancer la série. Dans cette APK, le CSV ne
-   note pas le réglage de la rue.
-2. **À lire** : cadence de 30 images/s sans image perdue au 95e centile, sans puis avec le cadre, avec et sans
-   personnage ; premier affichage et mémoire des trois voies. Au-delà, les replis de la décision 3.
-3. **Dehors, au premier jour sec** : les trois niveaux et les trois teintes de rue au même endroit, en vue normale puis daltonienne ; score,
-   temps, nouvelles, personnage ; les pages. Noter la lumière : soleil, voilé ou gris.
-4. **De nuit, dans le noir** : les trois niveaux sombres, le bord clair du cadre, et les trois teintes de rue,
-   surtout prune et magenta.
-5. **Ensuite** : écrire les verdicts ici, la part retenue dans UX §3.3, ce qui est prouvé dans UX §15.1, retirer
-   de §15.2 ce qui est levé ; refaire les images de carte de la maquette avec
-   la rue plus claire et la part retenue, puisque #248 est mergée ;
-   désinstaller l'app, avec le jeton qu'elle garde.
+![De jour : la carte, la Connexion, le pseudo, les dix couleurs](dessin/telephone-jour.webp)
+![De nuit : idem](dessin/telephone-nuit.webp)
+![Le Vésinet, Giverny, la vue de loin, et la République sans réseau](dessin/telephone-lieux.webp)
+
+### Temps de trame
+
+Méthode de l'essai 3 (`COMPTE-RENDU-TELEPHONE.md`, « Temps de trame ») : l'app se mesure elle-même, 45 s par cas au lieu de
+60. Place de la République, vraie carte, 3 000 tuiles possédées, MSAA 4x, rues plus claires, donc quatre passes sur les
+tuiles. Intervalle entre deux images, en millisecondes. Une image est en retard au-delà de 1,5 période.
+
+| Vue | Carte | Cadre | Personnage | Plafond | p50 / p95 / max | En retard |
+|---|---|---|---|---|---|---|
+| Large | immobile | non | oui | 30 | 33,4 / **33,7** / 34,4 | 0 sur 1 348 |
+| Large | déplacée | non | oui | 30 | 33,4 / **33,7** / 34,2 | 0 sur 1 348 |
+| Large | immobile | oui | oui | 30 | 33,4 / **33,7** / 34,3 | 0 sur 1 348 |
+| Large | déplacée | oui | oui | 30 | 33,4 / **33,7** / 34,7 | 0 sur 1 348 |
+| Jeu | immobile | non | oui | 30 | 33,4 / **33,6** / 33,8 | 0 sur 1 348 |
+| Jeu | déplacée | non | oui | 30 | 33,4 / **33,6** / 34,0 | 0 sur 1 348 |
+| Jeu | immobile | oui | oui | 30 | 33,4 / **33,6** / 33,9 | 0 sur 1 348 |
+| Jeu | déplacée | oui | oui | 30 | 33,4 / **33,6** / 100,3 | 1 sur 1 346 |
+| Jeu | déplacée | oui | non | 30 | 33,4 / **33,6** / 34,1 | 0 sur 1 348 |
+| Jeu | déplacée | oui | oui | sans | 16,7 / 16,8 / 67,0 | 42 sur 2 644 |
+
+- **30 images/s : tenu partout.** Le p95 vaut la période de 33,3 ms plus la gigue de l'horloge, comme à l'essai 3. Une seule
+  image en retard sur 12 130, carte déplacée ; cause non cherchée.
+- **Marge** : sans plafond, 2 644 images en 45 s, soit près de 59 par seconde pour un écran à 60 Hz. L'essai 3 en rendait
+  43 dans la même vue. Les deux applications diffèrent trop pour dire d'où vient le gain.
+- **Le cadre et le personnage** ne changent aucun intervalle à 30 images/s.
+- **Aucun repli de la décision 3** n'est nécessaire : trait entre tuiles, cheveu et tireté restent.
+- `gpuFrameTime` reste inexploitable sous OpenGL ES, comme à l'essai 3 : il compte l'attente.
+
+### Sans réseau
+
+Réseau de l'app coupé, puis app relancée : les trois lieux s'ouvrent entiers, depuis le cache disque.
+
+### La partie nuit
+
+Dans une pièce noire, le mainteneur a comparé les niveaux, les rues et les vues daltoniennes sur son téléphone :
+- **sol à 25 %** ;
+- rues plus claires : il retrouve son chemin, au Vésinet et à Giverny ;
+- bord clair du cadre : visible, sans gêner ;
+- score, temps, nouvelles et personnage : lisibles ;
+- prune et magenta : distincts dans les deux vues daltoniennes.
+
+## Reste à faire
+
+1. **Dehors, au premier jour sec** : les trois niveaux de jour et les trois teintes de rue au même endroit, en vue normale puis
+   daltonienne ; score, temps, nouvelles, personnage ; les pages. Noter la lumière : soleil, voilé ou gris.
+2. **Ensuite** : écrire les cinq verdicts ici, les deux parts dans UX §3.3, ce qui est prouvé dans UX §15.1 ; retirer de §15.2 ce
+   qui est levé ; refaire les images de carte de la maquette avec la rue plus claire et les parts retenues ; désinstaller
+   l'app, avec le jeton qu'elle garde.
