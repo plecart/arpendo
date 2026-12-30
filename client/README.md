@@ -893,11 +893,13 @@ même.
 `Pont` porte :
 
 - `Pont` : la façade que le C# appelle par `AndroidJavaObject` — `seConnecter`, `jetonAcces`,
-  `seDeconnecter`, `supprimerCompte`, `numeroDeBuild` —, et `Rappel`, l'interface que le C#
+  `seDeconnecter`, `supprimerCompte`, `numeroDeBuild`, `vibrer` —, et `Rappel`, l'interface que le C#
   implémente par `AndroidJavaProxy`. Les méthodes rendent la main aussitôt ; le travail et les
   rappels passent sur le fil principal d'Android. Le jeton de Google va de Credential Manager à
   `:capture` sans que le C# le voie ; l'adresse du compte lui revient avec la session ouverte. Une
-  réponse mal formée de `:capture` rend `echec(interne)` au rappel, sans lever ;
+  réponse mal formée de `:capture` rend `echec(interne)` au rappel, sans lever. `vibrer` donne un
+  retour haptique léger par la vue de l'activité (`View.performHapticFeedback`), sans permission, et
+  suit le réglage du téléphone ;
 - `Demarches`, hors d'Android : les enchaînements de la façade — le nonce, la feuille de Google puis
   la connexion ; la déconnexion ou la suppression, puis l'oubli de Google sur `fait` seulement.
   `Pont` ne fait que les construire et les appeler sur le fil principal ;
@@ -1032,7 +1034,7 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
 
 - `Compte/RelaisAndroid`, le relais sur le téléphone : la façade `Pont` par `AndroidJavaObject`, sur
   l'activité d'Unity, et un `AndroidJavaProxy` de `Rappel` par appel, dont la réponse revient sur le
-  fil d'Unity ; `NumeroDeBuild()`, le `versionCode` que rend `Pont`. Chaque appel, constructeur
+  fil d'Unity ; `NumeroDeBuild()`, le `versionCode` que rend `Pont` ; `Vibrer()`. Chaque appel, constructeur
   compris, passe ses arguments par `NomsDuPont.Methodes.Arguments` ;
 - `Compte/RelaisAvecAdresse`, qui garde l'adresse du compte Google dans les `PlayerPrefs` à la
   session ouverte, et l'efface au `Fait` de la déconnexion et de la suppression (story 31) ;

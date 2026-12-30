@@ -4,12 +4,13 @@ import android.app.Activity
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.HapticFeedbackConstants
 import java.util.concurrent.Executor
 
 /**
  * La façade que le C# appelle par `AndroidJavaObject` (ADR backend-11, « Décision », points 1 à 3) :
  * la connexion Google, le jeton d'accès, la déconnexion et la suppression du compte, par le relais
- * vers `:capture`. Chaque réponse revient par un [Rappel], que le C# implémente par
+ * vers `:capture`, et la vibration. Chaque réponse revient par un [Rappel], que le C# implémente par
  * `AndroidJavaProxy`. `contrats/pont.json` épingle le nom de la classe, et les signatures de son
  * constructeur, de ses méthodes publiques et des rappels (groupes `classes`, `methodes`, `rappels`) :
  * le C# les appelle par leur nom et leurs arguments.
@@ -84,6 +85,13 @@ class Pont(private val activite: Activity) {
         val info = activite.packageManager.getPackageInfo(activite.packageName, 0)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
     }
+
+    /**
+     * Un retour haptique léger, celui d'une tuile capturée (spec UX §3.3). Sans permission, et sans rien
+     * forcer : le téléphone se tait si le joueur a coupé le retour tactile. `CONTEXT_CLICK` date de l'API
+     * 23 (`api-versions.xml` d'android-36).
+     */
+    fun vibrer() = auFilPrincipal { activite.window.decorView.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK) }
 
     private fun auFilPrincipal(travail: () -> Unit) {
         principal.post(travail)
