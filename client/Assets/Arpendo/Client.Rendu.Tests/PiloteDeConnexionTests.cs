@@ -36,7 +36,7 @@ namespace Arpendo.Client.Rendu.Tests
 
         Bouton Connexion => _pilote.Ecran.Q<Bouton>(className: "bouton--google");
 
-        string Message => _pilote.Ecran.Q(className: "connexion__message").Q<Texte>().text;
+        string Message => _pilote.Ecran.Q(className: "ecran-de-marque__message").Q<Texte>().text;
 
         [UnityTest]
         public IEnumerator Le_reseau_se_relit_chaque_seconde_tant_que_l_ecran_est_affiche_et_son_absence_tait_la_session_perdue()

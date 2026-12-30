@@ -195,8 +195,8 @@ perdrait. `ZoneSure` : le cadre de tout ce qui se lit ou se touche
 `new ZoneSure(suitLeClavier: true)` garde aussi son contenu au-dessus du clavier logiciel, dont la
 hauteur se relit à chaque image ; il porte la classe `zone-sure--clavier` tant que le clavier est ouvert.
 `enHaut: false` ôte la marge du haut, pour un parent qui n'y touche pas ; `enBas: false`, celle du bas, pour un
-contenu dont la place la compte déjà. `horsDesCoins: true` garde ce qui est posé au bas de l'écran, à 16 dp de
-ses côtés, à 30 dp au moins du bord et à 8 dp de l'arc des coins (§2.3), même barre du système masquée ; un rayon
+contenu dont la place la compte déjà. `horsDesCoins: true` garde ce qui est posé au bas de l'écran, à 16 dp
+au moins de ses côtés, à 30 dp au moins du bord et à 8 dp de l'arc des coins (§2.3), même barre du système masquée ; un rayon
 inconnu compte 48 dp.
 
 `FondDeLaCamera` : la caméra principale s'efface sur `surface-dim`, unie, et suit le mode à chaud. C'est
@@ -205,11 +205,12 @@ que sur l'élément qu'une règle USS vise : `Calques.uss` y reprend le jeton, s
 
 `Texte` et `Bouton` (`Typographie.uss`, `Boutons.uss`) : tout texte affiché, à son style et à l'échelle
 de police du système, et les boutons : celui d'action (58 / 64 dp, accent), le secondaire (48 dp, contour
-et libellé en accent), le bouton texte (48 dp), le lien, son pendant en `type-caption`, celui de
+et libellé en accent), le bouton texte (48 dp), le lien, son pendant en petit, celui de
 Google (`Connexion.uss`), et le flottant, un rond de 56 dp sur la carte (`Recentrer.uss`), à icône seule, que
 son libellé nomme au lecteur d'écran. Un texte se replie, un bouton grandit avec lui. Désactivé (§1.9), un
 bouton prend des couleurs en retrait, sans l'opacité du thème d'Unity ; celui de Google garde les siennes, à
-38 % d'opacité.
+38 % d'opacité. Sous la classe `page-verte`, celle d'un fond vert bord à bord, le texte est en `on-frame` et le
+bouton d'action s'inverse le jour (§1.9).
 `Pointe` dessine au `Painter2D` la surface de l'action et du secondaire, en pointe des deux côtés (§1.3) : son
 fond, son contour et l'avancée de ses pointes lui viennent de l'USS, et l'avancée ne change pas quand le bouton
 grandit. Un bouton en porte deux, son état pressé sur son état normal : l'appui ne change que l'opacité du
@@ -225,8 +226,9 @@ plus est une constante, ajoutée à `Icone.Glyphes`, que l'atlas de la police po
 
 `VueDuBandeau` et `Modale` (`Bandeau.uss`, `Modale.uss`), dans leur calque : le bandeau unique, à qui
 l'écran donne toutes les conditions vraies et leurs textes, et qui montre celle que `Bandeau.Resoudre`
-retient ; la boîte modale, un titre s'il en faut un, un corps, une action et son annulation. Celle-ci
-se désigne au constructeur : elle est sous l'action, à `space-3`, et le retour Android l'appuie ;
+retient. Une action seule est à côté du message, et descend dessous dès qu'un mot, de l'un ou de l'autre, s'y
+couperait, mesuré sur les textes (§2.4) ; plus haut que la zone sûre, il s'y arrête et défile. Puis la boîte modale, un titre s'il en faut un, un corps, une action et son annulation.
+Celle-ci se désigne au constructeur : elle est sous l'action, à `space-3`, et le retour Android l'appuie ;
 sans elle, il ne ferme rien. `Modale.EnCours` montre l'indicateur dans l'action et tait le reste.
 `OuvertureAnimee` porte leur entrée et leur sortie, en `motion-base`, et celles de la feuille et de
 « Recentrer ». Deux choses restent à l'écran : la disparition seule du bandeau
@@ -242,15 +244,30 @@ poignée ne bouge plus ; une étape que le joueur ne ferme jamais n'en montre pa
 glissement en cours ; rouverte ou sur un autre contenu, son corps repart du haut. `GlissementDeFermeture`
 porte le geste et son seuil, que la spec ne fixe pas : un tiers de la hauteur, ou un geste vif. Le clavier ne la fait pas grandir : il prend sa place sur le corps.
 
-`BlocDeMarque` : le signe, le logotype et l'accroche de la spec UX §4, à l'identique sur l'attente, la
-mise à jour, Connexion et l'Accueil. `EcranDeMarque` le centre dans la zone utile, au-dessus d'une bande
-basse réservée en permanence : c'est la base de `Demarrage/EcranDAttente` (§2.1), attente puis échec, et
-de `Demarrage/EcranDeMiseAJour` (§11.2), dont le bouton ouvre la fiche Google Play de l'application. Le
-bloc y est au même pixel dans tous les états ; des textes trop hauts défilent sous lui (`Marque.uss`).
+`EcranDeMarque` (`Marque.uss`) : la page verte de la spec UX §2.1, §4 et §11.2, base de
+`Demarrage/EcranDAttente`, attente puis échec, de `Compte/EcranDeConnexion` et de
+`Demarrage/EcranDeMiseAJour`, dont le bouton ouvre la fiche Google Play de l'application. Le relief et le signe
+se placent d'après l'écran ; le nom, au-dessus d'une réserve invisible, la même sur tous ces écrans, où le plus
+long message, la phrase d'acceptation, le bouton et les liens sont composés à 100 % (`Texte`, `fixe`). Tous trois
+sont donc au même pixel dans tous les états et à toute échelle de police, et l'action à la même hauteur tant que
+le message tient dans sa place. Ce que l'écran affiche se pose sur la réserve, et défile s'il la dépasse, l'action
+comprise. Un message prend la place
+de l'accroche, avec son glyphe.
+
+- `Signe` : le signe, dessiné au `Painter2D` dans son carré, celui du `viewBox` de `signe-arpendo.svg`.
+  `Signe.Carre` donne ce carré d'après le centre de l'hexagone, et le tracé — `Hexagone`, `Oeuf`,
+  `RayonDeLAnneau` — se lit par qui le dessine autrement.
+- `Forme` : une forme en maillage déjà triangulé, d'une teinte, que l'USS lui donne avec son fichier et son
+  opacité. Elle se pose sur le carré du signe et en déborde ; elle ne se redessine que si sa taille, son fichier
+  ou sa teinte change, et refuse un fichier mal formé.
+- `Logotype` : le nom sur toute la largeur qu'on lui donne, du trait de sa première lettre à celui de sa
+  dernière, d'après les métriques de la police.
+
+`BlocDeMarque` : le signe, le logotype et l'accroche de l'Accueil (§5).
 
 `Compte/EcranDeConnexion` (`Connexion.uss`) : l'écran Connexion de la spec UX §4, une vue sans logique —
-`Afficher` lui donne son état, elle lève `ConnexionDemandee`, et `PiloteDeConnexion` la mène. Le bloc de
-marque y est dans le tiers haut, juste sous la place d'un bandeau de deux lignes. Le bouton de Google
+`Afficher` lui donne son état, elle lève `ConnexionDemandee`, et `PiloteDeConnexion` la mène. Sous l'action, la
+phrase d'acceptation et les deux liens. Le bouton de Google, blanc dans les deux modes,
 prend ses couleurs, son contour et ses écarts aux règles de marque de Google, et son logo,
 `Images/logo-google.png`, à la page qui les porte, tel quel ; sa police reste Roboto, quand ces règles
 demandent Google Sans.
@@ -276,7 +293,7 @@ deux. Le message sous « Entrer dans la partie » prend sa place au corps, qui d
 
 `Arpendo.Client.Rendu.Tests` vérifie chaque écran en `fr-XA`, la police du système à 200 %, dans les deux
 modes, à 360 × 800 : tout texte entier, rien hors de son parent, aucun recouvrement — sauf, sous le
-bandeau, le bloc de marque, ou le titre et le sous-titre du choix du pseudo —, et chaque bouton
+bandeau, le nom, ou le titre et le sous-titre du choix du pseudo —, et chaque bouton
 atteignable, en défilant s'il le faut. Un écran de plus est une ligne de la table `Ecrans` de
 `LocaleAllongeeTests`.
 
@@ -356,6 +373,14 @@ teinte d'UI Toolkit multipliant la couleur du dessin. `relief-courbes.svg` et `r
 relief du choix du pseudo (spec UX §4.1), l'œuf du signe à trois échelles et un cercle d'un côté, son
 hexagone de l'autre, blancs parce que chacun a sa teinte, `outline` et `accent`.
 
+`Formes/` : le relief de la page verte, une forme par teinte, et la trame du signe vu de près (§4), que rien
+n'emploie encore. `Formes/Outils~/preparer_formes.py`, que l'éditeur ignore, les tire des tracés de
+`documents/audit-visuel` et en dit le format ; il les refait à l'octet près. Depuis la racine :
+
+```
+uv run "client/Assets/Arpendo/Client/Interface/Formes/Outils~/preparer_formes.py"
+```
+
 `Polices/` : Lato en `Regular` et `Bold`, soit 400 et 700, pour tout le texte — les fichiers de
 `documents/audit-visuel/directions/d/polices/`, sans changement : la licence réserve le nom à la police
 intacte —, Roboto en `Medium`, soit 500, pour le logotype et le bouton Google, Roboto Mono en `Medium`, pour le
@@ -384,8 +409,8 @@ Chacun porte aussi l'interligne de la spec UX §1.2, qu'USS n'a pas, en part de 
 une variante, une ligne de `PolicesDInterface.Variantes` : `Lato-Bold-headline.asset` a les tables de
 `Lato-Bold.asset` et son interligne à elle, sans copier ni l'atlas ni le matériau, qu'elle désigne. Un seul
 rapport sert les deux paliers d'un jeton quand la hauteur de ligne, qu'UI Toolkit arrondit au pixel supérieur,
-tombe juste à chacun, à 100 % comme à 200 % ; `type-display` en demande deux, et `.grand-palier .type-display`
-désigne le second.
+tombe juste à chacun, à 100 % comme à 200 % ; `type-display` et `type-label` en demandent deux, et
+`.grand-palier .type-display`, comme `.grand-palier .type-label`, désigne le second.
 
 `Typographie.uss` porte les styles de texte : une classe par jeton de la spec UX §1.2 et par graisse, sa
 taille et son `FontAsset`. Un jeton y entre avec le premier texte qui l'emploie.
@@ -989,8 +1014,8 @@ la carte directement.
   | pas de réseau | le bandeau de priorité 6 |
   | compte banni | la modale |
   | mise à jour requise | l'écran bloquant |
-  | serveur ou Google injoignable, 429 | « Le serveur ne répond pas. » au-dessus du bouton |
-  | tout autre échec | « La connexion a échoué. Réessaie. » au-dessus du bouton |
+  | serveur ou Google injoignable, 429 | « Le serveur ne répond pas. » à la place de l'accroche |
+  | tout autre échec | « La connexion a échoué. Réessaie. » à la place de l'accroche |
 
   Le geste suivant efface le message et les bandeaux du précédent, celui de la session perdue compris.
   Hors ligne, le bouton est désactivé sous le bandeau de priorité 6 : `Application.internetReachability`,

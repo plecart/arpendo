@@ -18,7 +18,7 @@ namespace Arpendo.Domaine.Demarrage
         MiseAJour,
 
         /// <summary>
-        /// L'écran d'attente, « Le serveur ne répond pas. » et « Réessayer » sous le bloc de marque
+        /// L'écran d'attente, « Le serveur ne répond pas. » et « Réessayer » sous le nom
         /// (spec UX §2.1).
         /// </summary>
         ServeurInjoignable,

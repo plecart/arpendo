@@ -44,6 +44,14 @@ namespace Arpendo.Client.Interface
             set => _libelle.text = value;
         }
 
+        /// <summary>La largeur sous laquelle un mot de son libellé se couperait, dans un panneau.</summary>
+        public float LargeurMinimale => _libelle.LargeurDuPlusLongMot + Rembourrage;
+
+        /// <summary>La largeur où son libellé tient sur une ligne, dans un panneau.</summary>
+        public float LargeurDUneLigne => _libelle.LargeurDe(Libelle) + Rembourrage;
+
+        float Rembourrage => resolvedStyle.paddingLeft + resolvedStyle.paddingRight;
+
         /// <summary>Vrai si le bouton se touche ; désactivé, il reste affiché, en retrait.</summary>
         public bool Actif
         {
@@ -89,10 +97,12 @@ namespace Arpendo.Client.Interface
         /// <summary>Un bouton texte, sans fond : 48 dp au moins de côté.</summary>
         public static Bouton Texte(string libelle) => new Bouton(libelle, "bouton--texte");
 
-        /// <summary>Un lien discret : un bouton texte en <c>type-caption</c>.</summary>
-        public static Bouton Lien(string libelle)
+        /// <summary>Un lien discret : un bouton texte en petit.</summary>
+        /// <param name="libelle">Son libellé.</param>
+        /// <param name="style">Le style de son libellé, celui d'un <see cref="Interface.Texte"/>.</param>
+        public static Bouton Lien(string libelle, string style = Interface.Texte.Legende)
         {
-            var lien = new Bouton(libelle, "bouton--texte", Interface.Texte.Legende);
+            var lien = new Bouton(libelle, "bouton--texte", style);
             lien.AddToClassList("bouton--lien");
             return lien;
         }

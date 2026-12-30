@@ -1,53 +1,40 @@
 /*
- * L'écran Connexion (EcranDeConnexion) : spec UX §4. Le bloc de marque est à une hauteur fixe : sous un
- * bandeau de deux lignes sans action (space-4 et 80 dp, §2.4), plus space-2. Un écran trop court la réduit.
+ * L'écran Connexion (EcranDeConnexion) : spec UX §4. Ce qui le distingue de la page verte (Marque.uss) : la
+ * phrase et les liens sous le bouton, et le bouton de Google.
  */
-.connexion {
-    background-color: var(--surface-dim);
+.connexion__phrase {
+    margin-top: var(--space-2);
 }
 
-.connexion__haut {
-    height: 104px;
-    flex-shrink: 1;
-}
-
-/* Le message, juste au-dessus du bouton ; trop haut pour sa place, il défile. */
-.connexion__milieu {
-    flex-grow: 1;
-    flex-basis: 0;
-    justify-content: flex-end;
-    margin: var(--space-4);
-}
-
-.connexion__message {
-    flex-grow: 0;
-    flex-shrink: 1;
-}
-
-.connexion__message .texte {
-    -unity-text-align: upper-center;
-}
-
-.connexion > .zone-sure > .bouton {
-    margin: 0 var(--space-4);
-}
-
-/* Les deux liens passent l'un sous l'autre s'ils ne tiennent pas côte à côte. */
+/*
+ * Les liens passent l'un sous l'autre s'ils ne tiennent pas côte à côte, à space-2 ; chacun porte l'écart
+ * au-dessus de lui, que la rangée reprend. Au-dessous, il compterait dans ce qui défile.
+ */
 .connexion__liens {
-    flex-shrink: 0;
     flex-direction: row;
     flex-wrap: wrap;
-    justify-content: center;
-    margin: 0 var(--space-3) var(--space-4) var(--space-3);
+    margin-top: -8px;
 }
 
 .connexion__liens > .bouton {
     flex-shrink: 1;
-    margin: var(--space-2) var(--space-1) 0 var(--space-1);
+    align-items: flex-start;
+    margin: var(--space-2) var(--space-6) 0 0;
+    padding: 0;
+}
+
+/* Le soulignement : USS n'en a pas ; le bas d'une ligne de type-label est à environ 4 dp sous les lettres. */
+.connexion__liens .bouton__libelle {
+    border-bottom-width: 1px;
+    border-bottom-color: var(--on-frame);
+}
+
+.connexion__liens .bouton__couche {
+    background-color: var(--on-frame);
 }
 
 /*
- * Le bouton officiel de Google (§4). Les couleurs, le contour, le logo de 20 dp et les écarts de 12 et
+ * Le bouton officiel de Google (§4), blanc dans les deux modes. Les couleurs, le contour, le logo de 20 dp et les écarts de 12 et
  * 10 dp viennent des règles de marque de Google, pas des jetons de la spec
  * (https://developers.google.com/identity/branding-guidelines, « Create a custom Sign in with Google
  * Button », lu le 22 décembre 2026). La hauteur, le rayon et la police restent ceux de la spec (§1.2, §1.3,
@@ -56,9 +43,13 @@
  * Images/logo-google.png est le « G » de cette page (g-logo.png), tel quel : son dégradé conique ne se rend
  * pas dans une image vectorielle d'UI Toolkit.
  */
+.bouton--google,
+.ecran-de-marque__place-du-bouton {
+    min-height: 58px;
+}
+
 .bouton--google {
     flex-direction: row;
-    min-height: 58px;
     padding: var(--space-2) 12px;
     border-width: 1px;
     border-radius: var(--radius-google);
@@ -75,6 +66,10 @@
     opacity: 1;
 }
 
+.bouton--en-cours > .bouton__logo {
+    visibility: hidden;
+}
+
 .bouton--google > .bouton__libelle,
 .bouton--google > .indicateur {
     color: #1F1F1F;
@@ -88,20 +83,6 @@
 .bouton--google > .bouton__couche {
     border-radius: var(--radius-google);
     background-color: #1F1F1F;
-}
-
-.sombre .bouton--google {
-    border-color: #8E918F;
-    background-color: #131314;
-}
-
-.sombre .bouton--google > .bouton__libelle,
-.sombre .bouton--google > .indicateur {
-    color: #E3E3E3;
-}
-
-.sombre .bouton--google > .bouton__couche {
-    background-color: #E3E3E3;
 }
 
 .bouton__logo {

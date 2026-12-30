@@ -1,3 +1,5 @@
+using System.Linq;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Interface
@@ -21,22 +23,32 @@ namespace Arpendo.Client.Interface
         /// <summary>Le style <c>type-body</c>, graisse 700.</summary>
         public const string CorpsGras = "type-body-700";
 
+        /// <summary>Le style <c>type-label</c>.</summary>
+        public const string Etiquette = "type-label";
+
         /// <summary>Le style <c>type-caption</c>.</summary>
         public const string Legende = "type-caption";
 
         /// <param name="style">La classe du jeton : <see cref="Titre"/>, <see cref="Corps"/>, etc.</param>
         /// <param name="contenu">Le texte.</param>
-        public Texte(string style, string contenu = "") : base(contenu)
+        /// <param name="fixe">Vrai pour un étalon, qui mesure une place à 100 %, quelle que soit l'échelle de police.</param>
+        public Texte(string style, string contenu = "", bool fixe = false) : base(contenu)
         {
             pickingMode = PickingMode.Ignore;
             enableRichText = false;
             AddToClassList("texte");
             AddToClassList(style);
-            EchelleDePolice.Suivre(this);
+            EchelleDePolice.Suivre(this, fixe);
         }
 
         /// <summary>La hauteur d'une ligne, à l'échelle de police du moment, dans un panneau.</summary>
-        public float HauteurDeLigne => MeasureTextSize("0", 0f, MeasureMode.Undefined, 0f, MeasureMode.Undefined).y;
+        public float HauteurDeLigne => Mesurer("0").y;
+
+        /// <summary>La largeur de son plus long mot, sous laquelle il se couperait, dans un panneau.</summary>
+        public float LargeurDuPlusLongMot => text.Split(' ').Max(LargeurDe);
+
+        /// <summary>La largeur d'un contenu sur une seule ligne, au style de ce texte, dans un panneau.</summary>
+        public float LargeurDe(string contenu) => Mesurer(contenu).x;
 
         /// <summary>
         /// Garde un voisin de rangée, aligné en haut comme ce texte, centré sur sa première ligne, à toute
@@ -70,5 +82,7 @@ namespace Arpendo.Client.Interface
             // À l'image suivante : le défilement n'a pas encore mesuré ce qui dépasse.
             RegisterCallback<GeometryChangedEvent>(_ => schedule.Execute(Defiler));
         }
+
+        Vector2 Mesurer(string contenu) => MeasureTextSize(contenu, 0f, MeasureMode.Undefined, 0f, MeasureMode.Undefined);
     }
 }

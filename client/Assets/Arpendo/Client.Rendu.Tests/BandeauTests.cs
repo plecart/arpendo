@@ -4,6 +4,7 @@ using System.Linq;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
+using UnityEngine;
 using UnityEngine.Accessibility;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -59,7 +60,7 @@ namespace Arpendo.Client.Rendu.Tests
             yield return FinDeTransition();
             Assert.That(_vue.Q<Texte>().text, Is.EqualTo("session"));
             Assert.That(Boite.worldBound.y, Is.EqualTo(16f), "le bandeau est entré");
-            Assert.That(Calques.panel.Pick(Boite.worldBound.center), Is.SameAs(Cadre), "le toucher ne le traverse pas");
+            Assert.That(Cadre.Contains(Calques.panel.Pick(Boite.worldBound.center)), Is.True, "le toucher ne le traverse pas");
 
             Montrer((ConditionDuBandeau.PasDeReseau, "réseau"));
             Assert.That(_vue.Q<Texte>().text, Is.EqualTo("réseau"));
@@ -98,6 +99,75 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(libelle.layout.height, Is.EqualTo(24f * echelle));
         }
 
+        // La rangée fait 296 dp (spec UX §2.4) : 148 pour l'action, puis 252 à partager avec le message.
+        static readonly (string Message, string Libelle, float Echelle, bool Dessous)[] Places =
+        {
+            ("Sans ta position, Arpendo ne sait pas où tu marches.", "Réglages", 1f, false),
+            ("Sans ta position, Arpendo ne sait pas où tu marches.", "Réglages", 1.3f, false),
+            ("Sans ta position, Arpendo ne sait pas où tu marches.", "Réglages", 2f, true),
+            ("Oui.", "Réglages", 2f, false),
+            ("Oui.", "Réglages du téléphone", 1.6f, false),
+            ("Oui.", "Anticonstitutionnellement", 1f, true),
+            ("Anticonstitutionnellement.", "Réglages", 1f, true),
+        };
+
+        [UnityTest]
+        public IEnumerator Une_action_seule_descend_sous_le_message_quand_un_mot_s_y_couperait([ValueSource(nameof(Places))] (string Message, string Libelle, float Echelle, bool Dessous) cas)
+        {
+            _vue = new VueDuBandeau(new Dictionary<ActionDuBandeau, string> { [ActionDuBandeau.Reglages] = cas.Libelle });
+            Calques[Calque.Bandeau].Add(_vue);
+            Montrer((ConditionDuBandeau.LocalisationRefusee, cas.Message));
+            yield return Regler(systeme => systeme.EchelleDePolice = cas.Echelle);
+            yield return FinDeTransition();
+            var (message, action) = (_vue.Q<Texte>(className: "bandeau__message"), _vue.Q<Bouton>());
+            if (cas.Dessous)
+            {
+                Assert.That((action.worldBound.yMin - message.worldBound.yMax, action.worldBound.xMax), Is.EqualTo((8f, 328f)), "dessous, à droite");
+                Assert.That(message.worldBound.xMax, Is.EqualTo(328f), "le message reprend toute la largeur");
+            }
+            else
+            {
+                Assert.That(action.worldBound.xMin - message.worldBound.xMax, Is.EqualTo(8f), "à côté");
+                Assert.That(action.worldBound.width, Is.LessThanOrEqualTo(148f));
+            }
+            Assert.That((message.LargeurDuPlusLongMot <= message.contentRect.width + 0.5f, action.LargeurMinimale <= action.layout.width + 0.5f), Is.EqualTo((true, true)), "aucun mot ne se coupe");
+        }
+
+        [UnityTest]
+        public IEnumerator L_action_revient_a_cote_quand_la_police_rapetisse_ou_que_le_message_change()
+        {
+            Calques[Calque.Bandeau].Add(_vue);
+            Montrer((ConditionDuBandeau.LocalisationRefusee, "Anticonstitutionnellement."));
+            yield return MiseEnPage();
+            Assert.That(ADroiteDuMessage(), Is.False);
+            Montrer((ConditionDuBandeau.LocalisationRefusee, "Oui."));
+            yield return MiseEnPage();
+            Assert.That(ADroiteDuMessage(), Is.True);
+
+            Montrer((ConditionDuBandeau.LocalisationRefusee, "Sans ta position"));
+            yield return Regler(systeme => systeme.EchelleDePolice = 2f);
+            Assert.That(ADroiteDuMessage(), Is.False);
+            yield return Regler(systeme => systeme.EchelleDePolice = 1f);
+            Assert.That(ADroiteDuMessage(), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator Trop_haut_il_s_arrete_a_la_zone_sure_et_defile_jusqu_a_son_action()
+        {
+            Calques[Calque.Bandeau].Add(_vue);
+            Montrer((ConditionDuBandeau.LocalisationRefusee, string.Join(" ", Enumerable.Repeat(DeuxLignes, 6))));
+            yield return Regler(systeme => (systeme.EchelleDePolice, systeme.ZoneSure) = (2f, new Rect(0f, 48f, 360f, 728f)));
+            yield return FinDeTransition();
+            Assert.That((Cadre.worldBound.yMin, Cadre.worldBound.yMax), Is.EqualTo((24f + 16f, 800f - 48f - 16f)));
+            Assert.That(Boite.worldBound, Is.EqualTo(Cadre.worldBound));
+
+            var action = _vue.Q<Bouton>();
+            _vue.Q<ScrollView>().ScrollTo(action);
+            yield return MiseEnPage();
+            Assert.That(action.worldBound.yMax, Is.LessThanOrEqualTo(Cadre.worldBound.yMax - 16f + 0.5f));
+            Assert.That(Calques.panel.Pick(action.worldBound.center), Is.SameAs(action));
+        }
+
         [UnityTest]
         public IEnumerator Animations_coupees_il_est_en_place_aussitot()
         {
@@ -125,6 +195,8 @@ namespace Arpendo.Client.Rendu.Tests
             _vue.Query<Bouton>().First().Appuyer();
             Assert.That(demandees, Is.EqualTo(new[] { ActionDuBandeau.Reessayer }));
         }
+
+        bool ADroiteDuMessage() => _vue.Q<Bouton>().worldBound.xMin >= _vue.Q<Texte>(className: "bandeau__message").worldBound.xMax;
 
         void Montrer(params (ConditionDuBandeau Condition, string Texte)[] conditions) =>
             _vue.Afficher(conditions.ToDictionary(vraie => vraie.Condition, vraie => vraie.Texte));

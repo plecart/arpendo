@@ -1,4 +1,5 @@
 using System.Linq;
+using Arpendo.Client.Interface;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -70,17 +71,12 @@ namespace Arpendo.Client.Partie
         void Dessiner(MeshGenerationContext contexte)
         {
             var rayon = contentRect.height * PartDeLaHauteur / RayonsEnHauteur;
-            // Le point commun est à deux rayons du haut, un et demi du bas.
-            var sommets = Contour(contentRect.center + new Vector2(0f, rayon / 4f), rayon);
             var crayon = contexte.painter2D;
             crayon.fillColor = _colorId is int colorId ? CouleurDuJoueur.Lire(colorId) : _sansCouleur;
             crayon.strokeColor = _contour;
             crayon.lineWidth = Trait;
-            crayon.BeginPath();
-            crayon.MoveTo(sommets[0]);
-            foreach (var sommet in sommets.Skip(1))
-                crayon.LineTo(sommet);
-            crayon.ClosePath();
+            // Le point commun est à deux rayons du haut, un et demi du bas.
+            crayon.TracerLeContour(Contour(contentRect.center + new Vector2(0f, rayon / 4f), rayon));
             crayon.Fill();
             crayon.Stroke();
         }

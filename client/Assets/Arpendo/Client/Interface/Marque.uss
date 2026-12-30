@@ -1,6 +1,6 @@
 /*
- * Le bloc de marque (BlocDeMarque) et la composition qui le centre (EcranDeMarque) : spec UX §4, §2.1 et
- * §11.2.
+ * La marque : le bloc de l'Accueil (BlocDeMarque, spec UX §5), le signe et les formes de son dessin (Signe,
+ * Forme), le nom en grand (Logotype), et la page verte qui les assemble (EcranDeMarque, §2.1, §4 et §11.2).
  */
 .bloc-de-marque {
     flex-shrink: 0;
@@ -44,36 +44,107 @@
     -unity-text-align: upper-center;
 }
 
-.ecran-de-marque {
-    background-color: var(--surface-dim);
+/* Dans le carré du signe, que leur parent place. */
+.signe,
+.forme {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
 }
 
 /*
- * La zone utile est la hauteur moins la bande basse, un bouton d'action et sa marge. Les deux moitiés prennent le
- * reste à parts égales, la seconde en plus de la bande : le bloc est centré sans regarder leur contenu.
+ * Le nom (§1.2, §4) : Roboto w500, 0,02 em entre les lettres — l'unité est celle du logotype ci-dessus. Le C#
+ * lui donne son corps et sa hauteur.
  */
-.ecran-de-marque__haut {
-    flex-grow: 1;
-    flex-basis: 0;
+.logotype {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    color: var(--on-frame);
+    -unity-font-definition: url("Polices/Roboto-Medium.asset");
+    -unity-text-align: middle-left;
 }
 
-.ecran-de-marque__bas {
-    flex-grow: 1;
-    flex-basis: var(--bouton-action-hauteur);
-    margin: 0 var(--space-4) var(--space-4) var(--space-4);
+/* Le carré du signe, au sommet du relief ; le C# le place d'après l'écran (§4). */
+.ecran-de-marque__signe {
+    position: absolute;
+}
+
+.ecran-de-marque__signe > .signe {
+    --signe-teinte: #FDFBF6;
+}
+
+.sombre .ecran-de-marque__signe > .signe {
+    --signe-teinte: var(--accent);
+}
+
+/*
+ * Le relief : des courbes de niveau, éclairées en haut à gauche. Leurs deux teintes sont celles du dessin
+ * validé, les mêmes dans les deux modes (documents/audit-visuel/directions/g/style.css, .relief).
+ */
+.ecran-de-marque__ombre {
+    --forme-maillage: url("Formes/relief-ombre.bytes");
+    --forme-teinte: #04160A;
+}
+
+.ecran-de-marque__lumiere {
+    --forme-maillage: url("Formes/relief-lumiere.bytes");
+    --forme-teinte: #C9D3C6;
+    --forme-opacite: 0.62;
+}
+
+/* Du bas vers le haut : la réserve, puis le nom sur elle. */
+.ecran-de-marque__zone {
     justify-content: flex-end;
 }
 
-.ecran-de-marque__textes {
-    flex-grow: 1;
+.ecran-de-marque__zone > .logotype,
+.ecran-de-marque__sous-le-nom {
+    margin-left: var(--space-5);
+    margin-right: var(--space-5);
+}
+
+.ecran-de-marque__sous-le-nom {
+    flex-shrink: 0;
+    margin-top: var(--space-2);
+}
+
+.ecran-de-marque__reserve {
+    visibility: hidden;
+}
+
+/* Ce que l'écran affiche, à la place exacte de la réserve. */
+.ecran-de-marque__defilement {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+
+.ecran-de-marque__dit {
+    flex-shrink: 0;
+    padding-bottom: var(--space-4);
+}
+
+.ecran-de-marque__message {
+    flex-direction: row;
+}
+
+.ecran-de-marque__message > .texte {
     flex-shrink: 1;
-    margin: var(--space-6) 0 var(--space-4) 0;
+    margin-left: var(--space-2);
 }
 
-.ecran-de-marque__textes .texte {
-    -unity-text-align: upper-center;
+/* Le glyphe d'un avertissement sur le vert, dans les deux modes (§1.5, troisième règle) : l'échec aussi. */
+.ecran-de-marque__glyphe {
+    color: #F5C77E;
 }
 
-.ecran-de-marque__textes .type-display {
-    margin-bottom: var(--space-3);
+.ecran-de-marque__place-des-liens {
+    height: var(--touch-target-min);
 }

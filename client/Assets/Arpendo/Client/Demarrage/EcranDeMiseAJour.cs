@@ -16,13 +16,11 @@ namespace Arpendo.Client.Demarrage
         /// <param name="ouvrir">Ouvre une adresse hors de l'application ; par défaut,
         /// <see cref="Application.OpenURL"/>.</param>
         public EcranDeMiseAJour(IReadOnlyDictionary<string, string> textes, Action<string> ouvrir = null)
-            : this(textes, ouvrir ?? Application.OpenURL, Bouton.DAction(textes["miseAJourAction"]))
+            : base(textes, Bouton.DAction(textes["miseAJourAction"]), new Texte(Texte.Intertitre, textes["miseAJourTitre"]), new Texte(Texte.Corps, textes["miseAJourCorps"]))
         {
+            ouvrir ??= Application.OpenURL;
+            ActionDeLaPage.clicked += () => ouvrir(FicheDuMagasin);
         }
-
-        EcranDeMiseAJour(IReadOnlyDictionary<string, string> textes, Action<string> ouvrir, Bouton action)
-            : base(textes, action, new Texte(Texte.Titre, textes["miseAJourTitre"]), new Texte(Texte.Corps, textes["miseAJourCorps"])) =>
-            action.clicked += () => ouvrir(FicheDuMagasin);
 
         /// <summary>
         /// La fiche du jeu sur Google Play, que l'application du magasin ouvre, ou à défaut un

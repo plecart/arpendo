@@ -6,6 +6,7 @@
     --type-display-size: 30;  /* interligne 34 */
     --type-headline-size: 24; /* interligne 29 */
     --type-body-size: 19;     /* interligne 27 */
+    --type-label-size: 16;    /* interligne 20 */
     --type-caption-size: 13;  /* interligne 17 */
     --pointe-avancee: 18;
     --bouton-action-hauteur: 64px;

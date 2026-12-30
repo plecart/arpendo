@@ -5,8 +5,7 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Interface
 {
     /// <summary>
-    /// Le bloc de marque de la spec UX §4 — le signe, le logotype, l'accroche —, à l'identique sur
-    /// l'attente du démarrage, la mise à jour, Connexion et l'Accueil. Où il se place est à l'écran.
+    /// Le bloc de marque de l'Accueil : le signe, le logotype, l'accroche. Où il se place est à l'écran.
     /// </summary>
     public sealed class BlocDeMarque : VisualElement
     {

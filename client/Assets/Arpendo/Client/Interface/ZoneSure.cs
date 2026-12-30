@@ -23,7 +23,7 @@ namespace Arpendo.Client.Interface
         // La règle des coins arrondis (spec UX §2.3), en dp.
         const float EcartAuCoin = 8f, EcartAuBas = 30f, RayonParDefaut = 48f;
 
-        // Le retrait latéral du contenu : --space-4, de Jetons/Commun.uss.
+        // Le plus petit retrait latéral du contenu : --space-4, de Jetons/Commun.uss.
         const float RetraitLateral = 16f;
 
         readonly bool _enHaut;
@@ -37,7 +37,7 @@ namespace Arpendo.Client.Interface
         /// haut.</param>
         /// <param name="enBas">Faux pour un contenu dont la place compte déjà la marge du bas : pas de marge en
         /// bas.</param>
-        /// <param name="horsDesCoins">Vrai pour un contenu posé au bas de l'écran, à <c>--space-4</c> de ses côtés :
+        /// <param name="horsDesCoins">Vrai pour un contenu posé au bas de l'écran, à <c>--space-4</c> au moins de ses côtés :
         /// la marge du bas l'écarte aussi des coins arrondis, même barre du système masquée.</param>
         public ZoneSure(bool suitLeClavier = false, bool enHaut = true, bool enBas = true, bool horsDesCoins = false)
         {

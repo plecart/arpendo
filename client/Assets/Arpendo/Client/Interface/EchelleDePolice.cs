@@ -20,14 +20,16 @@ namespace Arpendo.Client.Interface
         /// dans un panneau. Sa taille de base est le <c>--taille-du-texte</c> de la règle qui le vise, qu'une
         /// classe peut changer ; sans elle, il garde sa taille.
         /// </summary>
-        public static void Suivre(VisualElement texte)
+        /// <param name="texte">Le texte.</param>
+        /// <param name="fixe">Vrai pour le garder à 100 %, quel que soit le réglage du système.</param>
+        public static void Suivre(VisualElement texte, bool fixe = false)
         {
             var taille = 0f;
 
             void Appliquer()
             {
                 if (taille > 0f)
-                    texte.style.fontSize = taille * Systeme.Courant.EchelleDePolice;
+                    texte.style.fontSize = fixe ? taille : taille * Systeme.Courant.EchelleDePolice;
             }
 
             texte.RegisterCallback<CustomStyleResolvedEvent>(resolu =>

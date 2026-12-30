@@ -25,6 +25,7 @@
     --type-display-size: 25;  /* interligne 29, graisse 700 */
     --type-headline-size: 21; /* interligne 25, graisse 700 */
     --type-body-size: 17;     /* interligne 24, graisse 400 ou 700 */
+    --type-label-size: 14;    /* interligne 18, graisse 400 */
     --type-caption-size: 12;  /* interligne 16, graisse 400 */
     --type-mono-size: 24;     /* interligne 30, graisse 500, monospace, aux deux paliers */
 
