@@ -750,21 +750,26 @@ dépôt jetable piégé le fait rougir.
 
 ## Partie
 
-Lire sa partie active, en créer une, vérifier un code, rejoindre et quitter
-(`domains/partie/routes.py`) ; dater la lecture de l'avertissement « Joue prudemment »
-(`domains/compte/routes.py`). Toutes sont des routes de jeu : un jeton d'accès, et
-`403 pseudo_requis` sans pseudo.
+Lire sa partie active, en créer une, vérifier un code, rejoindre et quitter ; lire le résultat d'une
+partie finie et le marquer vu (`domains/partie/routes.py`) ; dater la lecture de l'avertissement
+« Joue prudemment » (`domains/compte/routes.py`). Toutes sont des routes de jeu : un jeton d'accès,
+et `403 pseudo_requis` sans pseudo.
 
 ```
 GET  /v1/partie                   →  200  {"partie": {"id": "…", "code": "K7MP2Q",
                                                       "ends_at": "2026-12-27T10:00:00Z",
                                                       "steal_cooldown_seconds": 300,
                                                       "color_id": 1, "pattern_id": "plein"},
-                                           "avertissement_lu": false}
+                                           "avertissement_lu": false, "resultat_a_voir": null}
 POST /v1/partie      {"duration_seconds": 86400, "color_id": 1}  →  201, la partie
 GET  /v1/invitation?code=K7MP2Q   →  200  {"couleurs_prises": [1, 3]}
 POST /v1/invitation  {"code": "K7MP2Q", "color_id": 2}           →  200, la partie
 PUT  /v1/partie/{id}/depart       →  204
+GET  /v1/partie/{id}/resultat     →  200  {"lignes": [{"player_game_id": "…", "pseudo": "Zoé",
+                                                       "color_id": 1, "pattern_id": "plein",
+                                                       "tuiles": 3, "score": 300,
+                                                       "rang": 1, "moi": true}]}
+PUT  /v1/partie/{id}/resultat/vu  →  204
 PUT  /v1/compte/avertissement     →  204
 ```
 
@@ -799,6 +804,24 @@ Le départ n'écrit que la sortie du joueur. Le `worker` libère ensuite ses tui
 partie à `abandoned` s'il n'y reste personne (`domains/territoire/neutralisation.py`, voir « Le
 worker ») : aucune route ne clôt une partie (cadrage §4.5).
 `tests/test_partie_routes.py` épingle l'ensemble exact des routes `/v1/partie` et `/v1/invitation`.
+
+**Le résultat** d'une partie finie se propose à chacun de ses joueurs jusqu'à ce qu'il le marque vu,
+quel que soit le téléphone (`domains/partie/resultat.py`). `resultat_a_voir`, dans `GET /v1/partie`, est
+l'identifiant de la dernière partie du joueur au terme atteint, où il était présent et dont il n'a
+pas marqué le résultat vu ; `null` sinon. La clé se remplit dès le terme, avant la clôture, que le
+`worker` écrit quelques secondes plus tard. Elle ne nomme jamais une partie quittée, donc jamais une
+partie `abandoned`, que tous ont quittée.
+
+- `lignes` est l'instantané de fin, `game_result` : les joueurs présents à la fin, par tuiles
+  décroissantes, puis par `player_game_id`. `pseudo` vaut `null` si le compte est supprimé depuis.
+- `rang` est le même à égalité de tuiles, et le suivant saute : 1, 1, 3.
+- `moi` est vrai sur la ligne du joueur qui demande, et sur elle seule.
+- Marquer vu garde la date de la première fois ; rejoué, le même `204`.
+
+| Refus des deux routes, dans l'ordre où ils se testent | Quand |
+|---|---|
+| `403 non_participant` | le joueur n'est jamais entré dans cette partie, l'a quittée, ou elle n'existe pas : le même refus |
+| `409 partie_en_cours` | elle n'est pas close, même si son terme est atteint : à redemander |
 
 L'avertissement garde la date de sa première lecture, et vaut pour le compte, quel que soit le
 téléphone.
@@ -1295,6 +1318,7 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   durées et leur verrou de vol — les tables `code-partie.json` et `durees-partie.json` de
   `contrats/` les épinglent —, `participation.py` les gestes : lire sa partie active, lire les
   couleurs prises d'un code, créer, rejoindre, quitter, lire sa participation présente —,
+  `resultat.py` le résultat d'une partie finie, à voir, lu, puis marqué vu —,
   `routes.py` ses routes, montées sous `/v1` (voir « Partie »). Une partie dont `ends_at` est
   atteint n'est plus active, même au statut `active`. Créer, rejoindre et quitter verrouillent le
   compte, puis la partie, toujours dans cet ordre.

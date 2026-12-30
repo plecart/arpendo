@@ -1,9 +1,8 @@
 """Les routes de la partie (décision 8 de #190) : lire sa partie active, en créer une, vérifier un
-code, rejoindre, quitter.
+code, rejoindre, quitter ; lire le résultat d'une partie finie, le marquer vu (décision 7 de #192).
 
-Seul le départ nomme la partie : rejoué après une réponse perdue, il ferait sinon quitter la
-suivante. Aucune ne clôt une partie : celle que son dernier joueur a quittée se clôt au worker
-(cadrage §4.5).
+Le départ nomme la partie : rejoué après une réponse perdue, il ferait sinon quitter la suivante.
+Aucune ne clôt une partie : celle que son dernier joueur a quittée se clôt au worker (cadrage §4.5).
 """
 
 import uuid
@@ -30,6 +29,7 @@ from arpendo_api.domains.partie.participation import (
     leave_game,
     taken_colors,
 )
+from arpendo_api.domains.partie.resultat import mark_result_seen, read_result, unseen_result
 
 router = APIRouter()
 
@@ -47,8 +47,9 @@ PARTICIPATION_REFUSALS = {
     "partie_complete": status.HTTP_409_CONFLICT,
     "couleur_prise": status.HTTP_409_CONFLICT,
     "non_participant": status.HTTP_403_FORBIDDEN,
+    "partie_en_cours": status.HTTP_409_CONFLICT,
 }
-"""Le statut de chaque refus d'une entrée en partie, d'une lecture ou d'un départ."""
+"""Le statut de chaque refus d'une entrée en partie, d'une lecture, d'un départ ou d'un résultat."""
 
 
 def _known_duration(seconds: int) -> int:
@@ -84,10 +85,28 @@ class GameView(BaseModel):
 class ActiveGameView(BaseModel):
     partie: GameView | None
     avertissement_lu: bool
+    resultat_a_voir: uuid.UUID | None
 
 
 class TakenColors(BaseModel):
     couleurs_prises: list[int]
+
+
+class ResultLineView(BaseModel):
+    """Une ligne du résultat ; ``moi`` marque celle du joueur qui la demande."""
+
+    player_game_id: uuid.UUID
+    pseudo: str | None
+    color_id: int
+    pattern_id: str
+    tuiles: int
+    score: int
+    rang: int
+    moi: bool
+
+
+class ResultView(BaseModel):
+    lignes: list[ResultLineView]
 
 
 def _view(game: ActiveGame) -> GameView:
@@ -129,12 +148,14 @@ def _counting_unknown_codes(request: Request, account_id: uuid.UUID) -> Iterator
 async def read_active_game(
     request: Request, session: Session, account: PlayerAccount
 ) -> ActiveGameView:
-    """La partie active du joueur — ``null`` s'il n'en a pas —, et si son compte a déjà lu
-    l'avertissement « Joue prudemment »."""
-    game = await active_game(session, account.id, request.app.state.clock())
+    """La partie active du joueur — ``null`` s'il n'en a pas —, si son compte a déjà lu
+    l'avertissement « Joue prudemment », et la partie finie dont il lui reste le résultat à voir."""
+    now = request.app.state.clock()
+    game = await active_game(session, account.id, now)
     return ActiveGameView(
         partie=None if game is None else _view(game),
         avertissement_lu=account.safety_warning_read_at is not None,
+        resultat_a_voir=await unseen_result(session, account.id, now),
     )
 
 
@@ -181,4 +202,38 @@ async def leave(
     """Fait quitter cette partie au joueur, pour de bon."""
     with participation_refusals():
         await leave_game(session, account.id, game_id, request.app.state.clock())
+    await session.commit()
+
+
+@router.get("/partie/{game_id}/resultat")
+async def read_game_result(
+    game_id: uuid.UUID, session: Session, account: PlayerAccount
+) -> ResultView:
+    """Le résultat de cette partie close, pour l'un des joueurs présents à sa fin."""
+    with participation_refusals():
+        lines = await read_result(session, account.id, game_id)
+    return ResultView(
+        lignes=[
+            ResultLineView(
+                player_game_id=line.player_game_id,
+                pseudo=line.pseudo,
+                color_id=line.color_id,
+                pattern_id=line.pattern_id,
+                tuiles=line.tiles,
+                score=line.score,
+                rang=line.rank,
+                moi=line.mine,
+            )
+            for line in lines
+        ]
+    )
+
+
+@router.put("/partie/{game_id}/resultat/vu", status_code=status.HTTP_204_NO_CONTENT)
+async def mark_seen(
+    game_id: uuid.UUID, request: Request, session: Session, account: PlayerAccount
+) -> None:
+    """Marque vu le résultat de cette partie : ``GET /v1/partie`` ne le nomme plus à ce joueur."""
+    with participation_refusals():
+        await mark_result_seen(session, account.id, game_id, request.app.state.clock())
     await session.commit()
