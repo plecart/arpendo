@@ -621,6 +621,42 @@ reconstruction faite, et un refus se répare par le système de secours. La clé
 change aussi : `ssh-keygen -R api.arpendo.fr` sur le poste, et `DEPLOY_KNOWN_HOSTS` à reposer (même
 document).
 
+## Fermer un compte
+
+Un joueur qui ne respecte pas les conditions d'utilisation perd l'accès au jeu par une requête, sans
+écran d'administration (cadrage §12.6). Le serveur refuse le compte dès sa requête suivante.
+
+1. **Se connecter à la VM** (« Accès d'administration »), puis ouvrir `psql` dans le conteneur de la
+   base :
+
+   ```
+   sudo docker compose -f /opt/arpendo/depot/infra/compose.prod.yml --env-file /opt/arpendo/.env \
+     --env-file /opt/arpendo/deploiement.env exec postgres psql -U arpendo -d arpendo
+   ```
+
+2. **Fermer**, par le pseudo, sans tenir compte de la casse :
+
+   ```sql
+   UPDATE account SET status = 'banned' WHERE lower(pseudo) = lower('<pseudo>')
+   RETURNING id, pseudo, status;
+   ```
+
+   Un compte peut n'avoir pas encore de pseudo : le désigner alors par son identifiant,
+   `WHERE id = '<identifiant>'`.
+3. **Vérifier** qu'une seule ligne est rendue, avec `banned`. Aucune ligne : le pseudo ou
+   l'identifiant est faux, rien n'a changé.
+4. **Refermer le 22** (« Accès d'administration », étape 4).
+
+**Rouvrir** est la requête inverse, dont la ligne rendue porte `active` :
+
+```sql
+UPDATE account SET status = 'active' WHERE lower(pseudo) = lower('<pseudo>')
+RETURNING id, pseudo, status;
+```
+
+Limite acceptée : un joueur qui supprime son compte fermé peut en recréer un avec le même compte
+Google (ADR `backend-12`, « Menaces, à la mesure d'un jeu entre amis »).
+
 ## Répéter une migration sur la dernière sauvegarde
 
 Il n'y a pas de préproduction (ADR `backend-04`) : une migration se répète d'abord sur la dernière

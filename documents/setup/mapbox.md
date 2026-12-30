@@ -94,7 +94,7 @@ Le code : `api/src/arpendo_api/core/mapbox.py` (l'émission et le cache) et `cor
    puis répond `503 mapbox_injoignable` sur la route d'émission ; la carte passe dans son
    état « Erreur » (spec UX §3.2), sans release ni action des joueurs.
 2. Identifier le compte qui demandait les jetons (journal des requêtes, compteurs de rate limit)
-   et le passer `banned` (cadrage §12.6).
+   et le passer `banned` (cadrage §12.6), par `infra/README.md`, « Fermer un compte ».
 3. Recréer le secret (étape 1), le poser dans le `.env` du serveur, redémarrer l'api. Le service
    reprend au premier jeton émis.
 

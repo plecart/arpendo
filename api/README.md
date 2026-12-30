@@ -679,7 +679,7 @@ En production, sur la VM, la même commande avec `-f infra/compose.prod.yml`. Le
 vivantes du compte passent à `logout` — la seule raison de révocation qui ne soit pas un
 remplacement — et une ligne `auth.sessions_revoquees` dit combien. Le téléphone l'apprend à son
 rafraîchissement suivant, le jeton d'accès à sa requête suivante. Bannir passe par
-`account.status`, pas par ce script.
+`account.status`, pas par ce script : `infra/README.md`, « Fermer un compte ».
 
 | Réglage | Rôle |
 |---|---|
