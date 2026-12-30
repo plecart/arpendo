@@ -15,6 +15,7 @@ from pathlib import Path
 from arpendo_api.core.resources import Resources, open_resources
 from arpendo_api.core.settings import Settings, load_settings
 from arpendo_api.domains.compte.purge import PURGE_INTERVAL, purge_dead_sessions
+from arpendo_api.domains.territoire.cloture import CLOSE_INTERVAL, close_due_games
 from arpendo_api.domains.territoire.neutralisation import (
     NEUTRALIZE_INTERVAL,
     neutralize_departed,
@@ -77,6 +78,7 @@ TASKS: Mapping[str, tuple[float, Task]] = {
     "sessions": (PURGE_INTERVAL, purge_dead_sessions),
     "positions": (PURGE_INTERVAL, purge_old_batches),
     "neutralisation": (NEUTRALIZE_INTERVAL, neutralize_departed),
+    "cloture": (CLOSE_INTERVAL, close_due_games),
 }
 """Les tâches périodiques du worker, sous le nom qui les désigne.
 
@@ -85,8 +87,9 @@ l'ouverture des ressources, ni l'arrêt n'ont à changer. Le battement, la surve
 sauvegardes, horaire (``backups``), puis deux purges horaires : les sessions mortes depuis 90 jours
 (``domains/compte/purge.py``) et les lots de positions reçus depuis 72 h
 (``domains/territoire/purge.py``) ; enfin, toutes les quelques secondes, la neutralisation des
-tuiles d'un joueur parti (``domains/territoire/neutralisation.py``). Les autres tâches du jeu — fin
-de partie, bilans du flux, envoi des push — arrivent avec leurs domaines.
+tuiles d'un joueur parti (``domains/territoire/neutralisation.py``) et la clôture des parties à leur
+terme (``domains/territoire/cloture.py``). Les autres tâches du jeu — bilans du flux, envoi des
+push — arrivent avec leurs domaines.
 
 Le nom sert **au journal** : c'est lui qui dit quelle tâche a raté son tour, sans quoi il faudrait
 lire la trace pour le savoir. Le dictionnaire interdit par ailleurs deux entrées homonymes.

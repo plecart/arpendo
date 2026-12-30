@@ -7,7 +7,15 @@ from datetime import datetime, timedelta
 from typing import Any
 
 import h3.api.basic_int as h3
-from conftest import autorisation, client_de, fabrique_de
+from conftest import (
+    Inscrire,
+    autorisation,
+    client_de,
+    creer_partie,
+    fabrique_de,
+    faire_partir,
+    rejoindre_partie,
+)
 from fastapi import FastAPI
 from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,6 +25,7 @@ from arpendo_api.core.resources import open_resources
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.partie.models import Game, PlayerGame
 from arpendo_api.domains.partie.participation import ActiveGame
+from arpendo_api.domains.territoire.cloture import close_game
 from arpendo_api.domains.territoire.grid import cell_at, cell_to_hex
 from arpendo_api.domains.territoire.models import CaptureEvent, PositionBatch, StealLock, Tile
 from arpendo_api.domains.territoire.neutralisation import neutralize_departed, neutralize_next
@@ -120,12 +129,62 @@ async def neutraliser(app: FastAPI) -> None:
         await neutralize_departed(ressources)
 
 
+async def clore(app: FastAPI, partie: ActiveGame, heure: datetime | None = None) -> bool:
+    """La clôture de cette partie, commise, à son terme sauf à dater ; rend s'il y a divergence."""
+    async with fabrique_de(app).begin() as session:
+        return await close_game(session, partie.id, heure or partie.ends_at)
+
+
 async def participation(app: FastAPI, joueur: OpenedSession) -> uuid.UUID:
     async with fabrique_de(app)() as session:
         lue = await session.scalars(
             select(PlayerGame.id).where(PlayerGame.account_id == joueur.account_id)
         )
         return lue.one()
+
+
+async def jouer_une_partie(
+    app: FastAPI,
+    inscrire: Inscrire,
+    moi: OpenedSession,
+    alice: OpenedSession,
+    partie: ActiveGame,
+) -> tuple[OpenedSession, uuid.UUID]:
+    """Une partie dont les comptes s'écrivent à la main, un geste par heure, sur six tuiles A à F :
+
+    1. `moi` prend A, B, C ; 2. Alice vole A à `moi` et prend D ; 3. Chloé, arrivée, vole B à `moi`
+    et prend E, F ; 4. `moi` vole A à Alice ; 5. Chloé part ; 6. `moi` reprend B, sans victime ;
+    7. Chloé revient et reprend E, sans victime. F reste à personne : son auteur est parti.
+
+    À la fin, `moi` a A, B, C ; Alice, D ; Chloé, E. Un voisin prend les six dans une autre partie.
+    Rend Chloé, et sa seconde participation.
+    """
+    a, b, c, d, e, f = ((48.80 + rang / 100, 2.35) for rang in range(6))
+
+    def heure_suivante() -> datetime:
+        app.state.clock.instant += timedelta(hours=1)
+        heure: datetime = app.state.clock.instant
+        return heure
+
+    voisin, chloe = await inscrire(), await inscrire()
+    await creer_partie(app, voisin)
+    await marcher(app, voisin, heure_suivante(), a, b, c, d, e, f)
+
+    await marcher(app, moi, heure_suivante(), a, b, c)
+    await marcher(app, alice, heure_suivante(), a, d)
+    premiere = await rejoindre_partie(app, chloe, partie.code, 3)
+    await marcher(app, chloe, heure_suivante(), b, e, f)
+    ancienne = await participation(app, chloe)
+    await marcher(app, moi, heure_suivante(), a)
+    await faire_partir(app, chloe, premiere)
+    await marcher(app, moi, heure_suivante(), b)
+    await rejoindre_partie(app, chloe, partie.code, 3)
+    await marcher(app, chloe, heure_suivante(), e)
+    siennes = select(PlayerGame.id).where(
+        PlayerGame.account_id == chloe.account_id, PlayerGame.id != ancienne
+    )
+    async with fabrique_de(app)() as session:
+        return chloe, (await session.scalars(siennes)).one()
 
 
 def voisines(nombre: int) -> list[int]:

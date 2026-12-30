@@ -32,7 +32,8 @@ async def delete_account(session: AsyncSession, account_id: uuid.UUID, now: date
     4. L'effacement de ses lots de positions, dans toutes ses participations. Une instruction à
        part : elle voit le lot que le verrou a attendu.
     5. Son pseudo retiré de ses lignes d'instantané, dont les tuiles et les points restent, et
-       l'effacement de ses statistiques de joueur ; celles de la partie, anonymes, restent.
+       l'effacement de ses statistiques de joueur ; celles de la partie, anonymes, restent. À part
+       aussi : elles voient les lignes de la clôture que le verrou a attendue.
     6. ``DELETE FROM account`` : ses identités (le ``sub``) et ses sessions partent en cascade ;
        ``pseudo_claim`` reste — une empreinte sans texte ni compte, qui empêche de reprendre le
        pseudo. Ses participations restent, sans compte : leur clé étrangère vide
