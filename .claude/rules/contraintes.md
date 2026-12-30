@@ -167,7 +167,7 @@ renvoient. Un accord couvre ce qu'il nomme, rien d'autre ; le go de merge dans l
   3. un plan devenu faux — l'auto-challenge trouve un écart qui déplace le périmètre ou une
      décision verrouillée ;
   4. plus de 3 blocs estimés, un découpage en lots que l'issue ne porte pas, ou des lots
-     coordonnés, dont les sessions ne démarrent que dans un tour du mainteneur
+     coordonnés à démarrer, dont les sessions ne démarrent que dans un tour du mainteneur
      (`cycle-pr/references/coordinatrice.md`, « Au go du découpage ») ;
   5. une dépense, ou un effort `xhigh` non accordé ;
   6. un outil de la pipeline en panne (`cycle-pr` Étape 1, « Éprouver les outils d'abord »).

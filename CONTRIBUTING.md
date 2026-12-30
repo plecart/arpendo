@@ -51,7 +51,7 @@ Chaque maillon nomme qui l'exécute ; la répartition des rôles est dans `CLAUD
    vérité (un § falsifié → `contradiction`), puis corrige la spec — corps et brief d'agent —
    des issues dont la planification est devenue fausse. Porté par la session PR en fin de
    `cycle-pr` — collecte au `releveur`, corrections factuelles appliquées d'office, go du mainteneur
-   pour une fermeture, un périmètre ou une décision ; pour une issue
+   pour une fermeture, une décision verrouillée ou ce que l'issue promet de livrer ; pour une issue
    en lots coordonnés, par la coordinatrice au merge de la PR d'intégration.
 5. **Valider** — `plan-qa` → `execution-qa` → `bug-vers-issue`, chacun dans une session de
    dialogue, proposé quand un **thème se vide** de ses issues ouvertes. La QA ne re-teste jamais

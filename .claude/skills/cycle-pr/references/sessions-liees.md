@@ -52,8 +52,8 @@ prompt système d'un enfant la garde après son détachement n'est pas mesuré.
 
 ## Identité — un identifiant, jamais un chemin
 
-- L'enfant lit l'adresse de son parent dans **son prompt système**, où l'application l'écrit
-  (`to: local_…`). Il ne la lit pas dans `startedBy` : `list_sessions` exclut la session
+- L'enfant lit l'adresse de son parent dans son brief, qui prime s'il la porte, sinon dans **son
+  prompt système**, où l'application l'écrit (`to: local_…`). Il ne la lit pas dans `startedBy` : `list_sessions` exclut la session
   courante, donc l'enfant ne voit jamais sa propre ligne (mesuré le 2026-10-16, enfant jetable
   `local_1c8a08b0…`).
 - Le parent désigne l'enfant par le `session_id` (`local_…`) que `start_session` lui rend ; tant
@@ -177,7 +177,7 @@ L'enfant envoie au parent, par `SendMessage`, un message explicite sous l'une de
 
 - « lot \<k>/\<n> terminé — PR #\<M> mergée dans \<base> — passation : \<chemin> »
 - « relais demandé — passation : \<chemin> »
-- « interrogatoire #\<N> terminé — \<état> posé »
+- « interrogatoire #\<N> terminé — \<état> \<posé | annoncé> »
 - « démarrée — #\<N>, \<branche>, `local_…` », pour une session que le lead n'a pas démarrée
   lui-même : lot suivant d'un lot léger, relais
 - « terminé — \<livrable> », pour toute autre tâche
@@ -236,8 +236,11 @@ fois : « cette session a-t-elle autre chose à faire ? ». Six points, chacun l
    récapitulatif.
 
 Tout tient : une session **démarrée par une autre, détachée ou non**, envoie son message de fin et ne
-s'archive jamais elle-même ; **son parent** rejoue 1, 3, 4 et 5 avant de l'archiver. Une racine, que
-personne n'a démarrée, rend son récapitulatif, puis s'archive (`archive_session` sur `"self"`,
+s'archive jamais elle-même ; **son parent** rejoue 1, 3, 4 et 5 avant de l'archiver. Une session qui prend **la suite** d'une autre — lot suivant, relais,
+lead neuf — n'est pas son enfant, même née d'une carte de la sortante : en vague ou sous coordinatrice,
+le lead ou la coordinatrice l'archive ; sinon elle est racine. Elle ne compte pas au point 4 de la
+sortante, dont le livrable, au point 1 d'un relais, est la passation relue et la branche poussée. Une
+racine, que personne n'a démarrée, rend son récapitulatif, puis s'archive (`archive_session` sur `"self"`,
 qui termine la conversation), sauf si le mainteneur vient de lui écrire. Un point manque : la session
 reste ouverte et le nomme, sans demander si elle doit s'archiver. Refusé par l'application — session
 épinglée, ouverte à l'écran —, l'archivage se dit en une ligne et ne se contourne pas.

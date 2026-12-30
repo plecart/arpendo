@@ -1127,8 +1127,8 @@ Il confronte le **delta réel** de la PR aux issues du **même thème** et à ce
 une ancre** du delta (symbole, format, module, décision), puis **corrige le corps** de celles dont
 la planification est devenue fausse, sans publier le moindre commentaire. C'est le pendant *sortant* de l'auto-challenge *entrant* de l'Étape 1.
 
-Si une issue déjà `ready-for-agent` voit son **périmètre** ou une **décision verrouillée** modifié
-par cette passe, elle repasse en `needs-interrogation` : son interrogatoire portait sur une spec
+Si cette passe revient sur une **décision verrouillée** d'une issue déjà `ready-for-agent`, ou change
+ce qu'elle **promet de livrer** (`repercussions`, étape 5), elle repasse en `needs-interrogation` : son interrogatoire portait sur une spec
 qui n'existe plus.
 
 Quand elle est due, ne pas considérer la PR « terminée » tant que cette passe n'a pas été faite
@@ -1150,10 +1150,9 @@ session, ce qui libère son worktree (mesuré le 2026-10-18), puis retire celui-
 qui est le répertoire courant d'un processus ne s'efface pas (`pr-paralleles` Étape 8).
 Une session sait qu'elle a fini avant que le lead ne le sache : c'est elle qui porte ces faits.
 
-**Puis la session s'archive**, sans le demander, si le contrôle de fin passe
-([references/sessions-liees.md](references/sessions-liees.md), « Archiver — le contrôle de fin ») :
-démarrée par une autre, détachée ou non, elle envoie son message de fin et son parent l'archive ;
-lancée par le mainteneur, elle rend son récapitulatif puis s'archive elle-même.
+**Puis la session s'archive**, sans le demander, si le contrôle de fin passe — par elle-même, ou par
+sa session parente, comme le dit
+[references/sessions-liees.md](references/sessions-liees.md), « Archiver — le contrôle de fin ».
 
 ## Les 5 idées à retenir
 

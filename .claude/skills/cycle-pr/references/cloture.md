@@ -143,9 +143,10 @@ passation, depuis les artefacts, dans la variante « relais » de
 [references/sessions-liees.md](references/sessions-liees.md) (« Passation »), et la remet par ce
 chemin à la coordinatrice pour une session de lot coordonné
 ([references/coordinatrice.md](references/coordinatrice.md), « Relais en cours de lot »), sinon au
-mainteneur. Avant la passation, elle retire le worktree de son `relecteur`, que le relais ne peut pas
-reprendre ([references/passe-relecture.md](references/passe-relecture.md), « Son worktree »), et y
-écrit la dernière plage relue et les constats encore ouverts.
+mainteneur. Avant la passation, une passe en cours étant rendue ou notée « non rendue », elle retire le
+worktree de son `relecteur`, que le relais ne peut pas reprendre
+([references/passe-relecture.md](references/passe-relecture.md), « Son worktree ») ; la passation porte
+la dernière plage relue et les constats encore ouverts.
 Trois choses que le relais ne peut pas reconstituer, chacune payée :
 
 - **son bilan, déposé avant de rendre la main** — `bilan-session.py` sur son propre transcript,
