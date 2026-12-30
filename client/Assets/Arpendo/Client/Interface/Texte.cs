@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -13,6 +14,9 @@ namespace Arpendo.Client.Interface
     {
         /// <summary>Le style <c>type-display</c>.</summary>
         public const string Titre = "type-display";
+
+        /// <summary>Le nom « Arpendo » en tête de l'Accueil, hors de l'échelle de la spec UX §1.2 (<c>Marque.uss</c>).</summary>
+        public const string Nom = "nom-en-tete";
 
         /// <summary>Le style <c>type-headline</c>.</summary>
         public const string Intertitre = "type-headline";
@@ -51,10 +55,34 @@ namespace Arpendo.Client.Interface
         public float LargeurDe(string contenu) => Mesurer(contenu).x;
 
         /// <summary>
+        /// Ses lignes, de haut en bas, dans un panneau : la largeur de chacune, et le bas de ses lettres, jambages
+        /// compris, sous le haut de ce texte. UI Toolkit ne dit que la taille de l'ensemble.
+        /// </summary>
+        public IEnumerable<(float Largeur, float Bas)> Lignes()
+        {
+            var police = resolvedStyle.unityFontDefinition.fontAsset;
+            var (metriques, echelle) = (police.faceInfo, resolvedStyle.fontSize / police.faceInfo.pointSize);
+            // Un caractère que la police n'a pas se dessine dans une autre, et n'est pas compté.
+            float Jambage(string ligne) => ligne.Where(lettre => police.HasCharacter(lettre)).Select(lettre => police.characterLookupTable[lettre].glyph.metrics)
+                .Select(lettre => lettre.horizontalBearingY - lettre.height).Append(0f).Min();
+
+            var lignes = new List<string>();
+            foreach (var mot in text.Split(' '))
+            {
+                var suite = lignes.Count > 0 ? lignes[^1] + " " + mot : mot;
+                if (lignes.Count > 0 && LargeurDe(suite) <= layout.width)
+                    lignes[^1] = suite;
+                else
+                    lignes.Add(mot);
+            }
+            return lignes.Select((ligne, rang) => (LargeurDe(ligne), (rang * metriques.lineHeight + metriques.ascentLine - Jambage(ligne)) * echelle));
+        }
+
+        /// <summary>
         /// Garde un voisin de rangée, aligné en haut comme ce texte, centré sur sa première ligne, à toute
         /// échelle de police.
         /// </summary>
-        /// <param name="voisin">Une icône, un compteur : un élément d'une seule ligne.</param>
+        /// <param name="voisin">Une icône : un élément d'une seule ligne.</param>
         public void CentrerSurLaPremiereLigne(VisualElement voisin)
         {
             void Centrer(GeometryChangedEvent _)

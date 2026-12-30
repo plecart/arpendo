@@ -9,6 +9,11 @@
     overflow: hidden;
 }
 
+/* Ce qu'il laisse libre au-dessus de lui : la ligne du titre d'une page (VueDuBandeau.LigneAuDessus). */
+.bandeau__dessus {
+    flex-shrink: 0;
+}
+
 /* Il entre par le haut, où il vit, et ne se voit pas hors de son cadre. */
 .bandeau__boite {
     padding: var(--space-4);

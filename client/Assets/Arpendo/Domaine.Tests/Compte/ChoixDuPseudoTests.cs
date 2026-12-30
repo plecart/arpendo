@@ -150,8 +150,8 @@ namespace Arpendo.Domaine.Tests.Compte
         [TestCase("format-du-serveur", EtatDuChoix.Refus, IconeDeMessage.Erreur, Aide)]
         [TestCase("refuse", EtatDuChoix.Refus, IconeDeMessage.Erreur, "Ce pseudo n'est pas autorisé.")]
         [TestCase("pris", EtatDuChoix.Refus, IconeDeMessage.Erreur, "Alex est déjà pris.")]
-        [TestCase("disponible", EtatDuChoix.Disponible, IconeDeMessage.Valide, "Alex est disponible.")]
-        [TestCase("envoi", EtatDuChoix.Disponible, IconeDeMessage.Valide, "Alex est disponible.")]
+        [TestCase("disponible", EtatDuChoix.Disponible, IconeDeMessage.Valide, "Alex est disponible")]
+        [TestCase("envoi", EtatDuChoix.Disponible, IconeDeMessage.Valide, "Alex est disponible")]
         [TestCase("injoignable", EtatDuChoix.ServeurInjoignable, IconeDeMessage.Avertissement, Injoignable)]
         [TestCase("hors-ligne", EtatDuChoix.HorsLigne, IconeDeMessage.Avertissement, AVerifier)]
         [TestCase("hors-ligne-vide", EtatDuChoix.HorsLigne, IconeDeMessage.Aucune, Aide)]
@@ -614,7 +614,7 @@ namespace Arpendo.Domaine.Tests.Compte
 
             banc.Compte.Envois[0].SetResult(issue);
 
-            Assert.That(banc.Choix.Message, Is.EqualTo("Alex est disponible."));
+            Assert.That(banc.Choix.Message, Is.EqualTo("Alex est disponible"));
             Assert.That(banc.Changements, Is.EqualTo(changements + 1));
             VerifierLaReprise(banc);
         }

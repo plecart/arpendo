@@ -25,7 +25,10 @@ namespace Arpendo.Client.Interface
         readonly Texte _message = new Texte(Texte.Corps);
         readonly Bouton[] _boutons = { Bouton.Texte(""), Bouton.Texte("") };
         readonly OuvertureAnimee _ouverture;
+        readonly ZoneSure _zone = new ZoneSure();
+        readonly VisualElement _dessus = new Bloc("bandeau__dessus");
         EntreeDuBandeau _entree;
+        VisualElement _ligneAuDessus;
 
         /// <param name="libelles">Le libellé de chaque action que cet écran peut proposer.</param>
         public VueDuBandeau(IReadOnlyDictionary<ActionDuBandeau, string> libelles)
@@ -44,9 +47,9 @@ namespace Arpendo.Client.Interface
             var boite = new Bloc("bandeau__boite", defilement, new Bloc("bandeau__contour"));
             // Le toucher ne traverse pas le bandeau vers l'écran.
             var cadre = new Bloc("bandeau", boite) { pickingMode = PickingMode.Position };
-            var zone = new ZoneSure();
-            zone.Add(cadre);
-            Add(zone);
+            _zone.Add(_dessus);
+            _zone.Add(cadre);
+            Add(_zone);
 
             // La largeur de la rangée, et les deux textes, qui grandissent avec la police.
             foreach (var element in new VisualElement[] { _rangee, _message, _boutons[0] })
@@ -79,6 +82,22 @@ namespace Arpendo.Client.Interface
             _ouverture.Ouvrir();
         }
 
+        /// <summary>
+        /// La ligne de l'écran sous laquelle le bandeau se pose, celle de son titre (spec UX §2.4), où qu'elle
+        /// aille ; <c>null</c>, il est en haut de la zone sûre.
+        /// </summary>
+        public VisualElement LigneAuDessus
+        {
+            get => _ligneAuDessus;
+            set
+            {
+                _ligneAuDessus?.UnregisterCallback<GeometryChangedEvent>(SuivreLaLigne);
+                _ligneAuDessus = value;
+                _ligneAuDessus?.RegisterCallback<GeometryChangedEvent>(SuivreLaLigne);
+                SuivreLaLigne(null);
+            }
+        }
+
         /// <summary>Ajoute le message et les actions à la hiérarchie d'accessibilité de l'écran.</summary>
         public void AjouterA(AccessibilityHierarchy hierarchie)
         {
@@ -103,6 +122,9 @@ namespace Arpendo.Client.Interface
             foreach (var (bouton, action) in _boutons.Zip(entree.Actions, (bouton, action) => (bouton, action)))
                 bouton.Libelle = _libelles[action];
         }
+
+        void SuivreLaLigne(GeometryChangedEvent _) =>
+            _dessus.style.height = _ligneAuDessus == null ? 0f : Mathf.Max(0f, _ligneAuDessus.worldBound.yMax - _dessus.worldBound.yMin);
 
         // À côté du message tant qu'aucun mot ne s'y coupe : ceux du libellé dans la moitié de la rangée, la part que
         // Bandeau.uss lui laisse, ceux du message dans ce qu'il reste. Dessous sinon (spec UX §2.4).

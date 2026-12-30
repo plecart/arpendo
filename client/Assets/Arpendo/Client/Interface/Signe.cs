@@ -84,27 +84,28 @@ namespace Arpendo.Client.Interface
         /// <summary>Le carré du signe de côté <paramref name="cote"/>, le centre de l'hexagone à <paramref name="centre"/>. Fonction pure.</summary>
         public static Rect Carre(Vector2 centre, float cote) => new Rect(centre - (Centre - Coin) * (cote / Cote), new Vector2(cote, cote));
 
+        /// <summary>Les sommets d'un tracé, dans son carré dont une unité vaut <paramref name="unite"/>. Fonction pure.</summary>
+        public static Vector2[] DansLeCarre(IReadOnlyList<Vector2> trace, float unite) => trace.Select(point => (point - Coin) * unite).ToArray();
+
         void Dessiner(MeshGenerationContext contexte)
         {
             var unite = contentRect.width / Cote;
             if (!(unite > 0f))
                 return;
-            Vector2 Poser(Vector2 point) => (point - Coin) * unite;
-
             var crayon = contexte.painter2D;
             (crayon.lineWidth, crayon.lineJoin) = (Trait * unite, LineJoin.Round);
             crayon.strokeColor = Estompee(OpaciteDeLOeuf);
-            crayon.TracerLeContour(Oeuf.Select(Poser).ToArray());
+            crayon.TracerLeContour(DansLeCarre(Oeuf, unite));
             crayon.Stroke();
 
             crayon.strokeColor = Estompee(OpaciteDeLAnneau);
             crayon.BeginPath();
-            crayon.Arc(Poser(Centre), RayonDeLAnneau * unite, 0f, 360f);
+            crayon.Arc((Centre - Coin) * unite, RayonDeLAnneau * unite, 0f, 360f);
             crayon.ClosePath();
             crayon.Stroke();
 
             crayon.fillColor = _teinte;
-            crayon.TracerLeContour(Hexagone.Select(Poser).ToArray());
+            crayon.TracerLeContour(DansLeCarre(Hexagone, unite));
             crayon.Fill();
         }
 

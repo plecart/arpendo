@@ -1,8 +1,9 @@
 /*
  * Les styles de texte de la spec UX §1.2, une classe par jeton et par graisse : sa taille, et le FontAsset
  * qui porte sa graisse et son interligne (Arpendo.Editeur.PolicesDInterface). Un jeton entre ici avec le
- * premier texte qui l'emploie. --taille-du-texte redit la taille à EchelleDePolice, qui la multiplie par
- * l'échelle de police du système. La couleur est à la vue.
+ * premier texte qui l'emploie. --taille-du-texte dit la taille à EchelleDePolice, qui la multiplie par
+ * l'échelle de police du système et la pose : un texte qui ne la suit pas (Texte) n'a pas ces tailles. La
+ * couleur est à la vue.
  */
 :root {
     -unity-font-definition: url("Polices/Lato-Regular.asset");
@@ -18,7 +19,6 @@
 
 .type-display {
     --taille-du-texte: var(--type-display-size);
-    font-size: var(--type-display-size);
     -unity-font-definition: url("Polices/Lato-Bold-display.asset");
 }
 
@@ -28,14 +28,12 @@
 
 .type-headline {
     --taille-du-texte: var(--type-headline-size);
-    font-size: var(--type-headline-size);
     -unity-font-definition: url("Polices/Lato-Bold-headline.asset");
 }
 
 .type-body,
 .type-body-700 {
     --taille-du-texte: var(--type-body-size);
-    font-size: var(--type-body-size);
 }
 
 .type-body-700 {
@@ -44,7 +42,6 @@
 
 .type-label {
     --taille-du-texte: var(--type-label-size);
-    font-size: var(--type-label-size);
     -unity-font-definition: url("Polices/Lato-Regular-label.asset");
 }
 
@@ -54,7 +51,6 @@
 
 .type-caption {
     --taille-du-texte: var(--type-caption-size);
-    font-size: var(--type-caption-size);
     -unity-font-definition: url("Polices/Lato-Regular-caption.asset");
 }
 

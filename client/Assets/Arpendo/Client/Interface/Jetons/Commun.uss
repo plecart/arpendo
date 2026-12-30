@@ -19,8 +19,9 @@
      * §1.2 Typographie : les tailles sous 410 dp de large ; GrandPalier.uss porte les autres. La graisse et
      * l'interligne, qu'USS ne porte pas, viennent du FontAsset que désigne la classe du jeton
      * (Typographie.uss). Les chiffres tabulaires (tnum) non plus : ceux de Lato ont tous la même avance.
-     * Sans unité, une longueur est en px (doc Unity 6000.3, « USS data types ») ; avec « px », le C#, qui relit
-     * ces tailles et l'avancée de la pointe, ne les lirait pas.
+     * Ces tailles et l'avancée de la pointe sont sans unité : le C#, qui les relit, ne les lirait pas avec « px ».
+     * Elles ne valent donc que pour lui : une règle « font-size: var(--type-body-size) » n'a aucun effet (mesuré
+     * le 30 décembre 2026, 6000.3.30f1).
      */
     --type-display-size: 25;  /* interligne 29, graisse 700 */
     --type-headline-size: 21; /* interligne 25, graisse 700 */

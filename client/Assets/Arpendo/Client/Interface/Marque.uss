@@ -1,6 +1,7 @@
 /*
  * La marque : le bloc de l'Accueil (BlocDeMarque, spec UX §5), le signe et les formes de son dessin (Signe,
- * Forme), le nom en grand (Logotype), et la page verte qui les assemble (EcranDeMarque, §2.1, §4 et §11.2).
+ * Forme), le nom en grand (Logotype), la page verte qui les assemble (EcranDeMarque, §2.1, §4 et §11.2), et le signe
+ * vu de près, avec la tête de page qu'il porte (SigneDePres, §4).
  */
 .bloc-de-marque {
     flex-shrink: 0;
@@ -42,6 +43,57 @@
     margin-top: var(--space-2);
     color: var(--on-surface-muted);
     -unity-text-align: upper-center;
+}
+
+/*
+ * Le signe vu de près. Le C# place son carré d'après l'écran ; la trame le remplit. Une variable lue par le C# vise
+ * l'élément qui la lit.
+ */
+.signe-de-pres__carre {
+    position: absolute;
+    --signe-fond: var(--surface-dim);
+    --signe-bande: var(--band);
+    --signe-plein: var(--image);
+}
+
+.signe-de-pres__trame {
+    --forme-maillage: url("Formes/trame.bytes");
+    --forme-teinte: var(--trame);
+}
+
+/* La tête d'une page, sur l'hexagone : en haut de la zone sûre, à l'écart du dessin validé. */
+.tete {
+    flex-shrink: 0;
+    margin: var(--space-2) var(--space-5) 0 var(--space-5);
+}
+
+/* Celle de l'Accueil laisse 48 dp à l'icône Paramètres (§5), en plus de la marge. */
+.tete--marque {
+    margin-right: 68px;
+}
+
+/* Le nom, hors de l'échelle de §1.2 : les tailles du dessin validé (documents/audit-visuel/directions/g/etats/pages.css, --nom). */
+.nom-en-tete {
+    --taille-du-texte: 27;
+    letter-spacing: 2px;
+    -unity-font-definition: url("Polices/Roboto-Medium-nom.asset");
+}
+
+.grand-palier .nom-en-tete {
+    --taille-du-texte: 32;
+}
+
+/* Les têtes des trois pages, l'une sur l'autre, que le signe mesure : elles ne se voient pas. */
+.signe-de-pres__tetes {
+    flex-grow: 1;
+    visibility: hidden;
+}
+
+.signe-de-pres__tetes > .tete {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
 }
 
 /* Dans le carré du signe, que leur parent place. */

@@ -33,6 +33,7 @@ namespace Arpendo.Client.Partie
             : base(textes["rejoindreTitre"], textes["codeAide"], TouchScreenKeyboardType.ASCIICapable)
         {
             AddToClassList(ClasseUss + "--code");
+            EchelleDePolice.Suivre(Saisie.Q(className: TextField.inputUssClassName));
             Saisie.RegisterValueChangedCallback(SurLeChangement);
         }
 

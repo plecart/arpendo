@@ -192,7 +192,9 @@ namespace Arpendo.Client.Tests.Demarrage
             _serveur.Corps = @"{""id"":""compte-1"",""disponible"":true}";
             _pilote.Derouler();
             Assert.That((Ecrans(), LeBandeau(), _fins), Is.EqualTo(("EcranDuPseudo", (string)null, 0)));
-            Assert.That(Lus(), Does.Contain(Textes.Fr["pseudoSousTitre"]));
+            Assert.That(Lus(), Does.Contain(Textes.Fr["pseudoAide"]));
+            var bandeau = _calques.Q<VueDuBandeau>();
+            Assert.That(bandeau.LigneAuDessus, Is.SameAs(_pseudo.Ecran.Titre));
 
             _pseudo.Ecran.Champ.Saisie.value = "Alex";
             _maintenant += TimeSpan.FromSeconds(1);
@@ -200,6 +202,7 @@ namespace Arpendo.Client.Tests.Demarrage
             _serveur.Corps = @"{""id"":""compte-1"",""pseudo"":""Alex""}";
             Toucher("Continuer");
             Assert.That((_calques[Calque.Ecran].childCount, _fins), Is.EqualTo((0, 1)));
+            Assert.That(bandeau.LigneAuDessus, Is.Null, "les autres écrans n'ont pas de titre en haut");
         }
 
         [Test]

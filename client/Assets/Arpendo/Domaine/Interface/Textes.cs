@@ -12,9 +12,9 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 97 textes, sans pluriel. Cinq ont
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 96 textes, sans pluriel. Quatre ont
         /// des paramètres, que <see cref="string.Format(string, object[])"/> compose :
-        /// <c>pseudoHorsDuJeu</c>, <c>pseudoCompteur</c>, <c>pseudoPris</c>, <c>pseudoDisponible</c>
+        /// <c>pseudoHorsDuJeu</c>, <c>pseudoPris</c>, <c>pseudoDisponible</c>
         /// et <c>creerEncart</c>. Quatre familles finissent par la valeur qu'elles nomment : <c>duree</c> et
         /// <c>dureeParlee</c>, <c>mois</c>, <c>couleur</c>. Une langue de plus serait une table de plus, aux
         /// mêmes clés.
@@ -128,12 +128,9 @@ namespace Arpendo.Domaine.Interface
             // S'affiche comme `pseudoHorsDuJeu`.
             { "pseudoTropCourt", "Il faut au moins 3 caractères." },
 
-            // Compteur sous le champ du pseudo, « 7 / 16 » dans la spec UX §4.1 : {0}, le nombre de
-            // caractères saisis ; {1}, le maximum (`Pseudo.LongueurMaximale`).
-            { "pseudoCompteur", "{0} / {1}" },
-
-            // Cité — spec UX §4.1, ne pas modifier. Sous-titre de l'écran du choix du pseudo.
-            { "pseudoSousTitre", "Il sera visible par les autres joueurs." },
+            // Cité — spec UX §4.1, ne pas modifier. Sous le champ, précédé d'un cadenas, quand le pseudo est
+            // valide et disponible : le seul avertissement avant « Continuer ».
+            { "pseudoDefinitif", "Définitif" },
 
             // Cité — spec UX §4.1, ne pas modifier. Message du champ pendant qu'une vérification de
             // disponibilité est en route.
@@ -148,8 +145,8 @@ namespace Arpendo.Domaine.Interface
             { "pseudoPris", "{0} est déjà pris." },
 
             // Cité — spec UX §4.1, ne pas modifier. Le pseudo est valide et disponible : {0}, comme
-            // dans `pseudoPris`.
-            { "pseudoDisponible", "{0} est disponible." },
+            // dans `pseudoPris`. Annoncé par le lecteur d'écran, jamais affiché : la coche suffit.
+            { "pseudoDisponible", "{0} est disponible" },
 
             // Cité — spec UX §4.1, ne pas modifier. Message du champ quand un pseudo bien formé attend
             // le réseau pour être vérifié.

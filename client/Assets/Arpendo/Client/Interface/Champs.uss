@@ -1,27 +1,17 @@
 /*
- * Les champs de saisie (ChampDeSaisie, ChampDuPseudo, ChampDuCode) : spec UX §1.7, §1.9, §4.1 et §5.2.
- * Chaque valeur est une variable de Jetons/, hors la hauteur et le rayon du champ, que son nouveau dessin
- * (§1.9) remplacera, l'épaisseur du contour, et les marges et le trait que le thème par défaut donne à la
- * saisie, remis à zéro ; ce qu'USS ne porte pas est dit en commentaire.
+ * Les champs de saisie (ChampDeSaisie, ChampDuPseudo, ChampDuCode) : spec UX §1.7, §1.9, §4.1 et §5.2. Ce qui leur
+ * est commun, puis chacun. Chaque valeur est une variable de Jetons/, hors la hauteur et le rayon du champ du code,
+ * que son nouveau dessin (§1.9) remplacera, l'épaisseur des traits, la place de l'icône du pseudo, et les marges et le
+ * trait que le thème par défaut donne à la saisie, remis à zéro ; ce qu'USS ne porte pas est dit en commentaire.
  */
 .champ__saisie {
     margin: 0;
 }
 
 .champ__saisie .unity-base-text-field__input {
-    /* Une hauteur minimale, pour que le texte à 200 % ne soit pas tronqué. */
-    min-height: 56px;
-    /* La place de l'indicateur, gardée en permanence : le texte ne bouge pas quand il paraît. */
-    padding-right: var(--space-12);
     /* Le trait est à champ__contour : ni celui d'Unity, ni son bleu au focus et au survol. */
     border-width: 0;
-    border-radius: 8px;
-    background-color: var(--surface);
     color: var(--on-surface);
-    /* Le curseur est noir par défaut, invisible en mode sombre. */
-    --unity-cursor-color: var(--on-surface);
-    --taille-du-texte: var(--type-body-size);
-    font-size: var(--type-body-size);
 }
 
 /* À part, pour que le trait qui s'épaissit ne déplace ni le texte ni la hauteur. */
@@ -31,13 +21,25 @@
     right: 0;
     bottom: 0;
     left: 0;
+}
+
+.champ--code .champ__contour {
     border-width: 1px;
     border-radius: 8px;
     border-color: var(--outline);
 }
 
-.champ__saisie:focus > .champ__contour {
+.champ--code > .champ__saisie:focus > .champ__contour {
     border-width: 2px;
+}
+
+/* Un trait sous la ligne, de la même épaisseur dans tous les états (§1.9). */
+.champ--pseudo .champ__contour {
+    border-bottom-width: 3px;
+    border-color: var(--stroke);
+}
+
+.champ__saisie:focus > .champ__contour {
     border-color: var(--accent);
 }
 
@@ -46,29 +48,72 @@
     border-color: var(--danger);
 }
 
-/* La vérification en cours (§4.1), à égale distance du bord et du texte. */
+/* La vérification en cours (§4.1, §5.2), au bout de la saisie. */
 .champ__saisie > .indicateur {
     position: absolute;
-    top: 50%;
-    right: var(--space-3);
     width: var(--space-6);
     height: var(--space-6);
+}
+
+/* À égale distance du bord et du texte. */
+.champ--code > .champ__saisie > .indicateur {
+    top: 50%;
+    right: var(--space-3);
     translate: 0 -50%;
     color: var(--on-surface-muted);
 }
 
 /*
- * type-mono (§1.2, §1.7) ; 0,30 em d'interlettrage : letter-spacing s'écrit en px mais se compte en centièmes de
- * cadratin, donc suit l'échelle de police (mesuré par EcransDeMarqueTests, 6000.3.30f1).
+ * Le code, en type-mono (§1.2, §1.7) ; 0,30 em d'interlettrage : letter-spacing s'écrit en px mais se compte en
+ * centièmes de cadratin, donc suit l'échelle de police (mesuré par EcransDeMarqueTests, 6000.3.30f1).
  */
 .champ--code .unity-base-text-field__input {
+    /* Une hauteur minimale, pour que le texte à 200 % ne soit pas tronqué. */
+    min-height: 56px;
+    /* La place de l'indicateur, gardée en permanence : le texte ne bouge pas quand il paraît. */
+    padding-right: var(--space-12);
+    border-radius: 8px;
+    background-color: var(--surface);
+    /* Le curseur est noir par défaut, invisible en mode sombre. */
+    --unity-cursor-color: var(--on-surface);
     --taille-du-texte: var(--type-mono-size);
-    font-size: var(--type-mono-size);
     letter-spacing: 30px;
     -unity-font-definition: url("Polices/RobotoMono-Medium.asset");
 }
 
-/* L'icône et le compteur se centrent sur la première ligne du message (Texte). */
+/*
+ * Le pseudo, en type-hero (§1.2) : le C# lui donne sa taille et sa hauteur, et garde la place de l'icône
+ * (ChampDuPseudo). Il pose sur son trait, à 4 dp, quand il rapetisse. L'entrée d'Unity est plus large que seize « W » au
+ * plus grand : dans une entrée à la largeur de l'écran, une frappe qui dépasse, avant de rapetisser, la fait défiler, et
+ * elle le reste (sources d'Unity 6000.3, TextInputBase.UpdateScrollOffset).
+ */
+.champ--pseudo > .champ__saisie {
+    overflow: hidden;
+}
+
+.champ--pseudo .unity-base-text-field__input {
+    flex: 0 0 500%;
+    min-height: 0;
+    padding: 0 0 7px 0;
+    background-color: rgba(0, 0, 0, 0);
+    --unity-cursor-color: var(--accent);
+    -unity-font-definition: url("Polices/Lato-Bold-hero.asset");
+    -unity-text-align: lower-left;
+}
+
+/* L'icône, ou l'indicateur à sa place : 14 dp plus haut que le bas de la ligne, comme au dessin validé. */
+.champ--pseudo > .champ__saisie > .icone,
+.champ--pseudo > .champ__saisie > .indicateur {
+    position: absolute;
+    right: 0;
+    bottom: 21px;
+}
+
+.champ--pseudo > .champ__saisie > .indicateur {
+    color: var(--on-surface);
+}
+
+/* L'icône se centre sur la première ligne du message (Texte). */
 .champ__pied {
     flex-direction: row;
     align-items: flex-start;
@@ -97,17 +142,16 @@
     color: var(--on-surface-muted);
 }
 
-.champ__message--valide {
-    color: var(--accent);
-}
-
-.champ__message--erreur {
+.champ--code.champ--erreur .champ__message {
     color: var(--danger);
 }
 
-/* « 7 / 16 », aligné à droite (§4.1). */
-.champ__compteur {
-    flex-shrink: 0;
-    margin-left: var(--space-2);
+/* L'icône est au bout de la ligne : le message se lit seul (§4.1). */
+.champ--pseudo.champ--erreur .champ__message,
+.champ--pseudo.champ--avertissement .champ__message {
+    color: var(--on-surface);
+}
+
+.champ__cadenas {
     color: var(--on-surface-muted);
 }
