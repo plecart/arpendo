@@ -72,7 +72,7 @@ namespace Arpendo.Client.Tests.Demarrage
             _pseudo = new PiloteDuPseudo(Textes.Fr, compte, () => _reseauPresent, () => _maintenant);
             var partie = new ClientDeLaPartie(_relais, _client, "https://api.example");
             _accueil = new PiloteDeLAccueil(_calques, Textes.Fr, new Configuration(), partie, annoncer: _annonces.Add);
-            var sequence = SequenceDeDemarrage.DuJeu(_client, "https://api.example", _relais, compte, partie, reprises);
+            var sequence = SequenceDeDemarrage.DuJeu(_client, "https://api.example", _relais, compte, partie, reprises, _ => { });
             _pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, _client, connexion, _pseudo, _accueil);
             _pilote.Termine += () => _fins++;
         }

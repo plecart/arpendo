@@ -31,7 +31,7 @@ namespace Arpendo.Domaine.Partie
         /// <summary>Le code de partie, à donner à qui veut la rejoindre.</summary>
         public string Code { get; }
 
-        /// <summary>Le terme de la partie, à l'heure du serveur.</summary>
+        /// <summary>Le terme de la partie, à l'heure du téléphone : il se compare à son horloge, même fausse.</summary>
         public DateTimeOffset EndsAt { get; }
 
         /// <summary>Le verrou de vol, en secondes, figé à la création de la partie.</summary>

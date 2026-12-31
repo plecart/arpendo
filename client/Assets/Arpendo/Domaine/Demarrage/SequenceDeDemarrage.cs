@@ -139,13 +139,14 @@ namespace Arpendo.Domaine.Demarrage
         /// <param name="compte">Le compte du joueur.</param>
         /// <param name="partie">La partie du joueur.</param>
         /// <param name="reprises">Les reprises du processus, celles du client.</param>
+        /// <param name="partieTrouvee">Reçoit la partie active du joueur, à chaque déroulé qui la trouve.</param>
         /// <returns>La séquence, pas encore déroulée.</returns>
-        public static SequenceDeDemarrage DuJeu(ClientHttp client, string racineApi, IRelaisDeSession relais, ICompteDuJoueur compte, IPartieDuJoueur partie, Reprises reprises) =>
+        public static SequenceDeDemarrage DuJeu(ClientHttp client, string racineApi, IRelaisDeSession relais, ICompteDuJoueur compte, IPartieDuJoueur partie, Reprises reprises, Action<PartieActive> partieTrouvee) =>
             new SequenceDeDemarrage(
                 new EtapeDeVersion(client, racineApi),
                 new EtapeDeSession(relais, reprises),
                 new EtapeDuPseudo(compte, reprises),
-                new EtapeDePartieActive(partie, reprises));
+                new EtapeDePartieActive(partie, reprises, partieTrouvee));
 
         /// <summary>
         /// Déroule la séquence depuis sa première étape : au lancement, puis chaque fois que le joueur
