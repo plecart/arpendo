@@ -520,7 +520,7 @@ décrite ici. En ajout seul, c'est la source de l'audit, du débogage et du flux
 | `seq` | la position dans le journal entier, tirée de la séquence `journal_seq` (`bigint`) que partage `capture_event` : le curseur du flux est une position dans le journal, pas dans une table |
 | `game_id` | la partie, clé étrangère vers `game` |
 | `type` | l'un des cinq de `GAME_EVENT_TYPES` — `player_joined`, `player_left`, `tiles_neutralized`, `game_ending`, `game_ended` —, contrôlé par la contrainte `ck_game_event_type`, et par elle seule |
-| `payload` | le détail propre au type, `{}` par défaut ; pour `player_joined`, `{"player_game_id": "…"}` ; pour `player_left`, `{"player_game_id": "…", "tiles": 137}`, les tuiles du joueur au moment où il part, 0 compris ; ni pseudo ni compte dans l'un ni l'autre ; pour `tiles_neutralized`, `{"player_game_id": "…", "count": 2, "cells": ["8a…", "8a…"]}`, les tuiles d'un lot, en hexadécimal ; pour `game_ended`, `{"status": "ended_by_timer"}` ou `{"status": "abandoned"}`, le statut de fin de la partie |
+| `payload` | le détail propre au type, `{}` par défaut ; pour `player_joined`, `{"player_game_id": "…"}` ; pour `player_left`, `{"player_game_id": "…", "tiles": 137}`, les tuiles du joueur au moment où il part, 0 compris ; ni pseudo ni compte dans l'un ni l'autre ; pour `tiles_neutralized`, `{"player_game_id": "…", "count": 2, "cells": ["8a…", "8a…"]}`, les tuiles d'un lot, en hexadécimal ; pour `game_ending`, `{"minutes": 60}` ou `{"minutes": 10}`, ce qu'il reste avant le terme ; pour `game_ended`, `{"status": "ended_by_timer"}` ou `{"status": "abandoned"}`, le statut de fin de la partie |
 | `created_at` | l'instant de l'écriture, `now()` par défaut |
 
 L'application n'envoie ni `seq` ni, quand elle n'a rien à dire, `payload` et `created_at` : la
@@ -1202,6 +1202,7 @@ TASKS: Mapping[str, tuple[float, Task]] = {
     "positions": (PURGE_INTERVAL, purge_old_batches),
     "neutralisation": (NEUTRALIZE_INTERVAL, neutralize_departed),
     "cloture": (CLOSE_INTERVAL, close_due_games),
+    "fin_imminente": (ENDING_INTERVAL, announce_endings),
 }
 ```
 
@@ -1215,7 +1216,7 @@ laissées à tourner sur des ressources déjà fermées. L'attente entre deux to
 l'**événement d'arrêt** et non sur le temps — sans quoi un `docker compose stop` devrait patienter
 jusqu'au prochain réveil, ce qui deviendra insupportable à la première tâche horaire.
 
-Six tâches aujourd'hui. Le **battement** repose toutes les 10 secondes la date de
+Sept tâches aujourd'hui. Le **battement** repose toutes les 10 secondes la date de
 `/tmp/arpendo-worker-battement` ; le fichier n'a pas de contenu — c'est sa date que lit la sonde
 du conteneur. La **surveillance des sauvegardes** (`worker/backups.py`, ADR `backend-03`,
 décision 2) tourne toutes les heures : elle lit `archive_mode` et `pg_stat_archiver`, puis la date
@@ -1262,6 +1263,13 @@ l'identifiant de la partie, comme un tour de tâche en échec, et n'empêche pas
 tour. Si les tuiles de `tile` ne donnent pas le même décompte que le journal, celui-ci l'emporte, et
 une alerte Sentry part après le commit : cause `classement-divergent`, avec le seul identifiant de
 la partie.
+L'**annonce de la fin** (`domains/flux/fin_imminente.py`, cadrage §11.3) tourne toutes les 5
+secondes. À 60 puis à 10 minutes du terme d'une partie `active` où un joueur est présent, elle écrit
+`game_ending`, une transaction par annonce sous le verrou de la partie, une seule fois par seuil.
+Une partie n'annonce que les seuils plus courts qu'elle : 10 minutes seulement pour une partie de 30
+minutes ou d'une heure. Une annonce en retard de plus d'une minute, après un arrêt du worker, ne
+s'écrit pas : elle serait fausse. Celle qui échoue est journalisée avec l'identifiant de la partie,
+n'empêche pas les autres du même tour, et se retente aux tours suivants de cette minute.
 Les autres tâches du jeu (bilans du flux, envoi des push) arrivent avec leurs domaines.
 
 **L'arrêt passe par `signal.signal`, jamais par `loop.add_signal_handler`** : le second lève
@@ -1372,8 +1380,9 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   les statistiques que les deux écrivent (voir « Le worker »).
   `flux/` (Flux & notifications) : `activite.py` les nouvelles d'une partie, tirées du journal ;
   `lecture.py` l'état d'une partie et ses changements depuis un curseur ; `diffusion.py` les flux
-  ouverts, leurs réveils et l'écoute de PostgreSQL ; `routes.py` les routes de l'état, de l'activité
-  et du flux, montées sous `/v1` (voir « État et flux »).
+  ouverts, leurs réveils et l'écoute de PostgreSQL ; `fin_imminente.py` l'annonce de la fin d'une
+  partie (voir « Le worker ») ; `routes.py` les routes de l'état, de l'activité et du flux, montées
+  sous `/v1` (voir « État et flux »).
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, la clé des jetons d'accès et le secret Mapbox d'émission. Les afficher, les
