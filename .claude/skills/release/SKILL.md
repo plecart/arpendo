@@ -1,6 +1,6 @@
 ---
 name: release
-description: "Sort une version d'Arpendo — lit les PR mergées depuis le dernier tag, propose un numéro et sa raison, rédige la page de release pour un joueur, la montre en brouillon, puis, sur l'accord explicite du mainteneur, pose le tag qui déploie le serveur et publie la page une fois le déploiement vert. Porte aussi le retrait d'une version. À utiliser quand le mainteneur demande une version — « sors une version », « fais une release », « on publie ? », « retire la 0.2.0 » — ou accepte celle que propose le bilan d'une vague."
+description: "Sort une version d'Arpendo — lit les PR mergées depuis la dernière version, propose un numéro et sa raison, rédige la page de release pour un joueur, la montre en brouillon, puis, sur l'accord explicite du mainteneur, pose le tag qui déploie le serveur et publie la page une fois le déploiement vert. Porte aussi le retrait d'une version. À utiliser quand le mainteneur demande une version — « sors une version », « fais une release », « on publie ? », « retire la 0.2.0 » — ou accepte celle que propose le bilan d'une vague."
 argument-hint: "[X.Y.Z | retirer X.Y.Z]"
 ---
 
@@ -43,7 +43,7 @@ Proposer le numéro avec sa raison, en une phrase.
 ### La page
 
 ```markdown
-Depuis la <X.Y.Z précédente> :
+Depuis la <dernière X.Y.Z publiée> :
 
 **Pour les joueurs**
 
@@ -81,11 +81,12 @@ aucun tag.
 
 La porte à 0, montrer au mainteneur le lien du brouillon, le titre, le texte, le numéro et sa
 raison, le commit, et ce que le tag déclenche. Dire si la plage porte une migration de schéma : un
-retour arrière ne la défait pas. Puis **s'arrêter** et demander : « Je pose le tag et je mets le
+retour arrière ne la défait pas, et elle se répète d'abord sur la dernière sauvegarde
+(`infra/README.md`, « Répéter une migration sur la dernière sauvegarde »). Puis **s'arrêter** et demander : « Je pose le tag et je mets le
 serveur à jour ? »
 
 - **À reprendre** : `gh release edit vX.Y.Z --draft` avec ce qui change — `--title`, `--notes-file`,
-  `--tag`, `--target` —, la porte, la question de nouveau.
+  `--tag`, `--target`, `--prerelease=false` si le numéro devient `1.0.0` —, la porte, la question de nouveau.
 - **Refusé** : `gh release delete vX.Y.Z --yes`, après avoir relu par `gh release view` qu'il s'agit
   bien du brouillon. Aucun tag n'a été posé.
 
@@ -107,9 +108,9 @@ gh run watch <run> --exit-status
 
 **En échec, la page reste en brouillon.** Lire le journal, puis `infra/README.md`, « Ce qu'un échec
 laisse ». Un incident passager se relance par `gh workflow run deploy.yml --ref vX.Y.Z`. Un défaut du
-code se corrige sur `main` et sort sous le numéro suivant, un tag posé ne se déplaçant pas : `matiere`
-ne compte que depuis ce tag, la nouvelle page reprend donc ce qu'annonçait celle restée en brouillon. Si
-la production est abîmée, proposer au mainteneur le retour arrière ci-dessous.
+code se corrige sur `main` et sort sous le numéro suivant, un tag posé ne se déplaçant pas :
+`matiere` part de la dernière version **publiée**, la nouvelle page reprend donc ce qu'annonçait celle
+restée en brouillon, qui le reste. Si la production est abîmée, proposer au mainteneur le retour arrière ci-dessous.
 
 ## 4. Publier
 
@@ -129,8 +130,10 @@ l'accord du mainteneur.
 - **Un défaut ordinaire** — la version corrigée sort par ce skill, puis la page fautive reçoit en
   tête « Corrigée par la [X.Y.Z](lien). »
 - **Une version dangereuse** — perte de données, faille, application inutilisable :
-  1. le serveur revient au tag précédent, `gh workflow run deploy.yml --ref <tag précédent>`, sans
-     migration descendante (`infra/README.md`, « Retour arrière ») ;
+  1. le serveur revient au plus haut tag antérieur déjà déployé avec succès —
+     `gh run list --workflow deploy.yml --status success --json headBranch,createdAt` — et dont la
+     page n'est pas « Retirée » : `gh workflow run deploy.yml --ref <ce tag>`, sans migration
+     descendante (`infra/README.md`, « Retour arrière ») ;
   2. la page s'ouvre par « **Retirée** — <la raison>. Prenez la <X.Y.Z>. », et son APK est enlevé
      s'il y en a un, par `gh release delete-asset`.
 
