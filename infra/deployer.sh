@@ -28,8 +28,12 @@
 #   le candidat remplace `deploiement.env`, puis `up` recrée ce qui a changé et attend la santé des
 #   services. Un `up` en échec sort en 1 ; le rattraper, c'est redéployer le tag précédent — un
 #   retour arrière.
-# - Après un `up` réussi, et jamais après un échec, le script se réinstalle depuis le clone du tag,
-#   pour le déploiement suivant — le processus en cours garde le texte qu'il a lu : `install`
+# - Après un `up` réussi, si le `Caddyfile` que voit le conteneur n'est pas celui du tag, `caddy`
+#   seul est recréé : monté en fichier seul, le fichier que `git checkout` remplace reste l'ancien
+#   dans le conteneur, et `up` n'y voit aucun changement. Un échec, de la lecture ou de la
+#   recréation, sort en 1 et se rattrape comme celui du `up`.
+# - Après ces deux étapes, et jamais après un échec, le script se réinstalle depuis le clone du
+#   tag, pour le déploiement suivant — le processus en cours garde le texte qu'il a lu : `install`
 #   pose un nouveau fichier, et le descripteur ouvert lit toujours l'ancien (mesuré le 22 décembre
 #   2026, GNU coreutils 9.4, WSL Ubuntu : l'inode change). Même confiance que le compose et le
 #   `Caddyfile` du tag, déjà exécutés en root. Un tag dont la pile ne démarre pas ne remplace donc
@@ -57,6 +61,7 @@ MIGRE=$RACINE/migration.env
 MIGRE_CANDIDAT=$MIGRE.candidat
 # Là où l'amorçage pose le déployeur, et où la ligne `authorized_keys` le lance.
 DEPLOYEUR=/usr/local/sbin/arpendo-deployer
+RATTRAPAGE="redéployer le tag précédent, sans migration descendante"
 
 dire() {
     echo "arpendo-deployer : $*"
@@ -170,7 +175,18 @@ trap - EXIT HUP INT TERM
 mv "$CANDIDAT" "$DEPLOIEMENT"
 dire "$TAG : redémarrage"
 compose "$DEPLOIEMENT" up --wait --wait-timeout "$DELAI_DE_SANTE" ||
-    echouer "$TAG : redémarrage en échec — redéployer le tag précédent, sans migration descendante"
+    echouer "$TAG : redémarrage en échec — $RATTRAPAGE"
+# Comparé à ce que voit le conteneur, et non au commit précédent : un essai interrompu après
+# l'extraction se rattrape au suivant. Le point ajouté garde les sauts de ligne de fin, que `$(…)`
+# retire ; `&&`, et non un tube, rend l'échec d'`exec`.
+CADDYFILE_VU=$(compose "$DEPLOIEMENT" exec -T caddy cat /etc/caddy/Caddyfile && echo .) ||
+    echouer "$TAG déployé, mais le Caddyfile que voit caddy ne se lit pas — $RATTRAPAGE"
+if [ "$CADDYFILE_VU" != "$(cat "$DEPOT/infra/Caddyfile" && echo .)" ]; then
+    dire "$TAG : le Caddyfile a changé, caddy est recréé"
+    compose "$DEPLOIEMENT" up --wait --wait-timeout "$DELAI_DE_SANTE" \
+        --force-recreate --no-deps caddy ||
+        echouer "$TAG déployé, mais caddy ne démarre pas avec son Caddyfile — $RATTRAPAGE"
+fi
 install -m 755 "$DEPOT/infra/deployer.sh" "$DEPLOYEUR" ||
     echouer "$TAG déployé, mais la réinstallation de $DEPLOYEUR a échoué : à vérifier"
 dire "$TAG déployé"

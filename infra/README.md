@@ -347,7 +347,8 @@ L'ordre : lire le plus haut tag migré dans `migration.env` ; retenir le commit 
 déploiement), puis la migration éphémère `run --rm --no-deps api alembic upgrade head`, qui ne
 touche pas aux dépendances, et le tag devient le plus haut tag migré (`migration.env`, écrit par
 candidat puis renommage) ; le candidat remplace `deploiement.env` ; enfin `up --wait`, qui recrée
-ce qui a changé ; après ce `up` réussi seulement, le script se réinstalle depuis le clone du tag
+ce qui a changé, puis `caddy` seul est recréé si son `Caddyfile` n'est pas celui du tag ; après ces
+deux étapes réussies seulement, le script se réinstalle depuis le clone du tag
 (`install -m 755 depot/infra/deployer.sh /usr/local/sbin/arpendo-deployer`), pour le déploiement
 suivant — même confiance que le compose et le `Caddyfile` du tag, déjà exécutés en root. Chaque
 attente est bornée à 300 s. La migration ne redémarre aucun service — mesuré le 22 décembre 2026
@@ -355,6 +356,18 @@ attente est bornée à 300 s. La migration ne redémarre aucun service — mesur
 comme `POSTGRES_IMAGE` d'un tag à l'autre : `up --no-recreate` puis `run --no-deps` gardent le
 même conteneur ; sans `--no-deps`, `run` le recrée ; sans conteneur, `up --no-recreate` crée la
 base et attend qu'elle soit saine.
+
+**Un `Caddyfile` dont seul le contenu change.** Il est monté en fichier seul : `git checkout` le
+remplace par un nouvel inode, le conteneur en marche garde l'ancien, et `up` ne voit rien à
+recréer. Le script compare donc ce que voit le conteneur (`exec -T caddy cat /etc/caddy/Caddyfile`)
+au fichier du clone et, s'ils diffèrent, lance `up --wait --force-recreate --no-deps caddy` : à ces
+déploiements-là seulement, une coupure, qui peut durer les 25 s du `grace_period` quand un flux est
+ouvert. Comparer au conteneur, et non au
+commit précédent, rattrape au déploiement suivant un essai interrompu après l'extraction. Les pages
+d'`infra/site/`, montées par leur répertoire, suivent l'extraction sans rien recréer. Mesuré le
+31 décembre 2026 sur un projet jetable, à l'image `caddy` épinglée, par le script lui-même sous
+`dash` (Compose v5.8.1, Docker 29.10.2) : ancien contenu après `git checkout` puis `up`, nouveau
+après la recréation ; aucun autre conteneur recréé, et `caddy` pas davantage au même tag redéployé.
 
 **Le retour arrière.** Un tag plus ancien que le plus haut tag migré, celui de `migration.env` —
 comparé nombre par nombre : `v1.9.0` précède `v1.10.0` — se déploie sans la base ni la migration,
@@ -392,6 +405,10 @@ Ce qu'un échec laisse :
   `migration.env` le porte : le rattrapage est le retour arrière, le déploiement du tag précédent,
   qui saute la migration. Le déployeur n'est pas réinstallé : un tag dont la pile ne démarre pas ne
   le remplace pas ;
+- **au `Caddyfile`** — lecture ou recréation : la pile est sur le nouveau tag, mais `caddy` sert
+  encore l'ancien `Caddyfile`, ou ne démarre pas avec le nouveau, et plus rien n'est servi. Même
+  rattrapage qu'au `up`, déployeur non réinstallé : un `caddy` qui redémarre en boucle lit le
+  `Caddyfile` du tag précédent au redémarrage qui suit son extraction (mesuré le 31 décembre 2026, même projet) ;
 - **à la réinstallation** — la pile tourne sur le nouveau tag, le script sort en 1 : le
   déployeur installé est à vérifier, et à reposer par l'accès d'administration s'il le faut.
 
