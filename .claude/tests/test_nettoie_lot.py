@@ -456,6 +456,23 @@ def test_un_retrait_en_echec_sans_liste_lisible_ne_se_dit_pas_un_refus(lot: Lot)
     assert "refus" not in out
 
 
+def test_un_retrait_entame_sur_un_dossier_encore_enregistre_ne_se_dit_pas_un_refus(
+    lot: Lot,
+) -> None:
+    """Un effacement échoué en route a pu emporter des fichiers, même sans désenregistrer."""
+
+    def register_again() -> int:
+        git(lot.clone, "worktree", "add", "--quiet", "--detach", str(lot.folder), "origin/main")
+        return 255
+
+    lot.after_remove = register_again
+
+    code, out = lot.tidy()
+
+    assert (code, lot.folder.exists()) == (1, True)
+    assert "peut-être entamé" in out
+
+
 @windows_only
 def test_un_chemin_de_plus_de_260_caracteres_part_aussi(lot: Lot) -> None:
     deep_file(lot.folder / "cache")

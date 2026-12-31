@@ -51,6 +51,10 @@ Outcome = tuple[bool, str]
 
 SHA = re.compile(r"[0-9a-f]{40}")
 
+# Le code de `die()`, par lequel `git worktree remove` refuse avant de toucher au dossier. Un
+# effacement échoué en route sort sur un autre code.
+GIT_DIES = 128
+
 # Un lien que le système porte toujours : le détecteur doit le voir avant qu'on croie son « aucun ».
 WITNESS = (
     os.path.join(os.environ.get("SystemDrive", "C:") + os.sep, "Documents and Settings")
@@ -268,7 +272,7 @@ def remove_folder(run: Run, folder: str) -> Outcome:
     """Retire le worktree `folder`, puis finit ce que git a laissé.
 
     Raises:
-        Refusal: git a refusé le retrait : le dossier est toujours enregistré, et intact.
+        Refusal: git a refusé le retrait avant d'y toucher : un worktree verrouillé, par exemple.
     """
     code, _, motif = attempt(run, "git", "worktree", "remove", folder)
     if code:
@@ -276,8 +280,10 @@ def remove_folder(run: Run, folder: str) -> Outcome:
             refused = at(folder, worktrees(run)) is not None
         except Refusal as unreadable:
             return False, f"dossier {folder} : état inconnu — {motif} ; {unreadable}"
-        if refused:
+        if refused and code == GIT_DIES:
             raise Refusal(motif)
+        if refused:
+            return False, f"dossier {folder} : encore enregistré, peut-être entamé — {motif}"
         # Désenregistré, git échoue encore sur un chemin trop long ou un fichier tenu.
         purge(folder)
     return leftover(folder)
