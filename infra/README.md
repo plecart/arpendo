@@ -759,10 +759,11 @@ ce que la répétition crée porte le préfixe `arpendo-repetition` et disparaî
   même nom que si `WALG_PREVENT_WAL_OVERWRITE` est posé (doc WAL-G, `docs/PostgreSQL.md`,
   v3.0.10). La production pose `archive_mode=on` sur sa ligne de commande, pas dans ses données :
   le `off` explicite garde contre un `ALTER SYSTEM` futur, que la restauration ramènerait ;
-- des limites, `--memory 384m --cpus 0.5` : avec les 1 536 Mo de la pile (« Dimensionnement », en
-  tête de `compose.prod.yml`), 1 920 Mo sur les 2 Go de la CPX12. Tous ces plafonds atteints ensemble
-  ne laisseraient que 128 Mo à l'hôte : lire `free -m` avant, et répéter à une heure creuse. Non
-  mesuré ;
+- des limites sur les trois conteneurs qui travaillent, en plus des 1 536 Mo de la pile
+  (« Dimensionnement », en tête de `compose.prod.yml`) : 384 Mo à `backup-fetch`, soit 1 920 Mo ; puis
+  256 Mo à l'instance temporaire et 256 à la migration, qui tournent ensemble, soit 2 048 Mo — les
+  2 Go de la CPX12. Tous ces plafonds atteints ensemble ne laisseraient rien à l'hôte : lire `free -m`
+  avant chaque étape, répéter à une heure creuse, jamais pendant un déploiement. Non mesuré ;
 - de la place : un second exemplaire de la base doit tenir sur le disque (`df -h /`).
 
 **Les commandes** — non vérifiées : aucune n'a encore tourné. Elles tournent pour la première fois
@@ -788,8 +789,8 @@ docker volume create arpendo-repetition-data
    de restauration :
 
    ```
-   docker run --rm --user 999:999 --network arpendo-repetition "${WALG[@]}" \
-     -v arpendo-repetition-data:/var/lib/postgresql/data \
+   docker run --rm --user 999:999 --network arpendo-repetition \
+     --memory 384m --cpus 0.5 "${WALG[@]}" -v arpendo-repetition-data:/var/lib/postgresql/data \
      --entrypoint wal-g "$IMAGE_PG" backup-fetch /var/lib/postgresql/data LATEST
    docker run --rm --user 999:999 -v arpendo-repetition-data:/var/lib/postgresql/data \
      --entrypoint touch "$IMAGE_PG" /var/lib/postgresql/data/recovery.signal
@@ -801,7 +802,7 @@ docker volume create arpendo-repetition-data
 
    ```
    docker run -d --name arpendo-repetition-db --user 999:999 --network arpendo-repetition \
-     --memory 384m --cpus 0.5 "${WALG[@]}" -v arpendo-repetition-data:/var/lib/postgresql/data \
+     --memory 256m --cpus 0.5 "${WALG[@]}" -v arpendo-repetition-data:/var/lib/postgresql/data \
      "$IMAGE_PG" postgres -c archive_mode=off -c 'restore_command=wal-g wal-fetch %f %p'
    docker logs -f arpendo-repetition-db
    ```
@@ -821,7 +822,8 @@ docker volume create arpendo-repetition-data
    disparaît avec la commande :
 
    ```
-   time docker run --rm --network arpendo-repetition --read-only --tmpfs /tmp --env-file .env \
+   time docker run --rm --network arpendo-repetition --memory 256m --cpus 0.5 \
+     --read-only --tmpfs /tmp --env-file .env \
      -e ARPENDO_VERSION=repetition "$IMAGE_API" sh -c 'export DATABASE_URL="postgresql+asyncpg://arpendo:$POSTGRES_PASSWORD@arpendo-repetition-db:5432/arpendo"; exec alembic upgrade head'
    ```
 
@@ -1066,16 +1068,16 @@ Joué au dernier lot de #47, sur la VM amorcée, et relevé au plan de test :
   Storage Box lisible par l'uid 999, le préfixe, l'utilisateur et la clé libsodium du `.env`
   justes, la clé d'hôte vérifiée avant (« La clé d'hôte de la Storage Box »). Jusque-là, le
   `worker` alerte « sauvegarde trop ancienne » : c'est attendu.
-- **La mémoire tient** : `free -m` et `sudo docker stats --no-stream`, la pile saine, puis pendant la
-  première sauvegarde — la charge n'a été mesurée sur aucune machine (ADR `backend-13`,
-  « Conséquences »). Commandes non vérifiées sur la machine.
+- **La mémoire tient** : `free -m` et `sudo docker stats --no-stream`, la pile saine, pendant la
+  première sauvegarde, puis pendant un déploiement, où la migration éphémère s'ajoute — la charge n'a
+  été mesurée sur aucune machine (ADR `backend-13`, « Conséquences »). Commandes non vérifiées sur la machine.
 - **`unattended-upgrades` actif** : `apt-config dump | grep Periodic` rend `Update-Package-Lists`
   et `Unattended-Upgrade` à `"1"`, le fichier que pose l'amorçage. Commande non vérifiée.
-- **Les journaux effacés avant 30 jours** (« Les journaux ») : `docker info --format
+- **Les journaux effacés avant 30 jours** (« Les journaux ») : `sudo docker info --format
   '{{.LoggingDriver}}'` rend `journald` ; `systemd-analyze cat-config systemd/journald.conf` montre
   les réglages de `zz-arpendo.conf` en dernier ; le lendemain, `sudo ls -l /var/log/journal/*/` et
-  `journalctl --header` montrent un fichier de plus qu'à l'amorçage — la rotation quotidienne —, et
-  `/var/log/syslog` ne reçoit plus que les messages du noyau. Commandes non vérifiées sur la machine.
+  `sudo journalctl --header` montrent un fichier de plus qu'à l'amorçage — la rotation quotidienne —,
+  et `/var/log/syslog` ne reçoit plus que les messages du noyau. Commandes non vérifiées sur la machine.
 - **Le moniteur d'uptime Sentry**, sur `https://api.arpendo.fr/health`, vert dès le premier
   déploiement.
 

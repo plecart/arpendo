@@ -56,7 +56,7 @@ Chaque dépense future est attachée à un **événement observable**, jamais à
 | Déclencheur | Ce qu'on active | Delta |
 |---|---|---|
 | L'application quitte la piste de test interne pour une **publication publique** | CDN ou WAF de bordure | Hors budget du MVP, à chiffrer ce jour-là (ADR `backend-05`) |
-| CPU au-dessus de 70 % en pointe, mémoire sous tension, ou disque rempli à plus de 70 % | VM d'une taille au-dessus | ADR `backend-05` |
+| CPU au-dessus de 70 % en pointe, mémoire sous tension, ou disque rempli à plus de 70 % | VM d'une taille au-dessus | ADR `backend-05` (signaux), `backend-13` (taille visée) |
 | Plus de 40 lots/s en pointe | Plusieurs processus d'`api` sur la même VM | ADR `backend-01`, `backend-05` |
 | Le quota de **5 000 erreurs/mois** de Sentry Developer est atteint | Sentry Team | **+26 $/mois** |
 | Une **seconde instance d'API sur une seconde machine** devient nécessaire | Seconde machine, répartiteur de charge et Redis managé | À rechiffrer ce jour-là : le dernier chiffrage portait sur Scaleway |

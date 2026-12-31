@@ -211,7 +211,8 @@ def test_chaque_service_est_borne_redemarre_et_sonde(nom: str, bloc: dict[str, A
 
 MEMOIRE_DES_SERVICES = 1536
 """Mo : ce que les plafonds des cinq services peuvent réunir sur les 2 Go de la CPX12 (ADR
-`backend-13`, « Décision », point 3). Le quart restant est à l'hôte et au démon Docker."""
+`backend-13`, « Décision », point 3). Le quart restant est à l'hôte et au démon Docker ; pendant un
+déploiement, la migration éphémère y prend les 320 Mo de l'`api`, soit 1 856 en tout."""
 
 
 def test_les_plafonds_de_tous_les_services_tiennent_dans_la_machine() -> None:

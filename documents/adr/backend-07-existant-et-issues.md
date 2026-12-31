@@ -3,6 +3,9 @@
 **Statut : Accepté** le 7 décembre 2026 · proposé le 4 décembre 2026 · chantier 4 bis · voie T. Les issues ne sont pas modifiées ici :
 le chantier 9 les amende, par `/contradiction` et `repercussions`.
 
+**Corrigé le** 31 décembre 2026 : le renvoi sur les journaux vise l'ADR backend-14, qui remplace le
+point 3 de la « Décision » de l'ADR backend-06.
+
 ## Contexte
 
 Le dépôt, relevé le 4 décembre 2026 : `api/` compte 2 148 lignes de source et 4 516 lignes de tests.
