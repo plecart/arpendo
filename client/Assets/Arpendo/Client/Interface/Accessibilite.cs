@@ -94,7 +94,7 @@ namespace Arpendo.Client.Interface
             return noeud;
         }
 
-        // Sans place à l'écran, ou sans texte à lire, un nœud est inactif : le message vide d'un champ garde sa ligne.
+        // Sans place à l'écran, ou sans texte à lire, un nœud est inactif : un message effacé se tait avant sa mise en page.
         static void Suivre(AccessibilityNode noeud, string libelle)
         {
             noeud.label = libelle;
