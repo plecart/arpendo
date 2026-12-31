@@ -74,8 +74,9 @@ namespace Arpendo.Client.Rendu.Tests
 
         // La place de chaque message, et rien qui bouge.
         [UnityTest]
-        public IEnumerator Un_message_parait_sous_les_couleurs_ou_au_dessus_de_jouer_sans_rien_deplacer([ValueSource(nameof(Tailles))] Vector2Int taille, [Values] bool deJouer)
+        public IEnumerator Un_message_parait_sous_les_couleurs_ou_au_dessus_de_jouer_sans_rien_deplacer([ValueSource(nameof(Tailles))] Vector2Int taille, [Values] bool deJouer, [Values(1f, DensiteFractionnaire)] float densite)
         {
+            PixelsParDp = densite;
             yield return Montrer(taille);
             var (couleurs, bouton) = (Couleurs, Suite.worldBound);
             if (deJouer)
@@ -86,7 +87,7 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That((Couleurs, Suite.worldBound), Is.EqualTo((couleurs, bouton)));
             var message = Message.worldBound;
             Assert.That(Message.Q<Icone>().text, Is.EqualTo(Icone.Avertissement));
-            Assert.That(message.x, Is.EqualTo(20f));
+            Assert.That(message.x, Is.EqualTo(20f).Within(Pixel));
             Assert.That(deJouer ? bouton.y - message.yMax : message.y - couleurs.yMax, Is.EqualTo(deJouer ? 8f : 12f).Within(Pixel));
             Assert.That(Mathf.Min(message.y - couleurs.yMax, bouton.y - message.yMax), Is.GreaterThanOrEqualTo(8f - Pixel));
         }

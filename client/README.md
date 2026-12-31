@@ -361,6 +361,11 @@ modes à 360 × 800, et en clair à 461 × 1024 : tout texte entier, rien hors d
 recouvrement, et chaque bouton atteignable, en défilant s'il le faut. Un écran de plus est une ligne de la table `Ecrans` de
 `LocaleAllongeeTests`.
 
+À une densité où un dp n'est pas un nombre entier de pixels, UI Toolkit arrondit la largeur et la hauteur d'un élément selon sa
+place. Un `GeometryChangedEvent` qui pose une place d'après la mesure de ce qu'il déplace peut donc le faire à chaque image,
+sans fin : mesurer autre chose, ou ne changer qu'au-delà de 1 dp. `MiseEnPageStableTests` met en page chaque état des pages à
+une telle densité ; un état de plus est une ligne de sa table `Etats`.
+
 Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code, sur l'Accueil (§5.2) :
 
 - `ChampDeSaisie`, leur base : un `TextField` sans autocorrection, son clavier logiciel et sa longueur
@@ -378,7 +383,8 @@ Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code,
   message ;
 - `Partie/ChampDuCode`, avec sa flèche, son icône « coller » et leur message : un seul champ en pointe (`Pointe`), où
   six traits tiennent la place des lettres à venir. La flèche s'y emboîte à 4 dp ; la saisie et « Coller » s'arrêtent à
-  8 dp de sa cible. Dès que le code, entier, n'a plus sa place à côté de « Coller », mesuré, la flèche passe dessous.
+  8 dp de sa cible. Dès que le code, entier, n'a plus sa place à côté de « Coller », mesuré, la flèche passe dessous ;
+  elle ne remonte que s'il a 1 dp de plus.
   S'il ne l'a toujours pas, à 200 % sur un petit écran, il rapetisse de ce qu'il faut (`MesureDeTexte.Ajuster`).
   « Coller » lève `CollerDemande` : `PiloteDeLAccueil` lit le presse-papiers (`GUIUtility.systemCopyBuffer`), et
   `EntreeEnPartie.Coller` y cherche le code. Clavier `ASCIICapable`, `CodeDePartie.Saisir` à chaque

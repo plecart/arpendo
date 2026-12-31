@@ -36,10 +36,16 @@ namespace Arpendo.Client.Partie
         // La flèche s'emboîte à 4 dp de la pointe du champ, et les deux cibles sont à space-2 (spec UX §1.4, §1.9).
         const float Emboitement = 4f, EntreLesCibles = 8f;
 
+        // Descendue, la flèche ne remonte que si le code a 1 dp de plus : la largeur de « Coller », arrondie au pixel selon
+        // sa place, change avec elle, et la flèche pourrait sinon changer de place sans fin.
+        const float PourRemonter = 1f;
+
         // En cadratins : l'avance d'un caractère de Roboto Mono et l'interlettrage (Champs.uss), puis un trait et le
         // creux entre le milieu de la ligne et lui, ceux du dessin validé (documents/audit-visuel/directions/g/style.css,
         // .code .lettres u).
         const float Avance = 0.60f, Interlettrage = 0.30f, Pas = Avance + Interlettrage, LargeurDuTrait = 0.56f, EpaisseurDuTrait = 2f / 24f, CreuxDuTrait = 10f / 24f;
+
+        const string ClasseFlecheDessous = ClasseUss + "--fleche-dessous";
 
         static readonly CustomStyleProperty<float> AvanceeDeLaPointe = new CustomStyleProperty<float>("--code-avancee");
 
@@ -212,8 +218,9 @@ namespace Arpendo.Client.Partie
             var (recouvrement, retrait) = (_avancee - Emboitement, _avancee - Emboitement + EntreLesCibles);
             var place = _ligne.layout.width - (_etalon.worldBound.x - _ligne.worldBound.x) - _coller.layout.width;
             var aCote = place - Fleche.layout.width + recouvrement - retrait;
-            var dessous = (CodeDePartie.Longueur * Pas - Interlettrage) * corps > aCote;
-            EnableInClassList(ClasseUss + "--fleche-dessous", dessous);
+            var marge = ClassListContains(ClasseFlecheDessous) ? PourRemonter : 0f;
+            var dessous = (CodeDePartie.Longueur * Pas - Interlettrage) * corps + marge > aCote;
+            EnableInClassList(ClasseFlecheDessous, dessous);
             if (dessous)
                 (recouvrement, retrait) = (0f, _avancee);
             Fleche.style.marginLeft = -recouvrement;

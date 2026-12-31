@@ -79,20 +79,15 @@ namespace Arpendo.Client.Interface
         }
 
         /// <summary>
-        /// Garde un voisin de rangée, aligné en haut comme ce texte, centré sur sa première ligne, à toute
+        /// Garde une icône de sa rangée, alignée en haut comme ce texte, centrée sur sa première ligne, à toute
         /// échelle de police.
         /// </summary>
-        /// <param name="voisin">Une icône : un élément d'une seule ligne.</param>
-        public void CentrerSurLaPremiereLigne(VisualElement voisin)
-        {
-            void Centrer(GeometryChangedEvent _)
-            {
-                voisin.style.top = (HauteurDeLigne - voisin.layout.height) / 2f;
-            }
-
-            RegisterCallback<GeometryChangedEvent>(Centrer);
-            voisin.RegisterCallback<GeometryChangedEvent>(Centrer);
-        }
+        /// <remarks>
+        /// Son côté est son corps (<c>Typographie.uss</c>). Sa hauteur mise en page ne servirait pas : arrondie au pixel
+        /// selon sa place, elle changerait avec la place qu'elle donne, sans fin.
+        /// </remarks>
+        public void CentrerSurLaPremiereLigne(Icone icone) =>
+            RegisterCallback<GeometryChangedEvent>(_ => icone.style.top = (HauteurDeLigne - icone.resolvedStyle.fontSize) / 2f);
 
         /// <summary>
         /// Quand ce texte paraît, ou change de cadre, fait défiler <paramref name="cible"/> jusqu'en vue ; sans
