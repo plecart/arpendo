@@ -61,7 +61,7 @@ namespace Arpendo.Client.Rendu.Tests
             yield return MiseEnPage();
             var indicateur = Connexion.Q<Indicateur>();
             var angle = indicateur.resolvedStyle.rotate.angle.value;
-            yield return new WaitForSecondsRealtime(0.1f);
+            yield return Attendre(0.1f);
             Assert.That(indicateur.resolvedStyle.rotate.angle.value, Is.Not.EqualTo(angle));
             Assert.That(new[] { Connexion.Q<Texte>(), Connexion.Q(className: "bouton__logo") }.Select(element => element.resolvedStyle.visibility), Is.All.EqualTo(Visibility.Hidden));
             Assert.That((Connexion.Actif, Connexion.resolvedStyle.opacity), Is.EqualTo((false, 1f)));

@@ -106,6 +106,17 @@ namespace Arpendo.Client.Interface
 
         /// <summary>Fait relire le système à toute l'interface.</summary>
         internal static void Relire() => Relu?.Invoke();
+
+#if UNITY_EDITOR
+        // L'éditeur entre en Play Mode sans recharger le domaine (client/README.md, « Réglages du projet »). Les
+        // abonnements du constructeur statique restent : il ne se rejoue pas.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void RemettreAZero()
+        {
+            _courant = new SystemeDuTelephone();
+            Relu = null;
+        }
+#endif
     }
 
     /// <summary>

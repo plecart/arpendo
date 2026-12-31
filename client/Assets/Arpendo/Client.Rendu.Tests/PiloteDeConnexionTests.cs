@@ -86,7 +86,7 @@ namespace Arpendo.Client.Rendu.Tests
         IEnumerator Basculer(bool present)
         {
             _present = present;
-            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Attendre(1.2f);
         }
     }
 }

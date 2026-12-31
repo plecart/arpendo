@@ -151,6 +151,11 @@ jouent ce rôle — le même code, sans `.env`.
 > à `base` le schéma sous ses pieds. On ne partitionne pas une table par une clé de ligne quand
 > c'est la table qu'on supprime — d'où une base par suite, et non une clé de suite.
 >
+> `just test-api` répartit les fichiers de tests entre plusieurs processus (`pytest-xdist`), et une
+> fixture de session se joue une fois **par processus** : chacun a donc sa base, montée à `head`. Un
+> fichier reste entier dans un seul processus. Un test n'a ainsi de voisins qu'en dehors de la base :
+> un port se prend libre, un fichier s'écrit sous `tmp_path`, jamais dans le dépôt.
+>
 > Le nom porte un **jeton aléatoire** tiré au lancement, et non le pid. Un pid n'est unique que
 > parmi les processus vivants d'un même espace de nommage, et le système le **réattribue** : il
 > faudrait alors détruire avant de créer pour survivre à la collision, et cette destruction ne
@@ -175,8 +180,8 @@ jouent ce rôle — le même code, sans `.env`.
 
 | Commande | Rôle |
 |---|---|
-| `just test-api` | suite complète avec couverture, seuil 85 % |
-| `just test-one tests/test_health.py` | une seule cible, pour la boucle TDD |
+| `just test-api` | suite complète en quatre processus, avec couverture, seuil 85 % ; `just processus=2 test-api` en prend deux |
+| `just test-one tests/test_health.py` | une seule cible, en un processus, pour la boucle TDD |
 | `just lint-api` | `ruff check` |
 | `just fmt-api` / `just fmt-check-api` | `ruff format` |
 | `just typecheck` | `mypy --strict` sur `src/` et `tests/` |
@@ -512,15 +517,16 @@ lecture seule. Elle commet : à appeler avant toute écriture.
 
 Le journal tient en deux tables (ADR `backend-03`, « Les quatre tables »), numérotées par une même
 séquence. Les captures sont dans `capture_event` (voir « Territoire »). Tout le reste — arrivées et
-départs, tuiles neutralisées, fin — est dans `game_event`, modèle `GameEvent` de `core/journal.py`,
-décrite ici. En ajout seul, c'est la source de l'audit, du débogage et du flux d'activité.
+départs, tuiles neutralisées, fin et son annonce — est dans `game_event`, modèle `GameEvent` de
+`core/journal.py`, décrite ici. En ajout seul, c'est la source de l'audit, du débogage et du flux
+d'activité.
 
 | Colonne | Ce que la base y met |
 |---|---|
 | `seq` | la position dans le journal entier, tirée de la séquence `journal_seq` (`bigint`) que partage `capture_event` : le curseur du flux est une position dans le journal, pas dans une table |
 | `game_id` | la partie, clé étrangère vers `game` |
 | `type` | l'un des cinq de `GAME_EVENT_TYPES` — `player_joined`, `player_left`, `tiles_neutralized`, `game_ending`, `game_ended` —, contrôlé par la contrainte `ck_game_event_type`, et par elle seule |
-| `payload` | le détail propre au type, `{}` par défaut ; pour `player_joined` et `player_left`, `{"player_game_id": "…"}`, sans pseudo ni compte ; pour `tiles_neutralized`, `{"player_game_id": "…", "count": 2, "cells": ["8a…", "8a…"]}`, les tuiles d'un lot, en hexadécimal ; pour `game_ended`, `{"status": "ended_by_timer"}` ou `{"status": "abandoned"}`, le statut de fin de la partie |
+| `payload` | le détail propre au type, `{}` par défaut ; pour `player_joined`, `{"player_game_id": "…"}` ; pour `player_left`, `{"player_game_id": "…", "tiles": 137}`, les tuiles du joueur au moment où il part, 0 compris ; ni pseudo ni compte dans l'un ni l'autre ; pour `tiles_neutralized`, `{"player_game_id": "…", "count": 2, "cells": ["8a…", "8a…"]}`, les tuiles d'un lot, en hexadécimal ; pour `game_ending`, `{"minutes": 60}` ou `{"minutes": 10}`, ce qu'il reste avant le terme ; pour `game_ended`, `{"status": "ended_by_timer"}` ou `{"status": "abandoned"}`, le statut de fin de la partie |
 | `created_at` | l'instant de l'écriture, `now()` par défaut |
 
 L'application n'envoie ni `seq` ni, quand elle n'a rien à dire, `payload` et `created_at` : la
@@ -888,8 +894,8 @@ commis.
 
 ## État et flux
 
-Un joueur présent lit toute sa partie d'un coup, puis reçoit chaque changement en direct, par deux
-routes de jeu (`domains/flux/routes.py`). L'état :
+Un joueur présent lit toute sa partie d'un coup, puis ses nouvelles, et reçoit chaque changement en
+direct, par trois routes de jeu (`domains/flux/routes.py`). L'état :
 
 ```
 GET /v1/partie/{id}/etat
@@ -910,36 +916,67 @@ GET /v1/partie/{id}/etat
   s'appliquerait à toute l'api.
 - 30 lectures par minute et par compte.
 
+L'activité, toutes les nouvelles de la partie, la plus récente d'abord, sans pagination et les mêmes
+pour chacun :
+
+```
+GET /v1/partie/{id}/activite
+  →  200  {"heure_serveur": "2026-12-28T10:00:00Z",
+           "entrees": [{"id": "1042", "type": "depart", "date": "2026-12-28T09:59:55Z",
+                        "joueur": {"player_game_id": "…", "pseudo": "Bob", "color_id": 3},
+                        "tuiles": 137, "minutes": null}]}
+```
+
+| `type` | L'événement du journal | Ce que l'entrée porte |
+|---|---|---|
+| `arrivee` | `player_joined`, sauf le premier de la partie, celui de son créateur | `joueur` |
+| `depart` | `player_left` | `joueur`, et `tuiles`, le nombre qu'il avait en partant ; 0 si l'événement n'en porte pas |
+| `fin_imminente` | `game_ending` | `minutes`, ce qu'il reste avant le terme |
+| `fin` | `game_ended` | rien de plus |
+
+- Toute clé est toujours présente, `null` quand elle est sans objet. `id` est la position de
+  l'entrée dans le journal, en chaîne ; elle donne l'ordre, pas `date`.
+- `pseudo` se lit au compte : `null` s'il est supprimé. Un joueur parti garde sa couleur ; revenu,
+  il a une seconde arrivée.
+- Aucune entrée ne porte de tuile, de position ni de lieu : `tiles_neutralized` et les captures n'en
+  donnent pas.
+- 30 lectures par minute et par compte, comptées à part de celles de l'état.
+
 Le flux, en SSE, à partir du curseur de l'état, puis du dernier `id` reçu :
 
 ```
 GET /v1/partie/{id}/flux      Last-Event-ID: 1042
   →  200  event: changements
           data: {"cells": {"8a1fb4662b17fff": "…", "8a1fb4662b07fff": null},
-                 "joueurs": [{"player_game_id": "…", "pseudo": "Zoé", …}], "partis": ["…"]}
+                 "joueurs": [{"player_game_id": "…", "pseudo": "Zoé", …}], "partis": ["…"],
+                 "entrees": [{"id": "1043", "type": "depart", …}]}
           id: 1043
 ```
 
 - `cells` donne le propriétaire de chaque tuile touchée, `null` si elle est libre ; `joueurs`,
   l'état de chaque joueur présent dont quelque chose a changé, arrivées comprises, aux champs de
-  l'état sans ses tuiles ; `partis`, les participations qui ont quitté la partie.
-- Un message porte des valeurs du moment : le recevoir deux fois ne change rien. Un seul peut réunir
-  plusieurs changements, et rien ne part quand rien n'a changé.
-- `event: recharger`, `data: {}`, sans `id`, puis la fin : l'état est à relire. Le curseur est absent,
+  l'état sans ses tuiles ; `partis`, les participations qui ont quitté la partie ; `entrees`, les
+  nouvelles écrites depuis le curseur, à la forme et dans l'ordre de l'activité.
+- Un message porte des valeurs du moment, et chaque nouvelle son `id` : le recevoir deux fois ne
+  change rien. Un seul peut réunir plusieurs changements ; il part aussi pour une nouvelle seule, et
+  rien ne part quand rien n'a changé.
+- `event: recharger`, `data: {}`, sans `id`, puis la fin : l'état est à relire, puis l'activité,
+  dans cet ordre — une nouvelle écrite entre les deux manquerait sinon. Le curseur est absent,
   malformé, étranger au journal de cette partie, ou en retard de plus de 5 000 changements de tuiles
   (`MAX_CATCH_UP`). Un code d'erreur ferait rouvrir le client au même curseur.
 - `event: fin`, `data: {}`, sans `id`, puis la fin : la partie est close, et son résultat se lit
   (voir « Partie »). Le flux reste ouvert le terme passé, jusqu'à cette clôture, que le `worker`
-  écrit quelques secondes plus tard ; les derniers changements partent avant `fin`.
+  écrit quelques secondes plus tard ; les derniers changements, dont l'entrée `fin`, partent avant
+  le message `fin`.
 - Un battement, `: ping`, part toutes les 15 s de silence : c'est celui de FastAPI.
 - Le flux finit à l'arrêt de l'`api`, à l'échéance du jeton qui l'a ouvert, après `fin`, et après le
   message qui porte le départ de son propre joueur. Dans ces trois derniers cas, le rouvrir rend un
   refus : 401, 409 ou 403. Celui d'un joueur dont le compte est supprimé après le terme finit à la
-  clôture, sans `fin`.
+  clôture : il en reçoit l'entrée `fin`, sans le message `fin`.
 - 2 flux à la fois par compte, un troisième finissant le plus ancien, et 20 ouvertures par 10 minutes
   (voir « Limitation de débit »).
 
-Les refus des deux routes, avant le premier octet du flux :
+Les refus des trois routes, avant le premier octet du flux :
 
 | Refus, dans l'ordre où ils se testent | Quand |
 |---|---|
@@ -949,6 +986,8 @@ Les refus des deux routes, avant le premier octet du flux :
 `domains/flux/lecture.py` porte les deux lectures, `read_state` et `read_changes`, chacune dans un
 instantané que l'appelant ouvre (voir « Sessions »). La seconde ne rejoue pas le journal : il lui dit
 quelles tuiles et quels joueurs ont été touchés, et elle lit leurs valeurs du moment.
+`read_entries` (`domains/flux/activite.py`) tire les nouvelles du journal, pour l'activité comme pour
+les changements : la règle des entrées ne s'écrit que là.
 
 `domains/flux/diffusion.py` pousse ces changements (cadrage §13.8). **Rien ne transporte de données
 entre l'écriture et la diffusion** : un réveil dit seulement que le journal d'une partie a grandi,
@@ -960,14 +999,16 @@ l'`api` écoute par `LISTEN`.
   sa lecture le réveille aussitôt. Si la connexion d'écoute tombe, l'`api` écrit une ligne
   `flux.ecoute_perdue`, la rouvre une seconde après, et réveille tous les flux. Elle démarre aussi
   sans base.
-- **Une lecture par réveil**, que partagent les flux d'une partie au même curseur. Une lecture en
-  échec finit les flux qui l'attendaient, en 500 si rien n'était encore parti : le client rouvre au
-  même curseur, et la lecture se refait.
+- **Une lecture par réveil**, que partagent les flux d'une partie au même curseur tant qu'elle
+  court. Finie, elle ne reste pas en mémoire : elle resservirait le pseudo d'un compte supprimé
+  depuis. Une lecture en échec finit les flux qui l'attendaient, en 500 si rien n'était encore
+  parti : le client rouvre au même curseur, et la lecture se refait.
 - **Un flux ne tient aucune connexion** : chaque lecture prend la sienne et la rend. L'écoute, elle,
   en garde une du pool, tant que l'`api` tourne.
 
 Une partie de 100 000 tuiles pèse 1,8 Mo, 0,3 Mo compressée, et se lit en un à deux dixièmes de
-seconde (mesuré le 28 décembre 2026) ; `tests/test_etat_routes.py` l'affiche à chaque exécution.
+seconde (mesuré le 28 décembre 2026) ; `just test-one tests/test_etat_routes.py`
+l'affiche, `just test-api`, en processus parallèles, non.
 
 ## Limitation de débit
 
@@ -1002,15 +1043,15 @@ se comptent les débits ») : le compte n'est connu qu'après l'authentification
 window)` (`dependencies.py`), qui remplace `CurrentAccount`, ou celle du domaine, derrière
 `PlayerAccount`, pour les lots de positions et les flux ; ou dans la route : le rafraîchissement ne
 connaît son compte qu'après avoir lu la session, un code de partie n'est compté que s'il est
-inconnu, et l'état se compte à son entrée. Au-delà du quota, elle lève `RateLimited` : le même 429,
-avec son `Retry-After`. Derrière une dépendance, chaque requête authentifiée compte, que la route la
-serve ou la refuse : un compte n'essaie pas plus de pseudos que son débit. Le rafraîchissement, lui,
-ne compte que ce qui émet un jeton. Un code de partie est compté **avant** d'être lu, puis rendu,
-par `refund_per_account(request, action, account_id)`, s'il n'était pas inconnu : une rafale
-simultanée ne passe pas la borne. Le quota atteint, tout code est refusé, même connu : le servir
-dirait lequel existe. Un passage refusé, lui, ne compte pas. Deux vérifications simultanées d'un
-compte à neuf codes inconnus voient donc la seconde refusée, même sur un code connu ; la suivante
-passe.
+inconnu, et l'état comme l'activité se comptent à leur entrée. Au-delà du quota, elle lève
+`RateLimited` : le même 429, avec son `Retry-After`. Derrière une dépendance, chaque requête
+authentifiée compte, que la route la serve ou la refuse : un compte n'essaie pas plus de pseudos que
+son débit. Le rafraîchissement, lui, ne compte que ce qui émet un jeton. Un code de partie est
+compté **avant** d'être lu, puis rendu, par `refund_per_account(request, action, account_id)`, s'il
+n'était pas inconnu : une rafale simultanée ne passe pas la borne. Le quota atteint, tout code est
+refusé, même connu : le servir dirait lequel existe. Un passage refusé, lui, ne compte pas. Deux
+vérifications simultanées d'un compte à neuf codes inconnus voient donc la seconde refusée, même sur
+un code connu ; la suivante passe.
 
 | Action | Quota |
 |---|---|
@@ -1021,6 +1062,7 @@ passe.
 | `code_inconnu` | 10 codes inconnus par heure — `GET` et `POST /v1/invitation` ensemble |
 | `positions` | 30 par minute — `POST /v1/positions` ; un lot refusé en 409 ou en 422 compte aussi, sauf un JSON illisible, que FastAPI refuse avant l'authentification |
 | `etat` | 30 par minute — `GET /v1/partie/{id}/etat` ; une lecture refusée en 403 ou en 409 compte aussi |
+| `activite` | 30 par minute — `GET /v1/partie/{id}/activite` ; une lecture refusée en 403 ou en 409 compte aussi |
 | `flux` | 20 par 10 minutes — `GET /v1/partie/{id}/flux` ; une ouverture refusée en 403 ou en 409 compte aussi |
 | `session_perdue` | 1 alerte par heure (voir « Sentry ») ; au-delà, elle se tait, et le refus du rafraîchissement ne change pas |
 
@@ -1169,6 +1211,7 @@ TASKS: Mapping[str, tuple[float, Task]] = {
     "positions": (PURGE_INTERVAL, purge_old_batches),
     "neutralisation": (NEUTRALIZE_INTERVAL, neutralize_departed),
     "cloture": (CLOSE_INTERVAL, close_due_games),
+    "fin_imminente": (ENDING_INTERVAL, announce_endings),
 }
 ```
 
@@ -1182,7 +1225,7 @@ laissées à tourner sur des ressources déjà fermées. L'attente entre deux to
 l'**événement d'arrêt** et non sur le temps — sans quoi un `docker compose stop` devrait patienter
 jusqu'au prochain réveil, ce qui deviendra insupportable à la première tâche horaire.
 
-Six tâches aujourd'hui. Le **battement** repose toutes les 10 secondes la date de
+Sept tâches aujourd'hui. Le **battement** repose toutes les 10 secondes la date de
 `/tmp/arpendo-worker-battement` ; le fichier n'a pas de contenu — c'est sa date que lit la sonde
 du conteneur. La **surveillance des sauvegardes** (`worker/backups.py`, ADR `backend-03`,
 décision 2) tourne toutes les heures : elle lit `archive_mode` et `pg_stat_archiver`, puis la date
@@ -1229,6 +1272,13 @@ l'identifiant de la partie, comme un tour de tâche en échec, et n'empêche pas
 tour. Si les tuiles de `tile` ne donnent pas le même décompte que le journal, celui-ci l'emporte, et
 une alerte Sentry part après le commit : cause `classement-divergent`, avec le seul identifiant de
 la partie.
+L'**annonce de la fin** (`domains/flux/fin_imminente.py`, cadrage §11.3) tourne toutes les 5
+secondes. À 60 puis à 10 minutes du terme d'une partie `active` où un joueur est présent, elle écrit
+`game_ending`, une transaction par annonce sous le verrou de la partie, une seule fois par seuil.
+Une partie n'annonce que les seuils plus courts qu'elle : 10 minutes seulement pour une partie de 30
+minutes ou d'une heure. Une annonce en retard de plus d'une minute, après un arrêt du worker, ne
+s'écrit pas : elle serait fausse. Celle qui échoue est journalisée avec l'identifiant de la partie,
+n'empêche pas les autres du même tour, et se retente aux tours suivants de cette minute.
 Les autres tâches du jeu (bilans du flux, envoi des push) arrivent avec leurs domaines.
 
 **L'arrêt passe par `signal.signal`, jamais par `loop.add_signal_handler`** : le second lève
@@ -1337,9 +1387,11 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `neutralisation.py` la libération des tuiles d'un joueur parti et la clôture d'une partie sans
   joueur ; `cloture.py` celle d'une partie à son terme et son instantané de fin ; `statistiques.py`
   les statistiques que les deux écrivent (voir « Le worker »).
-  `flux/` (Flux & notifications) : `lecture.py` l'état d'une partie et ses changements depuis un
-  curseur ; `diffusion.py` les flux ouverts, leurs réveils et l'écoute de PostgreSQL ; `routes.py`
-  les routes de l'état et du flux, montées sous `/v1` (voir « État et flux »).
+  `flux/` (Flux & notifications) : `activite.py` les nouvelles d'une partie, tirées du journal ;
+  `lecture.py` l'état d'une partie et ses changements depuis un curseur ; `diffusion.py` les flux
+  ouverts, leurs réveils et l'écoute de PostgreSQL ; `fin_imminente.py` l'annonce de la fin d'une
+  partie (voir « Le worker ») ; `routes.py` les routes de l'état, de l'activité et du flux, montées
+  sous `/v1` (voir « État et flux »).
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, la clé des jetons d'accès et le secret Mapbox d'émission. Les afficher, les

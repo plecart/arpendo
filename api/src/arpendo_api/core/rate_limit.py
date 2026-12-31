@@ -160,14 +160,14 @@ def limit_per_account(
     Les débits « par compte » de l'ADR ``backend-09`` (décision 4, « Où se comptent les débits ») :
     appelée une fois le compte connu — par une dépendance de route après l'authentification, ou par
     la route : le rafraîchissement, qui ne le connaît qu'après avoir lu la session, les codes de
-    partie, dont les seuls inconnus comptent (``refund_per_account``), et l'état d'une partie. Sur
-    le compteur de l'application, sous ``account:<action>:<compte>`` : deux actions ne se mêlent
-    pas, ni avec les axes du middleware.
+    partie, dont les seuls inconnus comptent (``refund_per_account``), l'état et l'activité d'une
+    partie. Sur le compteur de l'application, sous ``account:<action>:<compte>`` : deux actions ne
+    se mêlent pas, ni avec les axes du middleware.
 
     Args:
         request: la requête, dont l'application porte le compteur.
         action: ce qui est compté — ``refresh``, ``pseudo``, ``disponibilite``, ``map_token``,
-            ``code_inconnu``, ``session_perdue``, ``positions``, ``etat``, ``flux``.
+            ``code_inconnu``, ``session_perdue``, ``positions``, ``etat``, ``activite``, ``flux``.
         account_id: le compte.
         quota: le nombre de passages autorisés par fenêtre.
         window: la durée de la fenêtre, en secondes.

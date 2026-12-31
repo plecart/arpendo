@@ -16,13 +16,15 @@ from conftest import (
     autorisation,
     carte_de,
     creer_partie,
+    ecrire_au_journal,
+    evenements_persistes,
     fabrique_de,
     faire_partir,
     refus,
     rejoindre_partie,
 )
 from fastapi import FastAPI, routing, sse
-from flux import BORNE, Flux, annonces_entendues
+from flux import BORNE, Flux, Message, annonces_entendues
 from httpx import AsyncClient, TransportError
 from lots import (
     PORTE_SAINT_MARTIN,
@@ -79,9 +81,9 @@ async def test_un_vol_part_en_un_message_avec_les_deux_joueurs_touches(
     assert flux.reponse.headers["Content-Type"].startswith("text/event-stream")
     assert "Content-Encoding" not in flux.reponse.headers, "la compression retiendrait le flux"
     assert (message.type, message.id) == ("changements", str(vol["seq"]))
-    assert set(message.data) == {"cells", "joueurs", "partis"}
+    assert set(message.data) == {"cells", "joueurs", "partis", "entrees"}
     assert message.data["cells"] == {hexa(REPUBLIQUE): voleuse}
-    assert message.data["partis"] == []
+    assert (message.data["partis"], message.data["entrees"]) == ([], [])
     assert sorted(message.data["joueurs"], key=lambda joueur: joueur["color_id"]) == [
         {
             "player_game_id": vole,
@@ -144,6 +146,57 @@ async def test_un_client_revenu_avec_le_dernier_id_recoit_la_suite_exacte(
         hexa(PORTE_SAINT_MARTIN): str(await participation(app, alice)),
     }
     assert suite.id == str((await lignes_de(app, CaptureEvent))[-1]["seq"])
+
+
+async def test_une_nouvelle_seule_fait_partir_un_message(
+    app: FastAPI, suivre: Suivre, commune: ActiveGame, depart: str
+) -> None:
+    flux = await suivre(depart)
+    await ecrire_au_journal(app, commune, "game_ending", {"minutes": 10})
+
+    message = await flux.suivant()
+
+    ecrite = (await evenements_persistes(app, commune.id))[-1]
+    assert message == Message(
+        "changements",
+        str(ecrite.seq),
+        {
+            "cells": {},
+            "joueurs": [],
+            "partis": [],
+            "entrees": [
+                {
+                    "id": str(ecrite.seq),
+                    "type": "fin_imminente",
+                    "date": z(ecrite.created_at),
+                    "joueur": None,
+                    "tuiles": None,
+                    "minutes": 10,
+                }
+            ],
+        },
+    )
+
+
+async def test_un_client_revenu_recoit_les_nouvelles_manquees_et_elles_seules(
+    app: FastAPI, suivre: Suivre, inscrire: Inscrire, alice: OpenedSession, commune: ActiveGame
+) -> None:
+    """Alice est arrivée avant ce curseur."""
+    vu = (await evenements_persistes(app, commune.id))[-1].seq
+    chloe = await inscrire()
+    await rejoindre_partie(app, chloe, commune.code, 5)
+    await faire_partir(app, chloe, commune)
+
+    revenu = await suivre(str(vu))
+    manquees = (await revenu.suivant()).data["entrees"]
+    await ecrire_au_journal(app, commune, "game_ending", {"minutes": 10})
+    suivantes = (await revenu.suivant()).data["entrees"]
+
+    assert [(e["type"], e["joueur"]["pseudo"]) for e in manquees] == [
+        ("depart", chloe.pseudo),
+        ("arrivee", chloe.pseudo),
+    ]
+    assert [e["type"] for e in suivantes] == ["fin_imminente"]
 
 
 async def test_un_flux_muet_porte_un_battement(
@@ -322,7 +375,8 @@ async def test_le_flux_passe_le_terme_puis_finit_par_la_cloture_qu_il_annonce(
     horloge_utc: HorlogeUtc,
     depart: str,
 ) -> None:
-    """À chaque joueur. Le terme passe pour de vrai, à la boucle qui borne les flux."""
+    """À chaque joueur, et l'entrée `fin` part avant le message `fin`. Le terme passe pour de vrai,
+    à la boucle qui borne les flux."""
     horloge_utc.instant = commune.ends_at - s(0.1)
     ouverts = [await suivre(depart), await suivre(depart, alice)]
     horloge_utc.instant = commune.ends_at
@@ -330,7 +384,9 @@ async def test_le_flux_passe_le_terme_puis_finit_par_la_cloture_qu_il_annonce(
     await clore(app, commune)
 
     for flux in ouverts:
-        assert await flux.reste() == [("fin", None, {})]
+        dernier, fin = await flux.reste()
+        assert [entree["type"] for entree in dernier.data["entrees"]] == ["fin"]
+        assert fin == ("fin", None, {})
     assert (await suivre(depart)).reponse.status_code == 409
 
 
@@ -348,8 +404,9 @@ async def test_le_flux_d_un_compte_supprime_apres_le_terme_finit_a_la_cloture_sa
         await delete_account(session, alice.account_id, commune.ends_at)
     await clore(app, commune)
 
-    assert await celui_de_moi.reste() == [("fin", None, {})]
-    assert await sien.reste() == []
+    (dernier, fin), (sien_dernier,) = await celui_de_moi.reste(), await sien.reste()
+    assert [entree["type"] for entree in dernier.data["entrees"]] == ["fin"]
+    assert (fin, sien_dernier) == (("fin", None, {}), dernier)
 
 
 @pytest.mark.parametrize(("cause", "rouvert"), [("départ", 403), ("suppression", 401)])
@@ -376,7 +433,20 @@ async def test_le_flux_finit_apres_le_message_qui_porte_le_depart_de_son_joueur(
 
     dernier = (await sien.reste())[-1]
 
-    assert dernier.data == {"cells": {}, "joueurs": [], "partis": [str(partante)]}
+    (nouvelle,) = dernier.data["entrees"]
+    assert dernier.data == {
+        "cells": {},
+        "joueurs": [],
+        "partis": [str(partante)],
+        "entrees": [nouvelle],
+    }
+    assert (nouvelle["type"], nouvelle["tuiles"]) == ("depart", 0)
+    pseudo = alice.pseudo if cause == "départ" else None
+    assert nouvelle["joueur"] == {
+        "player_game_id": str(partante),
+        "pseudo": pseudo,
+        "color_id": 2,
+    }
     recus = [await celui_de_moi.suivant()]
     while not recus[-1].data["partis"]:
         recus.append(await celui_de_moi.suivant())

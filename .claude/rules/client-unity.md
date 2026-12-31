@@ -24,11 +24,12 @@ font foi ; elle ne les recopie pas.
 - **Entrées** : l'Input System seul — `activeInputHandler` = 1, posé par `Reglages`
   (`InputSystemSeul`, `client/Assets/Arpendo/Editeur/Reglages.cs`). Tout `EventSystem` UGUI prend `InputSystemUIInputModule` (PR
   #165, Notes ; UGUI est le repli 1 de l'ADR `client-05`).
-- **« Enter Play Mode » sans rechargement du domaine** : mesuré par la PR #165 (1 882 ms →
-  214 ms), il ne s'active qu'avec deux conditions réunies — la remise à zéro de chaque état
-  statique par `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]`
-  (doc Unity 6000.3, « Domain reloading »), et une vérification de la carte du SDK, avec un jeton,
-  dans ce mode. Jusque-là, le domaine se recharge.
+- **« Enter Play Mode » sans rechargement du domaine**, posé par `Reglages`
+  (`AppliquerEntreeEnPlayMode`) : tout état statique modifiable du jeu se remet à zéro par
+  `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]`, sous
+  `UNITY_EDITOR` ; `EtatsStatiquesTests` le tient (`client/README.md`, « Réglages du projet »).
+  Une montée du SDK Mapbox se revérifie dans ce mode, avec un jeton : ses statiques ne sont pas
+  sous ce test.
 
 ## Tests
 - **Le niveau d'exigence** d'un fichier est celui de son dossier : ADR `client-09`, « Décision »,

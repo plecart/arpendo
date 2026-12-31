@@ -3,7 +3,9 @@ changement perdu, quel que soit le processus qui l'écrit et le moment où il to
 
 import asyncio
 import uuid
+from collections.abc import Awaitable, Callable
 from contextlib import suppress
+from datetime import datetime
 from typing import Any
 
 import pytest
@@ -44,6 +46,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.core.settings import Settings
 from arpendo_api.domains.compte.sessions import OpenedSession
+from arpendo_api.domains.compte.suppression import delete_account
 from arpendo_api.domains.flux import diffusion
 from arpendo_api.domains.flux.diffusion import Broadcaster
 from arpendo_api.domains.flux.lecture import Changes, read_changes
@@ -69,6 +72,21 @@ def lectures(monkeypatch: pytest.MonkeyPatch) -> list[int]:
 
     monkeypatch.setattr(diffusion, "read_changes", noter)
     return curseurs
+
+
+Ouvrir = Callable[[str, OpenedSession], Awaitable[Flux]]
+"""Ouvre un flux à ce curseur, au nom de ce joueur, et attend la fin de sa première lecture."""
+
+
+@pytest.fixture
+def ouvrir_et_lire(app: FastAPI, suivre: Suivre, lectures: list[int]) -> Ouvrir:
+    async def ouvrir_un(curseur: str, joueur: OpenedSession) -> Flux:
+        avant = len(lectures)
+        flux = await suivre(curseur, joueur)
+        await attendre(lambda: len(lectures) > avant and not app.state.broadcaster._reads)
+        return flux
+
+    return ouvrir_un
 
 
 async def jusqu_a(flux: Flux, cell: str) -> list[Message]:
@@ -150,7 +168,8 @@ async def test_un_vol_une_arrivee_un_depart_et_une_neutralisation_arrivent_chacu
     assert [joueur["pseudo"] for joueur in arrivee["joueurs"]] == [bob.pseudo]
 
     await faire_partir(app, alice, commune)
-    assert (await flux.suivant()).data == {"cells": {}, "joueurs": [], "partis": [elle]}
+    parti = (await flux.suivant()).data
+    assert (parti["cells"], parti["joueurs"], parti["partis"]) == ({}, [], [elle])
 
     await neutraliser(app)
     assert (await flux.suivant()).data["cells"] == {hexa(REPUBLIQUE): None}
@@ -303,7 +322,7 @@ async def test_un_lot_sans_capture_ne_reveille_personne(
 
 async def test_les_flux_d_une_partie_partagent_une_lecture_par_reveil(
     app: FastAPI,
-    suivre: Suivre,
+    ouvrir_et_lire: Ouvrir,
     moi: OpenedSession,
     alice: OpenedSession,
     carte: Carte,
@@ -311,8 +330,7 @@ async def test_les_flux_d_une_partie_partagent_une_lecture_par_reveil(
 ) -> None:
     depart = int(carte.curseur)
     await annonces_entendues(app)
-    ouverts = [await suivre(carte.curseur, joueur) for joueur in (moi, moi, alice, alice)]
-    await attendre(lambda: lectures != [])
+    ouverts = [await ouvrir_et_lire(carte.curseur, joueur) for joueur in (moi, moi, alice, alice)]
 
     await capturer(app, moi, REPUBLIQUE)
     premiers = [await flux.suivant() for flux in ouverts]
@@ -320,7 +338,34 @@ async def test_les_flux_d_une_partie_partagent_une_lecture_par_reveil(
     seconds = [await flux.suivant() for flux in ouverts]
 
     assert premiers == [premiers[0]] * 4 and seconds == [seconds[0]] * 4
-    assert lectures == [depart, depart, int(premiers[0].id or 0)]
+    assert lectures == [depart] * 4 + [depart, int(premiers[0].id or 0)]
+
+
+async def test_une_lecture_finie_ne_ressert_pas_le_pseudo_d_un_compte_supprime_depuis(
+    app: FastAPI,
+    suivre: Suivre,
+    inscrire: Inscrire,
+    alice: OpenedSession,
+    commune: ActiveGame,
+    carte: Carte,
+    maintenant: datetime,
+) -> None:
+    """Déjà parti de la partie, le joueur n'y laisse aucun événement en supprimant son compte : rien
+    ne réveille les flux."""
+    parti = await inscrire()
+    await rejoindre_partie(app, parti, commune.code, 5)
+    await faire_partir(app, parti, commune)
+    ouvert = await suivre(carte.curseur)
+
+    async def pseudos(flux: Flux) -> list[str | None]:
+        entrees = (await flux.suivant()).data["entrees"]
+        return [e["joueur"]["pseudo"] for e in entrees if e["joueur"]["color_id"] == 5]
+
+    assert await pseudos(ouvert) == [parti.pseudo] * 2, "témoin : son compte existe encore"
+    async with fabrique_de(app).begin() as session:
+        await delete_account(session, parti.account_id, maintenant)
+
+    assert await pseudos(await suivre(carte.curseur, alice)) == [None] * 2
 
 
 async def test_un_flux_coupe_pendant_une_lecture_partagee_ne_coupe_pas_l_autre(
@@ -360,7 +405,7 @@ async def test_un_flux_coupe_pendant_une_lecture_partagee_ne_coupe_pas_l_autre(
 
 async def test_la_fin_d_un_flux_ne_fait_rien_relire_aux_autres(
     app: FastAPI,
-    suivre: Suivre,
+    ouvrir_et_lire: Ouvrir,
     moi: OpenedSession,
     alice: OpenedSession,
     carte: Carte,
@@ -368,13 +413,13 @@ async def test_la_fin_d_un_flux_ne_fait_rien_relire_aux_autres(
 ) -> None:
     """Base coupée, cette lecture échouerait, et le départ d'un joueur couperait les autres."""
     await annonces_entendues(app)
-    parti, reste = await suivre(carte.curseur), await suivre(carte.curseur, alice)
-    await attendre(lambda: lectures == [int(carte.curseur)])
+    parti = await ouvrir_et_lire(carte.curseur, moi)
+    reste = await ouvrir_et_lire(carte.curseur, alice)
     await parti.reponse.aclose()
     await attendre(lambda: len(app.state.broadcaster._streams) == 1)
     await asyncio.sleep(0.1)
 
-    assert lectures == [int(carte.curseur)]
+    assert lectures == [int(carte.curseur)] * 2
     await capturer(app, moi, TEMPLE)
     assert list((await reste.suivant()).data["cells"]) == [hexa(TEMPLE)]
 

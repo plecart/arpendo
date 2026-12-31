@@ -169,6 +169,15 @@ namespace Arpendo.Editeur.Tests
             Assert.That(VersionControlSettings.mode, Is.EqualTo("Visible Meta Files"));
         }
 
+        // La scène se recharge : le constructeur d'Amorce crée la caméra de la carte. EtatsStatiquesTests tient la
+        // contrepartie, la remise à zéro des états statiques.
+        [Test]
+        public void L_entree_en_Play_Mode_recharge_la_scene_mais_pas_le_domaine()
+        {
+            Assert.That(EditorSettings.enterPlayModeOptionsEnabled, Is.True);
+            Assert.That(EditorSettings.enterPlayModeOptions, Is.EqualTo(EnterPlayModeOptions.DisableDomainReload));
+        }
+
         // Sans le SDK, le projet compile (ADR client-03, « Décision », point 3) : un paquet que lui seul tire
         // manquerait à toute assembly qui n'est pas derrière ARPENDO_MAPBOX.
         [Test]

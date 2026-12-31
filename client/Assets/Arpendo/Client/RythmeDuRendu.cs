@@ -100,5 +100,11 @@ namespace Arpendo.Client
             Application.targetFrameRate = _cadenceDAvant;
             OnDemandRendering.renderFrameInterval = 1;
         }
+
+#if UNITY_EDITOR
+        // L'éditeur entre en Play Mode sans recharger le domaine (client/README.md, « Réglages du projet »).
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void RemettreAZero() => _dernierReveil = 0;
+#endif
     }
 }

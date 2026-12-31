@@ -45,7 +45,7 @@ from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.schema import CreateIndex, CreateSequence, CreateTable
 
 from arpendo_api.core import resources
-from arpendo_api.core.journal import GameEvent
+from arpendo_api.core.journal import GameEvent, record_event
 from arpendo_api.core.logs import UVICORN_LOGGERS, JsonHandler, configure_logging
 from arpendo_api.core.sentry import configure_sentry
 from arpendo_api.core.settings import Settings
@@ -1161,6 +1161,14 @@ async def participations_de(app: FastAPI, partie: ActiveGame) -> list[PlayerGame
 
 async def journal_de(app: FastAPI, partie: ActiveGame) -> list[tuple[str, dict[str, Any]]]:
     return [(e.type, e.payload) for e in await evenements_persistes(app, partie.id)]
+
+
+async def ecrire_au_journal(
+    app: FastAPI, partie: ActiveGame, type_: str, charge: dict[str, Any]
+) -> None:
+    """Un événement de cette partie, commis, sans le geste qui l'écrit d'ordinaire."""
+    async with fabrique_de(app).begin() as session:
+        await record_event(session, partie.id, type_, charge)
 
 
 class MoteurEspion:

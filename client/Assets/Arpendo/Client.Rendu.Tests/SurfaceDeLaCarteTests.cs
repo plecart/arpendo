@@ -423,6 +423,7 @@ namespace Arpendo.Client.Rendu.Tests
             Doigt.Toucher(Panneau, Centre);
             Doigt.Toucher(Panneau, Centre);
             Doigt.Poser(Panneau, Centre);
+            // Pour de vrai : la durée d'un appui se lit sur l'heure des événements.
             yield return new WaitForSecondsRealtime(0.8f);
             Doigt.Lever(Panneau, Centre);
             yield return MiseEnPage();
@@ -436,14 +437,14 @@ namespace Arpendo.Client.Rendu.Tests
             yield return MiseEnPage();
             Doigt.Glisser(Panneau, Centre, ADroite(24f), ADroite(124f));
             Doigt.Lever(Panneau, Centre);
-            yield return new WaitForSecondsRealtime(DureeDuRetourMs / 1000f);
+            yield return Attendre(DureeDuRetourMs / 1000f);
 
             _camera.Recentrer();
             yield return null;
             yield return null;
             Assert.That(_camera.EnRetour, Is.True);
 
-            yield return new WaitForSecondsRealtime(DureeDuRetourMs / 1000f + 0.1f);
+            yield return Attendre(DureeDuRetourMs / 1000f + 0.1f);
             Assert.That((_camera.EnRetour, _camera.Vue.Centre), Is.EqualTo((false, CameraDEssai.Republique)));
         }
 

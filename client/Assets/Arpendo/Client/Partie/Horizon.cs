@@ -41,7 +41,7 @@ namespace Arpendo.Client.Partie
         const int MaisonsParGroupe = 6;
 
         // Les parts de « page » dans les trois collines lointaines (§6) ; celle du village l'est toute.
-        static readonly float[] Parts = { 0.56f, 0.74f, 0.88f };
+        static readonly IReadOnlyList<float> Parts = new[] { 0.56f, 0.74f, 0.88f };
         const int CollineDuMilieu = 1;
 
         // Une crête passe par un point toutes les 6 unités, un peu au-delà du cadre des deux côtés.

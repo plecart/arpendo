@@ -32,7 +32,7 @@ par poste est dans l'ADR `backend-05`, « Décision », point 1.
 
 | Poste | Pourquoi c'est gratuit |
 |---|---|
-| **Mapbox** | Le SDK pour Unity relève du plan standard, à l'usage, avec un palier gratuit et sans engagement minimum. À l'échelle du projet — une dizaine de joueurs en test fermé, puis quelques milliers d'utilisateurs mensuels —, il devrait rester dans ce palier (réponse écrite de Mapbox du 7 décembre 2026). Le seuil n'est pas écrit (§4) |
+| **Mapbox** | Le SDK pour Unity relève du plan standard, à l'usage, avec un palier gratuit et sans engagement minimum. À l'échelle du projet — une dizaine de joueurs en test fermé, puis quelques milliers d'utilisateurs mensuels —, il devrait rester dans ce palier (réponse écrite de Mapbox du 7 décembre 2026) : 25 000 utilisateurs mensuels (§4) |
 | **Géolocalisation** | Plugin Kotlin maison, sans licence tierce (cadrage §13.2) |
 | **Moteur du client** | Unity Personal, gratuit sous 200 000 $ de revenus et de financement sur 12 mois (étude `01-moteur`, « Prix ») |
 | **Sentry** | Plan Developer : 1 utilisateur, 5 000 erreurs/mois, 5 Go de logs, 5 M spans, rétention 30 jours, **1 moniteur d'uptime** |
@@ -70,7 +70,7 @@ mémoire »), sur une CX23 : **environ 12,9 € TTC par mois à 10 comme à 50 j
 (CX43). Ce sont des projections : le cadre fixé compte 10 joueurs simultanés au plus, et la taille
 ne monte que sur un signal observé (§2). **C'est une estimation d'ingénierie, pas une donnée
 vérifiée** — à recalibrer par le test de charge prévu en §13.11. Mapbox n'y figure pas : à cette
-échelle, il devrait rester dans son palier gratuit, dont le seuil n'est pas écrit (§4).
+échelle, il devrait rester dans son palier gratuit (§4).
 
 **Le budget de 150 €/mois accepté avant revenus** (cadrage §3) laisse donc une large marge. À
 5 000 joueurs, **l'architecture change** : seconde machine, répartiteur de charge et cache
@@ -88,16 +88,19 @@ sans passer par le service commercial (`documents/refonte/questions-mapbox.md`).
 **monthly active user (MAU)**, d'après le guide des comptes de Mapbox, qui nomme les « Maps SDK
 for Unity MAUs ».
 
-**Ce qui ne l'est pas.** Le seuil du palier gratuit et le prix au-delà : la réponse renvoie à la
-page de tarification, qui n'a pas de section Unity (relevé du 4 décembre 2026). Aucun seuil de facture ne se calcule donc
-ici ; la grille du Maps SDK for Android ne vaut pas pour Unity. Restent aussi sans réponse le
-jeton temporaire, la télémétrie, la lecture des conditions produit et le dépôt public.
+**Ce que montre la console.** La page de tarification n'a pas de section Unity, mais le formulaire
+des seuils d'usage affiche le coût du service « Maps SDK for Unity » (relevé du 31 décembre 2026) :
+**gratuit jusqu'à 25 000 MAU**, puis 4 $ par millier entamé (25 250 MAU : 4 $). Décembre 2026 compte
+8 MAU, et les six factures du compte sont à 0 $. C'est un relevé, pas un engagement de Mapbox.
+
+**Ce qui n'est écrit nulle part.** Le jeton temporaire, la télémétrie, la lecture des conditions
+produit et le dépôt public restent sans réponse.
 
 ⚠️ **Le risque est l'abus d'un jeton, pas la croissance.** Deux canaux facturent qui détient un
-jeton valide : les MAU (un SDK usurpé en fabrique à volonté, à un prix non écrit au-delà du
+jeton valide : les MAU (un SDK usurpé en fabrique à volonté, à 4 $ le millier au-delà du
 palier) et les **requêtes directes de tuiles** — 200 000 gratuites par mois, puis 0,25 $ le
-millier. C'est le seul poste du projet capable de produire une facture surprise sans aucun signal
-préalable — d'où le dispositif du cadrage §13.10 : aucun jeton dans l'APK, un jeton temporaire
+millier. C'est le seul poste du projet capable de produire une facture surprise, sans signal
+préalable si aucun seuil n'est posé — d'où le dispositif du cadrage §13.10 : aucun jeton dans l'APK, un jeton temporaire
 d'une heure émis par l'api aux sessions authentifiées, coupure par suppression du secret serveur.
 
 ---
@@ -108,11 +111,11 @@ Classées par dégât maximal possible, pas par coût nominal.
 
 | Priorité | Poste | Garde-fou |
 |---|---|---|
-| **1** | **Mapbox** | Alerte **dès le premier dollar facturé** (le seuil du palier gratuit n'est pas écrit, §4). Aucun jeton dans l'APK : jeton temporaire d'une heure émis par l'api, secret serveur à portée minimale, coupure par suppression de ce secret (cadrage §13.10, `documents/setup/mapbox.md`). **Surveiller le ratio MAU / joueurs actifs réels** — une divergence est la signature d'un abus |
+| **1** | **Mapbox** | Alerte **dès le premier dollar facturé** — le courriel automatique du premier dépassement d'un palier gratuit —, et cinq seuils d'usage posés dessous (`documents/setup/mapbox.md` §2). Aucun jeton dans l'APK : jeton temporaire d'une heure émis par l'api, secret serveur à portée minimale, coupure par suppression de ce secret (cadrage §13.10, `documents/setup/mapbox.md`). **Surveiller le ratio MAU / joueurs actifs réels** — une divergence est la signature d'un abus |
 | **2** | **Sentry** | Filtrage entrant et échantillonnage configurés **dès le jour 1**, en même temps que le scrubbing PII (§13.10). 5 000 erreurs se consomment en heures si une exception boucle en arrière-plan |
 | **3** | **CDN / WAF de bordure** *(une fois activé)* | Alerte à fixer avec l'offre choisie, à la publication publique |
 | **4** | **Disque de la VM** | La base croît de façon monotone : la facture ne bouge pas, mais le disque se remplit. La purge des positions à 72 h (§12.3) **est un garde-fou**, pas seulement une obligation RGPD ; au-delà de 70 % de disque, la VM monte d'une taille (ADR `backend-05`, `backend-13`) |
-| **5** | Compte Hetzner | Alerte de coût à 50 € puis 100 € HT, posée dans la console (« Usage ») : un courriel, pas un plafond. Filet contre ce qu'un jeton d'API fuité provisionnerait hors de la capacité prévue (ADR `backend-05`) |
+| **5** | Projet Arpendo chez Hetzner | Alerte de coût à 30 € TTC, posée dans la console (« Usage ») : un courriel, pas un plafond. Filet contre ce qu'un jeton d'API fuité provisionnerait hors de la capacité prévue. À la réception : `documents/setup/alertes-de-cout.md` |
 
 > **Ce qui n'a pas besoin d'alerte propre :** la VM, base comprise, et la Storage Box sont
 > facturées à la **capacité provisionnée**. Leur facture est prévisible au centime et ne peut pas

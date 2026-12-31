@@ -493,13 +493,10 @@ passée, pour les deux (relevé les 22 et 23 décembre 2026) : au paquet suivant
 Un déploiement à la fois, jamais interrompu : un run demandé pendant un autre attend, et des runs
 en attente seul le plus récent est gardé.
 
-Un tag se pose à la main, tant que `release-please` (#39) n'existe pas (#47, décision 6),
-sur un commit de `main` dont le job `publication` est vert :
-
-```
-git tag vX.Y.Z <commit de main>
-git push origin vX.Y.Z
-```
+Un tag se pose après l'accord explicite du mainteneur (ADR `backend-15`, « Décision », point 3),
+sur un commit de `main` dont le job `publication` est vert. C'est le skill `release` qui le pose,
+après avoir vérifié le brouillon de sa page, le commit, sa CI et ses images
+(`.claude/skills/release/SKILL.md`).
 
 **Retour arrière** : relancer le workflow sur le tag précédent, qui exécute la définition de ce
 tag, sans migration descendante (ADR `backend-04`, « Décision », 3) — `arpendo-deployer` voit ce
@@ -509,6 +506,9 @@ serveur », « Le retour arrière ») :
 ```
 gh workflow run deploy.yml --ref <tag précédent>
 ```
+
+Le tag précédent est le plus haut, antérieur à celui qu'on quitte, qui s'est déjà déployé avec
+succès et dont la page n'est pas « Retirée » : un tag au déploiement raté reste en place.
 
 Relancer un ancien run depuis l'interface ne vaut que 30 jours (doc GitHub « Re-running
 workflows and jobs ») ; `gh workflow run` crée un run neuf.
@@ -545,7 +545,7 @@ pendant un déploiement peut être perdue. Ne pas toucher au pare-feu pendant un
 - **après la règle** — connexion, déploiement, vérification : la règle est retirée par le dernier
   pas ; sur le serveur, ce que dit « Le déploiement, côté serveur » ;
 - **le retrait lui-même en échec** — jeton révoqué, API indisponible : le run est rouge sur ce pas,
-  et le 22 reste ouvert à l'IP du runner. Retirer la règle à la main, par la console ou avec les
+  et le 22 reste ouvert à l'IP du runner. Retirer la règle à la main, par la console (jusqu'à « Save changes ») ou avec les
   valeurs que montre `hcloud firewall describe arpendo` :
 
   ```
@@ -699,8 +699,9 @@ l'amorçage. C'est la voie des procédures de `documents/setup/rotation-des-secr
    `<ip>` est l'IPv4 publique du poste (`curl -4 https://api.ipify.org`).
 3. **Se connecter** par le compte d'administration qu'`amorcage.sh` a créé, avec la clé
    d'administration : `ssh <administrateur>@api.arpendo.fr`, puis `sudo`, sans mot de passe.
-4. **Refermer**, l'intervention réussie ou non : la règle retirée dans la console, ou les mêmes
-   arguments passés à `delete-rule` :
+4. **Refermer**, l'intervention réussie ou non : la règle retirée dans la console — effective
+   seulement après « Save changes », en bas de page —, ou les mêmes arguments passés à
+   `delete-rule` :
 
    ```
    hcloud firewall delete-rule arpendo --direction in --protocol tcp --port 22 \

@@ -253,6 +253,7 @@ automatiquement sur sa description — sauf les six qui portent `disable-model-i
 | `/plan-qa` | Écrire un plan de QA |
 | `/execution-qa` | Dérouler le plan de QA |
 | `/bug-vers-issue` | Consigner un bug en issue |
+| `/release` | Sortir une version : page rédigée, accord, tag, déploiement |
 | `/audit-spec-ui` | Audit mécanique d'une spec d'interface ou d'un document normatif |
 | `/schema-architecture` | Schéma d'architecture d'un projet en image carrée |
 

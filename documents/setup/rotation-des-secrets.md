@@ -30,8 +30,8 @@ serveur ») : `sudo docker compose -f /opt/arpendo/depot/infra/compose.prod.yml 
 Après un changement du `.env`, `compose up -d` recrée les services dont la configuration a changé,
 et eux seuls (doc de Docker Compose, `docker compose up`) ; `compose ps` les montre ensuite
 `healthy`. Recréer `api` coupe les requêtes et les flux SSE en cours, après l'arrêt gracieux
-d'`infra/README.md` ; recréer `postgres` redémarre la base. La durée de la coupure n'est pas
-mesurée.
+d'`infra/README.md` ; recréer `postgres` redémarre la base. Recréer `api` et
+`worker` a pris moins de dix secondes le 31 décembre 2026 ; la durée n'est pas mesurée pour `postgres`.
 
 ---
 

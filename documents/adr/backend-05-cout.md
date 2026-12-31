@@ -12,6 +12,10 @@ change pas : 5,99 € HT par mois pour une CX23, le même à Nuremberg et à Hel
 Allemagne, à Falkenstein, son seul site allemand — Falkenstein et Helsinki
 (https://www.hetzner.com/storage/storage-box/, lue le même jour). Aucune décision ne change.
 
+**Corrigé le** 31 décembre 2026 : le montant de l'alerte de coût, cité du cadrage §13.11 à la
+« Décision », point 2, passe de « 50 € puis 100 € HT » à 30 € TTC sur le projet Arpendo (cadrage
+§18.26). Les postes sous alerte ne changent pas.
+
 ## Contexte
 
 L'étude 04 chiffre 27,05 € HT, soit 32,46 € TTC par mois, pour dix joueurs chez Scaleway : c'était le
@@ -55,8 +59,8 @@ Ce sont des ordres de grandeur, non mesurés.
    
    La facture est bornée par la capacité provisionnée, mais pas ce qu'un jeton d'API fuité
    provisionnerait : le jeton de la CI est en lecture et écriture (ADR 04), et un tel jeton peut
-   créer des ressources. Les alertes sont donc sur Mapbox, Sentry et le compte Hetzner : une alerte
-   de coût à 50 € puis 100 € HT, qui envoie un courriel sans plafonner la dépense (§13.11).
+   créer des ressources. Les alertes sont donc sur Mapbox, Sentry et le projet Hetzner : une alerte
+   de coût à 30 € TTC, qui envoie un courriel sans plafonner la dépense (§13.11).
 
 ## Les autres options, pour mémoire
 

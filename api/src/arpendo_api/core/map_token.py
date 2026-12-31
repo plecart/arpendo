@@ -9,6 +9,7 @@ range pourtant au Socle technique, dans ``core``, à côté du cache qu'elle ser
 from datetime import datetime
 from typing import Annotated
 
+import structlog
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 
@@ -18,6 +19,8 @@ from arpendo_api.domains.compte.dependencies import rate_limited_account
 from arpendo_api.domains.compte.models import Account
 
 router = APIRouter()
+
+log = structlog.get_logger(__name__)
 
 MAP_TOKENS_PER_HOUR = 10
 """Le débit par compte de la route, déclaré par elle (ADR ``backend-09``, décision 4, « Où se
@@ -36,11 +39,12 @@ class MapTokenView(BaseModel):
 
 
 @router.get("/map-token")
-async def read_map_token(request: Request, _: MapTokenRequester) -> MapTokenView:
+async def read_map_token(request: Request, account: MapTokenRequester) -> MapTokenView:
     """Le jeton Mapbox temporaire courant, et l'expiration que Mapbox lui a donnée.
 
     Toute erreur de la Tokens API rend ``503 mapbox_injoignable`` : le cache en a écrit la cause au
-    journal, et n'a rien gardé.
+    journal, et n'a rien gardé. Un jeton servi, du cache compris, écrit le compte au journal : le
+    jeton est commun à tous, c'est la seule trace de qui l'a eu (``documents/setup/mapbox.md`` §4).
     """
     cache: MapTokenCache = request.app.state.map_tokens
     try:
@@ -49,4 +53,5 @@ async def read_map_token(request: Request, _: MapTokenRequester) -> MapTokenView
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, {"code": "mapbox_injoignable"}
         ) from None
+    log.info("mapbox.jeton_servi", account_id=str(account.id))
     return MapTokenView(token=current.token, expires_at=current.expires_at)

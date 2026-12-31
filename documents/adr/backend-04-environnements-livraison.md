@@ -1,6 +1,7 @@
 # ADR backend-04 — Environnements et chaîne de livraison de l'API
 
-**Statut : Accepté** le 7 décembre 2026 · proposé le 4 décembre 2026 · chantier 4 bis · voie T.
+**Statut : Accepté, origine du tag au point 2 de la « Décision » remplacée par l'ADR backend-15** le
+31 décembre 2026 ; accepté le 7 décembre 2026 · proposé le 4 décembre 2026 · chantier 4 bis · voie T.
 
 **Corrigé le** 22 décembre 2026 : « Conséquences » suit le cadrage §13.10 amendé (§18.18) — hors
 déploiement, le porteur s'ouvre le 22 à sa seule IP le temps d'une intervention. La décision ne

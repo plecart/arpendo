@@ -26,30 +26,38 @@ de l'application ci-dessous porte sa date de mesure (relevé d'origine non joint
 - `context: fresh`, jamais `fork` : l'enfant part d'un regard neuf, pour la même raison que la
   relecture à contexte vierge (`cycle-pr` 4.2).
 
-## Détacher au démarrage — le parent n'est réveillé que par un message
+## Enfants liés — une note de fin de tour ne se traite pas
 
-L'application envoie au parent une note à chaque fin de tour d'un enfant, rapport cité compris. Ces
-notes ne sont jamais un signal (« Fin de travail ») et coûtent un réveil chacune : sur les leads des
-vagues 1 à 4, elles ont causé à elles seules 32 à 37 % des tokens relus (relevé le 2026-12-30 ; 17 %
-sur la vague 5, encore à son début). Un
-lead ou une coordinatrice **détache donc chaque session qu'il démarre**, dans le même tour, juste
-après `start_session` : `detach_session` sur son `local_…`, puis la range dans la section de la vague
-(`create_section` au titre du parent sans son rôle, `move_sessions`) — sans outil de barre latérale,
-le rangement se saute sans message.
+L'application emboîte un enfant sous la session qui l'a démarré, et envoie à ce parent une note à
+chaque fin de tour, rapport cité compris. Les deux vont ensemble : `detach_session` coupe les notes et
+sort l'enfant de son parent (description de l'outil, lue le 2026-12-31). **Un enfant reste donc lié**,
+pour deux raisons : le mainteneur suit une vague à cet emboîtement (sa demande du 2026-12-31), et un
+enfant né d'une carte, voie de presque tout démarrage après le premier tour, ne se détache pas
+(même description).
 
-Mesuré le 2026-12-30 sur une session jetable (`local_7a855930…`) : détachée, elle ne figure plus dans
-`list_sessions {"linked": true}`, et l'outil annonce la fin des notes ; elle reçoit toujours un
-message et y répond. Ce que le détachement change :
+**La note ne se traite pas.** Elle n'est jamais un signal (« Fin de travail »). Un tour qu'elle ouvre
+finit par une ligne au plus, **sans aucun appel d'outil** : ni lecture de la session, ni tableau, ni
+message. Seul un message de l'enfant fait agir.
 
-- le `local_…` rendu par `start_session` est la seule attache : il s'inscrit aussitôt au tableau de la
-  vague, et l'état d'une session se lit par `get_session` sur lui, jamais dans la liste des liées ;
-- l'archivage du parent n'emporte plus l'enfant ;
-- il ne se défait pas depuis une session, et l'application le refuse à un enfant qui partage le
-  worktree d'une autre session, ou né d'une carte que le mainteneur a cliquée (description de
-  l'outil, lue le 2026-12-30) : celui-là reste lié, et ses notes s'ignorent sans appel.
+Son coût : 32 à 37 % des tokens relus par les leads des vagues 1 à 4, 17 % sur la vague 5, encore à son
+début (relevé le 2026-12-30). L'application ne réveille le parent ni pour un tour que le mainteneur
+pilote, ni tant qu'un autre enfant lié travaille (ses consignes, lues le 2026-12-31). Le coût sous cette
+règle n'est pas mesuré : le bilan de vague le relève (`pr-paralleles` étape 8).
 
-Le brief écrit en clair l'adresse du parent, lue par `get_session {"session_id":"self"}` : que le
-prompt système d'un enfant la garde après son détachement n'est pas mesuré.
+- **Ranger** : en vague, le lead, s'il est racine, et lui seul se range dans la section de la vague (`create_section` à
+  son titre, `move_sessions` sur `"self"`). Les sessions emboîtées sous lui, coordinatrice et lots
+  compris, le suivent (description de `move_sessions`, lue le 2026-12-31) — sans outil de barre
+  latérale, le rangement se saute sans message.
+- **Archiver** : l'archivage d'une session emporte ses sessions liées, enfant ou suite, qui partagent
+  son worktree, et celles qui sont inactives sans PR ouverte à elles (description d'`archive_session`,
+  lue le 2026-12-31) — donc aussi une session qui attend une réponse avant d'avoir ouvert sa PR. Le
+  point 4 d'« Archiver — le contrôle de fin » les garde.
+- **Une session déjà détachée** ne se rattache pas depuis une session : le geste, « Nest under », est
+  au mainteneur. Elle reçoit toujours les messages et y répond, mais ne figure pas dans
+  `list_sessions {"linked": true}` (mesuré le 2026-12-30) : son état se lit par `get_session` sur son
+  `local_…`.
+
+Le brief écrit en clair l'adresse du parent, lue par `get_session {"session_id":"self"}`.
 
 ## Identité — un identifiant, jamais un chemin
 
@@ -57,8 +65,8 @@ prompt système d'un enfant la garde après son détachement n'est pas mesuré.
   prompt système**, où l'application l'écrit (`to: local_…`). Il ne la lit pas dans `startedBy` : `list_sessions` exclut la session
   courante, donc l'enfant ne voit jamais sa propre ligne (mesuré le 2026-10-16, enfant jetable
   `local_1c8a08b0…`).
-- Le parent désigne l'enfant par le `session_id` (`local_…`) que `start_session` lui rend ; tant
-  qu'il ne l'a pas détaché, il le retrouve dans `list_sessions {"linked": true}`, où la ligne de l'enfant porte `startedBy` égal à
+- Le parent désigne l'enfant par le `session_id` (`local_…`) que `start_session` lui rend, et le
+  retrouve dans `list_sessions {"linked": true}`, où la ligne de l'enfant porte `startedBy` égal à
   l'identifiant du parent (même mesure). C'est l'adresse de `SendMessage`.
 - Ni le titre d'une session, un repère que l'application ou le mainteneur peuvent changer
   (« Titre » ci-dessous), ni le chemin de son scratchpad : l'UUID du scratchpad est celui du
@@ -169,7 +177,8 @@ it (a turn is in progress there…) and runs it when that clears ».
 Le parent est réveillé à la fin d'un tour de l'enfant, avec son rapport cité — les 400 premiers
 caractères le 2026-10-16, jusqu'à 5 876 sur les leads des vagues 1 à 5 (relevé le 2026-12-30) ; un tour piloté par le mainteneur dans l'enfant ne le réveille pas (mesuré le
 2026-10-16). Les consignes de l'application au parent, lues le même jour, ne distinguent aucun
-tour : « when it ends a turn, a note reaches you ». Une fin de tour n'est donc pas une fin de
+tour : « when it ends a turn, a note reaches you » ; celles du 2026-12-31 en exceptent deux (« Enfants
+liés »). Une fin de tour n'est donc pas une fin de
 travail : un enfant s'arrête sur une question, une commande intégrée clôt son tour,
 une passation part avec des points encore ouverts. La note automatique n'est **jamais**
 un signal.
@@ -196,7 +205,11 @@ quatre appels sur tout son contexte (`pr-paralleles`, « Garder le lead léger �
 Toute forme admet un suffixe, « — enfants au travail : `local_…`, … », que porte le message d'une
 session qui a démarré des enfants encore au travail : un identifiant par enfant (« Identité »),
 pour la session qui l'archivera, **une fois ces enfants finis** (« Archiver — le contrôle de fin »,
-point 4). Le suffixe suit le dernier champ : un `<chemin>`
+point 4). Une **suite** démarrée depuis une carte de l'émettrice et qui n'a pas fini s'y nomme
+aussi : l'archivage peut l'emporter, et la session qui archive ne la voit pas autrement ; une carte
+pas encore cliquée s'y dit « carte proposée : <titre> », et la session qui archive attend alors le
+message « démarrée » de la suite, puis lit son état. Le suffixe
+suit le dernier champ : un `<chemin>`
 s'arrête avant « — enfants au travail ».
 
 En vague, le même message part aussi au
@@ -230,7 +243,9 @@ fois : « cette session a-t-elle autre chose à faire ? ». Six points, chacun l
 2. **Clos** — l'Étape 8 de `cycle-pr` est faite, passe `repercussions` comprise quand elle est due.
 3. **Rien en attente** — aucune question posée sans réponse, aucun geste du mainteneur attendu.
 4. **Rien qui tourne** — ni sous-agent, ni commande de fond, ni session enfant au travail, lue par
-   `get_session` sur chaque `local_…` démarré : la liste des liées ne montre pas une détachée.
+   `get_session` sur chaque `local_…` démarré ou nommé par son message de fin ; **ni session liée que l'archivage emporterait avant
+   sa fin** : enfant ou suite, inactive sans PR ouverte à elle, ou dans le même worktree, et dont le
+   travail n'est pas fini (« Enfants liés »).
 5. **Rien de local** — `git status --porcelain --untracked-files=normal` vide dans son worktree ;
    aucun commit non poussé : `git rev-parse <branche>` égal au `headRefOid` de la PR mergée
    (`gh pr view <n> --json headRefOid`), le merge par rebase ayant réécrit les commits, ou sans PR
@@ -239,11 +254,14 @@ fois : « cette session a-t-elle autre chose à faire ? ». Six points, chacun l
 6. **Rien de promis** — chaque suite annoncée vit dans une issue, une PR ou une passation, nommée au
    récapitulatif.
 
-Tout tient : une session **démarrée par une autre, détachée ou non**, envoie son message de fin et ne
+Tout tient : une session **démarrée par une autre** envoie son message de fin et ne
 s'archive jamais elle-même ; **son parent** rejoue 1, 3, 4 et 5 avant de l'archiver. Une session qui prend **la suite** d'une autre — lot suivant, relais,
 lead neuf — n'est pas son enfant, même née d'une carte de la sortante : en vague ou sous coordinatrice,
 le lead ou la coordinatrice l'archive ; sinon elle est racine, comme l'est toujours un lead. Elle ne
-compte pas au point 4 de la sortante. Pour la sortante d'un relais, le livrable du point 1 est la
+compte au point 4 de la sortante que si l'archivage l'emporterait : la sortante attend alors
+qu'elle ait sa PR ouverte et son propre worktree, sinon qu'elle ait fini — à moins que le mainteneur
+l'ait sortie de l'emboîtement. Le contrôle se rejoue au message suivant, au plus tard au prochain tour
+du mainteneur. Pour la sortante d'un relais, le livrable du point 1 est la
 passation relue ; le point 2 est sans objet ; le point 5 garde l'arbre propre et compare la tête
 locale à `origin/<branche>`, un stash en attente étant nommé, SHA compris, dans la passation. Une racine rend son récapitulatif, puis s'archive (`archive_session` sur `"self"`,
 qui termine la conversation), sauf s'il lui reste une demande du mainteneur à traiter. Un point manque : la session

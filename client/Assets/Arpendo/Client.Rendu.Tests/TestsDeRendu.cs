@@ -34,6 +34,9 @@ namespace Arpendo.Client.Rendu.Tests
         /// <summary>Une barre d'état ordinaire d'Android.</summary>
         protected const float BarreDEtat = 24f;
 
+        // Le pas du jeu, 30 images par seconde : une transition passe par autant d'images que sur le téléphone.
+        const float DureeDUneImage = 1f / 30f;
+
         PanneauDeRendu _panneau;
         Touchscreen[] _ecransDuPoste;
 
@@ -105,16 +108,27 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         /// <summary>Laisse <see cref="ZoneSure"/> relire la hauteur du clavier, puis la mise en page la suivre.</summary>
-        protected static IEnumerator SuiviDuClavier()
+        protected IEnumerator SuiviDuClavier()
         {
-            yield return new WaitForSecondsRealtime(0.05f);
+            yield return Attendre(0.05f);
             yield return MiseEnPage();
         }
 
         /// <summary>Attend la fin d'une transition <c>motion-base</c>.</summary>
-        protected static IEnumerator FinDeTransition()
+        protected IEnumerator FinDeTransition() => Attendre(0.4f);
+
+        /// <summary>Fait passer ce temps à l'horloge du panneau, image par image, sans l'attendre : ses transitions
+        /// et son planificateur le voient passer. <see cref="Time"/> n'en compte rien.</summary>
+        protected IEnumerator Attendre(float secondes)
         {
-            yield return new WaitForSecondsRealtime(0.4f);
+            // Ce qui vient de changer ne part qu'à l'image d'après.
+            yield return null;
+            // Le temps réel des images compte dans l'attente : une image lente ne l'allonge pas.
+            for (var fin = _panneau.Heure + secondes; _panneau.Heure < fin;)
+            {
+                _panneau.Avancer(DureeDUneImage);
+                yield return null;
+            }
         }
 
         /// <summary>L'application revient d'une autre. Seul le moteur lève l'événement ; ici, sa réflexion.</summary>

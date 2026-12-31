@@ -1072,7 +1072,7 @@ graph TB
     end
 
     subgraph CI["🚀 CI/CD — GitHub Actions (monorepo)"]
-        GH["Commits conventionnels → SemVer<br/>Build image → registre<br/>Client : tests sans Unity<br/>AAB construit en local, hors CI"]
+        GH["SemVer par palier, tag sur accord<br/>Build image → registre<br/>Client : tests sans Unity<br/>AAB construit en local, hors CI"]
         DEP["Déploiement + migrations<br/>SSH → compose pull<br/>→ migration en conteneur éphémère<br/>→ compose up -d<br/>⚠️ déclenchées par la CI, jamais au boot"]
     end
 
@@ -1260,6 +1260,7 @@ Les décisions et leurs raisons vivent dans les ADR de `documents/adr/` :
 | Modèle d'hébergement : une VM à Helsinki, `caddy` seul exposé, `api` à processus unique, `worker`, `postgres` sans port publié, `pg-backup` | `backend-01` |
 | La base et sa sauvegarde : PostgreSQL 17 en conteneur, WAL-G vers une Storage Box BX11, restauration à la minute sur 7 jours | `backend-03` |
 | Environnements et livraison : le poste et la production, sans préproduction ; un tag `v*` promeut l'image construite sur `main` | `backend-04` |
+| Versions et pages de release : par palier, tag sur accord du mainteneur | `backend-15` |
 | Type de la VM : CX23 | `backend-13` |
 | Coût mensuel, et montée de taille sur signal observé | `backend-05`, `backend-13` |
 | Localisation des données, DPA, pages web dues à Google Play | `backend-06` |
@@ -1462,7 +1463,7 @@ sait restreindre un jeton que par URL de navigateur, restriction qui rend le jet
 par un SDK mobile ; il n'existe ni restriction par nom de paquet, ni plafond de dépense. Un jeton
 public (`pk.`) cuit dans l'APK serait extractible, anonyme et irrévocable sans nouvelle release :
 facture non bornée. Le SDK pour Unity relève du plan standard, à l'usage, avec un palier gratuit
-dont le seuil n'est pas écrit (`04-chiffrage.md` §4). Dispositif retenu :
+de 25 000 utilisateurs mensuels (`04-chiffrage.md` §4). Dispositif retenu :
 
 - **Aucun jeton Mapbox permanent dans l'APK.** L'app demande à l'api un **jeton temporaire**
   (`tk.`, Tokens API, durée maximale d'une heure, les quatre portées de lecture nommées ci-dessous
@@ -1475,7 +1476,8 @@ dont le seuil n'est pas écrit (`04-chiffrage.md` §4). Dispositif retenu :
   plus **`styles:tiles`, `styles:read`, `fonts:read` et `datasets:read`** — nommées une à une, et
   rien d'autre. Mapbox ne publie aucune liste figée des portées publiques : il les définit par la
   propriété `public` de `GET /scopes/v1/{username}`, et la console en coche davantage à la création
-  (`vision:read` au 30 août 2026). S'il fuit, ce secret ne sait émettre que des jetons de lecture.
+  (`vision:read` au 30 août 2026). S'il fuit, ce secret n'ouvre que la lecture, mais il
+  peut créer des jetons permanents, à supprimer avec lui (`documents/setup/mapbox.md` §4).
   Il vit dans le `.env` du serveur (règles ci-dessus), jamais dans l'image ni dans l'APK.
 - **Coupure en un geste, sans release** : supprimer ce `sk.` dans la console Mapbox éteint tous
   les jetons temporaires en une heure au plus ; la carte passe dans son état « Erreur » (spec UX
@@ -1536,17 +1538,17 @@ moins de 8 h/semaine.
 | **Dépendances** | Dependabot ou Renovate, fichiers de verrouillage commités. Une dépendance abandonnée est un risque réel (cf. le SDK Mapbox pour Unity, §16) |
 | **Secrets** | Jamais dans le dépôt. Secrets GitHub Actions, rotation documentée (§13.10) |
 | **Supervision de disponibilité** | **Sentry ne voit que les erreurs applicatives, pas une machine morte.** Le moniteur d'uptime inclus dans le plan Developer doit être branché **dès le premier jour** |
-| **Garde-fous de coût** | Alertes sur Mapbox, Sentry et le compte Hetzner (ADR `backend-05`). Une facture surprise à 800 € tue le projet |
+| **Garde-fous de coût** | Alertes sur Mapbox, Sentry et le projet Hetzner (ADR `backend-05`). Une facture surprise à 800 € tue le projet |
 | **Test de charge** | Avant toute montée en charge, pour vérifier que l'envoi de la partie entière, puis en deltas, tient |
 
 **Postes à plafonner par alerte, classés par dégât maximal possible :**
 
 | Priorité | Poste | Pourquoi | Garde-fou |
 |---|---|---|---|
-| **1** | **Mapbox** | Facture **non bornée** par Mapbox : ni plafond de dépense, ni restriction mobile d'un jeton, aucun signal préalable | Aucun jeton dans l'APK — jeton temporaire d'une heure émis par l'api, coupure par suppression du secret serveur (§13.10) ; alerte dès le 1er dollar facturé (seuil du palier gratuit non écrit, `04-chiffrage.md` §4) + surveillance du ratio MAU/joueurs |
+| **1** | **Mapbox** | Facture **non bornée** par Mapbox : ni plafond de dépense, ni restriction mobile d'un jeton, aucun signal préalable sans seuil posé | Aucun jeton dans l'APK — jeton temporaire d'une heure émis par l'api, coupure par suppression du secret serveur (§13.10) ; alerte dès le 1er dollar facturé et sous les paliers gratuits (`04-chiffrage.md` §5) + surveillance du ratio MAU/joueurs |
 | **2** | **Sentry** | 5 000 erreurs/mois consommables en heures si une exception boucle | Filtrage entrant + échantillonnage dès le jour 1 |
 | **3** | **Disque de la VM** | La base croît de façon monotone : la facture ne bouge pas, mais le disque se remplit | La purge des positions à 72 h (§12.3) **est un garde-fou**, pas seulement une obligation RGPD ; au-delà de 70 % de disque, la VM monte d'une taille (ADR `backend-05`, `backend-13`) |
-| 4 | Alerte globale du compte Hetzner | Filet de dernier recours, contre ce qu'un jeton d'API fuité provisionnerait hors de la capacité prévue | Alerte de coût à 50 € puis 100 € HT : un courriel, pas un plafond (ADR `backend-05`) |
+| 4 | Projet Arpendo chez Hetzner | Filet de dernier recours, contre ce qu'un jeton d'API fuité provisionnerait hors de la capacité prévue | Alerte de coût à 30 € TTC : un courriel, pas un plafond (`documents/setup/alertes-de-cout.md`) |
 
 > **Ce qui n'a pas besoin d'alerte propre :** la VM, base comprise, est facturée à la **capacité
 > provisionnée**. Sa facture est prévisible au centime et ne peut pas déraper toute seule.
@@ -1599,7 +1601,7 @@ moins de 8 h/semaine.
 | Force update | **Un seul niveau** : version minimale, réponse 426 et écran bloquant vers le Store, pilotée par le serveur. La version recommandée sort du MVP |
 | Code source | GitHub, en **monorepo** (app + backend) |
 | CI/CD | **GitHub Actions** |
-| Versioning | **Versioning sémantique automatique** (commits conventionnels → changelog, tag et release GitHub) |
+| Versioning | **Versioning sémantique, par palier** : le mainteneur choisit quand une version part. Le numéro est proposé, la page de release est rédigée pour un joueur, et le tag se pose après son accord explicite (ADR `backend-15`) |
 | Publication | **Manuelle.** L'AAB se construit en local : le SDK Mapbox reste hors du dépôt public, et la CI ne construit que le backend. Le mainteneur le signe et l'envoie sur la **piste de test interne Google Play** (ADR `client-01`, `client-02`, `client-04`) |
 | Url du serveur dans le bundle | **`API_BASE_URL` est fournie au build** — aucune url par défaut n'est écrite en dur. La construction échoue si la variable est absente, et l'app **refuse de démarrer** sans elle : un bundle construit sans cette variable ne démarre pas. La construction locale doit donc la fournir ; sa **valeur de production** naît avec le déploiement (§13.11) ; le domaine pointe vers la VM dès sa création (§13.7). Déclarée dans `.env.example`, section « Application » |
 | Déploiement backend | Déclenché par la CI : **SSH → `compose pull` → migration en conteneur éphémère → `compose up -d`** (§13.9, règle 3) |
@@ -1676,7 +1678,7 @@ L'historique des parties terminées sort du MVP ; l'instantané de fin reste éc
 | **Délai MVP** | 6-9 mois à <8 h/semaine. Variante réduite (~3 mois) à proposer |
 | **Plugin de capture maison** | Parades constructeur et filtre de Kalman à écrire ; Doze et les surcouches constructeur peuvent tuer la capture. Les essais se font sur le seul téléphone du mainteneur : le risque propre aux autres constructeurs est accepté (ADR `backend-12`). **Parade : interface `LocationProvider`** et processus `:capture` séparé (§13.2) |
 | **SDK Mapbox pour Unity** | Petite équipe ; annoncé « best-effort » sous Unity 6.3 ; deux contournements de l'essai (URP, source de tuiles qui relit le jeton) dépendent de son fonctionnement interne ; la règle des 12 mois des conditions Mapbox impose une montée de version par an. **Parade : l'essai de la carte rejoué à chaque version** (étude `04-architecture-mvp` §5) |
-| **Jeton Mapbox** | **Risque financier n°1.** Plan standard à l'usage, palier gratuit au seuil non écrit (`04-chiffrage.md` §4) ; Mapbox n'offre ni plafond ni restriction mobile. **Parade : aucun jeton dans l'APK** — jeton temporaire d'une heure émis par l'api aux sessions authentifiées, secret serveur à portée minimale, coupure sans release, **alerte de budget dès le 1er dollar** (§13.10) |
+| **Jeton Mapbox** | **Risque financier n°1.** Plan standard à l'usage, palier gratuit de 25 000 utilisateurs mensuels (`04-chiffrage.md` §4) ; Mapbox n'offre ni plafond ni restriction mobile. **Parade : aucun jeton dans l'APK** — jeton temporaire d'une heure émis par l'api aux sessions authentifiées, secret serveur à portée minimale, coupure sans release, **alerte de budget dès le 1er dollar** (§13.10) |
 | **Serveur unique = point de défaillance unique** | **Assumé au MVP.** Une panne de la VM rend le service totalement indisponible. Atténuation : VM reconstructible par script (§13.11), moniteur d'uptime branché dès le jour 1 ; pas de sauvegarde de la VM (ADR `backend-05`). La donnée, elle, est protégée par WAL-G : restauration à la minute sur 7 jours (ADR `backend-03`) |
 | **IP d'origine exposée** (pas de WAF de bordure pendant la bêta) | **Assumé.** Exposition au DDoS volumétrique, acceptable sur une piste de test interne à ≤100 testeurs. Déclencheur de réactivation écrit en §13.7 |
 | **Correctifs OS et Docker à la charge du porteur** | ~15 min/mois avec `unattended-upgrades` et reconstruction d'image par la CI. Contrepartie assumée de l'auto-hébergement |
@@ -2163,6 +2165,31 @@ ci-dessus, disque gardé à 20 Go. Le coût reste donc 10,72 € HT, environ 12,
 
 Raisonnement : ADR `backend-13` pour la machine, `backend-14` pour les journaux. Répercuté au chapeau, aux §12.2, §13.7,
 §16 et §17, et dans `04-chiffrage.md` (§1 à §3).
+
+### 18.25 Révision du 31 décembre 2026, les versions par palier
+
+Le tri de #273 a comparé quatre façons de publier une version. Le mainteneur a tranché le 31 décembre 2026 (arrêt
+`decisions-vs-doc`).
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §14.1 : « Versioning sémantique automatique (commits conventionnels → changelog, tag et release GitHub) » | **Versioning sémantique, par palier** : numéro proposé, page rédigée pour un joueur, tag après l'accord explicite du mainteneur |
+
+Raisonnement : ADR `backend-15`. Répercuté au schéma d'architecture, au §13.7 et au §14.1.
+
+### 18.26 Révision du 31 décembre 2026, les alertes de coût posées
+
+Les alertes ont été posées dans les consoles le 31 décembre 2026 (#37). Le mainteneur a resserré celle
+de Hetzner : sans joueur, une dépense au-delà de la capacité prévue n'a aucune raison d'être.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §13.11 : alerte du compte Hetzner à 50 € puis 100 € HT | **30 € TTC, sur le projet Arpendo** : la console n'accepte qu'un montant par projet |
+| §13.10, §13.11, §16 et §18.12 : palier gratuit de Mapbox au seuil non écrit | **25 000 utilisateurs mensuels**, puis 4 $ le millier entamé, lus dans la console de Mapbox |
+| §13.10 : le secret d'émission, s'il fuit, « ne sait émettre que des jetons de lecture » | **Il en crée aussi de permanents** : la coupure supprime tout jeton inconnu du compte |
+
+Raisonnement : `documents/archive/decision-alertes-de-cout.md`. Répercuté aux §13.10, §13.11 et §16, dans
+`04-chiffrage.md` (§1, §3, §4 et §5) et dans les ADR `backend-05` et `backend-07`.
 
 ---
 

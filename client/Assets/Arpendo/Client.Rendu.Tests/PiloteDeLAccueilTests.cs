@@ -72,7 +72,7 @@ namespace Arpendo.Client.Rendu.Tests
         {
             Assert.That(_pilote.Ecran.Fin, Is.EqualTo("fin demain, 16\u00A0h\u00A042"));
             _maintenant += TimeSpan.FromMinutes(1);
-            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Attendre(1.2f);
             Assert.That(_pilote.Ecran.Fin, Is.EqualTo("fin demain, 16\u00A0h\u00A043"));
         }
 

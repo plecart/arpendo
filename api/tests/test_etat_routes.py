@@ -1,7 +1,9 @@
 """La route de l'état (#227, décisions 1, 3, 4, 10 et 11) : son contrat, ses refus, son débit, et
-sa mesure sur une partie de 100 000 tuiles.
+sa mesure sur une partie de 100 000 tuiles. La liste des nouvelles (#252, décision 8) a les mêmes
+refus et le même débit : ils s'éprouvent ici pour les deux.
 
-Ce que l'état contient est éprouvé par `test_lecture_de_l_etat.py`."""
+Ce que l'état contient est éprouvé par `test_lecture_de_l_etat.py`, la liste par
+`test_activite.py`."""
 
 import gzip
 import threading
@@ -16,6 +18,7 @@ from conftest import (
     Horloge,
     HorlogeUtc,
     Inscrire,
+    Ouvrir,
     apres_la_requete,
     autorisation,
     creer_partie,
@@ -38,16 +41,30 @@ from arpendo_api.domains.partie.participation import ActiveGame
 from arpendo_api.domains.territoire.grid import cell_to_hex
 
 Lire = Callable[..., Awaitable[Response]]
-"""Lit l'état d'une partie — celle de `moi` — au nom de `moi`, sauf à nommer l'une ou l'autre."""
+"""Lit l'état d'une partie — celle de `moi` — au nom de `moi`, sauf à nommer l'une ou l'autre, ou
+l'autre lecture."""
+
+DES_DEUX_LECTURES = pytest.mark.parametrize("lecture", ["etat", "activite"])
 
 
 @pytest.fixture
-def lire(client: AsyncClient, settings: Settings, moi: OpenedSession, commune: ActiveGame) -> Lire:
+def lecture() -> str:
+    """Ce que `lire` demande, sauf à `DES_DEUX_LECTURES`."""
+    return "etat"
+
+
+@pytest.fixture
+def lire(
+    client: AsyncClient, settings: Settings, moi: OpenedSession, commune: ActiveGame, lecture: str
+) -> Lire:
     async def lire_un(
-        joueur: OpenedSession = moi, partie: object = commune.id, encodage: str = "gzip"
+        joueur: OpenedSession = moi,
+        partie: object = commune.id,
+        encodage: str = "gzip",
+        lecture: str = lecture,
     ) -> Response:
         en_tetes = {**autorisation(settings, joueur), "Accept-Encoding": encodage}
-        return await client.get(f"/v1/partie/{partie}/etat", headers=en_tetes)
+        return await client.get(f"/v1/partie/{partie}/{lecture}", headers=en_tetes)
 
     return lire_un
 
@@ -167,12 +184,23 @@ async def test_la_mise_en_forme_ne_tient_ni_la_boucle_ni_une_connexion(
 # ─── Les refus ────────────────────────────────────────────────────────────────
 
 
-async def test_l_etat_sans_jeton_rend_401(client: AsyncClient, commune: ActiveGame) -> None:
-    reponse = await client.get(f"/v1/partie/{commune.id}/etat")
+@DES_DEUX_LECTURES
+async def test_une_lecture_sans_jeton_rend_401(
+    client: AsyncClient, commune: ActiveGame, lecture: str
+) -> None:
+    reponse = await client.get(f"/v1/partie/{commune.id}/{lecture}")
 
     assert (reponse.status_code, reponse.json()) == (401, refus("jeton_invalide"))
 
 
+@DES_DEUX_LECTURES
+async def test_un_compte_sans_pseudo_rend_403(lire: Lire, ouvrir: Ouvrir) -> None:
+    reponse = await lire(await ouvrir())
+
+    assert (reponse.status_code, reponse.json()) == (403, refus("pseudo_requis"))
+
+
+@DES_DEUX_LECTURES
 async def test_qui_n_est_pas_dans_la_partie_rend_403_meme_finie(
     app: FastAPI,
     lire: Lire,
@@ -200,6 +228,7 @@ async def test_qui_n_est_pas_dans_la_partie_rend_403_meme_finie(
     ] * 8
 
 
+@DES_DEUX_LECTURES
 @pytest.mark.parametrize("fin", ["terme", "close"])
 async def test_une_partie_finie_rend_409_a_ses_joueurs(
     app: FastAPI, lire: Lire, commune: ActiveGame, horloge_utc: HorlogeUtc, fin: str
@@ -215,16 +244,18 @@ async def test_une_partie_finie_rend_409_a_ses_joueurs(
     assert (reponse.status_code, reponse.json()) == (409, refus("partie_terminee"))
 
 
+@DES_DEUX_LECTURES
 async def test_un_identifiant_de_partie_mal_forme_rend_422(lire: Lire) -> None:
     reponse = await lire(partie="pas-un-uuid")
 
     assert (reponse.status_code, reponse.json()) == (422, refus("requete_invalide"))
 
 
+@DES_DEUX_LECTURES
 @pytest.mark.parametrize(
     ("rang", "table", "statut"), [(1, "auth_session", 403), (2, "player_game", 200)]
 )
-async def test_le_refus_et_l_etat_se_lisent_au_meme_moment(
+async def test_le_refus_et_la_lecture_se_font_au_meme_moment(
     app: FastAPI,
     lire: Lire,
     moi: OpenedSession,
@@ -232,21 +263,26 @@ async def test_le_refus_et_l_etat_se_lisent_au_meme_moment(
     rang: int,
     table: str,
     statut: int,
+    lecture: str,
 ) -> None:
     """Le joueur part après l'authentification : refusé. Après la lecture de sa participation :
-    l'état est encore celui où il joue."""
+    ce qu'il reçoit est encore d'avant son départ."""
     with apres_la_requete(app, rang, lambda: faire_partir(app, moi, commune)) as vues:
         reponse = await lire()
 
     assert table in vues[rang - 1], "témoin : le rang n'est pas celui de cette lecture"
     assert reponse.status_code == statut
-    if statut == 200:
+    if statut == 200 and lecture == "etat":
         assert [joueur["pseudo"] for joueur in reponse.json()["joueurs"]] == [moi.pseudo]
+    elif statut == 200:
+        assert reponse.json()["entrees"] == []
 
 
+@DES_DEUX_LECTURES
 async def test_la_trente_et_unieme_lecture_de_la_minute_rend_429_avec_son_delai(
-    app: FastAPI, lire: Lire, alice: OpenedSession
+    app: FastAPI, lire: Lire, alice: OpenedSession, lecture: str
 ) -> None:
+    """L'état et l'activité se comptent à part : l'une épuisée, l'autre se lit encore."""
     horloge = Horloge()
     app.state.rate_counter = FixedWindowCounter(clock=horloge)
 
@@ -257,9 +293,23 @@ async def test_la_trente_et_unieme_lecture_de_la_minute_rend_429_avec_son_delai(
     assert statuts == [200] * 30
     assert (en_trop.status_code, en_trop.json()) == (429, refus("trop_de_requetes"))
     assert en_trop.headers["Retry-After"] == "40"
+    autre = "etat" if lecture == "activite" else "activite"
+    assert (await lire(lecture=autre)).status_code == 200
     assert (await lire(alice)).status_code == 200
     horloge.instant = 60.0
     assert (await lire()).status_code == 200
+
+
+@DES_DEUX_LECTURES
+async def test_une_lecture_refusee_compte_dans_le_debit(
+    app: FastAPI, lire: Lire, inscrire: Inscrire
+) -> None:
+    app.state.rate_counter = FixedWindowCounter(clock=Horloge())
+    etranger = await inscrire()
+
+    statuts = [(await lire(etranger)).status_code for _ in range(31)]
+
+    assert statuts == [403] * 30 + [429]
 
 
 # ─── La mesure ────────────────────────────────────────────────────────────────

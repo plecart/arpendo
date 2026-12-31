@@ -135,10 +135,10 @@ namespace Arpendo.Client.Rendu.Tests
             yield return MiseEnPage();
             var place = _grille.worldBound;
             _grille.Afficher(EtatDeLaGrille.Lecture, Aucune, null, "");
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return Attendre(0.3f);
             _grille.Afficher(EtatDeLaGrille.Lecture, Aucune, null, "");
             Assert.That(Montre, Is.EqualTo("couleurs__grille"));
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Attendre(0.4f);
             Assert.That(Montre, Is.EqualTo("indicateur"));
             Assert.That(_grille.worldBound, Is.EqualTo(place));
 
@@ -153,7 +153,7 @@ namespace Arpendo.Client.Rendu.Tests
             _grille.Afficher(EtatDeLaGrille.Lecture, Aucune, null, "");
             yield return null;
             _grille.Afficher(EtatDeLaGrille.Prete, Aucune, null, "");
-            yield return new WaitForSecondsRealtime(0.7f);
+            yield return Attendre(0.7f);
             Assert.That(Montre, Is.EqualTo("couleurs__grille"));
         }
 

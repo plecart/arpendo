@@ -757,7 +757,7 @@ de la casse ni des accents. Le champ est un rectangle droit de 60 dp, contour de
 aucun bouton ne s'y emboîte, il ne finit donc pas en pointe (§1.9).
 
 **Pendant l'envoi**, l'indicateur remplace le libellé de l'action et « Annuler » s'éteint : la demande est partie.
-**En échec**, « Le serveur ne répond pas. » s'écrit dans les 48 dp qui séparent l'action d'« Annuler » ; rien ne bouge.
+**En échec**, « Le serveur ne répond pas. », ou « Pas de réseau. » hors ligne, s'écrit dans les 48 dp qui séparent l'action d'« Annuler » ; rien ne bouge.
 À 200 %, cet écart grandit avec le message.
 
 ---
