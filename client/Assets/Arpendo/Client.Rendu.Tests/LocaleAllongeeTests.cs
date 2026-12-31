@@ -64,7 +64,9 @@ namespace Arpendo.Client.Rendu.Tests
                 {
                     var camera = CameraDEssai.Creer();
                     camera.PoserEnGlissant(0, 0, 0);
-                    new HabillageDeLaCarte(calques, textes).Ouvrir(camera, Texture2D.whiteTexture);
+                    var cadre = new CadreDuBas();
+                    calques[Calque.Cadre].Add(cadre);
+                    new HabillageDeLaCarte(calques, textes, cadre).Ouvrir(camera, Texture2D.whiteTexture);
                 },
                 ["modale, compte banni"] = (calques, textes) => new Modale(null, textes["compteBanniMessage"], Bouton.DAction(textes["compteBanniActionFermer"])).Ouvrir(calques),
                 ["curseur de durée"] = (calques, textes) => calques[Calque.Ecran].Add(new CurseurDeDuree(textes) { style = { marginLeft = 16f, marginRight = 16f } }),

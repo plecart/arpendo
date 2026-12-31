@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Arpendo.Client.Interface;
+using Arpendo.Client.Partie;
 using UnityEngine;
 using UnityEngine.Accessibility;
 using UnityEngine.UIElements;
@@ -10,9 +11,9 @@ namespace Arpendo.Client.Carte
 {
     /// <summary>
     /// L'attribution que Mapbox exige sur toute carte de son SDK (spec UX §7.0) : son logo et ses trois
-    /// liens, centrés dans le cadre du bas de l'écran (§7.1), hors de ses coins arrondis, dans le calque
-    /// <see cref="Calque.Attribution"/>. Hors du cadre, elle ne capte aucun toucher ; le cadre et ses liens ne
-    /// gardent que le tap (<see cref="CessionDuDoigt"/>).
+    /// liens, centrés dans le cadre du bas de l'écran (<see cref="CadreDuBas"/>), hors de ses coins arrondis, sur
+    /// une bande de ce cadre, dans le calque <see cref="Calque.Attribution"/>, au-dessus des voiles. La bande et les
+    /// liens ne gardent que le tap (<see cref="CessionDuDoigt"/>).
     /// </summary>
     public sealed class VueDeLAttribution : VisualElement
     {
@@ -25,28 +26,30 @@ namespace Arpendo.Client.Carte
             ("attributionAmeliorer", "https://apps.mapbox.com/feedback/"),
         };
 
-        // Les hauteurs du cadre (§7.1), en dp : de part et d'autre du palier de largeur (§0), et au-dessus de la zone sûre.
-        const float HauteurEtroite = 66f, HauteurLarge = 72f, AuDessusDeLaZoneSure = 40f;
+        // Ce que le cadre garde au-dessus de la mention : --space-1, de Commun.uss.
+        const float AuDessusDeLaMention = 4f;
 
         readonly Bouton[] _liens;
 
         /// <param name="textes">La table des textes (<see cref="Domaine.Interface.Textes"/>).</param>
         /// <param name="logo">Le logo de Mapbox, montré tel quel.</param>
         /// <param name="surface">La surface de la carte, à qui vont les glissements.</param>
+        /// <param name="cadre">Le cadre où elle se tient, qui grandit avec elle.</param>
         /// <param name="ouvrir">Ouvre une adresse hors de l'application ; par défaut,
         /// <see cref="Application.OpenURL"/>.</param>
-        public VueDeLAttribution(IReadOnlyDictionary<string, string> textes, Texture2D logo, SurfaceDeLaCarte surface, Action<string> ouvrir = null)
+        public VueDeLAttribution(IReadOnlyDictionary<string, string> textes, Texture2D logo, SurfaceDeLaCarte surface, CadreDuBas cadre, Action<string> ouvrir = null)
         {
             ouvrir ??= Application.OpenURL;
             _liens = Adresses.Select(lien =>
             {
                 var bouton = Bouton.Lien(textes[lien.Cle]);
                 bouton.clicked += () => ouvrir(lien.Adresse);
+                // Touché au-dessus d'une boîte modale, il lui prendrait le focus, et le retour Android avec.
+                bouton.focusable = false;
                 return bouton;
             }).ToArray();
 
             pickingMode = PickingMode.Ignore;
-            AddToClassList("calque");
             AddToClassList("attribution");
             var image = new Image { image = logo, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
             image.AddToClassList("attribution__logo");
@@ -56,40 +59,25 @@ namespace Arpendo.Client.Carte
             var zone = new ZoneSure(enHaut: false, horsDesCoins: true);
             zone.AddToClassList("attribution__zone");
             zone.Add(rangee);
-            // Un tap ne traverse pas le cadre vers la carte.
-            Cadre = new Bloc("attribution__cadre", zone) { pickingMode = PickingMode.Position };
-            foreach (var prise in _liens.Prepend(Cadre))
+            // Un tap ne traverse pas la bande vers la carte, ni vers un voile qu'il fermerait.
+            var bande = new Bloc("attribution__bande") { pickingMode = PickingMode.Position };
+            foreach (var prise in _liens.Prepend<VisualElement>(bande))
                 prise.AddManipulator(new CessionDuDoigt(surface));
-            Add(Cadre);
-            Add(new BordDuCadre());
+            Add(bande);
+            Add(zone);
 
-            RegisterCallback<GeometryChangedEvent>(_ => Dimensionner());
-            Systeme.Suivre(this, Dimensionner);
+            void SuivreLeCadre() => style.height = cadre.layout.height;
+
+            cadre.RegisterCallback<GeometryChangedEvent>(_ => SuivreLeCadre());
+            SuivreLeCadre();
+            rangee.RegisterCallback<GeometryChangedEvent>(_ => cadre.Mention = bande.worldBound.yMax - rangee.worldBound.yMin + AuDessusDeLaMention);
         }
-
-        /// <summary>
-        /// Le cadre du bas. Sa hauteur, <c>layout.height</c>, est celle qu'il occupe au bas de l'écran, zone sûre
-        /// comprise, et son <see cref="GeometryChangedEvent"/> en dit chaque changement : ce qui est posé au-dessus
-        /// de lui suit son bord (spec UX §7.1).
-        /// </summary>
-        public VisualElement Cadre { get; }
 
         /// <summary>Ajoute à la hiérarchie d'accessibilité un nœud par lien.</summary>
         public void AjouterA(AccessibilityHierarchy hierarchie)
         {
             foreach (var lien in _liens)
                 lien.AjouterA(hierarchie);
-        }
-
-        // La plus petite hauteur du cadre ; la mention, plus haute, l'agrandit.
-        void Dimensionner()
-        {
-            var pixelsParUnite = Ecran.PixelsParUnite(this);
-            if (pixelsParUnite <= 0f)
-                return;
-            var systeme = Systeme.Courant;
-            var normale = panel.visualTree.layout.width < Apparence.LargeurDuGrandPalier ? HauteurEtroite : HauteurLarge;
-            Cadre.style.minHeight = Mathf.Max(normale, systeme.ZoneSure.yMin / pixelsParUnite + AuDessusDeLaZoneSure);
         }
     }
 }

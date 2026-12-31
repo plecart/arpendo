@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using System.Linq;
 using Arpendo.Client.Interface;
 using NUnit.Framework;
 using UnityEngine;
@@ -29,6 +31,16 @@ namespace Arpendo.Client.Rendu.Tests
             Calques[Calque.Bloquant].style.display = DisplayStyle.None;
             yield return null;
             Assert.That(Touche(), Is.EqualTo(nameof(Calque.Modale)));
+        }
+
+        // Le contrat de la spec UX §2.2.
+        [Test]
+        public void Les_rangs_sont_ceux_de_la_spec()
+        {
+            Assert.That(Enum.GetValues(typeof(Calque)).Cast<Calque>().Select(calque => (calque.ToString(), (int)calque)), Is.EqualTo(new[]
+            {
+                ("Ecran", 0), ("Cadre", 50), ("Controles", 100), ("Bandeau", 200), ("Feuille", 300), ("Modale", 400), ("Attribution", 450), ("Bloquant", 500),
+            }));
         }
 
         // Une encoche de 40 px en haut, une barre de gestes de 24 px en bas.

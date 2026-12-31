@@ -136,7 +136,7 @@ qui arrive ou s'en va, où la caméra commence un geste neuf. Sans écran tactil
 tard, aux contrôles qui les garderaient. Un tap, un double tap et un appui long ne font rien.
 
 Un contrôle posé sur la carte ne garde que le tap : `Client/Carte/CessionDuDoigt`, un manipulateur qu'on lui
-ajoute, donne à la surface un doigt qui y glisse de 24 dp, et le contrôle ne s'actionne pas. Il mesure ce
+ajoute, donne à la surface un doigt qui y glisse de 24 dp, si la carte est juste dessous, et le contrôle ne s'actionne pas. Il mesure ce
 glissement sur l'écran tactile, lui aussi. « Recentrer », l'attribution et ses liens la portent ; le bandeau, les
 feuilles et les boîtes modales gardent tous leurs gestes.
 
@@ -144,17 +144,23 @@ feuilles et les boîtes modales gardent tous leurs gestes.
 tarde, puis, une fois ouverte, que Mapbox refuse ses tuiles (« Le démarrage ») ; à son ouverture, `SurfaceDeLaCarte`, `VueDeRecentrer` et
 `VueDeLAttribution` (`Attribution.uss`), le logo de Mapbox et ses trois liens, que Mapbox exige sur toute carte
 de son SDK (spec UX §7.0). Le logo vient de `ICarte.Logo`, montré tel quel ; `CarteAbsente` n'en a pas, donc pas
-d'attribution. La mention est centrée dans le cadre du bas (§7.1), une bande collée aux trois bords de
-l'écran, à 30 dp au moins de son bas et hors de ses coins arrondis (`ZoneSure`, « L'interface »). Le cadre fait
-66 dp de haut, 72 à partir de 410 dp de large, ou la zone sûre du bas plus 40 dp si c'est davantage ; il grandit
-encore quand la mention passe sur plusieurs lignes, aux grandes polices. `VueDeLAttribution.Cadre` en donne la
-hauteur (`layout.height`) et chaque changement (`GeometryChangedEvent`), pour ce qui se pose au-dessus de lui.
-`Client/Interface/BordDuCadre` dessine son bord, au-dessus de la bande : les deux coins rentrants de 18 dp, au
-travers desquels la carte se touche, et en sombre le trait de 1 dp. Le bandeau, « Recentrer » et les trois liens
-partagent une seule hiérarchie de lecteur d'écran, dans le calque de l'écran.
+d'attribution. Le bandeau, « Recentrer » et les trois liens partagent une seule hiérarchie de lecteur d'écran, dans
+le calque de l'écran.
+
+Le cadre, lui, n'attend pas la carte : `Amorce` le pose dès l'entrée en partie, dans son calque. `Partie/CadreDuBas`
+(`Cadre.uss`) fait 66 dp de haut, 72 à partir de 410 dp de large, ou la zone sûre du bas plus 40 dp si c'est
+davantage. Sa hauteur (`layout.height`) et chacun de ses changements (`GeometryChangedEvent`) placent ce qui se pose
+au-dessus de lui. `Client/Interface/ContourDuCadre` le dessine d'un seul tracé : son fond, les coins rentrants de
+18 dp et, en sombre, le trait de 1 dp. Tout le cadre se touche au travers.
+
+La mention est centrée dans ce cadre, à 30 dp au moins du bas de l'écran et hors de ses coins arrondis (`ZoneSure`,
+« L'interface ») ; sur plusieurs lignes, aux grandes polices, elle l'agrandit (`CadreDuBas.Mention`). Elle vit dans son
+propre calque, au-dessus des voiles, sur une bande à la couleur du cadre qui s'arrête à 9 ou 10 dp de son bord, sous la
+place où mordra la pointe de « Partie ». Au-dessus d'une boîte modale, elle ne lui prend ni la lecture, ni le focus, et
+un doigt qui y glisse ne déplace pas la carte.
 
 `Client/Carte/VueDeRecentrer` (`Recentrer.uss`) est le bouton de la spec UX §7.2, dans le calque des contrôles
-flottants : à 64 dp du bord haut du cadre du bas, qu'il suit ; sans attribution, à 96 dp du bas de la zone sûre.
+flottants : à 64 dp du bord haut du cadre du bas, qu'il suit.
 Il est affiché tant que `CameraDeCarte.RecentrerVisible`. Il se retire dès le tap, et sa place garde le toucher
 le temps du retour, qu'un double tap n'arrête donc pas.
 
@@ -1123,7 +1129,7 @@ la carte directement.
   partie, la feuille est retirée et la séquence se redéroule : elle trouve sa partie et mène à la carte.
 
 `Carte/PiloteDuJetonDeCarte` donne l'heure à `JetonDeCarte` à chaque image et ouvre la carte au premier
-jeton, une seule fois. D'ici là, l'écran est le fond uni de la caméra (`FondDeLaCamera`, « L'interface »),
+jeton, une seule fois. D'ici là, le cadre entoure le fond uni de la caméra (`FondDeLaCamera`, « L'interface »),
 et le bandeau de `HabillageDeLaCarte` montre la condition de `BandeauDeLaCarte` (« Le domaine »), relue à
 chaque image : pas de réseau, ou le serveur ne répond pas. Il se retire à l'ouverture, et ne revient que si
 Mapbox refuse les tuiles : la carte reste dessous. Chaque échec va

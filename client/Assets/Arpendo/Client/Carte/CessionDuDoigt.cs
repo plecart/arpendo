@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Carte;
 using UnityEngine;
@@ -9,7 +10,8 @@ namespace Arpendo.Client.Carte
     /// <summary>
     /// Un contrôle posé sur la carte ne garde que le tap (spec UX §7.2.1, « Le geste ») : un doigt qui y glisse
     /// de <see cref="CameraDeCarte.SeuilDeGlissement"/> passe à la <see cref="SurfaceDeLaCarte"/>, et le contrôle
-    /// ne s'actionne pas. Un enfant qui capture ses doigts, comme un bouton, prend la sienne.
+    /// ne s'actionne pas. Un enfant qui capture ses doigts, comme un bouton, prend la sienne. Sous le contrôle, ce n'est
+    /// pas toujours la carte : la mention Mapbox reste au-dessus du voile d'une boîte modale, et garde alors le doigt.
     /// </summary>
     public sealed class CessionDuDoigt : Manipulator
     {
@@ -47,8 +49,20 @@ namespace Arpendo.Client.Carte
         void Suivre(PointerMoveEvent geste)
         {
             if (target.HasPointerCapture(geste.pointerId)
-                && Vector2.Distance(EcranTactile.Place(geste, target.panel), _poses[geste.pointerId]) >= CameraDeCarte.SeuilDeGlissement)
+                && Vector2.Distance(EcranTactile.Place(geste, target.panel), _poses[geste.pointerId]) >= CameraDeCarte.SeuilDeGlissement
+                && LaCarteEstDessous(_poses[geste.pointerId]))
                 _surface.Prendre(geste);
+        }
+
+        bool LaCarteEstDessous(Vector2 place)
+        {
+            var calque = target;
+            while (calque.parent != null && !(calque.parent is Calques))
+                calque = calque.parent;
+            var touches = new List<VisualElement>();
+            target.panel.PickAll(place, touches);
+            // Du dessus au dessous : le premier qui n'est pas du calque du contrôle.
+            return touches.FirstOrDefault(element => !calque.Contains(element)) == _surface;
         }
 
         // Le panneau relâche de lui-même un doigt levé, pas la souris de l'éditeur.

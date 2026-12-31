@@ -15,6 +15,7 @@
 @import url("Attribution.uss");
 @import url("Bandeau.uss");
 @import url("Boutons.uss");
+@import url("Cadre.uss");
 @import url("Calques.uss");
 @import url("Champs.uss");
 @import url("Connexion.uss");
