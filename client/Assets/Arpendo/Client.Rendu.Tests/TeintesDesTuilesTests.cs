@@ -15,12 +15,12 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Les_teintes_d_un_joueur_sont_a_leur_rang_et_suivent_le_mode_a_chaud()
         {
             TeintesDesTuiles.Suivre(Calques);
-            Assert.That(Aplats(7), Is.EqualTo(new[] { "6289F4", "7E9EF5", "3B6DF4", "345DC8" }));
+            Assert.That(Aplats(7), Is.EqualTo(new[] { "6289F4", "7E9EF5", "3B6DF4", "3155B2" }));
             Assert.That(Aplats(0)[2], Is.EqualTo("C7C3B5"));
             Assert.That(Shader.GetGlobalVectorArray("_PaleursDesTuiles")[7].w, Is.EqualTo(0.55f));
 
             yield return Regler(systeme => systeme.ModeSombre = true);
-            Assert.That(Aplats(7), Is.EqualTo(new[] { "3057BB", "4365BF", "3B6DF4", "2D50AB" }));
+            Assert.That(Aplats(7), Is.EqualTo(new[] { "3057BB", "4365BF", "3B6DF4", "284590" }));
             Assert.That(Aplats(0)[2], Is.EqualTo("3A403A"));
             Assert.That(Shader.GetGlobalVectorArray("_PaleursDesTuiles")[7].w, Is.EqualTo(0.14f));
         }

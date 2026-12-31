@@ -679,8 +679,6 @@ que gardent les traits en dézoom.
 
 `CouleursDesTuiles` donne les teintes et les largeurs de cette couche, tirées de `PaletteDesJoueurs` par
 mélange. Une couleur qui manque y est `outline`, que `Depot/InterfaceTests` compare aux feuilles USS.
-Ce que la spec ne chiffre pas — les murs, le tireté de nuit, la pulsation, l'estompage — vient de la
-maquette ou de l'essai de décembre 2026, et se règle à l'arrêt visuel de #215.
 
 `CameraDeCarte` est la logique de la caméra (spec UX §7.2), sans vue ni moteur. Elle reçoit le point à
 suivre, les doigts, « Recentrer » et le temps qui passe ; elle rend la vue — centre, zoom et orientation —,

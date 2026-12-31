@@ -7,8 +7,7 @@ namespace Arpendo.Domaine.Carte
     /// </summary>
     public static class EstompageDesTraits
     {
-        // La demi-tuile, du centre au milieu d'un côté, sous laquelle les traits maigrissent, en dp. L'hypothèse de
-        // l'essai de décembre 2026 : à régler à l'arrêt visuel de #215.
+        // La demi-tuile, du centre au milieu d'un côté, sous laquelle les traits maigrissent, en dp.
         const double DemiTuileSansEstompage = 24;
 
         // En mètres au sol : le côté moyen d'une tuile, 75,863783 m (h3-py 4.5.1, average_hexagon_edge_length(10, 'm')),

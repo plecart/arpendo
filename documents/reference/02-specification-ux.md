@@ -867,7 +867,8 @@ Couleurs du fond, par mode, et leur plus petite distance aux dix couleurs joueur
 | Route hors territoire | `#FDFBF6` | `#3C433C` | 25,1 / 19,3 | 15,3 / 9,4 |
 
 Sur une tuile possédée, un toit prend exactement la couleur du joueur, et ses murs la même couleur,
-plus foncée ; de combien se règle sur le téléphone (#215). Un mur coloré n'est pas une couleur du fond :
+plus foncée : mêlée de **30 %** de `#1A1D18` en clair, de **44 %** de `#101310` en sombre. Moins foncé, un mur se confond
+avec son toit le jour, avec son sol la nuit (choisi sur le téléphone le 31 décembre 2026). Un mur coloré n'est pas une couleur du fond :
 la contrainte ci-dessus ne le vise pas. Il peut approcher la couleur d'un autre joueur, mais il touche
 toujours son toit, à la couleur exacte.
 
@@ -881,13 +882,15 @@ plancher : aucune de ces trois valeurs ne se rapproche d'une couleur joueur sans
 
 **Rôle.** Le territoire. C'est l'élément central du jeu (§4.1, §7.1, §7.2).
 
-**Implémentation retenue :** un maillage et un matériau par
-paquet de cellules, **pas un objet par tuile**. `color_id` passe par les sommets, et **une table
+**Implémentation retenue :** un maillage par
+paquet de cellules, **pas un objet par tuile**, dessiné une fois par surface : sol, rue, toit, mur. `color_id` passe par les sommets, et **une table
 globale porte les dix couleurs**, avec `outline` (§1.5) pour une donnée manquante (mécanisme :
 étude 03 §1 ; shaders : ADR `client-02`, « Décision », point 7).
 
-**L'appartenance se lit au point du sol**, pas à la hauteur du toit : le bord d'une tuile reste droit,
-sous les immeubles comme sur les rues, à la manière d'un calque posé sur la carte.
+**L'appartenance se lit au point du sol**, pas à la hauteur du toit : le bord d'un territoire reste droit,
+sur les immeubles comme sur les rues, à la manière d'un calque posé sur la carte. **Le trait entre deux tuiles d'un même
+joueur et la pulsation d'une capture, eux, passent sous les immeubles** : ils ne se voient qu'au sol et dans la rue, et
+les immeubles restent des volumes pleins.
 
 **La couche est ordonnée par file de rendu, jamais par un décalage en hauteur.** Posée à 0,4 m au-dessus
 du sol, elle se bat en profondeur avec lui en dézoom, la caméra à une vingtaine de kilomètres du sol (essai 3).
@@ -927,18 +930,19 @@ séparent. Vérifiée sur le téléphone, de jour et de nuit.
 mon territoire, **3 dp** pour les autres. Un cheveu de **0,7 dp** le finit du côté du voisin, `#FDFBF6` en
 clair, `#101310` en sombre. C'est le « relief » exigé par le §3.1.
 
-**Entre deux tuiles d'un même joueur, presque rien** : un trait de 0,5 dp, `#1A1D18` à 10 % en clair,
+**Entre deux tuiles d'un même joueur, presque rien** : un trait de 0,8 dp, sous les immeubles, `#1A1D18` à 10 % en clair,
 `#101310` à 22 % en sombre. Le territoire d'un joueur se lit comme une masse, pas comme un quadrillage.
 **Entre deux tuiles libres, rien** : la couche ne contient que les tuiles possédées et celles à prendre.
 
-**La tuile à prendre.** Une tuile libre qui touche mon territoire est dessinée **comme un brouillon** : son
-sol pâlit (55 % de `#FDFBF6` en clair, 14 % de ma couleur en sombre), et un tireté de 1,7 dp à ma couleur —
-éclaircie en sombre — la borde, sauf le long d'un bord déjà tracé. Le tireté dit ce qu'on peut prendre ;
+**La tuile à prendre.** Une tuile libre qui touche mon territoire est dessinée **comme un brouillon** : elle
+pâlit en entier, rues et immeubles compris (55 % de `#FDFBF6` en clair, 14 % de ma couleur en sombre), et un tireté de
+1,2 dp à ma couleur — mêlée de 36 % de `#EDEAE0` en sombre — la borde, sauf le long d'un bord déjà tracé. Entre deux
+tuiles à prendre, chacune trace le sien : il y paraît deux fois plus épais. Le tireté dit ce qu'on peut prendre ;
 la teinte seule ne le dirait pas.
 
 **Ces traits s'estompent avec la distance.** En dézoom, une cellule ne fait plus que quelques pixels,
-et le moindre trait la mange presque entière (essai 3). La loi d'estompage se règle à l'arrêt
-visuel de l'écran Jeu.
+et le moindre trait la mange presque entière (essai 3). Tous maigrissent ensemble, en proportion de la tuile, dès que
+sa moitié — du centre au milieu d'un côté — fait moins de **24 dp** à l'écran.
 
 **Les trois états visuels :**
 
@@ -960,8 +964,8 @@ cellules parentes.
 
 - **La tuile prend la couleur du joueur en entier dès qu'il y entre**, depuis le neutre — ou
   depuis la couleur de l'ancien propriétaire —, en `motion-map`, sans remplissage radial.
-- **Pulsation du bord** : le bord de la seule tuile capturée s'épaissit puis revient, en 400 ms ; de
-  combien se règle sur le téléphone. Elle attire l'œil sans déplacer la caméra.
+- **Pulsation du bord** : les côtés de la seule tuile capturée s'épaississent jusqu'à **11 dp** puis reviennent, en
+  400 ms, sous les immeubles — tous, même ceux que mon territoire entoure déjà. Elle attire l'œil sans déplacer la caméra.
 - **Un retour haptique léger.** C'est le seul retour perçu quand le
   téléphone est en poche et l'écran allumé dans la même seconde.
 - **Jamais sur un lot.** À la reprise du réseau, ou au rejeu d'un trajet, plusieurs dizaines de
@@ -2430,7 +2434,7 @@ l'écran de jeu, pas avant de valider ce document.
 | **Mise en page à 200 %**, et métriques réelles de Lato pour le cadre et les trois onglets | Le seuil d'empilement du cadre (§7.1) n'est pas encore mesuré. L'essai 3 n'avait ni ce cadre ni cette police ; l'essai 4 les avait, sans mesurer à 200 % | Mesurer à 1,0, puis en déduire le seuil. **Jamais de mise à l'échelle** (§7.1) |
 | **Rayon des coins de l'écran** (§2.3) | Lu par Android 12 et plus : 115 px, soit 49 dp, sur le Nothing Phone (1) (PR #246) ; aucun autre téléphone n'est mesuré | 48 dp partout |
 | **Saisie de texte Android** | Pseudo (§4.1), code de partie (§5.2) | Ces deux champs seuls passent aux replis de saisie de l'ADR `client-05`, « Prototype 2 — la saisie en UI Toolkit » |
-| **Lisibilité au soleil** | L'essai 4 l'a jugée bonne dehors, mais sous un ciel gris | La juger en plein soleil, à l'arrêt visuel de #215 et aux premiers tests de jeu |
+| **Lisibilité au soleil** | L'essai 4 l'a jugée bonne dehors, mais sous un ciel gris | La juger en plein soleil, avec #230 et aux premiers tests de jeu |
 | **Mode jeu de Nothing OS** | Il ajoute une fenêtre système à bouton sans libellé, que le lecteur d'écran parcourt, modale ouverte comprise | Hors de portée de l'app : à surveiller au test d'accessibilité |
 | **Motifs `pattern_id`** | Le passage à 50 joueurs (cadrage §5.2) | **Rien n'est livré au MVP** (§15.3) |
 

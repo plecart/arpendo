@@ -11,43 +11,43 @@ namespace Arpendo.Domaine.Tests.Carte
     /// </summary>
     public class CouleursDesTuilesTests
     {
-        // Les couleurs attendues, calculées en fractions exactes le 30 décembre 2026 par ce script, sans h3 ni paquet
+        // Les couleurs attendues, calculées en fractions exactes le 31 décembre 2026 par ce script, sans h3 ni paquet
         // (python -I). Une ligne par couleur, d'abord celle qui remplace une couleur manquante, le jour puis la nuit :
-        // sol, rue, toit et mur ; le bord ; les quatre premiers sous le trait interne ; le tireté de nuit.
+        // sol, rue, toit et mur ; le bord ; les quatre premiers là où passe le trait interne ; le tireté de nuit.
         //     from fractions import Fraction as F
         //     rvb = lambda h: [int(h[i:i + 2], 16) for i in (0, 2, 4)]
         //     mix = lambda c, h, p: [x + (y - x) * F(p, 100) for x, y in zip(c, rvb(h))]
         //     hexa = lambda *cs: " ".join("#" + "".join(f"{int(x + F(1, 2)):02X}" for x in c) for c in cs)
         //     papier, encre, craie, noir = "FDFBF6", "1A1D18", "EDEAE0", "101310"
         //     joueurs = "E9878A BD3216 A6841D 97C425 007559 56C4CA 3B6DF4 BE85F9 773B95 EB31A5".split()
-        //     for sans, s, r, m, b, t in [("C7C3B5", (papier, 20), (papier, 18), (encre, 20), (encre, 42), (encre, 10)),
-        //                                 ("3A403A", (noir, 25), (craie, 10), (noir, 32), (craie, 38), (noir, 22))]:
+        //     for sans, s, r, m, b, t in [("C7C3B5", (papier, 20), (papier, 18), (encre, 30), (encre, 42), (encre, 10)),
+        //                                 ("3A403A", (noir, 25), (craie, 10), (noir, 44), (craie, 38), (noir, 22))]:
         //         for c in map(rvb, [sans, *joueurs]):
         //             a = [mix(c, *s), mix(mix(c, *s), *r), c, mix(c, *m)]
-        //             print(hexa(*a), "|", hexa(mix(c, *b)), "|", hexa(*(mix(x, *t) for x in a)), "|", hexa(mix(c, craie, 36)))
+        //             print(hexa(*a), "|", hexa(mix(c, *b)), "|", hexa(*(mix(x, *t) for x in a[:2]), *a[2:]), "|", hexa(mix(c, craie, 36)))
 
-        [TestCase(null, false, "#D2CEC2 #DAD6CB #C7C3B5 #A4A296", "#7E7D73", "#BFBCB1 #C6C4B9 #B6B2A5 #979589")]
-        [TestCase(1, false, "#ED9EA0 #F0AFAF #E9878A #C07273", "#925A5A", "#D89192 #DAA0A0 #D47C7F #AF696A")]
-        [TestCase(2, false, "#CA5A43 #D37763 #BD3216 #9C2E16", "#792917", "#B8543F #C16E5C #AD3016 #8F2C17")]
-        [TestCase(3, false, "#B79C48 #C4AD68 #A6841D #8A6F1C", "#6B591B", "#A88F44 #B39F60 #987A1D #7F671C")]
-        [TestCase(4, false, "#ABCF4F #BAD76D #97C425 #7EA322", "#637E20", "#9DBD49 #AAC464 #8BB324 #749521")]
-        [TestCase(5, false, "#339078 #57A38F #007559 #05634C", "#0B503E", "#30846F #519683 #036C53 #075C47")]
-        [TestCase(6, false, "#77CFD3 #8FD7D9 #56C4CA #4AA3A6", "#3D7E7F", "#6EBDC0 #84C4C6 #50B3B8 #459598")]
-        [TestCase(7, false, "#6289F4 #7E9EF5 #3B6DF4 #345DC8", "#2D4B98", "#5B7FDE #7491DF #3865DE #3257B6")]
-        [TestCase(8, false, "#CB9DF8 #D4AEF8 #BE85F9 #9D70CC", "#79599B", "#B990E2 #C19FE2 #AE7BE3 #9068BA")]
-        [TestCase(9, false, "#9261A8 #A57DB6 #773B95 #64357C", "#502E61", "#865B9A #9773A7 #6E3889 #5D3372")]
-        [TestCase(10, false, "#EF59B5 #F176C1 #EB31A5 #C12D89", "#93296A", "#D953A5 #DC6EB0 #D62F97 #B02B7E")]
-        [TestCase(null, true, "#303530 #424741 #3A403A #2D322D", "#7E8179", "#292D29 #373B36 #313631 #262B26")]
-        [TestCase(1, true, "#B36A6C #B97777 #E9878A #A46263", "#EBADAB", "#8F5757 #936160 #B96D6F #835151")]
-        [TestCase(2, true, "#922A15 #9B3D29 #BD3216 #862814", "#CF7863", "#752514 #7C3423 #972B15 #6C2313")]
-        [TestCase(3, true, "#81681A #8B752E #A6841D #766019", "#C1AB67", "#685518 #705F27 #856B1A #604F17")]
-        [TestCase(4, true, "#759820 #81A033 #97C425 #6C8B1E", "#B8D26C", "#5F7B1C #68812B #799D20 #58711B")]
-        [TestCase(5, true, "#045D47 #1B6B56 #007559 #055642", "#5AA18C", "#074C3B #195747 #045F49 #084737")]
-        [TestCase(6, true, "#45989C #55A0A2 #56C4CA #408B8E", "#8FD2D2", "#397B7D #468182 #479DA1 #357173")]
-        [TestCase(7, true, "#3057BB #4365BF #3B6DF4 #2D50AB", "#7F9DEC", "#294895 #385398 #3259C2 #274389")]
-        [TestCase(8, true, "#9369BF #9C75C2 #BE85F9 #8661AE", "#D0ABF0", "#765698 #7D609B #986CC6 #6C4F8C")]
-        [TestCase(9, true, "#5D3174 #6C447F #773B95 #562E6A", "#A47EB2", "#4C2A5E #573966 #603278 #472857")]
-        [TestCase(10, true, "#B42A80 #BA3D89 #EB31A5 #A52775", "#EC77BB", "#902567 #95346F #BB2A84 #84235F")]
+        [TestCase(null, false, "#D2CEC2 #DAD6CB #C7C3B5 #939186", "#7E7D73", "#BFBCB1 #C6C4B9 #C7C3B5 #939186")]
+        [TestCase(1, false, "#ED9EA0 #F0AFAF #E9878A #AB6768", "#925A5A", "#D89192 #DAA0A0 #E9878A #AB6768")]
+        [TestCase(2, false, "#CA5A43 #D37763 #BD3216 #8C2C17", "#792917", "#B8543F #C16E5C #BD3216 #8C2C17")]
+        [TestCase(3, false, "#B79C48 #C4AD68 #A6841D #7C651C", "#6B591B", "#A88F44 #B39F60 #A6841D #7C651C")]
+        [TestCase(4, false, "#ABCF4F #BAD76D #97C425 #729221", "#637E20", "#9DBD49 #AAC464 #97C425 #729221")]
+        [TestCase(5, false, "#339078 #57A38F #007559 #085B46", "#0B503E", "#30846F #519683 #007559 #085B46")]
+        [TestCase(6, false, "#77CFD3 #8FD7D9 #56C4CA #449295", "#3D7E7F", "#6EBDC0 #84C4C6 #56C4CA #449295")]
+        [TestCase(7, false, "#6289F4 #7E9EF5 #3B6DF4 #3155B2", "#2D4B98", "#5B7FDE #7491DF #3B6DF4 #3155B2")]
+        [TestCase(8, false, "#CB9DF8 #D4AEF8 #BE85F9 #8D66B6", "#79599B", "#B990E2 #C19FE2 #BE85F9 #8D66B6")]
+        [TestCase(9, false, "#9261A8 #A57DB6 #773B95 #5B3270", "#502E61", "#865B9A #9773A7 #773B95 #5B3270")]
+        [TestCase(10, false, "#EF59B5 #F176C1 #EB31A5 #AC2B7B", "#93296A", "#D953A5 #DC6EB0 #EB31A5 #AC2B7B")]
+        [TestCase(null, true, "#303530 #424741 #3A403A #282C28", "#7E8179", "#292D29 #373B36 #3A403A #282C28")]
+        [TestCase(1, true, "#B36A6C #B97777 #E9878A #8A5454", "#EBADAB", "#8F5757 #936160 #E9878A #8A5454")]
+        [TestCase(2, true, "#922A15 #9B3D29 #BD3216 #712413", "#CF7863", "#752514 #7C3423 #BD3216 #712413")]
+        [TestCase(3, true, "#81681A #8B752E #A6841D #645217", "#C1AB67", "#685518 #705F27 #A6841D #645217")]
+        [TestCase(4, true, "#759820 #81A033 #97C425 #5C761C", "#B8D26C", "#5F7B1C #68812B #97C425 #5C761C")]
+        [TestCase(5, true, "#045D47 #1B6B56 #007559 #074A39", "#5AA18C", "#074C3B #195747 #007559 #074A39")]
+        [TestCase(6, true, "#45989C #55A0A2 #56C4CA #377678", "#8FD2D2", "#397B7D #468182 #56C4CA #377678")]
+        [TestCase(7, true, "#3057BB #4365BF #3B6DF4 #284590", "#7F9DEC", "#294895 #385398 #3B6DF4 #284590")]
+        [TestCase(8, true, "#9369BF #9C75C2 #BE85F9 #715392", "#D0ABF0", "#765698 #7D609B #BE85F9 #715392")]
+        [TestCase(9, true, "#5D3174 #6C447F #773B95 #4A295A", "#A47EB2", "#4C2A5E #573966 #773B95 #4A295A")]
+        [TestCase(10, true, "#B42A80 #BA3D89 #EB31A5 #8B2463", "#EC77BB", "#902567 #95346F #EB31A5 #8B2463")]
         public void Une_tuile_possedee_a_ses_teintes_par_mode(int? colorId, bool sombre, string aplats, string bord, string internes)
         {
             string[] Aplats(bool sousLeTraitInterne) =>
@@ -95,9 +95,9 @@ namespace Arpendo.Domaine.Tests.Carte
             Assert.That(CouleursDesTuiles.LargeurDeMonBord, Is.EqualTo(3.6));
             Assert.That(CouleursDesTuiles.LargeurDuBordDUnAutre, Is.EqualTo(3));
             Assert.That(CouleursDesTuiles.LargeurDuCheveu, Is.EqualTo(0.7));
-            Assert.That(CouleursDesTuiles.LargeurDuTraitInterne, Is.EqualTo(0.5));
-            Assert.That(CouleursDesTuiles.LargeurDuTirete, Is.EqualTo(1.7));
-            Assert.That(CouleursDesTuiles.LargeurDeLaPulsation, Is.EqualTo(8), "la maquette");
+            Assert.That(CouleursDesTuiles.LargeurDuTraitInterne, Is.EqualTo(0.8));
+            Assert.That(CouleursDesTuiles.LargeurDuTirete, Is.EqualTo(1.2));
+            Assert.That(CouleursDesTuiles.LargeurDeLaPulsation, Is.EqualTo(11));
         }
 
         [TestCase(0)]

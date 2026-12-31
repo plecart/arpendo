@@ -60,7 +60,10 @@ namespace Arpendo.Carte.Tests
             var (centre, milieuDUnCote) = (Sommet(6, 0), (Sommet(6, 1) + Sommet(6, 2)) / 2);
             // À 5 dp du côté : au-delà des 3,6 dp du bord, en deçà des 8 de la pulsation.
             var sousLaPulsation = Vector3.MoveTowards(milieuDUnCote, centre, 0.009f);
+            // De l'autre côté de la tuile, à la même distance du sien, un toit à ras du sol.
+            var toitSousLaPulsation = Vector3.MoveTowards((Sommet(6, 10) + Sommet(6, 11)) / 2, centre, 0.009f);
             Batir(centre);
+            Poser(Matiere("Bâti"), toitSousLaPulsation, new Vector3(0.006f, 0.0002f, 0.006f));
             var avant = TuilesDEssai.AvantLaCapture[cas];
             _couche.Remplacer(Moi, avant);
             yield return Rendre();
@@ -79,6 +82,7 @@ namespace Arpendo.Carte.Tests
                 Attendre(Vu(points[surface]), Color.Lerp(departs[surface], Hexadecimale(arrivees[surface]), Part), $"à 200 ms, surface {surface}", tolerance: 1);
             // À 1/27 près de l'ancienne couleur, dix niveaux au plus.
             Attendre(Vu(sousLaPulsation), Hexadecimale(CouleursDesTuiles.Bord(Moi, sombre)), "la pulsation", tolerance: 10);
+            Attendre(Vu(toitSousLaPulsation), Hexadecimale(arrivees[(int)AplatDeTuile.Toit]), "la pulsation, sous un toit", tolerance: 10);
 
             _maintenant += 0.2;
             yield return Rendre();

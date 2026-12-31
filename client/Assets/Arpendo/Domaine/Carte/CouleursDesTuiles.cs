@@ -25,8 +25,7 @@ namespace Arpendo.Domaine.Carte
     /// <see cref="PaletteDesJoueurs"/> par mélange, sans copie. Les couleurs sont sous la forme <c>#RRVVBB</c>.
     /// </summary>
     /// <remarks>
-    /// Le mélange est linéaire en sRVB, comme dans la maquette (<c>documents/audit-visuel/directions/g/carte_g.py</c>,
-    /// <c>STYLES</c>), d'où viennent aussi les parts que la spec ne chiffre pas : les murs, et le tireté de nuit.
+    /// Le mélange est linéaire en sRVB, comme dans la maquette (<c>documents/audit-visuel/directions/g/carte_g.py</c>).
     /// </remarks>
     public static class CouleursDesTuiles
     {
@@ -40,14 +39,13 @@ namespace Arpendo.Domaine.Carte
         public const double LargeurDuCheveu = 0.7;
 
         /// <summary>La largeur du trait entre deux tuiles d'un même joueur, en dp.</summary>
-        public const double LargeurDuTraitInterne = 0.5;
+        public const double LargeurDuTraitInterne = 0.8;
 
         /// <summary>La largeur du tireté d'une tuile à prendre, en dp.</summary>
-        public const double LargeurDuTirete = 1.7;
+        public const double LargeurDuTirete = 1.2;
 
-        /// <summary>La largeur du bord d'une tuile capturée, au plus fort de sa pulsation, en dp : celle de la maquette
-        /// (<c>BORD_QUI_PULSE</c>), à régler à l'arrêt visuel de #215.</summary>
-        public const double LargeurDeLaPulsation = 8;
+        /// <summary>La largeur du bord d'une tuile capturée, au plus fort de sa pulsation, en dp.</summary>
+        public const double LargeurDeLaPulsation = 11;
 
         const string Papier = "#FDFBF6";
         const string Encre = "#1A1D18";
@@ -59,7 +57,7 @@ namespace Arpendo.Domaine.Carte
             SansCouleur = "#C7C3B5",
             Sol = (Papier, 0.20m),
             Rue = (Papier, 0.18m),
-            Mur = (Encre, 0.20m),
+            Mur = (Encre, 0.30m),
             Bord = (Encre, 0.42m),
             TraitInterne = (Encre, 0.10m),
             Tirete = (Craie, 0),
@@ -71,7 +69,7 @@ namespace Arpendo.Domaine.Carte
             SansCouleur = "#3A403A",
             Sol = (Noir, 0.25m),
             Rue = (Craie, 0.10m),
-            Mur = (Noir, 0.32m),
+            Mur = (Noir, 0.44m),
             Bord = (Craie, 0.38m),
             TraitInterne = (Noir, 0.22m),
             Tirete = (Craie, 0.36m),
@@ -83,7 +81,8 @@ namespace Arpendo.Domaine.Carte
         /// <param name="colorId">Le <c>color_id</c> du propriétaire ; <c>null</c> si la couleur manque : <c>outline</c>
         /// (§1.5) la remplace.</param>
         /// <param name="sombre">Vrai pour le mode sombre.</param>
-        /// <param name="sousLeTraitInterne">Vrai sous le trait qui sépare deux tuiles d'un même joueur.</param>
+        /// <param name="sousLeTraitInterne">Vrai là où passe le trait qui sépare deux tuiles d'un même joueur : il se voit
+        /// au sol et dans la rue, et passe sous les immeubles.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="colorId"/> n'est pas dans la palette, ou
         /// <paramref name="aplat"/> n'a pas de couleur.</exception>
         public static string Aplat(AplatDeTuile aplat, int? colorId, bool sombre, bool sousLeTraitInterne = false)
@@ -98,7 +97,8 @@ namespace Arpendo.Domaine.Carte
                 AplatDeTuile.Mur => joueur.Meler(style.Mur),
                 _ => throw new ArgumentOutOfRangeException(nameof(aplat), aplat, "Cette surface n'a pas de couleur."),
             };
-            return (sousLeTraitInterne ? teinte.Meler(style.TraitInterne) : teinte).EnHexadecimal();
+            var traitVisible = sousLeTraitInterne && aplat is AplatDeTuile.Sol or AplatDeTuile.Rue;
+            return (traitVisible ? teinte.Meler(style.TraitInterne) : teinte).EnHexadecimal();
         }
 
         /// <summary>Le bord d'un territoire.</summary>

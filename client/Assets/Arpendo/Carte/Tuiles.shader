@@ -13,6 +13,7 @@ Shader "Arpendo/Tuiles"
 
     // Les rangs d'AplatDeTuile, et ceux d'un joueur : son color_id, ou 0 si la couleur manque.
     #define APLATS 4
+    #define TOIT 2
     #define JOUEURS 11
 
     CBUFFER_START(UnityPerMaterial)
@@ -152,7 +153,9 @@ Shader "Arpendo/Tuiles"
 
             half4 Pixel(Possedee trace) : SV_Target
             {
-                return half4(Peindre(trace, _PulsationDeLaCapture), 1) * _CouleurDeLaCapture;
+                // La pulsation passe sous les immeubles ; le bord du territoire, lui, reste par-dessus.
+                float pulsation = _Aplat < TOIT ? _PulsationDeLaCapture : 0;
+                return half4(Peindre(trace, pulsation), 1) * _CouleurDeLaCapture;
             }
             ENDHLSL
         }
