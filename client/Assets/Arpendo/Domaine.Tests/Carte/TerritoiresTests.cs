@@ -372,19 +372,22 @@ namespace Arpendo.Domaine.Tests.Carte
         }
 
         // Les captures des autres joueurs arrivent sans cesse : elles ne coupent pas la mienne.
-        [Test]
-        public void Une_tuile_lointaine_qui_change_laisse_la_capture_aller_a_son_terme()
+        [TestCase("8a1fb4662847fff", Description = "à deux pas, dans son paquet")]
+        [TestCase("8a9b5dc4608ffff", Description = "dans un autre paquet")]
+        public void Une_tuile_qui_n_est_pas_voisine_laisse_la_capture_aller_a_son_terme(string index)
         {
-            var couche = new CoucheDEssai(Moi);
+            var lointaine = Index(index);
+            var couche = new CoucheDEssai(Moi, (Ici, Autre));
             couche.Capturer(Ici);
             var pendant = couche.Description().Where(DIci).ToList();
+            Assert.That(pendant.Count, Is.EqualTo(2), "telle qu'elle était, et telle qu'elle devient");
 
-            couche.Changer(EtatDeTuile.Possedee(SurLAntimeridien, Autre));
+            couche.Changer(EtatDeTuile.Possedee(lointaine, Autre));
 
             Assert.That(couche.Capturee, Is.EqualTo(Ici));
             Assert.That(couche.Description().Where(DIci), Is.EqualTo(pendant));
             couche.Terminer();
-            Assert.That(couche.Description(), Is.EqualTo(new CoucheDEssai(Moi, (Ici, Moi), (SurLAntimeridien, Autre)).Description()));
+            Assert.That(couche.Description(), Is.EqualTo(new CoucheDEssai(Moi, (Ici, Moi), (lointaine, Autre)).Description()));
         }
 
         [Test]
