@@ -72,7 +72,7 @@ namespace Arpendo.Client.Rendu.Tests
         // Entre la sortie du bouton, 180 ms, et la fin du retour, 600 ms.
         IEnumerator SortieDuBouton()
         {
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return Attendre(0.3f);
             Assert.That(LeBouton.worldBound.height, Is.Zero, "le bouton est parti");
         }
 
@@ -176,7 +176,7 @@ namespace Arpendo.Client.Rendu.Tests
 
             Doigt.Toucher(Panneau, place);
             Assert.That((_camera.Etat, _camera.EnRetour), Is.EqualTo((EtatDeCamera.Suivi, true)));
-            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Attendre(0.8f);
 
             Assert.That((_camera.EnRetour, _camera.Vue.Centre), Is.EqualTo((false, CameraDEssai.Republique)));
             Assert.That(Panneau.Pick(place), Is.InstanceOf<SurfaceDeLaCarte>());
