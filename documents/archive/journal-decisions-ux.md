@@ -1273,3 +1273,16 @@ deux formes de plus à apprendre. Une pilule ou un bandeau pour le départ : le 
 
 **§§ répercutés :** `02-specification-ux.md` §0, §1.5, §1.9, §2.1, §2.2, §2.4, §2.5, §2.6, §4, §5, §5.3, §7.0, §7.2,
 §7.2.1, §7.4, §8, §8.3, §9, §12.3, §13.1, §15.2 ; `03-identite-visuelle.md` §1.5.
+
+## 18.31 Amendement du §2.6 du 31 décembre 2026 — une confirmation envoyée sans réseau
+
+**Le constat.** Le §2.6 n'avait qu'un message d'échec, « Le serveur ne répond pas. ». Sans réseau, il accuse le
+serveur à tort, ce que le cadrage §10 demande d'éviter. Relevé au tri de #191, tranché par le mainteneur.
+
+| Décision | Motif |
+|---|---|
+| Hors ligne, la boîte de confirmation dit « Pas de réseau. » | Le joueur sait que la panne est chez lui, et réessaie au bon moment |
+
+**Option écartée.** Garder un seul message : le joueur sans réseau croirait le serveur en panne.
+
+**§ répercuté :** `02-specification-ux.md` §2.6. Vaut pour la suppression du compte (#191) et le départ d'une partie (#193).
