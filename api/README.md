@@ -955,9 +955,10 @@ GET /v1/partie/{id}/flux      Last-Event-ID: 1042
 - Un message porte des valeurs du moment, et chaque nouvelle son `id` : le recevoir deux fois ne
   change rien. Un seul peut réunir plusieurs changements ; il part aussi pour une nouvelle seule, et
   rien ne part quand rien n'a changé.
-- `event: recharger`, `data: {}`, sans `id`, puis la fin : l'état et l'activité sont à relire. Le
-  curseur est absent, malformé, étranger au journal de cette partie, ou en retard de plus de 5 000
-  changements de tuiles (`MAX_CATCH_UP`). Un code d'erreur ferait rouvrir le client au même curseur.
+- `event: recharger`, `data: {}`, sans `id`, puis la fin : l'état est à relire, puis l'activité,
+  dans cet ordre — une nouvelle écrite entre les deux manquerait sinon. Le curseur est absent,
+  malformé, étranger au journal de cette partie, ou en retard de plus de 5 000 changements de tuiles
+  (`MAX_CATCH_UP`). Un code d'erreur ferait rouvrir le client au même curseur.
 - `event: fin`, `data: {}`, sans `id`, puis la fin : la partie est close, et son résultat se lit
   (voir « Partie »). Le flux reste ouvert le terme passé, jusqu'à cette clôture, que le `worker`
   écrit quelques secondes plus tard ; les derniers changements, dont l'entrée `fin`, partent avant
@@ -993,9 +994,10 @@ l'`api` écoute par `LISTEN`.
   sa lecture le réveille aussitôt. Si la connexion d'écoute tombe, l'`api` écrit une ligne
   `flux.ecoute_perdue`, la rouvre une seconde après, et réveille tous les flux. Elle démarre aussi
   sans base.
-- **Une lecture par réveil**, que partagent les flux d'une partie au même curseur. Une lecture en
-  échec finit les flux qui l'attendaient, en 500 si rien n'était encore parti : le client rouvre au
-  même curseur, et la lecture se refait.
+- **Une lecture par réveil**, que partagent les flux d'une partie au même curseur tant qu'elle
+  court. Finie, elle ne reste pas en mémoire : elle resservirait le pseudo d'un compte supprimé
+  depuis. Une lecture en échec finit les flux qui l'attendaient, en 500 si rien n'était encore
+  parti : le client rouvre au même curseur, et la lecture se refait.
 - **Un flux ne tient aucune connexion** : chaque lecture prend la sienne et la rend. L'écoute, elle,
   en garde une du pool, tant que l'`api` tourne.
 

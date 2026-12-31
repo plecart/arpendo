@@ -39,7 +39,7 @@ class Stream:
 @dataclass(eq=False)
 class _Signal:
     """Le journal d'une partie tel qu'il est jusqu'au prochain réveil : ``raised`` dit qu'il a
-    grandi ; ``reads`` porte ses lectures, par curseur, que tous ses flux partagent."""
+    grandi ; ``reads`` porte ses lectures en cours, par curseur, que tous ses flux partagent."""
 
     raised: asyncio.Event = field(default_factory=asyncio.Event)
     reads: dict[int, asyncio.Task[Changes]] = field(default_factory=dict)
@@ -121,8 +121,12 @@ class Broadcaster:
                     await signal.raised.wait()
 
     async def _read_shared(self, signal: _Signal, game_id: uuid.UUID, cursor: int) -> Changes:
-        """La lecture de ce curseur sous ce signal, une seule pour tous les flux qui la demandent.
-        Un flux coupé ne l'interrompt pas pour les autres ; en échec, elle ne se garde pas."""
+        """La lecture de ce curseur sous ce signal, une seule pour tous les flux qui la demandent
+        pendant qu'elle court. Un flux coupé ne l'interrompt pas pour les autres.
+
+        Finie, elle ne se garde pas : la suppression du compte d'un joueur déjà parti ne réveille
+        personne, et son pseudo y resterait (décision 9 de #252).
+        """
         read = signal.reads.get(cursor)
         if read is None:
             read = signal.reads[cursor] = asyncio.create_task(self._read(game_id, cursor))
@@ -130,8 +134,7 @@ class Broadcaster:
 
             def settle(done: asyncio.Task[Changes]) -> None:
                 self._reads.discard(done)
-                if done.cancelled() or done.exception() is not None:
-                    del signal.reads[cursor]
+                del signal.reads[cursor]
 
             read.add_done_callback(settle)
         return await asyncio.shield(read)
