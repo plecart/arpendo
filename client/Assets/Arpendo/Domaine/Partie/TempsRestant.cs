@@ -91,13 +91,13 @@ namespace Arpendo.Domaine.Partie
         static string EnToutesLettres(IReadOnlyDictionary<string, string> textes, IReadOnlyList<(Unite unite, long nombre)> quantites)
         {
             var lus = quantites.Where(lu => lu.nombre > 0).DefaultIfEmpty(quantites.Last())
-                .Select(lu => Composer(textes[lu.unite.Cle + (lu.nombre > 1 ? "s" : "")], lu.nombre));
+                .Select(lu => Composer(Textes.Accorder(textes, lu.unite.Cle, lu.nombre), lu.nombre));
             return Composer(textes["tempsLu"], lus.Aggregate((grand, petit) => Composer(textes["tempsLuEt"], grand, petit)));
         }
 
         static string Composer(string texte, params object[] valeurs) => string.Format(CultureInfo.InvariantCulture, texte, valeurs);
 
-        // Le texte lu d'une quantité : la clé au singulier, suivie d'un « s » au pluriel.
+        // La clé est celle de son texte lu, au singulier.
         sealed class Unite
         {
             public readonly long Duree;

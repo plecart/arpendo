@@ -29,7 +29,7 @@ namespace Arpendo.Client.Partie
 
         readonly IReadOnlyDictionary<string, string> _textes;
         readonly Func<DateTimeOffset> _maintenant;
-        readonly Hexagone _hexagone = new Hexagone("cadre__hexagone");
+        readonly SurfaceHexagonale _hexagone = new SurfaceHexagonale("cadre__hexagone");
         readonly Texte _tuiles = new Texte(Texte.Titre);
         readonly Texte _points = new Texte(Texte.Etiquette);
         readonly Texte _tempsRestant = new Texte(Texte.Minuteur);

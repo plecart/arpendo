@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using Arpendo.Client.Carte;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;

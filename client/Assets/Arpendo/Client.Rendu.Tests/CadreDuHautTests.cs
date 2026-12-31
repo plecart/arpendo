@@ -70,7 +70,7 @@ namespace Arpendo.Client.Rendu.Tests
             Redimensionner(taille);
             yield return Regler(systeme => systeme.ZoneSure = new Rect(0f, 0f, taille.x, taille.y - BarreDEtat));
 
-            foreach (var contenu in Contenus.Append<VisualElement>(_cadre.Q<Hexagone>()).Concat(_cadre.Query<Icone>().ToList()).Select(element => element.worldBound))
+            foreach (var contenu in Contenus.Append<VisualElement>(_cadre.Q<SurfaceHexagonale>()).Concat(_cadre.Query<Icone>().ToList()).Select(element => element.worldBound))
             {
                 var versLeCoin = new Vector2(Mathf.Max(48f - contenu.xMin, contenu.xMax - (taille.x - 48f)), 48f - contenu.yMin);
                 Assert.That(48f - Vector2.Max(versLeCoin, Vector2.zero).magnitude, Is.GreaterThanOrEqualTo(8f), $"{contenu}");
@@ -114,7 +114,7 @@ namespace Arpendo.Client.Rendu.Tests
         {
             _cadre.Afficher(CadreDEssai.Partie(Maintenant.AddHours(52), colorId));
 
-            var fond = _cadre.Q<Hexagone>().Fond;
+            var fond = _cadre.Q<SurfaceHexagonale>().Fond;
             Assert.That(fond.HasValue ? "#" + ColorUtility.ToHtmlStringRGB(fond.Value) : null, Is.EqualTo(PaletteDesJoueurs.Contient(colorId) ? PaletteDesJoueurs.Hexadecimale(colorId) : null));
         }
 
@@ -226,7 +226,7 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(DuTemps.worldBound.xMin, Is.EqualTo(DuScore.worldBound.xMin));
             Assert.That(_cadre.worldBound.yMax, Is.GreaterThanOrEqualTo(DuTemps.worldBound.yMax));
             Assert.That(Tuiles.worldBound.yMin, Is.EqualTo(28f), "le nombre de tuiles en première ligne");
-            Assert.That(_cadre.Q<Hexagone>().worldBound.center.y, Is.EqualTo(Tuiles.worldBound.center.y).Within(Pixel), "l'hexagone en face de lui");
+            Assert.That(_cadre.Q<SurfaceHexagonale>().worldBound.center.y, Is.EqualTo(Tuiles.worldBound.center.y).Within(Pixel), "l'hexagone en face de lui");
         }
     }
 }

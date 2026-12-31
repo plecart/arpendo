@@ -221,7 +221,7 @@ namespace Arpendo.Client.Rendu.Tests
                 yield return SeReconnecter();
 
                 Assert.That(Calques.Query<Texte>().ToList().Select(texte => texte.text), Does.Contain(temps));
-                Assert.That("#" + ColorUtility.ToHtmlStringRGB(Calques.Q<Hexagone>(className: "cadre__hexagone").Fond.Value), Is.EqualTo(PaletteDesJoueurs.Hexadecimales[colorId - 1]));
+                Assert.That("#" + ColorUtility.ToHtmlStringRGB(Calques.Q<SurfaceHexagonale>(className: "cadre__hexagone").Fond.Value), Is.EqualTo(PaletteDesJoueurs.Hexadecimales[colorId - 1]));
                 var teinte = new MaterialPropertyBlock();
                 Personnages.Single().GetComponent<Renderer>().GetPropertyBlock(teinte);
                 Assert.That(teinte.GetInteger("_Joueur"), Is.EqualTo(colorId));

@@ -20,7 +20,7 @@ namespace Arpendo.Client.Carte
     {
         readonly CameraDeCarte _camera;
         readonly Bouton _bouton;
-        readonly Hexagone _place;
+        readonly SurfaceHexagonale _place;
         readonly OuvertureAnimee _ouverture;
 
         /// <param name="textes">La table des textes (<see cref="Domaine.Interface.Textes"/>).</param>
@@ -37,7 +37,7 @@ namespace Arpendo.Client.Carte
             _bouton.clicked += camera.Recentrer;
             var cadre = new Bloc("recentrer", _bouton);
             _ouverture = new OuvertureAnimee(cadre);
-            _place = new Hexagone("recentrer__place");
+            _place = new SurfaceHexagonale("recentrer__place");
             _place.Add(cadre);
             _bouton.AddManipulator(new CessionDuDoigt(surface));
             _place.AddManipulator(new CessionDuDoigt(surface));

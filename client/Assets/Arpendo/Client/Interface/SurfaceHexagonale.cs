@@ -7,10 +7,10 @@ namespace Arpendo.Client.Interface
     /// Un hexagone, la pointe en haut (spec UX §1.3), sur tout son rectangle : la forme d'un joueur, et de ce qui se
     /// touche sur la carte. Seul l'hexagone est à lui : un doigt posé dans un coin du rectangle passe à côté (§1.4).
     /// </summary>
-    public sealed class Hexagone : Polygone
+    public sealed class SurfaceHexagonale : Polygone
     {
         /// <param name="classe">La classe USS, qui donne sa taille et ses couleurs.</param>
-        public Hexagone(string classe) : base("hexagone", classe)
+        public SurfaceHexagonale(string classe) : base("hexagone", classe)
         {
         }
 

@@ -307,8 +307,8 @@ bouton d'action s'inverse le jour (§1.9).
 fond, son contour et l'avancée de ses pointes lui viennent de l'USS, et l'avancée ne change pas quand le bouton
 grandit. Un bouton en porte deux, son état pressé sur son état normal : l'appui ne change que l'opacité du
 premier, rien ne se redessine. La cible tactile reste le rectangle.
-`Hexagone`, sur la même base (`Polygone`), est celui d'un joueur, dont la vue donne la couleur, et celui du bouton
-flottant ; lui seul se touche, et non son rectangle.
+`SurfaceHexagonale`, sur la même base (`Polygone`), est l'hexagone d'un joueur, dont la vue donne la couleur, et celui du
+bouton flottant ; lui seul se touche, et non son rectangle.
 `Texte.CentrerSurLaPremiereLigne` tient une icône au milieu de la première ligne du texte
 qu'il accompagne, à toute échelle de police ; `Texte.AmenerEnVue` fait défiler jusqu'au
 message qui paraît, ou jusqu'à ce qui se lit avec lui.

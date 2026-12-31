@@ -125,7 +125,7 @@ namespace Arpendo.Client.Interface
         /// <param name="libelle">Son nom.</param>
         public static Bouton Flottant(string glyphe, string libelle)
         {
-            var bouton = new Bouton(libelle, "bouton--flottant", surface: classe => new Hexagone(classe));
+            var bouton = new Bouton(libelle, "bouton--flottant", surface: classe => new SurfaceHexagonale(classe));
             var icone = new Icone();
             icone.Montrer(glyphe, "bouton__icone");
             bouton.Add(icone);
