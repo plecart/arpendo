@@ -138,12 +138,13 @@ Mapbox : vérifier son nom avant de valider.
    sudo journalctl CONTAINER_NAME=arpendo-api-1 --since '7 days ago' -o cat | grep mapbox.jeton_servi | grep -o '"account_id": *"[^"]*"' | sort | uniq -c | sort -rn | head
    ```
 
-   L'app demande un jeton à chaque lancement, puis un toutes les 55 minutes de jeu : quelques dizaines
-   par semaine pour un joueur assidu (estimation). Vers 180, le compte tient un jeton frais jour et nuit,
-   ce qu'aucun joueur ne fait : il est suspect. Pour un abus plus ancien, élargir `--since` jusqu'à
-   `'28 days ago'`, la durée du journal, et le repère d'autant. Passer le compte `banned` (cadrage §12.6) par `infra/README.md`,
-   « Fermer un compte », avec son identifiant, sans refermer le 22 : l'étape 3 s'en sert. Aucun compte
-   ne ressort : passer à l'étape 3 et surveiller le ratio.
+   L'app en demande un à chaque lancement, puis toutes les 55 minutes de jeu : quelques dizaines par
+   semaine pour un joueur assidu (estimation). Vers 25 par jour, 180 par semaine, le compte tient un
+   jeton frais jour et nuit : il est suspect. Régler `--since` sur le début de l'abus, `'28 days ago'` au
+   plus. Avant de bannir, lire les heures de ses lignes : un joueur a des heures vides, un script non.
+   Le passer `banned` (cadrage §12.6) par `infra/README.md`, « Fermer un compte », avec son identifiant,
+   sans refermer le 22 : l'étape 3 s'en sert. Aucun compte ne ressort : passer à l'étape 3 et surveiller
+   le ratio.
 3. Recréer le secret (§1) sous un nouveau suffixe, le ranger dans KeePass, le poser sur le serveur
    (« Poser le secret », ci-dessous), puis finir par les étapes 3 et 5 de la rotation. Le service
    reprend au premier jeton émis. À l'exercice, la coupure a duré 23 minutes, gestes compris.
