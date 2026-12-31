@@ -17,7 +17,8 @@ l'exercice de restauration (#48).**
 
 La session fait tout elle-même, depuis la racine du dépôt. Les refus sont dans
 `python .claude/skills/release/scripts/porte-version.py` : 0, la condition tient ; 1, un défaut par
-ligne ; 2, lecture impossible. Un défaut se corrige, la porte ne se contourne pas.
+ligne ; 2, lecture impossible. GitHub rend parfois une liste de runs vide à tort : « aucun run »
+se rejoue une fois avant d'être cru. Un défaut se corrige, la porte ne se contourne pas.
 
 ## 1. Préparer
 
@@ -67,7 +68,8 @@ Pas d'APK avec cette version. Livré par #<PR>, #<PR>.
 
 ### Le brouillon
 
-La page écrite dans un fichier du scratchpad :
+Si `gh release view vX.Y.Z` rend déjà un brouillon, le reprendre (« À reprendre »), jamais en créer un
+second. Sinon, la page écrite dans un fichier du scratchpad :
 
 ```
 gh release create vX.Y.Z --draft --prerelease --target <SHA complet> --title "<titre>" --notes-file <page>
@@ -80,13 +82,14 @@ aucun tag.
 ### L'accord
 
 La porte à 0, montrer au mainteneur le lien du brouillon, le titre, le texte, le numéro et sa
-raison, le commit, et ce que le tag déclenche. Dire si la plage porte une migration de schéma : un
-retour arrière ne la défait pas, et elle se répète d'abord sur la dernière sauvegarde
-(`infra/README.md`, « Répéter une migration sur la dernière sauvegarde »). Puis **s'arrêter** et demander : « Je pose le tag et je mets le
-serveur à jour ? »
+raison, le commit, et ce que le tag déclenche. Si la plage porte une migration de schéma, la répéter
+avant de poser la question (`infra/README.md`, « Répéter une migration sur la dernière
+sauvegarde ») et en donner le résultat : un retour arrière ne la défait pas. Puis **s'arrêter** et
+demander : « Je pose le tag et je mets le serveur à jour ? »
 
 - **À reprendre** : `gh release edit vX.Y.Z --draft` avec ce qui change — `--title`, `--notes-file`,
-  `--tag`, `--target`, `--prerelease=false` si le numéro devient `1.0.0` —, la porte, la question de nouveau.
+  `--tag`, `--target`, `--prerelease=false` si le numéro devient `1.0.0` —, la porte, la
+  question de nouveau.
 - **Refusé** : `gh release delete vX.Y.Z --yes`, après avoir relu par `gh release view` qu'il s'agit
   bien du brouillon. Aucun tag n'a été posé.
 
@@ -135,7 +138,10 @@ l'accord du mainteneur.
      page n'est pas « Retirée » : `gh workflow run deploy.yml --ref <ce tag>`, sans migration
      descendante (`infra/README.md`, « Retour arrière ») ;
   2. la page s'ouvre par « **Retirée** — <la raison>. Prenez la <X.Y.Z>. », et son APK est enlevé
-     s'il y en a un, par `gh release delete-asset`.
+     s'il y en a un, par `gh release delete-asset` ;
+  3. la version qui la remplace part d'elle (« Depuis la <X.Y.Z retirée> ») et redit ce qu'elle
+     apportait, le serveur étant revenu avant elle ; publiée, elle devient la version à prendre de la
+     page retirée.
 
 La page se modifie par `gh release edit vX.Y.Z --notes-file <page>`, à partir du texte lu juste
 avant. Retirer une page n'agit pas sur les téléphones : une application dangereuse déjà installée se

@@ -506,8 +506,8 @@ serveur », « Le retour arrière ») :
 gh workflow run deploy.yml --ref <tag précédent>
 ```
 
-Le tag précédent est le plus haut qui s'est déjà déployé avec succès et dont la page n'est pas
-« Retirée » : un tag au déploiement raté reste en place.
+Le tag précédent est le plus haut, antérieur à celui qu'on quitte, qui s'est déjà déployé avec
+succès et dont la page n'est pas « Retirée » : un tag au déploiement raté reste en place.
 
 Relancer un ancien run depuis l'interface ne vaut que 30 jours (doc GitHub « Re-running
 workflows and jobs ») ; `gh workflow run` crée un run neuf.
