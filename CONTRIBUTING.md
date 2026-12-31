@@ -57,6 +57,31 @@ Chaque maillon nomme qui l'exécute ; la répartition des rôles est dans `CLAUD
    dialogue, proposé quand un **thème se vide** de ses issues ouvertes. La QA ne re-teste jamais
    ce que la CI couvre déjà.
 
+## Sortir une version
+
+Le skill `release` déroule tout ; la décision est dans l'ADR
+[`backend-15`](documents/adr/backend-15-versions.md).
+
+**Quand.** Par palier, au choix du mainteneur : à la fin d'une vague ou d'un thème si quelque chose a
+changé pour le joueur ou le serveur, tout de suite pour une correction urgente. De la documentation ou
+de la pipeline seule ne fait pas de version.
+
+**Quel numéro.** Un seul pour le serveur et l'application, `X.Y.Z` : une correction monte `Z`, une
+nouveauté monte `Y` et remet `Z` à zéro. `1.0.0` est la sortie sur Google Play ; d'ici là, chaque
+version est marquée « Pre-release ».
+
+**Quelle page.** Une page de release GitHub en français, écrite pour un joueur : un titre qui dit
+l'essentiel, puis « Depuis la X.Y.Z », « Pour les joueurs », « Côté serveur », l'APK ou son absence, et
+les PR livrées. Sans changement visible, elle le dit. Modèle :
+[`v0.1.1`](https://github.com/plecart/arpendo/releases/tag/v0.1.1).
+
+**Dans quel ordre.** Le brouillon, l'accord du mainteneur, le tag `vX.Y.Z` — qui met le serveur à
+jour —, puis la page rendue publique une fois le déploiement vert. En échec, elle reste en brouillon.
+
+**Comment en retirer une.** Ni le tag ni la page ne se suppriment. Une version fautive renvoie à celle
+qui la corrige. Une version dangereuse s'ouvre par « Retirée », la raison et la version à prendre, perd
+son APK, et le serveur revient par le tag précédent.
+
 ## Les règles qui ne se négocient pas
 
 Voir [.claude/rules/](.claude/rules/) (chargées automatiquement à chaque session) :

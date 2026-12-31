@@ -731,6 +731,12 @@ tours. Une note est un message reçu qui porte la balise `<side-sessions-event>`
 Au-dessus de la part de la vague 5 (`sessions-liees.md`, « Enfants liés »), le dire au mainteneur, qui
 revoit la règle ; la comparaison est indicative, la règle de comptage des vagues 1 à 5 n'étant pas écrite.
 
+**Proposer une version.** Si la vague a changé quelque chose pour le joueur ou le serveur, le lead
+propose au mainteneur d'en sortir une, en une question au bilan : `git fetch origin --tags`, puis
+`python .claude/skills/release/scripts/porte-version.py matiere` dit si la question se pose (sortie 1 :
+elle ne se pose pas). Accepté, il lance le skill `release`, qui redemande un accord sur le brouillon ;
+refusé, rien n'est dû, et la question revient au bilan suivant.
+
 **Revue de la règle du sujet, au bilan de la deuxième vague** (`.claude/rules/taille-pr.md`, point 8).
 Le lead agrège les lignes « échappements » des bilans de cycle de la vague (`cycle-pr` Étape 8,
 « Bilan chiffré du cycle ») par taille de leur PR d'origine, refait l'ajustement du coût d'une PR

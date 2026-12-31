@@ -4,6 +4,9 @@
 `decisions-vs-doc` tranché par le mainteneur. Remplace l'origine du tag au point 2 de la
 « Décision » de l'ADR backend-04 ; le reste de ce point vaut.
 
+**Corrigé le** 31 décembre 2026 (#273) : le skill `release` existe, les trois points de la
+« Décision » ne se font plus à la main.
+
 ## Contexte
 
 - **Le cadrage §14.1 voulait un versioning automatique**, tiré des commits, et l'ADR backend-04
@@ -32,8 +35,7 @@
 3. **[V] Le tag `vX.Y.Z` se pose après l'accord explicite du mainteneur**, sur un commit de `main` dont
    le job `publication` est vert. Il déclenche ensuite `deploy`, comme avant.
 
-Le skill `release` (#273) proposera le numéro et rédigera la page. D'ici là, les trois points se font
-à la main.
+Le skill `release` (#273) propose le numéro, rédige la page, et pose le tag après l'accord.
 
 ## Conséquences
 
