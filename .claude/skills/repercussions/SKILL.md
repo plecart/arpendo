@@ -320,7 +320,9 @@ peuvent viser la même issue.
 
 Pour une issue en vol, **le corps et le brief restent intacts** et **aucun label ne change**. La
 session qui la développe les a déjà lus ; les modifier ne l'atteindrait pas, et la repasser en
-`needs-interrogation` alors qu'une PR est ouverte n'a pas de sens.
+`needs-interrogation` alors qu'une PR est ouverte n'a pas de sens. Seule exception, hors de cette
+passe : le critère qu'une autre PR y ajoute avant son merge, pour un essai reporté (`cycle-pr`
+Étape 5).
 
 Le signalement va **en commentaire sur la PR ouverte**, par `comment <PR> --body-file <fichier>`,
 que le script relit en entier — c'est la seule sortie GitHub commentée de ce skill, et elle est

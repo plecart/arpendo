@@ -109,6 +109,7 @@ def test_un_body_sans_case_a_traiter_passe(judge: Judge, body: str) -> None:
         "* [ ] essai",
         "+ [ ] essai",
         "1. [ ] essai",
+        "> - [ ] essai",
         "- parent\r\n    - [ ] essai\r\n",
         "```\ncode\n```\n- [ ] essai",
         "```en ligne```\n- [ ] essai",

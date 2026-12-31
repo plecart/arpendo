@@ -633,7 +633,7 @@ def empty_boxes(body: str) -> list[str]:
     fence = ""
     in_box = False
     for line in body.splitlines():
-        text = line.strip()
+        text = line.strip().lstrip("> ")
         if fence:
             if text.startswith(fence) and not text.strip(fence[0]):
                 fence = ""

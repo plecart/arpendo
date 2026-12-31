@@ -688,7 +688,7 @@ comme ci-dessus. Une session que le mainteneur ouvre dans le worktree d'un lot m
 point de départ en emporterait les commits réécrits (mesuré le 2026-10-13 en
 relecture — `cycle-pr/references/prompt-lot-suivant.md`), d'où la forme explicite —
 `git fetch origin`, puis `git checkout -b <type>/<slug> origin/main` — puis la suppression de la
-branche mergée, locale et distante. **Repli**, si la session sortante a disparu : le lead
+branche mergée locale — la forge a déjà supprimé la distante. **Repli**, si la session sortante a disparu : le lead
 reconstitue la passation (étape 7, « Session disparue »), puis démarre la session du lot suivant
 comme à l'étape 3 — dans un tour du mainteneur, sinon par une carte de proposition
 (`initiation: own_initiative`, `use_worktree: true`).

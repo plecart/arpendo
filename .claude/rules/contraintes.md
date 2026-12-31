@@ -108,7 +108,9 @@ Quelle que soit la voie :
   1. **il tient dans la PR courante en moins d'un commit** → le faire ;
   2. **une issue ouverte possède le sujet** — en critère, en journal, en brief, ou parce qu'une PR
      fermée le lui a renvoyé → y **ajouter un critère** : édition du corps avec sa ligne de
-     journal, jamais un commentaire ; c'est la passe `repercussions` de l'Étape 8 qui le fait. Une
+     journal, jamais un commentaire ; c'est la passe `repercussions` de l'Étape 8 qui le fait — sauf
+     un essai reporté du Test plan, que la session PR ajoute elle-même avant le merge, issue en vol
+     comprise : la porte de merge le lit (`cycle-pr` Étape 5). Une
      automatisation qui possède le sujet (bot, workflow planifié) se répare, elle ne se doublonne
      pas ;
   3. **un correctif évident** — visible à la lecture des lignes, sans décision de comportement —
