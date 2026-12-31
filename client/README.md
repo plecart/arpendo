@@ -730,7 +730,9 @@ issue, son code dans `Echange.Raison` ; une réponse qui ne se lit pas ne dit ja
 réseau ; une lecture que lance un geste du joueur n'a qu'une tentative, et échoue aussitôt hors
 ligne. `EncartDeLaDuree` compose l'encart du bloc « Créer une partie » : la fin de la partie dans le
 fuseau donné, changement d'heure compris, et son verrou de vol ; les mois viennent des textes, pas de
-la culture du système.
+la culture du système. `TempsRestant` donne, pour la fin de la partie et une heure donnée, le temps qui reste au
+format de la spec UX §7.1, ce que le lecteur d'écran en dit, s'il reste moins de dix minutes, et l'instant
+du prochain changement d'affichage : d'ici là, qui le montre n'a rien à recalculer.
 
 `EntreeEnPartie` est la logique de l'Accueil et de sa feuille (spec UX §5 à §6), sans vue ;
 `Partie/PiloteDeLAccueil` la mène (« Le démarrage »). Elle reçoit
@@ -771,8 +773,8 @@ elle.
 
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles de l'écran du choix
-du pseudo, de l'Accueil et de sa feuille (spec UX §4.1 et §5 à §6), dont six à paramètres, des noms
-des dix couleurs (§3.1), des bandeaux de priorité 4 et 5, de l'écran Connexion et de la modale du
+du pseudo, de l'Accueil et de sa feuille (spec UX §4.1 et §5 à §6), des noms
+des dix couleurs (§3.1), du temps restant (§7.1), des bandeaux de priorité 4 et 5, de l'écran Connexion et de la modale du
 compte banni (spec UX §2.4 et §4), de l'attribution Mapbox (§7.0) et de « Recentrer » (§7.2) ;
 `Mouvement`, les durées en millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ;
 `Bandeau`, les 14 entrées des 13 lignes de la table de la spec UX §2.4 — sévérité, actions,

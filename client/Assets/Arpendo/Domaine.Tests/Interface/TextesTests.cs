@@ -11,9 +11,9 @@ namespace Arpendo.Domaine.Tests.Interface
     /// La table des textes <c>fr</c>. Ses 9 premières valeurs sont celles d'<c>app_fr.arb</c>,
     /// l'ARB du socle Flutter, recopiées en littéraux (ADR client-07, « Les 9 textes ») : l'ARB est
     /// parti avec le socle, lisible dans l'historique git, et ce fichier reste la trace de chaque
-    /// valeur. Les suivantes sont celles de la spec UX, §2.4, §3.1, §4, §4.1, §5 à §6, §7.0 et §7.2, mot pour
+    /// valeur. Les suivantes sont celles de la spec UX, §2.4, §3.1, §4, §4.1, §5 à §6, §7.0 à §7.2, mot pour
     /// mot, leurs paramètres à la place des exemples de la spec — sauf <c>pseudoEspace</c>, retenu par le
-    /// mainteneur, et ce que la spec ne donne qu'en exemple : les durées parlées, les mois et « 1er ». Il tourne par <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de
+    /// mainteneur, et ce que la spec ne donne qu'en exemple : les durées parlées, les mois, « 1er » et la lecture du temps restant. Il tourne par <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de
     /// NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
     public class TextesTests
@@ -114,6 +114,23 @@ namespace Arpendo.Domaine.Tests.Interface
         [TestCase("attributionOpenStreetMap", "© OpenStreetMap")]
         [TestCase("attributionAmeliorer", "Improve this map")]
         [TestCase("recentrer", "Recentrer")]
+        [TestCase("tempsJours", "{0}\u00A0j")]
+        [TestCase("tempsJoursEtHeures", "{0}\u00A0j\u00A0{1:00}\u00A0h")]
+        [TestCase("tempsHeures", "{0}\u00A0h")]
+        [TestCase("tempsHeuresEtMinutes", "{0}\u00A0h\u00A0{1:00}")]
+        [TestCase("tempsMinutes", "{0}\u00A0min")]
+        [TestCase("tempsMinutesEtSecondes", "{0:00}:{1:00}")]
+        [TestCase("tempsEcoule", "Terminée")]
+        [TestCase("tempsLu", "Temps restant : {0}")]
+        [TestCase("tempsLuEt", "{0} et {1}")]
+        [TestCase("tempsLuJour", "{0} jour")]
+        [TestCase("tempsLuJours", "{0} jours")]
+        [TestCase("tempsLuHeure", "{0} heure")]
+        [TestCase("tempsLuHeures", "{0} heures")]
+        [TestCase("tempsLuMinute", "{0} minute")]
+        [TestCase("tempsLuMinutes", "{0} minutes")]
+        [TestCase("tempsLuSeconde", "{0} seconde")]
+        [TestCase("tempsLuSecondes", "{0} secondes")]
         public void Chaque_cle_porte_son_texte(string cle, string texte)
         {
             Assert.That(Textes.Fr[cle], Is.EqualTo(texte));
@@ -133,9 +150,9 @@ namespace Arpendo.Domaine.Tests.Interface
         // Une clé retirée de la table fait rougir son cas ci-dessus et ce compte ; une clé ajoutée
         // sans son cas ne se voit qu'ici.
         [Test]
-        public void La_table_fr_compte_96_textes()
+        public void La_table_fr_compte_113_textes()
         {
-            Assert.That(Textes.Fr.Count, Is.EqualTo(96));
+            Assert.That(Textes.Fr.Count, Is.EqualTo(113));
         }
 
         // La table est partagée par tout le client : un transtypage ne doit pas suffire à l'écrire.
