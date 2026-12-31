@@ -67,8 +67,10 @@ async def instantane(app: FastAPI) -> AsyncIterator[AsyncSession]:
 
 
 async def etat_de(app: FastAPI, partie: ActiveGame) -> GameState:
+    """Les cellules, que l'état rend sans ordre, sont triées pour se comparer."""
     async with instantane(app) as session:
-        return await read_state(session, partie.id)
+        etat = await read_state(session, partie.id)
+    return etat._replace(cells={joueur: sorted(cells) for joueur, cells in etat.cells.items()})
 
 
 async def changements_de(app: FastAPI, partie: ActiveGame, curseur: int) -> Changes:
@@ -257,14 +259,11 @@ async def test_l_etat_porte_chaque_joueur_ses_tuiles_et_sa_derniere_capture(
     commune: ActiveGame,
     maintenant: datetime,
 ) -> None:
-    """Alice vole à `moi` la dernière tuile qu'il a prise : elle reste sa dernière capture. Il a
-    pris les deux autres dans l'ordre inverse de leurs index, que l'état rend triés."""
+    """Alice vole à `moi` la dernière tuile qu'il a prise : elle reste sa dernière capture."""
     a_moi, a_alice = await participation(app, moi), await participation(app, alice)
     republique = cell_at(*REPUBLIQUE)
-    decroissants = sorted(
-        (TEMPLE, PORTE_SAINT_MARTIN), key=lambda lieu: cell_at(*lieu), reverse=True
-    )
-    await marcher(app, moi, maintenant, *decroissants)
+    gardees = (TEMPLE, PORTE_SAINT_MARTIN)
+    await marcher(app, moi, maintenant, *gardees)
     await marcher(app, moi, maintenant + s(180), REPUBLIQUE)
     await marcher(app, alice, maintenant + s(400), REPUBLIQUE)
 
@@ -286,7 +285,7 @@ async def test_l_etat_porte_chaque_joueur_ses_tuiles_et_sa_derniere_capture(
                 LastCapture(republique, maintenant + s(400)),
             ),
         ],
-        cells={a_moi: sorted(cell_at(*lieu) for lieu in decroissants), a_alice: [republique]},
+        cells={a_moi: sorted(cell_at(*lieu) for lieu in gardees), a_alice: [republique]},
     )
 
 

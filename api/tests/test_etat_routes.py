@@ -63,7 +63,8 @@ async def test_l_etat_rend_le_curseur_l_heure_du_serveur_et_les_joueurs(
     maintenant: datetime,
     horloge_utc: HorlogeUtc,
 ) -> None:
-    await marcher(app, moi, maintenant, REPUBLIQUE, TEMPLE)
+    # Prises dans l'ordre inverse de leurs index : le corps les rend triées.
+    await marcher(app, moi, maintenant, TEMPLE, REPUBLIQUE)
     horloge_utc.instant += s(7)
 
     reponse = await lire()
@@ -82,8 +83,8 @@ async def test_l_etat_rend_le_curseur_l_heure_du_serveur_et_les_joueurs(
                 "pattern_id": "plein",
                 "tuiles": 2,
                 "score": 200,
-                "derniere_capture": {"cell": hexa(TEMPLE), "captured_at": z(maintenant)},
-                "cells": sorted([hexa(REPUBLIQUE), hexa(TEMPLE)]),
+                "derniere_capture": {"cell": hexa(REPUBLIQUE), "captured_at": z(maintenant)},
+                "cells": [hexa(REPUBLIQUE), hexa(TEMPLE)],
             },
             {
                 "player_game_id": str(await participation(app, alice)),

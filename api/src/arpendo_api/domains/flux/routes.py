@@ -86,13 +86,15 @@ def _player_view(player: PlayerState) -> PlayerView:
 
 
 def _body(state: GameState, now: datetime, compressed: bool) -> bytes:
+    """Le corps, à écrire hors de la boucle asyncio. Les cellules s'y trient aussi : 15 ms pour
+    100 000 tuiles, et l'agrégat de PostgreSQL les trierait sur disque."""
     view = StateView(
         curseur=str(state.cursor),
         heure_serveur=now,
         joueurs=[
             PlayerWithCells(
                 **dict(_player_view(player)),
-                cells=[cell_to_hex(cell) for cell in state.cells.get(player.player_game_id, ())],
+                cells=list(map(cell_to_hex, sorted(state.cells.get(player.player_game_id, ())))),
             )
             for player in state.players
         ],
