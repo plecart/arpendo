@@ -369,6 +369,22 @@ def test_un_manque_de_la_page_est_un_defaut(title: str, body: str, defect: str) 
     assert defect in found
 
 
+@pytest.mark.parametrize(
+    ("successes", "defect"),
+    [
+        ([a_run(databaseId=9)], "tag v0.1.1 : plus en service, run 9 déployé depuis"),
+        # GitHub rend parfois une liste vide (vu deux fois le 2026-12-31) : elle ne prouve rien.
+        ([], "deploy.yml : aucun run"),
+    ],
+)
+def test_une_version_qui_n_est_pas_celle_en_service_ne_se_publie_pas(
+    gate: Gate, successes: list[dict[str, Any]], defect: str
+) -> None:
+    changes = {"gh run list --workflow deploy.yml --status success ": successes}
+
+    assert gate(["deploiement", "v0.1.1"], changes) == (1, [defect])
+
+
 def test_un_deploiement_vert_sur_le_commit_du_brouillon_passe(gate: Gate) -> None:
     code, lines = gate(["deploiement", "v0.1.1"])
 

@@ -240,8 +240,8 @@ def matiere(run: Run, args: argparse.Namespace) -> Verdict:
     lines = [f"{tag} {tag_commit(run, tag)}"]
     if highest > published:
         lines.append(
-            f"v{dotted(highest)} taguée mais non publiée : si son déploiement n'a pas abouti, son "
-            "contenu est à reprendre ; le numéro suivant se compte depuis elle"
+            f"v{dotted(highest)} taguée mais non publiée : si son déploiement est vert, la publier "
+            "d'abord ; sinon son contenu est à reprendre, et le numéro suivant se compte d'elle"
         )
     released = 0
     for sha in merges:
@@ -445,6 +445,12 @@ def deploiement(run: Run, args: argparse.Namespace) -> Verdict:
         return False, defects
     found = latest_run(run, "deploy.yml", "--branch", tag)
     defects = run_defects("deploy.yml", found)
+    # Un retour arrière a pu suivre ce run : le serveur sert alors une autre version.
+    current = latest_run(run, "deploy.yml", "--status", "success")
+    if not defects:
+        defects = run_defects("deploy.yml", current)
+    if not defects and found and current and current["databaseId"] != found["databaseId"]:
+        defects.append(f"tag {tag} : plus en service, run {current['databaseId']} déployé depuis")
     release = read_release(run, tag)
     if release is None:
         defects.append(f"release {tag} : absente")
