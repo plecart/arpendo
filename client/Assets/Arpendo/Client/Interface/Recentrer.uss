@@ -1,5 +1,6 @@
 /*
- * Le bouton « Recentrer » (VueDeRecentrer) : spec UX §7.2. La vue le pose au-dessus du cadre du bas (§7.1).
+ * Le bouton « Recentrer » (VueDeRecentrer) : spec UX §7.2. La vue pose sa place sur le bord du cadre du bas
+ * (§7.1) ; il est au-dessus, à 133 et 138 dp du bas de l'écran pour un cadre de 66 et 72.
  */
 .recentrer__zone {
     justify-content: flex-end;
@@ -8,28 +9,53 @@
 
 .recentrer__place {
     flex-shrink: 0;
-    width: 56px;
-    height: 56px;
-    margin-right: var(--space-4);
+    bottom: 67px;
+    width: 54px;
+    height: 62px;
+    margin-right: var(--space-3);
 }
 
-/* Un rond de 56 dp, à icône seule : le contour de 1 dp le détache du fond ; USS n'a pas d'ombre (§1.3). */
+.grand-palier .recentrer__place {
+    bottom: 66px;
+}
+
 .bouton--flottant {
-    width: 56px;
-    height: 56px;
-    border-width: 1px;
-    border-radius: 28px;
-    border-color: var(--outline);
-    background-color: var(--surface);
+    width: 54px;
+    height: 62px;
+}
+
+/* Le contour le détache d'une tuile de sa couleur (§1.3). L'appui est celui des autres boutons (Boutons.uss). */
+.bouton--flottant > .bouton__fond {
+    --hexagone-fond: var(--surface);
+    --hexagone-contour: var(--frame);
+    --hexagone-trait: 2;
 }
 
 .bouton--flottant > .bouton__couche {
-    border-radius: 28px;
-    background-color: var(--accent);
+    --hexagone-fond: var(--accent);
 }
 
 .bouton--flottant > .bouton__icone {
     color: var(--accent);
+}
+
+/* La nuit, la surface est l'accent (§7.2), et l'appui, comme sur le bouton d'action, sa couleur pressée. */
+.sombre .bouton--flottant > .bouton__fond {
+    --hexagone-fond: var(--accent);
+}
+
+.sombre .bouton--flottant > .bouton__couche {
+    --hexagone-fond: var(--accent-pressed);
+    --hexagone-contour: var(--frame);
+    --hexagone-trait: 2;
+}
+
+.sombre .bouton--flottant:active > .bouton__couche {
+    opacity: 1;
+}
+
+.sombre .bouton--flottant > .bouton__icone {
+    color: var(--on-accent);
 }
 
 /* À part du bouton, dont l'appui a ses propres transitions. Il entre par le bas, où il vit (§1.6). */

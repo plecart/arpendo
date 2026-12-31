@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 using UnityEngine.Accessibility;
 using UnityEngine.UIElements;
 
@@ -7,16 +8,17 @@ namespace Arpendo.Client.Interface
     /// <summary>
     /// Un bouton de l'interface, son libellé en <c>type-body</c> gras à l'échelle de police du système et son
     /// retour d'appui <c>motion-press</c> (spec UX §1.4, §1.6, §1.9). Un appui lève <see cref="Button.clicked"/>.
-    /// La cible tactile d'un bouton en pointe est son rectangle.
+    /// La cible tactile d'un bouton en pointe est son rectangle ; celle d'un bouton de la carte, son hexagone.
     /// </summary>
     public sealed class Bouton : Button
     {
         readonly Texte _libelle;
+        readonly Polygone _surface;
         Action _annoncer;
         Indicateur _indicateur;
         bool _actif = true;
 
-        Bouton(string libelle, string aspect, string style = Interface.Texte.CorpsGras, bool enPointe = false)
+        Bouton(string libelle, string aspect, string style = Interface.Texte.CorpsGras, Func<string, Polygone> surface = null)
         {
             // Les styles du bouton par défaut d'Unity ne s'appliquent plus.
             ClearClassList();
@@ -24,10 +26,10 @@ namespace Arpendo.Client.Interface
             AddToClassList(aspect);
             // Sans elle, l'échelle de l'appui fait redessiner ce que le bouton porte.
             usageHints = UsageHints.DynamicTransform;
-            if (enPointe)
+            if (surface != null)
             {
-                Add(new Pointe("bouton__fond"));
-                Add(new Pointe("bouton__couche"));
+                Add(_surface = surface("bouton__fond"));
+                Add(surface("bouton__couche"));
             }
             else
                 Add(new Bloc("bouton__couche"));
@@ -89,10 +91,10 @@ namespace Arpendo.Client.Interface
         }
 
         /// <summary>Le bouton de l'action principale, en pointe : 58 ou 64 dp de haut, sur l'accent.</summary>
-        public static Bouton DAction(string libelle) => new Bouton(libelle, "bouton--action", enPointe: true);
+        public static Bouton DAction(string libelle) => new Bouton(libelle, "bouton--action", surface: EnPointe);
 
         /// <summary>L'action secondaire, en pointe, sans fond : 48 dp de haut, son contour et son libellé en accent.</summary>
-        public static Bouton Secondaire(string libelle) => new Bouton(libelle, "bouton--secondaire", enPointe: true);
+        public static Bouton Secondaire(string libelle) => new Bouton(libelle, "bouton--secondaire", surface: EnPointe);
 
         /// <summary>Un bouton texte, sans fond : 48 dp au moins de côté.</summary>
         public static Bouton Texte(string libelle) => new Bouton(libelle, "bouton--texte");
@@ -116,24 +118,27 @@ namespace Arpendo.Client.Interface
         }
 
         /// <summary>
-        /// Un bouton flottant sur la carte, rond, à icône seule (<c>Recentrer.uss</c>) : son libellé ne se lit
+        /// Un bouton posé sur la carte, hexagonal, à icône seule (<c>Recentrer.uss</c>) : son libellé ne se lit
         /// qu'au lecteur d'écran.
         /// </summary>
         /// <param name="glyphe">L'un des glyphes d'<see cref="Icone"/>.</param>
         /// <param name="libelle">Son nom.</param>
-        public static Bouton Flottant(string glyphe, string libelle) => AIconeSeule(glyphe, libelle, "bouton--flottant");
+        public static Bouton Flottant(string glyphe, string libelle) => AIconeSeule(glyphe, libelle, "bouton--flottant", classe => new SurfaceHexagonale(classe));
 
         /// <summary>
         /// L'action que le titre au-dessus nomme déjà (spec UX §1.8, §1.9), une flèche en pointe sur l'accent :
         /// 84 × 60 ou 90 × 66 dp.
         /// </summary>
         /// <param name="libelle">Son nom, que seul le lecteur d'écran lit.</param>
-        public static Bouton Fleche(string libelle) => AIconeSeule(Icone.Fleche, libelle, "bouton--fleche", enPointe: true);
+        public static Bouton Fleche(string libelle) => AIconeSeule(Icone.Fleche, libelle, "bouton--fleche", EnPointe);
 
         /// <summary>Un geste de convention (spec UX §1.8), une icône sans fond : 48 dp de côté.</summary>
         /// <param name="glyphe">L'un des glyphes d'<see cref="Icone"/>.</param>
         /// <param name="libelle">Son nom, que seul le lecteur d'écran lit.</param>
         public static Bouton AIcone(string glyphe, string libelle) => AIconeSeule(glyphe, libelle, "bouton--icone");
+
+        /// <inheritdoc/>
+        public override bool ContainsPoint(Vector2 localPoint) => _surface?.ContainsPoint(localPoint) ?? base.ContainsPoint(localPoint);
 
         /// <summary>
         /// Appuie le bouton sans le toucher, ce que fait le lecteur d'écran.
@@ -154,15 +159,17 @@ namespace Arpendo.Client.Interface
             return noeud;
         }
 
-        static Bouton AIconeSeule(string glyphe, string libelle, string aspect, bool enPointe = false)
+        static Bouton AIconeSeule(string glyphe, string libelle, string aspect, Func<string, Polygone> surface = null)
         {
-            var bouton = new Bouton(libelle, aspect, enPointe: enPointe);
+            var bouton = new Bouton(libelle, aspect, surface: surface);
             bouton.AddToClassList("bouton--icone-seule");
             var icone = new Icone();
             icone.Montrer(glyphe, "bouton__icone");
             bouton.Add(icone);
             return bouton;
         }
+
+        static Polygone EnPointe(string classe) => new Pointe(classe);
 
         void Appliquer()
         {

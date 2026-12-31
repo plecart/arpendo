@@ -171,7 +171,7 @@ place où mordra la pointe de « Partie ». Au-dessus d'une boîte modale, elle 
 un doigt qui y glisse ne déplace pas la carte.
 
 `Client/Carte/VueDeRecentrer` (`Recentrer.uss`) est le bouton de la spec UX §7.2, dans le calque des contrôles
-flottants : à 64 dp du bord haut du cadre du bas, qu'il suit.
+flottants : un hexagone de 54 × 62 dp, qui suit le bord du cadre du bas ; un doigt posé dans un coin de son rectangle atteint la carte.
 Il est affiché tant que `CameraDeCarte.RecentrerVisible`. Il se retire dès le tap, et sa place garde le toucher
 le temps du retour, qu'un double tap n'arrête donc pas.
 
@@ -272,7 +272,7 @@ que sur l'élément qu'une règle USS vise : `Calques.uss` y reprend le jeton, s
 de police du système, et les boutons : celui d'action (58 / 64 dp, accent), le secondaire (48 dp, contour
 et libellé en accent), le bouton texte (48 dp), le lien, son pendant en petit, celui de
 Google (`Connexion.uss`), et trois à icône seule, que leur libellé nomme au lecteur d'écran : la flèche (84 × 60 /
-90 × 66 dp, accent), le geste de convention sans fond (48 dp), et le flottant, un rond de 56 dp sur la carte
+90 × 66 dp, accent), le geste de convention sans fond (48 dp), et le flottant, un hexagone de 54 × 62 dp sur la carte
 (`Recentrer.uss`). Un texte se replie, un bouton grandit avec lui. Désactivé (§1.9), un
 bouton prend des couleurs en retrait, sans l'opacité du thème d'Unity ; celui de Google garde les siennes, à
 38 % d'opacité. Sous la classe `page-verte`, celle d'un fond vert bord à bord, le texte est en `on-frame`, le
@@ -282,7 +282,8 @@ bouton d'action s'inverse le jour (§1.9), un lien est souligné et le glyphe d'
 bouton grandit. `--pointe-gauche` dit son bord gauche : 1, une pointe ; 0, un bord droit ; -1, une entaille où une autre
 pointe s'emboîte. Un bouton en porte deux, son état pressé sur son état normal : l'appui ne change que l'opacité du
 premier, rien ne se redessine. La cible tactile reste le rectangle.
-`SurfaceHexagonale`, sur la même base (`Polygone`), est l'hexagone d'un joueur, dont la vue donne la couleur.
+`SurfaceHexagonale`, sur la même base (`Polygone`), est l'hexagone d'un joueur, dont la vue donne la couleur, et celui du
+bouton flottant ; lui seul se touche, et non son rectangle.
 `Texte.CentrerSurLaPremiereLigne` tient une icône au milieu de la première ligne du texte
 qu'il accompagne, à toute échelle de police ; `Texte.AmenerEnVue` fait défiler jusqu'au
 message qui paraît, ou jusqu'à ce qui se lit avec lui.

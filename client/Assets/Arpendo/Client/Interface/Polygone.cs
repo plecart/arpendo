@@ -65,15 +65,17 @@ namespace Arpendo.Client.Interface
                 return;
             var crayon = contexte.painter2D;
             var fond = _fond ?? _dessin.Fond;
+            // Le fond s'arrête au milieu du contour : à son bord, l'anticrénelage le ferait déborder d'un liseré.
+            var milieuDuTrait = _dessin.Trait / 2f;
             if (fond.a > 0f)
             {
-                crayon.TracerLeContour(SommetsRentres(0f));
+                crayon.TracerLeContour(SommetsRentres(milieuDuTrait));
                 crayon.fillColor = fond;
                 crayon.Fill();
             }
             if (_dessin.Trait > 0f)
             {
-                crayon.TracerLeContour(SommetsRentres(_dessin.Trait / 2f));
+                crayon.TracerLeContour(SommetsRentres(milieuDuTrait));
                 crayon.strokeColor = _dessin.Contour;
                 crayon.lineWidth = _dessin.Trait;
                 crayon.Stroke();
