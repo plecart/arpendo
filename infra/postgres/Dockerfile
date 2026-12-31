@@ -10,7 +10,7 @@ FROM postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca
 
 # WAL-G, monté à la main — Dependabot ne suit pas un binaire téléchargé. La procédure est dans
 # `infra/README.md`, « Monter WAL-G ». L'asset `pg-22.04-amd64` : x86-64, l'architecture de la
-# CX23 ; il ne lie que la libc et la libm (libsodium y est intégrée), présentes sur la base Debian.
+# VM ; il ne lie que la libc et la libm (libsodium y est intégrée), présentes sur la base Debian.
 ARG WALG_VERSION=v3.0.10
 # La somme que GitHub publie pour l'asset, égale à celle du fichier `.sha256` de la release.
 # `--checksum` la vérifie au téléchargement : une somme fausse fait échouer la construction, et le

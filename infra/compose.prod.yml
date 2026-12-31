@@ -1,4 +1,4 @@
-# Pile de production — le serveur unique du cadrage §13.0, une VM Hetzner CX23 (ADR `backend-01`) :
+# Pile de production — le serveur unique du cadrage §13.0, une VM Hetzner CPX12 (ADR `backend-13`) :
 # `caddy`, `api`, `worker`, et la base sur la même machine (ADR `backend-03`) — `postgres`, qui
 # archive chaque WAL par WAL-G vers la Storage Box, et `pg-backup`, qui y pousse une sauvegarde de
 # base par jour. Seul `caddy` publie un port ; les autres ne se joignent que par le réseau interne.
@@ -13,10 +13,13 @@
 # `deploiement.env` que le déploiement écrit à chaque tag (images, version) et l'amorçage de la
 # machine sont le périmètre de #47 — voir `infra/README.md`.
 #
-# Dimensionnement — CX23, 2 vCPU / 4 Go (ADR `backend-01`). Mémoire : postgres 1024 + pg-backup
-# 512 + api 512 + worker 256 + caddy 128 = 2 432 Mo, le reste à l'hôte, au démon Docker, au cache
-# de pages et à la marge. CPU : des plafonds, pas des réservations — la somme dépasse 2 à dessein,
+# Dimensionnement — CPX12, 1 vCPU / 2 Go (ADR `backend-13`, « Décision », point 3). Mémoire :
+# postgres 640 + pg-backup 320 + api 320 + worker 160 + caddy 96 = 1 536 Mo, le reste à l'hôte, au
+# démon Docker et au cache de pages. Au repos, `api`, `worker` et `postgres` occupent ensemble 230 à
+# 260 Mo (`docker stats` sur la pile locale, sans joueur, deux relevés du 31 décembre 2026) ; la
+# charge n'est pas mesurée. CPU : des plafonds, pas des réservations — la somme dépasse 1 à dessein,
 # chaque service peut prendre le sien quand les autres dorment ; aucun ne peut prendre la machine.
+# `api/tests/test_compose_prod.py` tient la somme et ce dernier point. À relever avec la machine.
 
 # Nom de projet : sans lui, Compose prendrait celui du répertoire — `infra`, le même que la pile
 # de développement lancée par `just up` ; un `down` sur ce fichier viserait alors ses conteneurs.
@@ -164,7 +167,7 @@ services:
         target: /config
         tmpfs:
           mode: 0o1777
-    mem_limit: 128m
+    mem_limit: 96m
     cpus: 0.5
     depends_on:
       api:
@@ -208,8 +211,8 @@ services:
     tmpfs:
       # Le seul répertoire inscriptible : `/tmp`, hérité 1777 de l'image.
       - /tmp
-    mem_limit: 512m
-    cpus: 1.0
+    mem_limit: 320m
+    cpus: 0.75
     depends_on:
       # L'api ouvre ses connexions au démarrage : une base encore en initialisation la ferait
       # échouer au premier lancement.
@@ -231,7 +234,7 @@ services:
       # la dernière sauvegarde (ADR `backend-03`, décision 2) — en lecture seule : le worker le
       # lit, il ne peut pas le dater.
       - backup-marker:/var/lib/arpendo-sauvegarde:ro
-    mem_limit: 256m
+    mem_limit: 160m
     cpus: 0.5
     depends_on:
       postgres:
@@ -275,8 +278,8 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - *cle-walg
-    mem_limit: 1024m
-    cpus: 1.0
+    mem_limit: 640m
+    cpus: 0.75
     healthcheck:
       # Par le socket local, avec l'utilisateur et la base du service : la base répond.
       test: ["CMD", "pg_isready", "-U", "arpendo", "-d", "arpendo"]
@@ -314,8 +317,9 @@ services:
       - postgres-data:/var/lib/postgresql/data:ro
       - backup-marker:/var/lib/arpendo-sauvegarde
       - *cle-walg
-    # Non mesuré : une sauvegarde de base compresse et téléverse en flux ; la marge est large.
-    mem_limit: 512m
+    # Non mesuré : une sauvegarde de base compresse et téléverse en flux. Trop juste, le noyau tue
+    # `backup-push`, et le `worker` alerte à 26 h — la première sauvegarde réelle le dira.
+    mem_limit: 320m
     cpus: 0.5
     depends_on:
       postgres:

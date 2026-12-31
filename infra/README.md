@@ -5,7 +5,7 @@ Deux piles Docker Compose, un seul paquet applicatif (cadrage §13.0) :
 | Fichier | Rôle | Qui la lève |
 |---|---|---|
 | `docker-compose.yml` | la pile **locale** : PostgreSQL en conteneur, `api` en `--reload`, `worker` ; la base publiée sur la boucle locale, l'api sur toutes les interfaces | `just up`, depuis la racine, avec le `.env` de la racine — README d'`api/` |
-| `compose.prod.yml` + `Caddyfile` | la pile de **production**, une VM CX23 (ADR `backend-01`) : `caddy`, `api`, `worker`, et la base sur la même machine — `postgres` et `pg-backup` (ADR `backend-03`) | la pile, #47 : son déploiement, le `.env` du serveur et l'amorçage de la machine sont son périmètre. La VM de production existe depuis #157 — une CPX02 à Helsinki, CX23 étant indisponible, que #47 passe en CX23 (« Rescale ») — et porte d'ici là le serveur d'essai `essais/sse/`, derrière ce même `Caddyfile` (cadrage §18.15) |
+| `compose.prod.yml` + `Caddyfile` | la pile de **production**, une VM CPX12 jusqu'au lancement (ADR `backend-13`) : `caddy`, `api`, `worker`, et la base sur la même machine — `postgres` et `pg-backup` (ADR `backend-03`) | la pile, #47 : son déploiement, le `.env` du serveur et l'amorçage de la machine sont son périmètre. La VM de production existe depuis #157 — une CPX02 à Helsinki, que #47 passe en CPX12 (« Mettre en service », étape 3) — et porte d'ici là le serveur d'essai `essais/sse/`, derrière ce même `Caddyfile` (cadrage §18.15) |
 | `site/` | les pages publiques d'`arpendo.fr`, servies telles quelles — voir « Topologie de production » | `caddy` ; sur le poste, « Servir les pages sur le poste » |
 | `postgres/Dockerfile` | l'image `postgres` de production : l'officielle, plus WAL-G — voir « L'image `postgres` » | le job `image` de la CI la construit, le job `publication` la pousse sur `ghcr.io` |
 | `deployer.sh` | le déploiement d'un tag sur le serveur — voir « Le déploiement, côté serveur » | le workflow `deploy`, par SSH |
@@ -108,7 +108,7 @@ Chaque service de `compose.prod.yml` porte, par l'ancre `x-durci` ou en propre :
 | Aucune capacité superflue | `cap_drop: [ALL]`, `no-new-privileges` ; **un seul réajout**, `NET_BIND_SERVICE` sur `caddy` | `test_chaque_service_abandonne_toutes_les_capacites` |
 | Socket Docker jamais monté | aucun volume `docker.sock` | `test_aucun_service_ne_monte_le_socket_docker` |
 | Images épinglées par empreinte | `caddy:2@sha256:…` ; les images du dépôt sont `${ARPENDO_IMAGE:?…}` et `${POSTGRES_IMAGE:?…}`, publiées par #47 — l'empreinte de la base est sur le `FROM` de `postgres/Dockerfile` | `test_images.py` |
-| Limites de ressources | `mem_limit` et `cpus` par service, somme commentée pour la CX23 | `test_chaque_service_est_borne_redemarre_et_sonde` |
+| Limites de ressources | `mem_limit` et `cpus` par service : 1 536 Mo en tout sur les 2 Go de la CPX12, et moins d'un vCPU chacun (« Dimensionnement », en tête du fichier) | `test_chaque_service_est_borne_redemarre_et_sonde`, `test_les_plafonds_de_tous_les_services_tiennent_dans_la_machine` |
 | Redémarrage et sondes | `restart: unless-stopped` ; `healthcheck` sur chaque service — celui du `worker` redéclaré sur la fraîcheur de son battement, `pg_isready` pour `postgres` et pour `pg-backup`, qui y vérifie qu'il joint le serveur — sans s'authentifier | idem |
 | Arrêt gracieux | `stop_grace_period: 30s` sur **chaque** service (§13.7 : « ne jamais s'en remettre au défaut », 1 s sur Docker 29.2.1) ; borne uvicorn sous `:?` pour `api`, `grace_period 25s` du Caddyfile pour `caddy` — tous deux sous le délai ; arrêt rapide de `postgres` (SIGINT, le `STOPSIGNAL` de l'image), piège SIGTERM de la boucle de `pg-backup` — mesuré le 13 décembre 2026, les deux sortent en 0 en moins d'une seconde | `test_compose_prod.py`, `test_compose.py` |
 
@@ -297,7 +297,7 @@ donc, au lieu de redescendre en `postgres`.
 Dependabot ne suit pas un binaire téléchargé : la montée se fait à la main, en trois temps.
 
 1. **Lire la version et sa somme.** La version sur la page des releases de `wal-g/wal-g` ; l'asset
-   est `wal-g-pg-22.04-amd64` — x86-64, l'architecture de la CX23. La somme est publiée deux fois,
+   est `wal-g-pg-22.04-amd64` — x86-64, l'architecture de la VM. La somme est publiée deux fois,
    à comparer : par GitHub pour l'asset, et par le projet dans le fichier `.sha256` voisin.
 
    ```
@@ -746,8 +746,10 @@ ce que la répétition crée porte le préfixe `arpendo-repetition` et disparaî
   même nom que si `WALG_PREVENT_WAL_OVERWRITE` est posé (doc WAL-G, `docs/PostgreSQL.md`,
   v3.0.10). La production pose `archive_mode=on` sur sa ligne de commande, pas dans ses données :
   le `off` explicite garde contre un `ALTER SYSTEM` futur, que la restauration ramènerait ;
-- des limites, `--memory 512m --cpus 0.5` : la pile garde sa part de la CX23, 2 432 Mo réservés sur
-  4 Go (« Dimensionnement », en tête de `compose.prod.yml`). Non mesuré ;
+- des limites, `--memory 384m --cpus 0.5`, sur une CPX12 : avec les 1 536 Mo que la pile peut
+  prendre (« Dimensionnement », en tête de `compose.prod.yml`), 1 920 Mo sur 2 Go. Ce sont des
+  plafonds, pas des réservations, mais l'hôte n'aurait plus que 128 Mo si tous étaient atteints
+  ensemble : lire `free -m` avant, et répéter à une heure creuse. Non mesuré ;
 - de la place : un second exemplaire de la base doit tenir sur le disque (`df -h /`).
 
 **Les commandes** — non vérifiées : aucune n'a encore tourné. Elles tournent pour la première fois
@@ -786,7 +788,7 @@ docker volume create arpendo-repetition-data
 
    ```
    docker run -d --name arpendo-repetition-db --user 999:999 --network arpendo-repetition \
-     --memory 512m --cpus 0.5 "${WALG[@]}" -v arpendo-repetition-data:/var/lib/postgresql/data \
+     --memory 384m --cpus 0.5 "${WALG[@]}" -v arpendo-repetition-data:/var/lib/postgresql/data \
      "$IMAGE_PG" postgres -c archive_mode=off -c 'restore_command=wal-g wal-fetch %f %p'
    docker logs -f arpendo-repetition-db
    ```
@@ -844,8 +846,8 @@ docker volume create arpendo-repetition-data
   absent, mais en 1 sur toute autre erreur, qui finit aussi le rejeu au lieu d'arrêter PostgreSQL
   (doc WAL-G, « wal-fetch ») — une coupure réseau l'arrête en avance, sans échec. La ligne
   `last completed transaction` dit jusqu'où il est allé.
-- **La durée en production** : ici, un demi-cœur et un cache froid ; là-bas, un cœur et la pile qui
-  sert. Un ordre de grandeur, pas une mesure.
+- **La durée en production** : ici, un demi-cœur et un cache froid ; là-bas, trois quarts de cœur
+  et la pile qui sert. Un ordre de grandeur, pas une mesure.
 - **Le geste du déploiement** : `arpendo-deployer` passe par le compose de production
   (`run --rm --no-deps api alembic upgrade head`), son réseau et ses limites, que la répétition
   n'emprunte pas.
@@ -933,16 +935,12 @@ base locale.
 ## Mettre en service — les gestes du porteur, dans l'ordre
 
 Le code ne crée aucune ressource : le porteur fait ces gestes, dans cet ordre (#47, décisions 1, 3,
-4, 6, 7, 12, 14 et 18). Ce qui n'a pas été vérifié à la source est marqué.
+4, 6, 7, 12, 14 et 19). Ce qui n'a pas été vérifié à la source est marqué.
 
-**La mise en service est reportée depuis le 23 décembre 2026** (#47, décision 18) : la CX23 est
-indisponible au Rescale, et aucune issue prête n'a besoin du serveur. Elle reprend avant la
-publication sur la piste interne de Google Play (#39), qui ne se lance pas sans elle ; d'ici là,
-aucun de ces gestes ne se fait.
-
-1. **À la reprise, dans la console Hetzner.**
-   - D'abord, la CX23 proposée au « Rescale » du serveur, à regarder sans rien valider ; sinon,
-     arrêt (étape 3).
+1. **Dans la console Hetzner.**
+   - D'abord, les types proposés au « Rescale », le serveur éteint pour qu'ils soient
+     sélectionnables, à regarder sans rien valider : la CPX12, ou la CX23 si elle est revenue
+     (étape 3).
    - La Storage Box BX11 à Falkenstein, son seul site allemand (ADR `backend-05`), puis « Change
      settings », « SSH support » activé (doc Hetzner « Access with SSH/rsync/BorgBackup ») ; son
      mot de passe dans KeePass, qui sert une fois, à l'étape 5.
@@ -956,25 +954,27 @@ aucun de ces gestes ne se fait.
    - Le pare-feu de #157 nommé `arpendo` (« Le pare-feu »).
    - Les secrets `DEPLOY_SSH_KEY` et `HCLOUD_TOKEN` (« Les trois secrets »). `DEPLOY_KNOWN_HOSTS`
      attend l'étape 5 : la clé d'hôte qu'il épingle naît avec la reconstruction.
-3. **Juste avant l'amorçage : « Rescale » de la CPX02 en CX23, à Helsinki.** Le serveur doit être
-   éteint ; le nouveau type, du même type de stockage, avec un disque égal ou plus grand (référence
-   de l'API Cloud de Hetzner, action `change_type`, lue le 22 décembre 2026) : 20 Go pour la
-   CPX02, 40 Go pour la CX23, toutes deux x86 (pages produits, lues le même jour). Agrandir le
-   disque, qui resterait sinon à 20 Go (FAQ Hetzner, lue le 23 décembre 2026) : c'est ce qui
-   interdit de revenir à un type plus petit (référence de l'API, `upgrade_disk`). **CX23
-   indisponible, ou Rescale refusé : arrêt, et retour au mainteneur — aucun autre type.** Non
-   vérifié : l'IPv4 gardée.
+3. **Juste avant l'amorçage : « Rescale » de la CPX02 en CPX12, à Helsinki, disque gardé à 20 Go**
+   (ADR `backend-13`, « Décision », points 1 et 2). **Si la CX23 est sélectionnable ce jour-là, elle
+   est prise à sa place**, disque gardé de même ; ni l'une ni l'autre, ou Rescale refusé : arrêt, et
+   retour au mainteneur.
+   - **Éteindre le serveur d'abord** : le Rescale l'exige (référence de l'API Cloud de Hetzner,
+     action `change_type`, lue le 22 décembre 2026).
+   - **Ne pas agrandir le disque** — `upgrade_disk` à faux dans la même référence ; dans la console,
+     le choix qui ne touche qu'au processeur et à la mémoire (libellé non vérifié). Hetzner ne réduit
+     pas un disque : agrandi à celui d'un type plus grand, il interdit tout type à disque plus petit
+     — les 80 Go d'une CPX22 fermeraient la CX23, qui en a 40.
+   - La CPX02, la CPX12 et la CX23 sont x86 : les images conviennent aux trois. Non vérifié : l'IPv4
+     gardée.
 4. **Reconstruire la VM**, Ubuntu 24.04 — **geste destructeur : il efface le serveur d'essai de
    #157**. Les clés que root reçoit : « Accès d'administration », « Après une reconstruction ». Non
    vérifié : l'IPv4 gardée.
 5. **Amorcer, chronométré** du lancement à la pile saine au premier déploiement, le 22 ouvert à son
    IP (« Accès d'administration », étapes 1 et 2) :
    - en root sur la VM, ce que « L'amorçage d'une VM neuve » demande de préparer : le
-     `/opt/arpendo/.env`, toutes les variables que `compose.prod.yml` interpole hors des trois de
-     `deploiement.env` (« Le déploiement, côté serveur »), dont `SENTRY_SAMPLE_RATE=0.25` pour
-     l'`api` et le `worker` ; la clé de la Storage Box, générée sur l'hôte au chemin de
-     `SSH_PRIVATE_KEY_HOST_PATH` — `ssh-keygen -t ed25519 -N '' -f <chemin>` —, et copiée dans
-     KeePass ;
+     `/opt/arpendo/.env`, avec toutes les variables de « Le `.env` du serveur », ci-dessous ; la clé
+     de la Storage Box, générée sur l'hôte au chemin de `SSH_PRIVATE_KEY_HOST_PATH` —
+     `ssh-keygen -t ed25519 -N '' -f <chemin>` —, et copiée dans KeePass ;
    - `amorcage.sh`, puis les deux premiers points de la suite qu'il affiche — la session de
      l'administrateur, le redémarrage s'il le faut ; ses deux derniers, refermer le 22 et poser le
      tag, attendent la fin de cette étape et l'étape 7 ;
@@ -1001,6 +1001,41 @@ aucun de ces gestes ne se fait.
    d'uptime Sentry sur `https://api.arpendo.fr/health` (#47, décision 7).
 8. **Les vérifications** de « Ce que #47 vérifie sur la machine », puis le run en échec volontaire.
 
+### Le `.env` du serveur
+
+Toutes les variables que `compose.prod.yml` interpole, hors des trois que le déploiement écrit dans
+`deploiement.env` (« Le déploiement, côté serveur »). Une par ligne, sans guillemets ni commentaire
+en fin de ligne (« Répéter une migration »). Un secret va du générateur ou de la console à ce
+fichier, et à KeePass quand sa section de `documents/setup/rotation-des-secrets.md` le dit ; jamais
+ailleurs.
+
+| Variable | D'où vient sa valeur |
+|---|---|
+| `API_DOMAIN` | `api.arpendo.fr` |
+| `SITE_DOMAIN` | `arpendo.fr` |
+| `POSTGRES_PASSWORD` | **secret** — `openssl rand -hex 32` : sans caractère réservé d'URL |
+| `AUTH_ACCESS_TOKEN_KEY` | **secret** — `openssl rand -base64 32` |
+| `AUTH_ACCESS_TOKEN_TTL_SECONDS` | `900`, 15 minutes |
+| `AUTH_REFRESH_IDLE_SECONDS` | `7776000`, 90 jours |
+| `GOOGLE_WEB_CLIENT_ID` | l'identifiant du client OAuth **Web**, console Google Cloud (`documents/setup/google-oauth.md` §4) |
+| `MAPBOX_USERNAME` | le nom d'utilisateur du compte Mapbox (`documents/setup/mapbox.md` §1) |
+| `MAPBOX_TOKENS_SECRET` | **secret** — le jeton `arpendo-api-tokens`, console Mapbox (même §1) |
+| `SENTRY_DSN` | **secret** — « Client Keys (DSN) » du projet, console Sentry. Vide, Sentry se tait sans rien refuser : à relire |
+| `SENTRY_SAMPLE_RATE` | `0.25` (#47, décision 4) |
+| `RATE_LIMIT_IP_REQUESTS`, `RATE_LIMIT_IP_WINDOW_SECONDS` | celles de `.env.example` |
+| `CLIENT_BUILD_MIN` | `1` tant qu'aucun build n'est à refuser (README d'`api/`, « Contrôle de version du client ») |
+| `CAPTURE_MAX_ACCURACY_METERS` | `30`, à ajuster aux premiers tests de jeu (cadrage §13.2) |
+| `UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN` | celle de `.env.example`, sous les 30 s du `stop_grace_period` |
+| `WALG_SSH_PREFIX` | `ssh://<hôte>/home/<répertoire>` : l'hôte, page de la Storage Box dans la console Hetzner ; le répertoire, au choix (« La base ») |
+| `SSH_PORT` | `23` |
+| `SSH_USERNAME` | l'utilisateur de la Storage Box, même page |
+| `SSH_PRIVATE_KEY_HOST_PATH` | le chemin absolu, sur l'hôte, de la clé générée à l'étape 5 |
+| `WALG_LIBSODIUM_KEY` | **secret** — `openssl rand -hex 32` ; perdue, plus aucune archive ne se lit |
+
+Une variable oubliée arrête le premier déploiement avant le `up` de la pile, sauf `SENTRY_DSN` :
+Compose refuse de lire le fichier sans celles sous `:?`, et la migration, qui charge `Settings`, sort
+en erreur sans les autres.
+
 ## Ce que #47 vérifie sur la machine — et que rien ici ne prouve
 
 Joué au dernier lot de #47, sur la VM amorcée, et relevé au plan de test :
@@ -1019,6 +1054,9 @@ Joué au dernier lot de #47, sur la VM amorcée, et relevé au plan de test :
   Storage Box lisible par l'uid 999, le préfixe, l'utilisateur et la clé libsodium du `.env`
   justes, la clé d'hôte vérifiée avant (« La clé d'hôte de la Storage Box »). Jusque-là, le
   `worker` alerte « sauvegarde trop ancienne » : c'est attendu.
+- **La mémoire tient** : `free -m` et `sudo docker stats --no-stream`, la pile saine, puis pendant la
+  première sauvegarde — la charge n'a été mesurée sur aucune machine (ADR `backend-13`,
+  « Conséquences »). Commandes non vérifiées sur la machine.
 - **`unattended-upgrades` actif** : `apt-config dump | grep Periodic` rend `Update-Package-Lists`
   et `Unattended-Upgrade` à `"1"`, le fichier que pose l'amorçage. Commande non vérifiée.
 - **Les journaux effacés avant 30 jours** (« Les journaux ») : `docker info --format
