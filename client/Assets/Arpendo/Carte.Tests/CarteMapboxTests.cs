@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Arpendo.Client;
+using Arpendo.Client.Carte;
 using Mapbox.BaseModule.Unity;
 using Mapbox.BaseModule.Utilities;
 using NUnit.Framework;
@@ -69,6 +70,9 @@ namespace Arpendo.Carte.Tests
 
                 Assert.That(Object.FindFirstObjectByType<Amorce>().Carte, Is.InstanceOf<CarteMapbox>());
                 Assert.That(Object.FindFirstObjectByType<RythmeDuRendu>(), Is.Not.Null, "le rythme du rendu, carte ouverte");
+                var teinte = new MaterialPropertyBlock();
+                Object.FindFirstObjectByType<Personnage>().GetComponent<Renderer>().GetPropertyBlock(teinte);
+                Assert.That(teinte.GetInteger("_Joueur"), Is.EqualTo(7), "le personnage, à la couleur de la partie de démonstration");
                 // La demande du SDK l'accorde dans l'éditeur (LocationPermissionHandler) : elle se verrait ici.
                 Assert.That(Object.FindFirstObjectByType<CarteDuSdk>().UnityContext.LocationPermissionState,
                     Is.EqualTo(LocationPermissionState.Waiting));
