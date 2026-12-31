@@ -404,7 +404,7 @@ async def test_les_changements_ne_portent_que_ce_qui_a_ete_touche(
         entries=[
             Entry(
                 sortie.seq,
-                "player_left",
+                "depart",
                 sortie.created_at,
                 EntryPlayer(qui[4], partant.pseudo, 4),
                 tiles=0,
@@ -412,7 +412,7 @@ async def test_les_changements_ne_portent_que_ce_qui_a_ete_touche(
             ),
             Entry(
                 arrivee.seq,
-                "player_joined",
+                "arrivee",
                 arrivee.created_at,
                 EntryPlayer(qui[5], arrivant.pseudo, 5),
                 tiles=None,

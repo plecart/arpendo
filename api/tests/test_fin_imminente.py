@@ -81,7 +81,7 @@ def horloge_utc(horloge_utc: HorlogeUtc) -> HorlogeUtc:
 async def test_de_sa_creation_a_son_terme_une_partie_annonce_chaque_seuil_plus_court_qu_elle(
     app: FastAPI, inscrire: Inscrire, horloge_utc: HorlogeUtc, duree: int, attendues: list[int]
 ) -> None:
-    """Chaque minute, comme le ferait la tâche."""
+    """Un tour par minute : la tâche, elle, en fait un toutes les 5 s."""
     partie = await creer_partie(app, await inscrire(), duree)
 
     for ecoulees in range(0, duree + 1, 60):
@@ -154,7 +154,7 @@ async def test_la_tache_rejouee_n_ecrit_rien_de_plus(app: FastAPI, inscrire: Ins
 
 
 @pytest.mark.parametrize("en_echec", [0, 1], ids=["la-premiere", "la-seconde"])
-async def test_une_annonce_qui_echoue_est_journalisee_et_n_empeche_pas_l_autre(
+async def test_une_annonce_qui_echoue_est_journalisee_sans_empecher_l_autre_puis_se_retente(
     app: FastAPI,
     inscrire: Inscrire,
     caplog: pytest.LogCaptureFixture,
@@ -178,6 +178,10 @@ async def test_une_annonce_qui_echoue_est_journalisee_et_n_empeche_pas_l_autre(
     assert [await annonces(app, p) for p in (fautive, autre)] == [[], [{"minutes": 10}]]
     (echec,) = [trace for trace in caplog.records if trace.exc_info]
     assert str(fautive.id) in echec.getMessage()
+
+    monkeypatch.setattr(fin_imminente, "record_event", record_event)
+    await un_tour(app)
+    assert [await annonces(app, p) for p in (fautive, autre)] == [[{"minutes": 10}]] * 2
 
 
 async def test_l_annonce_arrive_dans_un_flux_ouvert_et_dans_la_liste(

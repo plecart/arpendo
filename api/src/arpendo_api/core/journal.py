@@ -1,10 +1,10 @@
 """Le journal des parties — la table ``game_event`` (ADR ``backend-03``, « Les quatre tables »).
 
 Ce qui arrive à une partie hors des captures s'y écrit, structuré : arrivées et départs, tuiles
-neutralisées, fin. C'est la source de l'audit, du débogage et du flux d'activité (§11). Les
-captures ont leur propre table, ``capture_event`` (``domains/territoire/models.py``), numérotée par
-la même séquence : le curseur du flux est une position dans le journal entier (ADR ``backend-03``,
-décision 4).
+neutralisées, fin et son annonce. C'est la source de l'audit, du débogage et du flux d'activité
+(§11). Les captures ont leur propre table, ``capture_event`` (``domains/territoire/models.py``),
+numérotée par la même séquence : le curseur du flux est une position dans le journal entier (ADR
+``backend-03``, décision 4).
 """
 
 import uuid
