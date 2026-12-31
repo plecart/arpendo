@@ -252,7 +252,8 @@ jouer cinq gestes, dans l'ordre :
    lien de SDK posé par le gestionnaire de version déclaré dans « runtime + version » de
    `.claude/pipeline.config.md` (mise, asdf…). **Jamais de lien fabriqué à la main**
    (`mklink`, `ln -s`) : l'outil qui crée le lien sait aussi le défaire, un lien manuel bloque
-   le nettoyage (étape 8). Si l'outil n'est pas résolvable depuis le shell, utiliser la surcharge que la CI emploie déjà plutôt que d'improviser.
+   le nettoyage (étape 8). Si l'outil n'est pas résolvable depuis le shell, utiliser la surcharge
+   que la CI emploie déjà plutôt que d'improviser.
 3. **Installer les dépendances des piles que l'issue touche**, par la commande `install` de
    chaque pile dans `.claude/pipeline.config.md` — une pile non touchée ne s'installe pas.
 4. **Commande de fumée** avant l'Étape 1 de `cycle-pr` (la commande `lint` de la config) : un
@@ -650,10 +651,11 @@ python <répertoire de ce skill>/scripts/nettoie-lot.py --pr <n> --worktree <wor
   couvre, et un `main` local en retard ferait refuser un dossier sans PR ;
 - une session sans PR — une reproduction de l'étape 0 — omet `--pr` : son dossier doit alors être
   détaché sur un commit que la source contient ;
-- l'ancien dossier d'un relais est resté sur une tête antérieure, que le script refuse. L'avancer
-  d'abord, `<tête>` étant le `headRefOid` de la PR mergée :
-  `git -C <worktreePath> merge-base --is-ancestor HEAD <tête> && git -C <worktreePath> switch --detach <tête>`.
-  Une sortie 1 est un commit absent de la tête mergée, à remonter au mainteneur.
+- l'ancien dossier d'un relais est resté sur une tête antérieure, que le script refuse. S'il est
+  détaché, l'avancer d'abord, `<tête>` étant le `headRefOid` de la PR mergée :
+  `! git -C <worktreePath> symbolic-ref -q HEAD && git -C <worktreePath> merge-base --is-ancestor HEAD <tête> && git -C <worktreePath> switch --detach <tête>`.
+  Un nom de branche affiché : le dossier a été redonné, ne pas y toucher. Un échec muet : un commit
+  absent de la tête mergée, à remonter au mainteneur.
 
 Le script vérifie tout avant de supprimer quoi que ce soit : PR `MERGED`, dossier propre, sans lien ni
 jonction, encore à la tête mergée. Puis il retire le dossier, chemins longs compris, la branche locale
