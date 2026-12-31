@@ -155,7 +155,8 @@ vérifiées, plus celles déjà prêtes de la proposition, et présente le lot d
 message. Un lead neuf seulement si sa fenêtre est déjà bien remplie : une carte « démarrer la
 vague » — `start_session`, `initiation: own_initiative`, `context: fresh`, brief : le skill
 `pr-paralleles` invoqué avec cette seule liste en argument —, que le clic du mainteneur démarre ; l'ancien lead
-demande alors au mainteneur de sortir le neuf de l'emboîtement, puis s'archive. Carte non affichable — Remote Control, « Nothing was proposed » —, elle
+demande alors au mainteneur de sortir le neuf de l'emboîtement, et ne s'archive qu'une fois ce geste
+fait : le neuf ne figure plus dans `list_sessions {"linked": true}`. Carte non affichable — Remote Control, « Nothing was proposed » —, elle
 donne au mainteneur la commande `/pr-paralleles <liste>` à lancer.
 
 ### 1. Rassembler les issues candidates
@@ -725,7 +726,7 @@ remonter au mainteneur, pas un résultat. Vérifier aussi que chaque issue réal
 lots affiche autant de PR liées que `cycle-pr` Étape 8 en attend (cas découpé) : chaque session a
 obéi à « un seul `Closes` », et le trou ne se voit qu'en regardant la population.
 Faire relever enfin par un `releveur`, sur le transcript du lead, la part des tokens relus
-(`cache_read_input_tokens`) dans les tours qu'une note de fin de tour a ouverts, sur le total de ses
+(`cache_read_input_tokens`, une fois par `message.id`) dans les tours qu'une note de fin de tour a ouverts, sur le total de ses
 tours. Une note est un message reçu qui porte la balise `<side-sessions-event>` hors de toute citation.
 Au-dessus de la part de la vague 5 (`sessions-liees.md`, « Enfants liés »), le dire au mainteneur, qui
 revoit la règle ; la comparaison est indicative, la règle de comptage des vagues 1 à 5 n'étant pas écrite.
