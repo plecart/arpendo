@@ -15,10 +15,9 @@
 #
 # Dimensionnement — CPX12, 1 vCPU / 2 Go (ADR `backend-13`, « Décision », point 3). Mémoire :
 # postgres 640 + pg-backup 320 + api 320 + worker 160 + caddy 96 = 1 536 Mo, le reste à l'hôte, au
-# démon Docker et au cache de pages. Au repos, `api`, `worker` et `postgres` occupent ensemble 230 à
-# 260 Mo (`docker stats` sur la pile locale, sans joueur, deux relevés du 31 décembre 2026) ; la
-# charge n'est pas mesurée. CPU : des plafonds, pas des réservations — la somme dépasse 1 à dessein,
-# chaque service peut prendre le sien quand les autres dorment ; aucun ne peut prendre la machine.
+# démon Docker et au cache de pages. Le repos est relevé dans l'ADR (« Contexte ») ; la charge n'est
+# pas mesurée. CPU : des plafonds, pas des réservations — la somme dépasse 1 à dessein, chaque
+# service peut prendre le sien quand les autres dorment ; aucun ne peut prendre la machine.
 # `api/tests/test_compose_prod.py` tient la somme et ce dernier point. À relever avec la machine.
 
 # Nom de projet : sans lui, Compose prendrait celui du répertoire — `infra`, le même que la pile

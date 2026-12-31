@@ -27,9 +27,9 @@ backend-06.
    les conteneurs, par la configuration du démon Docker. Ils ne portent aucune coordonnée ni aucun
    jeton (#92) et ne quittent pas la VM.
 2. **[T] Le journal tourne chaque jour et s'efface par fichier entier, à 28 jours.** `journald`
-   supprime un fichier dès qu'il porte une entrée trop vieille : la marge de 2 jours couvre le fichier
-   en cours. La purge à 30 jours de l'étude 04 (décision 5) est ainsi tenue par la configuration que
-   pose `infra/amorcage.sh`.
+   supprime un fichier à la rotation qui suit les 28 jours de sa plus vieille ligne : la marge de
+   2 jours couvre le fichier en cours. La configuration que pose `infra/amorcage.sh` tient ainsi la
+   purge à 30 jours de l'étude 04 (décision 5).
 3. **[V] Les journaux d'entretien de l'hôte sans donnée de joueur** — paquets, connexions
    d'administration — peuvent dépasser 30 jours.
 
@@ -37,8 +37,8 @@ backend-06.
 
 - `docker logs` marche toujours, et `journalctl` lit les mêmes lignes.
 - Le journal n'est pas renvoyé à `syslog`, qui en garderait une copie sous une autre rétention.
-- `journald` limite le débit par service, 10 000 lignes en 30 s par défaut, et tous les conteneurs
-  partagent celui de Docker : un emballement perdrait des lignes.
+- `journald` limite le débit par service — 10 000 lignes en 30 s par défaut, davantage selon le disque
+  libre —, et tous les conteneurs partagent celui de Docker : un emballement perdrait des lignes.
 
 ## Sources
 
