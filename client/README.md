@@ -248,7 +248,9 @@ premier, rien ne se redessine. La cible tactile reste le rectangle.
 qu'il accompagne, à toute échelle de police ; `Texte.AmenerEnVue` fait défiler jusqu'au
 message qui paraît, ou jusqu'à ce qui se lit avec lui.
 `Bouton.EnCours` y remplace le libellé ou l'icône par un `Indicateur` (§13.2), qui tourne même animations coupées.
-`ActionEtMessage` pose sous un bouton le message de son échec (§13.3), et l'amène en vue s'il paraît hors d'elle.
+`LigneDeMessage` est le message sous un champ ou une action (§1.9), en `type-label`, derrière l'icône de son état ;
+vide, elle ne prend aucune place. `ActionEtMessage` pose encore, dans la feuille du parcours, le message de l'ancien
+dessin sous son bouton (§13.3), et l'amène en vue s'il paraît hors d'elle.
 
 `Icone` : un dessin de Phosphor à 24 dp (§1.8), sa couleur à la feuille de qui le porte. Une icône de
 plus est une constante, ajoutée à `Icone.Glyphes`, que l'atlas de la police porte (« `Polices/` »).
@@ -290,15 +292,15 @@ de l'accroche, avec son glyphe.
 - `Forme` : une forme en maillage déjà triangulé, d'une teinte, que l'USS lui donne avec son fichier et son
   opacité. Elle se pose sur le carré du signe et en déborde ; elle ne se redessine que si sa taille, son fichier
   ou sa teinte change, et refuse un fichier mal formé.
-- `SigneDePres` : le signe vu de tout près (§4), fond du pseudo, et fait pour l'Accueil et la couleur, qui ne l'ont pas encore, à la même place :
+- `SigneDePres` : le signe vu de tout près (§4), fond du pseudo et de l'Accueil, et fait pour la couleur, qui ne l'a pas encore, à la même place :
   l'œuf et l'hexagone au `Painter2D`, l'anneau par la `Forme` de la trame. Il descend de ce qu'il lui manque pour porter la plus
   haute des têtes de ces trois pages, qu'il compose, invisibles, dans la zone sûre, et mesure ligne à ligne
   (`Texte.Lignes`) ; à 100 %, sous une barre d'état de 24 dp, il ne lui manque rien. `PoserDessous` fait suivre ce qui est sous lui. La classe
   `tete` place un titre où il l'a mesuré ;
+- `EcranDuSigne` : la page posée sur lui, base du pseudo et de l'Accueil. Sa tête est sur l'hexagone ; ce qui
+  défile, dessous, s'arrête au-dessus du clavier, ou à la marge du bas du dessin, 34 dp ou 5 % de la hauteur, hors des coins ;
 - `Logotype` : le nom sur toute la largeur qu'on lui donne, du trait de sa première lettre à celui de sa
   dernière, d'après les métriques de la police.
-
-`BlocDeMarque` : le signe, le logotype et l'accroche de l'Accueil, dans l'ancien dessin.
 
 `Compte/EcranDeConnexion` (`Connexion.uss`) : l'écran Connexion de la spec UX §4, une vue sans logique —
 `Afficher` lui donne son état, elle lève `ConnexionDemandee`, et `PiloteDeConnexion` la mène. Sous l'action, la
@@ -314,12 +316,13 @@ défile, « Continuer » compris, et un message qui change ramène en haut. Touc
 laisse le focus au champ : le clavier, en se fermant, ôterait le bouton de sous le doigt, et Unity
 perdrait l'appui.
 
-`Partie/EcranDAccueil` (`Accueil.uss`) : l'Accueil (§5), une vue sans logique, que `PiloteDeLAccueil` mène : le
-bloc de marque, « Rejoindre une partie », « ou », « Créer ta partie », dans une colonne qui tient sans défiler à
-360 × 800, barres du système comprises. Le clavier la raccourcit : tant que le champ a le focus, chaque mise en
-page amène « Rejoindre une partie » en haut, le bloc de marque hors de l'écran, et rien n'y change de place ;
-fermé, la colonne revient en `motion-base`. Toucher la colonne ailleurs que le champ lui laisse le focus, pour
-la raison de « Continuer », et pour que « Créer ta partie » s'atteigne en défilant.
+`Partie/EcranDAccueil` (`Accueil.uss`) : l'Accueil (§5), une vue sans logique, que `PiloteDeLAccueil` mène, sur
+`SigneDePres` : le nom et l'accroche sur l'hexagone, « Rejoindre une partie » puis « Créer ta partie » collés en bas,
+chacun avec son message. 48 dp restent libres en haut à droite pour l'icône Paramètres (#191). Le clavier passe devant
+les blocs, qui gardent leur place dans la colonne : tant que la saisie a le focus, chaque mise en page défile de ce
+qu'il faut pour que « Rejoindre une partie » reste au-dessus de lui ; trop haut pour la place qui reste, à 200 %, il s'y
+montre à partir du champ, sa flèche avec lui. Fermé, tout revient en `motion-base`. Toucher la colonne ailleurs que la
+saisie lui laisse le focus, pour la raison de « Continuer », et pour que « Créer ta partie » s'atteigne en défilant.
 
 `Partie/FeuilleDuParcours` : la feuille par-dessus l'Accueil, une vue sans logique elle aussi — la
 couleur (§5.3), puis « Lève la tête » (§6), sans se refermer entre les deux. Le glissement, le voile et le retour
@@ -334,20 +337,23 @@ recouvrement, et chaque bouton atteignable, en défilant s'il le faut. Un écran
 Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code, sur l'Accueil (§5.2) :
 
 - `ChampDeSaisie`, leur base : un `TextField` sans autocorrection, son clavier logiciel et sa longueur
-  maximale, `hideMobileInput` vrai, la valeur retenue au banc (#158, décision 7), puis une ligne sous
-  lui qui porte le message. Il expose la saisie, le message, et `AjouterA`, qui donne à la saisie et à ce qui est sous elle leurs nœuds dans la
-  hiérarchie d'accessibilité de l'écran. `AfficherLeMessage` pose d'un coup le message et l'icône de l'état,
-  celle d'`IconeDeMessage`, devant lui ou au bout de la saisie ; ✕ colore aussi le trait de la
-  saisie. Ce trait, un élément à part, ne déplace rien. `EnCours`
-  montre un `Indicateur` au bout de la saisie, dans une place toujours gardée : le texte ne bouge pas.
-  Un message vide garde sa ligne. Un texte que l'application remet dans la saisie passe par `Remplacer`, qui
-  l'écrit aussi au clavier logiciel : ouvert, celui-ci remet le sien dans la saisie toutes les 100 ms ;
+  maximale, `hideMobileInput` vrai, la valeur retenue au banc (#158, décision 7), puis une `LigneDeMessage`. Il expose
+  la saisie, le message, et `AjouterA`, qui donne à la saisie et à ce qui la suit leurs nœuds dans la
+  hiérarchie d'accessibilité de l'écran. Son contour, un élément derrière le texte que chaque champ dessine, dit le
+  focus et le refus sans rien déplacer. Un texte que l'application remet dans la saisie passe par `Remplacer`, qui
+  l'écrit aussi au lecteur d'écran et au clavier logiciel : ouvert, celui-ci remet le sien dans la saisie toutes les
+  100 ms ;
 - `Compte/ChampDuPseudo`, sous `Assets/Arpendo/Client/` : clavier `Default`, 16 caractères, le
   pseudo en `type-hero` sur un trait de 3 dp, à 24 % de la largeur de l'écran, plus petit dès qu'il ne tient plus sur sa ligne, mesuré.
+  L'icône de l'état, ou l'`Indicateur` d'une vérification, est au bout de la ligne.
   À côté de ✓, « Définitif » et son cadenas prennent la place du message. Il ne juge rien : il signale la frappe et la validation — touche d'action,
   soumission de navigation, perte du focus —, et `ChoixDuPseudo` (« Le domaine ») lui donne son
   message ;
-- `Partie/ChampDuCode`, à côté : clavier `ASCIICapable`, `CodeDePartie.Saisir` à chaque
+- `Partie/ChampDuCode`, avec sa flèche, son icône « coller » et leur message : un seul champ en pointe (`Pointe`), où
+  six traits tiennent la place des lettres à venir. La flèche s'y emboîte à 4 dp ; la saisie et « Coller » s'arrêtent à
+  8 dp de sa cible. Dès que le code, entier, n'a plus sa place à côté de « Coller », mesuré, la flèche passe dessous.
+  « Coller » lève `CollerDemande` : `PiloteDeLAccueil` lit le presse-papiers (`GUIUtility.systemCopyBuffer`), et
+  `EntreeEnPartie.Coller` y cherche le code. Clavier `ASCIICapable`, `CodeDePartie.Saisir` à chaque
   changement — `Normaliser`, qui coupe à 6 caractères, sauf qu'un code complet refuse la frappe qui
   l'allongerait au lieu de perdre son dernier caractère ; la saisie brute n'est pas bornée, pour
   qu'un collage « K7M P2Q » garde son dernier caractère —, curseur recalé sur les caractères gardés,
@@ -367,7 +373,8 @@ Mono, interlettrée de 0,30 em.
 Les quatre autres composants de l'entrée en partie, sous `Partie/`. Chacun affiche l'état qu'on lui donne et
 n'en change pas de lui-même : il lève le geste du joueur, et qui le tient répond.
 
-- `CurseurDeDuree` (`Curseur.uss`, §5.1) : les huit crans, la durée choisie en clair. Toute la ligne du rail
+- `CurseurDeDuree` (`Curseur.uss`, §5.1) : le titre « Créer ta partie », la durée choisie au bout de sa ligne, et les
+  huit crans, en points sur le rail, la partie parcourue en accent, sous une poignée hexagonale. Toute la ligne du rail
   se saisit ; `CranLePlusProche` aimante l'appui comme le glissement. Un `ScrollView` reprend le doigt que
   capture l'un de ses éléments : le curseur arrête l'événement avant lui. Flèches au clavier, un seul nœud
   `AccessibilityRole.Slider` au lecteur d'écran, qui lit la durée en toutes lettres et l'incrémente ;
@@ -412,12 +419,6 @@ taille physique constante à 160 dpi de référence (« La scène »). Ce qu'USS
 l'interligne, une graisse autre que `bold`, l'ombre d'une élévation, les chiffres tabulaires — est dit
 en commentaire, au jeton. `letter-spacing` s'y écrit en px mais se compte en centièmes de cadratin :
 `2px` vaut 0,02 em (mesuré par `EcransDeMarqueTests`, 6000.3.30f1).
-
-`Images/signe-arpendo.svg` : le signe, copie de `documents/assets/signe-arpendo.svg` (ADR
-`client-07`, « Signe »). L'importeur SVG intégré à l'éditeur en fait une image vectorielle d'UI
-Toolkit sans paquet ajouté : son `.meta` porte `svgType: 3`, la valeur de `SVGType.VectorImage`.
-`signe-arpendo-blanc.svg` est le même dessin en blanc : le mode sombre le teinte de son accent, une
-teinte d'UI Toolkit multipliant la couleur du dessin.
 
 `Formes/` : le relief de la page verte, une forme par teinte, la trame du signe vu de près (§4), et le quartier du
 morceau de carte (§5.3). Les scripts de `Formes/Outils~/`, que l'éditeur ignore, les écrivent, au format que dit
@@ -481,9 +482,10 @@ par `just test-client`, donc en CI :
   comprises, et chacune a la sienne — `MapMs`, `CameraMs` et la profondeur d'appui n'animent pas
   l'interface et restent en C# ;
 - aucun `.uxml` sous `Assets/` ne porte un attribut `text`, `label` ou `tooltip` non vide : les textes
-  viennent de `Textes` (ADR `client-07`, « Les 9 textes ») ;
-- la copie du signe est identique, octet pour octet, à l'original de `documents/assets/`, et le signe
-  blanc, à la couleur près.
+  viennent de `Textes` (ADR `client-07`, « Les 9 textes »).
+
+Le tracé du signe que porte `Signe` est comparé, nombre par nombre, à `documents/assets/signe-arpendo.svg` par
+`FormeTests`, dans l'éditeur (`just test-unity`).
 
 ## Réglages du projet
 

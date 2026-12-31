@@ -1,6 +1,7 @@
 using Arpendo.Client.Partie;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
+using UnityEngine.Accessibility;
 
 namespace Arpendo.Client.Tests.Partie
 {
@@ -36,6 +37,19 @@ namespace Arpendo.Client.Tests.Partie
 
                 champ.Code = "K7M";
                 Assert.That((champ.Code, clavier), Is.EqualTo(("K7M", "K7M")));
+            }
+        }
+
+        // Collé, le code ne se dit que par la valeur du champ : aucune frappe ne l'a changée.
+        [Test]
+        public void Un_code_remis_se_lit_aussitot_au_lecteur_d_ecran()
+        {
+            var (champ, hierarchie) = (new ChampDuCode(Textes.Fr), new AccessibilityHierarchy());
+            champ.AjouterA(hierarchie);
+            using (new PanneauDeTest(champ))
+            {
+                champ.Code = "K7MP2Q";
+                Assert.That(hierarchie.rootNodes[0].value, Is.EqualTo("K7MP2Q"));
             }
         }
 

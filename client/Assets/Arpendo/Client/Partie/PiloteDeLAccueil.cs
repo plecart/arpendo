@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Partie;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Partie
@@ -25,6 +26,7 @@ namespace Arpendo.Client.Partie
         readonly Func<DateTimeOffset> _maintenant;
         readonly TimeZoneInfo _fuseau;
         readonly Action<string> _annoncer;
+        readonly Func<string> _pressePapiers;
         EntreeEnPartie _entree;
         FeuilleDuParcours _feuille;
         string[] _echecsAffiches;
@@ -38,16 +40,19 @@ namespace Arpendo.Client.Partie
         /// téléphone au lancement.</param>
         /// <param name="annoncer">Fait lire un échec au lecteur d'écran ; par défaut,
         /// <see cref="Accessibilite.Annoncer"/>.</param>
+        /// <param name="pressePapiers">Le texte du presse-papiers ; par défaut, celui du système.</param>
         public PiloteDeLAccueil(Calques calques, IReadOnlyDictionary<string, string> textes, Configuration configuration, IPartieDuJoueur partie,
-            Func<DateTimeOffset> maintenant = null, TimeZoneInfo fuseau = null, Action<string> annoncer = null)
+            Func<DateTimeOffset> maintenant = null, TimeZoneInfo fuseau = null, Action<string> annoncer = null, Func<string> pressePapiers = null)
         {
             (_calques, _textes, _adresseDesCgu, _partie) = (calques, textes, configuration.AdresseDesCgu, partie);
             _maintenant = maintenant ?? (() => DateTimeOffset.UtcNow);
             _fuseau = fuseau ?? TimeZoneInfo.Local;
             _annoncer = annoncer ?? Accessibilite.Annoncer;
+            _pressePapiers = pressePapiers ?? (() => GUIUtility.systemCopyBuffer);
             Ecran = new EcranDAccueil(textes);
             Ecran.DureeChoisie += duree => _entree.ChoisirLaDuree(duree);
             Ecran.Champ.Frappe += SurLaFrappe;
+            Ecran.Champ.CollerDemande += () => _entree.Coller(_pressePapiers());
             Ecran.RejoindreDemande += () => Suivre(_entree.Rejoindre());
             Ecran.CreerDemande += SurCreer;
             // Hors d'un panneau, le planificateur s'arrête.
@@ -118,8 +123,8 @@ namespace Arpendo.Client.Partie
         {
             Ecran.Champ.Code = _entree.Code;
             // Inactif, un bouton n'apprend rien (spec UX §5) : seul un code incomplet désactive « Rejoindre ».
-            Ecran.Afficher(_entree.Duree, _entree.MessageDeRejoindre, _entree.IconeDeRejoindre, _entree.Code.Length == CodeDePartie.Longueur,
-                _entree.ActionEnCours, _entree.MessageDeCreer);
+            Ecran.Afficher(_entree.Duree, _entree.MessageDeRejoindre, _entree.IconeDeRejoindre, _entree.CodeRefuse, _entree.Code.Length == CodeDePartie.Longueur,
+                _entree.ActionEnCours, _entree.MessageDeCreer, _entree.IconeDeCreer);
             ActualiserLaFin();
             var enEntree = _entree.ActionEnCours == ActionDeLAccueil.Entree;
             if (_entree.Page == PageDEntree.Couleur)

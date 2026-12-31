@@ -40,11 +40,11 @@ namespace Arpendo.Client.Rendu.Tests
         {
             yield return MiseEnPage();
             var crans = _curseur.Query(className: "curseur__cran").ToList().Select(cran => cran.worldBound.center).ToArray();
-            Assert.That((crans.Length, Ligne.worldBound.height, Poignee.layout.size), Is.EqualTo((8, 48f, new Vector2(22f, 22f))));
+            Assert.That((crans.Length, Ligne.worldBound.height, Poignee.layout.size), Is.EqualTo((8, 48f, new Vector2(34f, 39f))));
             Assert.That(Poignee.worldBound.center, Is.EqualTo(crans[4]), "24 h au départ");
 
             // Au bord haut de la ligne, plus près du troisième que du deuxième.
-            Doigt.Poser(Calques.panel, new Vector2(crans[2].x - 20f, Ligne.worldBound.yMin + 1f));
+            Doigt.Poser(Calques.panel, new Vector2(crans[2].x - 15f, Ligne.worldBound.yMin + 1f));
             for (var pas = 1; pas <= 10; pas++)
             {
                 yield return null;
@@ -55,6 +55,23 @@ namespace Arpendo.Client.Rendu.Tests
             Doigt.Bouger(Calques.panel, crans[7]);
             Assert.That(_choisies, Is.EqualTo(new[] { 2, 3, 4 }));
             Assert.That(_curseur.Q<Label>(className: "curseur__valeur").text, Is.EqualTo("24 h"));
+        }
+
+        // La durée se lit au bout de la ligne du titre, et le rail la dit : ce qui est parcouru est en accent (spec UX §5.1).
+        [UnityTest]
+        public IEnumerator La_duree_est_au_bout_du_titre_et_l_accent_va_jusqu_a_la_poignee([Values(1800, 86400, 2592000)] int secondes)
+        {
+            _curseur.Duree = DureeDePartie.Toutes.Single(duree => duree.Secondes == secondes);
+            yield return MiseEnPage();
+            var (titre, duree) = (_curseur.Q<Label>(className: "type-headline"), _curseur.Q<Label>(className: "curseur__valeur"));
+            Assert.That((titre.text, duree.text), Is.EqualTo(("Créer ta partie", Textes.Fr["duree" + secondes])));
+            Assert.That((duree.worldBound.xMax, duree.worldBound.yMax, duree.ClassListContains("type-display")), Is.EqualTo((_curseur.worldBound.xMax, titre.worldBound.yMax, true)));
+
+            var (piste, parcouru) = (_curseur.Q(className: "curseur__piste").worldBound, _curseur.Q(className: "curseur__parcouru"));
+            Assert.That((piste.x, piste.xMax), Is.EqualTo((_curseur.worldBound.x, _curseur.worldBound.xMax)));
+            Assert.That((parcouru.worldBound.x, ColorUtility.ToHtmlStringRGB(parcouru.resolvedStyle.backgroundColor)), Is.EqualTo((16f, "123D1E")));
+            Assert.That(parcouru.worldBound.xMax, Is.EqualTo(Poignee.worldBound.center.x).Within(0.5f));
+            Assert.That(Ligne.worldBound.x, Is.LessThanOrEqualTo(_curseur.Query(className: "curseur__cran").First().worldBound.center.x - 24f), "48 dp autour de la poignée, au bout du rail aussi");
         }
 
         [UnityTest]

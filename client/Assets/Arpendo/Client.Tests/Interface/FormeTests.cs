@@ -60,7 +60,7 @@ namespace Arpendo.Client.Tests.Interface
         [Test]
         public void Le_signe_est_celui_du_fichier()
         {
-            var fichier = File.ReadAllText(Interface + "Images/signe-arpendo.svg");
+            var fichier = File.ReadAllText(Path.Combine(Application.dataPath, "../../documents/assets/signe-arpendo.svg"));
             IEnumerable<float> Nombres(string motif) => Regex.Matches(Regex.Match(fichier, motif).Groups[1].Value, @"\d+\.?\d*")
                 .Select(nombre => float.Parse(nombre.Value, CultureInfo.InvariantCulture));
             IEnumerable<float> Places(IEnumerable<Vector2> points) => points.SelectMany(point => new[] { point.x, point.y });

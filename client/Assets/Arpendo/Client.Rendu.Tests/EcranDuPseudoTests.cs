@@ -54,11 +54,11 @@ namespace Arpendo.Client.Rendu.Tests
 
         TextElement Texte => Saisie.Q(className: TextField.inputUssClassName).Q<TextElement>();
 
-        Texte Message => _ecran.Q<Texte>(className: "champ__message");
+        Texte Message => _ecran.Q<Texte>(className: "message__texte");
 
         Icone AuBout => Saisie.Q<Icone>();
 
-        Icone Cadenas => _ecran.Q(className: "champ__pied").Q<Icone>();
+        Icone Cadenas => _ecran.Q(className: "message").Q<Icone>();
 
         Bouton Continuer => _ecran.Q<Bouton>(className: "bouton--action");
 

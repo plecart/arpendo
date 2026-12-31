@@ -29,7 +29,8 @@ namespace Arpendo.Client.Tests.Partie
             var (curseur, hierarchie) = (new CurseurDeDuree(Textes.Fr), new AccessibilityHierarchy());
             curseur.DureeChoisie += duree => curseur.Duree = duree;
             curseur.AjouterA(hierarchie);
-            var noeud = hierarchie.rootNodes[0];
+            Assert.That(hierarchie.rootNodes[0].label, Is.EqualTo("Créer ta partie"));
+            var noeud = hierarchie.rootNodes[1];
             Assert.That((noeud.role, noeud.label, noeud.value), Is.EqualTo((AccessibilityRole.Slider, "Durée de la partie", "24 heures")));
 
             Lever(noeud, nameof(AccessibilityNode.incremented));
@@ -45,8 +46,8 @@ namespace Arpendo.Client.Tests.Partie
         {
             var (curseur, hierarchie) = (new CurseurDeDuree(Textes.Fr), new AccessibilityHierarchy());
             curseur.AjouterA(hierarchie);
-            Lever(hierarchie.rootNodes[0], nameof(AccessibilityNode.incremented));
-            Assert.That((curseur.Duree, hierarchie.rootNodes[0].value), Is.EqualTo((DureeDePartie.Preselection, "24 heures")));
+            Lever(hierarchie.rootNodes[1], nameof(AccessibilityNode.incremented));
+            Assert.That((curseur.Duree, hierarchie.rootNodes[1].value), Is.EqualTo((DureeDePartie.Preselection, "24 heures")));
         }
 
         // Seul le lecteur d'écran lève les événements d'un nœud ; ici, sa réflexion.

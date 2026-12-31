@@ -1,3 +1,5 @@
+using System;
+using Arpendo.Domaine.Interface;
 using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Interface
@@ -72,6 +74,20 @@ namespace Arpendo.Client.Interface
             AddToClassList("icone");
             if (couleur != null)
                 AddToClassList(couleur);
+        }
+
+        /// <summary>Montre l'icône d'un message, à sa couleur, ou retire l'icône de la mise en page.</summary>
+        public void Montrer(IconeDeMessage icone)
+        {
+            var (glyphe, couleur) = icone switch
+            {
+                IconeDeMessage.Aucune => (null, null),
+                IconeDeMessage.Valide => (Valide, "icone--valide"),
+                IconeDeMessage.Erreur => (Invalide, "icone--erreur"),
+                IconeDeMessage.Avertissement => (Avertissement, "icone--avertissement"),
+                _ => throw new ArgumentOutOfRangeException(nameof(icone), icone, null),
+            };
+            Montrer(glyphe, couleur);
         }
     }
 }

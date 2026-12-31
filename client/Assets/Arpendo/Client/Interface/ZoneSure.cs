@@ -52,6 +52,9 @@ namespace Arpendo.Client.Interface
                 schedule.Execute(SuivreLeClavier).Every(ImageMs);
         }
 
+        /// <summary>La marge du bas clavier fermé, qu'il le soit ou non, en unités du panneau ; 0 sans marge en bas.</summary>
+        public float BasAuRepos { get; private set; }
+
         /// <summary>Les marges qui ramènent l'écran à sa zone sûre, en unités du panneau. Fonction pure.</summary>
         /// <param name="zone">La zone sûre en pixels, origine en bas à gauche (<see cref="Screen.safeArea"/>).</param>
         /// <param name="ecran">La taille de l'écran, en pixels.</param>
@@ -91,12 +94,12 @@ namespace Arpendo.Client.Interface
             if (pixelsParUnite <= 0f)
                 return;
             var systeme = Systeme.Courant;
-            var marges = Marges(systeme.ZoneSure, systeme.TailleDeLEcran, _clavier, pixelsParUnite);
-            var bas = _horsDesCoins
-                ? Mathf.Max(marges.Bas, MargeHorsDesCoins(RetraitLateral, systeme.RayonDesCoins / pixelsParUnite))
-                : marges.Bas;
+            (float Haut, float Droite, float Bas, float Gauche) Avec(float clavier) => Marges(systeme.ZoneSure, systeme.TailleDeLEcran, clavier, pixelsParUnite);
+            var coins = _horsDesCoins ? MargeHorsDesCoins(RetraitLateral, systeme.RayonDesCoins / pixelsParUnite) : 0f;
+            var marges = Avec(_clavier);
+            BasAuRepos = _enBas ? Mathf.Max(Avec(0f).Bas, coins) : 0f;
             (style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft) =
-                (_enHaut ? marges.Haut : 0f, marges.Droite, _enBas ? bas : 0f, marges.Gauche);
+                (_enHaut ? marges.Haut : 0f, marges.Droite, _enBas ? Mathf.Max(marges.Bas, coins) : 0f, marges.Gauche);
         }
     }
 }

@@ -26,7 +26,7 @@ namespace Arpendo.Client.Tests.Partie
     {
         const string LeCode = "K7MP2Q";
         const string Injoignable = "Le serveur ne répond pas.";
-        const string Creer = "Créer la partie", Rejoindre = "Rejoindre", Suivant = "Suivant", Jouer = "Jouer", Reessayer = "Réessayer";
+        const string Creer = "Créer la partie", Rejoindre = "Rejoindre", Coller = "Coller", Suivant = "Suivant", Jouer = "Jouer", Reessayer = "Réessayer";
         const string LirePartie = "GET /v1/partie", LireCode = "GET /v1/invitation", CreerPartie = "POST /v1/partie", RejoindrePartie = "POST /v1/invitation";
 
         FauxRelais _relais;
@@ -36,6 +36,7 @@ namespace Arpendo.Client.Tests.Partie
         PiloteDeLAccueil _pilote;
         List<string> _annonces;
         DateTimeOffset _maintenant;
+        string _pressePapiers;
         int _reprises;
 
         [SetUp]
@@ -56,7 +57,7 @@ namespace Arpendo.Client.Tests.Partie
             _annonces = new List<string>();
             var client = new ClientHttp(_serveur, new Reprises(_ => throw new InvalidOperationException("une reprise")), 42);
             _pilote = new PiloteDeLAccueil(_calques, Textes.Fr, new Configuration(), new ClientDeLaPartie(_relais, client, "https://api.example"),
-                () => _maintenant, TimeZoneInfo.CreateCustomTimeZone("essai", TimeSpan.FromHours(2), "essai", "essai"), _annonces.Add);
+                () => _maintenant, TimeZoneInfo.CreateCustomTimeZone("essai", TimeSpan.FromHours(2), "essai", "essai"), _annonces.Add, () => _pressePapiers);
             _pilote.SequenceAReprendre += () => _reprises++;
             _calques[Calque.Ecran].Add(_pilote.Ecran);
             _pilote.Arriver(avertissementLu: true);
@@ -98,6 +99,33 @@ namespace Arpendo.Client.Tests.Partie
             Assert.That((_pilote.Ecran.Champ.Message, Le(Rejoindre).Actif), Is.EqualTo(("", false)));
         }
 
+        // Le contour du champ ne dit que le refus ; une panne, seule son icône (décision 7 de #251).
+        [Test]
+        public void Un_refus_marque_le_champ_une_panne_non([Values] bool refus)
+        {
+            _serveur.Routes[LireCode] = refus ? (404, @"{""detail"":{""code"":""code_inconnu""}}") : (500, "{}");
+            Saisir(LeCode);
+            Toucher(Rejoindre);
+            Assert.That(_pilote.Ecran.Champ.ClassListContains("champ--erreur"), Is.EqualTo(refus));
+            Assert.That(_pilote.Ecran.Champ.Q<LigneDeMessage>().Q<Icone>().text, Is.EqualTo(refus ? Icone.Invalide : Icone.Avertissement));
+        }
+
+        // Le code remplace la saisie, rien ne part et le clavier ne s'ouvre pas ; un texte sans code ne change rien (décision 6 de #251).
+        [Test]
+        public void Coller_remplit_le_champ_sans_rien_envoyer_ni_ouvrir_le_clavier()
+        {
+            Saisir("K7");
+            _pressePapiers = "Rejoins ma partie sur Arpendo";
+            Toucher(Coller);
+            Assert.That((_pilote.Ecran.Champ.Code, Le(Rejoindre).Actif), Is.EqualTo(("K7", false)));
+
+            _pressePapiers = "k7m-p2q";
+            Toucher(Coller);
+            Assert.That((_pilote.Ecran.Champ.Code, Le(Rejoindre).Actif, Le(Rejoindre).EnCours), Is.EqualTo((LeCode, true, false)));
+            Assert.That(_serveur.Envoyes, Is.Empty);
+            Assert.That(_calques.panel.focusController.focusedElement, Is.Not.SameAs(_pilote.Ecran.Champ.Saisie));
+        }
+
         // Aucun bandeau, le bouton de nouveau actif, et ce que le joueur a choisi gardé.
         [TestCase(500, Injoignable, Injoignable)]
         [TestCase(429, Injoignable, Injoignable)]
@@ -110,6 +138,7 @@ namespace Arpendo.Client.Tests.Partie
             Saisir(LeCode);
             Toucher(Creer);
             Verifier(sousCreer: aLaCreation);
+            Assert.That(_pilote.Ecran.Query<LigneDeMessage>().Last().Q<Icone>().text, Is.EqualTo(Icone.Avertissement));
 
             Toucher(Rejoindre);
             Verifier(sousLeChamp: auRejoint);
@@ -255,7 +284,7 @@ namespace Arpendo.Client.Tests.Partie
         // Un seul message, à sa place et annoncé, les boutons actifs, le code gardé, la feuille fermée.
         void Verifier(string sousLeChamp = "", string sousCreer = "")
         {
-            Assert.That((_pilote.Ecran.Champ.Message, Message(Creer)), Is.EqualTo((sousLeChamp, sousCreer)));
+            Assert.That((_pilote.Ecran.Champ.Message, _pilote.Ecran.MessageDeCreer), Is.EqualTo((sousLeChamp, sousCreer)));
             Assert.That(_annonces.Last(), Is.EqualTo(sousLeChamp + sousCreer));
             Assert.That((Le(Creer).Actif, Le(Creer).EnCours, Le(Rejoindre).EnCours), Is.EqualTo((true, false, false)));
             Assert.That(Le(Rejoindre).Actif, Is.EqualTo(_pilote.Ecran.Champ.Code == LeCode));
@@ -272,7 +301,8 @@ namespace Arpendo.Client.Tests.Partie
 
         void Toucher(string libelle) => Le(libelle).Appuyer();
 
-        bool Affiche(string texte) => _calques.Query<Texte>().Where(element => element.text == texte).First() != null;
+        // Dans la feuille : le signe de l'Accueil porte aussi, invisibles, les titres des pages qu'il mesure.
+        bool Affiche(string texte) => _calques[Calque.Feuille].Query<Texte>().Where(element => element.text == texte).First() != null;
 
         VisualElement Pastille(int colorId) => _calques.Query(className: "pastille").AtIndex(colorId - 1);
 

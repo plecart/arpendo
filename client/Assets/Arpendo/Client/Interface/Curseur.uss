@@ -1,32 +1,49 @@
 /*
  * Le curseur de durée (CurseurDeDuree) : spec UX §5.1. Pas de transition : aucune position n'existe entre
- * deux crans, pas même le temps d'une image.
+ * deux crans, pas même le temps d'une image. Les mesures sans jeton ni § sont celles du dessin validé
+ * (documents/audit-visuel/directions/g/style.css, .crans).
  */
 
-/* À 200 %, la durée passe sous son libellé. */
+/* La durée au bout de la ligne du titre ; dessous, à gauche, quand elle n'y tient plus. */
 .curseur__entete {
     flex-direction: row;
     flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
 }
 
-.curseur__libelle {
-    margin-right: var(--space-2);
-}
-
-.curseur__valeur {
-    margin-left: auto;
-}
-
-/* La ligne entière se saisit. Le rail s'y arrête à un demi-diamètre de poignée des bords. */
+/* La ligne entière se saisit. Elle déborde de 7 dp de chaque côté : la cible de la poignée, 48 dp, y tient au bout du rail. */
 .curseur__ligne {
     height: var(--touch-target-min);
-    padding: 0 11px;
+    margin: 0 -7px;
+    padding: 0 7px;
     justify-content: center;
 }
 
-.curseur__rail {
-    height: 2px;
+.curseur__piste,
+.curseur__parcouru {
+    position: absolute;
+    top: 50%;
+    height: 6px;
+    margin-top: -3px;
+    border-radius: 3px;
+}
+
+.curseur__piste {
+    right: 7px;
+    left: 7px;
     background-color: var(--outline);
+}
+
+/* D'un cran extrême à l'autre : à une demi-poignée des bouts de la piste. */
+.curseur__rail {
+    height: 6px;
+    margin: 0 17px;
+}
+
+.curseur__parcouru {
+    left: -17px;
+    background-color: var(--accent);
 }
 
 .curseur__cran,
@@ -37,29 +54,42 @@
 }
 
 .curseur__cran {
-    width: var(--space-2);
-    height: var(--space-2);
-    border-radius: 4px;
-    background-color: var(--outline);
+    width: 5px;
+    height: 5px;
+    border-radius: 2.5px;
+    background-color: var(--on-surface-muted);
 }
 
-.curseur__cran--choisi {
-    background-color: var(--accent);
+.curseur__cran--parcouru {
+    background-color: var(--surface);
 }
 
-/* 22 dp dessinés. */
 .curseur__poignee {
-    width: 22px;
-    height: 22px;
-    border-radius: 11px;
-    background-color: var(--accent);
+    width: 34px;
+    height: 39px;
 }
 
-.curseur__bornes {
-    flex-direction: row;
-    justify-content: space-between;
+/* Un hexagone régulier, couché : la rotation le relève. Une pointe avance du quart de sa longueur. */
+.curseur__hexagone,
+.curseur__lisere {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    rotate: 90deg;
 }
 
-.curseur__bornes > .texte {
-    color: var(--on-surface-muted);
+.curseur__hexagone {
+    width: 39px;
+    height: 34px;
+    --pointe-bout: 9.75;
+    --pointe-fond: var(--accent);
+}
+
+/* 1,5 dp autour de lui, à la couleur de la page, le détache du rail. */
+.curseur__lisere {
+    width: 42.5px;
+    height: 37px;
+    --pointe-bout: 10.6;
+    --pointe-fond: var(--surface);
 }

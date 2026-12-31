@@ -1,28 +1,18 @@
 /*
- * La page du choix du pseudo (EcranDuPseudo) : spec UX §4.1. Le C# place ce qui défile sous le signe, et lui donne
- * sa marge du bas. Le champ est dans Champs.uss.
+ * La page du choix du pseudo (EcranDuPseudo) : spec UX §4.1. La page est dans Marque.uss (EcranDuSigne), le champ dans
+ * Champs.uss.
  */
-.pseudo {
-    background-color: var(--surface);
-}
-
-.pseudo__defilement {
-    flex-grow: 1;
-    flex-basis: 0;
-}
 
 /* Au moins la hauteur visible : le vide pousse « Continuer » en bas. */
 .pseudo__colonne {
     min-height: 100%;
-    padding: 0 var(--space-5);
 }
 
-/* Pour USS, le parent de ce qui défile est le défilement : une règle ne passe pas par cette colonne (mesuré, 6000.3.30f1). */
-.pseudo__defilement > .champ {
+.pseudo .champ {
     flex-shrink: 0;
 }
 
-.pseudo__defilement > .bouton--secondaire {
+.pseudo .bouton--secondaire {
     margin-top: var(--space-3);
 }
 
@@ -33,8 +23,9 @@
     min-height: var(--space-2);
 }
 
-.pseudo__bas {
-    flex-shrink: 0;
+/* Au-dessus du clavier, « Continuer » a sa marge à lui. */
+.pseudo > .zone-sure--clavier .ecran-du-signe__bas {
+    display: none;
 }
 
 .pseudo > .zone-sure--clavier .bouton--action {

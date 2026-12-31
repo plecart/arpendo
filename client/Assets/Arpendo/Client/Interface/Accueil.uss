@@ -1,65 +1,42 @@
 /*
- * L'Accueil (EcranDAccueil) : spec UX §5 ; et le corps de la feuille du parcours (FeuilleDuParcours), §5.3 et
- * §6. À 360 × 800, la colonne au repos tient sans défiler entre les barres les plus hautes de §2.2, 48 dp
- * chacune : les écarts sont au plus court, et le reste va autour du bloc de marque.
+ * L'Accueil (EcranDAccueil) : spec UX §5 ; et le corps de la feuille du parcours (FeuilleDuParcours), §5.3 et §6. Le
+ * champ du code est dans Champs.uss, le curseur dans Curseur.uss.
  */
-.accueil {
-    background-color: var(--surface-dim);
-}
 
-.accueil__defilement {
-    flex-grow: 1;
-}
-
-/* Au moins la hauteur visible ; flex-grow y tasserait ce qui dépasse, au lieu de le faire défiler. */
+/* Les deux blocs sont collés en bas ; le C# donne à la colonne sa hauteur, celle d'avant le clavier. */
 .accueil__colonne {
-    min-height: 100%;
-    padding: var(--space-2) var(--space-4) var(--space-4) var(--space-4);
+    justify-content: flex-end;
 }
 
-.accueil__blanc {
-    flex-grow: 1;
+.accueil__rejoindre,
+.accueil__creer {
+    flex-shrink: 0;
 }
 
-.accueil__bloc > .type-headline {
-    margin-bottom: var(--space-2);
-}
-
-.accueil__bloc > .champ {
+.accueil__rejoindre > .type-headline {
     margin-bottom: var(--space-3);
 }
 
-/* L'écart avec le bloc de marque ; clavier ouvert, celui du bord haut. */
-.accueil__rejoindre {
-    margin-top: var(--space-4);
+.accueil__creer {
+    margin-top: var(--space-6);
 }
 
-/* Le filet, coupé par le mot (§5). */
-.accueil__ou {
+.accueil__ligne {
     flex-direction: row;
     align-items: center;
-    margin: var(--space-3) 0;
-}
-
-.accueil__filet {
-    flex-grow: 1;
-    height: 1px;
-    background-color: var(--outline);
-}
-
-.accueil__ou > .texte {
-    margin: 0 var(--space-3);
-    color: var(--on-surface-muted);
+    margin-top: var(--space-2);
 }
 
 .accueil__fin {
-    margin: var(--space-2) 0 var(--space-3) 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-right: var(--space-4);
     color: var(--on-surface-muted);
 }
 
 /*
- * Le clavier raccourcit la colonne, en motion-base (§5, « Le comportement au clavier ») : quand il se ferme,
- * elle grandit, et le défilement revient avec elle, sans saut.
+ * Le clavier pousse les blocs, en motion-base (§5, « Le comportement au clavier ») : quand il se ferme, le défilement
+ * revient avec lui, sans saut.
  */
 .accueil > .zone-sure {
     transition-property: padding-bottom;
@@ -67,21 +44,9 @@
     transition-timing-function: var(--ease-sortie);
 }
 
-.accueil__colonne {
-    transition-property: padding-bottom;
-    transition-duration: var(--motion-base-sortie);
-    transition-timing-function: var(--ease-sortie);
-}
-
-.accueil > .zone-sure--clavier,
-.zone-sure--clavier .accueil__colonne {
+.accueil > .zone-sure--clavier {
     transition-duration: var(--motion-base-entree);
     transition-timing-function: var(--ease-entree);
-}
-
-/* De quoi défiler jusqu'à sortir tout le bloc de marque, sur un écran plus haut que 360 × 800. */
-.zone-sure--clavier .accueil__colonne {
-    padding-bottom: 128px;
 }
 
 .parcours__avertissement > .bouton {

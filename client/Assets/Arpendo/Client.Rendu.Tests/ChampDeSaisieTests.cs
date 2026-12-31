@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Interface;
 using Arpendo.Client.Partie;
@@ -12,109 +13,166 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Rendu.Tests
 {
     /// <summary>
-    /// Les champs de saisie, mis en page (spec UX §1.7, §1.9) : le trait de chacun, le message et l'indicateur du
-    /// code. La ligne du pseudo est à l'écran qui la dimensionne (<see cref="EcranDuPseudoTests"/>).
+    /// Les champs de saisie, mis en page (spec UX §1.7, §1.9) : le trait de chacun, le message, et le champ du code avec
+    /// sa flèche. La ligne du pseudo est à l'écran qui la dimensionne (<see cref="EcranDuPseudoTests"/>).
     /// </summary>
     public class ChampDeSaisieTests : TestsDeRendu
     {
-        // Les couleurs du mode clair (spec UX §1.5) : on-surface-muted, accent, danger, warning, stroke, outline.
-        const string Discret = "5C6157", Accent = "123D1E", Danger = "B3261E", Alerte = "7A4F00", Trait = "5C6157", Contour = "C7C3B5";
+        // Les couleurs du mode clair (spec UX §1.5) : on-surface, accent, danger, warning, stroke.
+        const string Encre = "1A1D18", Accent = "123D1E", Danger = "B3261E", Alerte = "7A4F00", Trait = "5C6157";
+
+        static readonly CustomStyleProperty<Color> CouleurDuContour = new CustomStyleProperty<Color>("--pointe-contour");
 
         ChampDuCode _code;
 
         [SetUp]
-        public void Poser() => Calques[Calque.Ecran].Add(_code = new ChampDuCode(Textes.Fr));
+        public void Poser()
+        {
+            _code = new ChampDuCode(Textes.Fr) { style = { marginLeft = 20f, marginRight = 20f } };
+            Calques[Calque.Ecran].Add(_code);
+        }
 
-        Icone Icone => _code.Q<Icone>();
+        LigneDeMessage Ligne => _code.Q<LigneDeMessage>();
+
+        Icone Icone => Ligne.Q<Icone>();
+
+        Label Message => _code.Q<Label>(className: "message__texte");
 
         TextElement Texte => _code.Saisie.Q<TextElement>(className: "unity-text-element--inner-input-field-component");
 
-        Label Message => _code.Q<Label>(className: "champ__message");
+        Pointe Contour => _code.Saisie.Q<Pointe>();
+
+        VisualElement[] Traits => _code.Query(className: "champ__trait").ToList().ToArray();
+
+        Rect Coller => _code.Q(className: "champ__coller").worldBound;
 
         [UnityTest]
-        public IEnumerator Chaque_sorte_de_message_a_son_icone_et_ses_couleurs()
+        public IEnumerator Chaque_sorte_de_message_a_son_icone_a_sa_couleur()
         {
-            foreach (var (sorte, glyphe, icone, message) in new[]
+            foreach (var (sorte, glyphe, couleur) in new[] { (IconeDeMessage.Erreur, Interface.Icone.Invalide, Danger), (IconeDeMessage.Avertissement, Interface.Icone.Avertissement, Alerte) })
             {
-                (IconeDeMessage.Erreur, Interface.Icone.Invalide, Danger, Danger),
-                (IconeDeMessage.Avertissement, Interface.Icone.Avertissement, Alerte, Discret),
-            })
-            {
-                _code.AfficherLeMessage("Message", sorte);
+                _code.Afficher("Message", sorte);
                 yield return MiseEnPage();
-                Assert.That((Icone.text, Couleur(Icone), Couleur(Message)), Is.EqualTo((glyphe, icone, message)), sorte.ToString());
+                Assert.That((Icone.text, Couleur(Icone), Couleur(Message)), Is.EqualTo((glyphe, couleur, Encre)), sorte.ToString());
                 Assert.That(Icone.layout.size, Is.EqualTo(new Vector2(24f, 24f)));
                 Assert.That(Message.worldBound.xMin, Is.EqualTo(Icone.worldBound.xMax + 4f), "space-1, sur la même ligne");
             }
         }
 
         [UnityTest]
-        public IEnumerator L_aide_enleve_l_icone_et_rend_sa_place_au_message()
+        public IEnumerator Sans_message_la_ligne_ne_prend_aucune_place_et_sans_icone_le_message_est_au_bord()
         {
             yield return MiseEnPage();
-            var place = Message.worldBound;
-            _code.AfficherLeMessage("Erreur", IconeDeMessage.Erreur);
+            Assert.That(_code.layout.height, Is.EqualTo(60f));
+            _code.Afficher("Aide");
             yield return MiseEnPage();
-            Assert.That(Message.worldBound.xMin, Is.GreaterThan(place.xMin));
-
-            _code.AfficherLeMessage("Aide", IconeDeMessage.Aucune);
-            yield return MiseEnPage();
-            Assert.That(Icone.resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
-            Assert.That((Message.worldBound.xMin, Couleur(Message)), Is.EqualTo((place.xMin, Discret)));
+            Assert.That((Message.worldBound.x, _code.layout.height), Is.EqualTo((20f, 60f + 8f + 18f)));
         }
 
         [UnityTest]
         public IEnumerator L_icone_est_centree_sur_la_premiere_ligne_du_message([Values(1f, 2f)] float police)
         {
-            _code.AfficherLeMessage(Textes.Fr["pseudoAide"], IconeDeMessage.Avertissement);
+            _code.Afficher(Textes.Fr["pseudoAide"], IconeDeMessage.Avertissement);
             yield return Regler(systeme => systeme.EchelleDePolice = police);
-            var ligne = 24f * police;
+            var ligne = 18f * police;
             Assert.That(Message.layout.height, Is.GreaterThanOrEqualTo(2f * ligne - 0.5f), "plusieurs lignes");
             Assert.That(Icone.worldBound.center.y, Is.EqualTo(Message.worldBound.yMin + ligne / 2f).Within(0.5f));
         }
 
-        // Le code, un contour qui s'épaissit ; le pseudo, un trait de 3 dp sous sa ligne, dans tous les états (spec UX §1.9).
+        // Le code, un contour ; le pseudo, un trait de 3 dp sous sa ligne : de la même épaisseur dans tous les états (spec UX §1.9).
         [UnityTest]
-        public IEnumerator Le_trait_dit_le_focus_et_le_refus_sans_deplacer_ni_le_texte_ni_la_hauteur([Values] bool pseudo, [Values] bool refus)
+        public IEnumerator Le_trait_dit_le_focus_et_le_refus_sans_rien_deplacer([Values] bool pseudo, [Values] bool refus)
         {
-            var champ = pseudo ? (ChampDeSaisie)new ChampDuPseudo(Textes.Fr) : _code;
-            Calques[Calque.Ecran].Add(champ);
-            (champ as ChampDuPseudo)?.Dimensionner(360f);
+            var duPseudo = new ChampDuPseudo(Textes.Fr);
+            var champ = pseudo ? (ChampDeSaisie)duPseudo : _code;
+            Calques[Calque.Ecran].Add(duPseudo);
+            duPseudo.Dimensionner(360f);
             champ.Saisie.value = "K7M";
-            champ.AfficherLeMessage("Message", refus ? IconeDeMessage.Erreur : IconeDeMessage.Aucune);
+            var icone = refus ? IconeDeMessage.Erreur : IconeDeMessage.Aucune;
+            duPseudo.Afficher("Message", icone);
+            _code.Afficher("Message", icone, refus);
             yield return MiseEnPage();
             var trait = champ.Q(className: "champ__contour");
             var texte = champ.Saisie.Q(className: TextField.inputUssClassName).Q<TextElement>();
-            (float, float, string) Trace() => (trait.resolvedStyle.borderTopWidth, trait.resolvedStyle.borderBottomWidth, ColorUtility.ToHtmlStringRGB(trait.resolvedStyle.borderBottomColor));
-            var (saisie, place) = (champ.Saisie.worldBound, texte.worldBound);
-            Assert.That(Trace(), Is.EqualTo(pseudo ? (0f, 3f, refus ? Danger : Trait) : (1f, 1f, refus ? Danger : Contour)));
-            Assert.That(trait.worldBound, Is.EqualTo(saisie));
+            string Teinte() => ColorUtility.ToHtmlStringRGB(!pseudo && trait.customStyle.TryGetValue(CouleurDuContour, out var teinte) ? teinte : trait.resolvedStyle.borderBottomColor);
+            var places = (trait.worldBound, champ.Saisie.worldBound, texte.worldBound);
+            Assert.That((Teinte(), trait.resolvedStyle.borderBottomWidth), Is.EqualTo((refus ? Danger : Trait, pseudo ? 3f : 0f)));
 
             champ.Saisie.Focus();
             yield return MiseEnPage();
-            Assert.That(Trace(), Is.EqualTo(pseudo ? (0f, 3f, refus ? Danger : Accent) : (2f, 2f, refus ? Danger : Accent)));
-            Assert.That((trait.worldBound, champ.Saisie.worldBound, texte.worldBound), Is.EqualTo((saisie, saisie, place)));
+            Assert.That((Teinte(), trait.resolvedStyle.borderBottomWidth), Is.EqualTo((refus ? Danger : Accent, pseudo ? 3f : 0f)));
+            Assert.That((trait.worldBound, champ.Saisie.worldBound, texte.worldBound), Is.EqualTo(places));
+        }
+
+        // Une panne ne refuse rien : le contour reste celui du repos (décision 7 de #251).
+        [UnityTest]
+        public IEnumerator Une_panne_laisse_le_contour_au_repos()
+        {
+            _code.Afficher("Pas de réseau.", IconeDeMessage.Avertissement);
+            yield return MiseEnPage();
+            Contour.customStyle.TryGetValue(CouleurDuContour, out var teinte);
+            Assert.That(ColorUtility.ToHtmlStringRGB(teinte), Is.EqualTo(Trait));
+        }
+
+        // La pointe du champ entre de 16 ou 18 dp dans la flèche, moins les 4 dp qui les séparent ; les deux cibles sont à 8 dp (spec UX §1.9).
+        [UnityTest]
+        public IEnumerator La_fleche_s_emboite_a_4_dp_de_la_pointe_et_les_cibles_sont_a_8_dp([Values(360, 461)] int largeur)
+        {
+            Redimensionner(new Vector2Int(largeur, 800));
+            yield return Regler(_ => { });
+            var (avancee, hauteur) = largeur == 360 ? (16f, 60f) : (18f, 66f);
+            var (champ, fleche, saisie) = (Contour.worldBound, _code.Fleche.worldBound, _code.Saisie.worldBound);
+            Assert.That((champ.height, fleche.height, champ.y), Is.EqualTo((hauteur, hauteur, fleche.y)));
+            Assert.That((champ.x, fleche.xMax), Is.EqualTo((20f, largeur - 20f)));
+            Assert.That(fleche.x + avancee - champ.xMax, Is.EqualTo(4f), "du bout du champ au creux de la flèche");
+            Assert.That(champ.xMax - avancee - saisie.xMax, Is.EqualTo(4f), "les 4 derniers dp du champ ne se touchent pas");
+            Assert.That((fleche.x - saisie.xMax, fleche.x - Coller.xMax), Is.EqualTo((8f, 8f)));
+            Assert.That(Coller.center.y, Is.EqualTo(champ.center.y));
+        }
+
+        // Le code en entier, tapé ou non : la flèche ne descend pas à la sixième lettre (spec UX §1.2, « Un repli se mesure »).
+        [UnityTest]
+        public IEnumerator La_fleche_passe_dessous_quand_le_code_n_a_plus_sa_place_a_cote([Values(1f, 1.3f, 1.5f, 2f)] float echelle, [ValueSource(nameof(Tailles))] Vector2Int taille, [Values] bool tape)
+        {
+            _code.Saisie.value = tape ? "WWWWWW" : "";
+            Redimensionner(taille);
+            yield return Regler(systeme => systeme.EchelleDePolice = echelle);
+            var (champ, fleche) = (Contour.worldBound, _code.Fleche.worldBound);
+            var dessous = echelle >= 1.5f && taille.x == 360 || echelle == 2f && taille.x == 411;
+            Assert.That(fleche.y, Is.EqualTo(dessous ? champ.yMax + 8f : champ.y));
+            Assert.That(fleche.xMax, Is.EqualTo(taille.x - 20f), "à droite");
+            Assert.That(Traits[5].worldBound.xMax, Is.LessThan(Coller.center.x - 12f), "la sixième lettre s'arrête avant l'icône « coller »");
         }
 
         [UnityTest]
-        public IEnumerator Le_texte_saisi_garde_sa_place_quand_l_indicateur_parait_au_bord_droit()
+        public IEnumerator Chaque_lettre_prend_la_place_de_son_trait([Values(1f, 2f)] float echelle)
         {
-            _code.Saisie.value = "K7MP2Q";
-            yield return MiseEnPage();
-            var place = Texte.worldBound;
+            yield return Regler(systeme => systeme.EchelleDePolice = echelle);
+            Assert.That(Traits.Length, Is.EqualTo(6));
+            Assert.That(Traits.Select(trait => trait.visible), Is.All.True);
+            Assert.That((Traits[0].worldBound.height, ColorUtility.ToHtmlStringRGB(Traits[0].resolvedStyle.backgroundColor)), Is.EqualTo((2f * echelle, Trait)));
 
-            _code.EnCours = true;
+            _code.Saisie.value = "K7MQ";
             yield return MiseEnPage();
-            var (saisie, indicateur) = (_code.Saisie.worldBound, _code.Q<Indicateur>());
-            Assert.That(Texte.worldBound, Is.EqualTo(place));
-            Assert.That(indicateur.layout.size, Is.EqualTo(new Vector2(24f, 24f)));
-            Assert.That(Vector2.Distance(indicateur.worldBound.center, new Vector2(saisie.xMax - 24f, saisie.center.y)), Is.LessThan(1f));
-            Assert.That(place.xMax, Is.LessThanOrEqualTo(saisie.xMax - 36f), "le texte s'arrête avant l'indicateur");
+            Assert.That(Traits.Select(trait => trait.visible), Is.EqualTo(new[] { false, false, false, false, true, true }));
+            // Le milieu de chaque trait, sous celui de sa lettre.
+            for (var rang = 0; rang < 6; rang++)
+                Assert.That(Traits[rang].worldBound.center.x, Is.EqualTo(Texte.worldBound.x + (rang * 0.90f + 0.30f) * 24f * echelle).Within(1.5f), $"trait {rang}");
 
-            _code.EnCours = false;
+            _code.Code = "";
+            Assert.That(Traits.Select(trait => trait.visible), Is.All.True);
+        }
+
+        // Collé clavier ouvert, le code se corrige par sa fin.
+        [UnityTest]
+        public IEnumerator Un_code_remis_met_le_curseur_a_sa_fin()
+        {
             yield return MiseEnPage();
-            Assert.That(_code.Q<Indicateur>(), Is.Null);
-            Assert.That(Texte.worldBound, Is.EqualTo(place));
+            _code.Saisie.Focus();
+            _code.Saisie.value = "K";
+            _code.Code = "K7MP2Q";
+            yield return MiseEnPage();
+            Assert.That((_code.Saisie.cursorIndex, _code.Saisie.selectIndex), Is.EqualTo((6, 6)));
         }
 
         // Le champ du code réécrit la frappe sans lever de second changement.

@@ -224,7 +224,7 @@ namespace Arpendo.Client.Tests.Demarrage
         {
             ArriverSurLAccueil();
             Assert.That((Ecrans(), LeBandeau(), _fins), Is.EqualTo(("EcranDAccueil", (string)null, 0)));
-            Assert.That(Lus(), Does.Contain(Textes.Fr["accueilOu"]));
+            Assert.That(Lus(), Does.Contain(Textes.Fr["rejoindreTitre"]));
 
             Toucher("Créer la partie");
             Assert.That(Ecrans(), Is.EqualTo("EcranDAccueil, FeuilleModale"));

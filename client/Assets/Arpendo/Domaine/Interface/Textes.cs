@@ -169,12 +169,11 @@ namespace Arpendo.Domaine.Interface
             { "creerTitre", "Créer ta partie" },
             { "creerAction", "Créer la partie" },
 
-            // Nom du curseur de durée pour le lecteur d'écran, et son libellé dans l'ancien dessin de l'Accueil : la
-            // spec UX §5.1 ne l'affiche plus.
+            // Nom du curseur de durée pour le lecteur d'écran : il ne s'affiche pas (spec UX §5.1).
             { "dureeTitre", "Durée de la partie" },
 
             // Cité — spec UX §5.1, ne pas modifier. Les huit durées du curseur, la clé finissant par
-            // `DureeDePartie.Secondes` : la durée choisie, et les deux extrémités du rail.
+            // `DureeDePartie.Secondes`.
             { "duree1800", "30 min" },
             { "duree3600", "1 h" },
             { "duree7200", "2 h" },
@@ -222,11 +221,12 @@ namespace Arpendo.Domaine.Interface
             // Cité — spec UX §5.1, ne pas modifier. Au bloc « Créer ta partie », son bouton touché hors ligne.
             { "creerHorsLigne", "Pas de réseau. La partie n'est pas créée." },
 
-            // Le mot du séparateur, entre les deux blocs de l'ancien dessin de l'Accueil : la spec UX §5 n'en a plus.
-            { "accueilOu", "ou" },
-
-            // Cité — spec UX §5.2, ne pas modifier. Bouton du bloc « Rejoindre une partie » : vérifie le code.
+            // Cité — spec UX §5.2, ne pas modifier. Le nom, au lecteur d'écran, du bouton flèche du bloc « Rejoindre une
+            // partie » : il vérifie le code.
             { "rejoindreAction", "Rejoindre" },
+
+            // Le nom, au lecteur d'écran, de l'icône « coller » du champ du code (spec UX §1.8, §5.2).
+            { "codeColler", "Coller" },
 
             // Cité — spec UX §5.2, ne pas modifier. Les quatre refus d'un code, sous son champ :
             // `code_inconnu`, `partie_terminee`, `partie_complete`, `deja_dans_une_partie`.

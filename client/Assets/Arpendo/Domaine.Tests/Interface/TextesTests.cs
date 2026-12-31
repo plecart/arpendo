@@ -14,7 +14,7 @@ namespace Arpendo.Domaine.Tests.Interface
     /// valeur. Les suivantes sont celles de la spec UX, §2.4, §3.1, §4, §4.1, §5 à §6, §7.0 et §7.2, mot pour
     /// mot, leurs paramètres à la place des exemples de la spec — sauf <c>pseudoEspace</c>, retenu par le
     /// mainteneur, ce que la spec ne donne qu'en exemple : les durées parlées, les mois et « 1er », et ce qu'elle
-    /// ne montre plus : <c>codeAide</c>, <c>dureeTitre</c> et <c>accueilOu</c>. Il tourne par <c>dotnet test</c> et
+    /// ne montre pas : <c>codeAide</c>, <c>dureeTitre</c> et <c>codeColler</c>. Il tourne par <c>dotnet test</c> et
     /// en EditMode : il s'en tient au sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
     public class TextesTests
@@ -78,8 +78,8 @@ namespace Arpendo.Domaine.Tests.Interface
         [TestCase("mois11", "novembre")]
         [TestCase("mois12", "décembre")]
         [TestCase("creerHorsLigne", "Pas de réseau. La partie n'est pas créée.")]
-        [TestCase("accueilOu", "ou")]
         [TestCase("rejoindreAction", "Rejoindre")]
+        [TestCase("codeColler", "Coller")]
         [TestCase("codeInconnu", "Ce code n'existe pas.")]
         [TestCase("codePartieTerminee", "Cette partie est terminée.")]
         [TestCase("codePartieComplete", "Cette partie a déjà 10 joueurs.")]

@@ -1,48 +1,9 @@
 /*
- * La marque : le bloc de l'Accueil, dans l'ancien dessin (BlocDeMarque), le signe et les formes du nouveau (Signe,
- * Forme), le nom en grand (Logotype), la page verte qui les assemble (EcranDeMarque, §2.1, §4 et §11.2), et le signe
- * vu de près, avec la tête de page qu'il porte (SigneDePres, §4).
+ * La marque : le signe et ses formes (Signe, Forme), le nom en grand (Logotype), la page verte qui les assemble
+ * (EcranDeMarque, §2.1, §4 et §11.2), le signe vu de près, avec la tête de page qu'il porte (SigneDePres, §4), et la page
+ * qu'on pose dessus (EcranDuSigne). L'interlettrage d'USS se compte en centièmes de cadratin, malgré son unité : 2px y
+ * sont les 0,02 em de la spec.
  */
-.bloc-de-marque {
-    flex-shrink: 0;
-    align-items: center;
-    margin: 0 var(--space-4);
-}
-
-.bloc-de-marque__signe {
-    width: 96px;
-    height: 96px;
-    background-image: url("Images/signe-arpendo.svg");
-}
-
-/* Le vert du signe est écrit dans son dessin : en sombre, un dessin blanc prend l'accent du mode. */
-.sombre .bloc-de-marque__signe {
-    background-image: url("Images/signe-arpendo-blanc.svg");
-    -unity-background-image-tint-color: var(--accent);
-}
-
-/*
- * Le logotype : Roboto w500 (§1.2), une hauteur de capitale de 24 dp, soit un corps de 34 dp — une
- * capitale de Roboto en fait 0,711. Sa ligne est ramenée à son corps, pour que les écarts se
- * mesurent au mot. L'interlettrage d'USS se compte en centièmes de cadratin, malgré son unité : 2px
- * y sont les 0,02 em de la spec.
- */
-.bloc-de-marque__logotype {
-    height: 34px;
-    margin: var(--space-3) 0 0 0;
-    padding: 0;
-    font-size: 34px;
-    letter-spacing: 2px;
-    color: var(--accent);
-    -unity-font-definition: url("Polices/Roboto-Medium.asset");
-    -unity-text-align: middle-center;
-}
-
-.bloc-de-marque__accroche {
-    margin-top: var(--space-2);
-    color: var(--on-surface-muted);
-    -unity-text-align: upper-center;
-}
 
 /*
  * Le signe vu de près. Le C# place son carré d'après l'écran ; la trame le remplit. Une variable lue par le C# vise
@@ -99,6 +60,24 @@
     left: 0;
 }
 
+/* La page posée sur le signe. Le C# place ce qui défile sous lui, et sa marge du bas. */
+.ecran-du-signe {
+    background-color: var(--surface);
+}
+
+.ecran-du-signe__defilement {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.ecran-du-signe__colonne {
+    padding: 0 var(--space-5);
+}
+
+.ecran-du-signe__bas {
+    flex-shrink: 0;
+}
+
 /* Dans le carré du signe, que leur parent place. */
 .signe,
 .forme,
@@ -111,7 +90,7 @@
 }
 
 /*
- * Le nom (§1.2, §4) : Roboto w500, 0,02 em entre les lettres — l'unité est celle du logotype ci-dessus. Le C#
+ * Le nom (§1.2, §4) : Roboto w500, 0,02 em entre les lettres. Le C#
  * lui donne son corps et sa hauteur.
  */
 .logotype {

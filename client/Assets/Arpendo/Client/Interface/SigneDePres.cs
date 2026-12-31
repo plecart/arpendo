@@ -42,14 +42,20 @@ namespace Arpendo.Client.Interface
             _carre.RegisterCallback<CustomStyleResolvedEvent>(resolu => Teinter(resolu.customStyle));
             Add(_carre);
 
-            var marque = new Bloc("tete", new Texte(Texte.Nom, textes["marqueNom"]), new Texte(Texte.Corps, textes["marqueAccroche"]));
-            marque.AddToClassList("tete--marque");
-            _tetes = new Bloc("signe-de-pres__tetes", marque, new Bloc("tete", new Texte(Texte.Titre, textes["pseudoTitre"])), new Bloc("tete", new Texte(Texte.Titre, textes["couleurTitre"])));
+            _tetes = new Bloc("signe-de-pres__tetes", TeteDeLaMarque(textes), new Bloc("tete", new Texte(Texte.Titre, textes["pseudoTitre"])), new Bloc("tete", new Texte(Texte.Titre, textes["couleurTitre"])));
             var zone = new ZoneSure();
             zone.Add(_tetes);
             Add(zone);
             foreach (var element in _tetes.Query<Texte>().ToList().Concat(new VisualElement[] { this, _tetes }))
                 element.RegisterCallback<GeometryChangedEvent>(_ => Placer());
+        }
+
+        /// <summary>La tête de l'Accueil : le nom, puis l'accroche.</summary>
+        public static VisualElement TeteDeLaMarque(IReadOnlyDictionary<string, string> textes)
+        {
+            var tete = new Bloc("tete", new Texte(Texte.Nom, textes["marqueNom"]), new Texte(Texte.Corps, textes["marqueAccroche"]));
+            tete.AddToClassList("tete--marque");
+            return tete;
         }
 
         /// <summary>

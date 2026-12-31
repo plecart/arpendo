@@ -33,7 +33,8 @@ namespace Arpendo.Client.Compte
         // sa mesure, puis --space-2 et l'icône de 24 dp.
         const float AuBout = 35f;
 
-        readonly Icone _cadenas = new Icone();
+        readonly Icone _icone = new Icone();
+        readonly Indicateur _indicateur = new Indicateur();
         readonly string _definitif;
         readonly TextElement _texte;
         float _corps;
@@ -41,11 +42,11 @@ namespace Arpendo.Client.Compte
         /// <summary>Le champ, vide, avec son message d'aide.</summary>
         /// <param name="textes">La table des textes.</param>
         public ChampDuPseudo(IReadOnlyDictionary<string, string> textes)
-            : base(textes["pseudoTitre"], textes["pseudoAide"], TouchScreenKeyboardType.Default, Pseudo.LongueurMaximale, Texte.Etiquette, iconeAuBout: true)
+            : base(textes["pseudoTitre"], textes["pseudoAide"], TouchScreenKeyboardType.Default, new Bloc(ClasseUss + "__contour"), Pseudo.LongueurMaximale)
         {
             AddToClassList(ClasseUss + "--pseudo");
             _definitif = textes["pseudoDefinitif"];
-            PoserDevantLeMessage(_cadenas);
+            Saisie.Add(_icone);
             _texte = Saisie.Q(className: TextField.inputUssClassName).Q<TextElement>();
             Saisie.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
 
@@ -75,14 +76,33 @@ namespace Arpendo.Client.Compte
         }
 
         /// <summary>
+        /// Vrai le temps d'une vérification : un <see cref="Indicateur"/> au bout de la ligne, à la place de l'icône.
+        /// </summary>
+        public bool EnCours
+        {
+            get => _indicateur.parent != null;
+            set
+            {
+                if (value)
+                    Saisie.Add(_indicateur);
+                else
+                    _indicateur.RemoveFromHierarchy();
+            }
+        }
+
+        /// <summary>
         /// Affiche un état du champ. À côté de ✓, la coche suffit : « Définitif », précédé de son cadenas, prend la
         /// place du message, que le lecteur d'écran seul annonce.
         /// </summary>
         public void Afficher(string message, IconeDeMessage icone)
         {
-            var disponible = icone == IconeDeMessage.Valide;
-            AfficherLeMessage(disponible ? _definitif : message, icone);
-            _cadenas.Montrer(disponible ? Icone.Cadenas : null, ClasseUss + "__cadenas");
+            _icone.Montrer(icone);
+            EnableInClassList(ClasseUss + "--erreur", icone == IconeDeMessage.Erreur);
+            EnableInClassList(ClasseUss + "--avertissement", icone == IconeDeMessage.Avertissement);
+            if (icone == IconeDeMessage.Valide)
+                LigneDuMessage.Afficher(_definitif, Icone.Cadenas, ClasseUss + "__cadenas");
+            else
+                LigneDuMessage.Afficher(message);
         }
 
         /// <summary>Donne au pseudo et à sa ligne la taille qui va à la largeur de l'écran.</summary>

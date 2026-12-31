@@ -74,8 +74,8 @@ namespace Arpendo.Client.Rendu.Tests
                 ["accueil, code refusé, clavier ouvert"] = (calques, textes) => AuClavier(Accueil(calques, textes, textes["codePartieComplete"], IconeDeMessage.Erreur)),
                 ["accueil, code non vérifié"] = (calques, textes) => Accueil(calques, textes, textes["codeHorsLigne"], IconeDeMessage.Avertissement),
                 ["accueil, rejoindre injoignable"] = (calques, textes) => Accueil(calques, textes, textes["attenteServeurInjoignable"], IconeDeMessage.Avertissement),
-                ["accueil, créer injoignable"] = (calques, textes) => Accueil(calques, textes, messageDeCreer: textes["attenteServeurInjoignable"]),
-                ["accueil, créer hors ligne"] = (calques, textes) => Accueil(calques, textes, messageDeCreer: textes["creerHorsLigne"]),
+                ["accueil, créer injoignable"] = (calques, textes) => Accueil(calques, textes, messageDeCreer: textes["attenteServeurInjoignable"], iconeDeCreer: IconeDeMessage.Avertissement),
+                ["accueil, créer hors ligne"] = (calques, textes) => Accueil(calques, textes, messageDeCreer: textes["creerHorsLigne"], iconeDeCreer: IconeDeMessage.Avertissement),
                 ["feuille, Lève la tête"] = (calques, textes) => Feuille(calques, textes, PageDEntree.LeveLaTete),
                 ["feuille, Lève la tête, entrée injoignable"] = (calques, textes) =>
                     Feuille(calques, textes, PageDEntree.LeveLaTete).AfficherLeveLaTete(enCours: false, textes["attenteServeurInjoignable"]),
@@ -152,9 +152,7 @@ namespace Arpendo.Client.Rendu.Tests
             if (texte is Logotype)
                 return;
             Assert.That(lignes.x, Is.LessThanOrEqualTo(place.x + Tolerance), $"{Decrire(texte)} déborde en largeur");
-            // Le logotype a la hauteur de son corps, et non celle de sa ligne (Marque.uss).
-            if (!texte.ClassListContains("bloc-de-marque__logotype"))
-                Assert.That(lignes.y, Is.LessThanOrEqualTo(place.y + Tolerance), $"{Decrire(texte)} déborde en hauteur");
+            Assert.That(lignes.y, Is.LessThanOrEqualTo(place.y + Tolerance), $"{Decrire(texte)} déborde en hauteur");
         }
 
         // Dans chacun de ses parents, jusqu'à l'écran. Ce qui défile sort de sa fenêtre par le bas, à une
@@ -201,10 +199,10 @@ namespace Arpendo.Client.Rendu.Tests
 
         // La ligne de fin la plus longue : le premier du mois, au plus long de ses noms.
         static EcranDAccueil Accueil(Calques calques, IReadOnlyDictionary<string, string> textes, string messageDeRejoindre = "", IconeDeMessage icone = IconeDeMessage.Aucune,
-            string messageDeCreer = "")
+            string messageDeCreer = "", IconeDeMessage iconeDeCreer = IconeDeMessage.Aucune)
         {
             var ecran = new EcranDAccueil(textes) { Fin = string.Format(textes["finLe"], 18, "42", "1er", "septembre") };
-            ecran.Afficher(DureeDePartie.Preselection, messageDeRejoindre, icone, messageDeCreer: messageDeCreer);
+            ecran.Afficher(DureeDePartie.Preselection, messageDeRejoindre, icone, icone == IconeDeMessage.Erreur, messageDeCreer: messageDeCreer, iconeDeCreer: iconeDeCreer);
             calques[Calque.Ecran].Add(ecran);
             return ecran;
         }
