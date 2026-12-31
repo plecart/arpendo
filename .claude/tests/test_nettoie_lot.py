@@ -177,6 +177,15 @@ def test_sans_pr_un_dossier_detache_dans_la_source_part_seul(lot: Lot) -> None:
     assert (code, lot.left()) == (0, (False, True, True))
 
 
+@pytest.mark.parametrize("name", ["claude/relais", "worktree-agent-x"])
+def test_un_echafaudage_coupe_sur_la_branche_de_la_pr_part_avec_elle(lot: Lot, name: str) -> None:
+    git(lot.clone, "branch", name, BRANCH)
+
+    code, _ = lot.tidy("--pr", "12", "--source", BRANCH, name)
+
+    assert (code, lot.has(BRANCH), lot.has(name)) == (0, False, False)
+
+
 def test_ce_qui_est_deja_parti_n_est_pas_un_echec(lot: Lot) -> None:
     lot.tidy()
 
@@ -294,7 +303,7 @@ def test_un_detecteur_de_liens_aveugle_est_refuse(
 
 @pytest.mark.parametrize(
     ("switch", "motif"),
-    [((BRANCH,), "sur une branche"), (("--detach", BRANCH), "origin/main")],
+    [((BRANCH,), "sur une branche"), (("--detach", BRANCH), "ne contient pas")],
     ids=["sur une branche", "tête hors de la source"],
 )
 def test_sans_pr_un_dossier_que_la_source_ne_couvre_pas_est_refuse(
@@ -306,6 +315,35 @@ def test_sans_pr_un_dossier_que_la_source_ne_couvre_pas_est_refuse(
 
     assert (code, lot.left()) == (2, INTACT)
     assert motif in out
+
+
+def test_sans_pr_un_commit_local_au_dessus_de_la_source_est_refuse(lot: Lot) -> None:
+    git(lot.folder, "switch", "--quiet", "--detach", "origin/main")
+    commit(lot.folder, "suite")
+
+    code, _ = lot.tidy("--worktree", str(lot.folder), SCAFFOLD)
+
+    assert (code, lot.left()) == (2, INTACT)
+
+
+def test_une_source_introuvable_est_refusee(lot: Lot) -> None:
+    code, out = lot.tidy(
+        "--pr", "12", "--worktree", str(lot.folder), "--source", "origin/disparue", SCAFFOLD
+    )
+
+    assert (code, lot.left()) == (2, INTACT)
+    assert "origin/disparue" in out
+
+
+def test_un_dossier_qui_contient_un_autre_worktree_est_refuse(lot: Lot) -> None:
+    nested = lot.folder / "cache" / "imbrique"
+    git(lot.clone, "worktree", "add", "--quiet", "--detach", str(nested), "origin/main")
+
+    code, out = lot.tidy()
+
+    assert (code, lot.left()) == (2, INTACT)
+    assert nested.exists()
+    assert "autre worktree" in out
 
 
 @pytest.mark.parametrize(
@@ -382,11 +420,10 @@ def scaffold_with_a_commit(lot: Lot) -> None:
             scaffold_with_a_commit,
             "origin/main",
             (False, False, True),
-            f"git log --oneline origin/main..{SCAFFOLD}",
+            f"..{SCAFFOLD}`",
         ),
-        (lambda lot: None, "origin/disparue", (False, False, True), "origin/disparue"),
     ],
-    ids=["branche en avance", "branche extraite", "échafaudage avec un commit", "source illisible"],
+    ids=["branche en avance", "branche extraite", "échafaudage avec un commit"],
 )
 def test_ce_qui_porterait_une_perte_est_garde_et_le_reste_part(
     lot: Lot,

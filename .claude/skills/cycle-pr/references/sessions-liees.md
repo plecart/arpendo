@@ -269,12 +269,12 @@ branche de la PR mergée, et l'échafaudage si `--source` le contient.
 
 Cette source est ce sur quoi l'échafaudage a été coupé (« Premier geste ») : `main`, que couvre le
 défaut du script, ou une référence du parent — `get_session` la rend (`sourceBranch`, mesuré le
-2026-10-18 : `feat/sessions-liees`, dont la tête était celle de l'échafaudage d'une session de lot).
+2026-10-18 : `feat/sessions-liees`, dont la tête était celle de l'échafaudage d'une session de lot), par son SHA si la branche est partie.
 Un échafaudage gardé se remonte au mainteneur avec la ligne que le script affiche, jamais supprimé
 par `git branch -D`.
 
 La session qui archive un parent nettoie, à la place du parent, les enfants que son message de fin
 nomme, chacun une fois son travail fini — son dernier message, lu par `list_events` (non mesuré),
-est une forme de « Fin de travail » —, jamais avant : le message de fin d'un enfant à un parent
-archivé est supposé perdu, non mesuré. Une session sans parent dont un enfant travaille encore ne
+est une forme « terminé » de « Fin de travail » —, jamais avant : le message de fin d'un enfant à un
+parent archivé est supposé perdu, non mesuré. Une session sans parent dont un enfant travaille encore ne
 s'archive pas (« Archiver — le contrôle de fin », point 4).

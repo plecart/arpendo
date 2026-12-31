@@ -36,7 +36,7 @@ coordinatrice : le worktree de la session de lot naît à son démarrage>.
 `git fetch origin`, puis
 `git checkout -b \<type>/\<slug> origin/\<trunk>` — le point de départ est **explicite** : sans lui,
 `checkout -b` part de la branche morte et emporte ses commits réécrits (mesuré). Supprime ensuite
-cette branche, locale **et** distante ; le pourquoi et le repli sont à `pr-paralleles` Étape 8,
+cette branche locale par `pr-paralleles/scripts/nettoie-lot.py --pr \<n>` ; le pourquoi et le repli sont à `pr-paralleles` Étape 8,
 « Issue en plusieurs lots ». Rejoue la commande `install` des piles que ton lot touche si un verrou
 a bougé, puis la commande de fumée (`.claude/pipeline.config.md`, « Commandes du projet »).>
 
