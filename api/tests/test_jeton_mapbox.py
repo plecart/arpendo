@@ -316,6 +316,21 @@ async def test_une_emission_en_echec_que_plus_personne_n_attend_ne_signale_aucun
     assert signalees == []
 
 
+async def test_chaque_jeton_servi_laisse_au_journal_le_compte_qui_l_a_demande(
+    client: AsyncClient, mapbox: TokensApi, ouvrir: Ouvrir, settings: Settings, lignes: Lignes
+) -> None:
+    """Le second jeton sort du cache : sa demande compte autant que celle qui l'a fait émettre."""
+    configure_logging()
+    sessions = [await ouvrir(), await ouvrir()]
+
+    for session in sessions:
+        await _jeton(client, autorisation(settings, session))
+
+    servis = [ligne for ligne in lignes() if ligne["event"] == "mapbox.jeton_servi"]
+    assert len(mapbox.requetes) == 1
+    assert [ligne["account_id"] for ligne in servis] == [str(s.account_id) for s in sessions]
+
+
 async def test_sans_session_la_route_rend_401_sans_appeler_mapbox(
     client: AsyncClient, mapbox: TokensApi
 ) -> None:
