@@ -7,11 +7,11 @@ déploiement contre de faux `git`, `docker`, `stat` et `install`, qui notent leu
 un journal et échouent sur la ligne qu'on leur désigne : l'ordre est le contrat (ADR `backend-04`,
 « Décision », 2.3 — la migration avant le redémarrage), tout échec avant `up` remet le clone et
 `deploiement.env` en l'état, et seule une pile à jour, `Caddyfile` compris, réinstalle le
-déployeur. Deux autres tables tiennent le retour arrière : un tag plus ancien que le plus haut tag
-migré, celui de `migration.env`, se déploie sans migration, et un `migration.env` illisible arrête
-tout avant `git`. Une dernière tient le `Caddyfile` que voit le conteneur de `caddy`. Les
-docstrings énumèrent leurs formes, recomptées contre la table. Aucune fixture de `conftest.py` : ni
-base ni application ici.
+déployeur, puis retire les vieilles images. Deux autres tables tiennent le retour arrière : un tag
+plus ancien que le plus haut tag migré, celui de `migration.env`, se déploie sans migration, et un
+`migration.env` illisible arrête tout avant `git`. Une dernière tient le `Caddyfile` que voit le
+conteneur de `caddy`. Les docstrings énumèrent leurs formes, recomptées contre la table. Aucune
+fixture de `conftest.py` : ni base ni application ici.
 
 Les invariants de protocole de `.github/workflows/deploy.yml` sont gardés ici aussi : le retrait de
 la règle du 22 après tout échec, les mêmes arguments à l'ajout et au retrait, la garde de la
@@ -107,6 +107,7 @@ UP = f"{COMPOSE} --env-file {DEPLOIEMENT} up --wait --wait-timeout 300"
 LIT_CADDYFILE = f"{COMPOSE} --env-file {DEPLOIEMENT} exec -T caddy cat /etc/caddy/Caddyfile"
 RECREE_CADDY = f"{COMPOSE} --env-file {DEPLOIEMENT} up --detach --no-deps --force-recreate caddy"
 REINSTALLE = f"install -m 755 {DEPOT}/infra/deployer.sh {DEPLOYEUR}"
+RETIRE_LES_IMAGES = "docker image prune --all --force --filter until=336h"
 REMIS = f"git -C {DEPOT} checkout --quiet --detach {RETENU}"
 
 
@@ -124,9 +125,9 @@ EXISTE, EXTRAIT = _extraction(TAG)
 def _deploiement_de(tag: str, *, migre: bool = True, caddy_recree: bool = False) -> list[str]:
     """L'ordre du déploiement de `tag` : les droits du `.env`, le commit retenu, le tag, puis pull →
     la base démarrée sans être recréée → migration sans dépendances → le `Caddyfile` que voit le
-    conteneur relu → up → le déployeur du tag réinstallé, à l'emplacement où l'amorçage l'a posé.
-    Sans `migre`, ni la base ni la migration : le retour arrière. Avec `caddy_recree`, `caddy` seul
-    est recréé après la relecture, sans attendre sa santé."""
+    conteneur relu → up → le déployeur du tag réinstallé, à l'emplacement où l'amorçage l'a posé →
+    les vieilles images retirées. Sans `migre`, ni la base ni la migration : le retour arrière. Avec
+    `caddy_recree`, `caddy` seul est recréé après la relecture, sans attendre sa santé."""
     return [
         STAT,
         COURANT,
@@ -138,6 +139,7 @@ def _deploiement_de(tag: str, *, migre: bool = True, caddy_recree: bool = False)
         *([RECREE_CADDY] if caddy_recree else []),
         UP,
         REINSTALLE,
+        RETIRE_LES_IMAGES,
     ]
 
 
@@ -258,8 +260,10 @@ APRES = _migre(TAG)
             ANCIEN_MIGRE,
             id="interrompu-en-migration",
         ),
-        pytest.param({"ECHEC": UP}, NOMINAL[:-1], NOUVEAU, APRES, id="up-en-echec"),
-        pytest.param({"ECHEC": REINSTALLE}, NOMINAL, NOUVEAU, APRES, id="reinstallation-en-echec"),
+        pytest.param({"ECHEC": UP}, NOMINAL[:-2], NOUVEAU, APRES, id="up-en-echec"),
+        pytest.param(
+            {"ECHEC": REINSTALLE}, NOMINAL[:-1], NOUVEAU, APRES, id="reinstallation-en-echec"
+        ),
     ],
 )
 def test_un_deploiement_migre_avant_de_redemarrer_et_ne_laisse_rien_d_un_echec_anterieur(
@@ -274,7 +278,8 @@ def test_un_deploiement_migre_avant_de_redemarrer_et_ne_laisse_rien_d_un_echec_a
     retenu, supprime le candidat et laisse `deploiement.env` intact, sans `up`. Après, le candidat
     est devenu `deploiement.env` : un `up` en échec se rattrape en redéployant le tag précédent,
     sans migration descendante (ADR `backend-04`, « Décision », 3). Un `up` en échec ne réinstalle
-    pas le déployeur du tag : un tag dont la pile ne démarre pas ne le remplace pas.
+    pas le déployeur du tag : un tag dont la pile ne démarre pas ne le remplace pas. Et aucun échec
+    ne retire d'image : le rattrapage peut en avoir besoin.
 
     `migration.env` ne change qu'après une migration réussie — `up` en échec compris : la base est
     alors au schéma du tag, et le rattrapage doit le savoir.
@@ -287,6 +292,15 @@ def test_un_deploiement_migre_avant_de_redemarrer_et_ne_laisse_rien_d_un_echec_a
     assert (tmp_path / MIGRE).read_text(encoding="utf-8") == migration
     survivants = [c for c in (CANDIDAT, f"{MIGRE}.candidat") if (tmp_path / c).exists()]
     assert not survivants, f"candidats qui survivent au déploiement : {survivants}"
+
+
+def test_des_images_qui_ne_se_retirent_pas_laissent_le_deploiement_reussi(tmp_path: Path) -> None:
+    """La pile sert déjà le tag : l'échec du ménage se dit, sans faire échouer le déploiement."""
+    fini, journal = _deployer(tmp_path, TAG, environnement={"ECHEC": RETIRE_LES_IMAGES})
+
+    assert fini.returncode == 0, f"sortie {fini.returncode} : {fini.stderr}"
+    assert journal == NOMINAL
+    assert "images" in fini.stderr, f"l'échec du ménage n'est pas dit : {fini.stderr}"
 
 
 AUTRE = "arpendo.com {\n}\n"

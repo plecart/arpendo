@@ -40,6 +40,9 @@
 #   2026, GNU coreutils 9.4, WSL Ubuntu : l'inode change). Même confiance que le compose et le
 #   `Caddyfile` du tag, déjà exécutés en root. Un tag dont la pile ne démarre pas ne remplace donc
 #   pas le déployeur.
+# - En dernier, les images de plus de 14 jours qu'aucun conteneur n'emploie sont retirées : chaque tag
+#   en tire deux, sur un disque de 20 Go. Un retour arrière retélécharge celles qui manquent.
+#   Un échec se dit, et le déploiement reste réussi.
 #
 # `api/tests/test_deployer.py` le joue avec de faux `git`, `docker`, `stat` et `install`.
 set -eu
@@ -63,6 +66,8 @@ MIGRE=$RACINE/migration.env
 MIGRE_CANDIDAT=$MIGRE.candidat
 # Là où l'amorçage pose le déployeur, et où la ligne `authorized_keys` le lance.
 DEPLOYEUR=/usr/local/sbin/arpendo-deployer
+# 14 jours, qu'une durée de Docker compte en heures.
+AGE_DES_IMAGES=336h
 RATTRAPAGE="redéployer le tag précédent, sans migration descendante"
 
 dire() {
@@ -191,4 +196,8 @@ compose "$DEPLOIEMENT" up --wait --wait-timeout "$DELAI_DE_SANTE" ||
     echouer "$TAG : redémarrage en échec — $RATTRAPAGE"
 install -m 755 "$DEPOT/infra/deployer.sh" "$DEPLOYEUR" ||
     echouer "$TAG déployé, mais la réinstallation de $DEPLOYEUR a échoué : à vérifier"
+# `until` compare la date d'arrivée de l'image sur la machine, pas celle de sa construction (source de
+# Docker 29.10.2, magasin containerd) ; l'image d'un conteneur, même arrêté, est gardée.
+docker image prune --all --force --filter "until=$AGE_DES_IMAGES" ||
+    dire "$TAG : les vieilles images n'ont pas pu être retirées, le disque est à surveiller" >&2
 dire "$TAG déployé"
