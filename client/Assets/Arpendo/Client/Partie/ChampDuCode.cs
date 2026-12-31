@@ -110,12 +110,12 @@ namespace Arpendo.Client.Partie
 
         /// <summary>Affiche un état du champ (spec UX §5.2).</summary>
         /// <param name="message">Le message sous le champ, ou une chaîne vide.</param>
-        /// <param name="icone">L'icône devant lui.</param>
-        /// <param name="refuse">Le code est refusé : le contour passe en <c>danger</c>, focus ou non.</param>
-        public void Afficher(string message, IconeDeMessage icone = IconeDeMessage.Aucune, bool refuse = false)
+        /// <param name="icone">L'icône devant lui ; sur <see cref="IconeDeMessage.Erreur"/>, un refus du code, le contour passe
+        /// en <c>danger</c>, focus ou non.</param>
+        public void Afficher(string message, IconeDeMessage icone = IconeDeMessage.Aucune)
         {
             LigneDuMessage.Afficher(message, icone);
-            EnableInClassList(ClasseUss + "--erreur", refuse);
+            EnableInClassList(ClasseUss + "--erreur", icone == IconeDeMessage.Erreur);
         }
 
         /// <inheritdoc/>

@@ -136,18 +136,5 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         LigneDeMessage Message => _ecran.Q(className: "couleur__message").Q<LigneDeMessage>();
-
-        void VerifierVisible(VisualElement element)
-        {
-            var (cadre, fenetre) = (element.worldBound, Defilement.contentViewport.worldBound);
-            Assert.That(cadre.yMin >= fenetre.yMin - Pixel && cadre.yMax <= fenetre.yMax + Pixel, Is.True, $"{element}, {cadre}, sort de {fenetre}");
-        }
-
-        IEnumerator Montrer(Vector2Int taille, float echelle = 1f)
-        {
-            Redimensionner(taille);
-            yield return Regler(systeme => (systeme.EchelleDePolice, systeme.ZoneSure) = (echelle, new Rect(0f, 0f, taille.x, taille.y - BarreDEtat)));
-            yield return MiseEnPage();
-        }
     }
 }

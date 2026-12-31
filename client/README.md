@@ -220,7 +220,7 @@ la sienne (`Calques.Offrir`), celle du calque le plus haut l'emporte — la moda
 la repose chaque fois que le lecteur s'allume. Le calque qui s'offre peut nommer un porteur du focus : tant
 qu'il est le plus haut, le focus lui revient dès que plus rien ne l'a, sans quoi le retour Android se
 perdrait. `ZoneSure` : le cadre de tout ce qui se lit ou se touche
-(§2.3), dans chaque vue ; les fonds et le voile restent dehors, bord à bord. Sur un écran de saisie,
+(§2.3), dans chaque vue ; les fonds et le voile restent dehors, bord à bord. Sur un écran qui peut porter une saisie,
 `new ZoneSure(suitLeClavier: true)` garde aussi son contenu au-dessus du clavier logiciel, dont la
 hauteur se relit à chaque image ; il porte la classe `zone-sure--clavier` tant que le clavier est ouvert.
 `enHaut: false` ôte la marge du haut, pour un parent qui n'y touche pas ; `enBas: false`, celle du bas, pour un

@@ -41,7 +41,6 @@ namespace Arpendo.Client.Partie
         readonly Bouton _jouer;
         readonly Bouton _lien;
         readonly ScrollView _defilement = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden };
-        readonly string _titreALire;
 
         /// <param name="textes">La table des textes (<see cref="Textes"/>).</param>
         /// <param name="adresseDesCgu">L'adresse des conditions d'utilisation.</param>
@@ -53,8 +52,7 @@ namespace Arpendo.Client.Partie
             AddToClassList("page-verte");
 
             // Deux lignes, coupées après le premier mot : seul, le repli mettrait « la » sur la première.
-            _titreALire = textes["avertissementTitre"];
-            _lignes = _titreALire.Split(new[] { ' ' }, 2);
+            _lignes = textes["avertissementTitre"].Split(new[] { ' ' }, 2);
             _titre = new Texte(Texte.Geant, string.Join("\n", _lignes));
             _regles = new[] { Regle(textes["avertissementVolant"], Icone.Volant), Regle(textes["avertissementLieuPrive"], Icone.Maison) };
             _placeDesRegles = new Bloc("leve__regles", _regles.Select(regle => new Bloc("leve__regle", regle)).ToArray());
@@ -98,7 +96,7 @@ namespace Arpendo.Client.Partie
         public void Afficher(bool enCours = false, string message = "")
         {
             _jouer.EnCours = enCours;
-            _message.Afficher(message, message.Length > 0 ? IconeDeMessage.Avertissement : IconeDeMessage.Aucune);
+            _message.Afficher(message, IconeDeMessage.Avertissement);
         }
 
         /// <summary>Ramène le texte en haut.</summary>
@@ -108,7 +106,7 @@ namespace Arpendo.Client.Partie
         public void AjouterA(AccessibilityHierarchy hierarchie)
         {
             // Sans sa coupure.
-            Accessibilite.Ajouter(hierarchie, _titre, AccessibilityRole.StaticText, () => _titreALire);
+            Accessibilite.Ajouter(hierarchie, _titre, AccessibilityRole.StaticText, () => string.Join(" ", _lignes));
             foreach (var regle in _regles)
                 regle.AjouterA(hierarchie);
             _message.AjouterA(hierarchie);

@@ -81,14 +81,12 @@ namespace Arpendo.Client.Compte
                 RevenirEnHaut();
         }
 
-        /// <summary>Ajoute à la hiérarchie d'accessibilité ce que l'écran affiche, de haut en bas.</summary>
-        public void AjouterA(AccessibilityHierarchy hierarchie)
+        /// <inheritdoc/>
+        protected override void AjouterCeQuiDefileA(AccessibilityHierarchy hierarchie)
         {
-            Accessibilite.AjouterLeTexte(hierarchie, Titre);
             Champ.AjouterA(hierarchie);
             _reessayer.AjouterA(hierarchie);
             _continuer.AjouterA(hierarchie);
-            SuivreLeDefilement(hierarchie);
         }
     }
 }

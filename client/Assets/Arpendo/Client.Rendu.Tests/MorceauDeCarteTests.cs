@@ -35,9 +35,12 @@ namespace Arpendo.Client.Rendu.Tests
             yield return Regler(systeme => systeme.ModeSombre = true);
             Assert.That(dessins, Is.EqualTo(12));
 
-            morceau.ColorId = null;
-            yield return MiseEnPage();
-            Assert.That(dessins, Is.EqualTo(13));
+            foreach (var fois in new[] { "libérée", "la même" })
+            {
+                morceau.ColorId = null;
+                yield return MiseEnPage();
+                Assert.That(dessins, Is.EqualTo(13), fois);
+            }
         }
     }
 }

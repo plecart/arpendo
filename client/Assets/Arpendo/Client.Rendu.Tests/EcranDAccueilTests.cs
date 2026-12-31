@@ -101,7 +101,7 @@ namespace Arpendo.Client.Rendu.Tests
             var (saisie, creer) = (Saisie.worldBound.y, Creer.worldBound.y);
             var ligne = 8f + (taille.x == 360 ? 18f : 20f);
 
-            Afficher("Refus", IconeDeMessage.Erreur, codeRefuse: true);
+            Afficher("Refus", IconeDeMessage.Erreur);
             yield return MiseEnPage();
             var message = Message(0).worldBound;
             Assert.That((message.y - Saisie.worldBound.yMax, message.x), Is.EqualTo((8f, 20f)));
@@ -132,7 +132,7 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Clavier_ouvert_le_champ_et_sa_fleche_se_voient_ensemble_au_dessus_de_lui([ValueSource(nameof(Tailles))] Vector2Int taille, [Values(1f, 1.5f, 2f)] float echelle, [Values] bool message)
         {
             if (message)
-                Afficher(Textes.Fr["codePartieComplete"], IconeDeMessage.Erreur, codeRefuse: true);
+                Afficher(Textes.Fr["codePartieComplete"], IconeDeMessage.Erreur);
             yield return Montrer(taille, echelle, clavier: true);
             Assert.That(Fenetre.yMax, Is.EqualTo(taille.y - Clavier(taille)).Within(Pixel));
             VerifierVisible(Saisie);
@@ -264,19 +264,15 @@ namespace Arpendo.Client.Rendu.Tests
 
         bool AuChamp => Calques.panel.focusController.focusedElement == Saisie;
 
-        static float Clavier(Vector2Int taille) => PanneauDeRendu.Clavier / PanneauDeRendu.Hauteur * taille.y;
-
         LigneDeMessage Message(int bloc) => _ecran.Query<LigneDeMessage>().AtIndex(bloc);
 
-        void Afficher(string messageDeRejoindre = "", IconeDeMessage icone = IconeDeMessage.Aucune, bool codeRefuse = false, bool peutRejoindre = false, string messageDeCreer = "") =>
-            _ecran.Afficher(DureeDePartie.Preselection, messageDeRejoindre, icone, codeRefuse, peutRejoindre, messageDeCreer: messageDeCreer, iconeDeCreer: IconeDeMessage.Avertissement);
+        void Afficher(string messageDeRejoindre = "", IconeDeMessage icone = IconeDeMessage.Aucune, bool peutRejoindre = false, string messageDeCreer = "") =>
+            _ecran.Afficher(DureeDePartie.Preselection, messageDeRejoindre, icone, peutRejoindre, messageDeCreer: messageDeCreer);
 
         // Clavier ouvert, le champ a le focus.
-        IEnumerator Montrer(Vector2Int taille, float echelle = 1f, bool clavier = false)
+        protected override IEnumerator Montrer(Vector2Int taille, float echelle = 1f, bool clavier = false)
         {
-            Redimensionner(taille);
-            yield return Regler(systeme => (systeme.EchelleDePolice, systeme.ZoneSure, systeme.HauteurDuClavier) =
-                (echelle, new Rect(0f, 0f, taille.x, taille.y - BarreDEtat), clavier ? Clavier(taille) : 0f));
+            yield return base.Montrer(taille, echelle, clavier);
             if (clavier)
                 Saisie.Focus();
             yield return FinDeTransition();
@@ -292,12 +288,6 @@ namespace Arpendo.Client.Rendu.Tests
                 yield return null;
                 places.Add(Rejoindre.worldBound.y);
             }
-        }
-
-        void VerifierVisible(VisualElement element)
-        {
-            var cadre = element.worldBound;
-            Assert.That(cadre.yMin >= Fenetre.yMin - Pixel && cadre.yMax <= Fenetre.yMax + Pixel, Is.True, $"{element}, {cadre}, sort de {Fenetre}");
         }
     }
 }

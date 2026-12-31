@@ -170,13 +170,5 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(ColorUtility.ToHtmlStringRGB(_ecran.Q<Horizon>().resolvedStyle.backgroundColor), Is.EqualTo("101310"));
             Assert.That(dessins, Is.EqualTo(avant + 1));
         }
-
-        IEnumerator Montrer(Vector2Int taille, float echelle = 1f)
-        {
-            Redimensionner(taille);
-            yield return Regler(systeme => (systeme.EchelleDePolice, systeme.ZoneSure) = (echelle, new Rect(0f, 0f, taille.x, taille.y - BarreDEtat)));
-            yield return MiseEnPage();
-            yield return MiseEnPage();
-        }
     }
 }

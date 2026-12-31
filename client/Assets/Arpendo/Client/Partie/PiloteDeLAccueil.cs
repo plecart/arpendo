@@ -146,8 +146,8 @@ namespace Arpendo.Client.Partie
         {
             Ecran.Champ.Code = _entree.Code;
             // Inactif, un bouton n'apprend rien (spec UX §5) : seul un code incomplet désactive « Rejoindre ».
-            Ecran.Afficher(_entree.Duree, _entree.MessageDeRejoindre, _entree.IconeDeRejoindre, _entree.CodeRefuse, _entree.Code.Length == CodeDePartie.Longueur,
-                _entree.ActionEnCours, _entree.MessageDeCreer, _entree.IconeDeCreer);
+            Ecran.Afficher(_entree.Duree, _entree.MessageDeRejoindre, _entree.IconeDeRejoindre, _entree.Code.Length == CodeDePartie.Longueur,
+                _entree.ActionEnCours, _entree.MessageDeCreer);
             ActualiserLaFin();
             var enEntree = _entree.ActionEnCours == ActionDeLAccueil.Entree;
             _couleur.Afficher(_entree.Grille, _entree.CouleursPrises, _entree.CouleurChoisie, _entree.MessageDeLaGrille,

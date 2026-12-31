@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Interface;
 using Arpendo.Domaine.Partie;
@@ -31,27 +30,22 @@ namespace Arpendo.Client.Partie
         // (documents/audit-visuel/directions/g/etats/pages.css, .creer.defile).
         const float HautDeLaColonne = 0.34f;
 
+        readonly Texte _titreDeRejoindre;
         readonly Bloc _rejoindre;
         readonly Bloc _creer;
         readonly CurseurDeDuree _curseur;
         readonly Texte _fin = new Texte(Texte.Corps);
         readonly Bouton _flecheDeCreer;
         readonly LigneDeMessage _messageDeCreer = new LigneDeMessage();
-        // Ce que le lecteur d'écran lit, de haut en bas.
-        readonly Action<AccessibilityHierarchy>[] _lecture;
 
         /// <param name="textes">La table des textes (<see cref="Textes"/>).</param>
-        public EcranDAccueil(IReadOnlyDictionary<string, string> textes) : this(textes, SigneDePres.TeteDeLaMarque(textes))
-        {
-        }
-
-        EcranDAccueil(IReadOnlyDictionary<string, string> textes, VisualElement tete) : base(textes, tete, HautDeLaColonne)
+        public EcranDAccueil(IReadOnlyDictionary<string, string> textes) : base(textes, SigneDePres.TeteDeLaMarque(textes), HautDeLaColonne)
         {
             AddToClassList("accueil");
-            var titre = new Texte(Texte.Intertitre, textes["rejoindreTitre"]);
+            _titreDeRejoindre = new Texte(Texte.Intertitre, textes["rejoindreTitre"]);
             Champ = new ChampDuCode(textes);
             Champ.Fleche.clicked += () => RejoindreDemande?.Invoke();
-            _rejoindre = new Bloc("accueil__rejoindre", titre, Champ);
+            _rejoindre = new Bloc("accueil__rejoindre", _titreDeRejoindre, Champ);
 
             _curseur = new CurseurDeDuree(textes);
             _curseur.DureeChoisie += duree => DureeChoisie?.Invoke(duree);
@@ -61,10 +55,6 @@ namespace Arpendo.Client.Partie
             var action = new Bloc("accueil__action", new Bloc("accueil__ligne", _fin, _flecheDeCreer), _messageDeCreer);
             _messageDeCreer.AmenerEnVue(action);
             _creer = new Bloc("accueil__creer", _curseur, action);
-
-            _lecture = tete.Children().OfType<Texte>().Append(titre).Select(Lire)
-                .Concat(new Action<AccessibilityHierarchy>[] { Champ.AjouterA, _curseur.AjouterA, Lire(_fin), hierarchie => _flecheDeCreer.AjouterA(hierarchie), _messageDeCreer.AjouterA })
-                .ToArray();
 
             Defilement.contentContainer.AddToClassList("accueil__colonne");
             Remplir(_rejoindre, _creer);
@@ -101,32 +91,31 @@ namespace Arpendo.Client.Partie
         /// <summary>Affiche un état des deux blocs (spec UX §5.1, §5.2).</summary>
         /// <param name="duree">La durée choisie.</param>
         /// <param name="messageDeRejoindre">Le message sous le champ, ou une chaîne vide.</param>
-        /// <param name="iconeDeRejoindre">L'icône devant lui.</param>
-        /// <param name="codeRefuse">Le code est refusé : le contour du champ le dit.</param>
+        /// <param name="iconeDeRejoindre">L'icône devant lui ; celle d'un refus, le contour du champ le dit aussi.</param>
         /// <param name="peutRejoindre">La flèche de « Rejoindre une partie » est active : le code est complet.</param>
         /// <param name="enCours">L'action en cours : sa flèche passe en indicateur.</param>
         /// <param name="messageDeCreer">Le message sous la flèche de « Créer ta partie », ou une chaîne vide.</param>
-        /// <param name="iconeDeCreer">L'icône devant lui.</param>
-        public void Afficher(DureeDePartie duree, string messageDeRejoindre = "", IconeDeMessage iconeDeRejoindre = IconeDeMessage.Aucune, bool codeRefuse = false,
-            bool peutRejoindre = false, ActionDeLAccueil enCours = ActionDeLAccueil.Aucune, string messageDeCreer = "", IconeDeMessage iconeDeCreer = IconeDeMessage.Aucune)
+        public void Afficher(DureeDePartie duree, string messageDeRejoindre = "", IconeDeMessage iconeDeRejoindre = IconeDeMessage.Aucune,
+            bool peutRejoindre = false, ActionDeLAccueil enCours = ActionDeLAccueil.Aucune, string messageDeCreer = "")
         {
             _curseur.Duree = duree;
-            Champ.Afficher(messageDeRejoindre, iconeDeRejoindre, codeRefuse);
+            Champ.Afficher(messageDeRejoindre, iconeDeRejoindre);
             Champ.Fleche.Actif = peutRejoindre;
             Champ.Fleche.EnCours = enCours == ActionDeLAccueil.Verification;
             _flecheDeCreer.EnCours = enCours == ActionDeLAccueil.Creation;
-            _messageDeCreer.Afficher(messageDeCreer, iconeDeCreer);
+            _messageDeCreer.Afficher(messageDeCreer, IconeDeMessage.Avertissement);
         }
 
-        /// <summary>Ajoute à la hiérarchie d'accessibilité ce que l'écran affiche, de haut en bas.</summary>
-        public void AjouterA(AccessibilityHierarchy hierarchie)
+        /// <inheritdoc/>
+        protected override void AjouterCeQuiDefileA(AccessibilityHierarchy hierarchie)
         {
-            foreach (var ajouter in _lecture)
-                ajouter(hierarchie);
-            SuivreLeDefilement(hierarchie);
+            Accessibilite.AjouterLeTexte(hierarchie, _titreDeRejoindre);
+            Champ.AjouterA(hierarchie);
+            _curseur.AjouterA(hierarchie);
+            Accessibilite.AjouterLeTexte(hierarchie, _fin);
+            _flecheDeCreer.AjouterA(hierarchie);
+            _messageDeCreer.AjouterA(hierarchie);
         }
-
-        static Action<AccessibilityHierarchy> Lire(Texte texte) => hierarchie => Accessibilite.AjouterLeTexte(hierarchie, texte);
 
         // La colonne garde sa hauteur d'avant le clavier : les blocs, collés à son bas, ne montent que poussés par lui.
         void Placer()

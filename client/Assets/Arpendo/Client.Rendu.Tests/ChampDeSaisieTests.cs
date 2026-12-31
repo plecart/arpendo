@@ -90,7 +90,7 @@ namespace Arpendo.Client.Rendu.Tests
             champ.Saisie.value = "K7M";
             var icone = refus ? IconeDeMessage.Erreur : IconeDeMessage.Aucune;
             duPseudo.Afficher("Message", icone);
-            _code.Afficher("Message", icone, refus);
+            _code.Afficher("Message", icone);
             yield return MiseEnPage();
             var trait = champ.Q(className: "champ__contour");
             var texte = champ.Saisie.Q(className: TextField.inputUssClassName).Q<TextElement>();

@@ -100,7 +100,7 @@ namespace Arpendo.Domaine.Partie
         bool parLeCode;
         bool grilleEnErreur;
 
-        // Le message, par sa clé dans la table des textes, et son icône.
+        // Le message, par sa clé dans la table des textes, et l'icône de celui du code.
         Lieu lieu;
         string cle;
         IconeDeMessage icone;
@@ -161,16 +161,10 @@ namespace Arpendo.Domaine.Partie
 
         /// <summary>L'icône devant <see cref="MessageDeRejoindre"/> : ✕ sur un refus du code, ⚠ sur une panne, où
         /// rien n'est refusé.</summary>
-        public IconeDeMessage IconeDeRejoindre => Icone(Lieu.SousRejoindre);
-
-        /// <summary>Le code est refusé : le contour du champ passe en <c>danger</c> (spec UX §1.9).</summary>
-        public bool CodeRefuse => IconeDeRejoindre == IconeDeMessage.Erreur;
+        public IconeDeMessage IconeDeRejoindre => lieu == Lieu.SousRejoindre ? icone : IconeDeMessage.Aucune;
 
         /// <summary>Le message sous « Créer ta partie », ou une chaîne vide.</summary>
         public string MessageDeCreer => Message(Lieu.SousCreer);
-
-        /// <summary>L'icône devant <see cref="MessageDeCreer"/> : ⚠, une panne étant son seul échec.</summary>
-        public IconeDeMessage IconeDeCreer => Icone(Lieu.SousCreer);
 
         /// <summary>Le message de la grille, ou une chaîne vide : l'échec de sa lecture tant qu'elle est en
         /// erreur, ou la couleur choisie qui vient d'être prise.</summary>
@@ -344,8 +338,6 @@ namespace Arpendo.Domaine.Partie
         }
 
         string Message(Lieu demande) => lieu == demande ? textes[cle] : "";
-
-        IconeDeMessage Icone(Lieu demande) => lieu == demande ? icone : IconeDeMessage.Aucune;
 
         void Dire(Lieu ou, string texte, IconeDeMessage sorte = IconeDeMessage.Aucune) => (lieu, cle, icone) = (ou, texte, sorte);
 
@@ -550,7 +542,7 @@ namespace Arpendo.Domaine.Partie
             switch (ActionEnCours)
             {
                 case ActionDeLAccueil.Creation:
-                    Dire(Lieu.SousCreer, horsLigne ? "creerHorsLigne" : ServeurInjoignable, IconeDeMessage.Avertissement);
+                    Dire(Lieu.SousCreer, horsLigne ? "creerHorsLigne" : ServeurInjoignable);
                     break;
                 case ActionDeLAccueil.Verification:
                     Dire(Lieu.SousRejoindre, horsLigne ? "codeHorsLigne" : ServeurInjoignable, IconeDeMessage.Avertissement);

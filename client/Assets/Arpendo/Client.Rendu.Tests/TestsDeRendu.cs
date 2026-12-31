@@ -74,6 +74,19 @@ namespace Arpendo.Client.Rendu.Tests
             yield return MiseEnPage();
         }
 
+        /// <summary>Met en page un écran de cette taille, sous une barre d'état, la police à cette échelle.</summary>
+        protected virtual IEnumerator Montrer(Vector2Int taille, float echelle = 1f, bool clavier = false)
+        {
+            Redimensionner(taille);
+            yield return Regler(systeme => (systeme.EchelleDePolice, systeme.ZoneSure, systeme.HauteurDuClavier) =
+                (echelle, new Rect(0f, 0f, taille.x, taille.y - BarreDEtat), clavier ? Clavier(taille) : 0f));
+            yield return MiseEnPage();
+            yield return MiseEnPage();
+        }
+
+        /// <summary>La hauteur du clavier logiciel, à proportion de celle d'un écran de cette taille.</summary>
+        protected static float Clavier(Vector2Int taille) => PanneauDeRendu.Clavier / PanneauDeRendu.Hauteur * taille.y;
+
         // Deux passes : un écran élargi ne prend les tailles de son palier qu'à la mise en page d'après.
         protected static IEnumerator MiseEnPage()
         {
@@ -98,6 +111,13 @@ namespace Arpendo.Client.Rendu.Tests
         protected static IEnumerator SurditePassee()
         {
             yield return new WaitForSecondsRealtime(0.6f);
+        }
+
+        /// <summary>Vérifie qu'un élément est entier dans la fenêtre du défilement qui le porte.</summary>
+        protected static void VerifierVisible(VisualElement element)
+        {
+            var (cadre, fenetre) = (element.worldBound, element.GetFirstAncestorOfType<ScrollView>().contentViewport.worldBound);
+            Assert.That(cadre.yMin >= fenetre.yMin - Pixel && cadre.yMax <= fenetre.yMax + Pixel, Is.True, $"{element}, {cadre}, sort de {fenetre}");
         }
 
         /// <summary>Les libellés que le lecteur d'écran lit, dans l'ordre.</summary>

@@ -173,7 +173,7 @@ namespace Arpendo.Client.Rendu.Tests
                 {
                     Defilement.ScrollTo(bouton);
                     yield return MiseEnPage();
-                    Assert.That((bouton.worldBound.yMin >= Fenetre.yMin - Pixel, bouton.worldBound.yMax <= Fenetre.yMax + Pixel), Is.EqualTo((true, true)), $"{nom}, {bouton.Libelle}");
+                    VerifierVisible(bouton);
                 }
             }
         }
@@ -289,8 +289,6 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(hierarchie.rootNodes[1].value, Is.Empty);
         }
 
-        static float Clavier(Vector2Int taille) => PanneauDeRendu.Clavier / PanneauDeRendu.Hauteur * taille.y;
-
         bool AuChamp => Calques.panel.focusController.focusedElement == Saisie;
 
         void Afficher(Etat etat) => _ecran.Afficher(etat.Donne, etat.Sorte, etat.EnCours, etat.Continuer, etat.Reessayer, etat.Envoi);
@@ -298,11 +296,9 @@ namespace Arpendo.Client.Rendu.Tests
         // Clavier ouvert, le champ a le focus.
         IEnumerator Montrer(Etat etat, Vector2Int taille, float echelle = 1f, bool clavier = false)
         {
-            Redimensionner(taille);
             _ecran.Champ.Valeur = etat.Pseudo;
             Afficher(etat);
-            yield return Regler(systeme => (systeme.EchelleDePolice, systeme.ZoneSure, systeme.HauteurDuClavier) =
-                (echelle, new Rect(0f, 0f, taille.x, taille.y - BarreDEtat), clavier ? Clavier(taille) : 0f));
+            yield return Montrer(taille, echelle, clavier);
             if (clavier)
                 _ecran.Champ.PrendreLeFocus();
             yield return SuiviDuClavier();

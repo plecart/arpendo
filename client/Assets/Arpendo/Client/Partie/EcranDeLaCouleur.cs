@@ -24,7 +24,6 @@ namespace Arpendo.Client.Partie
         const float HautDeLaColonne = 0.595f;
 
         readonly IReadOnlyDictionary<string, string> _textes;
-        readonly Texte _titre;
         readonly MorceauDeCarte _morceau;
         readonly GrilleDesCouleurs _grille;
         readonly LigneDeMessage _message = new LigneDeMessage();
@@ -32,13 +31,14 @@ namespace Arpendo.Client.Partie
         readonly Bouton _suite;
 
         /// <param name="textes">La table des textes (<see cref="Textes"/>).</param>
-        public EcranDeLaCouleur(IReadOnlyDictionary<string, string> textes) : this(textes, new Texte(Texte.Titre, textes["couleurTitre"]), new MorceauDeCarte())
+        public EcranDeLaCouleur(IReadOnlyDictionary<string, string> textes) : this(textes, new MorceauDeCarte())
         {
         }
 
-        EcranDeLaCouleur(IReadOnlyDictionary<string, string> textes, Texte titre, MorceauDeCarte morceau) : base(textes, new Bloc("tete", titre), HautDeLaColonne, morceau)
+        EcranDeLaCouleur(IReadOnlyDictionary<string, string> textes, MorceauDeCarte morceau)
+            : base(textes, new Bloc("tete", new Texte(Texte.Titre, textes["couleurTitre"])), HautDeLaColonne, morceau)
         {
-            (_textes, _titre, _morceau) = (textes, titre, morceau);
+            (_textes, _morceau) = (textes, morceau);
             _grille = new GrilleDesCouleurs(textes);
             _grille.CouleurTouchee += colorId => CouleurTouchee?.Invoke(colorId);
             _grille.ReessayerDemande += () => ReessayerDemande?.Invoke();
@@ -85,20 +85,18 @@ namespace Arpendo.Client.Partie
             var surJouer = messageDeJouer.Length > 0;
             var message = surJouer ? messageDeJouer : etat == EtatDeLaGrille.Erreur ? "" : messageDeLaGrille;
             _sous.EnableInClassList("couleur__sous--jouer", surJouer);
-            _message.Afficher(message, message.Length > 0 ? IconeDeMessage.Avertissement : IconeDeMessage.Aucune);
+            _message.Afficher(message, IconeDeMessage.Avertissement);
             _suite.Libelle = _textes[jouer ? "jouer" : "couleurSuivant"];
             _suite.Actif = actif;
             _suite.EnCours = enCours;
         }
 
-        /// <summary>Ajoute à la hiérarchie d'accessibilité ce que la page affiche, de haut en bas.</summary>
-        public void AjouterA(AccessibilityHierarchy hierarchie)
+        /// <inheritdoc/>
+        protected override void AjouterCeQuiDefileA(AccessibilityHierarchy hierarchie)
         {
-            Accessibilite.AjouterLeTexte(hierarchie, _titre);
             _grille.AjouterA(hierarchie);
             _message.AjouterA(hierarchie);
             _suite.AjouterA(hierarchie);
-            SuivreLeDefilement(hierarchie);
         }
     }
 }

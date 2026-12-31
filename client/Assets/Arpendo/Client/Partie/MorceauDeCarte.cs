@@ -88,6 +88,8 @@ namespace Arpendo.Client.Partie
             get => _colorId;
             set
             {
+                if (value == _colorId)
+                    return;
                 _colorId = value;
                 MarkDirtyRepaint();
             }

@@ -77,7 +77,7 @@ namespace Arpendo.Domaine.Tests.Partie
             /// <summary>Tout ce que la vue lit, en une ligne.</summary>
             public string Photo => string.Join(" | ", Entree.Duree.Secondes, Entree.Code, Entree.ActionEnCours, Entree.Page, Entree.AvertissementAccepte,
                 string.Join(",", Entree.CouleursPrises), Entree.CouleurChoisie, Entree.Grille,
-                Entree.MessageDeRejoindre, Entree.IconeDeRejoindre, Entree.CodeRefuse, Entree.MessageDeCreer, Entree.IconeDeCreer, Entree.MessageDeLaGrille, Entree.MessageDeJouer,
+                Entree.MessageDeRejoindre, Entree.IconeDeRejoindre, Entree.MessageDeCreer, Entree.MessageDeLaGrille, Entree.MessageDeJouer,
                 Entree.PeutCreer, Entree.PeutRejoindre, Entree.PeutContinuer, Entree.PeutJouer, Entree.PeutReessayer, Entree.PeutRevenir);
 
             // ─── Les réponses, au dernier appel de leur route ───────────────────────────────────
@@ -409,39 +409,29 @@ namespace Arpendo.Domaine.Tests.Partie
             Assert.That(banc.Entree.AvertissementAccepte, Is.True);
         }
 
-        // Seul un refus du code met le champ en danger (spec UX §1.9) ; une panne n'en refuse aucun.
+        // Seul un refus du code porte ✕, qui met le champ en danger (spec UX §1.9) ; une panne n'en refuse aucun.
         [TestCase("code_inconnu", true)]
         [TestCase("partie_terminee", true)]
         [TestCase("partie_complete", true)]
         [TestCase("deja_dans_une_partie", true)]
         [TestCase("hors ligne", false)]
         [TestCase("autre", false)]
-        public void Un_refus_du_code_met_le_champ_en_danger_une_panne_non_jusqu_a_la_frappe_suivante(string reponse, bool refuse)
+        public void Un_refus_du_code_porte_une_erreur_une_panne_un_avertissement_jusqu_a_la_frappe_suivante(string reponse, bool refuse)
         {
             var banc = new Banc();
-            Assert.That((banc.Entree.IconeDeRejoindre, banc.Entree.CodeRefuse), Is.EqualTo((IconeDeMessage.Aucune, false)));
+            Assert.That(banc.Entree.IconeDeRejoindre, Is.EqualTo(IconeDeMessage.Aucune));
             banc.Entree.Saisir(LeCode);
             banc.Entree.Rejoindre();
 
             banc.EchouerLeCode(reponse == "hors ligne" ? Issues.De(IssueDEchange.PasDeReseau) : Issues.Refus(409, reponse));
-            Assert.That((banc.Entree.IconeDeRejoindre, banc.Entree.CodeRefuse), Is.EqualTo((refuse ? IconeDeMessage.Erreur : IconeDeMessage.Avertissement, refuse)));
-            Assert.That(banc.Entree.IconeDeCreer, Is.EqualTo(IconeDeMessage.Aucune));
+            Assert.That(banc.Entree.IconeDeRejoindre, Is.EqualTo(refuse ? IconeDeMessage.Erreur : IconeDeMessage.Avertissement));
 
             banc.Entree.Saisir("K7MP2");
-            Assert.That((banc.Entree.IconeDeRejoindre, banc.Entree.CodeRefuse), Is.EqualTo((IconeDeMessage.Aucune, false)));
-        }
+            Assert.That(banc.Entree.IconeDeRejoindre, Is.EqualTo(IconeDeMessage.Aucune));
 
-        [TestCase(IssueDEchange.PasDeReseau)]
-        [TestCase(IssueDEchange.ErreurServeur)]
-        public void Un_echec_de_creer_porte_un_avertissement(IssueDEchange issue)
-        {
-            var banc = new Banc();
-            Assert.That(banc.Entree.IconeDeCreer, Is.EqualTo(IconeDeMessage.Aucune));
             banc.Entree.Creer();
-
-            banc.EchouerLaPartie(Issues.De(issue));
-
-            Assert.That((banc.Entree.IconeDeCreer, banc.Entree.IconeDeRejoindre, banc.Entree.CodeRefuse), Is.EqualTo((IconeDeMessage.Avertissement, IconeDeMessage.Aucune, false)));
+            banc.EchouerLaPartie(Issues.De(IssueDEchange.ErreurServeur));
+            Assert.That(banc.Entree.IconeDeRejoindre, Is.EqualTo(IconeDeMessage.Aucune), "l'échec de l'autre bloc");
         }
 
         // ─── La couleur ─────────────────────────────────────────────────────────────────────────
@@ -914,7 +904,7 @@ namespace Arpendo.Domaine.Tests.Partie
             Assert.That(banc.Entree.Page, Is.EqualTo(PageDEntree.Accueil));
             Assert.That(banc.Entree.CouleurChoisie, Is.Null);
             Assert.That(Messages(banc), Is.EqualTo(new[] { "rejoindre : " + phrase }));
-            Assert.That(banc.Entree.CodeRefuse, Is.True);
+            Assert.That(banc.Entree.IconeDeRejoindre, Is.EqualTo(IconeDeMessage.Erreur));
             Assert.That(banc.Entree.Code, Is.EqualTo(LeCode));
             Assert.That(banc.Entree.PeutRejoindre, Is.True);
             Assert.That(banc.Reprises, Is.EqualTo(0));
@@ -1013,7 +1003,7 @@ namespace Arpendo.Domaine.Tests.Partie
         static void VerifierLEchec(Banc banc, Appel appel, bool horsLigne)
         {
             Assert.That(Messages(banc), Is.EqualTo(new[] { MessageAttendu(appel, horsLigne) }));
-            Assert.That(banc.Entree.CodeRefuse, Is.False);
+            Assert.That(banc.Entree.IconeDeRejoindre, Is.Not.EqualTo(IconeDeMessage.Erreur));
             Assert.That(banc.Entree.ActionEnCours, Is.EqualTo(ActionDeLAccueil.Aucune));
             Assert.That(banc.Reprises, Is.EqualTo(0));
             Assert.That(banc.Entree.Page, Is.EqualTo(SurLeveLaTete(appel) ? PageDEntree.LeveLaTete

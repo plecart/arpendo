@@ -1,3 +1,4 @@
+using Arpendo.Client.Carte;
 using Arpendo.Domaine.Partie;
 using UnityEngine;
 
@@ -11,8 +12,7 @@ namespace Arpendo.Client.Partie
         const float LuminanceMediane = 0.3f;
 
         /// <summary>La couleur d'un <c>color_id</c>, de 1 à 10.</summary>
-        public static Color Lire(int colorId) =>
-            ColorUtility.TryParseHtmlString(PaletteDesJoueurs.Hexadecimale(colorId), out var couleur) ? couleur : default;
+        public static Color Lire(int colorId) => FondDeCarte.Couleur(PaletteDesJoueurs.Hexadecimale(colorId));
 
         /// <summary>Vrai si le dessin posé dessus est à l'encre, faux s'il est crème (luminance relative de WCAG 2).</summary>
         public static bool EstClaire(Color couleur)

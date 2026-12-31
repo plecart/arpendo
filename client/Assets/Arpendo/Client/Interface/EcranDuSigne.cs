@@ -16,6 +16,7 @@ namespace Arpendo.Client.Interface
         // (documents/audit-visuel/directions/g/style.css, .pseudo .bas et .accueil .ensemble).
         const float BasEnDp = 34f, BasEnPart = 0.05f;
 
+        readonly VisualElement _tete;
         readonly Bloc _bas = new Bloc("ecran-du-signe__bas");
         readonly ZoneSure _dessous = new ZoneSure(suitLeClavier: true, enHaut: false, horsDesCoins: true);
 
@@ -28,6 +29,7 @@ namespace Arpendo.Client.Interface
         {
             AddToClassList("calque");
             AddToClassList("ecran-du-signe");
+            _tete = tete;
             var signe = new SigneDePres(textes);
             if (dansLOeuf != null)
                 signe.PoserDansLOeuf(dansLOeuf);
@@ -55,6 +57,20 @@ namespace Arpendo.Client.Interface
         /// <summary>Ramène en haut ce qui défile.</summary>
         public void RevenirEnHaut() => Defilement.scrollOffset = Vector2.zero;
 
+        /// <summary>Ajoute à la hiérarchie d'accessibilité ce que la page affiche, de haut en bas.</summary>
+        public void AjouterA(AccessibilityHierarchy hierarchie)
+        {
+            foreach (var texte in _tete.Query<Texte>().ToList())
+                Accessibilite.AjouterLeTexte(hierarchie, texte);
+            AjouterCeQuiDefileA(hierarchie);
+            // Chaque nœud reste sur ce qui défile.
+            Defilement.verticalScroller.valueChanged += _ => hierarchie.RefreshNodeFrames();
+        }
+
+        /// <summary>Ajoute à la hiérarchie d'accessibilité ce que la page a posé par <see cref="Remplir"/>, de haut en
+        /// bas.</summary>
+        protected abstract void AjouterCeQuiDefileA(AccessibilityHierarchy hierarchie);
+
         /// <summary>Pose ce qui défile, de haut en bas, au-dessus de la marge du bas.</summary>
         protected void Remplir(params VisualElement[] contenu)
         {
@@ -62,9 +78,6 @@ namespace Arpendo.Client.Interface
                 Defilement.Add(element);
             Defilement.Add(_bas);
         }
-
-        /// <summary>Garde les nœuds de la hiérarchie d'accessibilité sur ce qui défile.</summary>
-        protected void SuivreLeDefilement(AccessibilityHierarchy hierarchie) => Defilement.verticalScroller.valueChanged += _ => hierarchie.RefreshNodeFrames();
 
         /// <summary>
         /// Laisse le focus à la saisie pendant un appui ailleurs. Sinon le clavier se fermerait, et le bouton touché, qui

@@ -74,8 +74,8 @@ namespace Arpendo.Client.Rendu.Tests
                 ["accueil, code refusé, clavier ouvert"] = (calques, textes) => AuClavier(Accueil(calques, textes, textes["codePartieComplete"], IconeDeMessage.Erreur)),
                 ["accueil, code non vérifié"] = (calques, textes) => Accueil(calques, textes, textes["codeHorsLigne"], IconeDeMessage.Avertissement),
                 ["accueil, rejoindre injoignable"] = (calques, textes) => Accueil(calques, textes, textes["attenteServeurInjoignable"], IconeDeMessage.Avertissement),
-                ["accueil, créer injoignable"] = (calques, textes) => Accueil(calques, textes, messageDeCreer: textes["attenteServeurInjoignable"], iconeDeCreer: IconeDeMessage.Avertissement),
-                ["accueil, créer hors ligne"] = (calques, textes) => Accueil(calques, textes, messageDeCreer: textes["creerHorsLigne"], iconeDeCreer: IconeDeMessage.Avertissement),
+                ["accueil, créer injoignable"] = (calques, textes) => Accueil(calques, textes, messageDeCreer: textes["attenteServeurInjoignable"]),
+                ["accueil, créer hors ligne"] = (calques, textes) => Accueil(calques, textes, messageDeCreer: textes["creerHorsLigne"]),
                 ["couleur"] = (calques, textes) => Couleur(calques, textes).Afficher(EtatDeLaGrille.Prete, new[] { 3 }, 7, actif: true),
                 ["couleur, prise entre-temps"] = (calques, textes) => Couleur(calques, textes).Afficher(EtatDeLaGrille.Prete, new[] { 3 }, null, textes["couleurVientDEtrePrise"]),
                 ["couleur, lecture en échec"] = (calques, textes) => Couleur(calques, textes).Afficher(EtatDeLaGrille.Erreur, new int[0], null, textes["couleursErreur"]),
@@ -198,10 +198,10 @@ namespace Arpendo.Client.Rendu.Tests
 
         // La ligne de fin la plus longue : le premier du mois, au plus long de ses noms.
         static EcranDAccueil Accueil(Calques calques, IReadOnlyDictionary<string, string> textes, string messageDeRejoindre = "", IconeDeMessage icone = IconeDeMessage.Aucune,
-            string messageDeCreer = "", IconeDeMessage iconeDeCreer = IconeDeMessage.Aucune)
+            string messageDeCreer = "")
         {
             var ecran = new EcranDAccueil(textes) { Fin = string.Format(textes["finLe"], 18, "42", "1er", "septembre") };
-            ecran.Afficher(DureeDePartie.Preselection, messageDeRejoindre, icone, icone == IconeDeMessage.Erreur, messageDeCreer: messageDeCreer, iconeDeCreer: iconeDeCreer);
+            ecran.Afficher(DureeDePartie.Preselection, messageDeRejoindre, icone, messageDeCreer: messageDeCreer);
             calques[Calque.Ecran].Add(ecran);
             return ecran;
         }

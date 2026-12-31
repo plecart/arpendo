@@ -67,7 +67,7 @@ namespace Arpendo.Client.Partie
         public int ColorId { get; }
 
         // La pointe haute de l'hexagone, dans la pastille.
-        Vector2 Pointe => new Vector2(layout.width / 2f, 0f);
+        Vector2 Haut => new Vector2(layout.width / 2f, 0f);
 
         /// <inheritdoc/>
         public override bool ContainsPoint(Vector2 localPoint) => Hexagone.Contient(localPoint, layout.width);
@@ -105,7 +105,7 @@ namespace Arpendo.Client.Partie
             void Remplir(float bas, Color couleur)
             {
                 crayon.fillColor = couleur;
-                crayon.TracerLeContour(Hexagone.Sommets(Pointe + bas * Vector2.up, layout.width));
+                crayon.TracerLeContour(Hexagone.Sommets(Haut + bas * Vector2.up, layout.width));
                 crayon.Fill();
             }
 
@@ -116,7 +116,7 @@ namespace Arpendo.Client.Partie
         void DessinerRayee(Painter2D crayon)
         {
             (crayon.fillColor, crayon.strokeColor, crayon.lineWidth) = (_couleur, _couleur, Trait);
-            var hexagone = Hexagone.Sommets(Pointe, layout.width);
+            var hexagone = Hexagone.Sommets(Haut, layout.width);
             var (rayure, bout) = (Rayure * layout.width, hexagone.Max(sommet => Vector2.Dot(sommet, TraversDesRayures)));
             for (var bord = 0f; bord < bout; bord += 2f * rayure)
             {
@@ -135,7 +135,7 @@ namespace Arpendo.Client.Partie
         {
             var ecart = Ecart * layout.width;
             (crayon.strokeColor, crayon.lineWidth) = (_couleurDuContour, Contour);
-            crayon.TracerLeContour(Hexagone.Sommets(Pointe + ecart * Hexagone.Hauteur * Vector2.down, layout.width + 2f * ecart, Tranche));
+            crayon.TracerLeContour(Hexagone.Sommets(Haut + ecart * Hexagone.Hauteur * Vector2.down, layout.width + 2f * ecart, Tranche));
             crayon.Stroke();
         }
     }
