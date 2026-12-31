@@ -29,6 +29,7 @@ namespace Arpendo.Client.Partie
         readonly VisualElement _grille;
         readonly VisualElement _indicateur = new Indicateur();
         readonly VisualElement _echec;
+        readonly Action _ignorerUnDoubleAppui;
         EtatDeLaGrille _etat;
         IVisualElementScheduledItem _attente;
 
@@ -47,6 +48,7 @@ namespace Arpendo.Client.Partie
             _echec = new Bloc("couleurs__echec", _messageDeLEchec, _reessayer);
             foreach (var contenu in new[] { _grille, _indicateur, _echec })
                 Add(contenu);
+            _ignorerUnDoubleAppui = DoubleAppui.Ignorer(this);
             Afficher(EtatDeLaGrille.Prete, Array.Empty<int>(), null, "");
         }
 
@@ -123,8 +125,12 @@ namespace Arpendo.Client.Partie
                 (_attente = schedule.Execute(() => Montrer(_indicateur))).ExecuteLater(DelaiDeLIndicateurMs);
         }
 
+        // « Réessayer » et les couleurs sont à la même place.
         void Montrer(VisualElement contenu)
         {
+            if (contenu.style.display == DisplayStyle.Flex)
+                return;
+            _ignorerUnDoubleAppui();
             foreach (var element in Children())
                 element.style.display = element == contenu ? DisplayStyle.Flex : DisplayStyle.None;
         }

@@ -57,7 +57,7 @@ namespace Arpendo.Client.Rendu.Tests
             Redimensionner(taille);
             yield return Regler(_ => { });
             _grille.Afficher(EtatDeLaGrille.Prete, new[] { 3 }, 7, "");
-            yield return MiseEnPage();
+            yield return SurditePassee();
             var cadres = Pastilles.Select(pastille => pastille.worldBound).ToArray();
             var places = GrilleDesCouleurs.Places(taille.x);
             var coin = new Vector2((taille.x - places[^1].xMax) / 2f, cadres[0].y);
@@ -164,7 +164,7 @@ namespace Arpendo.Client.Rendu.Tests
             var (place, essais) = (_grille.worldBound, 0);
             _grille.ReessayerDemande += () => essais++;
             _grille.Afficher(EtatDeLaGrille.Erreur, Aucune, null, Textes.Fr["couleursErreur"]);
-            yield return MiseEnPage();
+            yield return SurditePassee();
             Assert.That((Montre, _grille.worldBound.center), Is.EqualTo(("couleurs__echec", place.center)), "sur deux lignes, il déborde un peu des deux côtés");
             var (message, bouton) = (_grille.Q<LigneDeMessage>(), _grille.Q<Bouton>());
             Assert.That((message.Message, message.Q<Icone>().text), Is.EqualTo((Textes.Fr["couleursErreur"], Icone.Avertissement)));

@@ -79,6 +79,8 @@ namespace Arpendo.Client.Partie
                 [PageDEntree.Couleur] = (_couleur, Hierarchie(_couleur.AjouterA), _couleur),
                 [PageDEntree.LeveLaTete] = (_leveLaTete, Hierarchie(_leveLaTete.AjouterA), _leveLaTete),
             };
+            foreach (var (vue, _, _) in _pages.Values)
+                DoubleAppui.Ignorer(vue);
             // Hors d'un panneau, le planificateur s'arrête.
             Ecran.schedule.Execute(ActualiserLaFin).Every(SecondeMs);
         }

@@ -254,6 +254,9 @@ message qui paraît, ou jusqu'à ce qui se lit avec lui.
 une phrase à icône que la page place, en `type-body` ; vide, elle ne prend aucune place.
 `Hexagone` porte la géométrie de l'hexagone, en fonctions pures : ses sommets, ce qu'il contient, ce qu'une droite en
 coupe.
+`DoubleAppui.Ignorer` rend une page, ou un contenu, sourde aux doigts les 500 ms qui suivent son apparition : le second
+appui d'un double appui ne prend pas le bouton qui vient d'en remplacer un autre à la même place. Le lecteur d'écran
+n'attend pas.
 
 `Icone` : un dessin de Phosphor à 24 dp (§1.8), sa couleur à la feuille de qui le porte. Une icône de
 plus est une constante, ajoutée à `Icone.Glyphes`, que l'atlas de la police porte (« `Polices/` »).
@@ -1133,7 +1136,7 @@ la carte directement.
 - `Partie/PiloteDeLAccueil` mène le parcours d'entrée en partie (spec UX §5 à §6) : une `EntreeEnPartie` neuve par
   arrivée, et ses trois pages, l'Accueil, la couleur et « Lève la tête », qu'il met l'une à la place de l'autre dans le calque
   de l'écran, d'un coup, chacune avec sa hiérarchie du lecteur d'écran. Hors de l'Accueil, la page garde le focus et le
-  retour Android ramène à la précédente. Il donne à `EntreeEnPartie` la frappe, les gestes et le retour au premier plan
+  retour Android ramène à la précédente. Une page qui paraît ignore un double appui parti sur la précédente. Il donne à `EntreeEnPartie` la frappe, les gestes et le retour au premier plan
   (`OnApplicationPause`, que lui passe `Amorce`, et non le focus, que le clavier prend aussi), recompose la ligne de fin chaque seconde, à l'heure et au
   fuseau du téléphone, et annonce chaque échec au lecteur d'écran. Un échec s'y dit près de son action, jamais dans
   un bandeau. « Créer la partie », toute page qui remplace l'Accueil et le départ ferment le clavier. Le joueur entré en

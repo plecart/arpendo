@@ -6,7 +6,7 @@ namespace Arpendo.Client.Partie
     /// <summary>Une couleur de <see cref="PaletteDesJoueurs"/>, telle que l'interface la pose.</summary>
     static class CouleurDuJoueur
     {
-        // Entre celle de l'ocre, la plus claire qui porte un dessin crème, et celle du rouge clair, la moins claire qui en
+        // Entre celle de l'ocre, la plus claire qui porte un dessin crème, et celle du lilas, la moins claire qui en
         // porte un à l'encre (spec UX §1.5).
         const float LuminanceMediane = 0.3f;
 

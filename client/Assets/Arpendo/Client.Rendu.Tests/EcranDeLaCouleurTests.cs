@@ -37,7 +37,7 @@ namespace Arpendo.Client.Rendu.Tests
 
         // Le bas de l'œuf est à 59 % (spec UX §4).
         [UnityTest]
-        public IEnumerator Les_couleurs_sont_au_milieu_entre_l_œuf_et_le_bouton_et_rien_ne_defile([ValueSource(nameof(Tailles))] Vector2Int taille)
+        public IEnumerator Les_couleurs_sont_au_milieu_entre_l_oeuf_et_le_bouton_et_rien_ne_defile([ValueSource(nameof(Tailles))] Vector2Int taille)
         {
             yield return Montrer(taille);
             Assert.That(Defilement.verticalScroller.highValue, Is.LessThanOrEqualTo(Pixel), "tout tient");
@@ -115,7 +115,7 @@ namespace Arpendo.Client.Rendu.Tests
                 yield return MiseEnPage();
                 VerifierVisible(element);
             }
-            // Le contour d'une couleur choisie déborde de 9 dp au plus : le haut du défilement ne le coupe pas.
+            // Le contour d'une couleur choisie déborde de 10 dp : le haut du défilement ne le coupe pas.
             _ecran.RevenirEnHaut();
             yield return MiseEnPage();
             Assert.That(Couleurs.y - Defilement.contentViewport.worldBound.y, Is.GreaterThanOrEqualTo(12f - Pixel));
