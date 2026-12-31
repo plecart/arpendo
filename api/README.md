@@ -1007,7 +1007,8 @@ l'`api` écoute par `LISTEN`.
   en garde une du pool, tant que l'`api` tourne.
 
 Une partie de 100 000 tuiles pèse 1,8 Mo, 0,3 Mo compressée, et se lit en un à deux dixièmes de
-seconde (mesuré le 28 décembre 2026) ; `tests/test_etat_routes.py` l'affiche à chaque exécution.
+seconde (mesuré le 28 décembre 2026) ; `just test-one tests/test_etat_routes.py`
+l'affiche, `just test-api`, en processus parallèles, non.
 
 ## Limitation de débit
 
