@@ -97,7 +97,7 @@ namespace Arpendo.Client.Rendu.Tests
         static CameraDeCarte Ouvrir(double zoom)
         {
             var camera = CameraDEssai.Creer(zoom);
-            new CarteAbsente().Afficher(camera, jetonCourant: null, vibrer: null);
+            new CarteAbsente().Afficher(camera, acces: null, vibrer: null);
             return camera;
         }
     }

@@ -8,9 +8,9 @@ using UnityEngine.Accessibility;
 namespace Arpendo.Client.Carte
 {
     /// <summary>
-    /// L'interface autour de la carte : avant son ouverture, le bandeau qui dit pourquoi elle tarde (spec
-    /// UX §3.2, « États ») ; ensuite, la surface de ses gestes et « Recentrer » (§7.2), et l'attribution de ses
-    /// données (§7.0). À créer une fois les écrans du démarrage retirés : le bandeau n'a qu'un emplacement (§2.4).
+    /// L'interface autour de la carte : le bandeau qui dit pourquoi elle tarde, puis pourquoi ses tuiles manquent
+    /// (spec UX §3.2, « États ») ; à son ouverture, la surface de ses gestes et « Recentrer » (§7.2), et
+    /// l'attribution de ses données (§7.0). À créer une fois les écrans du démarrage retirés : le bandeau n'a qu'un emplacement (§2.4).
     /// </summary>
     public sealed class HabillageDeLaCarte
     {
@@ -47,9 +47,11 @@ namespace Arpendo.Client.Carte
             if (condition is ConditionDuBandeau vraie)
                 vraies.Add(vraie, _textes[Cles[vraie]]);
             _bandeau.Afficher(vraies);
+            // Le bandeau s'en va, ou revient, sans changer de texte ; animations coupées, sans transition non plus.
+            RythmeDuRendu.Reveiller();
         }
 
-        /// <summary>La carte s'est ouverte : plus de bandeau ; ses gestes, « Recentrer » et l'attribution.</summary>
+        /// <summary>La carte s'est ouverte : plus rien à dire de son attente ; ses gestes, « Recentrer » et l'attribution.</summary>
         /// <param name="camera">La caméra que mènent les doigts.</param>
         /// <param name="logo">Le logo de Mapbox (<see cref="ICarte.Logo"/>) ; <c>null</c> sans données de
         /// Mapbox : pas d'attribution.</param>

@@ -23,7 +23,7 @@ namespace Arpendo.Carte
     public sealed class CarteDuSdk : MapboxMapBehaviour
     {
         CameraDeCarte _camera;
-        Func<string> _jetonCourant;
+        AccesAuxTuiles _acces;
         ConfigurationEnMemoire _configuration;
         MapService _service;
 
@@ -32,23 +32,23 @@ namespace Arpendo.Carte
         /// </summary>
         /// <param name="camera">La caméra du jeu, dont l'inclinaison ne change pas.</param>
         /// <param name="sol">Le matériau des tuiles du fond de carte.</param>
-        /// <param name="jetonCourant">Rend le jeton courant ; <c>null</c> pour laisser le SDK lire son
-        /// fichier de jeton et garder sa source de tuiles.</param>
-        internal void Regler(CameraDeCarte camera, Material sol, Func<string> jetonCourant)
+        /// <param name="acces">Le départ et le jeton de chaque requête de tuiles ; <c>null</c> pour laisser le SDK
+        /// lire son fichier de jeton et garder sa source de tuiles.</param>
+        internal void Regler(CameraDeCarte camera, Material sol, AccesAuxTuiles acces)
         {
             _camera = camera;
             MapInformation = new MapInformation(
                 Centre(camera.Vue).ToString(), (float)camera.Inclinaison, SuiviDeLaVue.Echelle, (float)camera.Vue.Zoom);
             UnityContext = new UnityContext { MapRoot = transform };
             _defaultTileMaterial = sol;
-            _jetonCourant = jetonCourant;
+            _acces = acces;
         }
 
         /// <inheritdoc />
         public override void Start()
         {
-            if (_jetonCourant != null)
-                _configuration = ConfigurationEnMemoire.Poser(_jetonCourant);
+            if (_acces != null)
+                _configuration = ConfigurationEnMemoire.Poser(() => _acces.Jeton);
             base.Start();
         }
 
@@ -108,9 +108,9 @@ namespace Arpendo.Carte
 
         /// <inheritdoc />
         protected override DataFetchingManager CreateDataFetchingManager(MapboxContext mapboxContext) =>
-            _jetonCourant == null
+            _acces == null
                 ? base.CreateDataFetchingManager(mapboxContext)
-                : new FileDesTuiles(new SourceDeTuiles(_jetonCourant, mapboxContext.GetSkuToken), mapboxContext.GetSkuToken);
+                : new FileDesTuiles(new SourceDeTuiles(_acces, mapboxContext.GetSkuToken), mapboxContext.GetSkuToken);
 
         static LatitudeLongitude Centre(VueDeCarte vue) => new LatitudeLongitude(vue.Centre.Latitude, vue.Centre.Longitude);
 

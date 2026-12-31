@@ -63,7 +63,8 @@ unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -exec
 ```
 
 Sur Android, notre code ne garde le jeton Mapbox temporaire (« Le domaine ») qu'en mémoire.
-`ICarte.Afficher` reçoit de quoi lire le jeton courant, et deux classes le donnent au SDK :
+`ICarte.Afficher` reçoit l'accès aux tuiles, `AccesAuxTuiles` (« Le domaine »), et deux classes en donnent le
+jeton au SDK :
 
 - `ConfigurationEnMemoire` rend le premier jeton à la place du fichier `MapboxConfiguration`, que le SDK
   ne sait lire que par `Resources.Load` : un `ResourcesAPI.overrideAPI` posé au démarrage de la carte,
@@ -71,7 +72,9 @@ Sur Android, notre code ne garde le jeton Mapbox temporaire (« Le domaine ») q
   faux. Sa validation du jeton et son comptage de l'utilisateur ne sont pas surchargés.
 - `SourceDeTuiles` remplace la source de tuiles du SDK, qui garderait le jeton de sa création. Chaque
   tentative, reprise comprise, porte le jeton courant ; sans jeton valide, elle attend le suivant, et
-  garde sa place parmi les 30 requêtes que le SDK mène de front. L'adresse que le SDK journalise après
+  garde sa place parmi les 30 requêtes que le SDK mène de front. Refusée par Mapbox — 401, 403 ou 429 —, elle
+  attend de même et repart, avec six tentatives neuves : le SDK, qui abandonnerait la tuile jusqu'au prochain
+  mouvement de la carte, n'en sait rien. L'adresse que le SDK journalise après
   ses six tentatives ne porte pas le jeton. Le cache de tuiles non plus : un nouveau jeton ne le vide
   pas.
 
@@ -137,8 +140,8 @@ ajoute, donne à la surface un doigt qui y glisse de 24 dp, et le contrôle ne s
 glissement sur l'écran tactile, lui aussi. « Recentrer », l'attribution et ses liens la portent ; le bandeau, les
 feuilles et les boîtes modales gardent tous leurs gestes.
 
-`Client/Carte/HabillageDeLaCarte` est l'interface autour de la carte : avant son ouverture, le bandeau qui
-dit pourquoi elle tarde (« Le démarrage ») ; ensuite, `SurfaceDeLaCarte`, `VueDeRecentrer` et
+`Client/Carte/HabillageDeLaCarte` est l'interface autour de la carte : le bandeau, qui dit pourquoi elle
+tarde, puis, une fois ouverte, que Mapbox refuse ses tuiles (« Le démarrage ») ; à son ouverture, `SurfaceDeLaCarte`, `VueDeRecentrer` et
 `VueDeLAttribution` (`Attribution.uss`), le logo de Mapbox et ses trois liens, que Mapbox exige sur toute carte
 de son SDK (spec UX §7.0). Le logo vient de `ICarte.Logo`, montré tel quel ; `CarteAbsente` n'en a pas, donc pas
 d'attribution. La mention est centrée dans le cadre du bas (§7.1), une bande collée aux trois bords de
@@ -162,7 +165,7 @@ sous une cible de 1 000 images par seconde : à la cible de 30, Unity attendait 
 sans lire un doigt (mesuré sur le téléphone le 27 décembre 2026). L'essai de décembre 2026 a mesuré, à une
 image par seconde, 39 % de puissance en moins qu'à 30 images rendues
 (`documents/refonte/essais/COMPTE-RENDU-TELEPHONE.md`). Un doigt, la caméra, une transition d'interface, un
-texte, la relecture du système, une tuile du SDK et la couche des tuiles le réveillent. Tout autre
+texte, la relecture du système, le bandeau de la carte, une tuile du SDK et la couche des tuiles le réveillent. Tout autre
 changement à l'écran — une animation menée par le code, par exemple — appelle
 `RythmeDuRendu.Reveiller()`, ce que `Indicateur` ne fait pas.
 Avant la carte, rien ne change : les écrans d'entrée ont des indicateurs et un curseur de saisie.
@@ -663,7 +666,21 @@ le jeton à chaque requête (« La carte »). `DernierEchec` et `DemandeEnExcept
 dernière demande ; `BandeauDeLaCarte` en tire, avec le réseau absent des `Reprises`, la condition du
 bandeau tant que la carte n'est pas ouverte (spec UX §2.4 et §3.2) : pas de réseau, serveur
 injoignable, ou aucune quand l'issue ne tient ni à l'un ni à l'autre — aucune session, session
-perdue, compte banni, mise à jour requise. `CouleursDuFond` est la table des dix couleurs du fond de
+perdue, compte banni, mise à jour requise. Carte ouverte, elle est « serveur injoignable » pendant un refus de
+Mapbox, aucune sinon.
+
+`AccesAuxTuiles` dit à la source de tuiles si une requête peut partir, et avec quel jeton ; la source lui rend
+le statut de chacune. Un 401 ou un 403 retire le jeton, et compte pour `JetonDeCarte` comme un essai manqué ; un
+429 le garde. Après un refus, une seule requête essaie, après 30 s, puis 1, 2, 4, 8 et 15 min, ou le délai que
+donne le 429 ; les autres attendent, et partent toutes dès qu'elle est livrée (2xx ou 304). Sans réseau, annulé ou
+fini sur un autre statut, l'essai laisse la place au suivant, après l'attente suivante. Le serveur peut rendre un
+jeton refusé, qu'il garde en cache : il se réessaie. Une livraison remet à zéro les attentes des essais, jamais
+celles des demandes de jeton : seul un jeton qui vit jusqu'à son renouvellement sans être refusé le fait, et, à
+partir du premier refus, `JetonDeCarte` ne demande jamais plus de 10 jetons par heure. Une requête
+partie avant le refus n'y change rien, qu'elle soit refusée ou livrée. Le refus dure tant qu'aucune requête n'est
+livrée, même si le joueur n'en demande plus. `Espacement` porte ces attentes, pour le jeton et pour les tuiles.
+
+`CouleursDuFond` est la table des dix couleurs du fond de
 carte, hors de tout territoire, cinq surfaces dans deux modes (spec UX §3.2).
 
 `GrilleH3` donne le contour d'une tuile et l'index de ses voisines. La tuile d'une position ne se
@@ -1103,7 +1120,8 @@ la carte directement.
 `Carte/PiloteDuJetonDeCarte` donne l'heure à `JetonDeCarte` à chaque image et ouvre la carte au premier
 jeton, une seule fois. D'ici là, l'écran est le fond uni de la caméra (`FondDeLaCamera`, « L'interface »),
 et le bandeau de `HabillageDeLaCarte` montre la condition de `BandeauDeLaCarte` (« Le domaine »), relue à
-chaque image : pas de réseau, ou le serveur ne répond pas. Il se retire à l'ouverture. Chaque échec va
+chaque image : pas de réseau, ou le serveur ne répond pas. Il se retire à l'ouverture, et ne revient que si
+Mapbox refuse les tuiles : la carte reste dessous. Chaque échec va
 une fois au journal, par le nom de son issue (`jeton de carte : ErreurServeur`), ou par la réponse du
 relais quand il n'a pas rendu de jeton d'accès.
 

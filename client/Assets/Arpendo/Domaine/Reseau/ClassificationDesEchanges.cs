@@ -202,8 +202,11 @@ namespace Arpendo.Domaine.Reseau
 
         static bool EstDeType(XElement element, string type) => (string)element?.Attribute("type") == type;
 
-        // `delay-seconds` : des chiffres ASCII seuls (RFC 9110, §10.2.3), sans blanc ni signe.
-        static int? Secondes(string valeur) =>
+        /// <summary>Lit une durée en secondes, <c>delay-seconds</c> de la RFC 9110, §10.2.3.</summary>
+        /// <param name="valeur">La valeur de l'en-tête, ou <c>null</c>.</param>
+        /// <returns>La durée ; <c>null</c> si elle est absente, ou autre chose que des chiffres ASCII, sans blanc ni
+        /// signe.</returns>
+        public static int? Secondes(string valeur) =>
             int.TryParse(valeur, NumberStyles.None, CultureInfo.InvariantCulture, out var secondes)
                 ? secondes
                 : (int?)null;
