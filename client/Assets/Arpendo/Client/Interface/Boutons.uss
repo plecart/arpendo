@@ -27,6 +27,7 @@
 /* La surface d'un bouton en pointe, dessinée (Pointe) ; la cible tactile reste son rectangle. */
 .pointe {
     --pointe-bout: var(--pointe-avancee);
+    --pointe-gauche: 1;
 }
 
 .bouton__fond,
@@ -53,8 +54,14 @@
     transition-timing-function: var(--ease-entree);
 }
 
-/* L'action est lancée (§13.2) : l'indicateur, au centre, à la place du libellé, dont l'espace reste. */
-.bouton--en-cours > .bouton__libelle {
+/* Son nom ne se lit qu'au lecteur d'écran (§1.8). */
+.bouton--icone-seule > .bouton__libelle {
+    display: none;
+}
+
+/* L'action est lancée (§13.2) : l'indicateur, au centre, à la place du libellé ou de l'icône, dont l'espace reste. */
+.bouton--en-cours > .bouton__libelle,
+.bouton--en-cours > .bouton__icone {
     visibility: hidden;
 }
 
@@ -77,20 +84,30 @@
     min-height: var(--bouton-action-hauteur);
 }
 
-.bouton--action > .bouton__fond {
+.bouton--fleche {
+    width: var(--bouton-fleche-largeur);
+    height: var(--bouton-fleche-hauteur);
+}
+
+.bouton--action > .bouton__fond,
+.bouton--fleche > .bouton__fond {
     --pointe-fond: var(--accent);
 }
 
 .bouton--action > .bouton__libelle,
-.bouton--action > .indicateur {
+.bouton--action > .indicateur,
+.bouton--fleche > .bouton__icone,
+.bouton--fleche > .indicateur {
     color: var(--on-accent);
 }
 
-.bouton--action > .bouton__couche {
+.bouton--action > .bouton__couche,
+.bouton--fleche > .bouton__couche {
     --pointe-fond: var(--accent-pressed);
 }
 
-.bouton--action:active > .bouton__couche {
+.bouton--action:active > .bouton__couche,
+.bouton--fleche:active > .bouton__couche {
     opacity: 1;
 }
 
@@ -113,8 +130,18 @@
     padding: var(--space-1) var(--space-2);
 }
 
-/* La spec ne dit pas la forme de son appui. */
-.bouton--texte > .bouton__couche {
+.bouton--icone {
+    width: var(--touch-target-min);
+    height: var(--touch-target-min);
+}
+
+.bouton--icone > .bouton__icone {
+    color: var(--on-surface-muted);
+}
+
+/* La spec ne dit pas la forme de leur appui. */
+.bouton--texte > .bouton__couche,
+.bouton--icone > .bouton__couche {
     border-radius: 8px;
     background-color: var(--accent);
 }
@@ -137,11 +164,13 @@
     opacity: 1;
 }
 
-.bouton--action:disabled > .bouton__fond {
+.bouton--action:disabled > .bouton__fond,
+.bouton--fleche:disabled > .bouton__fond {
     --pointe-fond: var(--accent-light);
 }
 
-.bouton--action.bouton--en-cours:disabled > .bouton__fond {
+.bouton--action.bouton--en-cours:disabled > .bouton__fond,
+.bouton--fleche.bouton--en-cours:disabled > .bouton__fond {
     --pointe-fond: var(--accent);
 }
 
@@ -150,6 +179,7 @@
 }
 
 .bouton--action:disabled > .bouton__libelle,
+.bouton--fleche:disabled > .bouton__icone,
 .bouton--secondaire:disabled > .bouton__libelle,
 .bouton--texte:disabled > .bouton__libelle {
     color: var(--on-surface-muted);

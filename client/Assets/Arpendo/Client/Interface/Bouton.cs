@@ -37,7 +37,7 @@ namespace Arpendo.Client.Interface
             Add(_libelle);
         }
 
-        /// <summary>Le libellé affiché ; d'un bouton flottant, ce que lit le lecteur d'écran.</summary>
+        /// <summary>Le libellé affiché ; d'un bouton à icône seule, ce que lit le lecteur d'écran.</summary>
         public string Libelle
         {
             get => _libelle.text;
@@ -121,14 +121,19 @@ namespace Arpendo.Client.Interface
         /// </summary>
         /// <param name="glyphe">L'un des glyphes d'<see cref="Icone"/>.</param>
         /// <param name="libelle">Son nom.</param>
-        public static Bouton Flottant(string glyphe, string libelle)
-        {
-            var bouton = new Bouton(libelle, "bouton--flottant");
-            var icone = new Icone();
-            icone.Montrer(glyphe, "bouton__icone");
-            bouton.Add(icone);
-            return bouton;
-        }
+        public static Bouton Flottant(string glyphe, string libelle) => AIconeSeule(glyphe, libelle, "bouton--flottant");
+
+        /// <summary>
+        /// L'action que le titre au-dessus nomme déjà (spec UX §1.8, §1.9), une flèche en pointe sur l'accent :
+        /// 84 × 60 ou 90 × 66 dp.
+        /// </summary>
+        /// <param name="libelle">Son nom, que seul le lecteur d'écran lit.</param>
+        public static Bouton Fleche(string libelle) => AIconeSeule(Icone.Fleche, libelle, "bouton--fleche", enPointe: true);
+
+        /// <summary>Un geste de convention (spec UX §1.8), une icône sans fond : 48 dp de côté.</summary>
+        /// <param name="glyphe">L'un des glyphes d'<see cref="Icone"/>.</param>
+        /// <param name="libelle">Son nom, que seul le lecteur d'écran lit.</param>
+        public static Bouton AIcone(string glyphe, string libelle) => AIconeSeule(glyphe, libelle, "bouton--icone");
 
         /// <summary>
         /// Appuie le bouton sans le toucher, ce que fait le lecteur d'écran.
@@ -147,6 +152,16 @@ namespace Arpendo.Client.Interface
             _annoncer += Annoncer;
             Annoncer();
             return noeud;
+        }
+
+        static Bouton AIconeSeule(string glyphe, string libelle, string aspect, bool enPointe = false)
+        {
+            var bouton = new Bouton(libelle, aspect, enPointe: enPointe);
+            bouton.AddToClassList("bouton--icone-seule");
+            var icone = new Icone();
+            icone.Montrer(glyphe, "bouton__icone");
+            bouton.Add(icone);
+            return bouton;
         }
 
         void Appliquer()

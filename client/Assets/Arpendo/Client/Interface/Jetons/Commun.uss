@@ -42,8 +42,10 @@
     /* §1.4 Cibles tactiles. L'écart entre deux cibles est --space-2. */
     --touch-target-min: 48px;
 
-    /* §1.9 La hauteur minimale du bouton d'action. */
+    /* §1.9 La hauteur minimale du bouton d'action, et la taille du bouton flèche ; le champ du code a sa hauteur. */
     --bouton-action-hauteur: 58px;
+    --bouton-fleche-largeur: 84px;
+    --bouton-fleche-hauteur: 60px;
 
     /*
      * §1.6 Mouvement d'interface : les valeurs des constantes de Mouvement (Arpendo.Domaine), qu'une

@@ -10,4 +10,6 @@
     --type-caption-size: 13;  /* interligne 17 */
     --pointe-avancee: 18;
     --bouton-action-hauteur: 64px;
+    --bouton-fleche-largeur: 90px;
+    --bouton-fleche-hauteur: 66px;
 }
