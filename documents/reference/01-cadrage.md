@@ -1072,7 +1072,7 @@ graph TB
     end
 
     subgraph CI["🚀 CI/CD — GitHub Actions (monorepo)"]
-        GH["Commits conventionnels → SemVer<br/>Build image → registre<br/>Client : tests sans Unity<br/>AAB construit en local, hors CI"]
+        GH["SemVer par palier, tag sur accord<br/>Build image → registre<br/>Client : tests sans Unity<br/>AAB construit en local, hors CI"]
         DEP["Déploiement + migrations<br/>SSH → compose pull<br/>→ migration en conteneur éphémère<br/>→ compose up -d<br/>⚠️ déclenchées par la CI, jamais au boot"]
     end
 
@@ -1260,6 +1260,7 @@ Les décisions et leurs raisons vivent dans les ADR de `documents/adr/` :
 | Modèle d'hébergement : une VM à Helsinki, `caddy` seul exposé, `api` à processus unique, `worker`, `postgres` sans port publié, `pg-backup` | `backend-01` |
 | La base et sa sauvegarde : PostgreSQL 17 en conteneur, WAL-G vers une Storage Box BX11, restauration à la minute sur 7 jours | `backend-03` |
 | Environnements et livraison : le poste et la production, sans préproduction ; un tag `v*` promeut l'image construite sur `main` | `backend-04` |
+| Versions et pages de release : par palier, tag sur accord du mainteneur | `backend-15` |
 | Type de la VM : CX23 | `backend-13` |
 | Coût mensuel, et montée de taille sur signal observé | `backend-05`, `backend-13` |
 | Localisation des données, DPA, pages web dues à Google Play | `backend-06` |
@@ -1599,7 +1600,7 @@ moins de 8 h/semaine.
 | Force update | **Un seul niveau** : version minimale, réponse 426 et écran bloquant vers le Store, pilotée par le serveur. La version recommandée sort du MVP |
 | Code source | GitHub, en **monorepo** (app + backend) |
 | CI/CD | **GitHub Actions** |
-| Versioning | **Versioning sémantique automatique** (commits conventionnels → changelog, tag et release GitHub) |
+| Versioning | **Versioning sémantique, par palier** : le mainteneur choisit quand une version part. Le numéro est proposé, la page de release est rédigée pour un joueur, et le tag se pose après son accord explicite (ADR `backend-15`) |
 | Publication | **Manuelle.** L'AAB se construit en local : le SDK Mapbox reste hors du dépôt public, et la CI ne construit que le backend. Le mainteneur le signe et l'envoie sur la **piste de test interne Google Play** (ADR `client-01`, `client-02`, `client-04`) |
 | Url du serveur dans le bundle | **`API_BASE_URL` est fournie au build** — aucune url par défaut n'est écrite en dur. La construction échoue si la variable est absente, et l'app **refuse de démarrer** sans elle : un bundle construit sans cette variable ne démarre pas. La construction locale doit donc la fournir ; sa **valeur de production** naît avec le déploiement (§13.11) ; le domaine pointe vers la VM dès sa création (§13.7). Déclarée dans `.env.example`, section « Application » |
 | Déploiement backend | Déclenché par la CI : **SSH → `compose pull` → migration en conteneur éphémère → `compose up -d`** (§13.9, règle 3) |
@@ -2163,6 +2164,17 @@ ci-dessus, disque gardé à 20 Go. Le coût reste donc 10,72 € HT, environ 12,
 
 Raisonnement : ADR `backend-13` pour la machine, `backend-14` pour les journaux. Répercuté au chapeau, aux §12.2, §13.7,
 §16 et §17, et dans `04-chiffrage.md` (§1 à §3).
+
+### 18.25 Révision du 31 décembre 2026, les versions par palier
+
+Le tri de #273 a comparé quatre façons de publier une version. Le mainteneur a tranché le 31 décembre 2026 (arrêt
+`decisions-vs-doc`).
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §14.1 : « Versioning sémantique automatique (commits conventionnels → changelog, tag et release GitHub) » | **Versioning sémantique, par palier** : numéro proposé, page rédigée pour un joueur, tag après l'accord explicite du mainteneur |
+
+Raisonnement : ADR `backend-15`. Répercuté au schéma d'architecture, au §13.7 et au §14.1.
 
 ---
 
