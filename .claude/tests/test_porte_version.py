@@ -80,10 +80,11 @@ def failure(code: int, stderr: str) -> CompletedProcess[bytes]:
     return CompletedProcess([], code, b"", stderr.encode())
 
 
-# Ce que répond chaque commande, par le début de sa ligne : du JSON pour `gh`, du texte pour `git`.
 PUBLICATION = {"name": "Publication des images sur ghcr.io", "conclusion": "success"}
+# Ce que répond chaque commande, par le début de sa ligne : du JSON pour `gh`, du texte pour `git`.
 NOMINAL: dict[str, Any] = {
     "git tag ": "v0.1.0\nv0.0.9\nessai\n",
+    "gh release list ": [{"tagName": "v0.1.0"}, {"tagName": "v0.0.9"}],
     "git rev-parse ": f"{TAGGED}\n",
     "git rev-list ": f"{OTHER_SHA}\n{SHA}\n",
     f"git diff-tree -r -z --name-only refs/tags/v0.1.0 {OTHER_SHA}": "documents/é.md\0README.md\0",
@@ -95,18 +96,29 @@ NOMINAL: dict[str, Any] = {
     "gh run list --workflow deploy.yml ": [a_run()],
     "gh release view ": a_release(),
 }
+# La v0.1.2 est taguée sur `OTHER_SHA`, qui livre du produit, mais son déploiement a échoué : sa
+# page reste en brouillon. `SHA`, le correctif, ne touche que le workflow.
+FAILED_DEPLOYMENT: dict[str, Any] = {
+    "git tag ": "v0.1.0\nv0.1.1\nv0.1.2\n",
+    "gh release list ": [{"tagName": "v0.1.1"}, {"tagName": "v0.1.0"}],
+    "git rev-parse --verify refs/tags/v0.1.2": f"{OTHER_SHA}\n",
+    "git rev-list --reverse refs/tags/v0.1.2..": f"{SHA}\n",
+    f"git diff-tree -r -z --name-only refs/tags/v0.1.1 {OTHER_SHA}": "api/src/a.py\0",
+    f"git diff-tree -r -z --name-only refs/tags/v0.1.2 {SHA}": ".github/workflows/deploy.yml\0",
+    f"git diff-tree -r -z --name-only {OTHER_SHA} {SHA}": ".github/workflows/deploy.yml\0",
+}
 
 
 @pytest.fixture
 def gate(capsys: pytest.CaptureFixture[str]) -> Gate:
     """Le code de sortie et les lignes imprimées de la porte, `changes` remplaçant des réponses de
-    `NOMINAL`."""
+    `NOMINAL` ; de deux débuts qui conviennent, le plus long répond."""
 
     def judged(argv: Sequence[str], changes: dict[str, Any] | None = None) -> tuple[int, list[str]]:
         replies = NOMINAL | (changes or {})
 
         def run(cmd: Sequence[str]) -> CompletedProcess[bytes]:
-            (reply,) = [reply for key, reply in replies.items() if " ".join(cmd).startswith(key)]
+            reply = replies[max(filter(" ".join(cmd).startswith, replies), key=len)]
             if isinstance(reply, CompletedProcess):
                 return reply
             text = reply if isinstance(reply, str) else json.dumps(reply)
@@ -139,22 +151,47 @@ def test_documentation_et_pipeline_seules_ne_font_pas_une_version(gate: Gate) ->
     assert lines[-1] == "aucune version due : documentation et pipeline seules"
 
 
+def test_la_matiere_part_de_la_derniere_version_publiee_et_reprend_celle_qui_a_echoue(
+    gate: Gate,
+) -> None:
+    code, lines = gate(["matiere"], FAILED_DEPLOYMENT)
+
+    assert code == 0
+    assert lines[0] == f"v0.1.1 {TAGGED}"
+    assert lines[1].startswith("v0.1.2 ")
+    assert lines[2:] == [
+        "#11 feat: la 11 — api",
+        "#12 feat: la 12 — .github",
+        "à juger : 1 PR touchent le produit",
+    ]
+
+
 @pytest.mark.parametrize(
     ("changes", "motif"),
     [
         ({"git tag ": "essai\n"}, "aucun tag"),
+        ({"gh release list ": []}, "aucune version publiée"),
+        ({"gh release list ": [{"tagName": None}]}, "forme attendue"),
         ({"gh pr list ": failure(4, "gh auth login")}, "gh auth login"),
         ({"gh pr list ": [{"number": 1}]}, "forme attendue"),
         ({"gh pr list ": [a_merge(11, OTHER_SHA)]}, "après la dernière PR"),
         (
             {
-                "git rev-list ": "\n".join(f"{n:040x}" for n in range(200)),
-                "gh pr list ": [a_merge(n, f"{n:040x}") for n in range(200)],
+                "git rev-list ": "\n".join(f"{n:040x}" for n in range(porte.PR_LIMIT)),
+                "gh pr list ": [a_merge(n, f"{n:040x}") for n in range(porte.PR_LIMIT)],
             },
-            "200 PR",
+            f"{porte.PR_LIMIT} PR",
         ),
     ],
-    ids=["sans tag", "gh en échec", "autre forme", "commit sans PR", "liste tronquée"],
+    ids=[
+        "sans tag",
+        "sans version publiée",
+        "releases d'une autre forme",
+        "gh en échec",
+        "PR d'une autre forme",
+        "commit sans PR",
+        "liste tronquée",
+    ],
 )
 def test_une_matiere_qui_ne_se_lit_pas_en_entier_est_un_refus(
     gate: Gate, changes: dict[str, Any], motif: str
@@ -174,9 +211,26 @@ def test_un_brouillon_accorde_sur_un_commit_vert_passe(gate: Gate) -> None:
 
 
 @pytest.mark.parametrize(
+    ("since", "expected"),
+    [("0.1.1", []), ("0.1.2", ["page : la ligne « Depuis la 0.1.1 : » manque"])],
+)
+def test_apres_un_deploiement_rate_la_page_part_de_la_derniere_version_publiee(
+    gate: Gate, since: str, expected: list[str]
+) -> None:
+    page = a_release(name=TITLE.replace("0.1.1", "0.1.3"), body=BODY.replace("0.1.0", since))
+
+    code, lines = gate(["brouillon", "v0.1.3", SHA], FAILED_DEPLOYMENT | {"gh release view ": page})
+
+    assert code == len(expected)
+    assert [line for line in lines if line.startswith("page")] == expected
+
+
+@pytest.mark.parametrize(
     ("changes", "defect"),
     [
-        ({"git merge-base ": failure(1, "")}, "pas un ancêtre"),
+        ({f"git merge-base --is-ancestor {SHA} ": failure(1, "")}, "pas un ancêtre"),
+        ({"git rev-parse ": f"{SHA}\n"}, "ne descend pas de v0.1.0"),
+        ({f"git merge-base --is-ancestor {TAGGED} ": failure(1, "")}, "ne descend pas de v0.1.0"),
         ({"gh run list --workflow ci.yml ": []}, "aucun run"),
         (
             {
@@ -195,6 +249,7 @@ def test_un_brouillon_accorde_sur_un_commit_vert_passe(gate: Gate) -> None:
         ({"gh release view ": a_release(targetCommitish="main")}, "vise main"),
         ({"gh release view ": a_release(isPrerelease=False)}, "préversion"),
         ({"gh release view ": a_release(name="v0.1.1")}, "titre"),
+        ({"gh release view ": a_release(assets=[{"name": "arpendo.apk"}])}, "un seul des deux"),
     ],
 )
 def test_un_brouillon_qui_ne_tient_pas_est_un_defaut(
@@ -215,7 +270,7 @@ def test_tous_les_defauts_du_brouillon_sont_rendus_ensemble(gate: Gate) -> None:
 
     code, lines = gate(["brouillon", "v0.1.3", SHA], changes)
 
-    assert (code, len(lines)) == (1, 4)
+    assert (code, len(lines)) == (1, 5)
 
 
 @pytest.mark.parametrize(
@@ -223,6 +278,7 @@ def test_tous_les_defauts_du_brouillon_sont_rendus_ensemble(gate: Gate) -> None:
     [
         {"git merge-base ": failure(128, "fatal: Not a valid commit name")},
         {"gh release view ": failure(1, "HTTP 401: Bad credentials")},
+        {"gh release list ": []},
     ],
 )
 def test_un_brouillon_qui_ne_se_lit_pas_est_un_refus(gate: Gate, changes: dict[str, Any]) -> None:
@@ -265,7 +321,9 @@ def test_une_entree_mal_formee_est_un_defaut_rendu_sans_rien_lire(
 def test_un_tag_est_l_un_des_trois_pas_apres_le_plus_haut_au_sens_numerique(
     gate: Gate, tag: str, is_step: bool
 ) -> None:
-    _, lines = gate(["brouillon", tag, SHA], {"git tag ": "v0.10.0\nv0.9.0\n"})
+    changes = {"git tag ": "v0.10.0\nv0.9.0\n", "gh release list ": [{"tagName": "v0.9.0"}]}
+
+    _, lines = gate(["brouillon", tag, SHA], changes)
 
     assert any("ne suit pas v0.10.0" in line for line in lines) != is_step
 
@@ -292,6 +350,8 @@ SERVER = BODY[BODY.index("**Côté serveur**") : BODY.index("Pas d'APK")]
     ("title", "body", "defect"),
     [
         ("Arpendo v0.1.1 –", BODY, "réduit au numéro"),
+        ("Arpendo, version 0.1.1", BODY, "réduit au numéro"),
+        ("Release v0.1.1", BODY, "réduit au numéro"),
         ("Arpendo 0.1.10 – le ménage", BODY, "ne porte pas"),
         (TITLE, "\r\n", "page vide"),
         (TITLE, BODY.replace("0.1.0", "0.0.9"), "« Depuis la 0.1.0 : » manque"),
