@@ -10,7 +10,9 @@ Usage :
 **Vérifié, sinon refus :**
 
 - la PR est mergée ;
-- le dossier est un worktree enregistré, ni le clone principal, ni celui où l'on se tient ;
+- la source existe ;
+- le dossier est un worktree enregistré, ni le clone principal, ni celui où l'on se tient, et n'en
+  contient pas un autre ;
 - il est encore au lot : sur la tête mergée, détaché ou sur la branche de la PR ; sans `--pr`,
   détaché sur un commit que la source contient ;
 - il n'a ni modification, ni fichier non suivi, ni lien (symbolique ou jonction) : un outil qui
@@ -230,6 +232,11 @@ def checked_folder(run: Run, asked: str, pr: Merged | None, source: str) -> str:
         raise Refusal(f"{folder} est le clone principal")
     if Path(normal(os.getcwd())).is_relative_to(normal(folder)):
         raise Refusal(f"le répertoire courant est dans {folder}")
+    # Sous un dossier ignoré, git emporterait un worktree imbriqué et son travail sans le dire.
+    root = Path(normal(folder))
+    nested = [e["worktree"] for e in listed if root in Path(normal(e["worktree"])).parents]
+    if nested:
+        raise Refusal(f"{folder} contient un autre worktree : {', '.join(nested)}")
     check_identity(run, entry, pr, source)
     check_content(run, folder)
     return folder
@@ -329,6 +336,9 @@ def tidy(
         Refusal: une vérification ne tient pas ; toujours avant le premier geste rendu.
     """
     read(run, "git", "fetch", "--quiet", "origin")
+    # Un SHA : la source peut nommer la branche de la PR, que le rangement supprime.
+    commit = ("git", "rev-parse", "--verify", f"{source}^{{commit}}")
+    source = read(run, *commit)[1].strip()
     pr = merged_pr(run, number) if number else None
     if asked:
         yield remove_folder(run, checked_folder(run, asked, pr, source))

@@ -569,8 +569,8 @@ vague**. Le lead :
    s'il ne répond pas, ne pas relancer sa veille de CI, et répondre en une ligne (`sessions-liees.md`,
    « Fin de travail ») ;
 2. ne relance qu'**une** veille pour toutes : une seule commande de fond, qui joue
-   `.claude/skills/cycle-pr/scripts/attente-ci.py` sur chaque PR attendue, séparés par `;` — il sort
-   en erreur sur tout verdict autre que vert. À sa fin, une ligne à chaque session concernée ;
+   `.claude/skills/cycle-pr/scripts/attente-ci.py` sur chaque PR attendue, ensemble — chacun par `&`,
+   sa sortie dans son fichier, puis `wait`. À sa fin, une ligne à chaque session concernée ;
 3. lit par `list_events` la fin d'une session qui n'a pas répondu ou qui a fini son tour sans texte.
 
 Mesuré le 2026-12-30 sur cinq sessions : les quatre inactives ont repris sur ce message, la
@@ -648,7 +648,9 @@ python <répertoire de ce skill>/scripts/nettoie-lot.py --pr <n> --worktree <wor
 ```
 
 - `--source` ne se passe que pour une `sourceBranch` autre que `main` : le défaut, `origin/main`, la
-  couvre, et un `main` local en retard ferait refuser un dossier sans PR ;
+  couvre, et un `main` local en retard ferait refuser un dossier sans PR. Quand elle est la branche
+  d'une PR déjà rangée — un enfant après son parent —, son nom a disparu : passer le `headRefOid` de
+  cette PR ;
 - une session sans PR — une reproduction de l'étape 0 — omet `--pr` : son dossier doit alors être
   détaché sur un commit que la source contient ;
 - l'ancien dossier d'un relais est resté sur une tête antérieure, que le script refuse. S'il est
@@ -664,7 +666,8 @@ de la PR si elle est à la tête mergée, et l'échafaudage si la source le cont
 - **0** : rangé. Un dossier vide tenu par un programme se signale sans échec, et s'efface à la main
   une fois ce programme fermé ;
 - **1** : une branche gardée ou un reste sur le disque, dit ligne par ligne ; se remonte au
-  mainteneur ;
+  mainteneur. Un dossier déjà désenregistré ne se rejoue pas : effacer le reste à la main une fois le
+  programme fermé, puis relancer sans `--worktree` ;
 - **2** : refus, rien n'a été supprimé. Traiter le motif, jamais le contourner par
   `git worktree remove` ou `git branch -D`. Un lien se retire par la commande qui supprime **le lien,
   pas sa cible** (`cmd /c rmdir <jonction>` sous Windows, `rm <lien>` ailleurs).
