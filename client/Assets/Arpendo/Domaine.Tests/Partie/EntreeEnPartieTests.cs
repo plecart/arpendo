@@ -169,6 +169,7 @@ namespace Arpendo.Domaine.Tests.Partie
         {
             { "duree", entree => entree.ChoisirLaDuree(DeuxHeures) },
             { "frappe", entree => entree.Saisir("ACDEFH") },
+            { "coller", entree => entree.Coller("HFEDCA") },
             { "creer", entree => entree.Creer() },
             { "rejoindre", entree => entree.Rejoindre() },
             { "comprendre", entree => entree.Comprendre() },
@@ -256,6 +257,41 @@ namespace Arpendo.Domaine.Tests.Partie
             banc.Entree.Saisir("K7MP2");
 
             VerifierSansEffet(banc, "rejoindre");
+        }
+
+        // « Coller » (spec UX §1.7) : le code trouvé remplace la saisie, et rien ne part tout seul.
+        [TestCase("")]
+        [TestCase("ACD")]
+        [TestCase("ACDEFH")]
+        [TestCase(LeCode)]
+        public void Un_code_colle_remplace_la_saisie_sans_rien_envoyer(string saisie)
+        {
+            var banc = new Banc();
+            banc.Entree.Saisir(saisie);
+
+            banc.Entree.Coller("Rejoins ma partie sur Arpendo, le code est K7MP2Q.");
+
+            Assert.That(banc.Entree.Code, Is.EqualTo(LeCode));
+            Assert.That(banc.Entree.PeutRejoindre, Is.True);
+            Assert.That(banc.Partie.Appels, Is.Empty);
+        }
+
+        // Le message part avec un code trouvé, fût-il le même ; sans code, il reste.
+        [TestCase("k7m-p2q", true)]
+        [TestCase("ACDEFH", true)]
+        [TestCase("Rejoins ma partie sur Arpendo", false)]
+        [TestCase("", false)]
+        public void Un_texte_colle_n_efface_le_message_que_s_il_porte_un_code(string texte, bool trouve)
+        {
+            var (banc, _, repondre, _) = EnAttente(Appel.Verification);
+            repondre(Issues.Refus(409, "code_inconnu"));
+            var photo = banc.Photo;
+
+            banc.Entree.Coller(texte);
+
+            Assert.That(Messages(banc), Is.EqualTo(trouve ? new string[0] : new[] { "code : Ce code n'existe pas." }));
+            if (!trouve)
+                Assert.That(banc.Photo, Is.EqualTo(photo));
         }
 
         // Fermée, la feuille n'a pas de geste.
@@ -374,7 +410,7 @@ namespace Arpendo.Domaine.Tests.Partie
             banc.OuvrirPourRejoindre();
             Assert.That(banc.Entree.Feuille, Is.EqualTo(FeuilleDEntree.Avertissement));
             Assert.That(banc.Entree.PeutFermer, Is.False);
-            VerifierSansEffet(banc, "duree", "frappe", "creer", "rejoindre", "couleur", "entrer", "fermer", "reessayer", "premier-plan");
+            VerifierSansEffet(banc, "duree", "frappe", "coller", "creer", "rejoindre", "couleur", "entrer", "fermer", "reessayer", "premier-plan");
 
             var envoi = banc.Entree.Comprendre();
 
@@ -469,7 +505,7 @@ namespace Arpendo.Domaine.Tests.Partie
             var banc = new Banc();
             banc.Ouvrir(parLeCode);
 
-            VerifierSansEffet(banc, "duree", "frappe", "creer", "rejoindre", "comprendre", "entrer", "reessayer");
+            VerifierSansEffet(banc, "duree", "frappe", "coller", "creer", "rejoindre", "comprendre", "entrer", "reessayer");
         }
 
         // Critère de #190 : fermer la feuille n'envoie ni création ni rejoint.

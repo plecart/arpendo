@@ -1,12 +1,15 @@
 using System;
+using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Arpendo.Domaine.Partie
 {
     /// <summary>
-    /// Le code de partie, tel que le champ le filtre à la frappe (spec UX §1.7) : six caractères d'un
-    /// alphabet qui écarte toute paire de glyphes confondables. Le serveur génère les codes dans le
-    /// même alphabet, que la table <c>contrats/code-partie.json</c> épingle des deux côtés.
+    /// Le code de partie, tel que le champ le filtre à la frappe et le trouve dans un texte collé (spec UX
+    /// §1.7) : six caractères d'un alphabet qui écarte toute paire de glyphes confondables. Le serveur
+    /// génère les codes dans le même alphabet, que la table <c>contrats/code-partie.json</c> épingle des
+    /// deux côtés.
     /// </summary>
     public static class CodeDePartie
     {
@@ -86,6 +89,32 @@ namespace Arpendo.Domaine.Partie
 
             return new string(saisie.ToUpperInvariant().Where(caractere => Alphabet.Contains(caractere)).ToArray());
         }
+
+        /// <summary>
+        /// Le code que porte un texte collé, ou <c>null</c>. Le texte entier d'abord, ses blancs et ses tirets
+        /// ôtés, casse ignorée ; sinon son premier mot — lettres et chiffres d'un seul tenant — qui est un code
+        /// en majuscules. Tout autre caractère reste : un texte qui n'est pas un code n'en donne pas un, là où
+        /// <see cref="Normaliser"/> tirerait « REJNMA » du message de partage (spec UX §7.4).
+        /// </summary>
+        /// <param name="texte">Le texte du presse-papiers ; <c>null</c> n'en porte pas.</param>
+        /// <returns>Un code complet, ou <c>null</c>.</returns>
+        /// <example><c>CodeDePartie.Trouver("Le code est K7MP2Q.")</c> rend « K7MP2Q ».</example>
+        public static string Trouver(string texte)
+        {
+            if (texte == null)
+            {
+                return null;
+            }
+
+            var serre = new string(texte.Where(caractere => !EstUnSeparateur(caractere)).ToArray()).ToUpperInvariant();
+            return EstUnCode(serre) ? serre : Regex.Matches(texte, @"[\p{L}\p{Nd}]+").Select(mot => mot.Value).FirstOrDefault(EstUnCode);
+        }
+
+        static bool EstUnCode(string texte) => texte.Length == Longueur && texte.All(caractere => Alphabet.Contains(caractere));
+
+        // Un blanc d'Unicode, insécables comprises, ou un tiret, quelle que soit sa longueur.
+        static bool EstUnSeparateur(char caractere) =>
+            char.IsWhiteSpace(caractere) || char.GetUnicodeCategory(caractere) == UnicodeCategory.DashPunctuation;
 
         // Vrai si chaque caractère de `partie` se retrouve dans `texte`, dans le même ordre.
         static bool GardeDansLOrdre(string texte, string partie)

@@ -719,7 +719,9 @@ disponibilité, l'enregistrement.
 glyphes confondables (spec UX §1.7) —, sa longueur, 6, et la normalisation d'une saisie, que le
 champ applique à la frappe : majuscules, tout caractère hors de l'alphabet ignoré sans message
 (`Filtrer`), coupe à 6 (`Normaliser`) ; `Saisir` y ajoute qu'un code complet refuse la frappe qui
-l'allongerait. La table `contrats/code-partie.json` épingle l'alphabet, la longueur et les cas,
+l'allongerait. `Trouver` lit un texte collé, sans le filtrer : le code qu'est le texte entier, blancs et
+tirets ôtés, ou son premier mot qui en est un en majuscules, celui du message de partage (§7.4). La table
+`contrats/code-partie.json` épingle l'alphabet, la longueur et les cas de `Normaliser`,
 pour le client comme pour le serveur, qui génère les codes. `DureeDePartie` est la table des huit durées
 et de leur verrou de vol, en secondes, dans l'ordre du sélecteur, 24 h présélectionnée (spec UX §5.1) ;
 `contrats/durees-partie.json` en épingle les paires. `PaletteDesJoueurs` est celle des dix couleurs, de
@@ -739,7 +741,8 @@ avertissement ou couleur —, la grille des couleurs, l'action en cours, un mess
 de celui du champ — ✕ sur un refus, ⚠ hors ligne — et les boutons actifs. Une seule action à la fois :
 pendant elle, tout geste est sans effet, sauf fermer la
 feuille quand la grille se relit. « Créer une partie » lit la partie active, « Rejoindre » vérifie le
-code, et chacun ouvre la feuille ; rien n'est créé ni rejoint avant « Entrer dans la partie ». Une entrée
+code, et chacun ouvre la feuille ; « Coller » remplace le code par celui du presse-papiers, s'il en porte
+un. Rien n'est créé ni rejoint avant « Entrer dans la partie ». Une entrée
 sans réponse exploitable fait relire la partie active avant tout message : le joueur a pu être inscrit.
 Un « déjà dans une partie » reçu à l'entrée la fait relire aussi ; reçu à la vérification du code, seulement
 tant qu'un tel envoi reste sans réponse. Un joueur qui a

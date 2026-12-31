@@ -232,6 +232,18 @@ namespace Arpendo.Domaine.Partie
             Change?.Invoke();
         }
 
+        /// <summary>« Coller » : le code que porte le texte remplace la saisie ; sans code, rien ne change. Rien ne
+        /// part tout seul.</summary>
+        /// <param name="texte">Le texte du presse-papiers, où cherche <see cref="CodeDePartie.Trouver"/>.</param>
+        public void Coller(string texte)
+        {
+            if (!AccueilLibre || !(CodeDePartie.Trouver(texte) is string code))
+                return;
+            Code = code;
+            Effacer();
+            Change?.Invoke();
+        }
+
         /// <summary>« Créer une partie » : ouvre la feuille si le joueur n'a pas de partie active.</summary>
         /// <returns>La lecture lancée, une tâche terminée si <see cref="PeutCreer"/> est faux.</returns>
         public Task Creer() => Geste(PeutCreer, ActionDeLAccueil.Creation, PreparerLaCreation);

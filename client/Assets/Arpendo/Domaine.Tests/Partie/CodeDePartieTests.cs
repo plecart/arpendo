@@ -7,7 +7,7 @@ namespace Arpendo.Domaine.Tests.Partie
     /// <summary>
     /// La normalisation du code de partie : majuscules, tout caractère hors de l'alphabet de la spec
     /// UX §1.7 ignoré, coupe à 6. La table <c>contrats/code-partie.json</c> en reprend les cas avec
-    /// l'alphabet et la longueur. Ce fichier tourne par <c>dotnet test</c> et en EditMode : il s'en
+    /// l'alphabet et la longueur. Puis le code cherché dans un texte collé. Ce fichier tourne par <c>dotnet test</c> et en EditMode : il s'en
     /// tient au sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
     public class CodeDePartieTests
@@ -111,6 +111,57 @@ namespace Arpendo.Domaine.Tests.Partie
             Assert.Throws<ArgumentNullException>(() => CodeDePartie.Saisir(null, "A"));
             Assert.Throws<ArgumentNullException>(() => CodeDePartie.Saisir("A", null));
             Assert.Throws<ArgumentNullException>(() => CodeDePartie.Filtrer(null));
+        }
+
+        // Le texte entier, ses blancs et ses tirets mis à part : insécables (U+00A0, U+202F), saut de ligne,
+        // trait d'union insécable (U+2011), demi-cadratin, cadratin.
+        [TestCase("K7MQ4P")]
+        [TestCase("k7mq4p")]
+        [TestCase("k7m-q4p")]
+        [TestCase("K7M Q4P")]
+        [TestCase(" K7MQ4P\r\n")]
+        [TestCase("K7M\u00A0Q4P")]
+        [TestCase("K7M\u202FQ4P")]
+        [TestCase("K7M\u2011Q4P")]
+        [TestCase("K7M \u2013 Q4P")]
+        [TestCase("K-7-M-Q-4-P\u2014")]
+        public void Un_code_seul_se_trouve_quels_que_soient_sa_casse_ses_blancs_et_ses_tirets(string texte)
+        {
+            Assert.That(CodeDePartie.Trouver(texte), Is.EqualTo("K7MQ4P"));
+        }
+
+        // Sinon, le premier mot de six caractères de l'alphabet, en majuscules. Le premier cas est le message de
+        // partage de la spec UX §7.4, entier.
+        [TestCase("Rejoins ma partie sur Arpendo, le code est K7MQ4P.\nArpendo, c'est un jeu de territoire : tu colores les hexagones où tu marches.\nhttps://play.google.com/store/apps/details?id=com.arpendo", "K7MQ4P")]
+        [TestCase("« K7MQ4P »", "K7MQ4P")]
+        [TestCase("*K7MQ4P*", "K7MQ4P")]
+        [TestCase("code:K7MQ4P", "K7MQ4P")]
+        [TestCase("K7MQ4P ou ACDEFH", "K7MQ4P")]
+        [TestCase("K7MQ4PX puis ACDEFH", "ACDEFH")]
+        public void Dans_un_message_le_premier_mot_qui_est_un_code_se_trouve(string texte, string code)
+        {
+            Assert.That(CodeDePartie.Trouver(texte), Is.EqualTo(code));
+        }
+
+        // Rien ne se filtre : ni la ponctuation, ni une lettre hors de l'alphabet, ni ce qui dépasse six. Une
+        // minuscule n'est un code que seule ; une lettre accentuée ou d'un autre alphabet allonge le mot.
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase(" - ")]
+        [TestCase("Rejoins ma partie sur Arpendo")]
+        [TestCase("K7MQ4")]
+        [TestCase("K7MQ4PX")]
+        [TestCase("K7M.Q4P")]
+        [TestCase("K7MQ4O")]
+        [TestCase("K7MQ4PO")]
+        [TestCase("k7mq4p.")]
+        [TestCase("le code est k7mq4p")]
+        [TestCase("le code est K7M Q4P")]
+        [TestCase("ÉK7MQ4P !")]
+        [TestCase("K7MQ4P\u0663 !")]
+        public void Un_texte_sans_code_ne_rend_rien(string texte)
+        {
+            Assert.That(CodeDePartie.Trouver(texte), Is.Null);
         }
     }
 }
