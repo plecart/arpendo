@@ -324,7 +324,7 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
 
-      # Le compose de production n'est levé nulle part avant #47 : au moins le relire interpolé,
+      # Le compose de production n'est levé que sur la VM : au moins le relire interpolé,
       # avec les valeurs de poste de `.env.example`, pour qu'une clé mal écrite ou une variable
       # sans garde ne se découvre pas au premier déploiement. `api/tests/test_compose_prod.py` lit
       # le YAML brut ; ceci est la lecture de Compose lui-même.

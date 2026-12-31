@@ -1,5 +1,5 @@
 # Le serveur d'essai SSE de #157, hors du produit, derrière le `Caddyfile` de production monté tel
-# quel — `README.md`, à côté. Sur la VM de production, d'ici à ce que #47 la reprenne.
+# quel — `README.md`, à côté. Il tournait sur la VM de production jusqu'à ce que #47 la reprenne.
 #
 #   docker compose -f essais/sse/compose.yml up -d --build
 #
