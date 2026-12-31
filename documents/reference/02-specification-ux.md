@@ -890,7 +890,7 @@ globale porte les dix couleurs**, avec `outline` (§1.5) pour une donnée manqua
 **L'appartenance se lit au point du sol**, pas à la hauteur du toit : le bord d'une tuile reste droit,
 sous les immeubles comme sur les rues. **Les traits d'un territoire passent sous les immeubles** — son bord, le trait entre
 deux tuiles d'un même joueur, la pulsation d'une capture : ils ne se voient qu'au sol et dans la rue, et un immeuble reste un
-volume plein, d'une seule couleur de chaque côté de la frontière. Le joueur marche sur les tuiles, elles ne sont pas un
+volume plein, sans trait ni sur son toit ni sur ses murs. Le joueur marche sur les tuiles, elles ne sont pas un
 filtre posé sur la ville (comparé sur le téléphone le 31 décembre 2026).
 
 **La couche est ordonnée par file de rendu, jamais par un décalage en hauteur.** Posée à 0,4 m au-dessus
@@ -938,7 +938,8 @@ clair, `#101310` en sombre. C'est le « relief » exigé par le §3.1.
 **La tuile à prendre.** Une tuile libre qui touche mon territoire est dessinée **comme un brouillon** : elle
 pâlit en entier, rues et immeubles compris (55 % de `#FDFBF6` en clair, 14 % de ma couleur en sombre), et un tireté de
 1,2 dp à ma couleur — mêlée de 36 % de `#EDEAE0` en sombre — la borde, sauf le long d'un bord déjà tracé. Entre deux
-tuiles à prendre, chacune trace le sien : il y paraît deux fois plus épais. Le tireté dit ce qu'on peut prendre ;
+tuiles à prendre, chacune trace le sien : il y paraît deux fois plus épais. Ce voile et ce tireté se posent, eux,
+par-dessus les immeubles : la tuile n'est encore à personne. Le tireté dit ce qu'on peut prendre ;
 la teinte seule ne le dirait pas.
 
 **Ces traits s'estompent avec la distance.** En dézoom, une cellule ne fait plus que quelques pixels,
