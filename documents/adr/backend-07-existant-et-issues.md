@@ -46,7 +46,7 @@ chacun dans sa portée.
 | #48 restauration et snapshots | « PITR activé sur l'instance managée » devient : archivage WAL-G actif, rétention de 7 jours notée. L'exercice restaure à une heure donnée dans un conteneur neuf, chronométré, et documenté dans `infra/`. « Snapshot de la VM » sort : la VM se reconstruit par le script d'amorçage, et la reconstruction se joue une fois. L'exercice se joue avant le premier testeur |
 | #49 rotation des secrets, matrice d'accès | La matrice cède la place au test « non-participant → 403 » par route (étude 04, décision 6). Entrent dans la rotation : le jeton d'API Hetzner de la CI, la clé SSH de déploiement, la clé SSH de la Storage Box, la clé de chiffrement WAL-G et le mot de passe PostgreSQL. Le mot de passe Valkey sort |
 | #80 jeton Mapbox émis par l'`api` | **Retouchée** : le cache du `tk.` partagé passe de Valkey à la mémoire de l'`api` à processus unique (ADR 01) |
-| #92 coordonnées dans les journaux | Inchangée : les journaux restent sur la VM (ADR 06) |
+| #92 coordonnées dans les journaux | Inchangée : les journaux restent sur la VM (ADR 14) |
 
 ## Décision
 
