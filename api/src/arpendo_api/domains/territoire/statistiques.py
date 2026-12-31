@@ -68,16 +68,16 @@ async def record_game_statistics(
 
 async def record_player_statistics(session: AsyncSession, game_id: uuid.UUID) -> None:
     """Une ligne par joueur présent, sauf si son compte est déjà supprimé : rien ne l'effacerait
-    plus."""
-    taken = (
-        select(CaptureEvent.player_game_id, *_COUNTS)
-        .where(CaptureEvent.game_id == game_id)
-        .group_by(CaptureEvent.player_game_id)
-        .subquery()
-    )
+    plus.
+
+    Les prises se comptent joueur par joueur, par ``capture_event_player_seq`` : grouper la partie
+    entière trierait tout son journal, sur disque dans une grande partie. Le joueur y suffit sans la
+    partie : une participation n'est que d'une seule.
+    """
+    taken = select(*_COUNTS).where(CaptureEvent.player_game_id == PlayerGame.id).lateral()
     suffered = (
         select(CaptureEvent.victim_player_game_id, func.count().label("steals"))
-        .where(CaptureEvent.game_id == game_id)
+        .where(CaptureEvent.game_id == game_id, CaptureEvent.victim_player_game_id.is_not(None))
         .group_by(CaptureEvent.victim_player_game_id)
         .subquery()
     )
@@ -86,12 +86,13 @@ async def record_player_statistics(session: AsyncSession, game_id: uuid.UUID) ->
             ["player_game_id", "captures", "steals", "distinct_tiles", "steals_suffered"],
             select(
                 PlayerGame.id,
-                func.coalesce(taken.c.captures, 0),
-                func.coalesce(taken.c.steals, 0),
-                func.coalesce(taken.c.distinct_tiles, 0),
+                taken.c.captures,
+                taken.c.steals,
+                taken.c.distinct_tiles,
                 func.coalesce(suffered.c.steals, 0),
             )
-            .outerjoin(taken, taken.c.player_game_id == PlayerGame.id)
+            .select_from(PlayerGame)
+            .join(taken, true())
             .outerjoin(suffered, suffered.c.victim_player_game_id == PlayerGame.id)
             .where(
                 PlayerGame.game_id == game_id,
