@@ -22,6 +22,7 @@ namespace Arpendo.Carte.Tests
         static readonly Vector3 Rue = new Vector3(0f, 0f, -0.04f);
         static readonly Vector3 Immeuble = new Vector3(0.03f, 0f, 0.02f);
         static readonly Vector3 TailleDeLImmeuble = new Vector3(0.03f, 0.015f, 0.03f);
+        static readonly Vector3 ToitARas = new Vector3(0.006f, 0.0002f, 0.006f);
 
         CoucheDesTuiles _couche;
         double _maintenant;
@@ -35,8 +36,14 @@ namespace Arpendo.Carte.Tests
             var aPrendre = Enumerable.Range(0, 6).Select(tuile => Sommet(tuile, 0)).OrderBy(centre => Mathf.Abs(centre.x - mienne.x)).First();
             var libre = 2 * aPrendre - mienne;
             Batir(mienne, aPrendre, libre);
+            // À 2 dp de deux côtés opposés, dans les 3,6 dp de mon bord : le sol, et un toit à ras du sol.
+            var (auBord, toitAuBord) = (PresDuCote(0, mienne, 0.0036f), PresDuCote(3, mienne, 0.0036f));
+            Poser(Matiere("Bâti"), toitAuBord, ToitARas);
 
             yield return Rendre();
+
+            Attendre(Vu(auBord), Hexadecimale(CouleursDesTuiles.Bord(Moi, sombre)), "mon bord, au sol", tolerance: 0);
+            Attendre(Vu(toitAuBord), Hexadecimale(MesAplats(sombre)[(int)AplatDeTuile.Toit]), "mon bord, sous un toit", tolerance: 0);
 
             string Fond(SurfaceDuFond surface) => CouleursDuFond.Hexadecimale(surface, sombre);
             var fond = new[] { Fond(SurfaceDuFond.Sol), Fond(SurfaceDuFond.Route), Fond(SurfaceDuFond.ToitLibre), Fond(SurfaceDuFond.Mur) };
@@ -57,13 +64,11 @@ namespace Arpendo.Carte.Tests
             [ValueSource(typeof(TuilesDEssai), nameof(TuilesDEssai.CasDeCapture))] string cas, [Values] bool sombre)
         {
             yield return OuvrirSurMaTuile(sombre);
-            var (centre, milieuDUnCote) = (Sommet(6, 0), (Sommet(6, 1) + Sommet(6, 2)) / 2);
+            var centre = Sommet(6, 0);
             // À 5 dp du côté : au-delà des 3,6 dp du bord, en deçà des 11 de la pulsation.
-            var sousLaPulsation = Vector3.MoveTowards(milieuDUnCote, centre, 0.009f);
-            // De l'autre côté de la tuile, à la même distance du sien, un toit à ras du sol.
-            var toitSousLaPulsation = Vector3.MoveTowards((Sommet(6, 10) + Sommet(6, 11)) / 2, centre, 0.009f);
+            var (sousLaPulsation, toitSousLaPulsation) = (PresDuCote(0, centre, 0.009f), PresDuCote(3, centre, 0.009f));
             Batir(centre);
-            Poser(Matiere("Bâti"), toitSousLaPulsation, new Vector3(0.006f, 0.0002f, 0.006f));
+            Poser(Matiere("Bâti"), toitSousLaPulsation, ToitARas);
             var avant = TuilesDEssai.AvantLaCapture[cas];
             _couche.Remplacer(Moi, avant);
             yield return Rendre();
@@ -113,6 +118,10 @@ namespace Arpendo.Carte.Tests
             var maillage = _couche.GetComponentInChildren<MeshFilter>();
             return maillage.transform.TransformPoint(maillage.sharedMesh.vertices[18 * tuile + rang]);
         }
+
+        // Un point de ma tuile, à cette distance du milieu d'un de ses côtés.
+        Vector3 PresDuCote(int cote, Vector3 centre, float distance) =>
+            Vector3.MoveTowards((Sommet(6, 3 * cote + 1) + Sommet(6, 3 * cote + 2)) / 2, centre, distance);
 
         void Batir(params Vector3[] centres)
         {
