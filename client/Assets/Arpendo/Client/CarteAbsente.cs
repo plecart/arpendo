@@ -22,9 +22,9 @@ namespace Arpendo.Client
 
         /// <summary>Crée le plan à l'origine, et la caméra principale au-dessus, qui suit la vue.</summary>
         /// <param name="camera">La caméra dont la vue est suivie.</param>
-        /// <param name="jetonCourant">Ignoré : un plan uni n'a pas de tuiles.</param>
+        /// <param name="acces">Ignoré : un plan uni n'a pas de tuiles.</param>
         /// <param name="vibrer">Ignoré : rien ne s'y capture.</param>
-        public void Afficher(CameraDeCarte camera, Func<string> jetonCourant, Action vibrer)
+        public void Afficher(CameraDeCarte camera, AccesAuxTuiles acces, Action vibrer)
         {
             var plan = GameObject.CreatePrimitive(PrimitiveType.Plane);
             plan.name = nameof(CarteAbsente);

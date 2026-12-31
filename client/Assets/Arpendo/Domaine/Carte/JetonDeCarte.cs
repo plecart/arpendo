@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Arpendo.Domaine.Compte;
 
@@ -57,7 +58,13 @@ namespace Arpendo.Domaine.Carte
     /// renouveler quand sa demande est partie. Il est suivi d'une attente de 30 s, puis 1, 2, 4, 8 et
     /// 15 min aux suivants, ou du délai d'un 429 s'il est plus long : une panne qui dure reste sous les
     /// 10 demandes par heure et par compte de la route. Un jeton qui n'est pas dans ce cas remet le
-    /// compte à zéro. Un essai manqué ne retire pas un jeton encore valide.
+    /// compte à zéro, à son renouvellement. Un essai manqué ne retire pas un jeton encore valide.
+    /// </para>
+    /// <para>
+    /// Un jeton que Mapbox refuse (<see cref="AccesAuxTuiles"/>) avant son renouvellement est aussi un essai manqué,
+    /// et il est retiré. Des tuiles livrées avec lui n'y changent rien : seul un jeton qui a vécu jusque-là sans
+    /// refus remet le compte à zéro. À partir du premier refus, une onzième demande attend en plus que la première
+    /// ait une heure : livraisons, refus et pannes mêlés restent sous le débit de la route.
     /// </para>
     /// <para>
     /// La fin d'une demande n'est connue qu'au <see cref="Tic"/> suivant, qui date le début de
@@ -80,27 +87,22 @@ namespace Arpendo.Domaine.Carte
     {
         static readonly TimeSpan Marge = TimeSpan.FromMinutes(4);
 
-        // L'attente après le n-ième essai manqué de suite ; la dernière est le plafond.
-        static readonly TimeSpan[] Attentes =
-        {
-            TimeSpan.FromSeconds(30),
-            TimeSpan.FromMinutes(1),
-            TimeSpan.FromMinutes(2),
-            TimeSpan.FromMinutes(4),
-            TimeSpan.FromMinutes(8),
-            TimeSpan.FromMinutes(15),
-        };
+        // Le débit de la route, par compte.
+        const int DemandesParHeure = 10;
+        static readonly TimeSpan Heure = TimeSpan.FromHours(1);
 
         readonly Func<Task<ReponseDeJeton>> demander;
+        readonly Espacement espacement = new Espacement();
+        readonly Queue<DateTimeOffset> demandesDeLHeure = new Queue<DateTimeOffset>();
         string jeton;
         DateTimeOffset expiration;
         bool enVol;
 
-        // Les essais manqués de suite, l'attente qui suit le dernier, et son début ; null : à dater au
-        // prochain Tic.
-        int manques;
-        TimeSpan attente;
-        DateTimeOffset? debutDAttente;
+        // Le jeton courant n'était pas déjà à renouveler à sa demande, et Mapbox ne l'a pas refusé.
+        bool bon;
+
+        // Mapbox a refusé un jeton depuis le démarrage.
+        bool refuse;
 
         /// <summary>Aucun jeton, et la première demande due.</summary>
         /// <param name="demander">Une demande au serveur.</param>
@@ -127,37 +129,57 @@ namespace Arpendo.Domaine.Carte
         /// <param name="maintenant">L'heure du téléphone.</param>
         /// <returns>La demande lancée, une tâche terminée sinon. Une exception de la demande remonte par
         /// elle.</returns>
-        public Task Tic(DateTimeOffset maintenant) =>
-            enVol || !ARenouveler(maintenant) || EnAttente(maintenant)
-                ? Task.CompletedTask
-                : Demander(maintenant);
+        public Task Tic(DateTimeOffset maintenant)
+        {
+            if (enVol || !ARenouveler(maintenant))
+                return Task.CompletedTask;
+            if (bon)
+                espacement.RemettreAZero();
+            bon = false;
+            return espacement.EnCours(maintenant) || DebitEpuise(maintenant) ? Task.CompletedTask : Demander(maintenant);
+        }
 
         /// <summary>Le jeton que la source de tuiles emploie.</summary>
         /// <param name="maintenant">L'heure du téléphone.</param>
-        /// <returns>Le dernier jeton reçu ; <c>null</c> si aucun ne l'a été, ou s'il a expiré.</returns>
+        /// <returns>Le dernier jeton reçu ; <c>null</c> si aucun ne l'a été, s'il a expiré, ou si Mapbox l'a
+        /// refusé (<see cref="Refuser"/>).</returns>
         public string Courant(DateTimeOffset maintenant) => maintenant < expiration ? jeton : null;
+
+        /// <summary>
+        /// Mapbox refuse ce jeton : il n'est plus courant, et l'essai qui l'a rendu reste compté comme manqué. Sans
+        /// effet sur un jeton reçu depuis.
+        /// </summary>
+        /// <param name="employe">Le jeton de la requête refusée.</param>
+        internal void Refuser(string employe)
+        {
+            if (employe != jeton)
+                return;
+            jeton = null;
+            expiration = default;
+            bon = false;
+            refuse = true;
+        }
+
+        // Les attentes tiennent seules une panne sous le débit. Avec des refus, un jeton du cache du serveur, proche de
+        // sa fin, vit en quelques minutes jusqu'à son renouvellement : elles repartiraient de zéro trop tôt.
+        bool DebitEpuise(DateTimeOffset maintenant)
+        {
+            // Une demande que l'horloge, corrigée en arrière, date du futur s'oublie, au lieu de geler les suivantes.
+            while (demandesDeLHeure.Count > 0 && (maintenant < demandesDeLHeure.Peek() || maintenant - demandesDeLHeure.Peek() >= Heure))
+                demandesDeLHeure.Dequeue();
+            return refuse && demandesDeLHeure.Count >= DemandesParHeure;
+        }
 
         // Vrai aussi avant le premier jeton : l'expiration est alors la plus ancienne des dates.
         bool ARenouveler(DateTimeOffset maintenant) => expiration - maintenant <= Marge;
 
-        bool EnAttente(DateTimeOffset maintenant)
-        {
-            if (manques == 0)
-                return false;
-            // Une horloge corrigée en arrière fait repartir l'attente, au lieu de la geler jusqu'à ce
-            // qu'elle rattrape son début.
-            if (debutDAttente == null || maintenant < debutDAttente)
-                debutDAttente = maintenant;
-            return maintenant - debutDAttente < attente;
-        }
-
         async Task Demander(DateTimeOffset maintenant)
         {
             enVol = true;
-            // Manqué jusqu'à preuve du contraire : une exception n'a rien d'autre à noter.
-            attente = Attentes[Math.Min(manques, Attentes.Length - 1)];
-            manques++;
-            debutDAttente = null;
+            demandesDeLHeure.Enqueue(maintenant);
+            // Manqué jusqu'à preuve du contraire, que donne le renouvellement suivant : une exception n'a rien
+            // d'autre à noter.
+            espacement.Manquer();
             try
             {
                 var reponse = await demander();
@@ -167,12 +189,11 @@ namespace Arpendo.Domaine.Carte
                 {
                     jeton = reponse.Jeton;
                     expiration = reponse.Expiration;
-                    if (!ARenouveler(maintenant))
-                        manques = 0;
+                    bon = !ARenouveler(maintenant);
                 }
-                else if (reponse.Echec.Echange?.DelaiSecondes is int secondes && secondes > attente.TotalSeconds)
+                else if (reponse.Echec.Echange?.DelaiSecondes is int secondes)
                 {
-                    attente = TimeSpan.FromSeconds(secondes);
+                    espacement.AttendreAuMoins(TimeSpan.FromSeconds(secondes));
                 }
             }
             catch

@@ -18,12 +18,12 @@ namespace Arpendo.Client
         /// </summary>
         /// <param name="camera">La caméra dont la carte montre la vue. Elle ne lui donne rien : les doigts et
         /// le temps lui viennent de l'interface (<see cref="Carte.SurfaceDeLaCarte"/>).</param>
-        /// <param name="jetonCourant">Rend le jeton Mapbox à employer, ou <c>null</c> quand aucun n'est
-        /// valide ; à relire à chaque emploi, en mémoire seulement. <c>null</c> lui-même dans l'éditeur,
-        /// où la carte prend le jeton du poste.</param>
+        /// <param name="acces">Dit quand une requête de tuiles peut partir et avec quel jeton Mapbox, en mémoire
+        /// seulement, et reçoit la fin de chacune. <c>null</c> dans l'éditeur, où la carte prend le jeton du
+        /// poste.</param>
         /// <param name="vibrer">Donne un retour haptique léger : la carte l'appelle à chaque capture
         /// (<see cref="CapturerLaTuile"/>).</param>
-        void Afficher(CameraDeCarte camera, Func<string> jetonCourant, Action vibrer);
+        void Afficher(CameraDeCarte camera, AccesAuxTuiles acces, Action vibrer);
 
         /// <summary>
         /// Remplace ma couleur et toutes les tuiles de la couche (spec UX §3.3), avant ou après <see cref="Afficher"/>.

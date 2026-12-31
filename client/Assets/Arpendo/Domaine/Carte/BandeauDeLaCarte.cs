@@ -5,12 +5,12 @@ using Arpendo.Domaine.Reseau;
 namespace Arpendo.Domaine.Carte
 {
     /// <summary>
-    /// Ce que dit le bandeau tant que la carte n'est pas ouverte, faute de jeton (spec UX §2.4, et
-    /// §3.2, « États »).
+    /// Ce que dit le bandeau de la carte (spec UX §2.4, et §3.2, « États ») : tant qu'elle n'est pas ouverte,
+    /// faute de jeton, puis une fois ouverte.
     /// </summary>
     public static class BandeauDeLaCarte
     {
-        /// <summary>La condition à montrer, du constat le plus récent au plus ancien.</summary>
+        /// <summary>La condition à montrer avant l'ouverture, du constat le plus récent au plus ancien.</summary>
         /// <param name="reseauAbsent">Une demande attend le réseau (<see cref="Reprises.ReseauAbsent"/>).
         /// Le client la reprend sans fin : elle reste en vol, et n'a pas d'échec à rendre.</param>
         /// <param name="demandeEnException">La dernière demande a fini par une exception
@@ -37,5 +37,13 @@ namespace Arpendo.Domaine.Carte
                 return null;
             return dernierEchec.EstHorsLigne ? ConditionDuBandeau.PasDeReseau : ConditionDuBandeau.ServeurInjoignable;
         }
+
+        /// <summary>La condition à montrer carte ouverte : elle reste sous le bandeau, avec les tuiles déjà
+        /// reçues.</summary>
+        /// <param name="enRefus">Mapbox refuse les tuiles (<see cref="AccesAuxTuiles.EnRefus"/>).</param>
+        /// <returns><see cref="ConditionDuBandeau.ServeurInjoignable"/> pendant un refus ; <c>null</c> sinon, le
+        /// réseau ou notre serveur absents compris.</returns>
+        public static ConditionDuBandeau? ConditionCarteOuverte(bool enRefus) =>
+            enRefus ? ConditionDuBandeau.ServeurInjoignable : (ConditionDuBandeau?)null;
     }
 }

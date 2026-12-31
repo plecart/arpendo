@@ -37,12 +37,12 @@ namespace Arpendo.Carte
         /// s'initialise ensuite, dans une coroutine du SDK.
         /// </summary>
         /// <param name="camera">La caméra dont la carte montre la vue.</param>
-        /// <param name="jetonCourant">Le jeton des tuiles, relu à chaque requête ; <c>null</c> dans
+        /// <param name="acces">Le départ et le jeton de chaque requête de tuiles ; <c>null</c> dans
         /// l'éditeur : le SDK prend alors le fichier de jeton du poste, et sans lui s'arrête à sa
         /// lecture, sans tuiles.</param>
         /// <param name="vibrer">Appelé à chaque capture.</param>
         /// <exception cref="InvalidOperationException">Les réglages de la carte manquent.</exception>
-        public void Afficher(CameraDeCarte camera, Func<string> jetonCourant, Action vibrer)
+        public void Afficher(CameraDeCarte camera, AccesAuxTuiles acces, Action vibrer)
         {
             var reglages = Resources.Load<ReglagesCarte>(nameof(ReglagesCarte));
             if (reglages == null)
@@ -54,7 +54,7 @@ namespace Arpendo.Carte
             objet.SetActive(false);
             objet.AddComponent<ModuleDesCouches>().Couches = reglages.Couches;
             var carte = objet.AddComponent<CarteDuSdk>();
-            carte.Regler(camera, reglages.Sol, jetonCourant);
+            carte.Regler(camera, reglages.Sol, acces);
             objet.AddComponent<SuiviDeLaVue>().Suivre(camera, carte.Montrer);
             _tuiles.Suivre(camera, reglages, vibrer, () => Time.unscaledTimeAsDouble);
             _tuiles.transform.SetParent(objet.transform);

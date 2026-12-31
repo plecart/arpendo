@@ -36,7 +36,7 @@ namespace Arpendo.Carte.Tests
             _oeil = new GameObject("Caméra", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
             _mapbox = new CarteMapbox();
             _mapbox.RemplacerLesTuiles(7, new[] { EtatDeTuile.Possedee(TuilesDEssai.Ici, 7) });
-            _mapbox.Afficher(_camera, jetonCourant: null, vibrer: null);
+            _mapbox.Afficher(_camera, acces: null, vibrer: null);
             _carte = Object.FindFirstObjectByType<CarteDuSdk>();
             _carte.InitializeOnStart = false;
             // Ce que la destruction de la carte attend.

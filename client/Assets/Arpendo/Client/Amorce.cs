@@ -60,7 +60,7 @@ namespace Arpendo.Client
             if (Application.platform == RuntimePlatform.Android)
                 Demarrer(Configuration.Lire() ?? throw new InvalidOperationException("La build n'a pas écrit sa configuration : l'application ne démarre pas sans elle (cadrage §14.1)."));
             else
-                OuvrirLaCarte(new HabillageDeLaCarte(_calques, Textes.Fr), jetonCourant: null);
+                OuvrirLaCarte(new HabillageDeLaCarte(_calques, Textes.Fr), acces: null);
         }
 
         void OnApplicationPause(bool enPause)
@@ -91,15 +91,15 @@ namespace Arpendo.Client
         void AttendreLeJeton(ClientDuJetonDeCarte client, Reprises reprises)
         {
             var jeton = new JetonDeCarte(client.Demander);
+            var acces = new AccesAuxTuiles(jeton, () => DateTimeOffset.UtcNow);
             var habillage = new HabillageDeLaCarte(_calques, Textes.Fr);
-            gameObject.AddComponent<PiloteDuJetonDeCarte>().Piloter(
-                jeton, reprises, habillage.Signaler, () => OuvrirLaCarte(habillage, () => jeton.Courant(DateTimeOffset.UtcNow)));
+            gameObject.AddComponent<PiloteDuJetonDeCarte>().Piloter(jeton, acces, reprises, habillage.Signaler, () => OuvrirLaCarte(habillage, acces));
         }
 
-        void OuvrirLaCarte(HabillageDeLaCarte habillage, Func<string> jetonCourant)
+        void OuvrirLaCarte(HabillageDeLaCarte habillage, AccesAuxTuiles acces)
         {
             Carte = Cartes.Choisir(Cartes.Fabrique);
-            Carte.Afficher(CameraDeLaCarte, jetonCourant, _vibrer);
+            Carte.Afficher(CameraDeLaCarte, acces, _vibrer);
             habillage.Ouvrir(CameraDeLaCarte, Carte.Logo);
             gameObject.AddComponent<RythmeDuRendu>().Suivre(_calques, CameraDeLaCarte);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

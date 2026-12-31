@@ -1,33 +1,47 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Arpendo.Client.Rendu.Tests
 {
     /// <summary>
-    /// Un serveur TCP sur la boucle locale, d'une seule connexion : il lit la requête, le corps
-    /// que dit <c>Content-Length</c> compris, puis écrit la réponse donnée et ferme ; sans réponse, il
-    /// garde la connexion ouverte jusqu'à sa fin. Ses attentes ne reviennent pas sur le fil d'Unity.
+    /// Un serveur TCP sur la boucle locale, d'une connexion par réponse donnée, l'une après l'autre : il lit la
+    /// requête, le corps que dit <c>Content-Length</c> compris, puis écrit la réponse et ferme ; pour une réponse
+    /// <c>null</c>, ou sans réponse, il garde la connexion ouverte jusqu'à sa fin. Ses attentes ne reviennent pas sur le fil d'Unity.
     /// </summary>
     public sealed class FauxServeur : IDisposable
     {
         readonly TcpListener ecoute = new TcpListener(IPAddress.Loopback, 0);
-        TcpClient connexion;
+        readonly List<TcpClient> connexions = new List<TcpClient>();
+        int recues;
 
-        public FauxServeur(string reponse = null)
+        public FauxServeur(params string[] reponses)
         {
             ecoute.Start();
-            Requete = Servir(reponse);
+            Requete = Servir(reponses.Length == 0 ? null : reponses[0]);
+            _ = ServirLaSuite(reponses);
         }
 
         public string Url => "http://127.0.0.1:" + ((IPEndPoint)ecoute.LocalEndpoint).Port + "/version";
 
-        /// <summary>La requête reçue, en-têtes et corps compris, une fois la réponse écrite.</summary>
+        /// <summary>La première requête reçue, en-têtes et corps compris, une fois la réponse écrite.</summary>
         public Task<string> Requete { get; }
+
+        /// <summary>Le nombre de requêtes reçues.</summary>
+        public int Recues => Volatile.Read(ref recues);
+
+        async Task ServirLaSuite(string[] reponses)
+        {
+            await Requete.ConfigureAwait(false);
+            for (var rang = 1; rang < reponses.Length; rang++)
+                await Servir(reponses[rang]).ConfigureAwait(false);
+        }
 
         // null si le serveur est fermé avant la fin de la requête : une tentative qui ne l'a
         // jamais jointe, ou qui l'a quitté en route.
@@ -45,13 +59,16 @@ namespace Arpendo.Client.Rendu.Tests
 
         async Task<string> Repondre(string reponse)
         {
-            connexion = await ecoute.AcceptTcpClientAsync().ConfigureAwait(false);
+            var connexion = await ecoute.AcceptTcpClientAsync().ConfigureAwait(false);
+            lock (connexions)
+                connexions.Add(connexion);
             var flux = connexion.GetStream();
             var requete = new StringBuilder();
             var tampon = new byte[1024];
             int lus;
             while (!Complete(requete.ToString()) && (lus = await flux.ReadAsync(tampon, 0, tampon.Length).ConfigureAwait(false)) > 0)
                 requete.Append(Encoding.ASCII.GetString(tampon, 0, lus));
+            Interlocked.Increment(ref recues);
             if (reponse != null)
             {
                 var octets = Encoding.UTF8.GetBytes(reponse);
@@ -72,8 +89,9 @@ namespace Arpendo.Client.Rendu.Tests
 
         public void Dispose()
         {
-            connexion?.Close();
             ecoute.Stop();
+            lock (connexions)
+                connexions.ForEach(connexion => connexion.Close());
         }
     }
 }

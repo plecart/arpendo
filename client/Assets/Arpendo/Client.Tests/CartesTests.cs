@@ -16,7 +16,7 @@ namespace Arpendo.Client.Tests
         {
             public Texture2D Logo => null;
 
-            public void Afficher(CameraDeCarte camera, Func<string> jetonCourant, Action vibrer)
+            public void Afficher(CameraDeCarte camera, AccesAuxTuiles acces, Action vibrer)
             {
             }
 
