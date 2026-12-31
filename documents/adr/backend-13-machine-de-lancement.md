@@ -14,9 +14,9 @@ le mainteneur. Remplace le type de VM de l'ADR backend-01 (« Décision », poin
   point 1).
 - **Aucun joueur avant la publication** : le mainteneur veut la dépense la plus basse qui fasse
   tourner la pile.
-- **Mémoire au repos** : `api`, `worker` et `postgres` occupent environ 230 Mo ensemble (`docker
-  stats` sur la pile locale, 31 décembre 2026, sans joueur). L'hôte, Docker, `caddy` et `pg-backup`
-  ajoutent environ 500 Mo, estimés et non mesurés.
+- **Mémoire au repos** : `api`, `worker` et `postgres` occupent ensemble 230 à 315 Mo (`docker stats`
+  sur la pile locale, sans joueur, trois relevés du 31 décembre 2026). L'hôte, Docker, `caddy` et
+  `pg-backup` ajoutent environ 500 Mo, estimés et non mesurés.
 
 ## Options
 
@@ -33,8 +33,8 @@ Prix lus dans la console Hetzner les 30 et 31 décembre 2026.
 
 1. **[V] Une CPX12 à Helsinki jusqu'au lancement**, par « Rescale » de la CPX02, juste avant
    l'amorçage. **Si la CX23 est au « Rescale » ce jour-là, elle est prise à sa place.**
-2. **[T] Le disque reste à 20 Go.** Hetzner ne réduit pas un disque : agrandi à celui d'une CPX22, 80 Go,
-   il interdirait la CX23, qui en a 40 (FAQ Hetzner, « Servers »).
+2. **[T] Le disque reste à 20 Go.** Hetzner ne réduit pas un disque : porté aux 80 Go d'une CPX22, il
+   interdirait la CX23, qui en a 40 (FAQ Hetzner, « Servers »).
 3. **[T] Les plafonds de mémoire des conteneurs tiennent dans 2 Go** (`infra/compose.prod.yml`).
 4. **La montée de taille garde les signaux de l'ADR backend-05** (« Décision », point 2) : CPU
    au-dessus de 70 % en pointe, mémoire sous tension ou disque rempli à plus de 70 %. Elle se fait
