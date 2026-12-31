@@ -888,8 +888,8 @@ commis.
 
 ## État et flux
 
-Un joueur présent lit toute sa partie d'un coup, puis reçoit chaque changement en direct, par deux
-routes de jeu (`domains/flux/routes.py`). L'état :
+Un joueur présent lit toute sa partie d'un coup, puis ses nouvelles, et reçoit chaque changement en
+direct, par trois routes de jeu (`domains/flux/routes.py`). L'état :
 
 ```
 GET /v1/partie/{id}/etat
@@ -910,36 +910,66 @@ GET /v1/partie/{id}/etat
   s'appliquerait à toute l'api.
 - 30 lectures par minute et par compte.
 
+L'activité, toutes les nouvelles de la partie, la plus récente d'abord, sans pagination et les mêmes
+pour chacun :
+
+```
+GET /v1/partie/{id}/activite
+  →  200  {"heure_serveur": "2026-12-28T10:00:00Z",
+           "entrees": [{"id": "1042", "type": "depart", "date": "2026-12-28T09:59:55Z",
+                        "joueur": {"player_game_id": "…", "pseudo": "Bob", "color_id": 3},
+                        "tuiles": 137, "minutes": null}]}
+```
+
+| `type` | L'événement du journal | Ce que l'entrée porte |
+|---|---|---|
+| `arrivee` | `player_joined`, sauf le premier de la partie, celui de son créateur | `joueur` |
+| `depart` | `player_left` | `joueur`, et `tuiles`, le nombre qu'il avait en partant ; 0 si l'événement n'en porte pas |
+| `fin_imminente` | `game_ending` | `minutes`, ce qu'il reste avant le terme |
+| `fin` | `game_ended` | rien de plus |
+
+- Toute clé est toujours présente, `null` quand elle est sans objet. `id` est la position de
+  l'entrée dans le journal, en chaîne ; elle donne l'ordre, pas `date`.
+- `pseudo` se lit au compte : `null` s'il est supprimé. Un joueur parti garde sa couleur ; revenu,
+  il a une seconde arrivée.
+- Aucune entrée ne porte de tuile, de position ni de lieu : `tiles_neutralized` et les captures n'en
+  donnent pas.
+- 30 lectures par minute et par compte, comptées à part de celles de l'état.
+
 Le flux, en SSE, à partir du curseur de l'état, puis du dernier `id` reçu :
 
 ```
 GET /v1/partie/{id}/flux      Last-Event-ID: 1042
   →  200  event: changements
           data: {"cells": {"8a1fb4662b17fff": "…", "8a1fb4662b07fff": null},
-                 "joueurs": [{"player_game_id": "…", "pseudo": "Zoé", …}], "partis": ["…"]}
+                 "joueurs": [{"player_game_id": "…", "pseudo": "Zoé", …}], "partis": ["…"],
+                 "entrees": [{"id": "1043", "type": "depart", …}]}
           id: 1043
 ```
 
 - `cells` donne le propriétaire de chaque tuile touchée, `null` si elle est libre ; `joueurs`,
   l'état de chaque joueur présent dont quelque chose a changé, arrivées comprises, aux champs de
-  l'état sans ses tuiles ; `partis`, les participations qui ont quitté la partie.
-- Un message porte des valeurs du moment : le recevoir deux fois ne change rien. Un seul peut réunir
-  plusieurs changements, et rien ne part quand rien n'a changé.
-- `event: recharger`, `data: {}`, sans `id`, puis la fin : l'état est à relire. Le curseur est absent,
-  malformé, étranger au journal de cette partie, ou en retard de plus de 5 000 changements de tuiles
-  (`MAX_CATCH_UP`). Un code d'erreur ferait rouvrir le client au même curseur.
+  l'état sans ses tuiles ; `partis`, les participations qui ont quitté la partie ; `entrees`, les
+  nouvelles écrites depuis le curseur, à la forme et dans l'ordre de l'activité.
+- Un message porte des valeurs du moment, et chaque nouvelle son `id` : le recevoir deux fois ne
+  change rien. Un seul peut réunir plusieurs changements ; il part aussi pour une nouvelle seule, et
+  rien ne part quand rien n'a changé.
+- `event: recharger`, `data: {}`, sans `id`, puis la fin : l'état et l'activité sont à relire. Le
+  curseur est absent, malformé, étranger au journal de cette partie, ou en retard de plus de 5 000
+  changements de tuiles (`MAX_CATCH_UP`). Un code d'erreur ferait rouvrir le client au même curseur.
 - `event: fin`, `data: {}`, sans `id`, puis la fin : la partie est close, et son résultat se lit
   (voir « Partie »). Le flux reste ouvert le terme passé, jusqu'à cette clôture, que le `worker`
-  écrit quelques secondes plus tard ; les derniers changements partent avant `fin`.
+  écrit quelques secondes plus tard ; les derniers changements, dont l'entrée `fin`, partent avant
+  le message `fin`.
 - Un battement, `: ping`, part toutes les 15 s de silence : c'est celui de FastAPI.
 - Le flux finit à l'arrêt de l'`api`, à l'échéance du jeton qui l'a ouvert, après `fin`, et après le
   message qui porte le départ de son propre joueur. Dans ces trois derniers cas, le rouvrir rend un
   refus : 401, 409 ou 403. Celui d'un joueur dont le compte est supprimé après le terme finit à la
-  clôture, sans `fin`.
+  clôture : il en reçoit l'entrée `fin`, sans le message `fin`.
 - 2 flux à la fois par compte, un troisième finissant le plus ancien, et 20 ouvertures par 10 minutes
   (voir « Limitation de débit »).
 
-Les refus des deux routes, avant le premier octet du flux :
+Les refus des trois routes, avant le premier octet du flux :
 
 | Refus, dans l'ordre où ils se testent | Quand |
 |---|---|
@@ -949,6 +979,8 @@ Les refus des deux routes, avant le premier octet du flux :
 `domains/flux/lecture.py` porte les deux lectures, `read_state` et `read_changes`, chacune dans un
 instantané que l'appelant ouvre (voir « Sessions »). La seconde ne rejoue pas le journal : il lui dit
 quelles tuiles et quels joueurs ont été touchés, et elle lit leurs valeurs du moment.
+`read_entries` (`domains/flux/activite.py`) tire les nouvelles du journal, pour l'activité comme pour
+les changements : la règle des entrées ne s'écrit que là.
 
 `domains/flux/diffusion.py` pousse ces changements (cadrage §13.8). **Rien ne transporte de données
 entre l'écriture et la diffusion** : un réveil dit seulement que le journal d'une partie a grandi,
@@ -1002,15 +1034,15 @@ se comptent les débits ») : le compte n'est connu qu'après l'authentification
 window)` (`dependencies.py`), qui remplace `CurrentAccount`, ou celle du domaine, derrière
 `PlayerAccount`, pour les lots de positions et les flux ; ou dans la route : le rafraîchissement ne
 connaît son compte qu'après avoir lu la session, un code de partie n'est compté que s'il est
-inconnu, et l'état se compte à son entrée. Au-delà du quota, elle lève `RateLimited` : le même 429,
-avec son `Retry-After`. Derrière une dépendance, chaque requête authentifiée compte, que la route la
-serve ou la refuse : un compte n'essaie pas plus de pseudos que son débit. Le rafraîchissement, lui,
-ne compte que ce qui émet un jeton. Un code de partie est compté **avant** d'être lu, puis rendu,
-par `refund_per_account(request, action, account_id)`, s'il n'était pas inconnu : une rafale
-simultanée ne passe pas la borne. Le quota atteint, tout code est refusé, même connu : le servir
-dirait lequel existe. Un passage refusé, lui, ne compte pas. Deux vérifications simultanées d'un
-compte à neuf codes inconnus voient donc la seconde refusée, même sur un code connu ; la suivante
-passe.
+inconnu, et l'état comme l'activité se comptent à leur entrée. Au-delà du quota, elle lève
+`RateLimited` : le même 429, avec son `Retry-After`. Derrière une dépendance, chaque requête
+authentifiée compte, que la route la serve ou la refuse : un compte n'essaie pas plus de pseudos que
+son débit. Le rafraîchissement, lui, ne compte que ce qui émet un jeton. Un code de partie est
+compté **avant** d'être lu, puis rendu, par `refund_per_account(request, action, account_id)`, s'il
+n'était pas inconnu : une rafale simultanée ne passe pas la borne. Le quota atteint, tout code est
+refusé, même connu : le servir dirait lequel existe. Un passage refusé, lui, ne compte pas. Deux
+vérifications simultanées d'un compte à neuf codes inconnus voient donc la seconde refusée, même sur
+un code connu ; la suivante passe.
 
 | Action | Quota |
 |---|---|
@@ -1021,6 +1053,7 @@ passe.
 | `code_inconnu` | 10 codes inconnus par heure — `GET` et `POST /v1/invitation` ensemble |
 | `positions` | 30 par minute — `POST /v1/positions` ; un lot refusé en 409 ou en 422 compte aussi, sauf un JSON illisible, que FastAPI refuse avant l'authentification |
 | `etat` | 30 par minute — `GET /v1/partie/{id}/etat` ; une lecture refusée en 403 ou en 409 compte aussi |
+| `activite` | 30 par minute — `GET /v1/partie/{id}/activite` ; une lecture refusée en 403 ou en 409 compte aussi |
 | `flux` | 20 par 10 minutes — `GET /v1/partie/{id}/flux` ; une ouverture refusée en 403 ou en 409 compte aussi |
 | `session_perdue` | 1 alerte par heure (voir « Sentry ») ; au-delà, elle se tait, et le refus du rafraîchissement ne change pas |
 
@@ -1337,9 +1370,10 @@ Les bases de la suite de tests ne sont pas concernées : chacune naît vide, à 
   `neutralisation.py` la libération des tuiles d'un joueur parti et la clôture d'une partie sans
   joueur ; `cloture.py` celle d'une partie à son terme et son instantané de fin ; `statistiques.py`
   les statistiques que les deux écrivent (voir « Le worker »).
-  `flux/` (Flux & notifications) : `lecture.py` l'état d'une partie et ses changements depuis un
-  curseur ; `diffusion.py` les flux ouverts, leurs réveils et l'écoute de PostgreSQL ; `routes.py`
-  les routes de l'état et du flux, montées sous `/v1` (voir « État et flux »).
+  `flux/` (Flux & notifications) : `activite.py` les nouvelles d'une partie, tirées du journal ;
+  `lecture.py` l'état d'une partie et ses changements depuis un curseur ; `diffusion.py` les flux
+  ouverts, leurs réveils et l'écoute de PostgreSQL ; `routes.py` les routes de l'état, de l'activité
+  et du flux, montées sous `/v1` (voir « État et flux »).
 
 **Les réglages sensibles sont des `Secret`** — aujourd'hui l'URL de base, qui porte le mot de
 passe de PostgreSQL, la clé des jetons d'accès et le secret Mapbox d'émission. Les afficher, les
