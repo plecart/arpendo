@@ -3,9 +3,9 @@
 *Annexe au document de cadrage (`01-cadrage.md`, §17 point 2).*
 
 > **Ce document ne contient que ce que le projet va payer.** Le coût d'hébergement — la VM, la
-> sauvegarde de la base, les domaines et la montée de taille — est décidé et calculé dans l'ADR
-> `backend-05`, aux tarifs relevés à la source les 4 et 5 décembre 2026 : ce document y renvoie
-> sans en recopier le détail.
+> sauvegarde de la base, les domaines et la montée de taille — est décidé et calculé dans les ADR
+> `backend-05` et `backend-13`, aux tarifs relevés à la source en décembre 2026 : ce document y
+> renvoie sans en recopier le détail.
 >
 > **Les autres tarifs ont été relevés à la source le 10 août 2026.** Mapbox fait exception : sa
 > réponse écrite du 7 décembre 2026 (§4). Les postes marqués ⛔ n'ont pas pu être vérifiés et ne
@@ -111,7 +111,7 @@ Classées par dégât maximal possible, pas par coût nominal.
 | **1** | **Mapbox** | Alerte **dès le premier dollar facturé** (le seuil du palier gratuit n'est pas écrit, §4). Aucun jeton dans l'APK : jeton temporaire d'une heure émis par l'api, secret serveur à portée minimale, coupure par suppression de ce secret (cadrage §13.10, `documents/setup/mapbox.md`). **Surveiller le ratio MAU / joueurs actifs réels** — une divergence est la signature d'un abus |
 | **2** | **Sentry** | Filtrage entrant et échantillonnage configurés **dès le jour 1**, en même temps que le scrubbing PII (§13.10). 5 000 erreurs se consomment en heures si une exception boucle en arrière-plan |
 | **3** | **CDN / WAF de bordure** *(une fois activé)* | Alerte à fixer avec l'offre choisie, à la publication publique |
-| **4** | **Disque de la VM** | La base croît de façon monotone : la facture ne bouge pas, mais le disque se remplit. La purge des positions à 72 h (§12.3) **est un garde-fou**, pas seulement une obligation RGPD ; au-delà de 70 % de disque, la VM monte d'une taille (ADR `backend-05`) |
+| **4** | **Disque de la VM** | La base croît de façon monotone : la facture ne bouge pas, mais le disque se remplit. La purge des positions à 72 h (§12.3) **est un garde-fou**, pas seulement une obligation RGPD ; au-delà de 70 % de disque, la VM monte d'une taille (ADR `backend-05`, `backend-13`) |
 | **5** | Compte Hetzner | Alerte de coût à 50 € puis 100 € HT, posée dans la console (« Usage ») : un courriel, pas un plafond. Filet contre ce qu'un jeton d'API fuité provisionnerait hors de la capacité prévue (ADR `backend-05`) |
 
 > **Ce qui n'a pas besoin d'alerte propre :** la VM, base comprise, et la Storage Box sont
@@ -144,7 +144,7 @@ Classées par dégât maximal possible, pas par coût nominal.
 
 ## Sources
 
-- ADR `backend-05` et ses sources, pour l'hébergement (Hetzner, relevés des 4 et 5 décembre 2026)
+- ADR `backend-05`, `backend-13` et leurs sources, pour l'hébergement (Hetzner, relevés de décembre 2026)
 - [Mapbox — Pricing](https://www.mapbox.com/pricing) (requêtes directes de tuiles)
 - [Mapbox — Accounts, Pricing](https://docs.mapbox.com/accounts/guides/pricing/) (« Maps SDK for Unity MAUs », relevé le 4 décembre 2026)
 - Réponse écrite de Mapbox du 7 décembre 2026 (`documents/refonte/questions-mapbox.md`)
