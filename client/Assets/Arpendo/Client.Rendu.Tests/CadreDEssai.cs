@@ -18,9 +18,9 @@ namespace Arpendo.Client.Rendu.Tests
         {
             var (haut, bas) = (new CadreDuHaut(textes), new CadreDuBas());
             haut.Afficher(Partie(DateTimeOffset.UtcNow.AddHours(52.5)));
-            calques[Calque.Cadre].Add(haut);
-            calques[Calque.Cadre].Add(bas);
-            return new HabillageDeLaCarte(calques, textes, haut, bas);
+            var habillage = new HabillageDeLaCarte(calques, textes, haut, bas);
+            habillage.Poser();
+            return habillage;
         }
     }
 }

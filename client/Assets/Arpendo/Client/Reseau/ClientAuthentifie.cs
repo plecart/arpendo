@@ -14,9 +14,10 @@ namespace Arpendo.Client.Reseau
     /// Les routes à jeton d'accès de l'api : une requête par <see cref="EchangeAuthentifie"/> et le
     /// client HTTP du processus, et le corps JSON de son succès. Chaque requête porte
     /// <c>Authorization: Bearer</c>, et <c>X-Client-Build</c> que pose <see cref="ClientHttp"/>, comme
-    /// celles de <c>:capture</c> (<c>api/README.md</c>, « Contrôle de version du client »).
+    /// celles de <c>:capture</c> (<c>api/README.md</c>, « Contrôle de version du client »). Une instance par processus,
+    /// que chaque client d'un domaine reçoit : <see cref="EchangeFini"/> les voit tous.
     /// </summary>
-    sealed class ClientAuthentifie
+    public sealed class ClientAuthentifie
     {
         readonly IRelaisDeSession relais;
         readonly ClientHttp client;
@@ -32,6 +33,10 @@ namespace Arpendo.Client.Reseau
             this.client = client;
             racine = racineApi.TrimEnd('/');
         }
+
+        /// <summary>L'issue de chaque échange, quel que soit l'appel, juste avant que son appelant la reçoive : une session
+        /// perdue s'y constate, sans que celui-ci y pense.</summary>
+        public event Action<IssueAuthentifiee> EchangeFini;
 
         /// <summary>Demande une route par <c>GET</c>.</summary>
         /// <typeparam name="T">La forme du corps, que lit <see cref="JsonUtility"/> : une classe
@@ -95,6 +100,7 @@ namespace Arpendo.Client.Reseau
                 recu = await requete(new Dictionary<string, string> { ["Authorization"] = "Bearer " + jeton });
                 return recu.Echange;
             });
+            EchangeFini?.Invoke(issue);
             return (issue, recu);
         }
 

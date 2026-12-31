@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Arpendo.Client.Partie;
 using Arpendo.Client.Rendu.Tests;
-using Arpendo.Client.Tests.Reseau;
+using Arpendo.Client.Reseau;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Partie;
 using Arpendo.Domaine.Reseau;
@@ -34,7 +34,7 @@ namespace Arpendo.Client.Tests.Partie
         T Demander<T>(Func<IPartieDuJoueur, Task<T>> demande)
         {
             var client = new ClientHttp(tentative, new Reprises(_ => throw new InvalidOperationException("une reprise")), 42);
-            var reponse = demande(new ClientDeLaPartie(relais, client, "https://api.example/"));
+            var reponse = demande(new ClientDeLaPartie(new ClientAuthentifie(relais, client, "https://api.example/")));
             Assert.That(reponse.IsCompleted, Is.True);
             return reponse.GetAwaiter().GetResult();
         }

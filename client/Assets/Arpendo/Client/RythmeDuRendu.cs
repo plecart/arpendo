@@ -8,13 +8,14 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client
 {
     /// <summary>
-    /// Le rythme du rendu, une fois la carte ouverte : 30 images par seconde tant que l'écran change, une par
-    /// seconde après une seconde sans changement, pour la batterie. L'application, elle, tourne toujours à 30.
+    /// Le rythme du rendu, une fois la carte ouverte et tant qu'il est actif : 30 images par seconde tant que l'écran
+    /// change, une par seconde après une seconde sans changement, pour la batterie. L'application, elle, tourne toujours à 30.
     /// </summary>
     /// <remarks>
     /// Il s'éveille de lui-même au doigt, à la caméra, à une transition d'interface, à un texte qui change et à
     /// la relecture du système, dont le retour au premier plan. Tout autre changement à l'écran appelle
-    /// <see cref="Reveiller"/> ; oublié, il se voit en une seconde au pire.
+    /// <see cref="Reveiller"/> ; oublié, il se voit en une seconde au pire. Inactif, il rend au moteur ses réglages : les
+    /// écrans du démarrage ont des indicateurs et un curseur de saisie.
     /// </remarks>
     public sealed class RythmeDuRendu : MonoBehaviour
     {
@@ -55,7 +56,7 @@ namespace Arpendo.Client
             Systeme.Suivre(racine, Reveiller);
         }
 
-        void Awake()
+        void OnEnable()
         {
             _cadenceDAvant = Application.targetFrameRate;
             Application.targetFrameRate = ImagesParSeconde;
@@ -95,7 +96,7 @@ namespace Arpendo.Client
             return false;
         }
 
-        void OnDestroy()
+        void OnDisable()
         {
             Application.targetFrameRate = _cadenceDAvant;
             OnDemandRendering.renderFrameInterval = 1;

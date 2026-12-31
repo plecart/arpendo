@@ -38,7 +38,9 @@ namespace Arpendo.Client.Rendu.Tests
             var avant = _cadre.worldBound;
             Assert.That(Calques.panel.Pick(avant.center), Is.Null);
 
-            new HabillageDeLaCarte(Calques, Textes.Fr, new CadreDuHaut(Textes.Fr), _cadre).Ouvrir(CameraDEssai.Creer(), logo: null);
+            var habillage = new HabillageDeLaCarte(Calques, Textes.Fr, new CadreDuHaut(Textes.Fr), _cadre);
+            habillage.Poser();
+            habillage.Ouvrir(CameraDEssai.Creer(), logo: null);
             yield return MiseEnPage();
             Assert.That(_cadre.worldBound, Is.EqualTo(avant));
             Assert.That(Calques.panel.Pick(avant.center), Is.InstanceOf<SurfaceDeLaCarte>());

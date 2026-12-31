@@ -15,7 +15,7 @@ namespace Arpendo.Client.Demarrage
     /// <summary>
     /// Mène le démarrage (spec UX §2.1) : il déroule la séquence sous l'écran d'attente, montre l'écran de
     /// son arrêt et la reprend quand le joueur l'a levé. L'écran bloquant de la mise à jour s'ouvre à tout
-    /// moment, même après la séquence.
+    /// moment, même après la séquence, qui peut se relancer après sa fin : une session perdue en partie.
     /// </summary>
     public sealed class PiloteDuDemarrage
     {
@@ -55,7 +55,6 @@ namespace Arpendo.Client.Demarrage
             _hierarchieDeConnexion = Hierarchie(connexion.Ecran.AjouterA);
             _hierarchieDuPseudo = Hierarchie(pseudo.Ecran.AjouterA);
             _conditions = ConditionsDeLAttente;
-            calques[Calque.Bandeau].Add(_bandeau);
 
             _attente.ReessayerDemande += Derouler;
             connexion.SessionOuverte += Derouler;
@@ -68,7 +67,8 @@ namespace Arpendo.Client.Demarrage
             reprises.ReseauAbsentChange += ActualiserLeBandeau;
         }
 
-        /// <summary>La séquence est finie, ses écrans retirés.</summary>
+        /// <summary>La séquence est finie, ses écrans retirés. Se relève à chaque fin : <see cref="Derouler"/> peut la
+        /// relancer après.</summary>
         public event Action Termine;
 
         /// <summary>Déroule la séquence depuis sa première étape ; sans effet pendant un déroulé.</summary>
@@ -125,6 +125,9 @@ namespace Arpendo.Client.Demarrage
         {
             _calques[Calque.Ecran].Clear();
             _calques[Calque.Ecran].Add(ecran);
+            // La première fois, et quand la séquence se relance après sa fin.
+            if (_bandeau.parent == null)
+                _calques[Calque.Bandeau].Add(_bandeau);
             _calques.Offrir(Calque.Ecran, hierarchie);
             Preparer(conditions, titre);
         }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Rendu.Tests;
-using Arpendo.Client.Tests.Reseau;
+using Arpendo.Client.Reseau;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Reseau;
 using NUnit.Framework;
@@ -33,7 +33,7 @@ namespace Arpendo.Client.Tests.Compte
         T Demander<T>(Func<ICompteDuJoueur, Task<T>> demande)
         {
             var client = new ClientHttp(tentative, new Reprises(_ => Task.CompletedTask), 42);
-            var reponse = demande(new ClientDuCompte(relais, client, "https://api.example/"));
+            var reponse = demande(new ClientDuCompte(new ClientAuthentifie(relais, client, "https://api.example/")));
             Assert.That(reponse.IsCompleted, Is.True);
             return reponse.Result;
         }

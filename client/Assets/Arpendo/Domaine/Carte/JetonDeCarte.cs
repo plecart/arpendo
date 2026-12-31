@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Arpendo.Domaine.Compte;
+using Arpendo.Domaine.Reseau;
 
 namespace Arpendo.Domaine.Carte
 {
@@ -63,8 +64,9 @@ namespace Arpendo.Domaine.Carte
     /// <para>
     /// Un jeton que Mapbox refuse (<see cref="AccesAuxTuiles"/>) avant son renouvellement est aussi un essai manqué,
     /// et il est retiré. Des tuiles livrées avec lui n'y changent rien : seul un jeton qui a vécu jusque-là sans
-    /// refus remet le compte à zéro. À partir du premier refus, une onzième demande attend en plus que la première
-    /// ait une heure : livraisons, refus et pannes mêlés restent sous le débit de la route.
+    /// refus remet le compte à zéro. À partir du premier refus, ou de la première session retrouvée, qui le remet aussi
+    /// (<see cref="SessionRetrouvee"/>), une onzième demande attend en plus que la première ait une heure : livraisons,
+    /// refus, pannes et reconnexions mêlés restent sous le débit de la route.
     /// </para>
     /// <para>
     /// La fin d'une demande n'est connue qu'au <see cref="Tic"/> suivant, qui date le début de
@@ -101,8 +103,9 @@ namespace Arpendo.Domaine.Carte
         // Le jeton courant n'était pas déjà à renouveler à sa demande, et Mapbox ne l'a pas refusé.
         bool bon;
 
-        // Mapbox a refusé un jeton depuis le démarrage.
-        bool refuse;
+        // Mapbox a refusé un jeton, ou une session a été retrouvée, depuis le démarrage : les attentes ne bornent plus
+        // seules le débit.
+        bool compter;
 
         /// <summary>Aucun jeton, et la première demande due.</summary>
         /// <param name="demander">Une demande au serveur.</param>
@@ -157,17 +160,29 @@ namespace Arpendo.Domaine.Carte
             jeton = null;
             expiration = default;
             bon = false;
-            refuse = true;
+            compter = true;
+        }
+
+        /// <summary>
+        /// Le joueur s'est reconnecté : les attentes des essais manqués s'oublient, et une demande due part au prochain
+        /// <see cref="Tic"/>, sous le débit de la route. Seul le délai d'un 429 reste dû.
+        /// </summary>
+        public void SessionRetrouvee()
+        {
+            if (DemandeEnException || DernierEchec?.Echange?.Issue != IssueDEchange.TropDeRequetes)
+                espacement.RemettreAZero();
+            compter = true;
         }
 
         // Les attentes tiennent seules une panne sous le débit. Avec des refus, un jeton du cache du serveur, proche de
-        // sa fin, vit en quelques minutes jusqu'à son renouvellement : elles repartiraient de zéro trop tôt.
+        // sa fin, vit en quelques minutes jusqu'à son renouvellement : elles repartiraient de zéro trop tôt ; à chaque
+        // reconnexion, elles en repartent.
         bool DebitEpuise(DateTimeOffset maintenant)
         {
             // Une demande que l'horloge, corrigée en arrière, date du futur s'oublie, au lieu de geler les suivantes.
             while (demandesDeLHeure.Count > 0 && (maintenant < demandesDeLHeure.Peek() || maintenant - demandesDeLHeure.Peek() >= Heure))
                 demandesDeLHeure.Dequeue();
-            return refuse && demandesDeLHeure.Count >= DemandesParHeure;
+            return compter && demandesDeLHeure.Count >= DemandesParHeure;
         }
 
         // Vrai aussi avant le premier jeton : l'expiration est alors la plus ancienne des dates.

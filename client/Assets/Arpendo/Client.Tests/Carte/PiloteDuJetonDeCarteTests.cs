@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Arpendo.Client.Carte;
 using Arpendo.Client.Rendu.Tests;
-using Arpendo.Client.Tests.Reseau;
+using Arpendo.Client.Reseau;
 using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Interface;
@@ -49,7 +49,7 @@ namespace Arpendo.Client.Tests.Carte
         }
 
         static ClientDuJetonDeCarte Client(FausseTentative tentative, Reprises reprises) => new ClientDuJetonDeCarte(
-            new FauxRelais { Reponse = new Jeton("jeton-a", 1) }, new ClientHttp(tentative, reprises, 42), "https://api.example");
+            new ClientAuthentifie(new FauxRelais { Reponse = new Jeton("jeton-a", 1) }, new ClientHttp(tentative, reprises, 42), "https://api.example"));
 
         [Test]
         public void Au_premier_jeton_la_carte_s_ouvre_et_un_renouvellement_ne_la_rouvre_pas()

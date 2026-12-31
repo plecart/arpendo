@@ -4,14 +4,14 @@ using System.Text;
 using System.Threading.Tasks;
 using Arpendo.Domaine.Reseau;
 
-namespace Arpendo.Client.Tests.Reseau
+namespace Arpendo.Client.Rendu.Tests
 {
     /// <summary>
     /// Une tentative HTTP dont chaque appel rend aussitôt la réponse que le test lui donne, la même pour toutes
     /// les routes ou celle de sa route, et note la requête reçue. Par défaut, un 200 au corps <c>{}</c>, et une
     /// avance du téléphone inconnue.
     /// </summary>
-    sealed class FausseTentative : ITentativeHttp
+    public sealed class FausseTentative : ITentativeHttp
     {
         /// <summary>Le statut d'une réponse perdue : la requête est partie, le délai est dépassé.</summary>
         public const int Perdue = -1;
