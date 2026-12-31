@@ -425,10 +425,10 @@ async def test_une_tokens_api_en_echec_rend_503_sans_rien_mettre_en_cache(
     assert (refusee.status_code, refusee.json()) == (503, MAPBOX_INJOIGNABLE)
     assert (servie.status_code, len(mapbox.requetes)) == (200, 2)
     assert [
-        (ligne["level"], ligne["raison"])
+        (ligne["level"], ligne["event"], ligne.get("raison"))
         for ligne in lignes()
-        if ligne["event"] == "mapbox.injoignable"
-    ] == [("warning", raison)]
+        if str(ligne["event"]).startswith("mapbox.")
+    ] == [("warning", "mapbox.injoignable", raison), ("info", "mapbox.jeton_servi", None)]
 
 
 SCENARIOS: dict[str, tuple[Reponse, bool]] = {
