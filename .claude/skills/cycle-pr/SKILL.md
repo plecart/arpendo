@@ -642,7 +642,8 @@ fera pas dans cette PR finit par l'une de ces deux formes, et par rien d'autre :
 - `— reportée à #<N>` : `#<N>` est une issue ou une PR ouverte dont le corps cite cette PR, et que
   cette PR ne ferme pas. Y écrire
   l'essai en critère d'abord, avec sa ligne de journal, par `ecriture-relue.py issue edit <N>
-  --body-file <fichier>` — même si l'issue est en vol (`contraintes.md`, « Création d'issues en cours
+  --body-file <fichier>` — même si l'issue est en vol ; la PR qui la développe en reçoit alors un
+  commentaire (`ecriture-relue.py comment`), que sa porte de merge lit (`contraintes.md`, « Création d'issues en cours
   de cycle », barreau 2) ;
 - `— écartée : <raison>` : personne ne le fera, et la raison le dit.
 
