@@ -51,7 +51,7 @@ Lues par `cycle-pr`, `execution-qa` et la génération de CI. `n/a` = étape abs
 Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est modifier le justfile**.
 - install      : `just install`               # api ; sans `install-client`, qui demande Unity
 - install client : `just install-client`      # import Unity en batch d'un clone ou d'un worktree, sans tests ; poste seul
-- test         : `just test`                  # suite complète : api, `test-client`, `test-android`, pipeline
+- test         : `just test`                  # suite complète : api, `test-client`, `test-android`, pipeline ; api et pipeline en 4 processus chacune, `just processus=2 test` si la mémoire manque
 - test ciblé api : `just test-one <chemin|motif>`     # une seule cible, pour la boucle TDD ; options de pytest après elle
 - test client  : `just test-client`           # le domaine du client, `dotnet test` dans `client/dotnet/`
 - test ciblé client : `just test-one-client <filtre>` # `dotnet test --filter`, pour la boucle TDD du domaine ; options de `dotnet test` après lui

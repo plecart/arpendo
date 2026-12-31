@@ -151,6 +151,11 @@ jouent ce rôle — le même code, sans `.env`.
 > à `base` le schéma sous ses pieds. On ne partitionne pas une table par une clé de ligne quand
 > c'est la table qu'on supprime — d'où une base par suite, et non une clé de suite.
 >
+> `just test-api` répartit les fichiers de tests entre plusieurs processus (`pytest-xdist`), et une
+> fixture de session se joue une fois **par processus** : chacun a donc sa base, montée à `head`. Un
+> fichier reste entier dans un seul processus. Un test n'a ainsi de voisins qu'en dehors de la base :
+> un port se prend libre, un fichier s'écrit sous `tmp_path`, jamais dans le dépôt.
+>
 > Le nom porte un **jeton aléatoire** tiré au lancement, et non le pid. Un pid n'est unique que
 > parmi les processus vivants d'un même espace de nommage, et le système le **réattribue** : il
 > faudrait alors détruire avant de créer pour survivre à la collision, et cette destruction ne
@@ -175,8 +180,8 @@ jouent ce rôle — le même code, sans `.env`.
 
 | Commande | Rôle |
 |---|---|
-| `just test-api` | suite complète avec couverture, seuil 85 % |
-| `just test-one tests/test_health.py` | une seule cible, pour la boucle TDD |
+| `just test-api` | suite complète en quatre processus, avec couverture, seuil 85 % ; `just processus=2 test-api` en prend deux |
+| `just test-one tests/test_health.py` | une seule cible, en un processus, pour la boucle TDD |
 | `just lint-api` | `ruff check` |
 | `just fmt-api` / `just fmt-check-api` | `ruff format` |
 | `just typecheck` | `mypy --strict` sur `src/` et `tests/` |
