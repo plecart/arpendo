@@ -83,8 +83,8 @@ WHERE last_refreshed_at >= date_trunc('month', now(), 'UTC');
 ```
 
 La requête ne vaut que pour le mois en cours : `last_refreshed_at` avance à chaque rafraîchissement.
-Les MAU dépassent toujours les joueurs, parce que les essais comptent aussi : 8 en décembre 2026, avant
-tout joueur. **Au-delà du double des joueurs actifs plus une dizaine, chercher un abus** (§4) — une
+Elle ne voit pas les comptes supprimés, dont les sessions partent avec eux. Les MAU dépassent en
+général les joueurs, parce que les essais comptent aussi : 8 en décembre 2026, avant tout joueur. **Au-delà du double des joueurs actifs plus une dizaine, chercher un abus** (§4) — une
 règle de départ, à recaler sur les premiers mois de jeu.
 
 ## 3. Ce que fait l'api avec `arpendo-api-tokens`
@@ -133,7 +133,7 @@ Mapbox : vérifier son nom avant de valider.
 2. Identifier le compte qui demandait les jetons (journal des requêtes, compteurs de rate limit)
    et le passer `banned` (cadrage §12.6), par `infra/README.md`, « Fermer un compte ».
 3. Recréer le secret (§1) sous un nouveau suffixe, le ranger dans KeePass, le poser sur le serveur
-   (« Poser le secret », ci-dessous), puis dans les `.env` du poste, qui partagent le même. Le service
+   (« Poser le secret », ci-dessous), puis finir par les étapes 3 et 5 de la rotation. Le service
    reprend au premier jeton émis. À l'exercice, la coupure a duré 23 minutes, gestes compris.
 
 **Rotation — au moins tous les 90 jours, ou après tout soupçon de fuite du `.env` :**
@@ -169,11 +169,12 @@ read -rsp "Nouveau secret : " S; echo
 Puis l'écriture, qui rend `root 600` et `1`, et la vérification :
 
 ```bash
-[ -n "$S" ] && printf 'MAPBOX_TOKENS_SECRET=%s\n' "$S" | sudo sh -c 'f=/opt/arpendo/.env; cp -p $f $f.neuf && { grep -v "^MAPBOX_TOKENS_SECRET=" $f; cat; } > $f.neuf && mv $f.neuf $f && stat -c "%U %a" $f && grep -c "^MAPBOX_TOKENS_SECRET=" $f'; unset S
-compose up -d --wait && verifier
+if [ -n "$S" ] && printf 'MAPBOX_TOKENS_SECRET=%s\n' "$S" | sudo sh -c 'f=/opt/arpendo/.env; n=$(cat); ! printf "%s\n" "$n" | grep -qxFf - $f && cp -p $f $f.neuf && { grep -v "^MAPBOX_TOKENS_SECRET=" $f; printf "%s\n" "$n"; } > $f.neuf && mv $f.neuf $f && stat -c "%U %a" $f && grep -c "^MAPBOX_TOKENS_SECRET=" $f'; then compose up -d --wait && verifier; else echo "RIEN ECRIT"; fi; unset S
 ```
 
-`JETON EMIS` : le secret est bon. `HTTP 401` : il est mal copié, ou supprimé. Recréer `api` et
+`JETON EMIS` : le secret est bon. `HTTP 401` : il est mal copié, ou supprimé. `RIEN ECRIT` : l'invite
+était vide, ou la valeur est celle déjà en place — l'ancien secret sert encore : ne rien supprimer,
+recommencer. Recréer `api` et
 `worker` a pris moins de dix secondes.
 
 ---

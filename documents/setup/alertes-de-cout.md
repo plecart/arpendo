@@ -16,15 +16,16 @@ fait ([offre cloud](https://www.hetzner.com/cloud/cost-optimized/), lue le 31 d�
 barrière est la page « Limits », commune à tous les projets du compte : 28 vCPU partagés et 19 dédiés le
 31 décembre 2026. Une baisse a été demandée ce jour-là — 8 vCPU partagés, aucun dédié, ni répartiteur de
 charge, ni IP flottante, ni volume, 5 snapshots, 8 IP primaires, 2 Storage Boxes —, et reste sans réponse.
-Obtenue, une taille ou une machine de plus demandera d'abord une hausse.
+Obtenue, dépasser 8 vCPU au total demandera d'abord une hausse.
 
 ### Le courriel arrive
 
 1. Projet Arpendo, « Security », « API tokens » : **supprimer tous les jetons**. Le workflow `deploy`
    s'arrête jusqu'au suivant (`documents/setup/rotation-des-secrets.md`, « `HCLOUD_TOKEN` »).
-2. « Servers », « Volumes », « Load Balancers », « Storage Boxes », « Snapshots » : relever ce qui n'est
+2. « Servers », « Volumes », « Load Balancers », « IPs », « Storage Boxes », snapshots : relever ce qui n'est
    pas attendu — une VM, une Storage Box et une IPv4, le 31 décembre 2026. « Activities » liste
-   les créations, datées.
+   les créations, datées. Pare-feu `arpendo` : ne garder que le 443 — un `deploy` coupé par l'étape 1 y
+   laisse sa règle —, et valider par « Save changes », en bas de page.
 3. **Supprimer** ce qui est inconnu. Jamais la VM de production ni la Storage Box sans avoir vérifié leur
    nom : elles portent la base et ses archives.
 4. Chercher la fuite, puis reposer un jeton par sa procédure de rotation.
@@ -52,13 +53,14 @@ message d'une exception, ni celui d'un journal
 ([Event PII Fields](https://docs.sentry.io/security-legal-pii/scrubbing/server-side-scrubbing/event-pii-fields/),
 lue le 31 décembre 2026).
 
-**Projet `app`**, en plus — « Prevent Storing of IP Addresses » actif, et cinq règles « Mask » :
+**Projet `app`**, en plus — « Prevent Storing of IP Addresses » actif, et six règles « Mask » :
 
 | Type | Motif | Source |
 |---|---|---|
 | Regex | `(?i)bearer\s+[a-z0-9._~+/-]+=*\|(?:(?:pk\|sk\|tk)\.)?eyJ[a-z0-9_-]*\.[a-z0-9_-]*(?:\.[a-z0-9_-]*)?` | `** \|\| $error.value \|\| $message` |
 | Regex | `-?[0-9]{1,3}\.[0-9]{4,}(?:[^0-9]{1,20}-?[0-9]{1,3}\.[0-9]{4,})+` | la même |
 | Regex | `(?i)(?:latitude\|longitude\|(?:\b\|_\|[0-9])(?:lat\|lon))[^a-z0-9][^0-9]{0,19}[0-9]{1,3}\.[0-9]+` | la même |
+| Regex | `(?:^\|[^A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?:$\|[^A-Za-z0-9_-])` | la même |
 | Email addresses | | `$error.value \|\| $message` |
 | Anything | | `$user.geo.** \|\| lat \|\| lon \|\| latitude \|\| longitude` |
 
