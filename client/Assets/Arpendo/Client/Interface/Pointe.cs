@@ -1,34 +1,34 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Interface
 {
     /// <summary>
-    /// Une surface en pointe (spec UX §1.3), derrière un libellé ou une saisie : un fond, un contour intérieur, ou
-    /// les deux. Son bord droit avance toujours ; le gauche avance, est droit, ou s'entaille pour s'emboîter dans une
-    /// autre. L'avancée est fixe : une surface plus haute a ses pointes plus ouvertes. Elle ne se redessine que si sa
-    /// taille ou ses couleurs changent.
+    /// Une surface en pointe (spec UX §1.3), derrière un libellé ou une saisie. Son bord droit avance toujours ; le
+    /// gauche avance, est droit, ou s'entaille pour s'emboîter dans une autre, selon <c>--pointe-gauche</c>. L'avancée,
+    /// que donne <c>--pointe-bout</c>, est fixe : une surface plus haute a ses pointes plus ouvertes.
     /// </summary>
-    public sealed class Pointe : VisualElement
+    public sealed class Pointe : Polygone
     {
         static readonly CustomStyleProperty<float> Avancee = new CustomStyleProperty<float>("--pointe-bout");
         // 1, une pointe ; 0, un bord droit ; -1, une entaille.
         static readonly CustomStyleProperty<float> SensAGauche = new CustomStyleProperty<float>("--pointe-gauche");
-        static readonly CustomStyleProperty<Color> CouleurDuFond = new CustomStyleProperty<Color>("--pointe-fond");
-        static readonly CustomStyleProperty<Color> CouleurDuContour = new CustomStyleProperty<Color>("--pointe-contour");
-        static readonly CustomStyleProperty<float> EpaisseurDuContour = new CustomStyleProperty<float>("--pointe-trait");
 
-        (float Avancee, float Gauche, Color Fond, Color Contour, float Trait) _dessin;
+        (float Gauche, float Droite) _avancees;
 
         /// <param name="classe">La classe USS, qui donne sa place et ses couleurs.</param>
-        public Pointe(string classe)
-        {
-            pickingMode = PickingMode.Ignore;
-            AddToClassList("pointe");
-            AddToClassList(classe);
-            generateVisualContent += Dessiner;
-            RegisterCallback<CustomStyleResolvedEvent>(resolu => Lire(resolu.customStyle));
-        }
+        public Pointe(string classe) : base("pointe", classe) =>
+            RegisterCallback<CustomStyleResolvedEvent>(resolu =>
+            {
+                resolu.customStyle.TryGetValue(Avancee, out var avancee);
+                resolu.customStyle.TryGetValue(SensAGauche, out var gauche);
+                var avancees = (gauche * avancee, avancee);
+                if (avancees == _avancees)
+                    return;
+                _avancees = avancees;
+                MarkDirtyRepaint();
+            });
 
         /// <summary>
         /// Les six sommets de la surface, du haut gauche dans le sens des aiguilles d'une montre, tous ses bords
@@ -56,40 +56,7 @@ namespace Arpendo.Client.Interface
             };
         }
 
-        void Lire(ICustomStyle style)
-        {
-            style.TryGetValue(Avancee, out var avancee);
-            style.TryGetValue(SensAGauche, out var gauche);
-            style.TryGetValue(CouleurDuFond, out var fond);
-            style.TryGetValue(CouleurDuContour, out var contour);
-            style.TryGetValue(EpaisseurDuContour, out var trait);
-            // Un appui résout le style sans rien changer au dessin.
-            if ((avancee, gauche, fond, contour, trait).Equals(_dessin))
-                return;
-            _dessin = (avancee, gauche, fond, contour, trait);
-            MarkDirtyRepaint();
-        }
-
-        void Dessiner(MeshGenerationContext contexte)
-        {
-            if (contentRect.height <= 0f)
-                return;
-            var crayon = contexte.painter2D;
-            if (_dessin.Fond.a > 0f)
-            {
-                Tracer(crayon, 0f);
-                crayon.fillColor = _dessin.Fond;
-                crayon.Fill();
-            }
-            if (_dessin.Trait > 0f)
-            {
-                Tracer(crayon, _dessin.Trait / 2f);
-                crayon.strokeColor = _dessin.Contour;
-                crayon.lineWidth = _dessin.Trait;
-                crayon.Stroke();
-            }
-        }
-
-        void Tracer(Painter2D crayon, float retrait) => crayon.TracerLeContour(Sommets(contentRect.size, _dessin.Gauche * _dessin.Avancee, _dessin.Avancee, retrait));
+        /// <inheritdoc/>
+        protected override IReadOnlyList<Vector2> SommetsRentres(float retrait) => Sommets(contentRect.size, _avancees.Gauche, _avancees.Droite, retrait);
     }
 }

@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using Arpendo.Client.Carte;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
@@ -136,9 +135,7 @@ namespace Arpendo.Client.Rendu.Tests
             Calques[Calque.Ecran].Clear();
             if (ecran == LEcranJeu)
             {
-                var cadre = new CadreDuBas();
-                Calques[Calque.Cadre].Add(cadre);
-                new HabillageDeLaCarte(Calques, Textes.Fr, cadre).Ouvrir(CameraDEssai.Creer(), logo: null);
+                CadreDEssai.Poser(Calques, Textes.Fr).Ouvrir(CameraDEssai.Creer(), logo: null);
                 return;
             }
             Calques[Calque.Ecran].Add(Pages[ecran]());
