@@ -51,13 +51,16 @@ namespace Arpendo.Client.Rendu.Tests
         /// Celle des événements et de <see cref="Time"/> reste la réelle.</summary>
         public void Avancer(float secondes) => _avance += secondes;
 
-        double Heure() => Time.realtimeSinceStartupAsDouble + _avance;
+        /// <summary>L'heure du panneau, en secondes : la réelle, plus ce dont elle a avancé.</summary>
+        public double Heure => Time.realtimeSinceStartupAsDouble + _avance;
+
+        double LireLHeure() => Heure;
 
         // Unity ne publie ce réglage que par son paquet com.unity.ui.test-framework, qui le pose de même.
         void PoserLHorloge()
         {
             var horloge = Racine.panel.GetType().GetProperty("TimeSinceStartupFunc", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            horloge.SetValue(Racine.panel, Delegate.CreateDelegate(horloge.PropertyType, this, ((Func<double>)Heure).Method));
+            horloge.SetValue(Racine.panel, Delegate.CreateDelegate(horloge.PropertyType, this, ((Func<double>)LireLHeure).Method));
         }
 
         public void Dispose()
