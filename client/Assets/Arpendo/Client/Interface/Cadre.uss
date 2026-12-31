@@ -1,0 +1,26 @@
+/*
+ * Le cadre de l'écran Jeu (ContourDuCadre, CadreDuBas) : spec UX §7.1. Il va jusqu'aux bords de
+ * l'écran ; la vue lui donne ce que demandent la zone sûre et la mention Mapbox.
+ */
+.contour-du-cadre {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    --contour-fond: var(--frame);
+    --contour-trait: var(--frame-edge);
+    --contour-coin: var(--corner-frame);
+}
+
+.cadre-du-bas {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    min-height: 66px;
+}
+
+.grand-palier .cadre-du-bas {
+    min-height: 72px;
+}

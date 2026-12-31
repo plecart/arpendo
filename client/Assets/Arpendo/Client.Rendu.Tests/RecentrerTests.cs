@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Arpendo.Client.Carte;
 using Arpendo.Client.Interface;
+using Arpendo.Client.Partie;
 using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
@@ -42,9 +43,14 @@ namespace Arpendo.Client.Rendu.Tests
         // Ce qui entre et sort, autour du bouton.
         VisualElement Cadre => LeBouton.parent;
 
-        Rect CadreDuBas => Calques.Q<VueDeLAttribution>().Cadre.worldBound;
+        Rect Bas => Calques.Q<CadreDuBas>().worldBound;
 
-        void OuvrirLaCarte() => new HabillageDeLaCarte(Calques, Textes.Fr).Ouvrir(_camera, _logo);
+        void OuvrirLaCarte(bool avecLogo = true)
+        {
+            var cadre = new CadreDuBas();
+            Calques[Calque.Cadre].Add(cadre);
+            new HabillageDeLaCarte(Calques, Textes.Fr, cadre).Ouvrir(_camera, avecLogo ? _logo : null);
+        }
 
         void Liberer()
         {
@@ -87,8 +93,8 @@ namespace Arpendo.Client.Rendu.Tests
             var bouton = LeBouton.worldBound;
             Assert.That(bouton.size, Is.EqualTo(new Vector2(56f, 56f)));
             Assert.That(bouton.xMax, Is.EqualTo(344f));
-            Assert.That(CadreDuBas.yMin - bouton.yMax, Is.EqualTo(64f).Within(0.1f));
-            Assert.That(CadreDuBas.height, (barre, echelle, rayon) == (24f, 1f, 48f) ? Is.EqualTo(66f) : Is.GreaterThan(66f));
+            Assert.That(Bas.yMin - bouton.yMax, Is.EqualTo(64f).Within(0.1f));
+            Assert.That(Bas.height, (barre, echelle, rayon) == (24f, 1f, 48f) ? Is.EqualTo(66f) : Is.GreaterThan(66f));
         }
 
         [UnityTest]
@@ -99,18 +105,18 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(avant, Is.EqualTo(670f));
 
             yield return Regler(systeme => systeme.EchelleDePolice = 2f);
-            Assert.That(LeBouton.worldBound.yMax, Is.EqualTo(avant - (CadreDuBas.height - 66f)).And.LessThan(avant));
+            Assert.That(LeBouton.worldBound.yMax, Is.EqualTo(avant - (Bas.height - 66f)).And.LessThan(avant));
             Assert.That(Noeud.frame, Is.EqualTo(Ecran.CadreALEcran(LeBouton)));
         }
 
         [UnityTest]
-        public IEnumerator Sans_attribution_il_reste_a_96_dp_du_bas()
+        public IEnumerator Sans_attribution_il_est_a_la_meme_place()
         {
-            new HabillageDeLaCarte(Calques, Textes.Fr).Ouvrir(_camera, logo: null);
+            OuvrirLaCarte(avecLogo: false);
             Liberer();
             yield return FinDeTransition();
 
-            Assert.That(LeBouton.worldBound.yMax, Is.EqualTo(704f));
+            Assert.That(LeBouton.worldBound.yMax, Is.EqualTo(670f));
         }
 
         // ─── Visible ou masqué ───

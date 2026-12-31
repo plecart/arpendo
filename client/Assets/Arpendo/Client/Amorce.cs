@@ -60,7 +60,7 @@ namespace Arpendo.Client
             if (Application.platform == RuntimePlatform.Android)
                 Demarrer(Configuration.Lire() ?? throw new InvalidOperationException("La build n'a pas écrit sa configuration : l'application ne démarre pas sans elle (cadrage §14.1)."));
             else
-                OuvrirLaCarte(new HabillageDeLaCarte(_calques, Textes.Fr), acces: null);
+                OuvrirLaCarte(PoserLeCadre(), acces: null);
         }
 
         void OnApplicationPause(bool enPause)
@@ -87,12 +87,20 @@ namespace Arpendo.Client
             pilote.Derouler();
         }
 
-        // D'ici au premier jeton, l'écran reste le fond uni de la caméra, et le bandeau dit pourquoi.
+        // L'écran Jeu sans sa carte : son cadre n'attend qu'une participation.
+        HabillageDeLaCarte PoserLeCadre()
+        {
+            var bas = new CadreDuBas();
+            _calques[Calque.Cadre].Add(bas);
+            return new HabillageDeLaCarte(_calques, Textes.Fr, bas);
+        }
+
+        // D'ici au premier jeton, le cadre entoure le fond uni de la caméra, et le bandeau dit pourquoi.
         void AttendreLeJeton(ClientDuJetonDeCarte client, Reprises reprises)
         {
             var jeton = new JetonDeCarte(client.Demander);
             var acces = new AccesAuxTuiles(jeton, () => DateTimeOffset.UtcNow);
-            var habillage = new HabillageDeLaCarte(_calques, Textes.Fr);
+            var habillage = PoserLeCadre();
             gameObject.AddComponent<PiloteDuJetonDeCarte>().Piloter(jeton, acces, reprises, habillage.Signaler, () => OuvrirLaCarte(habillage, acces));
         }
 

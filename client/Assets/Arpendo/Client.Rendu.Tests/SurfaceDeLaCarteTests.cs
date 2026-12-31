@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using Arpendo.Client.Carte;
 using Arpendo.Client.Interface;
+using Arpendo.Client.Partie;
 using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
@@ -28,7 +29,9 @@ namespace Arpendo.Client.Rendu.Tests
         {
             _logo = new Texture2D(254, 63);
             _camera = CameraDEssai.Creer(dureeDuRetourMs: () => DureeDuRetourMs);
-            _habillage = new HabillageDeLaCarte(Calques, Textes.Fr);
+            var cadre = new CadreDuBas();
+            Calques[Calque.Cadre].Add(cadre);
+            _habillage = new HabillageDeLaCarte(Calques, Textes.Fr, cadre);
             _habillage.Ouvrir(_camera, _logo);
         }
 
@@ -42,9 +45,10 @@ namespace Arpendo.Client.Rendu.Tests
 
         IPanel Panneau => Calques.panel;
 
-        VisualElement CadreDuBas => Calques.Q<VueDeLAttribution>().Cadre;
+        // La mention Mapbox, un contrôle qui cède ses glissements.
+        VisualElement Bande => Calques.Q(className: "attribution__bande");
 
-        Vector2 SurLeCadreDuBas => CadreDuBas.worldBound.min + new Vector2(8f, 16f);
+        Vector2 SurLaBande => Bande.worldBound.min + new Vector2(8f, 16f);
 
         static Vector2 ADroite(float dp) => Centre + new Vector2(dp, 0f);
 
@@ -224,7 +228,7 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Avec_un_ecran_tactile_un_doigt_qui_arrive_trouve_l_autre_a_sa_place([Values] bool dUnControle)
         {
             yield return MiseEnPage();
-            var arrivee = dUnControle ? SurLeCadreDuBas : new Vector2(SurLeCadreDuBas.x, 550f);
+            var arrivee = dUnControle ? SurLaBande : new Vector2(SurLaBande.x, 550f);
             var premier = new Vector2(arrivee.x, Centre.y);
             PoserSurLEcranTactile(premier);
             if (dUnControle)
@@ -333,14 +337,14 @@ namespace Arpendo.Client.Rendu.Tests
             [ValueSource(nameof(Glissements))] (string Cas, float Pose, float Glisse, float Appui, float Geste, bool Cede) glissement)
         {
             yield return MiseEnPage();
-            Vector2 SurLeCadreDuBasA(float dp) => SurLeCadreDuBas + new Vector2(dp, 0f);
+            Vector2 SurLaBandeA(float dp) => SurLaBande + new Vector2(dp, 0f);
             _ecran = new EcranTactileDEssai();
-            _ecran.Toucher(TouchPhase.Began, SurLeCadreDuBasA(glissement.Pose));
-            _ecran.Toucher(TouchPhase.Moved, SurLeCadreDuBasA(glissement.Glisse));
+            _ecran.Toucher(TouchPhase.Began, SurLaBandeA(glissement.Pose));
+            _ecran.Toucher(TouchPhase.Moved, SurLaBandeA(glissement.Glisse));
 
-            Doigt.Glisser(Panneau, SurLeCadreDuBasA(glissement.Appui), SurLeCadreDuBasA(glissement.Geste));
+            Doigt.Glisser(Panneau, SurLaBandeA(glissement.Appui), SurLaBandeA(glissement.Geste));
 
-            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), glissement.Cede ? Is.InstanceOf<SurfaceDeLaCarte>() : Is.SameAs(CadreDuBas));
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), glissement.Cede ? Is.InstanceOf<SurfaceDeLaCarte>() : Is.SameAs(Bande));
         }
 
         // Resté au cadre du bas, le doigt garderait le rendu éveillé et y mènerait le toucher suivant.
@@ -348,10 +352,10 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Avec_un_ecran_tactile_un_controle_perd_un_doigt_leve_sans_evenement()
         {
             yield return MiseEnPage();
-            PoserSurLEcranTactile(SurLeCadreDuBas);
-            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.SameAs(CadreDuBas));
+            PoserSurLEcranTactile(SurLaBande);
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.SameAs(Bande));
 
-            _ecran.Toucher(TouchPhase.Ended, SurLeCadreDuBas);
+            _ecran.Toucher(TouchPhase.Ended, SurLaBande);
             yield return MiseEnPage();
             yield return null;
 
@@ -403,7 +407,7 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Au_focus_perdu_un_controle_perd_aussi_son_doigt()
         {
             yield return MiseEnPage();
-            Doigt.Poser(Panneau, SurLeCadreDuBas);
+            Doigt.Poser(Panneau, SurLaBande);
             Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.Not.Null);
 
             ChangerLeFocus(false);

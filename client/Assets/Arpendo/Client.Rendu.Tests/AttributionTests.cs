@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Arpendo.Client.Carte;
 using Arpendo.Client.Interface;
+using Arpendo.Client.Partie;
 using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
@@ -19,6 +20,7 @@ namespace Arpendo.Client.Rendu.Tests
         readonly List<string> _ouvertes = new List<string>();
         Texture2D _logo;
         CameraDeCarte _camera;
+        CadreDuBas _cadre;
         VueDeLAttribution _vue;
 
         [SetUp]
@@ -30,14 +32,17 @@ namespace Arpendo.Client.Rendu.Tests
             _camera = CameraDEssai.Creer();
             var surface = new SurfaceDeLaCarte(_camera);
             Calques[Calque.Ecran].Add(surface);
-            _vue = new VueDeLAttribution(Textes.Fr, _logo, surface, _ouvertes.Add);
+            Calques[Calque.Cadre].Add(_cadre = new CadreDuBas());
+            _vue = new VueDeLAttribution(Textes.Fr, _logo, surface, _cadre, _ouvertes.Add);
             Calques[Calque.Attribution].Add(_vue);
         }
 
         [TearDown]
         public void Retirer() => Object.DestroyImmediate(_logo);
 
-        Rect Cadre => _vue.Cadre.worldBound;
+        Rect Cadre => _cadre.worldBound;
+
+        VisualElement Bande => _vue.Q(className: "attribution__bande");
 
         List<Bouton> Liens => _vue.Query<Bouton>().ToList();
 
@@ -49,8 +54,8 @@ namespace Arpendo.Client.Rendu.Tests
         // La mention : le logo, puis les liens.
         List<Rect> Mention => Liens.Prepend<VisualElement>(_vue.Q<Image>()).Select(element => element.worldBound).ToList();
 
-        // Le logo, sur le cadre et hors des liens.
-        Vector2 SurLeCadre => _vue.Q<Image>().worldBound.min + new Vector2(8f, 16f);
+        // Le logo, sur la bande et hors des liens.
+        Vector2 SurLaBande => _vue.Q<Image>().worldBound.min + new Vector2(8f, 16f);
 
         List<Bouton> Presses => _vue.Query<Bouton>().Active().ToList();
 
@@ -61,11 +66,11 @@ namespace Arpendo.Client.Rendu.Tests
             yield return Regler(systeme => systeme.ZoneSure = new Rect(0f, barre, 360f, 800f - barre));
 
             Assert.That(Mention.Select(contenu => (contenu.height, contenu.yMax)).Distinct(), Is.EqualTo(new[] { (32f, barre == 24f ? 770f : 752f) }));
-            Assert.That(_vue.Cadre.layout.height, Is.EqualTo(barre == 24f ? 66f : 88f), "la zone sûre et 40 dp, au-delà de 66");
+            Assert.That(Cadre.height, Is.EqualTo(barre == 24f ? 66f : 88f), "la zone sûre et 40 dp, au-delà de 66");
         }
 
         [UnityTest]
-        public IEnumerator Le_cadre_touche_les_trois_bords_et_porte_un_coin_rentrant_a_chaque_bout(
+        public IEnumerator Le_cadre_grandit_avec_la_mention_et_la_bande_s_arrete_sous_la_pointe_de_Partie(
             [ValueSource(nameof(Ecrans))] Vector2Int ecran,
             [Values(1f, 2f)] float police,
             [Values(null, 48f, 80f)] float? rayon)
@@ -76,7 +81,20 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That((Cadre.xMin, Cadre.xMax, Cadre.yMax), Is.EqualTo((0f, (float)ecran.x, (float)ecran.y)));
             var normale = ecran.x == 360 ? 66f : 72f;
             Assert.That(Cadre.height, police == 1f && rayon != 80f ? Is.EqualTo(normale) : Is.GreaterThan(normale));
-            Assert.That(_vue.Q<BordDuCadre>().worldBound, Is.EqualTo(new Rect(0f, Cadre.yMin - 18f, ecran.x, 18f)));
+            // La pointe mord de 9 dp sur un cadre de 66, de 10 sur un cadre de 72 (spec UX §7.2), et monte avec lui.
+            var pointe = ecran.x == 360 ? 9f : 10f;
+            Assert.That(Bande.worldBound, Is.EqualTo(Rect.MinMaxRect(0f, Cadre.yMin + pointe, ecran.x, ecran.y)));
+            foreach (var haut in Liens.Select(HautDesLettres).Append(_vue.Q<Image>().worldBound.center.y - 6f))
+                Assert.That(haut, Is.GreaterThanOrEqualTo(Bande.worldBound.yMin - 0.5f), "la mention se lit sur la bande, même sous un voile");
+        }
+
+        // Le haut des plus hautes lettres d'un lien, sous le blanc de sa ligne.
+        static float HautDesLettres(Bouton lien)
+        {
+            var texte = lien.Q<Texte>();
+            var (police, taille) = (texte.resolvedStyle.unityFontDefinition.fontAsset, texte.resolvedStyle.fontSize);
+            var blanc = police.faceInfo.ascentLine - police.Lettres(texte.text).Max(lettre => lettre.horizontalBearingY);
+            return texte.worldBound.yMin + blanc * taille / police.faceInfo.pointSize;
         }
 
         [UnityTest]
@@ -93,16 +111,13 @@ namespace Arpendo.Client.Rendu.Tests
 
         // on-frame, dans chaque mode (spec UX §1.5).
         [UnityTest]
-        public IEnumerator Les_liens_et_leur_appui_sont_a_la_couleur_du_cadre_et_le_bord_se_repeint_avec_le_mode()
+        public IEnumerator Les_liens_et_leur_appui_sont_a_la_couleur_du_cadre_dans_chaque_mode()
         {
             yield return MiseEnPage();
             VerifierLesCouleurs("FDFBF6");
 
-            var dessins = 0;
-            _vue.Q<BordDuCadre>().generateVisualContent += _ => dessins++;
             yield return Regler(systeme => systeme.ModeSombre = true);
             VerifierLesCouleurs("EDEAE0");
-            Assert.That(dessins, Is.EqualTo(1));
         }
 
         void VerifierLesCouleurs(string surLeCadre)
@@ -181,14 +196,15 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         [UnityTest]
-        public IEnumerator Le_toucher_s_arrete_au_cadre_et_traverse_ses_coins_rentrants()
+        public IEnumerator Le_toucher_s_arrete_a_la_bande_et_traverse_le_reste_du_cadre()
         {
             yield return MiseEnPage();
 
-            foreach (var surLeCadre in new[] { _vue.Q<Image>().worldBound.center, new Vector2(1f, Cadre.yMin + 1f), new Vector2(359f, 799f) })
-                Assert.That(Panneau.Pick(surLeCadre), Is.SameAs(_vue.Cadre), $"{surLeCadre}");
-            foreach (var x in new[] { 1f, 180f, 359f })
-                Assert.That(Panneau.Pick(new Vector2(x, Cadre.yMin - 1f)), Is.InstanceOf<SurfaceDeLaCarte>(), $"au-dessus, à {x}");
+            var haut = Bande.worldBound.yMin;
+            foreach (var surLaBande in new[] { _vue.Q<Image>().worldBound.center, new Vector2(1f, haut + 1f), new Vector2(359f, 799f) })
+                Assert.That(Panneau.Pick(surLaBande), Is.SameAs(Bande), $"{surLaBande}");
+            foreach (var x in new[] { 1f, 359f })
+                Assert.That(Panneau.Pick(new Vector2(x, haut - 1f)), Is.InstanceOf<SurfaceDeLaCarte>(), $"au-dessus, à {x}");
         }
 
         [UnityTest]
@@ -210,7 +226,7 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         [UnityTest]
-        public IEnumerator Un_tap_sur_un_lien_l_ouvre_et_sur_le_cadre_ne_fait_rien()
+        public IEnumerator Un_tap_sur_un_lien_l_ouvre_et_sur_la_bande_ne_fait_rien()
         {
             yield return MiseEnPage();
 
@@ -218,26 +234,26 @@ namespace Arpendo.Client.Rendu.Tests
             Doigt.Lever(Panneau, SurLeLien + new Vector2(23f, 0f));
             Assert.That(_ouvertes, Is.EqualTo(new[] { "https://www.openstreetmap.org/copyright" }));
 
-            Doigt.Glisser(Panneau, SurLeCadre, SurLeCadre + new Vector2(23f, 0f));
-            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.SameAs(_vue.Cadre));
-            Doigt.Lever(Panneau, SurLeCadre + new Vector2(23f, 0f));
+            Doigt.Glisser(Panneau, SurLaBande, SurLaBande + new Vector2(23f, 0f));
+            Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.SameAs(Bande));
+            Doigt.Lever(Panneau, SurLaBande + new Vector2(23f, 0f));
             Assert.That(Panneau.GetCapturingElement(PointerId.touchPointerIdBase), Is.Null);
             Assert.That((_ouvertes.Count, _camera.Etat), Is.EqualTo((1, EtatDeCamera.Suivi)));
 
             // Posé ailleurs, il ne fait que passer.
-            Doigt.Bouger(Panneau, SurLeCadre + new Vector2(25f, 0f));
+            Doigt.Bouger(Panneau, SurLaBande + new Vector2(25f, 0f));
             Assert.That(_camera.Etat, Is.EqualTo(EtatDeCamera.Suivi));
         }
 
         [UnityTest]
-        public IEnumerator Le_cadre_relache_aussi_la_souris_de_l_editeur()
+        public IEnumerator La_bande_relache_aussi_la_souris_de_l_editeur()
         {
             yield return MiseEnPage();
 
-            using (var appui = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, mousePosition = SurLeCadre }))
+            using (var appui = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, mousePosition = SurLaBande }))
                 Panneau.visualTree.SendEvent(appui);
-            Assert.That(Panneau.GetCapturingElement(PointerId.mousePointerId), Is.SameAs(_vue.Cadre));
-            using (var levee = PointerUpEvent.GetPooled(new Event { type = EventType.MouseUp, mousePosition = SurLeCadre }))
+            Assert.That(Panneau.GetCapturingElement(PointerId.mousePointerId), Is.SameAs(Bande));
+            using (var levee = PointerUpEvent.GetPooled(new Event { type = EventType.MouseUp, mousePosition = SurLaBande }))
                 Panneau.visualTree.SendEvent(levee);
             Assert.That(Panneau.GetCapturingElement(PointerId.mousePointerId), Is.Null);
         }
@@ -246,7 +262,7 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator A_24_dp_un_glissement_va_a_la_carte_et_n_ouvre_rien([Values] bool duLien)
         {
             yield return MiseEnPage();
-            var depart = duLien ? SurLeLien : SurLeCadre;
+            var depart = duLien ? SurLeLien : SurLaBande;
             Doigt.Poser(Panneau, depart);
             Assert.That(Presses.Contains(Liens[1]), Is.EqualTo(duLien), "pressé à l'appui");
 
@@ -281,6 +297,30 @@ namespace Arpendo.Client.Rendu.Tests
 
             Assert.That(_camera.Vue.Zoom, Is.EqualTo(15).Within(1e-6), "l'écart divisé par deux");
             Assert.That(_camera.Etat, Is.EqualTo(EtatDeCamera.Suivi));
+        }
+
+        // Au-dessus du voile (spec UX §2.2), sans rien prendre à la boîte : ni la lecture, ni le focus, ni la carte.
+        [UnityTest]
+        public IEnumerator Sous_une_boite_modale_la_mention_se_touche_encore_et_ne_prend_rien_a_la_boite()
+        {
+            var ecran = new AccessibilityHierarchy();
+            _vue.AjouterA(ecran);
+            Calques.Offrir(Calque.Ecran, ecran);
+            var modale = new Modale("Titre", "Corps", Bouton.DAction("Fermer"));
+            modale.Ouvrir(Calques);
+            yield return FinDeTransition();
+            Assert.That(Lus(AssistiveSupport.activeHierarchy), Is.EqualTo(new[] { "Titre", "Corps", "Fermer" }));
+
+            Doigt.Toucher(Panneau, SurLeLien);
+            Assert.That(_ouvertes, Is.EqualTo(new[] { "https://www.openstreetmap.org/copyright" }));
+            Assert.That(Panneau.focusController.focusedElement, Is.SameAs(modale));
+
+            foreach (var depart in new[] { SurLeLien, SurLaBande })
+            {
+                Doigt.Glisser(Panneau, depart, depart + new Vector2(0f, -40f));
+                Doigt.Lever(Panneau, depart + new Vector2(0f, -40f));
+            }
+            Assert.That(_camera.Etat, Is.EqualTo(EtatDeCamera.Suivi), "la carte ne bouge pas sous le voile");
         }
     }
 }

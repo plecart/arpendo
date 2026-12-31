@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Arpendo.Client.Interface;
+using Arpendo.Client.Partie;
 using Arpendo.Domaine.Carte;
 using UnityEngine.Accessibility;
 using UnityEngine.UIElements;
@@ -28,9 +29,8 @@ namespace Arpendo.Client.Carte
         /// <param name="textes">La table des textes (<see cref="Domaine.Interface.Textes"/>).</param>
         /// <param name="camera">La caméra qu'il ramène.</param>
         /// <param name="surface">La surface de la carte, à qui vont les glissements.</param>
-        /// <param name="cadreDuBas">Le cadre du bas (<see cref="VueDeLAttribution.Cadre"/>), dont il suit la
-        /// hauteur ; <c>null</c> sans attribution : il se pose alors sur la zone sûre.</param>
-        public VueDeRecentrer(IReadOnlyDictionary<string, string> textes, CameraDeCarte camera, SurfaceDeLaCarte surface, VisualElement cadreDuBas)
+        /// <param name="cadreDuBas">Le cadre du bas, dont il suit la hauteur.</param>
+        public VueDeRecentrer(IReadOnlyDictionary<string, string> textes, CameraDeCarte camera, SurfaceDeLaCarte surface, CadreDuBas cadreDuBas)
         {
             _camera = camera;
             pickingMode = PickingMode.Ignore;
@@ -44,12 +44,15 @@ namespace Arpendo.Client.Carte
             _bouton.AddManipulator(new CessionDuDoigt(surface));
             _place.AddManipulator(new CessionDuDoigt(surface));
             // Le cadre du bas contient déjà la marge du bas de la zone sûre.
-            var zone = new ZoneSure(enBas: cadreDuBas == null);
+            var zone = new ZoneSure(enBas: false);
             zone.AddToClassList("recentrer__zone");
             zone.Add(_place);
             Add(zone);
 
-            cadreDuBas?.RegisterCallback<GeometryChangedEvent>(_ => _place.style.marginBottom = cadreDuBas.layout.height + AuDessusDuCadre);
+            void SuivreLeCadre() => _place.style.marginBottom = cadreDuBas.layout.height + AuDessusDuCadre;
+
+            cadreDuBas.RegisterCallback<GeometryChangedEvent>(_ => SuivreLeCadre());
+            SuivreLeCadre();
             camera.Changee += Suivre;
             Suivre();
         }

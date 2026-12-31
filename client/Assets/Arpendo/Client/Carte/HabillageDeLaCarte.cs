@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Arpendo.Client.Interface;
+using Arpendo.Client.Partie;
 using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Interface;
 using UnityEngine;
@@ -23,6 +24,7 @@ namespace Arpendo.Client.Carte
 
         readonly Calques _calques;
         readonly IReadOnlyDictionary<string, string> _textes;
+        readonly CadreDuBas _cadreDuBas;
         // Aucune de ces conditions n'a d'action.
         readonly VueDuBandeau _bandeau = new VueDuBandeau(new Dictionary<ActionDuBandeau, string>());
         // La pile ne lit au lecteur d'écran qu'une hiérarchie : tout l'habillage la partage.
@@ -31,9 +33,10 @@ namespace Arpendo.Client.Carte
         /// <summary>L'habillage d'une carte qui n'est pas encore ouverte, sans bandeau.</summary>
         /// <param name="calques">La pile où il se pose.</param>
         /// <param name="textes">La table des textes.</param>
-        public HabillageDeLaCarte(Calques calques, IReadOnlyDictionary<string, string> textes)
+        /// <param name="cadreDuBas">Le bas du cadre de l'écran Jeu, déjà posé : la mention et « Recentrer » le suivent.</param>
+        public HabillageDeLaCarte(Calques calques, IReadOnlyDictionary<string, string> textes, CadreDuBas cadreDuBas)
         {
-            (_calques, _textes) = (calques, textes);
+            (_calques, _textes, _cadreDuBas) = (calques, textes, cadreDuBas);
             calques[Calque.Bandeau].Add(_bandeau);
             _bandeau.AjouterA(_hierarchie);
             calques.Offrir(Calque.Ecran, _hierarchie);
@@ -51,21 +54,20 @@ namespace Arpendo.Client.Carte
             RythmeDuRendu.Reveiller();
         }
 
-        /// <summary>La carte s'est ouverte : plus rien à dire de son attente ; ses gestes, « Recentrer » et l'attribution.</summary>
+        /// <summary>La carte s'est ouverte : ses gestes, « Recentrer » et l'attribution. Le bandeau est à qui le signale.</summary>
         /// <param name="camera">La caméra que mènent les doigts.</param>
         /// <param name="logo">Le logo de Mapbox (<see cref="ICarte.Logo"/>) ; <c>null</c> sans données de
         /// Mapbox : pas d'attribution.</param>
         public void Ouvrir(CameraDeCarte camera, Texture2D logo)
         {
-            Signaler(null);
             var surface = new SurfaceDeLaCarte(camera);
             _calques[Calque.Ecran].Add(surface);
-            var attribution = logo == null ? null : new VueDeLAttribution(_textes, logo, surface);
-            var recentrer = new VueDeRecentrer(_textes, camera, surface, attribution?.Cadre);
+            var recentrer = new VueDeRecentrer(_textes, camera, surface, _cadreDuBas);
             _calques[Calque.Controles].Add(recentrer);
             recentrer.AjouterA(_hierarchie);
-            if (attribution != null)
+            if (logo != null)
             {
+                var attribution = new VueDeLAttribution(_textes, logo, surface, _cadreDuBas);
                 _calques[Calque.Attribution].Add(attribution);
                 attribution.AjouterA(_hierarchie);
             }

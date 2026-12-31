@@ -1,30 +1,33 @@
 /*
- * L'attribution Mapbox dans le cadre du bas (VueDeLAttribution) : spec UX §7.0 et §7.1. La bande va
- * jusqu'aux bords de l'écran ; la vue lui donne sa hauteur minimale. La mention est à 30 dp au moins du bas et
- * hors des coins arrondis (ZoneSure).
+ * L'attribution Mapbox dans le cadre du bas (VueDeLAttribution) : spec UX §7.0 et §7.1. La vue lui donne la
+ * hauteur de ce cadre. La mention est à 30 dp au moins du bas et hors des coins arrondis (ZoneSure).
  */
-
-/* Du bas vers le haut : le bord vient après la bande, pour que son trait se dessine sur elle. */
 .attribution {
-    flex-direction: column-reverse;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
 }
 
-/* 4 dp au moins au-dessus de la mention. */
-.attribution__cadre {
-    flex-shrink: 0;
-    padding-top: var(--space-1);
+/*
+ * La bande, au-dessus des voiles (§2.2), qui garde la mention sur un fond opaque. Elle s'arrête sous la pointe de
+ * « Partie » (§7.2), à 57 et 62 dp du bas d'un cadre de 66 et 72 ; la zone tactile des liens en dépasse.
+ */
+.attribution__bande {
+    position: absolute;
+    top: 9px;
+    right: 0;
+    bottom: 0;
+    left: 0;
     background-color: var(--frame);
+}
+
+.grand-palier .attribution__bande {
+    top: 10px;
 }
 
 .attribution__zone {
     justify-content: flex-end;
-}
-
-.bord-du-cadre {
-    flex-shrink: 0;
-    height: var(--corner-frame);
-    --bord-du-cadre-fond: var(--frame);
-    --bord-du-cadre-trait: var(--frame-edge);
 }
 
 /*
@@ -33,6 +36,7 @@
  */
 .attribution__rangee {
     flex-direction: row;
+    flex-shrink: 0;
     flex-wrap: wrap;
     align-items: flex-start;
     justify-content: center;

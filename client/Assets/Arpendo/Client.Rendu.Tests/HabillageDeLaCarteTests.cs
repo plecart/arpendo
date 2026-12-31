@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Arpendo.Client.Carte;
 using Arpendo.Client.Interface;
+using Arpendo.Client.Partie;
 using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
@@ -22,14 +23,16 @@ namespace Arpendo.Client.Rendu.Tests
         public void Poser()
         {
             _logo = new Texture2D(254, 63);
-            _habillage = new HabillageDeLaCarte(Calques, Textes.Fr);
+            var cadre = new CadreDuBas();
+            Calques[Calque.Cadre].Add(cadre);
+            _habillage = new HabillageDeLaCarte(Calques, Textes.Fr, cadre);
         }
 
         [TearDown]
         public void Retirer() => Object.DestroyImmediate(_logo);
 
         [UnityTest]
-        public IEnumerator Avant_la_carte_le_bandeau_dit_pourquoi_puis_se_tait_a_l_ouverture()
+        public IEnumerator Le_bandeau_dit_ce_qu_on_lui_signale_et_la_carte_qui_s_ouvre_ajoute_sa_mention()
         {
             yield return MiseEnPage();
             Assert.That(Lus(), Is.Empty);
@@ -46,7 +49,6 @@ namespace Arpendo.Client.Rendu.Tests
             yield return FinDeTransition();
             Assert.That(Lus(), Is.Empty);
 
-            _habillage.Signaler(ConditionDuBandeau.ServeurInjoignable);
             _habillage.Ouvrir(_camera, _logo);
             yield return FinDeTransition();
             Assert.That(Lus(), Is.EqualTo(new[] { "© Mapbox", "© OpenStreetMap", "Improve this map" }));
