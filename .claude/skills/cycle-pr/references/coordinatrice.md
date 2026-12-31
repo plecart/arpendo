@@ -64,8 +64,8 @@ dont le sujet le justifie (point 3), le geste tombant avant tout enfant. Dans ce
    `/effort` en cours de session sur le cache n'est pas mesuré) : `high` par défaut, `xhigh` si le
    mainteneur l'a accordé pour le sujet du lot (`CLAUDE.md`, « Orchestration », barème d'effort),
    `medium` pour un lot de doc ou de config seule ; `max` n'est pas au barème ; `model` et `effort`
-   toujours écrits (`sessions-liees.md`, « Héritage »). Elle les détache aussitôt (même référence,
-   « Détacher au démarrage »). La forme démarrée à son ouverture remplace ce
+   toujours écrits (`sessions-liees.md`, « Héritage »). Elles restent liées (même référence,
+   « Enfants liés »). La forme démarrée à son ouverture remplace ce
    démarrage, pas le renommage (« La session de lot »).
 
 Le brief d'une session de lot porte : le bloc du lot dans le corps de l'issue, l'effort retenu, le
@@ -80,8 +80,8 @@ tour ».
 
 ## Ouvrir le lot suivant — deux preuves, jamais une note
 
-La coordinatrice n'est réveillée que par un message (`sessions-liees.md`, « Détacher au
-démarrage »). Elle ouvre le lot k+1 sur deux preuves :
+La coordinatrice n'agit que sur un message, jamais sur une note de fin de tour
+(`sessions-liees.md`, « Enfants liés »). Elle ouvre le lot k+1 sur deux preuves :
 
 1. le message « lot <k>/<n> terminé — PR #<M> mergée dans <branche d'intégration> — passation :
    <chemin> », reçu de la session du lot k ;
