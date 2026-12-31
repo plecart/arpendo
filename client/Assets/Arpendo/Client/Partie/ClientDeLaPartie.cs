@@ -35,12 +35,10 @@ namespace Arpendo.Client.Partie
 
         readonly ClientAuthentifie client;
 
-        /// <param name="relais">Le relais de la session, qui donne le jeton d'accès.</param>
-        /// <param name="client">Le client HTTP du processus.</param>
-        /// <param name="racineApi">La racine de l'api ; un <c>/</c> final est retiré.</param>
-        public ClientDeLaPartie(IRelaisDeSession relais, ClientHttp client, string racineApi)
+        /// <param name="client">Le client des routes à jeton du processus.</param>
+        public ClientDeLaPartie(ClientAuthentifie client)
         {
-            this.client = new ClientAuthentifie(relais, client, racineApi);
+            this.client = client;
         }
 
         /// <inheritdoc/>

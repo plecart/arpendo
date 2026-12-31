@@ -6,7 +6,7 @@ namespace Arpendo.Client
     /// <summary>
     /// Le point d'enregistrement de la carte (ADR client-03, décision 3). <c>Arpendo.Carte</c>,
     /// compilée seulement avec le SDK Mapbox, y dépose sa fabrique au chargement
-    /// (<c>RuntimeInitializeOnLoadMethod</c>) ; <see cref="Amorce"/> y choisit la carte.
+    /// (<c>RuntimeInitializeOnLoadMethod</c>) ; <see cref="EcranJeu"/> y choisit la carte.
     /// </summary>
     public static class Cartes
     {

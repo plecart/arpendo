@@ -28,6 +28,15 @@ namespace Arpendo.Client.Interface
             element.style.display = DisplayStyle.None;
             // Une transition part d'un style déjà résolu : la classe attend la première mise en page.
             element.RegisterCallback<GeometryChangedEvent>(_ => Marquer());
+            // Hors d'un panneau, rien ne glisse : sa sortie est finie, au lieu de reprendre au retour de l'élément.
+            element.RegisterCallback<DetachFromPanelEvent>(_ =>
+            {
+                if (Ouverte)
+                    return;
+                _fin?.Pause();
+                Marquer();
+                element.style.display = DisplayStyle.None;
+            });
         }
 
         /// <summary>L'élément a fini d'entrer ou de sortir.</summary>

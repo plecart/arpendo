@@ -369,7 +369,72 @@ namespace Arpendo.Domaine.Tests.Carte
             Assert.That(banc.Demandes.Count, Is.EqualTo(2));
         }
 
+        // ─── La session retrouvée ───
+
+        [TestCase("503")]
+        [TestCase("session-perdue")]
+        [TestCase("exception")]
+        public void La_session_retrouvee_la_demande_part_au_tic_suivant_et_les_attentes_repartent_de_30_s(string mot)
+        {
+            var banc = new Banc(Manque(mot));
+            foreach (var essai in new double[] { 0, 30, 90, 210, 450, 930 })
+            {
+                banc.Tic(essai);
+                banc.Tic(essai);
+            }
+            banc.Tic(1000);
+            Assert.That(banc.Demandes.Count, Is.EqualTo(6), "la sixième attente est de 15 min");
+
+            banc.Jeton.SessionRetrouvee();
+            banc.Tic(1001);
+            banc.Tic(1001);
+            banc.Tic(1030.999);
+            Assert.That(banc.Demandes.Skip(6), Is.EqualTo(new double[] { 1001 }));
+            banc.Tic(1031);
+            Assert.That(banc.Demandes.Skip(6), Is.EqualTo(new double[] { 1001, 1031 }));
+        }
+
+        [Test]
+        public void La_session_retrouvee_le_delai_d_un_429_reste_du()
+        {
+            var banc = new Banc(Manque("429:600"));
+            banc.Tic(0);
+            banc.Tic(0);
+
+            banc.Jeton.SessionRetrouvee();
+            banc.Tic(599.999);
+            Assert.That(banc.Demandes, Is.EqualTo(new double[] { 0 }));
+            banc.Tic(600);
+            Assert.That(banc.Demandes, Is.EqualTo(new double[] { 0, 600 }));
+        }
+
+        [Test]
+        public void La_session_retrouvee_un_jeton_valide_n_est_pas_redemande()
+        {
+            var banc = new Banc(Jeton("a", Heure));
+            banc.Tic(0);
+
+            banc.Jeton.SessionRetrouvee();
+            banc.Tic(1);
+
+            Assert.That(banc.Demandes, Is.EqualTo(new double[] { 0 }));
+        }
+
         // ─── Le débit : 10 demandes par heure et par compte ───
+
+        [Test]
+        public void Une_session_perdue_et_retrouvee_sans_fin_ne_depasse_pas_10_demandes_par_heure()
+        {
+            var banc = new Banc(Manque("session-perdue"));
+
+            for (var seconde = 0; seconde <= Heure; seconde++)
+            {
+                banc.Tic(seconde);
+                banc.Jeton.SessionRetrouvee();
+            }
+
+            Assert.That(banc.Demandes, Is.EqualTo(new double[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, Heure }));
+        }
 
         // Un tic par seconde pendant 6 heures : de onze demandes de suite, la dernière part une heure au
         // moins après la première.

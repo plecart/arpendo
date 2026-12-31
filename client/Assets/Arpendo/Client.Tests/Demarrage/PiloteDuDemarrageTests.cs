@@ -7,7 +7,7 @@ using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
 using Arpendo.Client.Partie;
 using Arpendo.Client.Rendu.Tests;
-using Arpendo.Client.Tests.Reseau;
+using Arpendo.Client.Reseau;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Demarrage;
 using Arpendo.Domaine.Interface;
@@ -71,9 +71,10 @@ namespace Arpendo.Client.Tests.Demarrage
             var reprises = new Reprises(_ => _espacement.Task);
             _client = new ClientHttp(_serveur, reprises, 42);
             var connexion = new PiloteDeConnexion(_calques, Textes.Fr, new Configuration(), _relais, () => _reseauPresent);
-            var compte = new ClientDuCompte(_relais, _client, "https://api.example");
+            var authentifie = new ClientAuthentifie(_relais, _client, "https://api.example");
+            var compte = new ClientDuCompte(authentifie);
             _pseudo = new PiloteDuPseudo(Textes.Fr, compte, () => _reseauPresent, () => _maintenant);
-            var partie = new ClientDeLaPartie(_relais, _client, "https://api.example");
+            var partie = new ClientDeLaPartie(authentifie);
             _accueil = new PiloteDeLAccueil(_calques, Textes.Fr, new Configuration(), partie, annoncer: _annonces.Add);
             var sequence = SequenceDeDemarrage.DuJeu(_client, "https://api.example", _relais, compte, partie, reprises, _ => { });
             _pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, _client, connexion, _pseudo, _accueil);
@@ -222,6 +223,26 @@ namespace Arpendo.Client.Tests.Demarrage
             _reseauPresent = false;
             _pseudo.Tic();
             Assert.That((Ecrans(), LeBandeau()), Is.EqualTo(("EcranDuPseudo", PasDeReseau)));
+        }
+
+        // Le même bandeau, posé une fois : la première fin l'avait retiré.
+        [Test]
+        public void Une_sequence_relancee_apres_sa_fin_retrouve_ses_ecrans_et_son_bandeau()
+        {
+            _relais.Reponse = new Jeton("jeton", 1);
+            _pilote.Derouler();
+            for (var retour = 1; retour <= 2; retour++)
+            {
+                _relais.Reponse = new SessionPerdue("session_remplacee");
+                _pilote.Derouler();
+                Assert.That((Ecrans(), LeBandeau(), _calques[Calque.Bandeau].childCount), Is.EqualTo(("EcranDeConnexion", AutreTelephone, 1)));
+
+                _relais.Reponse = new Jeton("jeton", 1);
+                _relais.Connexion = new TaskCompletionSource<ReponseDuRelais>();
+                Toucher(SeConnecter);
+                _relais.Connexion.SetResult(new SessionOuverte("jeton", 1, "compte", null, null));
+                Assert.That((Ecrans(), _calques[Calque.Bandeau].childCount, _fins), Is.EqualTo(("", 0, 1 + retour)));
+            }
         }
 
         // ─── L'entrée en partie ─────────────────────────────────────────────────────────────────

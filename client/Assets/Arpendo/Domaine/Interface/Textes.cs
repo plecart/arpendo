@@ -12,7 +12,7 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 125 textes. Certains ont
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 126 textes. Certains ont
         /// des paramètres, que <see cref="string.Format(string, object[])"/> compose. Quatre familles finissent par la
         /// valeur qu'elles nomment : <c>duree</c> et <c>dureeParlee</c>, <c>mois</c>, <c>couleur</c>. Les unités du
         /// temps restant et du score ont seules un pluriel, une clé de plus. Une langue de plus serait une table de plus, aux mêmes
@@ -60,6 +60,10 @@ namespace Arpendo.Domaine.Interface
             // par une connexion sur un autre téléphone (raison `session_remplacee`). S'affiche comme
             // `bandeauSessionPerdue`.
             { "bandeauSessionRemplacee", "Ton compte est connecté sur un autre téléphone." },
+
+            // Cité — spec UX §2.4, ne pas modifier. Action du bandeau de priorité 4, en partie : mène à
+            // l'écran Connexion.
+            { "bandeauSeConnecter", "Se connecter" },
 
             // Bandeau de la version recommandée non atteinte. Sans emploi : la spec UX §11.2 n'a
             // plus qu'un niveau, « pas de version recommandée, donc pas de bandeau de mise à

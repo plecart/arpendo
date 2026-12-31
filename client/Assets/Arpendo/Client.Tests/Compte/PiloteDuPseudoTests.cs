@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Interface;
 using Arpendo.Client.Rendu.Tests;
-using Arpendo.Client.Tests.Reseau;
+using Arpendo.Client.Reseau;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Interface;
 using Arpendo.Domaine.Reseau;
@@ -47,7 +47,7 @@ namespace Arpendo.Client.Tests.Compte
             (_maintenant, _reseauPresent, _reprises) = (TimeSpan.FromMinutes(1), true, 0);
             _annonces = new List<string>();
             var client = new ClientHttp(_serveur, new Reprises(_ => Task.CompletedTask), 42);
-            _pilote = new PiloteDuPseudo(Textes.Fr, new ClientDuCompte(_relais, client, "https://api.example"),
+            _pilote = new PiloteDuPseudo(Textes.Fr, new ClientDuCompte(new ClientAuthentifie(_relais, client, "https://api.example")),
                 () => _reseauPresent, () => _maintenant, _annonces.Add);
             _pilote.SequenceAReprendre += () => _reprises++;
             _panneau = new PanneauDeTest(_pilote.Ecran);

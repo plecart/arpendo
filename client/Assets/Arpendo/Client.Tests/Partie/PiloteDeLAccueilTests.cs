@@ -6,7 +6,7 @@ using Arpendo.Client.Demarrage;
 using Arpendo.Client.Interface;
 using Arpendo.Client.Partie;
 using Arpendo.Client.Rendu.Tests;
-using Arpendo.Client.Tests.Reseau;
+using Arpendo.Client.Reseau;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Interface;
 using Arpendo.Domaine.Partie;
@@ -56,7 +56,7 @@ namespace Arpendo.Client.Tests.Partie
             (_reprises, _maintenant) = (0, new DateTimeOffset(2026, 8, 13, 16, 42, 0, TimeSpan.Zero));
             _annonces = new List<string>();
             var client = new ClientHttp(_serveur, new Reprises(_ => throw new InvalidOperationException("une reprise")), 42);
-            _pilote = new PiloteDeLAccueil(_calques, Textes.Fr, new Configuration(), new ClientDeLaPartie(_relais, client, "https://api.example"),
+            _pilote = new PiloteDeLAccueil(_calques, Textes.Fr, new Configuration(), new ClientDeLaPartie(new ClientAuthentifie(_relais, client, "https://api.example")),
                 () => _maintenant, TimeZoneInfo.CreateCustomTimeZone("essai", TimeSpan.FromHours(2), "essai", "essai"), _annonces.Add, () => _pressePapiers);
             _pilote.SequenceAReprendre += () => _reprises++;
             _calques[Calque.Ecran].Add(_pilote.Ecran);
