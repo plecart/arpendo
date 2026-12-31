@@ -420,9 +420,9 @@ Ce qu'un échec laisse :
   rattrape en redéployant d'abord ce tag-ci ;
 - **à la recréation de `caddy`** — `deploiement.env` désigne déjà le nouveau tag, la migration est
   passée et `migration.env` le porte, mais le `up` n'est pas lancé : le reste de la pile tourne encore
-  sur le tag précédent. Même rattrapage qu'au `up`, déployeur non réinstallé. Un script tué juste
-  après la recréation laisse `caddy` en service ; relancer le même tag finit le déploiement (mesuré,
-  même projet) ;
+  sur le tag précédent, mais `caddy` peut être arrêté, et plus rien n'est servi. Même rattrapage
+  qu'au `up`, déployeur non réinstallé. Un script tué juste après la recréation laisse `caddy` en
+  service ; relancer le même tag finit le déploiement (mesuré, même projet) ;
 - **au `up`** — `deploiement.env`, la migration et `migration.env` comme ci-dessus : le rattrapage est
   le retour arrière, le déploiement du tag précédent, qui saute la migration. Le déployeur n'est pas
   réinstallé : un tag dont la pile ne démarre pas ne le remplace pas. Selon ce qui échoue (mesuré,
@@ -1044,7 +1044,7 @@ Un secret va du générateur ou de la console à ce fichier, et à KeePass quand
 | `GOOGLE_WEB_CLIENT_ID` | l'identifiant du client OAuth **Web**, console Google Cloud (`documents/setup/google-oauth.md` §4) |
 | `MAPBOX_USERNAME` | le nom d'utilisateur du compte Mapbox (`documents/setup/mapbox.md` §1) |
 | `MAPBOX_TOKENS_SECRET` | **secret** — le jeton `arpendo-api-tokens`, console Mapbox (même §1) |
-| `SENTRY_DSN` | **secret** — « Client Keys (DSN) » du projet, console Sentry. Vide, Sentry se tait sans rien refuser : à relire |
+| `SENTRY_DSN` | **secret** — « Client Keys (DSN) » du projet de l'api, console Sentry ; le `worker` partage ce DSN. Vide, Sentry se tait sans rien refuser : à relire |
 | `SENTRY_SAMPLE_RATE` | `0.25` (#47, décision 4) |
 | `RATE_LIMIT_IP_REQUESTS`, `RATE_LIMIT_IP_WINDOW_SECONDS` | celles de `.env.example` |
 | `CLIENT_BUILD_MIN` | `1` tant qu'aucun build n'est à refuser (README d'`api/`, « Contrôle de version du client ») |

@@ -822,6 +822,13 @@ def test_postgres_archive_chaque_wal_par_wal_g() -> None:
     )
 
 
+def test_postgres_n_ecrit_pas_la_ligne_refusee_dans_ses_journaux() -> None:
+    """Le `DETAIL` d'une contrainte violée cite la ligne entière, positions comprises : `terse` le
+    tait (ADR `backend-14`, « Décision », point 1)."""
+    commande = list(_services()["postgres"].get("command") or [])
+    assert _reglages_du_serveur(commande).get("log_error_verbosity") == "terse"
+
+
 def test_pg_backup_lit_les_donnees_de_postgres_en_lecture_seule() -> None:
     """Même volume que `postgres`, en lecture seule : `backup-push` n'y écrit rien (mesuré).
 
