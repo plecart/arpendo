@@ -32,22 +32,13 @@ python .claude/skills/release/scripts/porte-version.py matiere
   plus : le dire et s'arrêter.
 
 Choisir le commit : la tête d'`origin/main`, ou un commit plus ancien de `main` si la tête porte ce
-qu'on ne veut pas encore livrer. Ses images doivent être publiées ; une CI encore en cours s'attend
-par `gh run watch <run> --exit-status`.
+qu'on ne veut pas encore livrer : seules les PR jusqu'à lui comptent alors, pour la page comme pour
+savoir si une version est due. Ses images doivent être publiées ; une CI encore en cours s'attend par
+`gh run watch <run> --exit-status`.
 
 Proposer le numéro avec sa raison, en une phrase.
 
 ## 2. Relire
-
-Écrire la page dans un fichier du scratchpad, puis le brouillon :
-
-```
-gh release create vX.Y.Z --draft --prerelease --target <SHA complet> --title "<titre>" --notes-file <page>
-python .claude/skills/release/scripts/porte-version.py brouillon vX.Y.Z <SHA complet>
-```
-
-`--prerelease` jusqu'à `1.0.0`, qui l'omet. Le brouillon n'est visible que du mainteneur et ne crée
-aucun tag.
 
 ### La page
 
@@ -74,6 +65,18 @@ Pas d'APK avec cette version. Livré par #<PR>, #<PR>.
   l'application, pas encore publiée ». La ligne sur l'APK reste tant que #39 n'en joint pas un.
 - Modèle : `gh release view v0.1.1`.
 
+### Le brouillon
+
+La page écrite dans un fichier du scratchpad :
+
+```
+gh release create vX.Y.Z --draft --prerelease --target <SHA complet> --title "<titre>" --notes-file <page>
+python .claude/skills/release/scripts/porte-version.py brouillon vX.Y.Z <SHA complet>
+```
+
+`--prerelease` jusqu'à `1.0.0`, qui l'omet. Le brouillon n'est visible que du mainteneur et ne crée
+aucun tag.
+
 ### L'accord
 
 La porte à 0, montrer au mainteneur le lien du brouillon, le titre, le texte, le numéro et sa
@@ -81,17 +84,17 @@ raison, le commit, et ce que le tag déclenche. Dire si la plage porte une migra
 retour arrière ne la défait pas. Puis **s'arrêter** et demander : « Je pose le tag et je mets le
 serveur à jour ? »
 
-- **À reprendre** : `gh release edit vX.Y.Z --draft --title … --notes-file …`, la porte, la question
-  de nouveau.
+- **À reprendre** : `gh release edit vX.Y.Z --draft` avec ce qui change — `--title`, `--notes-file`,
+  `--tag`, `--target` —, la porte, la question de nouveau.
 - **Refusé** : `gh release delete vX.Y.Z --yes`, après avoir relu par `gh release view` qu'il s'agit
   bien du brouillon. Aucun tag n'a été posé.
 
 ## 3. Déployer
 
-Sur l'accord seulement, `git fetch origin --tags`, puis, en une commande :
+Sur l'accord seulement, et hors de l'exercice de #48, `git fetch origin --tags`, puis, en une commande :
 
 ```
-python .claude/skills/release/scripts/porte-version.py brouillon vX.Y.Z <SHA complet> && git tag vX.Y.Z <SHA complet> && git push origin vX.Y.Z
+python .claude/skills/release/scripts/porte-version.py brouillon vX.Y.Z <SHA complet> && git push origin <SHA complet>:refs/tags/vX.Y.Z
 ```
 
 Le tag part de la machine du mainteneur : posé par le `GITHUB_TOKEN`, il ne déclencherait pas
@@ -104,16 +107,18 @@ gh run watch <run> --exit-status
 
 **En échec, la page reste en brouillon.** Lire le journal, puis `infra/README.md`, « Ce qu'un échec
 laisse ». Un incident passager se relance par `gh workflow run deploy.yml --ref vX.Y.Z`. Un défaut du
-code se corrige sur `main` et sort sous le numéro suivant : un tag posé ne se déplace pas. Si la
-production est abîmée, proposer au mainteneur le retour arrière ci-dessous.
+code se corrige sur `main` et sort sous le numéro suivant, un tag posé ne se déplaçant pas : `matiere`
+ne compte que depuis ce tag, la nouvelle page reprend donc ce qu'annonçait celle restée en brouillon. Si
+la production est abîmée, proposer au mainteneur le retour arrière ci-dessous.
 
 ## 4. Publier
 
 ```
-python .claude/skills/release/scripts/porte-version.py deploiement vX.Y.Z && gh release edit vX.Y.Z --draft=false --verify-tag
+python .claude/skills/release/scripts/porte-version.py deploiement vX.Y.Z && gh release edit vX.Y.Z --tag vX.Y.Z --draft=false --verify-tag
 ```
 
-`--verify-tag` ne s'omet jamais : sans lui, `gh` crée un tag absent, depuis la tête de `main`.
+`--verify-tag` ne s'omet jamais, ni `--tag` : sans le premier, publier crée le tag absent ; sans le
+second, `gh` ignore le premier sans le dire (source de `gh` 2.94.0, `release/edit/edit.go`).
 Relire la page publiée par `gh release view vX.Y.Z` et en donner le lien.
 
 ## Retirer une version
