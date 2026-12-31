@@ -213,7 +213,8 @@ indicateurs et un curseur de saisie.
 habillage, le personnage et le rythme du rendu, créés une seule fois (`OuvrirLaCarte`).
 
 La session peut se perdre en partie : `EcranJeu` reçoit l'issue de chaque échange de `ClientAuthentifie` (« Le
-compte »), quel que soit l'appel. Au retour au premier plan, il relit la partie, et n'emploie que l'issue de l'échange :
+compte »), quel que soit l'appel, s'il est parti l'écran affiché : un échange d'avant a pu partir avec une session perdue
+depuis. Au retour au premier plan, il relit la partie, et n'emploie que l'issue de l'échange :
 un jeton d'accès encore frais ne dirait rien d'une session remplacée, que le serveur vérifie à chaque requête.
 `SessionEnPartie` (« Le domaine ») dit ce que devient chaque issue :
 

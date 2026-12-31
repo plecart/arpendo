@@ -25,6 +25,10 @@ namespace Arpendo.Client.Rendu.Tests
         /// <see cref="Corps"/>.</summary>
         public Dictionary<string, (int Statut, string Corps)> Routes { get; } = new Dictionary<string, (int, string)>();
 
+        /// <summary>Le statut et le corps de la prochaine requête, elle seule, qui les attend ; <c>null</c>, elle ne
+        /// répond pas autrement que les autres.</summary>
+        public TaskCompletionSource<(int Statut, string Corps)> EnRoute { get; set; }
+
         public TimeSpan? AvanceDuTelephone { get; set; }
 
         public List<(string Url, IReadOnlyDictionary<string, string> Entetes)> Requetes { get; } =
@@ -41,14 +45,19 @@ namespace Arpendo.Client.Rendu.Tests
             return Repondre(methode, url, entetes);
         }
 
-        Task<EchangeHttp> Repondre(string methode, string url, IReadOnlyDictionary<string, string> entetes)
+        async Task<EchangeHttp> Repondre(string methode, string url, IReadOnlyDictionary<string, string> entetes)
         {
             Requetes.Add((url, entetes));
             var (statut, texte) = Routes.TryGetValue(methode + " " + new Uri(url).AbsolutePath, out var route) ? route : (Statut, Corps);
+            if (EnRoute is { } attendue)
+            {
+                EnRoute = null;
+                (statut, texte) = await attendue.Task;
+            }
             var corps = Encoding.UTF8.GetBytes(texte);
-            return Task.FromResult(statut <= 0
+            return statut <= 0
                 ? new EchangeHttp(ClassificationDesEchanges.ClasserLaPanne(delaiDepasse: statut == Perdue, reseauPresent: statut == Perdue), null)
-                : new EchangeHttp(ClassificationDesEchanges.ClasserLaReponse(statut, null, corps), corps, AvanceDuTelephone));
+                : new EchangeHttp(ClassificationDesEchanges.ClasserLaReponse(statut, null, corps), corps, AvanceDuTelephone);
         }
     }
 }

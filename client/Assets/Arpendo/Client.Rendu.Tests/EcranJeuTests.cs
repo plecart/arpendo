@@ -66,6 +66,7 @@ namespace Arpendo.Client.Rendu.Tests
         Camera _oeil;
         FauxRelais _relais;
         FausseTentative _serveur;
+        IPartieDuJoueur _partie;
         PiloteDuDemarrage _demarrage;
         EcranJeu _ecran;
 
@@ -89,12 +90,11 @@ namespace Arpendo.Client.Rendu.Tests
             var reprises = new Reprises(_ => new TaskCompletionSource<bool>().Task);
             var client = new ClientHttp(_serveur, reprises, 42);
             var authentifie = new ClientAuthentifie(_relais, client, "https://api.example");
-            var (compte, partie) = (new ClientDuCompte(authentifie), new ClientDeLaPartie(authentifie));
+            var (compte, partie) = (new ClientDuCompte(authentifie), _partie = new ClientDeLaPartie(authentifie));
             PartieActive enCours = null;
             var sequence = SequenceDeDemarrage.DuJeu(client, "https://api.example", _relais, compte, partie, reprises, trouvee => enCours = trouvee);
             _ecran = EcranJeu.Creer(Calques, Textes.Fr, CameraDEssai.Creer(), () => { });
-            _ecran.Relier(new ClientDuJetonDeCarte(authentifie).Demander, partie, reprises);
-            authentifie.EchangeFini += _ecran.Constater;
+            _ecran.Relier(authentifie, partie, reprises);
             _demarrage = new PiloteDuDemarrage(Calques, Textes.Fr, sequence, reprises, client,
                 new PiloteDeConnexion(Calques, Textes.Fr, new Configuration(), _relais, () => true), new PiloteDuPseudo(Textes.Fr, compte),
                 new PiloteDeLAccueil(Calques, Textes.Fr, new Configuration(), partie));
@@ -303,8 +303,11 @@ namespace Arpendo.Client.Rendu.Tests
             seConnecter.Appuyer();
             seConnecter.Appuyer();
             _ecran.RevenirAuPremierPlan();
-            foreach (var issue in new[] { "session_expiree", "compte_banni" })
-                _ecran.Constater(EchangeAuthentifie.Echanger(new FauxRelais { Reponse = new SessionPerdue(issue) }, null).Result);
+            foreach (var raison in new[] { "session_expiree", "compte_banni" })
+            {
+                Perdre(raison);
+                _partie.MaPartie(avecReprises: false);
+            }
             yield return MiseEnPage();
 
             Assert.That(Deroules, Is.EqualTo(deroules + 1));
@@ -313,6 +316,36 @@ namespace Arpendo.Client.Rendu.Tests
             Connecter();
             yield return FinDeTransition();
             Assert.That(LeBandeau(), Is.Null, "une perte constatée hors de l'écran Jeu ne l'y attend pas");
+        }
+
+        // Partie avec le jeton d'accès de l'ancienne session, elle ne finit qu'après la reconnexion. Un premier 401 se rejoue
+        // avec un jeton neuf : c'est le second qui dit la session perdue.
+        [UnityTest]
+        public IEnumerator Une_reponse_de_l_ancienne_session_ne_dit_rien_de_la_nouvelle([Values] bool duJetonDeCarte, [Values] bool compteBanni)
+        {
+            yield return EntrerEnPartie();
+            var pilote = _ecran.GetComponent<PiloteDuJetonDeCarte>();
+            var tardive = _serveur.EnRoute = new TaskCompletionSource<(int, string)>();
+            if (duJetonDeCarte)
+                pilote.Tic(DateTimeOffset.UtcNow.AddMinutes(57));
+            else
+                _ecran.RevenirAuPremierPlan();
+            if (!compteBanni)
+            {
+                var premiere = tardive;
+                tardive = _serveur.EnRoute = new TaskCompletionSource<(int, string)>();
+                premiere.SetResult((401, "{}"));
+            }
+            Assert.That(_serveur.EnRoute, Is.Null, "la requête est partie");
+
+            Perdre("session_expiree");
+            _ecran.RevenirAuPremierPlan();
+            yield return SeReconnecter();
+            var deroules = Deroules;
+            tardive.SetResult(compteBanni ? (403, @"{""detail"":{""code"":""compte_banni""}}") : (401, @"{""detail"":{""code"":""session_remplacee""}}"));
+            yield return FinDeTransition();
+
+            Assert.That((LeBandeau(), Deroules, pilote.isActiveAndEnabled), Is.EqualTo(((string)null, deroules, true)));
         }
 
         // ─── Le banc ───
