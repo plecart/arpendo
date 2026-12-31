@@ -492,7 +492,7 @@ passée, pour les deux (relevé les 22 et 23 décembre 2026) : au paquet suivant
 Un déploiement à la fois, jamais interrompu : un run demandé pendant un autre attend, et des runs
 en attente seul le plus récent est gardé.
 
-Un tag se pose à la main, tant que `release-please` (#39) n'existe pas (#47, décision 6),
+Un tag se pose après l'accord explicite du mainteneur (ADR `backend-15`, « Décision », point 3),
 sur un commit de `main` dont le job `publication` est vert :
 
 ```
