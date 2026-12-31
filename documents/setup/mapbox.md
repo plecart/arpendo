@@ -106,7 +106,8 @@ Pour que la procédure et le code disent la même chose :
 - La route, `GET /v1/map-token`, est **authentifiée** et sous le rate limiting par compte
   (cadrage §12.4) : **10 par heure et par compte**, au-delà `429 trop_de_requetes`. Elle rend
   `{"token": "tk.…", "expires_at": <l'expiration rendue par Mapbox>}`. Un jeton temporaire ne
-  s'obtient qu'avec une session Arpendo valide.
+  s'obtient qu'avec une session Arpendo valide. Chaque jeton servi, du cache compris, écrit la ligne
+  `mapbox.jeton_servi` avec l'`account_id` (§4).
 - **Toute** erreur de la Tokens API — un statut hors 2xx (401 d'un secret invalide ou supprimé,
   422, 404, 5xx), le réseau, un délai de 10 s dépassé, une réponse sans `tk.` ou sans expiration
   lisibles, ou dont l'expiration est déjà passée ou à cinq minutes au plus — rend
@@ -137,8 +138,10 @@ Mapbox : vérifier son nom avant de valider.
    sudo journalctl CONTAINER_NAME=arpendo-api-1 --since '7 days ago' -o cat | grep mapbox.jeton_servi | grep -o '"account_id": *"[^"]*"' | sort | uniq -c | sort -rn | head
    ```
 
-   L'app en demande une à trois fois par heure de jeu, et l'api en refuse plus de dix : un compte proche
-   de dix à toute heure est suspect. Le passer `banned` (cadrage §12.6) par `infra/README.md`,
+   L'app demande un jeton à chaque lancement, puis un toutes les 55 minutes de jeu : quelques dizaines
+   par semaine pour un joueur assidu (estimation). Vers 180, le compte tient un jeton frais jour et nuit,
+   ce qu'aucun joueur ne fait : il est suspect. Pour un abus plus ancien, élargir `--since` jusqu'à
+   `'28 days ago'`, la durée du journal, et le repère d'autant. Passer le compte `banned` (cadrage §12.6) par `infra/README.md`,
    « Fermer un compte », avec son identifiant, sans refermer le 22 : l'étape 3 s'en sert. Aucun compte
    ne ressort : passer à l'étape 3 et surveiller le ratio.
 3. Recréer le secret (§1) sous un nouveau suffixe, le ranger dans KeePass, le poser sur le serveur
