@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Personnage
+  m_Shader: {fileID: 4800000, guid: 66d34563e265b734296ca896eeca40ac, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints:
+    - _Joueur: 0
+    m_Floats:
+    - _DebutDuFlanc: 13.22304
+    m_Colors:
+    - _CouleurDuReflet: {r: 0.99215686, g: 0.9843137, b: 0.9647059, a: 1}
+    - _Ombre: {r: 0.101960786, g: 0.11372549, b: 0.09411765, a: 0.3}
+    - _Reflet: {r: -10.171568, g: 50.931816, b: 83, a: 2.542892}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

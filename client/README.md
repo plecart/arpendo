@@ -26,16 +26,16 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/CessionDuDoigt`, `Carte/FondDeCarte`, `Carte/TeintesDesTuiles`, `Carte/VueDeRecentrer`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie et le cadre de l'écran Jeu sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/CessionDuDoigt`, `Carte/FondDeCarte`, `Carte/TeintesDesTuiles`, `Carte/Personnage`, `Carte/VueDeRecentrer`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie et le cadre de l'écran Jeu sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton ; `CoucheDesTuiles` et `MaillageDeTuiles` ; les deux shaders du fond et celui des tuiles (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
-| `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
+| `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface`, `ProductionDuPersonnage` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Carte/GrilleH3`, `Carte/Territoires` et ses types, `Carte/EstompageDesTraits`, `Carte/CouleursDesTuiles`, `Carte/AnimationDeCapture`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
 Le démarrage fini (« Le démarrage »), `Amorce` attend le premier jeton de carte ; dans l'éditeur, elle
 n'attend rien. Elle choisit alors la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée, et lui fait suivre sa caméra, `Amorce.CameraDeLaCarte` (« Le
-domaine »). Elle part de la place de la République, zoom 16, comme à l'essai 3, mais inclinée de 30° depuis
-la verticale — 60° dans `CameraDeCarte.Inclinaison`, qui part de l'horizon, comme le SDK.
+domaine »), puis y met le personnage. La caméra part de la place de la République, zoom 16, comme à l'essai 3,
+mais inclinée de 30° depuis la verticale — 60° dans `CameraDeCarte.Inclinaison`, qui part de l'horizon, comme le SDK.
 
 Le symbole `ARPENDO_MAPBOX` est posé par le `versionDefines` des asmdefs `Arpendo.Carte`,
 `Arpendo.Carte.Tests` et `Arpendo.Editeur`, quand le SDK résolu est en 3.2.0 exactement. Sans lui,
@@ -121,6 +121,23 @@ fasse vibrer le téléphone. `Amorce` tire la vibration du Pont (« Le plugin An
 Les vraies tuiles viennent avec #230. D'ici là, `Client/Carte/TerritoireDeDemonstration` en montre
 dans l'éditeur et la build de développement, captures rejouées en boucle ; la build de production ne
 le contient pas.
+
+`Client/Carte/Personnage` est le joueur (spec UX §3.4.1), sur la carte du SDK comme sur `CarteAbsente` : une capsule au
+point suivi par la caméra, même quand elle est libre. À la fin de chaque image, il se tourne face à elle et se met à
+l'échelle où une unité de son prefab fait un dp à l'écran ; il ne réveille le rendu que pour changer de couleur.
+`Teindre` lui donne celle d'un `color_id`, autant de fois qu'il le faut : un rang, par instance, dans les couleurs que
+pose `TeintesDesTuiles`, où le rang 0 est `outline`. `Personnage.shader` peint tout d'une fois et sans profondeur, dans
+l'ordre des triangles — le disque de contact, le contour crème, le liseré sombre, le corps —, dans la file des
+transparents, après toutes celles de `ProductionDeLaCarte` : le personnage passe devant les tuiles et les immeubles.
+
+Son maillage, son matériau et son prefab, avec le nœud `socket_top` où s'accrochera un accessoire, sont produits sous
+`Assets/Personnage/` par un script d'éditeur, qui porte toutes ses mesures, en dp : sa hauteur au-dessus du sol et
+l'aplatissement de son disque s'y changent en une ligne. Un passage garde les GUID ; sans changement du script, il
+n'écrit rien de neuf.
+
+```
+unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Editeur.ProductionDuPersonnage.Produire
+```
 
 La vue est celle de `CameraDeCarte` (« Le domaine »), jamais celle du SDK. `Client/Carte/SuiviDeLaVue`,
 commun aux deux cartes, pose la caméra d'Unity dessus, au plus une fois par image, quand la vue ou les

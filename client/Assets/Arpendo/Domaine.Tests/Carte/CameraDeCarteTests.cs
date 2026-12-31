@@ -104,6 +104,37 @@ namespace Arpendo.Domaine.Tests.Carte
             Assert.That(-versNord, Is.EqualTo(nord).Within(0.1));
         }
 
+        [Test]
+        public void Le_point_suivi_est_au_centre_en_suivi_et_la_ou_le_doigt_l_a_laisse_en_libre()
+        {
+            var banc = new BancDeCamera();
+            Assert.That(banc.Camera.PointSuiviDepuisLeCentre, Is.EqualTo((0.0, 0.0)));
+
+            banc.Camera.Poser(0, 0, 0);
+            banc.Camera.Bouger(0, 80, -120);
+            banc.Camera.Bouger(0, 160, -300);
+            banc.Camera.PointSuivi = BancDeCamera.Bastille;
+
+            var (est, nord) = banc.DepuisLeCentre(BancDeCamera.Bastille);
+            Assert.That(banc.Camera.Etat, Is.EqualTo(EtatDeCamera.Libre));
+            Assert.That(banc.Camera.PointSuiviDepuisLeCentre.Est, Is.EqualTo(est).Within(1e-3));
+            Assert.That(banc.Camera.PointSuiviDepuisLeCentre.Nord, Is.EqualTo(nord).Within(1e-3));
+        }
+
+        // Un degré de longitude fait 111 319,49 m Mercator ; le pôle est ramené au bord du carré.
+        [Test]
+        public void Le_point_suivi_se_rejoint_par_dela_l_antimeridien_et_dans_le_carre_de_Mercator()
+        {
+            var banc = new BancDeCamera();
+            banc.Camera.PointSuivi = new PointDeCarte(0, 179.5);
+            banc.Camera.PoserEnGlissant(0, 0, 0);
+
+            banc.Camera.PointSuivi = new PointDeCarte(90, -179.5);
+
+            Assert.That(banc.Camera.PointSuiviDepuisLeCentre.Est, Is.EqualTo(111319.49).Within(0.01));
+            Assert.That(banc.Camera.PointSuiviDepuisLeCentre.Nord, Is.EqualTo(Demie).Within(0.01));
+        }
+
         // ─── Le temps qui passe ───
 
         [TestCase(EtatDeCamera.Suivi)]
