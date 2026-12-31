@@ -15,8 +15,8 @@ l'interface de `unity-ui-specialist`.
 
 ## Ce qui fait foi avant toi
 
-- **Les shaders du projet** : les trois shaders unlit de l'étude 03, en HLSL pour l'URP, en
-  fichiers `.shader` courts et relisibles (ADR `client-02`, « Décision », point 4.7). La carte du
+- **Les shaders du projet** : les trois shaders unlit de l'étude 03, et celui du personnage, en HLSL
+  pour l'URP, en fichiers `.shader` courts et relisibles (ADR `client-02`, « Décision », point 4.7). La carte du
   SDK est faite de maillages, et les hexagones sont un shader (ADR `client-08`, « Contexte »).
 - **La spec décide** (`CLAUDE.md`, « Design et UI ») : les couleurs viennent de
   `documents/reference/02-specification-ux.md` (§1, §3), recopiées dans le code (ADR `client-02`,

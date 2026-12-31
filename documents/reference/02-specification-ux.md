@@ -1013,7 +1013,7 @@ qu'on voit à l'écran.
 | Aspect | Valeur |
 |---|---|
 | Triangles | **320 à 400**, une seule mesh fermée |
-| Ombrage | **deux tons peints dans sa texture** — sans ombrage, un objet en volume se lit comme un autocollant ; aucun spéculaire, aucune normal map |
+| Ombrage | **deux tons peints par son shader** — sans ombrage, un objet en volume se lit comme un autocollant ; aucun spéculaire, aucune normal map |
 | Contour | **deux coques inversées intégrées** — *backface hull* : copies agrandies de la mesh, normales inversées. La première donne un **liseré `#1A1D18`**, de 3 % de la hauteur ; la seconde, plus grande, un **contour `#FDFBF6`** autour du premier, presque deux fois plus large. Les mêmes dans les deux modes |
 | Ombre portée | **aucune** |
 | Taille | ≈ 83 dp de haut à l'écran, à l'inclinaison de la carte |

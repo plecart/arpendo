@@ -1128,8 +1128,8 @@ SDK. Le dépôt du client, le SDK hors du dépôt public, les tests, la CI, le p
 le client impose à la pipeline sont décidés dans les ADR `client-01` à `client-08`.
 
 > **Budget du modèle — arrêté le 13 août 2026 avec l'identité visuelle.**
-> **320 à 400 triangles**, une seule mesh fermée, **un modèle et sa texture**. Aucun éclairage à
-> calculer : le modèle est **ombré en deux tons peints dans sa texture** — sans ombrage, un objet 3D
+> **320 à 400 triangles**, une seule mesh fermée, **un modèle, sans texture**. Aucun éclairage à
+> calculer : le modèle est **ombré en deux tons peints par son shader** — sans ombrage, un objet 3D
 > se lit comme un autocollant. Coque inversée intégrée, deux liserés — sombre, puis crème autour —, aucune ombre portée. Le modèle est
 > **teinté par instance** — remplacement de la couleur de base d'un seul matériau : **un fichier
 > suffit**.
@@ -2190,6 +2190,18 @@ de Hetzner : sans joueur, une dépense au-delà de la capacité prévue n'a aucu
 
 Raisonnement : `documents/archive/decision-alertes-de-cout.md`. Répercuté aux §13.10, §13.11 et §16, dans
 `04-chiffrage.md` (§1, §3, §4 et §5) et dans les ADR `backend-05` et `backend-07`.
+
+### 18.27 Révision du 31 décembre 2026, le shader du personnage
+
+Le personnage a son propre shader, qui le fait passer devant les immeubles (#214). Le mainteneur a accordé que ce
+shader peigne aussi ses deux tons (arrêt `decisions-vs-doc`).
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §13.1 : « un modèle et sa texture », « ombré en deux tons peints dans sa texture » | **Un modèle, sans texture**, ombré en deux tons **peints par son shader** |
+
+Raisonnement : `documents/archive/journal-decisions-ux.md`, §18.32. Répercuté à la spec UX §3.4.1, à l'identité
+visuelle §1.6 et à l'ADR `client-02`.
 
 ---
 
