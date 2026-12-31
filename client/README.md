@@ -214,8 +214,9 @@ habillage, le personnage et le rythme du rendu, créés une seule fois (`OuvrirL
 
 La session peut se perdre en partie : `EcranJeu` reçoit l'issue de chaque échange de `ClientAuthentifie` (« Le
 compte »), quel que soit l'appel, s'il est parti l'écran affiché : un échange d'avant a pu partir avec une session perdue
-depuis. Au retour au premier plan, il relit la partie, et n'emploie que l'issue de l'échange :
-un jeton d'accès encore frais ne dirait rien d'une session remplacée, que le serveur vérifie à chaque requête.
+depuis. Au retour au premier plan, il relit la partie : son terme suit l'heure du téléphone, qui a pu être corrigée, et
+l'issue de l'échange dit si la session vit encore ; un jeton d'accès encore frais ne dirait rien d'une session remplacée,
+que le serveur vérifie à chaque requête.
 `SessionEnPartie` (« Le domaine ») dit ce que devient chaque issue :
 
 | Issue, en partie | Rendu |
