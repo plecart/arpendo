@@ -12,7 +12,7 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 98 textes, sans pluriel. Six ont
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 100 textes, sans pluriel. Six ont
         /// des paramètres, que <see cref="string.Format(string, object[])"/> compose :
         /// <c>pseudoHorsDuJeu</c>, <c>pseudoPris</c>, <c>pseudoDisponible</c>,
         /// <c>finAujourdHui</c>, <c>finDemain</c> et <c>finLe</c>. Quatre familles finissent par la valeur qu'elles nomment : <c>duree</c> et
@@ -160,15 +160,17 @@ namespace Arpendo.Domaine.Interface
             // l'Accueil, et libellé TalkBack du champ du code de partie.
             { "rejoindreTitre", "Rejoindre une partie" },
 
-            // Cité — spec UX §5.2, ne pas modifier. Message du champ du code de partie, vide ;
-            // indication TalkBack du champ.
+            // Indication TalkBack du champ du code de partie, jamais affichée : vide, il n'a pas de message (spec
+            // UX §5.2), et ses six traits ne se lisent pas à voix haute (§0).
             { "codeAide", "Saisis le code à 6 caractères." },
 
-            // Cité — spec UX §5.1, ne pas modifier. Intitulé du bloc « Créer une partie » de l'Accueil, et
-            // libellé de son bouton.
-            { "creerTitre", "Créer une partie" },
+            // Cité — spec UX §5.1, ne pas modifier. Intitulé du bloc « Créer ta partie » de l'Accueil, puis le nom
+            // de son bouton flèche au lecteur d'écran.
+            { "creerTitre", "Créer ta partie" },
+            { "creerAction", "Créer la partie" },
 
-            // Cité — spec UX §5.1, ne pas modifier. Libellé du curseur de durée, la durée choisie à sa droite.
+            // Nom du curseur de durée pour le lecteur d'écran, et son libellé dans l'ancien dessin de l'Accueil : la
+            // spec UX §5.1 ne l'affiche plus.
             { "dureeTitre", "Durée de la partie" },
 
             // Cité — spec UX §5.1, ne pas modifier. Les huit durées du curseur, la clé finissant par
@@ -217,10 +219,10 @@ namespace Arpendo.Domaine.Interface
             { "mois11", "novembre" },
             { "mois12", "décembre" },
 
-            // Cité — spec UX §5.1, ne pas modifier. Sous le bouton « Créer une partie », touché hors ligne.
+            // Cité — spec UX §5.1, ne pas modifier. Au bloc « Créer ta partie », son bouton touché hors ligne.
             { "creerHorsLigne", "Pas de réseau. La partie n'est pas créée." },
 
-            // Cité — spec UX §5, ne pas modifier. Le mot du séparateur, entre les deux blocs de l'Accueil.
+            // Le mot du séparateur, entre les deux blocs de l'ancien dessin de l'Accueil : la spec UX §5 n'en a plus.
             { "accueilOu", "ou" },
 
             // Cité — spec UX §5.2, ne pas modifier. Bouton du bloc « Rejoindre une partie » : vérifie le code.
@@ -233,15 +235,19 @@ namespace Arpendo.Domaine.Interface
             { "codePartieComplete", "Cette partie a déjà 10 joueurs." },
             { "codeDejaEnPartie", "Tu es déjà dans une partie." },
 
-            // Cité — spec UX §5.2, ne pas modifier. Sous le champ du code, « Rejoindre » touché hors ligne.
+            // Cité — spec UX §5.2, ne pas modifier. Au bloc « Rejoindre une partie », son bouton touché hors ligne.
             { "codeHorsLigne", "Pas de réseau. Le code n'est pas vérifié." },
 
-            // Cité — spec UX §5.3, ne pas modifier. Titre de la feuille, au choix de la couleur.
+            // Cité — spec UX §5.3, ne pas modifier. Titre de la page des couleurs.
             { "couleurTitre", "Choisis ta couleur" },
 
-            // Cité — spec UX §5.3, ne pas modifier. Bouton de la feuille, sous la grille des couleurs : crée ou
-            // rejoint la partie.
-            { "couleurAction", "Entrer dans la partie" },
+            // Cité — spec UX §5.3, ne pas modifier. Bouton de la page des couleurs quand « Lève la tête » suit : y
+            // mène.
+            { "couleurSuivant", "Suivant" },
+
+            // Cité — spec UX §5.3 et §6, ne pas modifier. Bouton de la page des couleurs une fois l'avertissement
+            // accepté, et de « Lève la tête » : crée ou rejoint la partie.
+            { "jouer", "Jouer" },
 
             // Cité — spec UX §5.3, ne pas modifier. Sous la grille : un autre joueur vient de prendre la
             // couleur choisie (`couleur_prise`).
@@ -265,15 +271,15 @@ namespace Arpendo.Domaine.Interface
             { "couleur10", "magenta" },
 
             // L'état d'une pastille prise pour le lecteur d'écran, après son nom (spec UX §5.3, « États d'une
-            // pastille »).
+            // couleur »).
             { "couleurPrise", "prise" },
 
             // Cité — spec UX §6, ne pas modifier. L'avertissement de sécurité, une fois par compte : son titre,
-            // son corps, son lien vers les CGU et son action, la seule à le fermer.
-            { "avertissementTitre", "Joue prudemment" },
-            { "avertissementCorps", "Arpendo se joue dans la rue. Regarde autour de toi, pas ton téléphone. Ne joue pas au volant. Certains lieux ne sont pas des terrains de jeu : respecte les propriétés privées, les établissements scolaires et les lieux de soin." },
-            { "avertissementLien", "Lire les conditions d'utilisation" },
-            { "avertissementAction", "J'ai compris" },
+            // ses deux règles et son lien vers les CGU ; son bouton est `jouer`.
+            { "avertissementTitre", "Lève la tête" },
+            { "avertissementVolant", "Jamais au volant" },
+            { "avertissementLieuPrive", "Jamais dans un lieu privé" },
+            { "avertissementLien", "Conditions d'utilisation" },
 
             // Cité — spec UX §7.0, ne pas modifier. Les trois liens de l'attribution, que Mapbox exige
             // sur toute carte de son SDK : ses propres termes, le dernier en anglais, ne se traduisent

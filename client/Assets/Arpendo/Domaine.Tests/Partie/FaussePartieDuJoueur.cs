@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Partie;
@@ -23,6 +24,10 @@ namespace Arpendo.Domaine.Tests.Partie
 
         public List<TaskCompletionSource<IssueAuthentifiee>> Avertissements { get; } = new List<TaskCompletionSource<IssueAuthentifiee>>();
 
+        /// <summary>L'issue que rend aussitôt <see cref="DaterLAvertissement"/>, sans être retenue ; <c>null</c>, elle
+        /// l'est.</summary>
+        public IssueAuthentifiee AvertissementImmediat { get; set; }
+
         public Task<ReponseDeMaPartie> MaPartie(bool avecReprises) => Retenir(avecReprises ? "partie+reprises" : "partie", Parties);
 
         public Task<ReponseDInvitation> VerifierLeCode(string code) => Retenir("code:" + code, Codes);
@@ -31,7 +36,13 @@ namespace Arpendo.Domaine.Tests.Partie
 
         public Task<ReponseDeParticipation> Rejoindre(string code, int colorId) => Retenir($"rejoindre:{code}:{colorId}", Entrees);
 
-        public Task<IssueAuthentifiee> DaterLAvertissement() => Retenir("avertissement", Avertissements);
+        public Task<IssueAuthentifiee> DaterLAvertissement()
+        {
+            var date = Retenir("avertissement", Avertissements);
+            if (AvertissementImmediat != null)
+                Avertissements.Last().SetResult(AvertissementImmediat);
+            return date;
+        }
 
         Task<T> Retenir<T>(string appel, List<TaskCompletionSource<T>> retenues)
         {

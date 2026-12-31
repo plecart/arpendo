@@ -26,7 +26,7 @@ namespace Arpendo.Client.Tests.Partie
     {
         const string LeCode = "K7MP2Q";
         const string Injoignable = "Le serveur ne répond pas.";
-        const string Creer = "Créer une partie", Rejoindre = "Rejoindre", Compris = "J'ai compris", Entrer = "Entrer dans la partie", Reessayer = "Réessayer";
+        const string Creer = "Créer la partie", Rejoindre = "Rejoindre", Suivant = "Suivant", Jouer = "Jouer", Reessayer = "Réessayer";
         const string LirePartie = "GET /v1/partie", LireCode = "GET /v1/invitation", CreerPartie = "POST /v1/partie", RejoindrePartie = "POST /v1/invitation";
 
         FauxRelais _relais;
@@ -99,11 +99,11 @@ namespace Arpendo.Client.Tests.Partie
         }
 
         // Aucun bandeau, le bouton de nouveau actif, et ce que le joueur a choisi gardé.
-        [TestCase(500, Injoignable, Injoignable, false)]
-        [TestCase(429, Injoignable, Injoignable, false)]
-        [TestCase(FausseTentative.Perdue, Injoignable, Injoignable, false)]
-        [TestCase(0, "Pas de réseau. La partie n'est pas créée.", "Pas de réseau. Le code n'est pas vérifié.", true)]
-        public void Une_panne_se_dit_sous_l_action_qui_l_a_eue(int statut, string aLaCreation, string auRejoint, bool sousLeChamp)
+        [TestCase(500, Injoignable, Injoignable)]
+        [TestCase(429, Injoignable, Injoignable)]
+        [TestCase(FausseTentative.Perdue, Injoignable, Injoignable)]
+        [TestCase(0, "Pas de réseau. La partie n'est pas créée.", "Pas de réseau. Le code n'est pas vérifié.")]
+        public void Une_panne_se_dit_au_bloc_qui_l_a_eue(int statut, string aLaCreation, string auRejoint)
         {
             _serveur.Routes[LirePartie] = _serveur.Routes[LireCode] = (statut, "{}");
             Glisser(NavigationMoveEvent.Direction.Right);
@@ -112,10 +112,7 @@ namespace Arpendo.Client.Tests.Partie
             Verifier(sousCreer: aLaCreation);
 
             Toucher(Rejoindre);
-            if (sousLeChamp)
-                Verifier(sousLeChamp: auRejoint);
-            else
-                Verifier(sousRejoindre: auRejoint);
+            Verifier(sousLeChamp: auRejoint);
             Assert.That(Fin, Is.EqualTo("fin le 15 août, 18 h 42"), "48 h");
         }
 
@@ -129,23 +126,49 @@ namespace Arpendo.Client.Tests.Partie
         }
 
         [Test]
-        public void L_avertissement_ne_se_ferme_que_par_J_ai_compris_puis_la_couleur_le_remplace_dans_la_meme_feuille()
+        public void Suivant_mene_a_Leve_la_tete_dans_la_meme_feuille_et_le_retour_Android_ramene_aux_couleurs_puis_a_l_Accueil()
         {
             _pilote.Arriver(avertissementLu: false);
             Saisir(LeCode);
             Toucher(Rejoindre);
             var feuille = Feuille;
-            Assert.That((feuille.Annulable, feuille.Q(className: "feuille__poignee").visible), Is.EqualTo((false, false)));
-            Retour(feuille);
-            Assert.That(Affiche("Joue prudemment"), Is.True);
+            Assert.That((Affiche("Choisis ta couleur"), Le(Suivant).Actif), Is.EqualTo((true, false)));
+            Couleur(4);
 
-            Toucher(Compris);
-            Assert.That((Feuille, feuille.Annulable, feuille.Q(className: "feuille__poignee").visible), Is.EqualTo((feuille, true, true)));
-            Assert.That((Affiche("Joue prudemment"), Affiche("Choisis ta couleur")), Is.EqualTo((false, true)));
+            Toucher(Suivant);
+            Assert.That((Feuille, Affiche("Lève la tête"), Affiche("Choisis ta couleur")), Is.EqualTo((feuille, true, false)));
+            Assert.That(_serveur.Envoyes, Is.Empty);
+
+            Retour(feuille);
+            Assert.That((Affiche("Lève la tête"), Le(Suivant).Actif, _calques.Q<ApercuDeLaCouleur>().ColorId), Is.EqualTo((false, true, (int?)4)));
+
+            Retour(feuille);
+            Retour(feuille);
+            Assert.That((_serveur.Envoyes.Count, _reprises), Is.EqualTo((0, 0)));
+            Toucher(Rejoindre);
+            Assert.That(Le(Suivant).Actif, Is.False, "revenu à l'Accueil, la couleur est à choisir de nouveau");
+        }
+
+        // Après un échec, « Lève la tête » reste, et la page des couleurs dit « Jouer » (décision 2 de #251).
+        [Test]
+        public void Une_panne_sur_Leve_la_tete_se_dit_la_et_les_couleurs_disent_ensuite_Jouer()
+        {
+            _serveur.Routes[LirePartie] = (200, @"{""partie"":null,""avertissement_lu"":false}");
+            _pilote.Arriver(avertissementLu: false);
+            Toucher(Creer);
+            Couleur(4);
+            Toucher(Suivant);
+            _serveur.Routes[CreerPartie] = (500, "{}");
+            Toucher(Jouer);
+            Assert.That((Affiche("Lève la tête"), Message(Jouer), Le(Jouer).Actif), Is.EqualTo((true, Injoignable, true)));
+            Assert.That(_annonces, Is.EqualTo(new[] { Injoignable }));
+
+            Retour(Feuille);
+            Assert.That((Affiche("Choisis ta couleur"), Message(Jouer), Le(Jouer).Actif), Is.EqualTo((true, "", true)));
         }
 
         [Test]
-        public void Fermer_la_feuille_au_choix_de_la_couleur_n_envoie_rien()
+        public void Le_retour_au_choix_de_la_couleur_n_envoie_rien()
         {
             Saisir(LeCode);
             Toucher(Rejoindre);
@@ -154,7 +177,7 @@ namespace Arpendo.Client.Tests.Partie
             Assert.That(_serveur.Envoyes, Is.Empty);
             Assert.That(_reprises, Is.Zero);
             Toucher(Rejoindre);
-            Assert.That(Le(Entrer).Actif, Is.False, "la couleur est à choisir de nouveau");
+            Assert.That(Le(Jouer).Actif, Is.False, "la couleur est à choisir de nouveau");
         }
 
         [Test]
@@ -163,14 +186,14 @@ namespace Arpendo.Client.Tests.Partie
             Saisir(LeCode);
             Toucher(Rejoindre);
             Couleur(3);
-            Assert.That(Le(Entrer).Actif, Is.False, "prise");
+            Assert.That(Le(Jouer).Actif, Is.False, "prise");
             Couleur(4);
-            Assert.That((Le(Entrer).Actif, _calques.Q<ApercuDeLaCouleur>().ColorId), Is.EqualTo((true, (int?)4)));
+            Assert.That((Le(Jouer).Actif, _calques.Q<ApercuDeLaCouleur>().ColorId), Is.EqualTo((true, (int?)4)));
 
             _serveur.Routes[RejoindrePartie] = (409, @"{""detail"":{""code"":""couleur_prise""}}");
             _serveur.Routes[LireCode] = (200, @"{""couleurs_prises"":[3,4]}");
-            Toucher(Entrer);
-            Assert.That((Feuille.Annulable, Le(Entrer).Actif, Pastille(4).enabledSelf), Is.EqualTo((true, false, false)));
+            Toucher(Jouer);
+            Assert.That((Feuille.Annulable, Le(Jouer).Actif, Pastille(4).enabledSelf), Is.EqualTo((true, false, false)));
             Assert.That(_annonces, Is.EqualTo(new[] { "Cette couleur vient d'être prise. Choisis-en une autre." }));
             Assert.That(_calques.Q<ApercuDeLaCouleur>().ColorId, Is.Null);
         }
@@ -184,7 +207,7 @@ namespace Arpendo.Client.Tests.Partie
             Couleur(4);
             _serveur.Routes[RejoindrePartie] = (409, @"{""detail"":{""code"":""" + code + @"""}}");
             var feuille = Feuille;
-            Toucher(Entrer);
+            Toucher(Jouer);
             Verifier(sousLeChamp: phrase);
             Retour(feuille);
             Assert.That(_serveur.Envoyes.Count, Is.EqualTo(1), "fermée, elle ne répond plus");
@@ -196,8 +219,8 @@ namespace Arpendo.Client.Tests.Partie
             Toucher(Creer);
             Couleur(4);
             _serveur.Routes[CreerPartie] = (500, "{}");
-            Toucher(Entrer);
-            Assert.That((Message(Entrer), Le(Entrer).Actif, _calques.Q<ApercuDeLaCouleur>().ColorId), Is.EqualTo((Injoignable, true, (int?)4)));
+            Toucher(Jouer);
+            Assert.That((Message(Jouer), Le(Jouer).Actif, _calques.Q<ApercuDeLaCouleur>().ColorId), Is.EqualTo((Injoignable, true, (int?)4)));
             Assert.That(_annonces, Is.EqualTo(new[] { Injoignable }));
         }
 
@@ -230,11 +253,10 @@ namespace Arpendo.Client.Tests.Partie
         FeuilleModale Feuille => _calques.Q<FeuilleModale>();
 
         // Un seul message, à sa place et annoncé, les boutons actifs, le code gardé, la feuille fermée.
-        void Verifier(string sousLeChamp = "", string sousRejoindre = "", string sousCreer = "")
+        void Verifier(string sousLeChamp = "", string sousCreer = "")
         {
-            Assert.That((_pilote.Ecran.Champ.Message, Message(Rejoindre), Message(Creer)),
-                Is.EqualTo((sousLeChamp.Length > 0 || _pilote.Ecran.Champ.Code.Length > 0 ? sousLeChamp : "Saisis le code à 6 caractères.", sousRejoindre, sousCreer)));
-            Assert.That(_annonces.Last(), Is.EqualTo(sousLeChamp + sousRejoindre + sousCreer));
+            Assert.That((_pilote.Ecran.Champ.Message, Message(Creer)), Is.EqualTo((sousLeChamp, sousCreer)));
+            Assert.That(_annonces.Last(), Is.EqualTo(sousLeChamp + sousCreer));
             Assert.That((Le(Creer).Actif, Le(Creer).EnCours, Le(Rejoindre).EnCours), Is.EqualTo((true, false, false)));
             Assert.That(Le(Rejoindre).Actif, Is.EqualTo(_pilote.Ecran.Champ.Code == LeCode));
             Assert.That(_calques.Q(className: "bandeau"), Is.Null);

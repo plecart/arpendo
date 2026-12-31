@@ -89,7 +89,7 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Creer_ferme_le_clavier()
         {
             Saisie.Focus();
-            Toucher("Créer une partie");
+            Toucher("Créer la partie");
             yield return null;
             Assert.That(Focalise, Is.Not.SameAs(Saisie));
         }
@@ -111,7 +111,7 @@ namespace Arpendo.Client.Rendu.Tests
             }
             else
             {
-                Toucher("Créer une partie");
+                Toucher("Créer la partie");
                 Saisie.Focus();
                 _partie.Lecture.SetResult(new ReponseDeMaPartie(PerteDeSession));
             }

@@ -18,7 +18,6 @@ namespace Arpendo.Client.Interface
     {
         readonly ScrollView _corps = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden };
         readonly VisualElement _action = new Bloc("feuille__action");
-        readonly VisualElement _poignee = new Bloc("feuille__poignee");
         readonly VisualElement _panneau = new VisualElement { focusable = true };
         readonly OuvertureAnimee _ouverture;
         readonly GlissementDeFermeture _glissement;
@@ -39,7 +38,7 @@ namespace Arpendo.Client.Interface
             voile.AddManipulator(new Clickable(DemanderLaFermeture));
             Add(voile);
 
-            var prise = new Bloc("feuille__prise", _poignee) { pickingMode = PickingMode.Position };
+            var prise = new Bloc("feuille__prise", new Bloc("feuille__poignee")) { pickingMode = PickingMode.Position };
             _glissement = new GlissementDeFermeture(prise, _panneau, () => Annulable, DemanderLaFermeture);
             _corps.AddToClassList("feuille__corps");
             _corps.verticalScroller.valueChanged += _ => RelireLesCadres();
@@ -91,8 +90,6 @@ namespace Arpendo.Client.Interface
                 return;
             _contenu = contenu;
             _glissement.Finir();
-            // Cachée, elle garde sa place : le contenu ne bouge pas d'une étape à l'autre.
-            _poignee.visible = contenu.Poignee;
             _corps.Clear();
             RevenirEnHaut();
             if (contenu.Titre != null)

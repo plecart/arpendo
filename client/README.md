@@ -268,7 +268,7 @@ de la spec UX §2.5, ancrée en bas à 55 % de l'écran, quel que soit son conte
 sa hiérarchie du lecteur d'écran : un par étape, gardé d'une ouverture à l'autre. `Montrer` remplace l'un par
 l'autre sans fermer. Le glissement de la poignée, le voile et le retour Android ne la ferment pas : ils lèvent
 `FermetureDemandee`, et qui la tient appelle `Fermer` ou non. `Annulable` à faux coupe les trois, et la
-poignée ne bouge plus ; une étape que le joueur ne ferme jamais n'en montre pas (`ContenuDeFeuille`). Fermée, sur un autre contenu ou rendue non annulable sous le doigt, elle abandonne le
+poignée ne bouge plus. Fermée, sur un autre contenu ou rendue non annulable sous le doigt, elle abandonne le
 glissement en cours ; rouverte ou sur un autre contenu, son corps repart du haut. `GlissementDeFermeture`
 porte le geste et son seuil, que la spec ne fixe pas : un tiers de la hauteur, ou un geste vif. Le clavier ne la fait pas grandir : il prend sa place sur le corps.
 
@@ -313,15 +313,16 @@ laisse le focus au champ : le clavier, en se fermant, ôterait le bouton de sous
 perdrait l'appui.
 
 `Partie/EcranDAccueil` (`Accueil.uss`) : l'Accueil (§5), une vue sans logique, que `PiloteDeLAccueil` mène : le
-bloc de marque, « Rejoindre une partie », « ou », « Créer une partie », dans une colonne qui tient sans défiler à
+bloc de marque, « Rejoindre une partie », « ou », « Créer ta partie », dans une colonne qui tient sans défiler à
 360 × 800, barres du système comprises. Le clavier la raccourcit : tant que le champ a le focus, chaque mise en
 page amène « Rejoindre une partie » en haut, le bloc de marque hors de l'écran, et rien n'y change de place ;
 fermé, la colonne revient en `motion-base`. Toucher la colonne ailleurs que le champ lui laisse le focus, pour
-la raison de « Continuer », et pour que « Créer une partie » s'atteigne en défilant.
+la raison de « Continuer », et pour que « Créer ta partie » s'atteigne en défilant.
 
-`Partie/FeuilleDuParcours` : la feuille par-dessus l'Accueil, une vue sans logique elle aussi —
-l'avertissement (§6), que rien ne ferme que « J'ai compris », puis la couleur (§5.3), sans se refermer entre les
-deux. Le message sous « Entrer dans la partie » prend sa place au corps, qui défile pour garder la grille en vue.
+`Partie/FeuilleDuParcours` : la feuille par-dessus l'Accueil, une vue sans logique elle aussi — la
+couleur (§5.3), puis « Lève la tête » (§6), sans se refermer entre les deux. Le glissement, le voile et le retour
+Android ramènent de l'une à l'autre, puis à l'Accueil. Le message sous le bouton de la couleur prend sa place au
+corps, qui défile pour garder la grille en vue.
 
 `Arpendo.Client.Rendu.Tests` vérifie chaque écran en `fr-XA`, la police du système à 200 %, dans les deux
 modes à 360 × 800, et en clair à 461 × 1024 : tout texte entier, rien hors de son parent, aucun
@@ -349,7 +350,7 @@ Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code,
   l'allongerait au lieu de perdre son dernier caractère ; la saisie brute n'est pas bornée, pour
   qu'un collage « K7M P2Q » garde son dernier caractère —, curseur recalé sur les caractères gardés,
   reposé aussi à la mise à jour suivante du panneau. Il signale la frappe, filtrée ; `EntreeEnPartie` lui
-  donne son message.
+  donne son message. Vide, il n'en a pas : son aide ne se lit qu'au lecteur d'écran.
 
 Dans une build de release, la bibliothèque de saisie d'Android que livre Unity (GameTextInput, étiquette
 `gti.InputConnection`) peut écrire au journal d'Android, en niveau D, le texte d'un champ. Mesuré sur
@@ -384,8 +385,8 @@ Quatre outils, réutilisables par les vues :
   lecteur d'écran l'active. UI Toolkit n'a pas de pont vers TalkBack : la hiérarchie se construit à
   la main (ADR `client-05`, « Contexte »), par le module intégré `com.unity.modules.accessibility`
   du manifeste. `Accessibilite.AjouterLeTexte` et `Bouton.AjouterA` donnent le leur à un texte et à
-  un bouton, `Accessibilite.Ajouter` à un élément d'un autre rôle ; celui d'un élément masqué est inactif,
-  et le lecteur d'écran passe outre. `Accessibilite.Annoncer` lui fait lire un texte apparu, sans déplacer son focus ;
+  un bouton, `Accessibilite.Ajouter` à un élément d'un autre rôle ; celui d'un élément masqué ou sans texte est
+  inactif, et le lecteur d'écran passe outre. `Accessibilite.Annoncer` lui fait lire un texte apparu, sans déplacer son focus ;
 - `EchelleDePolice.Suivre` : la taille que l'USS donne à un texte, multipliée par l'échelle de police
   de `Systeme`, à chaud. UI Toolkit ne suit pas celle d'Android, que la spec UX §1.2 veut suivie
   jusqu'à 200 %. La règle USS donne cette taille en `--taille-du-texte`, sans unité, que lit le C# : la
@@ -734,21 +735,28 @@ ligne. `LigneDeFin` compose la fin de la partie, au bloc « Créer ta partie »,
 d'heure compris : « aujourd'hui », « demain » ou la date, comparés en jours du calendrier ; les mois viennent
 des textes, pas de la culture du système.
 
-`EntreeEnPartie` est la logique de l'Accueil et de sa feuille (spec UX §5 à §6), sans vue ;
-`Partie/PiloteDeLAccueil` la mène (« Le démarrage »). Elle reçoit
-les gestes et le retour au premier plan ; elle rend la durée, le code, la feuille — fermée,
-avertissement ou couleur —, la grille des couleurs, l'action en cours, un message par emplacement, l'icône
-de celui du champ — ✕ sur un refus, ⚠ hors ligne — et les boutons actifs. Une seule action à la fois :
-pendant elle, tout geste est sans effet, sauf fermer la
-feuille quand la grille se relit. « Créer une partie » lit la partie active, « Rejoindre » vérifie le
-code, et chacun ouvre la feuille ; « Coller » remplace le code par celui du presse-papiers, s'il en porte
-un. Rien n'est créé ni rejoint avant « Entrer dans la partie ». Une entrée
-sans réponse exploitable fait relire la partie active avant tout message : le joueur a pu être inscrit.
-Un « déjà dans une partie » reçu à l'entrée la fait relire aussi ; reçu à la vérification du code, seulement
-tant qu'un tel envoi reste sans réponse. Un joueur qui a
-une partie, une session perdue, un compte banni ou une mise à jour requise rendent la main à la séquence
-de démarrage. La grille d'une partie à rejoindre se relit au premier plan et après une couleur prise
-entre-temps, qui n'est plus choisie.
+`EntreeEnPartie` est la logique du parcours d'entrée en partie (spec UX §5 à §6), sans vue ;
+`Partie/PiloteDeLAccueil` la mène (« Le démarrage »). Elle reçoit les gestes et le retour au premier plan ; elle
+rend la page — l'Accueil, la couleur ou « Lève la tête » —, la durée, le code, la grille des couleurs, l'action en
+cours, les boutons actifs, si le bouton de la couleur dit « Suivant » ou « Jouer », et un message à la fois, à sa
+place : sous « Rejoindre une partie » ou « Créer ta partie », sous la grille, ou au-dessus de « Jouer ». Un refus
+du code porte ✕ et met le champ en `danger` ; une panne à l'Accueil porte ⚠ et ne refuse rien.
+
+- **Les pages.** « Créer la partie » lit la partie active, « Rejoindre » vérifie le code, et chacun ouvre la page
+  des couleurs ; « Coller » remplace le code par celui du presse-papiers, s'il en porte un. « Suivant » mène à
+  « Lève la tête » sans rien envoyer. « Jouer », sur l'une ou l'autre page, crée la partie ou la rejoint.
+- **L'avertissement** est accepté dès que « Jouer » est touché sur sa page. Sa date et l'entrée partent sans
+  s'attendre ; chaque nouvel appui la renvoie, et son échec ne se voit pas. L'avertissement accepté, la page des
+  couleurs dit « Jouer ».
+- **Une seule action à la fois** : pendant elle, tout geste est sans effet, sauf le retour quand la grille se
+  relit. Le retour ramène de « Lève la tête » aux couleurs, puis à l'Accueil.
+- **Les couleurs** d'une partie à rejoindre se relisent à l'ouverture de leur page, au retour de « Lève la tête »,
+  au premier plan sur leur page seulement, et après une couleur prise entre-temps, qui n'est plus choisie et y
+  ramène. Tout refus du code ramène à l'Accueil, le code gardé.
+- **Une entrée sans réponse exploitable** fait relire la partie active avant tout message : le joueur a pu être
+  inscrit. Un « déjà dans une partie » reçu à l'entrée la fait relire aussi ; reçu à la vérification du code,
+  seulement tant qu'un tel envoi reste sans réponse. Un joueur qui a une partie, une session perdue, un compte
+  banni ou une mise à jour requise rendent la main à la séquence de démarrage.
 
 `Reseau/` porte `ClassificationDesEchanges`, la règle des échanges HTTP (ADR `backend-11`) :
 d'une réponse — statut, `Retry-After`, octets du corps — ou d'une panne — délai dépassé ou non,
@@ -774,7 +782,7 @@ elle.
 
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles de l'écran du choix
-du pseudo, de l'Accueil et de sa feuille (spec UX §4.1 et §5 à §6), dont six à paramètres, des noms
+du pseudo et du parcours d'entrée en partie (spec UX §4.1 et §5 à §6), dont six à paramètres, des noms
 des dix couleurs (§3.1), des bandeaux de priorité 4 et 5, de l'écran Connexion et de la modale du
 compte banni (spec UX §2.4 et §4), de l'attribution Mapbox (§7.0) et de « Recentrer » (§7.2) ;
 `Mouvement`, les durées en millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ;
@@ -1094,11 +1102,11 @@ la carte directement.
   ligne, l'envoi compris, le bandeau de priorité 6 vient du réseau qu'il lit lui-même, l'écran ne
   lançant aucune requête. Le compte ayant son pseudo, la séquence se redéroule depuis la première
   étape.
-- `Partie/PiloteDeLAccueil` mène l'Accueil et sa feuille (spec UX §5 à §6) : une `EntreeEnPartie` et une
+- `Partie/PiloteDeLAccueil` mène le parcours d'entrée en partie (spec UX §5 à §6) : une `EntreeEnPartie` et une
   `FeuilleDuParcours` neuves par arrivée. Il lui donne la frappe, les gestes et le retour au premier plan
   (`OnApplicationPause`, que lui passe `Amorce`, et non le focus, que le clavier prend aussi), recompose la ligne de fin chaque seconde, à l'heure et au
   fuseau du téléphone, et annonce chaque échec au lecteur d'écran. Un échec s'y dit sous son action, jamais dans
-  un bandeau. « Créer une partie », la feuille qui s'ouvre et le départ ferment le clavier. Le joueur entré en
+  un bandeau. « Créer la partie », la feuille qui s'ouvre et le départ ferment le clavier. Le joueur entré en
   partie, la feuille est retirée et la séquence se redéroule : elle trouve sa partie et mène à la carte.
 
 `Carte/PiloteDuJetonDeCarte` donne l'heure à `JetonDeCarte` à chaque image et ouvre la carte au premier

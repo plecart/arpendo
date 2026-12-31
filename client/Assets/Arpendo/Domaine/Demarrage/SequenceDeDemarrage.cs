@@ -82,12 +82,12 @@ namespace Arpendo.Domaine.Demarrage
         /// </summary>
         public bool ModaleDuCompteBanni { get; }
 
-        /// <summary>Sur l'Accueil, vrai si le joueur a lu l'avertissement « Joue prudemment » (spec UX §6) ;
+        /// <summary>Sur l'Accueil, vrai si le joueur a lu l'avertissement « Lève la tête » (spec UX §6) ;
         /// faux ailleurs.</summary>
         public bool AvertissementLu { get; }
 
         /// <summary>L'arrêt sur l'Accueil : le serveur a répondu que le joueur n'a pas de partie active.</summary>
-        /// <param name="avertissementLu">Vrai si le joueur a lu l'avertissement « Joue prudemment ».</param>
+        /// <param name="avertissementLu">Vrai si le joueur a lu l'avertissement « Lève la tête ».</param>
         /// <returns>L'arrêt sur l'Accueil.</returns>
         public static ArretDuDemarrage Accueil(bool avertissementLu) =>
             new ArretDuDemarrage(EcranDeDemarrage.Accueil, avertissementLu: avertissementLu);

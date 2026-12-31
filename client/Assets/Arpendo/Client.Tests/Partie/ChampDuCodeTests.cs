@@ -63,7 +63,7 @@ namespace Arpendo.Client.Tests.Partie
                 champ.Saisie.value = "B0";
 
                 Assert.That(champ.Saisie.value, Is.Empty);
-                Assert.That(champ.Message, Is.EqualTo(Textes.Fr["codeAide"]));
+                Assert.That(champ.Message, Is.Empty);
             }
         }
 

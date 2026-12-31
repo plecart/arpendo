@@ -1,4 +1,4 @@
-"""La lecture de l'avertissement « Joue prudemment » (spec UX §6 ; décision 9 de #190) :
+"""La lecture de l'avertissement « Lève la tête » (spec UX §6 ; décision 9 de #190) :
 `PUT /v1/compte/avertissement`."""
 
 from datetime import timedelta

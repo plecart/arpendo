@@ -90,8 +90,15 @@ namespace Arpendo.Client.Interface
         static AccessibilityNode AjouterLeContenu(AccessibilityHierarchy hierarchie, VisualElement element, AccessibilityRole role, TextElement texte)
         {
             var noeud = Ajouter(hierarchie, element, role, () => texte.text);
-            texte.RegisterValueChangedCallback(changement => noeud.label = changement.newValue);
+            texte.RegisterValueChangedCallback(changement => Suivre(noeud, changement.newValue));
             return noeud;
+        }
+
+        // Sans place à l'écran, ou sans texte à lire, un nœud est inactif : le message vide d'un champ garde sa ligne.
+        static void Suivre(AccessibilityNode noeud, string libelle)
+        {
+            noeud.label = libelle;
+            noeud.isActive = libelle.Length > 0 && noeud.frameGetter() != Rect.zero;
         }
 
         /// <summary>
@@ -106,17 +113,11 @@ namespace Arpendo.Client.Interface
             noeud.frameGetter = () => Ecran.CadreALEcran(element);
 
             // Un élément masqué dès le départ n'aura pas de mise en page : son nœud naît inactif.
-            void Suivre()
-            {
-                // Un texte changé hors d'un panneau n'a pas levé d'événement.
-                noeud.label = libelle();
-                noeud.isActive = noeud.frameGetter() != Rect.zero;
-            }
-
-            Suivre();
+            Suivre(noeud, libelle());
             element.RegisterCallback<GeometryChangedEvent>(_ =>
             {
-                Suivre();
+                // Un texte changé hors d'un panneau n'a pas levé d'événement.
+                Suivre(noeud, libelle());
                 hierarchie.RefreshNodeFrames();
             });
             // Hors d'un panneau, rien ne se met en page : l'écran qu'on repose repart de nœuds inactifs.

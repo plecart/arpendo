@@ -53,7 +53,7 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That((Rejoindre.worldBound.size, Saisie.worldBound.size), Is.EqualTo((new Vector2(328f, 58f), new Vector2(328f, 56f))));
         }
 
-        // Une frappe n'y touche pas : ni le premier caractère, qui retire l'aide, ni un code complet.
+        // Une frappe n'y touche pas : ni le premier caractère, ni un code complet.
         [UnityTest]
         public IEnumerator La_frappe_ne_deplace_rien()
         {
@@ -70,9 +70,9 @@ namespace Arpendo.Client.Rendu.Tests
 
         [UnityTest]
         public IEnumerator Clavier_ouvert_le_champ_son_message_et_rejoindre_se_voient_ensemble_et_la_marque_sort(
-            [Values(1f, 2f)] float police, [Values("codeAide", "codePartieComplete", "codeHorsLigne")] string message)
+            [Values(1f, 2f)] float police, [Values("codePartieComplete", "codeHorsLigne")] string message)
         {
-            Afficher(Textes.Fr[message], message == "codeAide" ? IconeDeMessage.Aucune : IconeDeMessage.Erreur);
+            Afficher(Textes.Fr[message], IconeDeMessage.Erreur);
             yield return OuvrirLeClavier(police);
             foreach (var element in new[] { Saisie, _ecran.Q(className: "champ__message"), Rejoindre })
                 VerifierVisible(element);
@@ -89,7 +89,7 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Marque.yMax, Is.LessThanOrEqualTo(36f + 0.5f));
         }
 
-        // « Créer une partie » reste sous « Rejoindre », là où il était, et s'atteint en défilant. À 150 %, il est
+        // « Créer la partie » reste sous « Rejoindre », là où il était, et s'atteint en défilant. À 150 %, il est
         // sous le clavier.
         [UnityTest]
         public IEnumerator Clavier_ouvert_creer_garde_sa_place_dans_la_colonne_et_le_joueur_y_defile_sans_etre_ramene()
@@ -170,7 +170,7 @@ namespace Arpendo.Client.Rendu.Tests
             Afficher(messageDeCreer: Textes.Fr["creerHorsLigne"]);
             yield return MiseEnPage();
             yield return MiseEnPage();
-            VerifierVisible(_ecran.Query(className: "action__message").AtIndex(1));
+            VerifierVisible(_ecran.Q(className: "action__message"));
         }
 
         [UnityTest]
@@ -183,18 +183,24 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Lus(hierarchie), Is.EqualTo(new[]
             {
                 "Arpendo", "prends du terrain",
-                "Rejoindre une partie", "Rejoindre une partie", Textes.Fr["codeAide"], "Rejoindre",
+                "Rejoindre une partie", "Rejoindre une partie", "Rejoindre",
                 "ou",
-                "Créer une partie", "Durée de la partie", _ecran.Fin, "Créer une partie", "Échec",
+                "Créer ta partie", "Durée de la partie", _ecran.Fin, "Créer la partie", "Échec",
             }));
+
+            // Vide, le champ n'affiche rien : son indication le dit (décision 8 de #251). Son message se lit dès qu'il paraît.
+            Assert.That(hierarchie.rootNodes.Single(noeud => noeud.role == AccessibilityRole.TextField).hint, Is.EqualTo("Saisis le code à 6 caractères."));
+            Afficher("Refus", IconeDeMessage.Erreur);
+            yield return MiseEnPage();
+            Assert.That(Lus(hierarchie), Does.Contain("Refus"));
         }
 
         bool AuChamp => Calques.panel.focusController.focusedElement == Saisie;
 
         static float HautDuClavier => PanneauDeRendu.Hauteur - PanneauDeRendu.Clavier;
 
-        void Afficher(string messageDuCode = null, IconeDeMessage icone = IconeDeMessage.Aucune, bool peutRejoindre = false, string messageDeCreer = "") =>
-            _ecran.Afficher(DureeDePartie.Preselection, messageDuCode ?? (Saisie.value.Length == 0 ? Textes.Fr["codeAide"] : ""), icone, peutRejoindre, messageDeCreer: messageDeCreer);
+        void Afficher(string messageDeRejoindre = "", IconeDeMessage icone = IconeDeMessage.Aucune, bool peutRejoindre = false, string messageDeCreer = "") =>
+            _ecran.Afficher(DureeDePartie.Preselection, messageDeRejoindre, icone, peutRejoindre, messageDeCreer: messageDeCreer);
 
         IEnumerator OuvrirLeClavier(float police = 1f, float clavier = PanneauDeRendu.Clavier)
         {

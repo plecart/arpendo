@@ -27,7 +27,7 @@ namespace Arpendo.Client.Rendu.Tests
         public void Poser()
         {
             _touchees.Clear();
-            new FeuilleDuParcours(Textes.Fr, "").Montrer(Calques, FeuilleDEntree.Couleur, annulable: true);
+            new FeuilleDuParcours(Textes.Fr, "").Montrer(Calques, PageDEntree.Couleur, annulable: true);
             (_feuille, _grille) = (Calques.Q<FeuilleModale>(), Calques.Q<GrilleDesCouleurs>());
             _grille.CouleurTouchee += _touchees.Add;
         }
@@ -90,7 +90,7 @@ namespace Arpendo.Client.Rendu.Tests
             var noeuds = AssistiveSupport.activeHierarchy.rootNodes.Where(noeud => noeud.isActive).ToArray();
             Assert.That(noeuds.Select(noeud => noeud.label), Is.EqualTo(new[]
             {
-                "Choisis ta couleur", "rouge clair", "brique", "ocre, prise", "vert pomme", "émeraude", "cyan", "bleu", "lilas", "prune", "magenta", "Message", "Entrer dans la partie",
+                "Choisis ta couleur", "rouge clair", "brique", "ocre, prise", "vert pomme", "émeraude", "cyan", "bleu", "lilas", "prune", "magenta", "Message", "Suivant",
             }));
             Assert.That((noeuds[2].state, noeuds[3].state, noeuds[7].state), Is.EqualTo((AccessibilityState.None, AccessibilityState.Disabled, AccessibilityState.Selected)));
         }
@@ -106,7 +106,7 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Montre, Is.EqualTo("couleurs__grille"));
             yield return new WaitForSecondsRealtime(0.4f);
             Assert.That(Montre, Is.EqualTo("indicateur"));
-            Assert.That(Lus(AssistiveSupport.activeHierarchy), Is.EqualTo(new[] { "Choisis ta couleur", "Entrer dans la partie" }));
+            Assert.That(Lus(AssistiveSupport.activeHierarchy), Is.EqualTo(new[] { "Choisis ta couleur", "Suivant" }));
             Assert.That(_feuille.Q(className: "feuille__panneau").worldBound, Is.EqualTo(panneau));
 
             _grille.Afficher(EtatDeLaGrille.Prete, Aucune, null, "");
@@ -135,7 +135,7 @@ namespace Arpendo.Client.Rendu.Tests
             yield return MiseEnPage();
             Assert.That(Montre, Is.EqualTo("couleurs__echec"));
             Assert.That(_grille.worldBound, Is.EqualTo(cadre));
-            Assert.That(Lus(AssistiveSupport.activeHierarchy), Is.EqualTo(new[] { "Choisis ta couleur", Textes.Fr["couleursErreur"], "Réessayer", "Entrer dans la partie" }));
+            Assert.That(Lus(AssistiveSupport.activeHierarchy), Is.EqualTo(new[] { "Choisis ta couleur", Textes.Fr["couleursErreur"], "Réessayer", "Suivant" }));
 
             Doigt.Toucher(Calques.panel, _grille.Q<Bouton>().worldBound.center);
             Assert.That(essais, Is.EqualTo(1));

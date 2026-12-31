@@ -10,9 +10,9 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Partie
 {
     /// <summary>
-    /// Mène l'Accueil et sa feuille (spec UX §5 à §6) : il donne à <see cref="EntreeEnPartie"/> les gestes et
-    /// le retour au premier plan, et affiche ses sorties. Poser l'écran dans son calque est à qui le tient
-    /// (<see cref="PiloteDuDemarrage"/>).
+    /// Mène l'Accueil et la feuille du parcours (spec UX §5 à §6) : il donne à <see cref="EntreeEnPartie"/> les
+    /// gestes et le retour au premier plan, et affiche ses sorties. Poser l'écran dans son calque est à qui le
+    /// tient (<see cref="PiloteDuDemarrage"/>).
     /// </summary>
     public sealed class PiloteDeLAccueil
     {
@@ -61,18 +61,17 @@ namespace Arpendo.Client.Partie
         public EcranDAccueil Ecran { get; }
 
         /// <summary>Repart d'un champ vide et de la durée présélectionnée, l'écran dans son panneau.</summary>
-        /// <param name="avertissementLu">Vrai si le joueur a lu l'avertissement « Joue prudemment ».</param>
+        /// <param name="avertissementLu">Vrai si le joueur a lu l'avertissement « Lève la tête ».</param>
         public void Arriver(bool avertissementLu)
         {
             _entree = new EntreeEnPartie(_partie, _textes, avertissementLu);
             _entree.Change += Afficher;
             _entree.SequenceAReprendre += Quitter;
             _feuille = new FeuilleDuParcours(_textes, _adresseDesCgu);
-            _feuille.AvertissementCompris += () => Suivre(_entree.Comprendre());
             _feuille.CouleurTouchee += colorId => _entree.ChoisirLaCouleur(colorId);
             _feuille.ReessayerDemande += () => Suivre(_entree.Reessayer());
-            _feuille.EntrerDemande += () => Suivre(_entree.Entrer());
-            _feuille.FermetureDemandee += () => _entree.Fermer();
+            _feuille.SuiteDemandee += SurLaSuite;
+            _feuille.RetourDemande += () => Suivre(_entree.Revenir());
             _echecsAffiches = Array.Empty<string>();
             Ecran.RevenirEnHaut();
             Afficher();
@@ -100,6 +99,14 @@ namespace Arpendo.Client.Partie
             Suivre(_entree.Creer());
         }
 
+        void SurLaSuite()
+        {
+            if (_entree.PeutContinuer)
+                _entree.Suivant();
+            else
+                Suivre(_entree.Jouer());
+        }
+
         void Quitter()
         {
             Ecran.Champ.FermerLeClavier();
@@ -111,24 +118,27 @@ namespace Arpendo.Client.Partie
         {
             Ecran.Champ.Code = _entree.Code;
             // Inactif, un bouton n'apprend rien (spec UX §5) : seul un code incomplet désactive « Rejoindre ».
-            Ecran.Afficher(_entree.Duree, _entree.MessageDuCode, _entree.IconeDuCode, _entree.Code.Length == CodeDePartie.Longueur,
-                _entree.ActionEnCours, _entree.MessageDeRejoindre, _entree.MessageDeCreer);
+            Ecran.Afficher(_entree.Duree, _entree.MessageDeRejoindre, _entree.IconeDeRejoindre, _entree.Code.Length == CodeDePartie.Longueur,
+                _entree.ActionEnCours, _entree.MessageDeCreer);
             ActualiserLaFin();
-            if (_entree.Feuille == FeuilleDEntree.Couleur)
+            var enEntree = _entree.ActionEnCours == ActionDeLAccueil.Entree;
+            if (_entree.Page == PageDEntree.Couleur)
                 _feuille.AfficherLaCouleur(_entree.Grille, _entree.CouleursPrises, _entree.CouleurChoisie, _entree.MessageDeLaGrille,
-                    _entree.PeutEntrer, _entree.ActionEnCours == ActionDeLAccueil.Entree, _entree.MessageDEntrer);
-            if (_entree.Feuille != FeuilleDEntree.Fermee)
+                    _entree.AvertissementAccepte, _entree.PeutContinuer || _entree.PeutJouer, enEntree, _entree.MessageDeJouer);
+            else if (_entree.Page == PageDEntree.LeveLaTete)
+                _feuille.AfficherLeveLaTete(enEntree, _entree.MessageDeJouer);
+            if (_entree.Page != PageDEntree.Accueil)
                 Ecran.Champ.FermerLeClavier();
-            _feuille.Montrer(_calques, _entree.Feuille, _entree.PeutFermer);
+            _feuille.Montrer(_calques, _entree.Page, _entree.PeutRevenir);
             AnnoncerLesEchecs();
         }
 
         void ActualiserLaFin() => Ecran.Fin = LigneDeFin.Composer(_textes, _entree.Duree, _maintenant(), _fuseau);
 
-        // Ceux qui viennent de paraître ; l'aide du champ vide n'en est pas un.
+        // Ceux qui viennent de paraître.
         void AnnoncerLesEchecs()
         {
-            var echecs = new[] { _entree.Code.Length == 0 ? "" : _entree.MessageDuCode, _entree.MessageDeRejoindre, _entree.MessageDeCreer, _entree.MessageDeLaGrille, _entree.MessageDEntrer }
+            var echecs = new[] { _entree.MessageDeRejoindre, _entree.MessageDeCreer, _entree.MessageDeLaGrille, _entree.MessageDeJouer }
                 .Where(message => message.Length > 0).ToArray();
             foreach (var echec in echecs.Except(_echecsAffiches))
                 _annoncer(echec);

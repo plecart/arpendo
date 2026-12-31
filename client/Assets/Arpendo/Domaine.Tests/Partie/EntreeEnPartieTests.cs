@@ -12,10 +12,10 @@ using NUnit.Framework;
 namespace Arpendo.Domaine.Tests.Partie
 {
     /// <summary>
-    /// La logique de l'Accueil et de sa feuille (spec UX §5 à §6 ; issue #190), sur une fausse partie qui
-    /// retient ses réponses : ce qu'un geste envoie, ce que l'écran dit, et la relecture de la partie active
-    /// après une entrée sans réponse. Ce fichier tourne par <c>dotnet test</c> et en EditMode : il s'en tient
-    /// au sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
+    /// La logique du parcours d'entrée en partie (spec UX §5 à §6 ; issues #190 et #251), sur une fausse partie
+    /// qui retient ses réponses : ce qu'un geste envoie, la page où il mène, ce que l'écran dit, et la relecture
+    /// de la partie active après une entrée sans réponse. Ce fichier tourne par <c>dotnet test</c> et en
+    /// EditMode : il s'en tient au sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
     public class EntreeEnPartieTests
     {
@@ -45,12 +45,12 @@ namespace Arpendo.Domaine.Tests.Partie
                 Assert.That(banc.Photo, Is.EqualTo(banc.PhotoSignalee));
         }
 
-        // L'Accueil et sa feuille ; chaque signal est compté.
+        // Le parcours ; chaque signal est compté.
         sealed class Banc
         {
-            public Banc(bool avertissementLu = true)
+            public Banc(bool avertissementAccepte = true)
             {
-                Entree = new EntreeEnPartie(Partie, Textes.Fr, avertissementLu);
+                Entree = new EntreeEnPartie(Partie, Textes.Fr, avertissementAccepte);
                 PhotoSignalee = Photo;
                 Entree.Change += () =>
                 {
@@ -75,10 +75,10 @@ namespace Arpendo.Domaine.Tests.Partie
             public string PhotoSignalee { get; private set; }
 
             /// <summary>Tout ce que la vue lit, en une ligne.</summary>
-            public string Photo => string.Join(" | ", Entree.Duree.Secondes, Entree.Code, Entree.ActionEnCours, Entree.Feuille,
+            public string Photo => string.Join(" | ", Entree.Duree.Secondes, Entree.Code, Entree.ActionEnCours, Entree.Page, Entree.AvertissementAccepte,
                 string.Join(",", Entree.CouleursPrises), Entree.CouleurChoisie, Entree.Grille,
-                Entree.MessageDuCode, Entree.IconeDuCode, Entree.MessageDeRejoindre, Entree.MessageDeCreer, Entree.MessageDeLaGrille, Entree.MessageDEntrer,
-                Entree.PeutCreer, Entree.PeutRejoindre, Entree.PeutEntrer, Entree.PeutReessayer, Entree.PeutFermer);
+                Entree.MessageDeRejoindre, Entree.IconeDeRejoindre, Entree.CodeRefuse, Entree.MessageDeCreer, Entree.IconeDeCreer, Entree.MessageDeLaGrille, Entree.MessageDeJouer,
+                Entree.PeutCreer, Entree.PeutRejoindre, Entree.PeutContinuer, Entree.PeutJouer, Entree.PeutReessayer, Entree.PeutRevenir);
 
             // ─── Les réponses, au dernier appel de leur route ───────────────────────────────────
 
@@ -96,14 +96,14 @@ namespace Arpendo.Domaine.Tests.Partie
 
             // ─── Les étapes du parcours ─────────────────────────────────────────────────────────
 
-            /// <summary>La feuille au choix de la couleur, d'une partie à créer.</summary>
+            /// <summary>La page des couleurs, d'une partie à créer.</summary>
             public void OuvrirPourCreer()
             {
                 Entree.Creer();
-                LireLaPartie(null, avertissementLu: true);
+                LireLaPartie(null);
             }
 
-            /// <summary>La feuille au choix de la couleur, d'une partie à rejoindre où 1 et 2 sont prises.</summary>
+            /// <summary>La page des couleurs, d'une partie à rejoindre où 1 et 2 sont prises.</summary>
             public void OuvrirPourRejoindre()
             {
                 Entree.Saisir(LeCode);
@@ -119,21 +119,30 @@ namespace Arpendo.Domaine.Tests.Partie
                     OuvrirPourCreer();
             }
 
-            /// <summary>« Entrer dans la partie », la couleur 3 choisie.</summary>
-            public Task Entrer()
-            {
-                Entree.ChoisirLaCouleur(3);
-                return Entree.Entrer();
-            }
-
-            /// <summary>Un envoi resté sans réponse, la partie active relue sans en trouver, la feuille fermée.</summary>
-            public void PerdreUneEntree(bool parLeCode = true)
+            /// <summary>« Lève la tête », la couleur 3 choisie, sur un compte qui n'a pas accepté l'avertissement.</summary>
+            public void LeverLaTete(bool parLeCode)
             {
                 Ouvrir(parLeCode);
-                Entrer();
+                Entree.ChoisirLaCouleur(3);
+                Entree.Suivant();
+            }
+
+            /// <summary>« Jouer », la couleur 3 choisie, sur la page qui le porte pour ce compte.</summary>
+            public Task Jouer(bool parLeCode)
+            {
+                Ouvrir(parLeCode);
+                Entree.ChoisirLaCouleur(3);
+                Entree.Suivant();
+                return Entree.Jouer();
+            }
+
+            /// <summary>Un envoi resté sans réponse, la partie active relue sans en trouver, de retour à l'Accueil.</summary>
+            public void PerdreUneEntree(bool parLeCode = true)
+            {
+                Jouer(parLeCode);
                 EchouerLEntree(Issues.De(IssueDEchange.DelaiDepasse));
                 LireLaPartie(null);
-                Entree.Fermer();
+                Entree.Revenir();
                 Entree.Saisir(LeCode);
             }
         }
@@ -141,28 +150,22 @@ namespace Arpendo.Domaine.Tests.Partie
         static void VerifierLaReprise(Banc banc)
         {
             Assert.That(banc.Reprises, Is.EqualTo(1));
-            Assert.That(banc.Entree.Feuille, Is.EqualTo(FeuilleDEntree.Fermee));
+            Assert.That(banc.Entree.Page, Is.EqualTo(PageDEntree.Accueil));
             Assert.That(Messages(banc), Is.Empty);
 
             // Plus rien n'a d'effet.
-            var (photo, appels, changements) = (banc.Photo, banc.Partie.Appels.Count, banc.Changements);
-            foreach (var geste in Gestes)
-                geste.Value(banc.Entree);
-            Assert.That(banc.Photo, Is.EqualTo(photo));
-            Assert.That(banc.Partie.Appels.Count, Is.EqualTo(appels));
-            Assert.That(banc.Changements, Is.EqualTo(changements));
+            VerifierSansEffet(banc, Gestes.Keys.ToArray());
             Assert.That(banc.Reprises, Is.EqualTo(1));
         }
 
-        // Les messages affichés, hors l'aide du champ vide, chacun avec sa place.
+        // Les messages affichés, chacun avec sa place.
         static string[] Messages(Banc banc) => new[]
         {
-            ("code", banc.Entree.MessageDuCode),
             ("rejoindre", banc.Entree.MessageDeRejoindre),
             ("creer", banc.Entree.MessageDeCreer),
             ("grille", banc.Entree.MessageDeLaGrille),
-            ("entrer", banc.Entree.MessageDEntrer),
-        }.Where(message => message.Item2 != "" && message.Item2 != "Saisis le code à 6 caractères.").Select(message => message.Item1 + " : " + message.Item2).ToArray();
+            ("jouer", banc.Entree.MessageDeJouer),
+        }.Where(message => message.Item2 != "").Select(message => message.Item1 + " : " + message.Item2).ToArray();
 
         // Chaque geste, tel qu'il aurait un effet si rien ne l'en empêchait.
         static readonly Dictionary<string, Action<EntreeEnPartie>> Gestes = new Dictionary<string, Action<EntreeEnPartie>>
@@ -172,10 +175,10 @@ namespace Arpendo.Domaine.Tests.Partie
             { "coller", entree => entree.Coller("HFEDCA") },
             { "creer", entree => entree.Creer() },
             { "rejoindre", entree => entree.Rejoindre() },
-            { "comprendre", entree => entree.Comprendre() },
             { "couleur", entree => entree.ChoisirLaCouleur(4) },
-            { "entrer", entree => entree.Entrer() },
-            { "fermer", entree => entree.Fermer() },
+            { "suivant", entree => entree.Suivant() },
+            { "jouer", entree => entree.Jouer() },
+            { "revenir", entree => entree.Revenir() },
             { "reessayer", entree => entree.Reessayer() },
             { "premier-plan", entree => entree.RevenirAuPremierPlan() },
         };
@@ -194,19 +197,22 @@ namespace Arpendo.Domaine.Tests.Partie
 
         // ─── L'Accueil ──────────────────────────────────────────────────────────────────────────
 
+        // Le champ vide n'a pas de message (spec UX §5.2).
         [Test]
-        public void Au_depart_24_h_un_champ_vide_et_son_aide()
+        public void Au_depart_24_h_un_champ_vide_et_aucun_message()
         {
-            var entree = new Banc().Entree;
+            var banc = new Banc();
+            var entree = banc.Entree;
 
             Assert.That(entree.Duree, Is.SameAs(DureeDePartie.Preselection));
             Assert.That(entree.Code, Is.EqualTo(""));
-            Assert.That(entree.MessageDuCode, Is.EqualTo("Saisis le code à 6 caractères."));
-            Assert.That(entree.Feuille, Is.EqualTo(FeuilleDEntree.Fermee));
+            Assert.That(Messages(banc), Is.Empty);
+            Assert.That(entree.Page, Is.EqualTo(PageDEntree.Accueil));
             Assert.That(entree.ActionEnCours, Is.EqualTo(ActionDeLAccueil.Aucune));
             Assert.That(entree.CouleurChoisie, Is.Null);
             Assert.That(entree.PeutCreer, Is.True);
             Assert.That(entree.PeutRejoindre, Is.False);
+            Assert.That(entree.PeutRevenir, Is.False);
         }
 
         [Test]
@@ -222,19 +228,19 @@ namespace Arpendo.Domaine.Tests.Partie
         }
 
         // La table « États du champ » de la spec UX §5.2, avant toute vérification.
-        [TestCase("K7M", "K7M", "", false)]
-        [TestCase("k7m-p2q", LeCode, "", true)]
-        [TestCase(LeCode, LeCode, "", true)]
-        [TestCase("O0", "", "Saisis le code à 6 caractères.", false)]
-        public void Le_code_se_normalise_et_seul_un_code_complet_se_rejoint(string saisie, string code, string message, bool complet)
+        [TestCase("K7M", "K7M", false)]
+        [TestCase("k7m-p2q", LeCode, true)]
+        [TestCase(LeCode, LeCode, true)]
+        [TestCase("O0", "", false)]
+        public void Le_code_se_normalise_sans_message_et_seul_un_code_complet_se_rejoint(string saisie, string code, bool complet)
         {
-            var entree = new Banc().Entree;
+            var banc = new Banc();
 
-            entree.Saisir(saisie);
+            banc.Entree.Saisir(saisie);
 
-            Assert.That(entree.Code, Is.EqualTo(code));
-            Assert.That(entree.MessageDuCode, Is.EqualTo(message));
-            Assert.That(entree.PeutRejoindre, Is.EqualTo(complet));
+            Assert.That(banc.Entree.Code, Is.EqualTo(code));
+            Assert.That(Messages(banc), Is.Empty);
+            Assert.That(banc.Entree.PeutRejoindre, Is.EqualTo(complet));
         }
 
         [Test]
@@ -289,36 +295,35 @@ namespace Arpendo.Domaine.Tests.Partie
 
             banc.Entree.Coller(texte);
 
-            Assert.That(Messages(banc), Is.EqualTo(trouve ? new string[0] : new[] { "code : Ce code n'existe pas." }));
+            Assert.That(Messages(banc), Is.EqualTo(trouve ? new string[0] : new[] { "rejoindre : Ce code n'existe pas." }));
             if (!trouve)
                 Assert.That(banc.Photo, Is.EqualTo(photo));
         }
 
-        // Fermée, la feuille n'a pas de geste.
         [Test]
-        public void Sans_feuille_ses_gestes_sont_sans_effet()
+        public void Sur_l_Accueil_les_gestes_des_autres_pages_sont_sans_effet([Values] bool avertissementAccepte)
         {
-            var banc = new Banc();
+            var banc = new Banc(avertissementAccepte);
             banc.Entree.Saisir(LeCode);
 
-            VerifierSansEffet(banc, "comprendre", "couleur", "entrer", "fermer", "reessayer", "premier-plan");
+            VerifierSansEffet(banc, "couleur", "suivant", "jouer", "revenir", "reessayer", "premier-plan");
         }
 
-        // ─── « Créer une partie » et « Rejoindre » ouvrent la feuille ───────────────────────────
+        // ─── « Créer la partie » et « Rejoindre » ouvrent la page des couleurs ──────────────────
 
         [Test]
-        public void Creer_lit_la_partie_active_sans_reprise_et_n_ouvre_la_feuille_qu_a_sa_reponse()
+        public void Creer_lit_la_partie_active_sans_reprise_et_n_ouvre_les_couleurs_qu_a_sa_reponse()
         {
             var banc = new Banc();
 
             banc.Entree.Creer();
             Assert.That(banc.Partie.Appels, Is.EqualTo(new[] { "partie" }));
             Assert.That(banc.Entree.ActionEnCours, Is.EqualTo(ActionDeLAccueil.Creation));
-            Assert.That(banc.Entree.Feuille, Is.EqualTo(FeuilleDEntree.Fermee));
+            Assert.That(banc.Entree.Page, Is.EqualTo(PageDEntree.Accueil));
 
             banc.LireLaPartie(null);
             Assert.That(banc.Entree.ActionEnCours, Is.EqualTo(ActionDeLAccueil.Aucune));
-            Assert.That(banc.Entree.Feuille, Is.EqualTo(FeuilleDEntree.Couleur));
+            Assert.That(banc.Entree.Page, Is.EqualTo(PageDEntree.Couleur));
             Assert.That(banc.Entree.CouleursPrises, Is.Empty);
         }
 
@@ -331,11 +336,11 @@ namespace Arpendo.Domaine.Tests.Partie
             banc.Entree.Rejoindre();
             Assert.That(banc.Partie.Appels, Is.EqualTo(new[] { "code:K7MP2Q" }));
             Assert.That(banc.Entree.ActionEnCours, Is.EqualTo(ActionDeLAccueil.Verification));
-            Assert.That(banc.Entree.Feuille, Is.EqualTo(FeuilleDEntree.Fermee));
+            Assert.That(banc.Entree.Page, Is.EqualTo(PageDEntree.Accueil));
 
             banc.LireLesCouleurs(1, 2);
             Assert.That(banc.Entree.ActionEnCours, Is.EqualTo(ActionDeLAccueil.Aucune));
-            Assert.That(banc.Entree.Feuille, Is.EqualTo(FeuilleDEntree.Couleur));
+            Assert.That(banc.Entree.Page, Is.EqualTo(PageDEntree.Couleur));
             Assert.That(banc.Entree.CouleursPrises, Is.EqualTo(new[] { 1, 2 }));
             Assert.That(banc.Entree.Grille, Is.EqualTo(EtatDeLaGrille.Prete));
         }
@@ -352,115 +357,76 @@ namespace Arpendo.Domaine.Tests.Partie
             VerifierLaReprise(banc);
         }
 
-        // Une seule des deux sources suffit : l'arrivée sur l'Accueil, ou la lecture de « Créer ».
-        [TestCase(false, false, FeuilleDEntree.Avertissement)]
-        [TestCase(false, true, FeuilleDEntree.Couleur)]
-        [TestCase(true, false, FeuilleDEntree.Couleur)]
-        [TestCase(true, true, FeuilleDEntree.Couleur)]
-        public void La_feuille_s_ouvre_sur_l_avertissement_s_il_n_a_jamais_ete_lu(bool luALArrivee, bool luDuServeur, FeuilleDEntree feuille)
+        // Une seule des deux sources suffit à l'accepter : l'arrivée sur l'Accueil, ou la lecture de « Créer ».
+        // Dans tous les cas, la page des couleurs vient d'abord.
+        [TestCase(false, false, false)]
+        [TestCase(false, true, true)]
+        [TestCase(true, false, true)]
+        [TestCase(true, true, true)]
+        public void La_couleur_vient_d_abord_et_son_bouton_dit_Jouer_si_l_avertissement_est_accepte(bool aLArrivee, bool duServeur, bool accepte)
         {
-            var banc = new Banc(luALArrivee);
+            var banc = new Banc(aLArrivee);
             banc.Entree.Creer();
 
-            banc.LireLaPartie(null, luDuServeur);
+            banc.LireLaPartie(null, duServeur);
+            Assert.That(banc.Entree.Page, Is.EqualTo(PageDEntree.Couleur));
+            Assert.That(banc.Entree.AvertissementAccepte, Is.EqualTo(accepte));
+            Assert.That(banc.Entree.PeutContinuer || banc.Entree.PeutJouer, Is.False, "sans couleur");
+            VerifierSansEffet(banc, "suivant", "jouer");
 
-            Assert.That(banc.Entree.Feuille, Is.EqualTo(feuille));
+            banc.Entree.ChoisirLaCouleur(3);
+            Assert.That(banc.Entree.PeutContinuer, Is.EqualTo(!accepte));
+            Assert.That(banc.Entree.PeutJouer, Is.EqualTo(accepte));
+            VerifierSansEffet(banc, accepte ? "suivant" : "jouer");
         }
 
         // Une lecture de « Créer » vaut pour « Rejoindre », qui n'en a pas.
         [Test]
-        public void Un_avertissement_lu_du_serveur_reste_lu_pour_rejoindre()
+        public void Un_avertissement_accepte_du_serveur_le_reste_pour_rejoindre()
         {
-            var banc = new Banc(avertissementLu: false);
-            banc.OuvrirPourCreer();
-            banc.Entree.Fermer();
+            var banc = new Banc(avertissementAccepte: false);
+            banc.Entree.Creer();
+            banc.LireLaPartie(null, avertissementLu: true);
+            banc.Entree.Revenir();
 
             banc.OuvrirPourRejoindre();
 
-            Assert.That(banc.Entree.Feuille, Is.EqualTo(FeuilleDEntree.Couleur));
+            Assert.That(banc.Entree.AvertissementAccepte, Is.True);
         }
 
-        // Un refus de la saisie, son contour en danger (spec UX §1.9) ; hors ligne, rien n'est refusé.
-        [TestCase("code_inconnu", IconeDeMessage.Erreur)]
-        [TestCase("partie_terminee", IconeDeMessage.Erreur)]
-        [TestCase("partie_complete", IconeDeMessage.Erreur)]
-        [TestCase("deja_dans_une_partie", IconeDeMessage.Erreur)]
-        [TestCase("hors ligne", IconeDeMessage.Avertissement)]
-        [TestCase("autre", IconeDeMessage.Aucune)]
-        public void L_icone_du_champ_dit_la_sorte_de_son_message_jusqu_a_la_frappe_suivante(string reponse, IconeDeMessage icone)
+        // Seul un refus du code met le champ en danger (spec UX §1.9) ; une panne n'en refuse aucun.
+        [TestCase("code_inconnu", true)]
+        [TestCase("partie_terminee", true)]
+        [TestCase("partie_complete", true)]
+        [TestCase("deja_dans_une_partie", true)]
+        [TestCase("hors ligne", false)]
+        [TestCase("autre", false)]
+        public void Un_refus_du_code_met_le_champ_en_danger_une_panne_non_jusqu_a_la_frappe_suivante(string reponse, bool refuse)
         {
             var banc = new Banc();
-            Assert.That(banc.Entree.IconeDuCode, Is.EqualTo(IconeDeMessage.Aucune));
+            Assert.That((banc.Entree.IconeDeRejoindre, banc.Entree.CodeRefuse), Is.EqualTo((IconeDeMessage.Aucune, false)));
             banc.Entree.Saisir(LeCode);
             banc.Entree.Rejoindre();
 
             banc.EchouerLeCode(reponse == "hors ligne" ? Issues.De(IssueDEchange.PasDeReseau) : Issues.Refus(409, reponse));
-            Assert.That(banc.Entree.IconeDuCode, Is.EqualTo(icone));
+            Assert.That((banc.Entree.IconeDeRejoindre, banc.Entree.CodeRefuse), Is.EqualTo((refuse ? IconeDeMessage.Erreur : IconeDeMessage.Avertissement, refuse)));
+            Assert.That(banc.Entree.IconeDeCreer, Is.EqualTo(IconeDeMessage.Aucune));
 
             banc.Entree.Saisir("K7MP2");
-            Assert.That(banc.Entree.IconeDuCode, Is.EqualTo(IconeDeMessage.Aucune));
+            Assert.That((banc.Entree.IconeDeRejoindre, banc.Entree.CodeRefuse), Is.EqualTo((IconeDeMessage.Aucune, false)));
         }
 
-        // ─── L'avertissement ────────────────────────────────────────────────────────────────────
-
-        [Test]
-        public void Seul_J_ai_compris_quitte_l_avertissement_et_sans_attendre_l_envoi()
+        [TestCase(IssueDEchange.PasDeReseau)]
+        [TestCase(IssueDEchange.ErreurServeur)]
+        public void Un_echec_de_creer_porte_un_avertissement(IssueDEchange issue)
         {
-            var banc = new Banc(avertissementLu: false);
-            banc.OuvrirPourRejoindre();
-            Assert.That(banc.Entree.Feuille, Is.EqualTo(FeuilleDEntree.Avertissement));
-            Assert.That(banc.Entree.PeutFermer, Is.False);
-            VerifierSansEffet(banc, "duree", "frappe", "coller", "creer", "rejoindre", "couleur", "entrer", "fermer", "reessayer", "premier-plan");
-
-            var envoi = banc.Entree.Comprendre();
-
-            Assert.That(envoi.IsCompleted, Is.False);
-            Assert.That(banc.DernierAppel, Is.EqualTo("avertissement"));
-            Assert.That(banc.Entree.Feuille, Is.EqualTo(FeuilleDEntree.Couleur));
-            Assert.That(banc.Entree.ActionEnCours, Is.EqualTo(ActionDeLAccueil.Aucune));
-            Assert.That(banc.Entree.CouleursPrises, Is.EqualTo(new[] { 1, 2 }));
-            banc.Entree.ChoisirLaCouleur(3);
-            Assert.That(banc.Entree.PeutEntrer, Is.True);
-        }
-
-        [TestCaseSource(nameof(Echecs))]
-        public void Un_envoi_rate_de_la_lecture_ne_se_voit_pas_et_elle_reste_lue_ici(string nom, IssueAuthentifiee issue, bool reprise, bool horsLigne)
-        {
-            var banc = new Banc(avertissementLu: false);
+            var banc = new Banc();
+            Assert.That(banc.Entree.IconeDeCreer, Is.EqualTo(IconeDeMessage.Aucune));
             banc.Entree.Creer();
-            banc.LireLaPartie(null);
-            banc.Entree.Comprendre();
-            var (photo, changements) = (banc.Photo, banc.Changements);
 
-            banc.Partie.Avertissements[0].SetResult(issue);
+            banc.EchouerLaPartie(Issues.De(issue));
 
-            if (reprise)
-            {
-                VerifierLaReprise(banc);
-                return;
-            }
-            Assert.That(banc.Photo, Is.EqualTo(photo));
-            Assert.That(banc.Changements, Is.EqualTo(changements));
-
-            banc.Entree.Fermer();
-            banc.Entree.Creer();
-            banc.LireLaPartie(null, avertissementLu: false);
-            Assert.That(banc.Entree.Feuille, Is.EqualTo(FeuilleDEntree.Couleur));
-        }
-
-        [Test]
-        public void Une_exception_de_la_lecture_remonte_sans_changer_l_ecran()
-        {
-            var banc = new Banc(avertissementLu: false);
-            banc.Entree.Creer();
-            banc.LireLaPartie(null);
-            var envoi = banc.Entree.Comprendre();
-            var photo = banc.Photo;
-
-            banc.Partie.Avertissements[0].SetException(Panne);
-
-            Assert.That(envoi.Exception?.InnerException, Is.SameAs(Panne));
-            Assert.That(banc.Photo, Is.EqualTo(photo));
+            Assert.That((banc.Entree.IconeDeCreer, banc.Entree.IconeDeRejoindre, banc.Entree.CodeRefuse), Is.EqualTo((IconeDeMessage.Avertissement, IconeDeMessage.Aucune, false)));
         }
 
         // ─── La couleur ─────────────────────────────────────────────────────────────────────────
@@ -475,13 +441,13 @@ namespace Arpendo.Domaine.Tests.Partie
         {
             var banc = new Banc();
             banc.OuvrirPourRejoindre();
-            Assert.That(banc.Entree.PeutEntrer, Is.False);
+            Assert.That(banc.Entree.PeutJouer, Is.False);
             Assert.That(banc.Entree.PeutChoisir(colorId), Is.EqualTo(libre));
 
             banc.Entree.ChoisirLaCouleur(colorId);
 
             Assert.That(banc.Entree.CouleurChoisie, Is.EqualTo(libre ? colorId : (int?)null));
-            Assert.That(banc.Entree.PeutEntrer, Is.EqualTo(libre));
+            Assert.That(banc.Entree.PeutJouer, Is.EqualTo(libre));
         }
 
         [Test]
@@ -497,32 +463,29 @@ namespace Arpendo.Domaine.Tests.Partie
             Assert.That(banc.Changements, Is.EqualTo(changements + 1));
         }
 
-        // Feuille ouverte, l'Accueil est derrière elle.
-        [TestCase(false)]
-        [TestCase(true)]
-        public void Feuille_ouverte_les_gestes_de_l_Accueil_sont_sans_effet(bool parLeCode)
+        [Test]
+        public void Sur_la_page_des_couleurs_les_gestes_de_l_Accueil_sont_sans_effet([Values] bool parLeCode)
         {
             var banc = new Banc();
             banc.Ouvrir(parLeCode);
 
-            VerifierSansEffet(banc, "duree", "frappe", "coller", "creer", "rejoindre", "comprendre", "entrer", "reessayer");
+            VerifierSansEffet(banc, "duree", "frappe", "coller", "creer", "rejoindre", "suivant", "jouer", "reessayer");
         }
 
-        // Critère de #190 : fermer la feuille n'envoie ni création ni rejoint.
-        [TestCase(false)]
-        [TestCase(true)]
-        public void Fermer_la_feuille_n_envoie_rien_et_n_oublie_que_la_couleur(bool parLeCode)
+        // Critère de #251 : le retour ne crée ni ne rejoint rien.
+        [Test]
+        public void Des_couleurs_le_retour_mene_a_l_Accueil_n_envoie_rien_et_n_oublie_que_la_couleur([Values] bool parLeCode)
         {
             var banc = new Banc();
             banc.Entree.ChoisirLaDuree(DeuxHeures);
             banc.Ouvrir(parLeCode);
             banc.Entree.ChoisirLaCouleur(3);
             var (code, appels) = (banc.Entree.Code, banc.Partie.Appels.Count);
-            Assert.That(banc.Entree.PeutFermer, Is.True);
+            Assert.That(banc.Entree.PeutRevenir, Is.True);
 
-            banc.Entree.Fermer();
+            banc.Entree.Revenir();
 
-            Assert.That(banc.Entree.Feuille, Is.EqualTo(FeuilleDEntree.Fermee));
+            Assert.That(banc.Entree.Page, Is.EqualTo(PageDEntree.Accueil));
             Assert.That(banc.Entree.CouleurChoisie, Is.Null);
             Assert.That(banc.Entree.Duree, Is.SameAs(DeuxHeures));
             Assert.That(banc.Entree.Code, Is.EqualTo(code));
@@ -530,55 +493,276 @@ namespace Arpendo.Domaine.Tests.Partie
             Assert.That(banc.Entree.PeutCreer, Is.True);
 
             banc.Ouvrir(parLeCode);
-            Assert.That(banc.Entree.PeutEntrer, Is.False);
+            Assert.That(banc.Entree.PeutJouer, Is.False);
+        }
+
+        // ─── « Lève la tête » ───────────────────────────────────────────────────────────────────
+
+        [Test]
+        public void Suivant_mene_a_Leve_la_tete_sans_rien_envoyer_ni_accepter([Values] bool parLeCode)
+        {
+            var banc = new Banc(avertissementAccepte: false);
+            banc.Ouvrir(parLeCode);
+            banc.Entree.ChoisirLaCouleur(3);
+            var appels = banc.Partie.Appels.Count;
+
+            banc.Entree.Suivant();
+
+            Assert.That(banc.Entree.Page, Is.EqualTo(PageDEntree.LeveLaTete));
+            Assert.That(banc.Partie.Appels.Count, Is.EqualTo(appels));
+            Assert.That(banc.Entree.AvertissementAccepte, Is.False);
+            Assert.That(banc.Entree.CouleurChoisie, Is.EqualTo(3));
+            Assert.That((banc.Entree.PeutContinuer, banc.Entree.PeutJouer, banc.Entree.PeutRevenir), Is.EqualTo((false, true, true)));
+            Assert.That(Messages(banc), Is.Empty);
+            VerifierSansEffet(banc, "duree", "frappe", "coller", "creer", "rejoindre", "couleur", "suivant", "reessayer", "premier-plan");
+        }
+
+        // Décision 1 de #251 : la date et l'entrée partent ensemble.
+        [TestCase(false, "creer:86400:3")]
+        [TestCase(true, "rejoindre:K7MP2Q:3")]
+        public void Jouer_sur_Leve_la_tete_accepte_date_et_entre_a_la_fois(bool parLeCode, string envoi)
+        {
+            var banc = new Banc(avertissementAccepte: false);
+            banc.LeverLaTete(parLeCode);
+            var appels = banc.Partie.Appels.Count;
+
+            var jeu = banc.Entree.Jouer();
+
+            Assert.That(banc.Partie.Appels.Skip(appels), Is.EqualTo(new[] { "avertissement", envoi }));
+            Assert.That(jeu.IsCompleted, Is.False);
+            Assert.That(banc.Entree.AvertissementAccepte, Is.True);
+            Assert.That(banc.Entree.Page, Is.EqualTo(PageDEntree.LeveLaTete));
+            Assert.That(banc.Entree.ActionEnCours, Is.EqualTo(ActionDeLAccueil.Entree));
+            VerifierSansEffet(banc, "jouer", "revenir");
+
+            banc.Partie.Entrees[0].SetResult(new ReponseDeParticipation(Issues.De(IssueDEchange.Succes), EnCours));
+            VerifierLaReprise(banc);
+        }
+
+        [TestCaseSource(nameof(Echecs))]
+        public void Un_envoi_rate_de_la_date_ne_se_voit_pas(string nom, IssueAuthentifiee issue, bool reprise, bool horsLigne)
+        {
+            var banc = new Banc(avertissementAccepte: false);
+            banc.Jouer(parLeCode: false);
+            var (photo, changements) = (banc.Photo, banc.Changements);
+
+            banc.Partie.Avertissements[0].SetResult(issue);
+
+            if (reprise)
+            {
+                VerifierLaReprise(banc);
+                return;
+            }
+            Assert.That(banc.Photo, Is.EqualTo(photo));
+            Assert.That(banc.Changements, Is.EqualTo(changements));
+        }
+
+        static readonly Dictionary<string, Action<TaskCompletionSource<IssueAuthentifiee>>> FinsDeLaDate =
+            new Dictionary<string, Action<TaskCompletionSource<IssueAuthentifiee>>>
+            {
+                { "succes", date => date.SetResult(Issues.De(IssueDEchange.Succes)) },
+                { "echec", date => date.SetResult(Issues.De(IssueDEchange.ErreurServeur)) },
+                { "exception", date => date.SetException(new InvalidOperationException("date")) },
+                { "session", date => date.SetResult(Issues.De(new AucuneSession())) },
+            };
+
+        // Chaque fin de l'entrée, relecture comprise : une séquence reprise n'en lance pas.
+        static readonly Dictionary<string, Action<Banc>> FinsDeLEntree = new Dictionary<string, Action<Banc>>
+        {
+            { "succes", banc => banc.Partie.Entrees.Last().SetResult(new ReponseDeParticipation(Issues.De(IssueDEchange.Succes), EnCours)) },
+            { "panne", banc => FinirLEntree(banc, IssueDEchange.ErreurServeur, () => banc.LireLaPartie(null)) },
+            { "couleur_prise", banc => FinirLEntree(banc, "couleur_prise", () => banc.LireLesCouleurs(1, 2, 3)) },
+            { "partie_complete", banc => FinirLEntree(banc, "partie_complete", () => { }) },
+        };
+
+        static void FinirLEntree(Banc banc, IssueDEchange issue, Action relire) => FinirLEntree(banc, Issues.De(issue), relire);
+
+        static void FinirLEntree(Banc banc, string refus, Action relire) => FinirLEntree(banc, Issues.Refus(409, refus), relire);
+
+        static void FinirLEntree(Banc banc, IssueAuthentifiee issue, Action relire)
+        {
+            var finie = banc.Reprises > 0;
+            var appels = banc.Partie.Appels.Count;
+            banc.EchouerLEntree(issue);
+            if (finie)
+                Assert.That(banc.Partie.Appels.Count, Is.EqualTo(appels), "une réponse périmée ne relit rien");
+            else
+                relire();
+        }
+
+        static IEnumerable<object[]> FinsDeJouer() =>
+            from date in FinsDeLaDate.Keys
+            from entree in FinsDeLEntree.Keys
+            from dateDAbord in new[] { false, true }
+            select new object[] { date, entree, dateDAbord };
+
+        // Quel que soit l'ordre, l'écran est celui de l'entrée seule, ou la séquence reprend, une fois.
+        [TestCaseSource(nameof(FinsDeJouer))]
+        public void La_date_et_l_entree_finissent_dans_chaque_ordre(string date, string entree, bool dateDAbord)
+        {
+            var temoin = new Banc(avertissementAccepte: false);
+            temoin.Jouer(parLeCode: true);
+            FinsDeLEntree[entree](temoin);
+
+            var banc = new Banc(avertissementAccepte: false);
+            var jeu = banc.Jouer(parLeCode: true);
+            if (dateDAbord)
+                FinsDeLaDate[date](banc.Partie.Avertissements[0]);
+            FinsDeLEntree[entree](banc);
+            if (!dateDAbord)
+                FinsDeLaDate[date](banc.Partie.Avertissements[0]);
+
+            Assert.That(jeu.IsCompleted, Is.True);
+            Assert.That(jeu.Exception?.InnerException.Message, Is.EqualTo(date == "exception" ? "date" : null));
+            if (date == "session" || entree == "succes")
+                VerifierLaReprise(banc);
+            else
+                Assert.That(banc.Photo, Is.EqualTo(temoin.Photo));
+        }
+
+        // Perdue aussitôt, sans requête : l'entrée ne part pas.
+        [Test]
+        public void Une_session_perdue_des_la_date_reprend_la_sequence_sans_entrer()
+        {
+            var banc = new Banc(avertissementAccepte: false);
+            banc.LeverLaTete(parLeCode: false);
+            banc.Partie.AvertissementImmediat = Issues.De(new AucuneSession());
+
+            Assert.That(banc.Entree.Jouer().IsCompleted, Is.True);
+
+            Assert.That(banc.DernierAppel, Is.EqualTo("avertissement"));
+            VerifierLaReprise(banc);
+        }
+
+        [Test]
+        public void Chaque_nouvel_appui_sur_Leve_la_tete_renvoie_la_date()
+        {
+            var banc = new Banc(avertissementAccepte: false);
+            banc.Jouer(parLeCode: false);
+            FinsDeLaDate["echec"](banc.Partie.Avertissements[0]);
+            FinsDeLEntree["panne"](banc);
+            Assert.That(Messages(banc), Is.EqualTo(new[] { "jouer : " + Injoignable }));
+
+            banc.Entree.Jouer();
+
+            Assert.That(Messages(banc), Is.Empty);
+            Assert.That(banc.Partie.Avertissements.Count, Is.EqualTo(2));
+            Assert.That(banc.Partie.Entrees.Count, Is.EqualTo(2));
+        }
+
+        // Décision 2 de #251 : accepté, il le reste ici, que la date soit arrivée ou non.
+        [Test]
+        public void Apres_un_echec_la_page_des_couleurs_dit_Jouer_et_entre_sans_dater([Values] bool parLeCode)
+        {
+            var banc = new Banc(avertissementAccepte: false);
+            banc.Jouer(parLeCode);
+            FinsDeLaDate["echec"](banc.Partie.Avertissements[0]);
+            FinsDeLEntree["panne"](banc);
+
+            banc.Entree.Revenir();
+            if (parLeCode)
+                banc.LireLesCouleurs(1, 2);
+
+            Assert.That(banc.Entree.Page, Is.EqualTo(PageDEntree.Couleur));
+            Assert.That((banc.Entree.AvertissementAccepte, banc.Entree.PeutContinuer, banc.Entree.PeutJouer), Is.EqualTo((true, false, true)));
+            Assert.That(Messages(banc), Is.Empty);
+            banc.Entree.Jouer();
+            Assert.That(banc.Partie.Entrees.Count, Is.EqualTo(2));
+            Assert.That(banc.Partie.Avertissements.Count, Is.EqualTo(1));
+        }
+
+        // L'avoir seulement vu ne suffit pas (spec UX §6). La couleur reste choisie tant qu'elle est libre.
+        [Test]
+        public void Le_retour_de_Leve_la_tete_n_accepte_rien_et_relit_les_couleurs_d_une_partie_a_rejoindre()
+        {
+            var banc = new Banc(avertissementAccepte: false);
+            banc.LeverLaTete(parLeCode: true);
+            var appels = banc.Partie.Appels.Count;
+
+            banc.Entree.Revenir();
+            Assert.That(banc.Partie.Appels.Skip(appels), Is.EqualTo(new[] { "code:K7MP2Q" }));
+            Assert.That((banc.Entree.Page, banc.Entree.Grille), Is.EqualTo((PageDEntree.Couleur, EtatDeLaGrille.Lecture)));
+
+            banc.LireLesCouleurs(1, 4);
+            Assert.That(banc.Entree.CouleursPrises, Is.EqualTo(new[] { 1, 4 }));
+            Assert.That(banc.Entree.CouleurChoisie, Is.EqualTo(3));
+            Assert.That((banc.Entree.AvertissementAccepte, banc.Entree.PeutContinuer), Is.EqualTo((false, true)));
+        }
+
+        [Test]
+        public void Le_retour_de_Leve_la_tete_ne_lit_rien_d_une_partie_a_creer()
+        {
+            var banc = new Banc(avertissementAccepte: false);
+            banc.LeverLaTete(parLeCode: false);
+            var appels = banc.Partie.Appels.Count;
+
+            Assert.That(banc.Entree.Revenir().IsCompleted, Is.True);
+
+            Assert.That(banc.Partie.Appels.Count, Is.EqualTo(appels));
+            Assert.That((banc.Entree.Page, banc.Entree.Grille), Is.EqualTo((PageDEntree.Couleur, EtatDeLaGrille.Prete)));
+            Assert.That((banc.Entree.CouleurChoisie, banc.Entree.PeutContinuer), Is.EqualTo(((int?)3, true)));
         }
 
         // ─── L'entrée ───────────────────────────────────────────────────────────────────────────
 
         [TestCase(false, "creer:7200:3")]
         [TestCase(true, "rejoindre:K7MP2Q:3")]
-        public void Entrer_cree_ou_rejoint_une_seule_fois_puis_reprend_la_sequence(bool parLeCode, string envoi)
+        public void Jouer_sur_les_couleurs_cree_ou_rejoint_une_seule_fois_puis_reprend_la_sequence(bool parLeCode, string envoi)
         {
             var banc = new Banc();
             banc.Entree.ChoisirLaDuree(DeuxHeures);
-            banc.Ouvrir(parLeCode);
 
-            banc.Entrer();
+            banc.Jouer(parLeCode);
             Assert.That(banc.DernierAppel, Is.EqualTo(envoi));
             Assert.That(banc.Entree.ActionEnCours, Is.EqualTo(ActionDeLAccueil.Entree));
-            Assert.That(banc.Entree.PeutFermer, Is.False);
+            Assert.That(banc.Entree.PeutRevenir, Is.False);
             Assert.That(banc.Reprises, Is.EqualTo(0));
 
             banc.Partie.Entrees[0].SetResult(new ReponseDeParticipation(Issues.De(IssueDEchange.Succes), EnCours));
             VerifierLaReprise(banc);
+            Assert.That(banc.Partie.Avertissements, Is.Empty);
         }
 
+        // Décision 4 de #251 : depuis l'une ou l'autre page.
         [Test]
-        public void Une_couleur_prise_entre_temps_se_barre_ne_se_remplace_pas_et_la_grille_se_relit()
+        public void Une_couleur_prise_entre_temps_se_raye_ne_se_remplace_pas_et_la_grille_se_relit([Values] bool surLeveLaTete)
         {
-            var banc = new Banc();
-            banc.OuvrirPourRejoindre();
-            banc.Entrer();
+            var banc = new Banc(avertissementAccepte: !surLeveLaTete);
+            banc.Jouer(parLeCode: true);
 
             banc.EchouerLEntree(Issues.Refus(409, "couleur_prise"));
 
             Assert.That(banc.DernierAppel, Is.EqualTo("code:K7MP2Q"));
-            Assert.That(banc.Entree.Feuille, Is.EqualTo(FeuilleDEntree.Couleur));
+            Assert.That(banc.Entree.Page, Is.EqualTo(PageDEntree.Couleur));
             Assert.That(banc.Entree.CouleursPrises, Is.EqualTo(new[] { 1, 2, 3 }));
             Assert.That(banc.Entree.CouleurChoisie, Is.Null);
-            Assert.That(banc.Entree.PeutEntrer, Is.False);
+            Assert.That(banc.Entree.PeutJouer, Is.False);
             Assert.That(banc.Entree.Grille, Is.EqualTo(EtatDeLaGrille.Lecture));
             Assert.That(Messages(banc), Is.EqualTo(new[] { "grille : " + VientDEtrePrise }));
 
             banc.LireLesCouleurs(1, 2, 3, 4);
             Assert.That(banc.Entree.CouleursPrises, Is.EqualTo(new[] { 1, 2, 3, 4 }));
             Assert.That(banc.Entree.Grille, Is.EqualTo(EtatDeLaGrille.Prete));
-            Assert.That(banc.Entree.PeutEntrer, Is.False);
+            Assert.That(banc.Entree.PeutJouer, Is.False);
             Assert.That(Messages(banc), Is.EqualTo(new[] { "grille : " + VientDEtrePrise }));
 
             banc.Entree.ChoisirLaCouleur(5);
-            Assert.That(banc.Entree.PeutEntrer, Is.True);
+            Assert.That(banc.Entree.PeutJouer, Is.True);
             Assert.That(Messages(banc), Is.Empty);
+        }
+
+        [Test]
+        public void Une_relecture_ratee_apres_une_couleur_prise_met_la_grille_en_erreur([Values] bool surLeveLaTete)
+        {
+            var banc = new Banc(avertissementAccepte: !surLeveLaTete);
+            banc.Jouer(parLeCode: true);
+            banc.EchouerLEntree(Issues.Refus(409, "couleur_prise"));
+
+            banc.EchouerLeCode(Issues.De(IssueDEchange.ErreurServeur));
+
+            Assert.That((banc.Entree.Page, banc.Entree.Grille, banc.Entree.PeutReessayer), Is.EqualTo((PageDEntree.Couleur, EtatDeLaGrille.Erreur, true)));
+            Assert.That(banc.Entree.CouleurChoisie, Is.Null);
+            Assert.That(Messages(banc), Is.EqualTo(new[] { "grille : " + ErreurDeLaGrille }));
         }
 
         // Les quatre phrases de la spec UX §5.2, d'où que vienne le refus.
@@ -590,45 +774,66 @@ namespace Arpendo.Domaine.Tests.Partie
             ("deja_dans_une_partie", "Tu es déjà dans une partie."),
         };
 
+        // Chaque moment où le code se refuse : ce qui l'attend, puis la réponse qui le porte. Sur « Lève la
+        // tête », le banc n'a pas accepté l'avertissement.
+        static readonly Dictionary<string, (bool SurLeveLaTete, Action<Banc, IssueAuthentifiee> Refuser)> Moments =
+            new Dictionary<string, (bool, Action<Banc, IssueAuthentifiee>)>
+            {
+                { "rejoindre", (false, (banc, refus) =>
+                    {
+                        banc.Entree.Saisir(LeCode);
+                        banc.Entree.Rejoindre();
+                        banc.EchouerLeCode(refus);
+                    }) },
+                { "premier-plan", (false, (banc, refus) =>
+                    {
+                        banc.OuvrirPourRejoindre();
+                        banc.Entree.ChoisirLaCouleur(3);
+                        banc.Entree.RevenirAuPremierPlan();
+                        banc.EchouerLeCode(refus);
+                    }) },
+                { "retour", (true, (banc, refus) =>
+                    {
+                        banc.LeverLaTete(parLeCode: true);
+                        banc.Entree.Revenir();
+                        banc.EchouerLeCode(refus);
+                    }) },
+                { "couleur-prise", (false, RefuserApresUneCouleurPrise) },
+                { "couleur-prise, sur Lève la tête", (true, RefuserApresUneCouleurPrise) },
+                { "jouer", (false, RefuserLEntree) },
+                { "jouer, sur Lève la tête", (true, RefuserLEntree) },
+            };
+
+        static void RefuserLEntree(Banc banc, IssueAuthentifiee refus)
+        {
+            banc.Jouer(parLeCode: true);
+            banc.EchouerLEntree(refus);
+        }
+
+        static void RefuserApresUneCouleurPrise(Banc banc, IssueAuthentifiee refus)
+        {
+            RefuserLEntree(banc, Issues.Refus(409, "couleur_prise"));
+            banc.EchouerLeCode(refus);
+        }
+
         static IEnumerable<object[]> Refus() =>
             from refus in RefusDuCode
-            from moment in new[] { "rejoindre", "premier-plan", "couleur-prise", "entrer" }
-            // À l'entrée, « déjà dans une partie » se vérifie d'abord.
-            where moment != "entrer" || refus.Code != "deja_dans_une_partie"
+            from moment in Moments.Keys
+                // À l'entrée, « déjà dans une partie » se vérifie d'abord.
+            where !moment.StartsWith("jouer", StringComparison.Ordinal) || refus.Code != "deja_dans_une_partie"
             select new object[] { moment, refus.Code, refus.Phrase };
 
         [TestCaseSource(nameof(Refus))]
-        public void Un_refus_du_code_ferme_la_feuille_et_se_dit_sous_le_champ(string moment, string code, string phrase)
+        public void Un_refus_du_code_ramene_a_l_Accueil_et_se_dit_sous_le_champ_le_code_garde(string moment, string code, string phrase)
         {
-            var banc = new Banc();
-            var refus = Issues.Refus(409, code);
-            if (moment == "rejoindre")
-            {
-                banc.Entree.Saisir(LeCode);
-                banc.Entree.Rejoindre();
-                banc.EchouerLeCode(refus);
-            }
-            else
-            {
-                banc.OuvrirPourRejoindre();
-                banc.Entree.ChoisirLaCouleur(3);
-                if (moment == "premier-plan")
-                {
-                    banc.Entree.RevenirAuPremierPlan();
-                    banc.EchouerLeCode(refus);
-                }
-                else
-                {
-                    banc.Entree.Entrer();
-                    banc.EchouerLEntree(moment == "entrer" ? refus : Issues.Refus(409, "couleur_prise"));
-                    if (moment == "couleur-prise")
-                        banc.EchouerLeCode(refus);
-                }
-            }
+            var banc = new Banc(avertissementAccepte: !Moments[moment].SurLeveLaTete);
 
-            Assert.That(banc.Entree.Feuille, Is.EqualTo(FeuilleDEntree.Fermee));
+            Moments[moment].Refuser(banc, Issues.Refus(409, code));
+
+            Assert.That(banc.Entree.Page, Is.EqualTo(PageDEntree.Accueil));
             Assert.That(banc.Entree.CouleurChoisie, Is.Null);
-            Assert.That(Messages(banc), Is.EqualTo(new[] { "code : " + phrase }));
+            Assert.That(Messages(banc), Is.EqualTo(new[] { "rejoindre : " + phrase }));
+            Assert.That(banc.Entree.CodeRefuse, Is.True);
             Assert.That(banc.Entree.Code, Is.EqualTo(LeCode));
             Assert.That(banc.Entree.PeutRejoindre, Is.True);
             Assert.That(banc.Reprises, Is.EqualTo(0));
@@ -637,24 +842,30 @@ namespace Arpendo.Domaine.Tests.Partie
 
         // ─── Les issues sans réponse exploitable, de chaque appel ───────────────────────────────
 
-        // Chaque appel qui peut échouer, hors la lecture de l'avertissement.
+        // Chaque appel qui peut échouer, hors la date de l'avertissement.
         public enum Appel
         {
             Creation,
             Verification,
             RelectureApresLeCode,
             Grille,
+            GrilleAuRetour,
             RelectureApresLaGrille,
             Creer,
             Rejoindre,
             RelectureApresCreer,
             RelectureApresRejoindre,
+            CreerSurLeveLaTete,
+            RejoindreSurLeveLaTete,
+            RelectureApresCreerSurLeveLaTete,
+            RelectureApresRejoindreSurLeveLaTete,
         }
 
-        // L'écran arrêté sur l'attente de cet appel, sa tâche, et de quoi y répondre.
+        // L'écran arrêté sur l'attente de cet appel, sa tâche, et de quoi y répondre. La date de
+        // l'avertissement est arrivée : la tâche ne tient qu'à l'appel.
         static (Banc Banc, Task Tache, Action<IssueAuthentifiee> Repondre, Action<Exception> Lever) EnAttente(Appel appel)
         {
-            var banc = new Banc();
+            var banc = new Banc(avertissementAccepte: appel != Appel.GrilleAuRetour && !SurLeveLaTete(appel));
             var deja = Issues.Refus(409, "deja_dans_une_partie");
             Task tache;
             switch (appel)
@@ -675,20 +886,22 @@ namespace Arpendo.Domaine.Tests.Partie
                     banc.OuvrirPourRejoindre();
                     tache = banc.Entree.RevenirAuPremierPlan();
                     return (banc, tache, banc.EchouerLeCode, banc.Partie.Codes.Last().SetException);
+                case Appel.GrilleAuRetour:
+                    banc.LeverLaTete(parLeCode: true);
+                    tache = banc.Entree.Revenir();
+                    return (banc, tache, banc.EchouerLeCode, banc.Partie.Codes.Last().SetException);
                 case Appel.RelectureApresLaGrille:
                     banc.PerdreUneEntree();
                     banc.OuvrirPourRejoindre();
                     tache = banc.Entree.RevenirAuPremierPlan();
                     banc.EchouerLeCode(deja);
                     break;
-                case Appel.Creer:
-                case Appel.Rejoindre:
-                    banc.Ouvrir(appel == Appel.Rejoindre);
-                    tache = banc.Entrer();
-                    return (banc, tache, banc.EchouerLEntree, banc.Partie.Entrees.Last().SetException);
                 default:
-                    banc.Ouvrir(appel == Appel.RelectureApresRejoindre);
-                    tache = banc.Entrer();
+                    tache = banc.Jouer(ParLeCode(appel));
+                    if (SurLeveLaTete(appel))
+                        FinsDeLaDate["succes"](banc.Partie.Avertissements[0]);
+                    if (EstUnEnvoi(appel))
+                        return (banc, tache, banc.EchouerLEntree, banc.Partie.Entrees.Last().SetException);
                     banc.EchouerLEntree(Issues.De(IssueDEchange.ErreurServeur));
                     break;
             }
@@ -697,26 +910,37 @@ namespace Arpendo.Domaine.Tests.Partie
 
         static bool EstUneEntree(Appel appel) => appel >= Appel.Creer;
 
+        static bool SurLeveLaTete(Appel appel) => appel >= Appel.CreerSurLeveLaTete;
+
+        static bool EstUneGrille(Appel appel) => appel == Appel.Grille || appel == Appel.GrilleAuRetour || appel == Appel.RelectureApresLaGrille;
+
+        static bool EstUnEnvoi(Appel appel) =>
+            appel == Appel.Creer || appel == Appel.Rejoindre || appel == Appel.CreerSurLeveLaTete || appel == Appel.RejoindreSurLeveLaTete;
+
+        static bool ParLeCode(Appel appel) => appel == Appel.Rejoindre || appel == Appel.RelectureApresRejoindre
+            || appel == Appel.RejoindreSurLeveLaTete || appel == Appel.RelectureApresRejoindreSurLeveLaTete;
+
         // Ce que l'écran dit de l'échec d'un appel, à sa place (spec UX §5.1 à §5.3).
         static string MessageAttendu(Appel appel, bool horsLigne) => appel switch
         {
             Appel.Creation => "creer : " + (horsLigne ? "Pas de réseau. La partie n'est pas créée." : Injoignable),
-            Appel.Verification or Appel.RelectureApresLeCode => horsLigne ? "code : Pas de réseau. Le code n'est pas vérifié." : "rejoindre : " + Injoignable,
-            Appel.Grille or Appel.RelectureApresLaGrille => "grille : " + ErreurDeLaGrille,
-            _ => "entrer : " + Injoignable,
+            Appel.Verification or Appel.RelectureApresLeCode => "rejoindre : " + (horsLigne ? "Pas de réseau. Le code n'est pas vérifié." : Injoignable),
+            _ => EstUneGrille(appel) ? "grille : " + ErreurDeLaGrille : "jouer : " + Injoignable,
         };
 
-        // Le message, tout ce que le joueur avait choisi, et le même geste de nouveau offert.
+        // Le message, la page qui reste, tout ce que le joueur avait choisi, et le même geste de nouveau offert.
         static void VerifierLEchec(Banc banc, Appel appel, bool horsLigne)
         {
             Assert.That(Messages(banc), Is.EqualTo(new[] { MessageAttendu(appel, horsLigne) }));
+            Assert.That(banc.Entree.CodeRefuse, Is.False);
             Assert.That(banc.Entree.ActionEnCours, Is.EqualTo(ActionDeLAccueil.Aucune));
             Assert.That(banc.Reprises, Is.EqualTo(0));
-            var surLaGrille = appel == Appel.Grille || appel == Appel.RelectureApresLaGrille;
-            Assert.That(banc.Entree.Feuille, Is.EqualTo(surLaGrille || EstUneEntree(appel) ? FeuilleDEntree.Couleur : FeuilleDEntree.Fermee));
-            Assert.That(banc.Entree.CouleurChoisie, Is.EqualTo(EstUneEntree(appel) ? 3 : (int?)null));
-            Assert.That(banc.Entree.PeutEntrer, Is.EqualTo(EstUneEntree(appel)));
-            Assert.That(banc.Entree.PeutReessayer, Is.EqualTo(surLaGrille));
+            Assert.That(banc.Entree.Page, Is.EqualTo(SurLeveLaTete(appel) ? PageDEntree.LeveLaTete
+                : EstUneGrille(appel) || EstUneEntree(appel) ? PageDEntree.Couleur
+                : PageDEntree.Accueil));
+            Assert.That(banc.Entree.CouleurChoisie, Is.EqualTo(EstUneEntree(appel) || appel == Appel.GrilleAuRetour ? 3 : (int?)null));
+            Assert.That(banc.Entree.PeutJouer, Is.EqualTo(EstUneEntree(appel)));
+            Assert.That(banc.Entree.PeutReessayer, Is.EqualTo(EstUneGrille(appel)));
             if (appel == Appel.Creation)
                 Assert.That(banc.Entree.PeutCreer, Is.True);
             else if (appel == Appel.Verification || appel == Appel.RelectureApresLeCode)
@@ -750,7 +974,7 @@ namespace Arpendo.Domaine.Tests.Partie
                 VerifierLaReprise(banc);
                 return;
             }
-            if (appel == Appel.Creer || appel == Appel.Rejoindre)
+            if (EstUnEnvoi(appel))
             {
                 // Une entrée dont l'issue ne dit pas qu'elle est refusée : rien ne s'affiche avant la relecture.
                 Assert.That(banc.DernierAppel, Is.EqualTo("partie"));
@@ -768,7 +992,7 @@ namespace Arpendo.Domaine.Tests.Partie
             var (banc, tache, _, lever) = EnAttente(appel);
 
             lever(Panne);
-            if (appel == Appel.Creer || appel == Appel.Rejoindre)
+            if (EstUnEnvoi(appel))
             {
                 Assert.That(banc.DernierAppel, Is.EqualTo("partie"));
                 Assert.That(Messages(banc), Is.Empty);
@@ -786,15 +1010,16 @@ namespace Arpendo.Domaine.Tests.Partie
         {
             var (banc, _, _, _) = EnAttente(appel);
             var enLecture = banc.Entree.ActionEnCours == ActionDeLAccueil.LectureDesCouleurs;
-            Assert.That(banc.Entree.PeutFermer, Is.EqualTo(enLecture));
-            Assert.That(banc.Entree.PeutCreer || banc.Entree.PeutRejoindre || banc.Entree.PeutEntrer || banc.Entree.PeutReessayer || banc.Entree.PeutChoisir(4), Is.False);
+            Assert.That(banc.Entree.PeutRevenir, Is.EqualTo(enLecture));
+            Assert.That(banc.Entree.PeutCreer || banc.Entree.PeutRejoindre || banc.Entree.PeutContinuer || banc.Entree.PeutJouer || banc.Entree.PeutReessayer || banc.Entree.PeutChoisir(4), Is.False);
 
-            // Une lecture des couleurs n'empêche pas de fermer la feuille.
-            VerifierSansEffet(banc, Gestes.Keys.Where(geste => !enLecture || geste != "fermer").ToArray());
+            // Une lecture des couleurs n'empêche pas de revenir à l'Accueil.
+            VerifierSansEffet(banc, Gestes.Keys.Where(geste => !enLecture || geste != "revenir").ToArray());
         }
 
         // Le geste suivant efface le message du précédent, où qu'il soit.
         [TestCase(Appel.Creation, "frappe")]
+        [TestCase(Appel.Creation, "coller")]
         [TestCase(Appel.Creation, "duree")]
         [TestCase(Appel.Creation, "creer")]
         [TestCase(Appel.Verification, "frappe")]
@@ -802,10 +1027,13 @@ namespace Arpendo.Domaine.Tests.Partie
         [TestCase(Appel.Verification, "creer")]
         [TestCase(Appel.Verification, "rejoindre")]
         [TestCase(Appel.Grille, "reessayer")]
-        [TestCase(Appel.Grille, "fermer")]
+        [TestCase(Appel.Grille, "revenir")]
         [TestCase(Appel.RelectureApresRejoindre, "couleur")]
-        [TestCase(Appel.RelectureApresRejoindre, "entrer")]
-        [TestCase(Appel.RelectureApresRejoindre, "fermer")]
+        [TestCase(Appel.RelectureApresRejoindre, "jouer")]
+        [TestCase(Appel.RelectureApresRejoindre, "revenir")]
+        [TestCase(Appel.RelectureApresRejoindreSurLeveLaTete, "jouer")]
+        [TestCase(Appel.RelectureApresRejoindreSurLeveLaTete, "revenir")]
+        [TestCase(Appel.RelectureApresCreerSurLeveLaTete, "revenir")]
         public void Le_geste_suivant_efface_le_message(Appel appel, string geste)
         {
             var (banc, _, repondre, _) = EnAttente(appel);
@@ -821,15 +1049,12 @@ namespace Arpendo.Domaine.Tests.Partie
 
         // Critère de #190 : une réponse perdue, alors que le serveur a inscrit le joueur, mène en partie sans
         // message. Un « déjà dans une partie » reçu à l'entrée se relit de même.
-        [TestCase(false, null)]
-        [TestCase(true, null)]
-        [TestCase(false, "deja_dans_une_partie")]
-        [TestCase(true, "deja_dans_une_partie")]
-        public void Une_entree_dont_la_partie_se_relit_mene_en_partie_sans_message(bool parLeCode, string refus)
+        [Test]
+        public void Une_entree_dont_la_partie_se_relit_mene_en_partie_sans_message(
+            [Values] bool parLeCode, [Values] bool surLeveLaTete, [Values(null, "deja_dans_une_partie")] string refus)
         {
-            var banc = new Banc();
-            banc.Ouvrir(parLeCode);
-            banc.Entrer();
+            var banc = new Banc(avertissementAccepte: !surLeveLaTete);
+            banc.Jouer(parLeCode);
 
             banc.EchouerLEntree(refus == null ? Issues.De(IssueDEchange.DelaiDepasse) : Issues.Refus(409, refus));
             Assert.That(banc.DernierAppel, Is.EqualTo("partie"));
@@ -919,14 +1144,14 @@ namespace Arpendo.Domaine.Tests.Partie
                 banc.LireLesCouleurs(3);
             else
                 banc.LireLaPartie(null);
-            banc.Entree.Fermer();
+            banc.Entree.Revenir();
             var appels = banc.Partie.Appels.Count;
 
             banc.Entree.Rejoindre();
             banc.EchouerLeCode(Issues.Refus(409, "deja_dans_une_partie"));
 
             Assert.That(banc.Partie.Appels.Skip(appels), Is.EqualTo(relue ? new[] { "code:K7MP2Q", "partie" } : new[] { "code:K7MP2Q" }));
-            Assert.That(Messages(banc), Is.EqualTo(relue ? new string[0] : new[] { "code : Tu es déjà dans une partie." }));
+            Assert.That(Messages(banc), Is.EqualTo(relue ? new string[0] : new[] { "rejoindre : Tu es déjà dans une partie." }));
         }
 
         // Un refus reçu entre-temps ne dit rien du premier envoi, qui peut encore aboutir.
@@ -936,12 +1161,11 @@ namespace Arpendo.Domaine.Tests.Partie
         {
             var banc = new Banc();
             banc.PerdreUneEntree();
-            banc.OuvrirPourRejoindre();
-            banc.Entrer();
+            banc.Jouer(parLeCode: true);
             banc.EchouerLEntree(Issues.Refus(409, refus));
             if (refus == "deja_dans_une_partie")
                 banc.LireLaPartie(null);
-            banc.Entree.Fermer();
+            banc.Entree.Revenir();
 
             banc.Entree.Rejoindre();
             banc.EchouerLeCode(Issues.Refus(409, "deja_dans_une_partie"));
@@ -967,23 +1191,28 @@ namespace Arpendo.Domaine.Tests.Partie
             Assert.That(banc.Entree.Grille, Is.EqualTo(EtatDeLaGrille.Prete));
             Assert.That(banc.Entree.CouleursPrises, Is.EqualTo(new[] { 1, 4 }));
             Assert.That(banc.Entree.CouleurChoisie, Is.EqualTo(3));
-            Assert.That(banc.Entree.PeutEntrer, Is.True);
+            Assert.That(banc.Entree.PeutJouer, Is.True);
             Assert.That(Messages(banc), Is.Empty);
         }
 
-        [Test]
-        public void Au_premier_plan_une_couleur_choisie_devenue_prise_ne_l_est_plus()
+        // Au premier plan, ou au retour de « Lève la tête ».
+        [TestCase(Appel.Grille)]
+        [TestCase(Appel.GrilleAuRetour)]
+        public void Une_couleur_choisie_devenue_prise_a_la_relecture_ne_l_est_plus(Appel appel)
         {
-            var banc = new Banc();
-            banc.OuvrirPourRejoindre();
-            banc.Entree.ChoisirLaCouleur(3);
-            banc.Entree.RevenirAuPremierPlan();
+            var (banc, _, _, _) = EnAttente(appel);
+            if (appel == Appel.Grille)
+            {
+                banc.LireLesCouleurs(1, 2);
+                banc.Entree.ChoisirLaCouleur(3);
+                banc.Entree.RevenirAuPremierPlan();
+            }
 
             banc.LireLesCouleurs(1, 2, 3);
 
             Assert.That(banc.Entree.CouleurChoisie, Is.Null);
-            Assert.That(banc.Entree.PeutEntrer, Is.False);
-            Assert.That(banc.Entree.Feuille, Is.EqualTo(FeuilleDEntree.Couleur));
+            Assert.That(banc.Entree.PeutJouer || banc.Entree.PeutContinuer, Is.False);
+            Assert.That(banc.Entree.Page, Is.EqualTo(PageDEntree.Couleur));
             Assert.That(Messages(banc), Is.EqualTo(new[] { "grille : " + VientDEtrePrise }));
         }
 
@@ -993,7 +1222,7 @@ namespace Arpendo.Domaine.Tests.Partie
         {
             var banc = new Banc();
             banc.OuvrirPourRejoindre();
-            banc.Entree.Fermer();
+            banc.Entree.Revenir();
             banc.OuvrirPourCreer();
             Assert.That(banc.Entree.CouleursPrises, Is.Empty);
 
@@ -1002,7 +1231,7 @@ namespace Arpendo.Domaine.Tests.Partie
 
         // Ce n'est pas un geste du joueur : le message qu'il n'a pas encore lu reste.
         [Test]
-        public void Au_premier_plan_le_message_sous_entrer_reste()
+        public void Au_premier_plan_le_message_de_jouer_reste()
         {
             var (banc, _, repondre, _) = EnAttente(Appel.RelectureApresRejoindre);
             repondre(Issues.De(IssueDEchange.ErreurServeur));
@@ -1010,7 +1239,7 @@ namespace Arpendo.Domaine.Tests.Partie
             banc.Entree.RevenirAuPremierPlan();
             banc.LireLesCouleurs(1, 2);
 
-            Assert.That(Messages(banc), Is.EqualTo(new[] { "entrer : " + Injoignable }));
+            Assert.That(Messages(banc), Is.EqualTo(new[] { "jouer : " + Injoignable }));
         }
 
         [TestCase("reessayer")]
@@ -1047,22 +1276,22 @@ namespace Arpendo.Domaine.Tests.Partie
             banc.EchouerLeCode(Issues.De(IssueDEchange.ErreurServeur));
 
             Assert.That(banc.Entree.CouleurChoisie, Is.EqualTo(3));
-            Assert.That(banc.Entree.PeutEntrer, Is.True);
+            Assert.That(banc.Entree.PeutJouer, Is.True);
         }
 
         [Test]
-        public void Une_grille_en_erreur_ne_l_est_plus_a_la_feuille_suivante()
+        public void Une_grille_en_erreur_ne_l_est_plus_a_la_partie_suivante()
         {
             var (banc, _, repondre, _) = EnAttente(Appel.Grille);
             repondre(Issues.De(IssueDEchange.ErreurServeur));
-            banc.Entree.Fermer();
+            banc.Entree.Revenir();
 
             banc.OuvrirPourCreer();
 
             Assert.That(banc.Entree.Grille, Is.EqualTo(EtatDeLaGrille.Prete));
         }
 
-        // ─── Une lecture des couleurs que la fermeture périme ───────────────────────────────────
+        // ─── Une lecture des couleurs que le retour périme ──────────────────────────────────────
 
         static readonly Dictionary<string, Action<TaskCompletionSource<ReponseDInvitation>>> ReponsesPerimees =
             new Dictionary<string, Action<TaskCompletionSource<ReponseDInvitation>>>
@@ -1074,13 +1303,18 @@ namespace Arpendo.Domaine.Tests.Partie
                 { "exception", lecture => lecture.SetException(Panne) },
             };
 
+        // Au premier plan, au retour de « Lève la tête », ou après une couleur prise.
         [Test]
-        public void Une_lecture_perimee_par_la_fermeture_ne_change_rien(
+        public void Une_lecture_perimee_par_le_retour_a_l_Accueil_ne_change_rien(
+            [Values(Appel.Grille, Appel.GrilleAuRetour, Appel.Rejoindre)] Appel appel,
             [Values("couleurs", "refus", "echec", "session", "exception")] string reponse, [Values(false, true)] bool pendantUneAction)
         {
-            var (banc, tache, _, _) = EnAttente(Appel.Grille);
+            var (banc, tache, repondre, _) = EnAttente(appel);
+            if (appel == Appel.Rejoindre)
+                repondre(Issues.Refus(409, "couleur_prise"));
             var lecture = banc.Partie.Codes.Last();
-            banc.Entree.Fermer();
+            banc.Entree.Revenir();
+            Assert.That(banc.Entree.Page, Is.EqualTo(PageDEntree.Accueil));
             if (pendantUneAction)
                 banc.Entree.Rejoindre();
             var (photo, changements) = (banc.Photo, banc.Changements);
@@ -1094,41 +1328,19 @@ namespace Arpendo.Domaine.Tests.Partie
             Assert.That(banc.Reprises, Is.EqualTo(0));
         }
 
-        // La réponse la plus tardive ne reprend pas la séquence une seconde fois.
+        // La date peut rendre une session perdue pendant l'entrée : la séquence reprend, et l'exception de
+        // l'entrée n'y change plus rien, sans se perdre.
         [Test]
-        public void La_sequence_ne_se_reprend_qu_une_fois()
+        public void Une_entree_en_exception_que_la_fin_devance_est_perimee()
         {
-            var banc = new Banc(avertissementLu: false);
-            banc.Entree.Creer();
-            banc.LireLaPartie(null);
-            banc.Entree.Comprendre();
-            banc.Entrer();
-            banc.Partie.Entrees[0].SetResult(new ReponseDeParticipation(Issues.De(IssueDEchange.Succes), EnCours));
-
-            banc.Partie.Avertissements[0].SetResult(Issues.De(new AucuneSession()));
-
-            VerifierLaReprise(banc);
-        }
-
-        // La lecture de l'avertissement peut rendre une session perdue pendant l'entrée : la séquence reprend,
-        // et la réponse de l'entrée n'y change plus rien.
-        [TestCase(false)]
-        [TestCase(true)]
-        public void Une_entree_que_la_fin_devance_est_perimee(bool exception)
-        {
-            var banc = new Banc(avertissementLu: false);
-            banc.Entree.Creer();
-            banc.LireLaPartie(null);
-            banc.Entree.Comprendre();
-            banc.Entrer();
-            banc.Partie.Avertissements[0].SetResult(Issues.De(new AucuneSession()));
+            var banc = new Banc(avertissementAccepte: false);
+            var jeu = banc.Jouer(parLeCode: false);
+            FinsDeLaDate["session"](banc.Partie.Avertissements[0]);
             var (appels, changements) = (banc.Partie.Appels.Count, banc.Changements);
 
-            if (exception)
-                banc.Partie.Entrees[0].SetException(Panne);
-            else
-                banc.EchouerLEntree(Issues.De(IssueDEchange.ErreurServeur));
+            banc.Partie.Entrees[0].SetException(Panne);
 
+            Assert.That(jeu.Exception?.InnerException, Is.SameAs(Panne));
             Assert.That(banc.Partie.Appels.Count, Is.EqualTo(appels));
             Assert.That(banc.Changements, Is.EqualTo(changements));
             VerifierLaReprise(banc);

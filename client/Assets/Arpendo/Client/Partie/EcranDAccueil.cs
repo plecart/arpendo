@@ -11,7 +11,7 @@ namespace Arpendo.Client.Partie
 {
     /// <summary>
     /// L'Accueil (spec UX §5), dans le calque <see cref="Calque.Ecran"/> : le bloc de marque, « Rejoindre une
-    /// partie », « ou », « Créer une partie », dans une colonne qui défile. Il affiche l'état qu'on lui donne
+    /// partie », « ou », « Créer ta partie », dans une colonne qui défile. Il affiche l'état qu'on lui donne
     /// et n'en change pas de lui-même.
     /// </summary>
     /// <remarks>
@@ -22,7 +22,7 @@ namespace Arpendo.Client.Partie
     /// </para>
     /// <para>
     /// Toucher la colonne ailleurs que le champ lui laisse le focus : le clavier, en se fermant, ôterait
-    /// « Rejoindre » de sous le doigt, et le joueur ne pourrait pas défiler jusqu'à « Créer une partie ».
+    /// « Rejoindre » de sous le doigt, et le joueur ne pourrait pas défiler jusqu'à « Créer ta partie ».
     /// </para>
     /// </remarks>
     public sealed class EcranDAccueil : VisualElement
@@ -32,7 +32,7 @@ namespace Arpendo.Client.Partie
         readonly VisualElement _blocRejoindre;
         readonly CurseurDeDuree _curseur;
         readonly Texte _fin = new Texte(Texte.Legende);
-        readonly ActionEtMessage _rejoindre;
+        readonly Bouton _rejoindre;
         readonly ActionEtMessage _creer;
         // Ce que le lecteur d'écran lit, de haut en bas.
         readonly Action<AccessibilityHierarchy>[] _lecture;
@@ -43,17 +43,17 @@ namespace Arpendo.Client.Partie
             _marque = new BlocDeMarque(textes);
             var (titreDeRejoindre, titreDeCreer) = (new Texte(Texte.Intertitre, textes["rejoindreTitre"]), new Texte(Texte.Intertitre, textes["creerTitre"]));
             Champ = new ChampDuCode(textes);
-            _rejoindre = new ActionEtMessage(Bouton.DAction(textes["rejoindreAction"]));
-            _rejoindre.Bouton.clicked += () => RejoindreDemande?.Invoke();
+            _rejoindre = Bouton.DAction(textes["rejoindreAction"]);
+            _rejoindre.clicked += () => RejoindreDemande?.Invoke();
             var ou = new Texte(Texte.Corps, textes["accueilOu"]);
             _curseur = new CurseurDeDuree(textes);
             _curseur.DureeChoisie += duree => DureeChoisie?.Invoke(duree);
-            _creer = new ActionEtMessage(Bouton.DAction(textes["creerTitre"]));
+            _creer = new ActionEtMessage(Bouton.DAction(textes["creerAction"]));
             _creer.Bouton.clicked += () => CreerDemande?.Invoke();
             _lecture = new Action<AccessibilityHierarchy>[]
             {
                 _marque.AjouterA,
-                Lire(titreDeRejoindre), Champ.AjouterA, _rejoindre.AjouterA,
+                Lire(titreDeRejoindre), Champ.AjouterA, hierarchie => _rejoindre.AjouterA(hierarchie),
                 Lire(ou),
                 Lire(titreDeCreer), _curseur.AjouterA, Lire(_fin), _creer.AjouterA,
             };
@@ -86,7 +86,7 @@ namespace Arpendo.Client.Partie
         /// <summary>Le joueur a touché « Rejoindre ».</summary>
         public event Action RejoindreDemande;
 
-        /// <summary>Le joueur a touché « Créer une partie ».</summary>
+        /// <summary>Le joueur a touché « Créer la partie ».</summary>
         public event Action CreerDemande;
 
         public ChampDuCode Champ { get; }
@@ -100,20 +100,18 @@ namespace Arpendo.Client.Partie
 
         /// <summary>Affiche un état des deux blocs (spec UX §5.1, §5.2).</summary>
         /// <param name="duree">La durée choisie.</param>
-        /// <param name="messageDuCode">Le message sous le champ, ou une chaîne vide.</param>
-        /// <param name="iconeDuCode">L'icône devant lui.</param>
+        /// <param name="messageDeRejoindre">Le message sous le champ, ou une chaîne vide.</param>
+        /// <param name="iconeDeRejoindre">L'icône devant lui.</param>
         /// <param name="peutRejoindre">« Rejoindre » est actif : le code est complet.</param>
         /// <param name="enCours">L'action en cours : son bouton passe en indicateur.</param>
-        /// <param name="messageDeRejoindre">Le message sous « Rejoindre », ou une chaîne vide.</param>
-        /// <param name="messageDeCreer">Le message sous « Créer une partie », ou une chaîne vide.</param>
-        public void Afficher(DureeDePartie duree, string messageDuCode, IconeDeMessage iconeDuCode = IconeDeMessage.Aucune, bool peutRejoindre = false,
-            ActionDeLAccueil enCours = ActionDeLAccueil.Aucune, string messageDeRejoindre = "", string messageDeCreer = "")
+        /// <param name="messageDeCreer">Le message sous « Créer la partie », ou une chaîne vide.</param>
+        public void Afficher(DureeDePartie duree, string messageDeRejoindre = "", IconeDeMessage iconeDeRejoindre = IconeDeMessage.Aucune, bool peutRejoindre = false,
+            ActionDeLAccueil enCours = ActionDeLAccueil.Aucune, string messageDeCreer = "")
         {
             _curseur.Duree = duree;
-            Champ.AfficherLeMessage(messageDuCode, iconeDuCode);
-            _rejoindre.Bouton.Actif = peutRejoindre;
-            _rejoindre.Bouton.EnCours = enCours == ActionDeLAccueil.Verification;
-            _rejoindre.Message = messageDeRejoindre;
+            Champ.AfficherLeMessage(messageDeRejoindre, iconeDeRejoindre);
+            _rejoindre.Actif = peutRejoindre;
+            _rejoindre.EnCours = enCours == ActionDeLAccueil.Verification;
             _creer.Bouton.EnCours = enCours == ActionDeLAccueil.Creation;
             _creer.Message = messageDeCreer;
         }

@@ -46,7 +46,7 @@ namespace Arpendo.Client.Demarrage
         /// <param name="client">Le client HTTP du processus : la mise à jour requise s'y voit.</param>
         /// <param name="connexion">Ce qui mène l'écran Connexion.</param>
         /// <param name="pseudo">Ce qui mène l'écran du choix du pseudo.</param>
-        /// <param name="accueil">Ce qui mène l'Accueil et sa feuille.</param>
+        /// <param name="accueil">Ce qui mène l'Accueil et la feuille du parcours.</param>
         public PiloteDuDemarrage(Calques calques, IReadOnlyDictionary<string, string> textes, SequenceDeDemarrage sequence, Reprises reprises, ClientHttp client,
             PiloteDeConnexion connexion, PiloteDuPseudo pseudo, PiloteDeLAccueil accueil)
         {

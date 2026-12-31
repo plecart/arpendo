@@ -27,11 +27,12 @@ namespace Arpendo.Client.Partie
         // l'annule, pour ne pas ramener le curseur à une place périmée.
         IVisualElementScheduledItem _selectionReportee;
 
-        /// <summary>Le champ, vide, avec son message d'aide.</summary>
+        /// <summary>Le champ, vide et sans message : son aide ne se lit qu'au lecteur d'écran (spec UX §5.2).</summary>
         /// <param name="textes">La table des textes.</param>
         public ChampDuCode(IReadOnlyDictionary<string, string> textes)
             : base(textes["rejoindreTitre"], textes["codeAide"], TouchScreenKeyboardType.ASCIICapable)
         {
+            AfficherLeMessage("");
             AddToClassList(ClasseUss + "--code");
             EchelleDePolice.Suivre(Saisie.Q(className: TextField.inputUssClassName));
             Saisie.RegisterValueChangedCallback(SurLeChangement);
