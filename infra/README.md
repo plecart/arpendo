@@ -988,15 +988,19 @@ L'IPv4 est gardée (relevé le 31 décembre 2026), et le DNS ne change donc pas.
      champs, type et clé, que rend
      `sudo awk '{print $(NF-1), $NF}' /home/deploiement/.ssh/authorized_keys` ;
    - les réglages non secrets du `.env` qui s'écartent de sa table (« Le `.env` du serveur »), et le
-     répertoire des archives : `sudo grep '^WALG_SSH_PREFIX=' /opt/arpendo/.env`.
+     répertoire des archives : `sudo grep '^WALG_SSH_PREFIX=' /opt/arpendo/.env` ;
+   - en dernier, la fin de la base : `compose stop caddy api worker` (forme complète :
+     `documents/setup/rotation-des-secrets.md`, « Avant de commencer »), puis plus d'une minute, le
+     temps qu'`archive_timeout` fasse partir le dernier WAL, que `pg_stat_archiver` montre archivé ; puis
+     `compose stop`. Non joué.
 
    Les secrets se reprennent là où ils vivent, jamais régénérés : dans KeePass, `POSTGRES_PASSWORD`,
    `AUTH_ACCESS_TOKEN_KEY`, `WALG_LIBSODIUM_KEY`, la clé privée de la Storage Box, `MAPBOX_TOKENS_SECRET`
    et `SENTRY_DSN`.
 
    **Disque déjà perdu** : une paire de déploiement neuve, dont la privée se pose dans `DEPLOY_SSH_KEY`
-   avant l'étape 4 (`documents/setup/rotation-des-secrets.md`) ; le plus haut tag déployé, dans
-   `gh run list --workflow deploy.yml` ; le répertoire des archives, lu sur la Storage Box ; le reste,
+   avant l'étape 4 (`documents/setup/rotation-des-secrets.md`) ; le plus haut tag de
+   `gh run list --workflow deploy.yml --limit 100`, runs en échec compris, qui ont pu migrer ; le répertoire des archives, lu sur la Storage Box ; le reste,
    dans la table du `.env`.
 2. **Reconstruire**, dans la console Hetzner : Ubuntu **24.04**, la version relue avant de valider —
    une reconstruction est déjà partie par erreur en 22.04. Les clés que root reçoit : « Accès
@@ -1022,9 +1026,11 @@ L'IPv4 est gardée (relevé le 31 décembre 2026), et le DNS ne change donc pas.
    ensuite le tag qui était en service.
 5. **Restaurer**, si la base portait des données : depuis l'ancien répertoire, le 22 rouvert, puis
    refermé avant tout autre `deploy`. Le geste n'est pas écrit, et sa place après l'étape 4 n'est pas
-   éprouvée : c'est l'exercice de #48. L'ancien répertoire s'efface ensuite à la main, au plus tard
-   7 jours après la reconstruction (cadrage §12.3) : aucune rétention n'y passe plus.
-6. **Vérifier** : « Ce qui se vérifie sur la machine ».
+   éprouvée : c'est l'exercice de #48.
+6. **Effacer l'ancien répertoire des archives**, à la main : dès la restauration vérifiée et une première
+   sauvegarde faite dans le neuf, aussitôt s'il n'y avait rien à restaurer. Aucune rétention n'y passe
+   plus, et ses archives ont déjà jusqu'à 7 jours (cadrage §12.3).
+7. **Vérifier** : « Ce qui se vérifie sur la machine ».
 
 De l'amorçage à la pile saine (#47, décision 14) : 67 s, puis 80 s de premier déploiement (31 décembre
 2026), gestes de console et restauration non compris. Le cadrage §13.11 vise moins d'une heure pour la

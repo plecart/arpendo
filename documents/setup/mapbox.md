@@ -95,11 +95,11 @@ Le code : `api/src/arpendo_api/core/mapbox.py` (l'émission et le cache) et `cor
    état « Erreur » (spec UX §3.2), sans release ni action des joueurs.
 2. Identifier le compte qui demandait les jetons (journal des requêtes, compteurs de rate limit)
    et le passer `banned` (cadrage §12.6), par `infra/README.md`, « Fermer un compte ».
-3. Recréer le secret (étape 1), le poser dans le `.env` du serveur, redémarrer l'api. Le service
+3. Recréer le secret (étape 1), le poser dans le `.env` du serveur et dans KeePass, redémarrer l'api. Le service
    reprend au premier jeton émis.
 
 **Rotation — au moins tous les 90 jours, ou après tout soupçon de fuite du `.env` :** créer le
-nouveau `sk.` **avant** de supprimer l'ancien, poser le nouveau dans le `.env`, redémarrer l'api,
+nouveau `sk.` **avant** de supprimer l'ancien, poser le nouveau dans le `.env` et dans KeePass, à la place de l'ancien, redémarrer l'api,
 vérifier qu'un jeton est émis, puis supprimer l'ancien. Redémarrer l'api vide son cache : la
 demande suivante émet un `tk.` avec le nouveau secret. Ceux déjà servis restent valides jusqu'à
 leur expiration, quel que soit le secret qui les a émis.

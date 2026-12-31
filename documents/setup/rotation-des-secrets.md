@@ -181,8 +181,9 @@ la console Sentry. Lu par `api` et `worker`. Vide, Sentry est désactivé : c'es
 
 **Comment le tourner.**
 
-1. Console Sentry, « Client Keys (DSN) » du projet : créer une nouvelle clé.
-2. Poser son DSN dans le `.env` du serveur ; `compose up -d` recrée `api` et `worker`.
+1. Console Sentry, « Client Keys (DSN) » du projet : créer une nouvelle clé. Ranger son DSN
+   dans KeePass, à la place de l'ancien.
+2. Poser ce DSN dans le `.env` du serveur ; `compose up -d` recrée `api` et `worker`.
 3. Révoquer l'ancienne clé dans la même page — après l'étape 2, sans quoi les événements émis
    entre-temps se perdent.
 
