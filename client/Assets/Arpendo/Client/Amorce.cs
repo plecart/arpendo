@@ -20,8 +20,8 @@ namespace Arpendo.Client
     /// La seule racine de composition (ADR client-02, décision 4.2) : elle construit le graphe en
     /// code au démarrage de <c>Jeu.unity</c>, sans <c>UnityEvent</c> câblé dans l'inspecteur. Elle
     /// lance la séquence de démarrage ; le joueur en partie, elle pose le cadre de l'écran Jeu, puis lance le pilote
-    /// du jeton de carte : au premier jeton, elle choisit la carte, l'affiche sur la vue de départ, pose son habillage
-    /// et règle le rythme du rendu. Dans l'éditeur, le cadre et la carte s'ouvrent tout de suite.
+    /// du jeton de carte : au premier jeton, elle choisit la carte, l'affiche sur la vue de départ, y met le
+    /// personnage, pose son habillage et règle le rythme du rendu. Dans l'éditeur, le cadre et la carte s'ouvrent tout de suite.
     /// </summary>
     public sealed class Amorce : MonoBehaviour
     {
@@ -61,7 +61,10 @@ namespace Arpendo.Client
             if (Application.platform == RuntimePlatform.Android)
                 Demarrer(Configuration.Lire() ?? throw new InvalidOperationException("La build n'a pas écrit sa configuration : l'application ne démarre pas sans elle (cadrage §14.1)."));
             else
-                OuvrirLaCarte(EntrerEnPartie(PartieDeDemonstration()), acces: null);
+            {
+                var partie = PartieDeDemonstration();
+                OuvrirLaCarte(EntrerEnPartie(partie), partie, acces: null);
+            }
         }
 
         void OnApplicationPause(bool enPause)
@@ -85,7 +88,7 @@ namespace Arpendo.Client
             var pseudo = new PiloteDuPseudo(Textes.Fr, compte);
             _accueil = new PiloteDeLAccueil(_calques, Textes.Fr, configuration, partie);
             var pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, client, connexion, pseudo, _accueil);
-            pilote.Termine += () => AttendreLeJeton(EntrerEnPartie(enCours), new ClientDuJetonDeCarte(relais, client, configuration.RacineApi), reprises);
+            pilote.Termine += () => AttendreLeJeton(EntrerEnPartie(enCours), enCours, new ClientDuJetonDeCarte(relais, client, configuration.RacineApi), reprises);
             pilote.Derouler();
         }
 
@@ -104,17 +107,18 @@ namespace Arpendo.Client
             new PartieActive("demonstration", "", DateTimeOffset.UtcNow.AddHours(52.5), DureeDePartie.Preselection.VerrouSecondes, colorId: 7, "plein");
 
         // D'ici au premier jeton, le cadre entoure le fond uni de la caméra, et le bandeau dit pourquoi.
-        void AttendreLeJeton(HabillageDeLaCarte habillage, ClientDuJetonDeCarte client, Reprises reprises)
+        void AttendreLeJeton(HabillageDeLaCarte habillage, PartieActive partie, ClientDuJetonDeCarte client, Reprises reprises)
         {
             var jeton = new JetonDeCarte(client.Demander);
             var acces = new AccesAuxTuiles(jeton, () => DateTimeOffset.UtcNow);
-            gameObject.AddComponent<PiloteDuJetonDeCarte>().Piloter(jeton, acces, reprises, habillage.Signaler, () => OuvrirLaCarte(habillage, acces));
+            gameObject.AddComponent<PiloteDuJetonDeCarte>().Piloter(jeton, acces, reprises, habillage.Signaler, () => OuvrirLaCarte(habillage, partie, acces));
         }
 
-        void OuvrirLaCarte(HabillageDeLaCarte habillage, AccesAuxTuiles acces)
+        void OuvrirLaCarte(HabillageDeLaCarte habillage, PartieActive partie, AccesAuxTuiles acces)
         {
             Carte = Cartes.Choisir(Cartes.Fabrique);
             Carte.Afficher(CameraDeLaCarte, acces, _vibrer);
+            Personnage.Creer(CameraDeLaCarte).Teindre(partie.ColorId);
             habillage.Ouvrir(CameraDeLaCarte, Carte.Logo);
             gameObject.AddComponent<RythmeDuRendu>().Suivre(_calques, CameraDeLaCarte);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

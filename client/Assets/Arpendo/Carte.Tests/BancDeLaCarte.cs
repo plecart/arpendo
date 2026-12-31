@@ -24,13 +24,16 @@ namespace Arpendo.Carte.Tests
 
         protected Camera Oeil { get; private set; }
 
+        /// <summary>Les pixels de l'image par dp de la vue.</summary>
+        protected virtual int PixelsParDp => 1;
+
         [SetUp]
         public void Installer()
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
                 Assert.Ignore("Rien ne se rend sans carte graphique (client/README.md, « Tests »).");
             Materiaux = Resources.Load<ReglagesCarte>(nameof(ReglagesCarte));
-            _ecran = new RenderTexture(PanneauDeRendu.Largeur, PanneauDeRendu.Hauteur, 24) { antiAliasing = 4 };
+            _ecran = new RenderTexture(PanneauDeRendu.Largeur * PixelsParDp, PanneauDeRendu.Hauteur * PixelsParDp, 24) { antiAliasing = 4 };
             _image = new Texture2D(_ecran.width, _ecran.height, TextureFormat.RGB24, mipChain: false);
             _scene = new GameObject("Scène");
             Oeil = new GameObject("Caméra", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();

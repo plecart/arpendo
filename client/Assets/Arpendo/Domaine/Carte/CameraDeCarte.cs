@@ -104,6 +104,11 @@ namespace Arpendo.Domaine.Carte
             }
         }
 
+        /// <summary>Où est le point suivi, en mètres Mercator depuis le centre de la vue, par le plus court chemin en
+        /// longitude ; hors du carré de Mercator, le plus proche sur son bord, comme le centre.</summary>
+        public (double Est, double Nord) PointSuiviDepuisLeCentre =>
+            PointMercator.De(Vue.Centre).Vers(PointMercator.De(PointMercator.DansLeCarre(pointSuivi)));
+
         /// <summary>Suivie ou libre.</summary>
         public EtatDeCamera Etat { get; private set; }
 
