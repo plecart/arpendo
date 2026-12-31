@@ -9,7 +9,7 @@ namespace Arpendo.Domaine.Carte
     /// <remarks>
     /// <para>
     /// Un 401 ou un 403 retire le jeton, que <see cref="JetonDeCarte"/> redemande à ses attentes ; un 429 le garde.
-    /// L'essai suivant attend 30 s, puis 1, 2, 4, 8 et 15 min, ou, après un 429, le délai de la réponse.
+    /// L'essai suivant attend son tour (<see cref="Espacement"/>), ou, après un 429, le délai de la réponse.
     /// </para>
     /// <para>
     /// La fin de l'essai, sinon : livré (2xx, 304) ou absent (404), son jeton est accepté, car Mapbox le contrôle avant

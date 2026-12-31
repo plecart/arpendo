@@ -55,18 +55,17 @@ namespace Arpendo.Domaine.Carte
     /// §3). Au retour au premier plan, un jeton expiré est redemandé de même, au premier <see cref="Tic"/>.
     /// </para>
     /// <para>
-    /// Un essai manqué est un échec, quel qu'il soit, une exception, ou un jeton qu'il fallait déjà
-    /// renouveler quand sa demande est partie. Il est suivi d'une attente de 30 s, puis 1, 2, 4, 8 et
-    /// 15 min aux suivants, ou du délai d'un 429 s'il est plus long : une panne qui dure reste sous les
-    /// 10 demandes par heure et par compte de la route. Un jeton qui n'est pas dans ce cas remet le
-    /// compte à zéro, à son renouvellement. Un essai manqué ne retire pas un jeton encore valide.
+    /// Un essai manqué est un échec, quel qu'il soit, une exception, un jeton qu'il fallait déjà renouveler quand
+    /// sa demande est partie, ou un jeton que Mapbox refuse avant son renouvellement (<see cref="AccesAuxTuiles"/>) :
+    /// lui seul est alors retiré. Il est suivi d'une attente (<see cref="Espacement"/>), ou du délai d'un 429 s'il est
+    /// plus long : une panne qui dure reste sous les 10 demandes par heure et par compte de la route. Un jeton
+    /// d'aucun de ces cas remet le compte à zéro, à son renouvellement seulement : des tuiles livrées avec lui n'y
+    /// changent rien.
     /// </para>
     /// <para>
-    /// Un jeton que Mapbox refuse (<see cref="AccesAuxTuiles"/>) avant son renouvellement est aussi un essai manqué,
-    /// et il est retiré. Des tuiles livrées avec lui n'y changent rien : seul un jeton qui a vécu jusque-là sans
-    /// refus remet le compte à zéro. À partir du premier refus, ou de la première session retrouvée, qui le remet aussi
-    /// (<see cref="SessionRetrouvee"/>), une onzième demande attend en plus que la première ait une heure : livraisons,
-    /// refus, pannes et reconnexions mêlés restent sous le débit de la route.
+    /// À partir du premier refus, ou de la première session retrouvée (<see cref="SessionRetrouvee"/>), une onzième
+    /// demande attend en plus que la première ait une heure : livraisons, refus, pannes et reconnexions mêlés restent
+    /// sous le débit de la route.
     /// </para>
     /// <para>
     /// La fin d'une demande n'est connue qu'au <see cref="Tic"/> suivant, qui date le début de
@@ -164,8 +163,8 @@ namespace Arpendo.Domaine.Carte
         }
 
         /// <summary>
-        /// Le joueur s'est reconnecté : les attentes des essais manqués s'oublient, et une demande due part au prochain
-        /// <see cref="Tic"/>, sous le débit de la route. Seul le délai d'un 429 reste dû.
+        /// Le joueur s'est reconnecté : le compte des essais manqués repart de zéro, et une demande due part au prochain
+        /// <see cref="Tic"/>, sous le débit de la route. Après un 429, rien ne s'oublie : son délai reste dû.
         /// </summary>
         public void SessionRetrouvee()
         {
