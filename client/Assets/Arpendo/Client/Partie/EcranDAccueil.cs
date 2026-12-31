@@ -17,7 +17,8 @@ namespace Arpendo.Client.Partie
     /// <para>
     /// Le clavier passe devant les deux blocs, qui gardent leur place dans la colonne : tant que le champ a le focus,
     /// elle défile de ce qu'il faut pour que « Rejoindre une partie » reste au-dessus de lui, chaque fois que la place
-    /// visible ou la hauteur de ce bloc change. Fermé, la colonne reprend sa place avec lui (<c>Accueil.uss</c>).
+    /// visible ou la hauteur de ce bloc change, ou que ce bloc bouge sans que le joueur ait défilé. Fermé, la colonne
+    /// reprend sa place avec lui (<c>Accueil.uss</c>).
     /// </para>
     /// <para>
     /// Toucher la colonne ailleurs que la saisie lui laisse le focus : le clavier, en se fermant, ôterait la flèche
