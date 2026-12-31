@@ -108,8 +108,9 @@ namespace Arpendo.Domaine.Tests.Carte
 
         // ─── La fin d'une requête ───
 
-        // Toutes les fins, en trois familles : une livraison, un refus, et le reste — 0, sans réponse : réseau absent,
-        // délai dépassé, requête annulée, source détruite. Ce qu'elle fait hors d'un refus : le bandeau, le jeton, et
+        // Toutes les fins, en cinq familles : livrée (2xx, 304), absente (404), refusée (401, 403, 429), en panne (tout
+        // autre statut), et sans réponse (0) : hors ligne, délai dépassé, réponse coupée, requête annulée, source
+        // détruite, exception. Ce qu'elle fait hors d'un refus : le bandeau, le jeton, et
         // la requête elle-même, à redemander ou à rendre.
         [TestCase(200, false, "a", false)]
         [TestCase(204, false, "a", false)]
@@ -134,22 +135,23 @@ namespace Arpendo.Domaine.Tests.Carte
             Assert.That(banc.Courant, Is.EqualTo(jeton));
         }
 
-        // Les mêmes fins, pour l'essai qui part pendant un refus : seule une livraison le lève. Toutes les autres
-        // libèrent sa place, et l'essai suivant part après l'attente suivante, 60 s : aucune ne bloque.
-        [TestCase(200, true)]
-        [TestCase(204, true)]
-        [TestCase(304, true)]
-        [TestCase(401, false)]
-        [TestCase(403, false)]
-        [TestCase(429, false)]
-        [TestCase(0, false)]
-        [TestCase(302, false)]
-        [TestCase(400, false)]
-        [TestCase(404, false)]
-        [TestCase(422, false)]
-        [TestCase(500, false)]
-        [TestCase(503, false)]
-        public void Seule_une_livraison_leve_le_refus_et_aucune_fin_ne_le_bloque(int statut, bool leve)
+        // Les mêmes fins, pour l'essai qui part pendant un refus. Livré ou absent, son jeton est accepté : le refus se
+        // lève. Refusé ou en panne, il est manqué : le suivant part après l'attente suivante, 60 s. Sans réponse, il ne
+        // dit rien : la même recommence, 30 s. Aucune ne bloque.
+        [TestCase(200, 0)]
+        [TestCase(204, 0)]
+        [TestCase(304, 0)]
+        [TestCase(404, 0)]
+        [TestCase(401, 60)]
+        [TestCase(403, 60)]
+        [TestCase(429, 60)]
+        [TestCase(302, 60)]
+        [TestCase(400, 60)]
+        [TestCase(422, 60)]
+        [TestCase(500, 60)]
+        [TestCase(503, 60)]
+        [TestCase(0, 30)]
+        public void Un_jeton_accepte_leve_le_refus_et_aucune_fin_ne_le_bloque(int statut, int attente)
         {
             var banc = new Banc("a");
             banc.Acces.Partir().Finir(429);
@@ -158,11 +160,36 @@ namespace Arpendo.Domaine.Tests.Carte
 
             essai.Finir(statut);
 
-            Assert.That(banc.Acces.EnRefus, Is.EqualTo(!leve));
+            Assert.That(banc.Acces.EnRefus, Is.EqualTo(attente > 0));
             var suivant = banc.AttendreUnDepart();
-            Assert.That(banc.Maintenant - debut, Is.InRange(leve ? 0 : 60, leve ? 0 : 61));
+            Assert.That(banc.Maintenant - debut, Is.InRange(attente, attente == 0 ? 0 : attente + 1));
             suivant.Finir(200);
             Assert.That(banc.Acces.EnRefus, Is.False);
+        }
+
+        // Une coupure pendant un refus : dix essais sans réponse, le délai d'un 429 compris, n'allongent rien.
+        [TestCase(null, 30)]
+        [TestCase(7, 7)]
+        public void Des_essais_sans_reponse_n_avancent_pas_l_attente(int? delai, int attente)
+        {
+            var banc = new Banc("a");
+            banc.Acces.Partir().Finir(429, delai);
+            for (var coupure = 0; coupure < 10; coupure++)
+            {
+                var essai = banc.AttendreUnDepart();
+                var debut = banc.Maintenant;
+                essai.Finir(0);
+
+                banc.Maintenant = debut + attente - 0.001;
+                Assert.That(banc.Acces.Partir(), Is.Null);
+                banc.Maintenant = debut + attente;
+            }
+            var reprise = banc.Maintenant;
+
+            banc.AttendreUnDepart().Finir(503);
+            banc.AttendreUnDepart();
+
+            Assert.That(banc.Maintenant - reprise, Is.InRange(60, 61));
         }
 
         [Test]
@@ -486,6 +513,7 @@ namespace Arpendo.Domaine.Tests.Carte
         [TestCase("a", 403)]
         [TestCase("a", 401, 429)]
         [TestCase("a", 401, 404)]
+        [TestCase("a", 401, 500)]
         [TestCase("a", 401, 0)]
         [TestCase("a", 429, 401, 503)]
         [TestCase(null, 401)]
