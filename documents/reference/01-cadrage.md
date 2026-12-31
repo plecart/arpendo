@@ -1310,7 +1310,7 @@ Chaque report est conditionné à un **événement observable**, jamais à une i
 | Composant | Déclencheur d'activation | Coût |
 |---|---|---|
 | **CDN / WAF de bordure** | Le jour où l'application quitte la piste de test interne Google Play pour une **publication publique** | Hors budget du MVP, à chiffrer ce jour-là (ADR `backend-05`) |
-| **VM plus grande, puis plusieurs processus d'`api`** | CPU au-dessus de 70 % en pointe, disque rempli à plus de 70 %, ou plus de 40 lots/s en pointe | ADR `backend-05` |
+| **VM plus grande, puis plusieurs processus d'`api`** | CPU au-dessus de 70 % en pointe, disque rempli à plus de 70 %, ou plus de 40 lots/s en pointe | ADR `backend-05`, `backend-13` |
 | **Sentry Team** | Le jour où le quota de 5 000 erreurs/mois du plan Developer est atteint | **+26 $/mois** |
 | **Attestation Play Integrity** — seule une session attestée à la connexion obtient un jeton Mapbox temporaire (§13.10) | Le jour où le **ratio MAU / joueurs actifs réels diverge**, ou celui de la publication publique — le premier des deux. Dépend de Play App Signing (§13.11) | Quota gratuit de 10 000 vérifications/jour, suffisant en attestant à la connexion et non à chaque jeton ; ~1 à 2 jours de développement |
 
@@ -1545,7 +1545,7 @@ moins de 8 h/semaine.
 |---|---|---|---|
 | **1** | **Mapbox** | Facture **non bornée** par Mapbox : ni plafond de dépense, ni restriction mobile d'un jeton, aucun signal préalable | Aucun jeton dans l'APK — jeton temporaire d'une heure émis par l'api, coupure par suppression du secret serveur (§13.10) ; alerte dès le 1er dollar facturé (seuil du palier gratuit non écrit, `04-chiffrage.md` §4) + surveillance du ratio MAU/joueurs |
 | **2** | **Sentry** | 5 000 erreurs/mois consommables en heures si une exception boucle | Filtrage entrant + échantillonnage dès le jour 1 |
-| **3** | **Disque de la VM** | La base croît de façon monotone : la facture ne bouge pas, mais le disque se remplit | La purge des positions à 72 h (§12.3) **est un garde-fou**, pas seulement une obligation RGPD ; au-delà de 70 % de disque, la VM monte d'une taille (ADR `backend-05`) |
+| **3** | **Disque de la VM** | La base croît de façon monotone : la facture ne bouge pas, mais le disque se remplit | La purge des positions à 72 h (§12.3) **est un garde-fou**, pas seulement une obligation RGPD ; au-delà de 70 % de disque, la VM monte d'une taille (ADR `backend-05`, `backend-13`) |
 | 4 | Alerte globale du compte Hetzner | Filet de dernier recours, contre ce qu'un jeton d'API fuité provisionnerait hors de la capacité prévue | Alerte de coût à 50 € puis 100 € HT : un courriel, pas un plafond (ADR `backend-05`) |
 
 > **Ce qui n'a pas besoin d'alerte propre :** la VM, base comprise, est facturée à la **capacité
@@ -1681,7 +1681,7 @@ L'historique des parties terminées sort du MVP ; l'instantané de fin reste éc
 | **IP d'origine exposée** (pas de WAF de bordure pendant la bêta) | **Assumé.** Exposition au DDoS volumétrique, acceptable sur une piste de test interne à ≤100 testeurs. Déclencheur de réactivation écrit en §13.7 |
 | **Correctifs OS et Docker à la charge du porteur** | ~15 min/mois avec `unattended-upgrades` et reconstruction d'image par la CI. Contrepartie assumée de l'auto-hébergement |
 | **Marche tarifaire d'hébergement** | 14,72 € HT, environ 17,7 € TTC par mois au MVP, pour 10 joueurs simultanés au plus (ADR `backend-13`). La taille ne monte que sur un signal observé ; environ 25 € TTC vers 500 joueurs, en projection (ADR `backend-05`) |
-| **Tarifs à revérifier avant engagement** | Les tarifs de l'ADR `backend-05` ont été relevés à la source les 4 et 5 décembre 2026, hausses Hetzner de 2026 comprises. **À revérifier avant tout engagement pluriannuel** — les listes de prix tierces sont systématiquement périmées |
+| **Tarifs à revérifier avant engagement** | Les tarifs des ADR `backend-05` et `backend-13` ont été relevés à la source en décembre 2026, hausses Hetzner de 2026 comprises. **À revérifier avant tout engagement pluriannuel** — les listes de prix tierces sont systématiquement périmées |
 ## 17. Ce qui reste à produire
 
 1. ~~Étude technique comparative~~ — **FAIT** (§13).
@@ -2182,8 +2182,8 @@ Raisonnement : ADR `backend-13` pour la machine, `backend-14` pour les journaux.
 5. **Un dessin de référence existe** : la direction « g », dans `documents/audit-visuel/`, avec ses
    écrans de jour et de nuit. En cas de divergence, la spécification l'emporte.
 6. **Reprendre ensuite au §17 — la rédaction du PDF de spécification complète.**
-7. Le coût mensuel, ses sources et ses réserves vivent dans l'ADR `backend-05`, aux tarifs relevés
-   à la source les 4 et 5 décembre 2026 ; `04-chiffrage.md` y renvoie et garde les coûts hors
+7. Le coût mensuel, ses sources et ses réserves vivent dans les ADR `backend-05` et `backend-13`, aux
+   tarifs relevés à la source en décembre 2026 ; `04-chiffrage.md` y renvoie et garde les coûts hors
    hébergement.
 8. **Le §20 est le registre des sujets reportés après le MVP.** Y regarder avant d'ouvrir une
    issue sur un manque apparent : ce qui y figure est un report **décidé**, pas un oubli, et sa

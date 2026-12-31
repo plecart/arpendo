@@ -964,7 +964,8 @@ Le code ne crée aucune ressource : le porteur fait ces gestes, dans cet ordre (
 1. **Dans la console Hetzner.**
    - D'abord, les types proposés au « Rescale », le serveur éteint pour qu'ils soient
      sélectionnables, à regarder sans rien valider : la CPX12, ou la CX23 si elle est revenue
-     (étape 3).
+     (étape 3) ; puis le rallumer, ou le laisser éteint jusqu'à l'étape 3, le serveur d'essai arrêté
+     d'ici là.
    - La Storage Box BX11 à Falkenstein, son seul site allemand (ADR `backend-05`), puis « Change
      settings », « SSH support » activé (doc Hetzner « Access with SSH/rsync/BorgBackup ») ; son
      mot de passe dans KeePass, qui sert une fois, à l'étape 5.

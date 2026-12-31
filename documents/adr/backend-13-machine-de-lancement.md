@@ -38,7 +38,8 @@ Prix lus dans la console Hetzner les 30 et 31 décembre 2026.
 3. **[T] Les plafonds de mémoire des conteneurs tiennent dans 2 Go** (`infra/compose.prod.yml`).
 4. **La montée de taille garde les signaux de l'ADR backend-05** (« Décision », point 2) : CPU
    au-dessus de 70 % en pointe, mémoire sous tension ou disque rempli à plus de 70 %. Elle se fait
-   par « Rescale », vers la CX23 si elle est disponible, la CPX22 sinon.
+   par « Rescale », vers la CX23 si elle est disponible, la CPX22 sinon. Pour le signal du disque, le
+   Rescale l'agrandit, ce qui ferme les types au disque plus petit.
 
 ## Conséquences
 
