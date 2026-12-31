@@ -27,10 +27,11 @@
 #   candidats et laisse `deploiement.env` et `migration.env` intacts, sans `up` de la pile. Sinon
 #   le candidat remplace `deploiement.env`.
 # - Alors, si le `Caddyfile` que voit le conteneur de `caddy` n'est pas celui du tag, ou ne se lit
-#   pas, ce conteneur est retiré, ses volumes gardés : monté en fichier seul, le fichier que `git
-#   checkout` remplace reste l'ancien dans le conteneur, et `up` n'y voit aucun changement. Retiré
-#   avant `up`, et non recréé après : un `caddy` que son `Caddyfile` rend malsain ferait échouer
-#   `up`, et le tag précédent ne le rattraperait pas. Un retrait en échec sort en 1, sans `up`.
+#   pas, `caddy` seul est recréé, sans attendre sa santé : monté en fichier seul, le fichier que
+#   `git checkout` remplace reste l'ancien dans le conteneur, et `up` n'y voit aucun changement.
+#   Avant `up`, et non après : un `caddy` que son `Caddyfile` rend malsain ferait échouer `up`, et
+#   le tag précédent ne le rattraperait pas. Recréé, et non retiré : il sert même si `up` échoue sur
+#   un autre service. Une recréation en échec sort en 1, sans `up`.
 # - Puis `up` recrée ce qui manque ou a changé et attend la santé des services. Un `up` en échec
 #   sort en 1 ; le rattraper, c'est redéployer le tag précédent — un retour arrière.
 # - Après un `up` réussi, et jamais après un échec, le script se réinstalle depuis le clone du
@@ -177,13 +178,13 @@ mv "$CANDIDAT" "$DEPLOIEMENT"
 # Comparé à ce que voit le conteneur, et non au commit précédent : un essai interrompu après
 # l'extraction se rattrape au suivant. Le point ajouté garde les sauts de ligne de fin, que `$(…)`
 # retire ; `&&`, et non un tube, rend l'échec d'`exec` — attendu quand `caddy` manque (premier
-# déploiement) ou redémarre en boucle, d'où son erreur tue. `rm` sort en 0 sans conteneur et garde
-# `caddy-data`, donc les certificats (mesuré le 31 décembre 2026, Compose v5.8.1).
+# déploiement) ou redémarre en boucle, d'où son erreur tue. `--detach` : le `up` général attend la
+# santé de `caddy` avec les autres.
 if ! CADDYFILE_VU=$(compose "$DEPLOIEMENT" exec -T caddy cat /etc/caddy/Caddyfile 2>/dev/null &&
     echo .) || [ "$CADDYFILE_VU" != "$(cat "$DEPOT/infra/Caddyfile" && echo .)" ]; then
-    dire "$TAG : aucun caddy en marche avec le Caddyfile du tag, le redémarrage en crée un"
-    compose "$DEPLOIEMENT" rm --stop --force caddy ||
-        echouer "$TAG : caddy ne se retire pas, redémarrage non lancé — $RATTRAPAGE"
+    dire "$TAG : aucun caddy en marche avec le Caddyfile du tag, il est créé ou recréé"
+    compose "$DEPLOIEMENT" up --detach --no-deps --force-recreate caddy ||
+        echouer "$TAG : caddy ne se recrée pas, redémarrage non lancé — $RATTRAPAGE"
 fi
 dire "$TAG : redémarrage"
 compose "$DEPLOIEMENT" up --wait --wait-timeout "$DELAI_DE_SANTE" ||

@@ -105,7 +105,7 @@ BASE = f"{COMPOSE} --env-file {CANDIDAT} up --wait --wait-timeout 300 --no-recre
 MIGRATION = f"{COMPOSE} --env-file {CANDIDAT} run --rm --no-deps api alembic upgrade head"
 UP = f"{COMPOSE} --env-file {DEPLOIEMENT} up --wait --wait-timeout 300"
 LIT_CADDYFILE = f"{COMPOSE} --env-file {DEPLOIEMENT} exec -T caddy cat /etc/caddy/Caddyfile"
-RETIRE_CADDY = f"{COMPOSE} --env-file {DEPLOIEMENT} rm --stop --force caddy"
+RECREE_CADDY = f"{COMPOSE} --env-file {DEPLOIEMENT} up --detach --no-deps --force-recreate caddy"
 REINSTALLE = f"install -m 755 {DEPOT}/infra/deployer.sh {DEPLOYEUR}"
 REMIS = f"git -C {DEPOT} checkout --quiet --detach {RETENU}"
 
@@ -121,12 +121,12 @@ def _extraction(tag: str) -> list[str]:
 EXISTE, EXTRAIT = _extraction(TAG)
 
 
-def _deploiement_de(tag: str, *, migre: bool = True, caddy_retire: bool = False) -> list[str]:
+def _deploiement_de(tag: str, *, migre: bool = True, caddy_recree: bool = False) -> list[str]:
     """L'ordre du déploiement de `tag` : les droits du `.env`, le commit retenu, le tag, puis pull →
     la base démarrée sans être recréée → migration sans dépendances → le `Caddyfile` que voit le
     conteneur relu → up → le déployeur du tag réinstallé, à l'emplacement où l'amorçage l'a posé.
-    Sans `migre`, ni la base ni la migration : le retour arrière. Avec `caddy_retire`, le conteneur
-    de `caddy` est retiré après la relecture, et `up` le recrée."""
+    Sans `migre`, ni la base ni la migration : le retour arrière. Avec `caddy_recree`, `caddy` seul
+    est recréé après la relecture, sans attendre sa santé."""
     return [
         STAT,
         COURANT,
@@ -135,7 +135,7 @@ def _deploiement_de(tag: str, *, migre: bool = True, caddy_retire: bool = False)
         PULL,
         *([BASE, MIGRATION] if migre else []),
         LIT_CADDYFILE,
-        *([RETIRE_CADDY] if caddy_retire else []),
+        *([RECREE_CADDY] if caddy_recree else []),
         UP,
         REINSTALLE,
     ]
@@ -300,29 +300,29 @@ CADDYFILES = [
     pytest.param(None, None, None, id="premier-deploiement"),
     pytest.param(AUTRE, _migre("v1.2.4"), None, id="retour-arriere"),
     pytest.param(None, _migre("v1.2.4"), None, id="retour-arriere-illisible"),
-    pytest.param(AUTRE, ANCIEN_MIGRE, RETIRE_CADDY, id="retrait-en-echec"),
+    pytest.param(AUTRE, ANCIEN_MIGRE, RECREE_CADDY, id="recreation-en-echec"),
 ]
 
 
 @pytest.mark.parametrize(("vu", "migration", "echec"), CADDYFILES)
-def test_caddy_est_retire_avant_up_quand_son_conteneur_ne_voit_pas_le_caddyfile_du_tag(
+def test_caddy_est_recree_avant_up_quand_son_conteneur_ne_voit_pas_le_caddyfile_du_tag(
     tmp_path: Path, vu: str | None, migration: str | None, echec: str | None
 ) -> None:
     """Le `Caddyfile` est monté en fichier seul : `git checkout` le remplace par un nouvel inode, le
     conteneur garde l'ancien, et `up` ne voit rien à recréer. Le script compare donc, avant `up`, ce
-    que voit le conteneur au fichier du clone : autre ou illisible, il retire `caddy`, le dit, et
-    `up` le recrée. Après `up`, ce serait trop tard : un `caddy` malsain le ferait échouer, et le
-    retour arrière avec lui. L'erreur d'une lecture impossible ne s'affiche pas : elle est attendue
-    au premier déploiement.
+    que voit le conteneur au fichier du clone : autre ou illisible, il recrée `caddy` seul et le
+    dit. Après `up`, ce serait trop tard : un `caddy` malsain le ferait échouer, et le retour
+    arrière avec lui. Recréé, et non retiré : si `up` échoue sur la base, `caddy` sert encore.
+    L'erreur d'une lecture impossible ne s'affiche pas : elle est attendue au premier déploiement.
 
     - `identique` — `caddy` n'est pas touché.
-    - `contenu-change` — retiré ; aussi le cas d'un `caddy` en marche mais malsain.
-    - `saut-de-ligne-final` — retiré : une différence que `$(…)` seul effacerait.
-    - `illisible` — `exec` échoue, `caddy` redémarrant en boucle par exemple : retiré.
-    - `premier-deploiement` — aucun conteneur, `exec` échoue : le retrait n'a rien à retirer.
-    - `retour-arriere` — retiré, sans migration : le tag précédent rapporte son `Caddyfile`.
+    - `contenu-change` — recréé ; aussi le cas d'un `caddy` en marche mais malsain.
+    - `saut-de-ligne-final` — recréé : une différence que `$(…)` seul effacerait.
+    - `illisible` — `exec` échoue, `caddy` redémarrant en boucle par exemple : recréé.
+    - `premier-deploiement` — aucun conteneur, `exec` échoue : créé.
+    - `retour-arriere` — recréé, sans migration : le tag précédent rapporte son `Caddyfile`.
     - `retour-arriere-illisible` — le même, `caddy` redémarrant en boucle.
-    - `retrait-en-echec` — sortie 1, `caddy` nommé, ni `up` ni réinstallation du déployeur.
+    - `recreation-en-echec` — sortie 1, `caddy` nommé, ni `up` ni réinstallation du déployeur.
     """
     fini, journal = _deployer(
         tmp_path,
@@ -332,11 +332,11 @@ def test_caddy_est_retire_avant_up_quand_son_conteneur_ne_voit_pas_le_caddyfile_
         caddyfile_vu=vu,
     )
 
-    retire = vu != CONFIGURATION
-    appels = _deploiement_de(TAG, migre=migration in (None, ANCIEN_MIGRE), caddy_retire=retire)
+    recree = vu != CONFIGURATION
+    appels = _deploiement_de(TAG, migre=migration in (None, ANCIEN_MIGRE), caddy_recree=recree)
     assert journal == (appels[: appels.index(echec) + 1] if echec else appels)
     assert fini.returncode == (1 if echec else 0), f"sortie {fini.returncode} : {fini.stderr}"
-    assert ("Caddyfile" in fini.stdout) is retire, fini.stdout
+    assert ("Caddyfile" in fini.stdout) is recree, fini.stdout
     assert ("caddy" in fini.stderr) is (echec is not None), fini.stderr
 
 
@@ -648,7 +648,7 @@ def test_chaque_forme_fautive_de_deploy_yml_rompt_son_invariant(
     ("test", "table"),
     [
         pytest.param(
-            test_caddy_est_retire_avant_up_quand_son_conteneur_ne_voit_pas_le_caddyfile_du_tag,
+            test_caddy_est_recree_avant_up_quand_son_conteneur_ne_voit_pas_le_caddyfile_du_tag,
             CADDYFILES,
             id="caddyfiles",
         ),
