@@ -24,8 +24,9 @@ sous-agent remplaçait la session alors prescrite.
 
 **Un seul `relecteur` pour la PR** : les passes suivantes et la relance lui reviennent par
 `SendMessage`, contexte intact. Un neuf seulement s'il n'est plus joignable — worktree retiré, relais
-de la session PR, redémarrage — ; il reçoit alors la plage depuis `<base>` et les constats déjà
-traités.
+de la session PR — ; il reçoit alors la plage depuis `<base>` et les constats déjà traités. Tué par un
+redémarrage de l'application, il reprend par message comme un autre (mesuré le 2026-12-30 sur un
+`developpeur`).
 
 ## Réveil — un message par passe
 

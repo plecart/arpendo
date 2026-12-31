@@ -45,7 +45,9 @@ travail » : un blocage, un relais, une ressource partagée demandée ou rendue,
 session que le lead n'a pas lancée, la fin. **Jamais une
 question au mainteneur** : elle se pose dans la fenêtre de la session et n'en sort pas (même référence,
 « Messages »). Ni avancement, ni compte rendu, ni mesure : un détail utile à une autre session va aux
-Notes de la PR ou à l'issue, et le message n'en porte que l'adresse.
+Notes de la PR ou à l'issue, et le message n'en porte que l'adresse. Une seule réponse s'y ajoute,
+d'une ligne aussi : celle à l'« état des lieux et reprise » que le lead envoie après une coupure
+(étape 7, « L'application coupée »).
 
 **Ce que le lead lit — un champ, pas un document.** Vérifier une issue, c'est lire ses labels et la
 présence de son brief, pas son corps ; suivre une PR, `--json` et `--jq` sur les champs voulus. Une
@@ -133,7 +135,7 @@ lecture. » par : « Ni branche ni commit, dans ton propre worktree. Premier ges
 (étape 3) se joue ici. » Le geste détache la tête sur le trunk sans créer de branche (mesuré le
 2026-10-19 sur un worktree jetable, git 2.47.1 : sortie 0, `HEAD` égal à `origin/main`,
 `git symbolic-ref -q HEAD` en 1). Elle s'archive comme une session
-de tri, puis se nettoie comme à l'étape 8 (liens, worktree, échafaudage).
+de tri, puis se nettoie comme à l'étape 8, sans `--pr` : elle n'a pas de PR.
 
 **Fin — un message, puis GitHub.** Le message réveille le lead ; il ne prouve rien seul.
 Pour chaque issue, `gh issue view <N> --json labels` porte `ready-for-agent` et
@@ -555,13 +557,32 @@ c'est le seul autre canal, et il passe par lui.
   d'une branche poussée sans demande explicite (`contraintes.md`) ; un conflit se résout par un
   commit réel sur la branche.
 
+**L'application coupée.** Un redémarrage tue sans message les équipiers de fond et les veilles, puis
+chaque session finit son tour : une session arrêtée rend le même silence qu'une session finie. Le
+signal est la veille du lead : **arrêtée sans résultat (`stopped`), elle vaut coupure pour toute la
+vague**, et ce tour-là ne se termine pas « sans autre appel » (« Garder le lead léger »). Le lead :
+
+1. envoie à **chaque** session de la vague, muette ou non, un message « état des lieux et reprise » :
+   relever ses tâches de fond et ses équipiers, `git status` sans rien jeter, reprendre chaque
+   équipier par `SendMessage` sur son identifiant — son transcript est gardé —, un neuf seulement
+   s'il ne répond pas, ne pas relancer sa veille de CI, et répondre en une ligne (`sessions-liees.md`,
+   « Fin de travail ») ;
+2. ne relance qu'**une** veille pour toutes : une seule commande de fond, qui enchaîne
+   `.claude/skills/cycle-pr/scripts/attente-ci.py` sur chaque PR attendue, puis une ligne à chaque
+   session concernée ;
+3. lit par `list_events` la fin d'une session qui n'a pas répondu ou qui a fini son tour sans texte.
+
+Mesuré le 2026-12-30 sur cinq sessions : les quatre inactives ont repris sur ce message, et un
+`developpeur` tué en plein bloc a repris au même point ; sa session, qui ne l'avait pas relancé, avait
+perdu une heure.
+
 **Session disparue.** Le silence d'une session dont la PR est ouverte ne dit rien : une session
 arrêtée et une session qui attend un go rendent le même. Son état se lit par
 `get_session` sur le `local_…` du tableau — `isRunning`, `isArchived`, `lastActivityAt`, mesurés
 le 2026-10-18 —, pas par `list_sessions {"linked": true}`, où une
 session détachée ne figure plus (`sessions-liees.md`, « Détacher au démarrage »).
-Une session inactive reprend sur le message qu'on lui envoie (`sessions-liees.md`, « Messages ») ;
-qu'elle reprenne aussi après un redémarrage de l'application n'est **pas mesuré**. Introuvable,
+Une session inactive reprend sur le message qu'on lui envoie (`sessions-liees.md`, « Messages »),
+après un redémarrage de l'application aussi (« L'application coupée »). Introuvable,
 ou muette après un message, elle se traite comme perdue — règle de prudence, aucun cas mesuré.
 Dans cet ordre :
 
@@ -588,9 +609,10 @@ Dans cet ordre :
 4. **Proposer d'abord de rouvrir la même conversation** — son contexte est intact, elle coûte bien
    moins qu'un relais neuf. Un relais neuf sinon (étape 5, « Session relayée »).
 
-Un **sous-agent de fond lancé avant l'arrêt est perdu** : le relancer sur la même plage. C'est ce
-qu'un incident a payé — une seconde passe de relecture partie six minutes avant l'arrêt, morte sans
-rapport, et un body de PR rédigé dans le contexte sans avoir jamais été posé.
+Un **sous-agent de fond tué par l'arrêt ne rend rien de lui-même** : sa session le reprend par
+`SendMessage` ; sa session perdue, il se relance sur la même plage. C'est ce qu'un incident a payé —
+une seconde passe de relecture partie six minutes avant l'arrêt, morte sans rapport, et un body de PR
+rédigé dans le contexte sans avoir jamais été posé.
 
 ### 8. Nettoyer après merge
 
@@ -604,81 +626,49 @@ l'accord ayant été donné plus tôt par le mainteneur.
 C'est l'archivage qui libère le dossier. Mesuré le 2026-10-18 sur deux enfants jetables :
 archivé, `git worktree remove` sort en 0 et le dossier disparaît ; inactif mais non archivé, il
 désenregistre le worktree, **efface tout son contenu**, puis échoue sur le dossier racine
-(« Permission denied », sortie 255) — un état que la procédure ne décrit nulle part.
+(« Permission denied », sortie 255) : le script ci-dessous finit ce cas et le dit.
 L'archivage ne retire ni le worktree ni les branches (`sessions-liees.md`, « Nettoyage ») : le
-lead le fait ensuite.
-
-Puis **détacher ce qui n'appartient pas au worktree** : énumérer les liens et jonctions qu'il
-contient avec un détecteur qui **prouve d'abord qu'il voit** — le filtre `Where-Object LinkType`
-de PowerShell a rendu une liste vide sur une jonction connue du système, et une liste vide
-autorise une suppression :
+lead le fait ensuite, **avant tout `start_session`**, jamais dans la même réponse — l'application
+redonne le dossier d'une session archivée à la suivante. Depuis le clone principal, une commande par
+session :
 
 ```
-python - <chemin du worktree> <<'EOF'
-import os, stat, sys
-REPARSE = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
-def est_lien(p):
-    st = os.lstat(p)
-    return stat.S_ISLNK(st.st_mode) or (os.name == "nt" and bool(st.st_file_attributes & REPARSE))
-temoin = r"C:\Documents and Settings" if os.name == "nt" else "/proc/self/exe"
-assert est_lien(temoin), f"témoin non détecté : {temoin} — détecteur aveugle, ne rien supprimer"
-liens = []
-def illisible(e): sys.exit(f"dossier illisible : {e} — liste incomplète, ne rien supprimer")
-for racine, dossiers, fichiers in os.walk(sys.argv[1], onerror=illisible):
-    for nom in dossiers + fichiers:
-        chemin = os.path.join(racine, nom)
-        if est_lien(chemin):
-            liens.append(chemin)
-    dossiers[:] = [d for d in dossiers if os.path.join(racine, d) not in liens]  # jamais dans un lien
-print(f"témoin détecté ; {len(liens)} lien(s) ou jonction(s)", *liens, sep="\n")
-EOF
+python <répertoire de ce skill>/scripts/nettoie-lot.py --pr <n> --worktree <worktreePath> [--source <sourceBranch>] <échafaudage claude/…>
 ```
 
-Le témoin est une jonction que le système possède toujours ; s'il n'est pas vu, la liste ne vaut
-rien. Et **on ne descend jamais dans un lien** : un parcours qui suit une jonction vers la
-ressource partagée liste ses liens internes comme « à retirer », et boucle sur une jonction vers
-un ancêtre — `Path.rglob` fait les deux, mesuré. Retirer chaque lien trouvé avec la commande qui
-supprime **le lien, pas sa cible**
-(`cmd /c rmdir <jonction>` sous Windows, `rm <lien>` ailleurs). Une suppression récursive peut
-traverser une jonction et vider la ressource partagée qu'elle vise, sans aucun avertissement.
+Le script vérifie tout avant de supprimer quoi que ce soit : PR `MERGED`, dossier propre, sans lien ni
+jonction, encore à la tête mergée. Puis il retire le dossier, chemins longs compris, la branche locale
+de la PR si elle est à la tête mergée, et l'échafaudage s'il est contenu dans `--source`
+(`origin/main` par défaut). Sans PR — tri, reproduction, tête détachée —, omettre `--pr`. Sorties :
 
-`git worktree remove` emporte aussi ce que git ignore, dont la `Library/` d'Unity (ADR
-`client-08`, « Conséquences ») : un dossier ignoré ne bloque pas la suppression et disparaît avec
-le worktree (mesuré le 2026-12-14, git 2.47.1, sortie 0). Un éditeur Unity ouvert sur le worktree
-(palier 2, ADR `client-02`) se ferme avant.
+- **0** : rangé. Un dossier vide tenu par un programme se signale sans échec, et s'efface à la main
+  une fois ce programme fermé ;
+- **1** : une branche gardée ou un reste sur disque, dit en une ligne ; se remonte au mainteneur ;
+- **2** : refus, rien n'a été supprimé. Traiter le motif, jamais le contourner par
+  `git worktree remove` ou `git branch -D`. Un lien se retire par la commande qui supprime **le lien,
+  pas sa cible** (`cmd /c rmdir <jonction>` sous Windows, `rm <lien>` ailleurs).
 
-Puis seulement :
+**Ce que le script ne voit pas**, à lire juste avant de le lancer :
 
-```
-git worktree remove <worktreePath de la session>
-gh pr view <n> --json state,headRefOid   # MERGED, et headRefOid égal à `git rev-parse <branche>`
-git branch -D <type>/<slug>
-```
+- **une session vivante dans ce dossier** : aucune session non archivée n'a ce chemin pour `cwd`
+  (`list_sessions`). Un worktree qui démarre est propre, lui aussi ; le script refuse celui qui est
+  sur une autre branche, pas une session de tri détachée sur le trunk ;
+- **ce que git ignore**, dont la `Library/` d'Unity (ADR `client-08`, « Conséquences ») : il part avec
+  le dossier. Un éditeur Unity ouvert sur le worktree (palier 2, ADR `client-02`) se ferme avant.
 
-`git branch -d` ne satisfait qu'une fusion par commit de merge : rebase et squash réécrivent les
-commits, et son contrôle « not fully merged » refuse une branche pourtant dans `main`. La preuve
-est celle de la forge — PR `MERGED` et tête identique à la branche locale, donc rien de local non
-poussé —, puis `-D`. Tout contrôle qui autorise une suppression se valide d'abord sur un
-**témoin positif**, un cas dont la réponse « oui » est connue : `cmd && ok || ko` confond
-condition fausse et commande en erreur, et c'est l'outil qu'on suspecte en premier.
+Tout autre contrôle qui autorise une suppression se valide d'abord sur un **témoin positif**, un cas
+dont la réponse « oui » est connue : `cmd && ok || ko` confond condition fausse et commande en erreur,
+et c'est l'outil qu'on suspecte en premier.
 
-**Ce contrôle-ci reste une lecture, et c'est structurel** : il compare la valeur rendue par la
-forge à celle d'une référence locale, donc deux outils, ce qu'aucune commande ne porte sans
-substitution — refusée par le garde d'une session isolée. Il n'est pas une porte au sens de
-`cycle-pr` Étape 7 (« Le go, puis le merge »), où vit le dénombrement de la classe, et ce qu'il
-garde est une suppression **locale**, récupérable par le reflog.
-
-Puis l'**échafaudage** `claude/…` relevé avant l'archivage, derrière sa porte d'ancêtre, sa
-`sourceBranch` pour `<source>` (`sessions-liees.md`, « Nettoyage »). Puis les **branches
-`claude/*` orphelines** : celles qu'aucun worktree n'extrait (`git worktree list`) et qu'aucune
-session non archivée ne nomme (`list_sessions`, champ `branch`). Les deux lectures comptent :
+Puis les **branches `claude/*` orphelines** : celles qu'aucun worktree n'extrait
+(`git worktree list`) et qu'aucune session non archivée ne nomme (`list_sessions`, champ `branch`). Les deux lectures comptent :
 après son premier geste, l'échafaudage d'une session vivante n'est plus extrait nulle part (mesuré
 le 2026-10-19 sur une session : `git worktree list` ne l'extrait plus, `get_session`
 le rend encore pour elle), et seule la seconde le protège — à condition de les lire toutes :
 `list_sessions` exclut la session courante et rend 20 lignes par défaut (description de l'outil,
 lue le 2026-10-18), donc un `limit` qui couvre la liste, plus la branche du lead lui-même par
-`get_session` sur `self`. Chacune passe par la même porte, `<source>` valant `origin/main` quand
-on ne la connaît plus ; un refus se remonte au mainteneur avec
+`get_session` sur `self`. Chacune se passe en argument au même script, seule, sans `--source` quand
+on ne la connaît plus ; une branche gardée se remonte au mainteneur avec
 `git log --oneline origin/main..<branche>`.
 
 Vérifier ensuite que les ressources partagées répondent encore : le dépôt principal passe sa

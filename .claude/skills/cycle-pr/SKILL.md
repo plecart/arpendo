@@ -1000,7 +1000,7 @@ plus haut (« Vérification d'avant-go »).
 
 **Une porte est une commande dont le code de sortie porte la condition ; `&&` est ce qui la rend bloquante.** → [references/merge.md](references/merge.md), « Une porte est une commande dont le code de sortie porte la condition ».
 
-**Et cinq contrôles de ce skill et de `pr-paralleles` restent des lectures, par construction.** → [references/merge.md](references/merge.md), « Et cinq contrôles restent des lectures, par construction ».
+**Et quatre contrôles de ce skill et de `pr-paralleles` restent des lectures, par construction.** → [references/merge.md](references/merge.md), « Et quatre contrôles restent des lectures, par construction ».
 
 ### Le merge d'un lot — sans go, hors du trunk
 

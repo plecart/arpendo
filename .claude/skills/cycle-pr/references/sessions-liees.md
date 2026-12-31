@@ -185,6 +185,8 @@ L'enfant envoie au parent, par `SendMessage`, un message explicite sous l'une de
 - « bloquant : \<…> »
 - « créneau demandé : \<ressource>, \<durée> » et « créneau rendu : \<ressource> », pour une
   ressource que la vague partage — éditeur, émulateur, appareil
+- « état — arrêté : \<…> · repris : \<…> · attend : \<…> », seulement en réponse à un message
+  « état des lieux et reprise » (`pr-paralleles` étape 7, « L'application coupée »)
 
 **Une ligne, 300 caractères au plus, et aucun autre message** : ni avancement, ni compte rendu, ni
 mesure. Un détail utile à une autre session s'écrit d'abord où elle le lira — Notes de la PR, issue,
@@ -262,21 +264,17 @@ puis à 15:12:28Z et 15:13:45Z après ; l'arbre est resté propre et le worktree
 `git worktree list`. Mesuré dans un worktree ; clone principal non mesuré. L'archivage arrête en
 revanche ce qui tenait le dossier : archivé, l'enfant laisse `git worktree remove` aboutir ; non
 archivé, le retrait échoue sur la racine (mesuré le 2026-10-18). La session qui l'a démarré
-nettoie après lui : `git worktree remove <chemin>`, puis l'échafaudage derrière sa porte
-d'ancêtre :
+nettoie après lui, par `pr-paralleles/scripts/nettoie-lot.py` (`pr-paralleles` Étape 8), qui retire
+le worktree, la branche de la PR mergée et l'échafaudage, ce dernier derrière
+`git merge-base --is-ancestor <échafaudage> <source>`.
 
-```
-git merge-base --is-ancestor claude/<slug>-<hex> <source> && git branch -D claude/<slug>-<hex>
-```
-
-`<source>` est ce sur quoi l'échafaudage a été coupé (« Premier geste ») : `main`, ou une
-référence du parent — `get_session` le rend (`sourceBranch`, mesuré le 2026-10-18 :
+`<source>`, son option `--source`, est ce sur quoi l'échafaudage a été coupé (« Premier geste ») :
+`main`, ou une référence du parent — `get_session` le rend (`sourceBranch`, mesuré le 2026-10-18 :
 `feat/sessions-liees`,
-dont la tête était celle de l'échafaudage d'une session de lot). Un refus de la porte
-signale un commit sur l'échafaudage —
+dont la tête était celle de l'échafaudage d'une session de lot). Un échafaudage gardé
+signale un commit sur lui —
 `git log --oneline <source>..claude/<slug>-<hex>` liste les commits qui bloquent : le remonter
-au mainteneur, jamais `-D` sans la porte. Une branche
-de PR mergée suit `pr-paralleles` Étape 8.
+au mainteneur, jamais `-D` sans la porte.
 
 La session qui archive un parent nettoie, à la place du parent, les enfants que son message de fin
 nomme, chacun une fois son travail fini — son dernier message, lu par `list_events` (non mesuré),
