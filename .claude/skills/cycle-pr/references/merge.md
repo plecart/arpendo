@@ -27,6 +27,6 @@ relevé du verdict (`cycle-pr` Étape 7, « Le go, puis le merge »).
 **Et quatre contrôles de ce skill et de `pr-paralleles` restent des lectures, par construction.**
 Une porte n'a de sens que devant **une commande** : les deux auto-vérifications du `relecteur`
 (4.2) précèdent une **phase entière** de travail, il n'y a rien à quoi se chaîner ; et les deux
-contrôles que la coordinatrice lit avant d'ouvrir un lot — passation présente, `merge-tree` à 0 — précèdent un
-`SendMessage`, un outil et non une commande
+contrôles que la coordinatrice lit avant d'ouvrir un lot — passation présente, `merge-tree` à 0 —
+précèdent un `SendMessage`, un outil et non une commande
 ([references/coordinatrice.md](references/coordinatrice.md)). Elles se lisent, et elles le disent.

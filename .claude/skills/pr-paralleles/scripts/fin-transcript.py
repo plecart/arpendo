@@ -4,7 +4,7 @@ Usage : python fin-transcript.py <transcript.jsonl> [<nombre de tours>]
 
 Une session tuée par l'arrêt de l'application n'écrit aucune passation. Le seul récit de l'étape
 qu'elle avait atteinte est la fin de son transcript ; le seul récit de ses sous-agents est le leur,
-et un sous-agent lancé en fond avant l'arrêt est perdu sans avoir rien rendu. Ce script
+et un sous-agent de fond tué par l'arrêt n'a rien rendu de lui-même. Ce script
 rend les trois choses qu'on cherche alors, et rien d'autre :
 
 1. **la fin de l'échange** — les derniers tours, pour savoir où elle en était ;
