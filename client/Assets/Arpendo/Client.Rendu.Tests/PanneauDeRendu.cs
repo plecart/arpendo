@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
@@ -7,7 +8,7 @@ namespace Arpendo.Client.Rendu.Tests
 {
     /// <summary>
     /// Un panneau au thème du jeu, rendu dans une texture de 360 × 800 à 1 px pour 1 dp : l'écran de
-    /// référence de la spec UX §0, qu'un test peut redimensionner.
+    /// référence de la spec UX §0, qu'un test peut redimensionner, et dont il peut avancer l'horloge.
     /// </summary>
     public sealed class PanneauDeRendu : IDisposable
     {
@@ -19,6 +20,7 @@ namespace Arpendo.Client.Rendu.Tests
 
         readonly GameObject _objet = new GameObject(nameof(PanneauDeRendu));
         readonly PanelSettings _reglages = ScriptableObject.CreateInstance<PanelSettings>();
+        double _avance;
 
         public PanneauDeRendu()
         {
@@ -31,6 +33,7 @@ namespace Arpendo.Client.Rendu.Tests
             var document = _objet.AddComponent<UIDocument>();
             document.panelSettings = _reglages;
             Racine = document.rootVisualElement;
+            PoserLHorloge();
         }
 
         public RenderTexture Texture { get; }
@@ -42,6 +45,19 @@ namespace Arpendo.Client.Rendu.Tests
         {
             Texture.Release();
             (Texture.width, Texture.height) = (taille.x, taille.y);
+        }
+
+        /// <summary>Avance l'horloge du panneau, celle de ses transitions et de son planificateur, sans attendre.
+        /// Celle des événements et de <see cref="Time"/> reste la réelle.</summary>
+        public void Avancer(float secondes) => _avance += secondes;
+
+        double Heure() => Time.realtimeSinceStartupAsDouble + _avance;
+
+        // Unity ne publie ce réglage que par son paquet com.unity.ui.test-framework, qui le pose de même.
+        void PoserLHorloge()
+        {
+            var horloge = Racine.panel.GetType().GetProperty("TimeSinceStartupFunc", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            horloge.SetValue(Racine.panel, Delegate.CreateDelegate(horloge.PropertyType, this, ((Func<double>)Heure).Method));
         }
 
         public void Dispose()
