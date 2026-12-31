@@ -61,6 +61,10 @@ namespace Arpendo.Domaine.Interface
             // `bandeauSessionPerdue`.
             { "bandeauSessionRemplacee", "Ton compte est connecté sur un autre téléphone." },
 
+            // Cité — spec UX §2.4, ne pas modifier. Action du bandeau de priorité 4, en partie : mène à
+            // l'écran Connexion.
+            { "bandeauSeConnecter", "Se connecter" },
+
             // Bandeau de la version recommandée non atteinte. Sans emploi : la spec UX §11.2 n'a
             // plus qu'un niveau, « pas de version recommandée, donc pas de bandeau de mise à
             // jour ». Repris avec les 9 valeurs de l'ADR client-07.

@@ -103,6 +103,7 @@ namespace Arpendo.Domaine.Tests.Interface
         [TestCase("avertissementAction", "J'ai compris")]
         [TestCase("bandeauSessionPerdue", "Capture interrompue : reconnecte-toi.")]
         [TestCase("bandeauSessionRemplacee", "Ton compte est connecté sur un autre téléphone.")]
+        [TestCase("bandeauSeConnecter", "Se connecter")]
         [TestCase("connexionAction", "Se connecter avec Google")]
         [TestCase("connexionAcceptation", "En te connectant, tu acceptes les conditions d'utilisation.")]
         [TestCase("connexionLienConfidentialite", "Confidentialité")]
@@ -159,9 +160,9 @@ namespace Arpendo.Domaine.Tests.Interface
         // Une clé retirée de la table fait rougir son cas ci-dessus et ce compte ; une clé ajoutée
         // sans son cas ne se voit qu'ici.
         [Test]
-        public void La_table_fr_compte_121_textes()
+        public void La_table_fr_compte_122_textes()
         {
-            Assert.That(Textes.Fr.Count, Is.EqualTo(121));
+            Assert.That(Textes.Fr.Count, Is.EqualTo(122));
         }
 
         // La table est partagée par tout le client : un transtypage ne doit pas suffire à l'écrire.

@@ -50,7 +50,7 @@ namespace Arpendo.Carte.Tests
         }
 
         [UnityTest]
-        public IEnumerator Jeu_unity_chargee_Amorce_retient_la_carte_du_SDK_qui_ne_demande_pas_la_localisation()
+        public IEnumerator Jeu_unity_chargee_l_ecran_Jeu_retient_la_carte_du_SDK_qui_ne_demande_pas_la_localisation()
         {
             var erreurs = new List<string>();
             void Relever(string message, string pile, LogType type)
@@ -68,7 +68,7 @@ namespace Arpendo.Carte.Tests
                 for (var image = 0; image < Images; image++)
                     yield return null;
 
-                Assert.That(Object.FindFirstObjectByType<Amorce>().Carte, Is.InstanceOf<CarteMapbox>());
+                Assert.That(Object.FindFirstObjectByType<EcranJeu>().Carte, Is.InstanceOf<CarteMapbox>());
                 Assert.That(Object.FindFirstObjectByType<RythmeDuRendu>(), Is.Not.Null, "le rythme du rendu, carte ouverte");
                 var teinte = new MaterialPropertyBlock();
                 Object.FindFirstObjectByType<Personnage>().GetComponent<Renderer>().GetPropertyBlock(teinte);

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Arpendo.Client.Carte;
 using Arpendo.Client.Rendu.Tests;
-using Arpendo.Client.Tests.Reseau;
+using Arpendo.Client.Reseau;
 using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Reseau;
@@ -36,8 +36,8 @@ namespace Arpendo.Client.Tests.Carte
         }
 
         ClientDuJetonDeCarte Client() =>
-            new ClientDuJetonDeCarte(
-                relais, new ClientHttp(tentative, new Reprises(_ => Task.CompletedTask), 42), "https://api.example/");
+            new ClientDuJetonDeCarte(new ClientAuthentifie(
+                relais, new ClientHttp(tentative, new Reprises(_ => Task.CompletedTask), 42), "https://api.example/"));
 
         // La demande, finie aussitôt : les faux n'attendent rien.
         ReponseDeJeton Demander()

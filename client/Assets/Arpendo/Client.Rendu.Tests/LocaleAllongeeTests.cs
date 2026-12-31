@@ -71,6 +71,7 @@ namespace Arpendo.Client.Rendu.Tests
                     CadreDEssai.Poser(calques, textes).Signaler(ConditionDuBandeau.ServeurInjoignable);
                     calques.Q<CadreDuHaut>().Score = Score.LePlusLarge;
                 },
+                ["jeu, session perdue"] = (calques, textes) => CadreDEssai.Poser(calques, textes).SessionPerdue = "bandeauSessionRemplacee",
                 ["jeu, partie terminée"] = (calques, textes) =>
                 {
                     CadreDEssai.Poser(calques, textes);

@@ -26,20 +26,20 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/CessionDuDoigt`, `Carte/FondDeCarte`, `Carte/TeintesDesTuiles`, `Carte/Personnage`, `Carte/VueDeRecentrer`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie et le cadre de l'écran Jeu sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `EcranJeu` (« L'écran Jeu ») ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/CessionDuDoigt`, `Carte/FondDeCarte`, `Carte/TeintesDesTuiles`, `Carte/Personnage`, `Carte/VueDeRecentrer`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie et le cadre de l'écran Jeu sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton ; `CoucheDesTuiles` et `MaillageDeTuiles` ; les deux shaders du fond et celui des tuiles (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface`, `ProductionDuPersonnage` | `Arpendo.Editeur.Tests`, EditMode |
-| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Carte/GrilleH3`, `Carte/Territoires` et ses types, `Carte/EstompageDesTraits`, `Carte/CouleursDesTuiles`, `Carte/AnimationDeCapture`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
+| `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Carte/GrilleH3`, `Carte/Territoires` et ses types, `Carte/EstompageDesTraits`, `Carte/CouleursDesTuiles`, `Carte/AnimationDeCapture`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur, l'entrée en partie et la session perdue en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
 
-Le démarrage fini (« Le démarrage »), `Amorce` attend le premier jeton de carte ; dans l'éditeur, elle
-n'attend rien. Elle choisit alors la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
+Le démarrage fini (« Le démarrage »), `EcranJeu` attend le premier jeton de carte ; dans l'éditeur, il
+n'attend rien. Il choisit alors la carte que `Cartes` a reçue au chargement, ou `CarteAbsente`, un
 plan uni, si aucune ne s'y est enregistrée, et lui fait suivre sa caméra, `Amorce.CameraDeLaCarte` (« Le
 domaine »), puis y met le personnage. La caméra part de la place de la République, zoom 16, comme à l'essai 3,
 mais inclinée de 30° depuis la verticale — 60° dans `CameraDeCarte.Inclinaison`, qui part de l'horizon, comme le SDK.
 
 Le symbole `ARPENDO_MAPBOX` est posé par le `versionDefines` des asmdefs `Arpendo.Carte`,
 `Arpendo.Carte.Tests` et `Arpendo.Editeur`, quand le SDK résolu est en 3.2.0 exactement. Sans lui,
-`Arpendo.Carte` n'est pas compilée, rien ne s'enregistre, et `Amorce` prend `CarteAbsente`.
+`Arpendo.Carte` n'est pas compilée, rien ne s'enregistre, et `EcranJeu` prend `CarteAbsente`.
 
 ## La carte
 
@@ -115,7 +115,7 @@ globales de shader, tirées d'`AnimationDeCapture`, y suffisent.
 
 Les tuiles entrent par `ICarte`, avant ou après l'affichage : `RemplacerLesTuiles` pour l'ensemble,
 `ChangerLesTuiles` pour un lot, `CapturerLaTuile` pour celle où je me trouve, la seule qui s'anime et
-fasse vibrer le téléphone. `Amorce` tire la vibration du Pont (« Le plugin Android ») et la donne à
+fasse vibrer le téléphone. `Amorce` tire la vibration du Pont (« Le plugin Android »), et `EcranJeu` la donne à
 `Afficher` ; la carte l'appelle elle-même, pour qu'aucune capture ne s'anime sans vibrer.
 
 Les vraies tuiles viennent avec #230. D'ici là, `Client/Carte/TerritoireDeDemonstration` en montre
@@ -159,14 +159,15 @@ ajoute, donne à la surface un doigt qui y glisse de 24 dp, si la carte est just
 glissement sur l'écran tactile, lui aussi. « Recentrer », l'attribution et ses liens la portent ; le bandeau, les
 feuilles et les boîtes modales gardent tous leurs gestes.
 
-`Client/Carte/HabillageDeLaCarte` est l'interface autour de la carte : le bandeau, qui dit pourquoi elle
-tarde, puis, une fois ouverte, que Mapbox refuse ses tuiles (« Le démarrage ») ; à son ouverture, `SurfaceDeLaCarte`, `VueDeRecentrer` et
+`Client/Carte/HabillageDeLaCarte` est l'interface autour de la carte : le cadre ; le bandeau, qui dit pourquoi elle
+tarde, puis, une fois ouverte, que Mapbox refuse ses tuiles (« Le démarrage »), et, avant l'un et l'autre, que la
+session est perdue ; à son ouverture, `SurfaceDeLaCarte`, `VueDeRecentrer` et
 `VueDeLAttribution` (`Attribution.uss`), le logo de Mapbox et ses trois liens, que Mapbox exige sur toute carte
 de son SDK (spec UX §7.0). Le logo vient de `ICarte.Logo`, montré tel quel ; `CarteAbsente` n'en a pas, donc pas
 d'attribution. Le bandeau, « Recentrer » et les trois liens partagent une seule hiérarchie de lecteur d'écran, dans
-le calque de l'écran.
+le calque de l'écran. Tout se retire d'un bloc (`Retirer`), et se repose tel quel (`Poser`).
 
-Le cadre, lui, n'attend pas la carte : `Amorce` le pose dès l'entrée en partie, dans son calque. `Partie/CadreDuHaut`
+Le cadre, lui, n'attend pas la carte : il est là dès l'entrée en partie, dans son calque. `Partie/CadreDuHaut`
 (`Cadre.uss`) montre la couleur du joueur, son score et le temps restant de la partie, dans deux parties à la largeur
 de leur contenu, sous une ligne qui contient la barre d'état. Le score y entre par `CadreDuHaut.Score`, `null` tant
 qu'il n'est pas reçu : rien ne l'envoie avant #230. Le temps se relit à l'instant que donne
@@ -204,14 +205,39 @@ image par seconde, 39 % de puissance en moins qu'à 30 images rendues
 texte, la relecture du système, le bandeau de la carte, une tuile du SDK et la couche des tuiles le réveillent. Tout autre
 changement à l'écran — une animation menée par le code, par exemple — appelle
 `RythmeDuRendu.Reveiller()`, ce que `Indicateur` ne fait pas.
-Avant la carte, rien ne change : les écrans d'entrée ont des indicateurs et un curseur de saisie.
+Avant la carte, rien ne change, et l'écran Jeu retiré, il rend au moteur ses réglages : les écrans d'entrée ont des
+indicateurs et un curseur de saisie.
+
+### L'écran Jeu
+
+`Client/EcranJeu` tient l'écran Jeu : son cadre dès l'entrée en partie (`Entrer`), puis, au premier jeton, la carte, son
+habillage, le personnage et le rythme du rendu, créés une seule fois (`OuvrirLaCarte`).
+
+La session peut se perdre en partie. Chaque route à jeton passe par le `ClientAuthentifie` du processus, qui signale
+l'issue de chaque échange (`EchangeFini`) : `EcranJeu` les reçoit toutes (`Constater`), l'appel n'a pas à y penser. Au
+retour au premier plan, il relit la partie, et n'emploie que l'issue de l'échange : un jeton d'accès encore frais ne dirait
+rien d'une session remplacée, que le serveur vérifie à chaque requête. `SessionEnPartie` (« Le domaine ») dit ce que
+devient chaque issue :
+
+| Issue, en partie | Rendu |
+|---|---|
+| session perdue, sauf compte banni | le bandeau de priorité 4, au texte de sa cause, avec « Se connecter » ; la carte et le score restent, le temps continue, et plus aucun jeton de carte ne se demande |
+| compte banni, du relais ou du serveur ; aucune session ; mise à jour requise | aussitôt, la séquence de démarrage, qui retrouve la cause : la modale, l'écran Connexion, ou l'écran bloquant |
+| toute autre | rien |
+
+« Se connecter » retire tout l'écran Jeu, à l'écran comme au lecteur d'écran, et relance la séquence. Elle ramène en
+partie, à la couleur et au terme relus, ou à l'Accueil. L'objet d'`EcranJeu` n'est actif que tant qu'il est affiché, avec
+le pilote du jeton et le rythme du rendu, qu'il porte. La carte, elle, reste active sans être rendue — la caméra ne voit
+plus aucune couche — : la désactiver couperait l'initialisation du SDK, qui est une de ses coroutines. Les requêtes de
+tuiles en route finissent donc, retiré ou non : elles sont des coroutines de `Runnable`, un objet du SDK que rien ne détruit. Au
+retour, `JetonDeCarte.SessionRetrouvee` oublie les attentes : un jeton manquant se redemande tout de suite.
 
 ## La scène
 
 `Assets/Scenes/Jeu.unity` est la seule scène, et la seule de la liste de build. Elle contient la
 caméra principale et la racine `Amorce`, qui porte `Amorce` et un `UIDocument` sur
 `Assets/Interface/Panneau.asset` ; aucun UXML, les vues se construisent en C#. La carte n'y est pas :
-`Amorce` la crée.
+`EcranJeu` la crée.
 
 La scène et la liste de build sont produites par `Arpendo.Editeur.SceneDeJeu.Produire()`, jamais
 écrites à la main : elles se changent dans ce script, puis se rejouent. Chaque passage réécrit toute
@@ -698,6 +724,7 @@ demande à la fois ; un jeton expiré n'est plus rendu, et la première image au
 le redemande. Un essai manqué — un échec, une exception, un jeton reçu déjà à renouveler — ne retire
 pas un jeton encore valide ; le suivant attend 30 s, puis 1, 2, 4, 8 et 15 min, ou le délai d'un 429
 s'il est plus long, pour qu'une panne tienne sous les 10 demandes par heure et par compte de la route.
+Après une reconnexion en partie, la demande n'attend pas (`SessionRetrouvee`), sauf le délai d'un 429.
 L'expiration y est à l'heure du téléphone, où `Carte/ClientDuJetonDeCarte` la ramène (« Le compte ») :
 une horloge fausse ne change pas la durée du jeton. Deux cas y échappent : une horloge changée après
 l'envoi de la demande, jusqu'au jeton suivant, et une réponse sans l'heure du serveur. La carte relit
@@ -716,7 +743,7 @@ absente (404), car il contrôle le jeton avant de chercher la tuile. En panne, s
 place au suivant, après l'attente suivante ; sans réponse — hors ligne, délai dépassé, requête annulée —, la même
 attente recommence. Le serveur peut rendre un jeton refusé, qu'il garde en cache : il se réessaie. Un jeton accepté
 remet à zéro les attentes des essais, jamais celles des demandes de jeton : seul un jeton qui vit jusqu'à son
-renouvellement sans être refusé le fait, et, après un refus, `JetonDeCarte` ne lance jamais plus de 10 demandes de jeton par heure, à l'horloge du téléphone. Une requête
+renouvellement sans être refusé le fait, et, après un refus ou une reconnexion, `JetonDeCarte` ne lance jamais plus de 10 demandes de jeton par heure, à l'horloge du téléphone. Une requête
 partie avant le refus n'y change rien, qu'elle soit refusée ou acceptée. Le refus dure tant qu'aucune requête n'est
 acceptée, même si le joueur n'en demande plus. `Espacement` porte ces attentes, pour le jeton et pour les tuiles.
 
@@ -807,6 +834,9 @@ tant qu'un tel envoi reste sans réponse. Un joueur qui a
 une partie, une session perdue, un compte banni ou une mise à jour requise rendent la main à la séquence
 de démarrage. La grille d'une partie à rejoindre se relit au premier plan et après une couleur prise
 entre-temps, qui n'est plus choisie.
+
+`SessionEnPartie` dit ce que l'écran Jeu fait de l'issue d'un échange authentifié (« L'écran Jeu ») : la clé du texte de
+son bandeau, ou si la main revient à la séquence de démarrage. Son test passe en revue toutes les issues.
 
 `Reseau/` porte `ClassificationDesEchanges`, la règle des échanges HTTP (ADR `backend-11`) :
 d'une réponse — statut, `Retry-After`, octets du corps — ou d'une panne — délai dépassé ou non,
@@ -1085,8 +1115,9 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   `EchangeAuthentifie` et le `ClientHttp` du domaine, avec `Authorization: Bearer` — `X-Client-Build`,
   c'est `ClientHttp` qui le pose. Le `GET` rend l'issue, le corps JSON d'un succès et l'avance du
   téléphone sur le serveur ; le `PUT`, d'un corps JSON, l'issue seule ; le `POST`, d'un corps JSON,
-  autant que le `GET`. Une date d'un corps s'y lit à l'heure du téléphone, par cette avance. Un client par
-  domaine l'emploie ;
+  autant que le `GET`. Une date d'un corps s'y lit à l'heure du téléphone, par cette avance. Il n'y en a
+  qu'un, que chaque client d'un domaine reçoit : `EchangeFini` signale l'issue de chacun de leurs échanges, et une
+  session perdue en partie s'y constate (« L'écran Jeu ») ;
 - `Compte/ClientDuCompte`, l'`ICompteDuJoueur` du domaine : `GET /v1/compte`, l'identifiant et le
   pseudo ; `GET /v1/compte/pseudo/disponibilite` ; `PUT /v1/compte/pseudo`. La séquence de
   démarrage et l'écran du choix du pseudo (« Le démarrage ») le partagent ;
@@ -1120,13 +1151,13 @@ sur un téléphone, effacer les données de l'application : `adb shell pm clear 
 
 `Amorce` compose, sur Android, la séquence de démarrage du domaine (`SequenceDeDemarrage.DuJeu` : la
 version, la session, le pseudo, puis la partie active) et ce qui la mène. Hors d'Android, dans
-l'éditeur, elle pose le cadre d'une partie de démonstration et ouvre la carte directement.
+l'éditeur, elle affiche l'écran Jeu d'une partie de démonstration et ouvre la carte directement.
 
 - `Demarrage/PiloteDuDemarrage` déroule la séquence sous l'écran d'attente et montre l'écran de son
   arrêt : l'échec et « Réessayer », Connexion, le choix du pseudo, l'Accueil, ou la mise à jour, qui s'ouvre
   aussi à tout moment sur une 426, par-dessus une feuille ouverte. Séquence finie, il retire ses écrans,
-  et `Amorce` pose le cadre de la partie trouvée (« La carte »), puis lance le pilote
-  du jeton de carte. Le réseau absent pendant l'attente est le bandeau de priorité 6.
+  et `Amorce` affiche l'écran Jeu de la partie trouvée (« L'écran Jeu »). Une session perdue en partie la
+  relance : elle retrouve ses écrans et son bandeau. Le réseau absent pendant l'attente est le bandeau de priorité 6.
 - `Compte/PiloteDeConnexion` mène l'écran Connexion (spec UX §4) :
 
   | Issue de `SeConnecter` | Rendu |
@@ -1161,7 +1192,7 @@ l'éditeur, elle pose le cadre d'une partie de démonstration et ouvre la carte 
   partie, la feuille est retirée et la séquence se redéroule : elle trouve sa partie et mène à la carte.
 
 `Carte/PiloteDuJetonDeCarte` donne l'heure à `JetonDeCarte` à chaque image et ouvre la carte au premier
-jeton, une seule fois. D'ici là, le cadre entoure le fond uni de la caméra (`FondDeLaCamera`, « L'interface »),
+jeton, une seule fois ; session perdue, il s'arrête jusqu'à la reconnexion. D'ici là, le cadre entoure le fond uni de la caméra (`FondDeLaCamera`, « L'interface »),
 et le bandeau de `HabillageDeLaCarte` montre la condition de `BandeauDeLaCarte` (« Le domaine »), relue à
 chaque image : pas de réseau, ou le serveur ne répond pas. Il se retire à l'ouverture, et ne revient que si
 Mapbox refuse les tuiles : la carte reste dessous. Chaque échec va
