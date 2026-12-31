@@ -440,6 +440,18 @@ def test_ce_qui_porterait_une_perte_est_garde_et_le_reste_part(
     assert motif in out
 
 
+def test_un_echafaudage_que_git_ne_sait_pas_comparer_est_garde(lot: Lot) -> None:
+    def run(cmd: Sequence[str]) -> CompletedProcess[bytes]:
+        if tuple(cmd[1:3]) == ("merge-base", "--is-ancestor"):
+            return CompletedProcess(cmd, 128, b"", b"fatal: illisible")
+        return lot.run(cmd)
+
+    code = nettoie.main(["--pr", "12", "--worktree", str(lot.folder), SCAFFOLD], run)
+
+    assert (code, lot.left()) == (1, (False, False, True))
+    assert "illisible" in lot.capsys.readouterr().out
+
+
 # ─── Un retrait que git laisse à moitié ──────────────────────────────────────────────────────────
 
 

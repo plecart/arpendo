@@ -570,7 +570,8 @@ vague**. Le lead :
    « Fin de travail ») ;
 2. ne relance qu'**une** veille pour toutes : une seule commande de fond, qui joue
    `.claude/skills/cycle-pr/scripts/attente-ci.py` sur chaque PR attendue, ensemble — chacun par `&`,
-   sa sortie dans son fichier, puis `wait`. À sa fin, une ligne à chaque session concernée ;
+   sa sortie dans son fichier, puis `wait`. À sa fin, lire le verdict dans chaque fichier —
+   `wait` seul rend 0 —, puis une ligne à chaque session concernée ;
 3. lit par `list_events` la fin d'une session qui n'a pas répondu ou qui a fini son tour sans texte.
 
 Mesuré le 2026-12-30 sur cinq sessions : les quatre inactives ont repris sur ce message, la

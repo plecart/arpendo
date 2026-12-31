@@ -275,6 +275,6 @@ par `git branch -D`.
 
 La session qui archive un parent nettoie, à la place du parent, les enfants que son message de fin
 nomme, chacun une fois son travail fini — son dernier message, lu par `list_events` (non mesuré),
-est une forme « terminé » de « Fin de travail » —, jamais avant : le message de fin d'un enfant à un
-parent archivé est supposé perdu, non mesuré. Une session sans parent dont un enfant travaille encore ne
-s'archive pas (« Archiver — le contrôle de fin », point 4).
+est une forme « terminé » ou « relais demandé » de « Fin de travail » —, jamais avant : le message de
+fin d'un enfant à un parent archivé est supposé perdu, non mesuré. Une session sans parent dont un
+enfant travaille encore ne s'archive pas (« Archiver — le contrôle de fin », point 4).
