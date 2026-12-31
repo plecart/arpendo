@@ -14,7 +14,7 @@ namespace Arpendo.Domaine.Carte
     /// indices de 16 bits.</para>
     /// <para>Une capture s'anime, une seule à la fois : d'ici à <see cref="Terminer"/>, la tuile capturée est un paquet de
     /// plus, sous son propre index, seule et telle qu'elle devient, à fondre sur celui qui la garde telle qu'elle était.
-    /// Toute entrée qui change quelque chose la termine d'abord.</para>
+    /// Un changement de cette tuile ou d'une voisine, ou une autre capture, la termine d'abord.</para>
     /// </remarks>
     public sealed class Territoires
     {

@@ -58,7 +58,7 @@ namespace Arpendo.Carte.Tests
         {
             yield return OuvrirSurMaTuile(sombre);
             var (centre, milieuDUnCote) = (Sommet(6, 0), (Sommet(6, 1) + Sommet(6, 2)) / 2);
-            // À 5 dp du côté : au-delà des 3,6 dp du bord, en deçà des 8 de la pulsation.
+            // À 5 dp du côté : au-delà des 3,6 dp du bord, en deçà des 11 de la pulsation.
             var sousLaPulsation = Vector3.MoveTowards(milieuDUnCote, centre, 0.009f);
             // De l'autre côté de la tuile, à la même distance du sien, un toit à ras du sol.
             var toitSousLaPulsation = Vector3.MoveTowards((Sommet(6, 10) + Sommet(6, 11)) / 2, centre, 0.009f);

@@ -942,7 +942,7 @@ la teinte seule ne le dirait pas.
 
 **Ces traits s'estompent avec la distance.** En dézoom, une cellule ne fait plus que quelques pixels,
 et le moindre trait la mange presque entière (essai 3). Tous maigrissent ensemble, en proportion de la tuile, dès que
-sa moitié — du centre au milieu d'un côté — fait moins de **24 dp** à l'écran.
+la moitié d'une tuile de taille moyenne — du centre au milieu d'un côté — fait moins de **24 dp** à l'écran.
 
 **Les trois états visuels :**
 

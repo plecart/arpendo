@@ -45,8 +45,8 @@ namespace Arpendo.Client
         /// <summary>
         /// Capture la tuile où se trouve le joueur : elle prend ma couleur, animée, et le téléphone vibre, même quand le
         /// système coupe les animations (spec UX §3.3). Sans effet si elle a déjà ma couleur ; avant
-        /// <see cref="Afficher"/>, elle change comme par <see cref="ChangerLesTuiles"/>. Tout changement qui arrive avant
-        /// la fin de l'animation la termine d'un coup.
+        /// <see cref="Afficher"/>, elle change comme par <see cref="ChangerLesTuiles"/>. L'animation se termine d'un coup
+        /// si cette tuile ou une de ses voisines change avant sa fin, ou si une autre capture commence.
         /// </summary>
         /// <param name="tuile">Son index H3.</param>
         /// <exception cref="ArgumentOutOfRangeException">L'index n'est pas celui d'une tuile : rien n'a changé.</exception>
