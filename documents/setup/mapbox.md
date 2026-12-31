@@ -131,10 +131,16 @@ Mapbox : vérifier son nom avant de valider.
    la route d'émission ; la carte passe dans son état « Erreur » (spec UX §3.2), sans release ni action
    des joueurs. Après un soupçon de fuite, supprimer aussi tout jeton inconnu de la liste :
    `tokens:write` en crée aussi de permanents ([Tokens API](https://docs.mapbox.com/api/accounts/tokens/)).
-2. Identifier le compte qui demandait les jetons et le passer `banned` (cadrage §12.6), par `infra/README.md`, « Fermer un compte », sans refermer le
-   22 : l'étape 3 s'en sert. Rien n'outille encore l'identification : l'émission ne journalise pas le
-   compte, et les compteurs vivent dans la mémoire de l'api. Compte non identifié : passer à l'étape 3 et
-   surveiller le ratio.
+2. Sur le serveur, compter les jetons servis à chaque compte depuis une semaine :
+
+   ```bash
+   sudo journalctl CONTAINER_NAME=arpendo-api-1 --since '7 days ago' -o cat | grep mapbox.jeton_servi | grep -o '"account_id": *"[^"]*"' | sort | uniq -c | sort -rn | head
+   ```
+
+   L'app en demande une à trois fois par heure de jeu, et l'api en refuse plus de dix : un compte proche
+   de dix à toute heure est suspect. Le passer `banned` (cadrage §12.6) par `infra/README.md`,
+   « Fermer un compte », avec son identifiant, sans refermer le 22 : l'étape 3 s'en sert. Aucun compte
+   ne ressort : passer à l'étape 3 et surveiller le ratio.
 3. Recréer le secret (§1) sous un nouveau suffixe, le ranger dans KeePass, le poser sur le serveur
    (« Poser le secret », ci-dessous), puis finir par les étapes 3 et 5 de la rotation. Le service
    reprend au premier jeton émis. À l'exercice, la coupure a duré 23 minutes, gestes compris.
