@@ -29,6 +29,7 @@ namespace Arpendo.Carte
         readonly Territoires _territoires = new Territoires();
         readonly HashSet<ulong> _aReconstruire = new HashSet<ulong>();
         readonly Dictionary<ulong, Morceau> _morceaux = new Dictionary<ulong, Morceau>();
+        readonly MaillageDeTuiles _maillage = new MaillageDeTuiles();
         CameraDeCarte _camera;
         Camera _oeil;
         ReglagesCarte _reglages;
@@ -121,7 +122,7 @@ namespace Arpendo.Carte
             if (morceau == null)
                 _morceaux.Add(index, morceau = Creer(index == _territoires.Capturee ? _reglages.TuileCapturee : _reglages.Tuiles));
             morceau.Paquet = paquet;
-            MaillageDeTuiles.Remplir(morceau.Maillage, paquet);
+            _maillage.Remplir(morceau.Maillage, paquet);
         }
 
         Morceau Creer(Material[] materiaux)
