@@ -85,7 +85,7 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Le_bandeau_de_la_carte_qui_s_en_va_reveille_le_rendu()
         {
             yield return Regler(systeme => systeme.EchelleDesAnimations = 0f);
-            var habillage = new HabillageDeLaCarte(Calques, Textes.Fr, new CadreDuBas());
+            var habillage = CadreDEssai.Poser(Calques, Textes.Fr);
             habillage.Signaler(ConditionDuBandeau.ServeurInjoignable);
             yield return new WaitForSecondsRealtime(1.3f);
             Assert.That(OnDemandRendering.renderFrameInterval, Is.EqualTo(30));
@@ -94,6 +94,18 @@ namespace Arpendo.Client.Rendu.Tests
             yield return MiseEnPage();
 
             Assert.That(OnDemandRendering.renderFrameInterval, Is.EqualTo(1));
+        }
+
+        // Sous dix minutes, le chiffre change chaque seconde, et le rendu continu est admis (issue #214, décision 18).
+        [UnityTest]
+        public IEnumerator Le_temps_restant_ne_garde_le_rendu_eveille_que_sous_dix_minutes([Values(52 * 60, 9)] int minutes)
+        {
+            var cadre = new CadreDuHaut(Textes.Fr);
+            cadre.Afficher(CadreDEssai.Partie(DateTimeOffset.UtcNow.AddMinutes(minutes).AddSeconds(30)));
+            Calques[Calque.Cadre].Add(cadre);
+            yield return new WaitForSecondsRealtime(2.5f);
+
+            Assert.That(OnDemandRendering.renderFrameInterval, Is.EqualTo(minutes == 9 ? 1 : 30));
         }
 
         [UnityTest]

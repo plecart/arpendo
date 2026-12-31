@@ -9,6 +9,7 @@ using Arpendo.Client.Reseau;
 using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Demarrage;
 using Arpendo.Domaine.Interface;
+using Arpendo.Domaine.Partie;
 using Arpendo.Domaine.Reseau;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -18,9 +19,9 @@ namespace Arpendo.Client
     /// <summary>
     /// La seule racine de composition (ADR client-02, décision 4.2) : elle construit le graphe en
     /// code au démarrage de <c>Jeu.unity</c>, sans <c>UnityEvent</c> câblé dans l'inspecteur. Elle
-    /// lance la séquence de démarrage, puis le pilote du jeton de carte : au premier jeton, elle choisit
-    /// la carte, l'affiche sur la vue de départ, pose son habillage et règle le rythme du rendu. Dans
-    /// l'éditeur, la carte s'ouvre tout de suite.
+    /// lance la séquence de démarrage ; le joueur en partie, elle pose le cadre de l'écran Jeu, puis lance le pilote
+    /// du jeton de carte : au premier jeton, elle choisit la carte, l'affiche sur la vue de départ, pose son habillage
+    /// et règle le rythme du rendu. Dans l'éditeur, le cadre et la carte s'ouvrent tout de suite.
     /// </summary>
     public sealed class Amorce : MonoBehaviour
     {
@@ -60,7 +61,7 @@ namespace Arpendo.Client
             if (Application.platform == RuntimePlatform.Android)
                 Demarrer(Configuration.Lire() ?? throw new InvalidOperationException("La build n'a pas écrit sa configuration : l'application ne démarre pas sans elle (cadrage §14.1)."));
             else
-                OuvrirLaCarte(PoserLeCadre(), acces: null);
+                OuvrirLaCarte(EntrerEnPartie(PartieDeDemonstration()), acces: null);
         }
 
         void OnApplicationPause(bool enPause)
@@ -78,29 +79,35 @@ namespace Arpendo.Client
             var client = new ClientHttp(new TransportUnity(), reprises, android.NumeroDeBuild());
             var compte = new ClientDuCompte(relais, client, configuration.RacineApi);
             var partie = new ClientDeLaPartie(relais, client, configuration.RacineApi);
-            var sequence = SequenceDeDemarrage.DuJeu(client, configuration.RacineApi, relais, compte, partie, reprises, _ => { });
+            PartieActive enCours = null;
+            var sequence = SequenceDeDemarrage.DuJeu(client, configuration.RacineApi, relais, compte, partie, reprises, trouvee => enCours = trouvee);
             var connexion = new PiloteDeConnexion(_calques, Textes.Fr, configuration, relais);
             var pseudo = new PiloteDuPseudo(Textes.Fr, compte);
             _accueil = new PiloteDeLAccueil(_calques, Textes.Fr, configuration, partie);
             var pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, client, connexion, pseudo, _accueil);
-            pilote.Termine += () => AttendreLeJeton(new ClientDuJetonDeCarte(relais, client, configuration.RacineApi), reprises);
+            pilote.Termine += () => AttendreLeJeton(EntrerEnPartie(enCours), new ClientDuJetonDeCarte(relais, client, configuration.RacineApi), reprises);
             pilote.Derouler();
         }
 
-        // L'écran Jeu sans sa carte : son cadre n'attend qu'une participation.
-        HabillageDeLaCarte PoserLeCadre()
+        // L'écran Jeu sans sa carte : son cadre ne dépend que de la participation.
+        HabillageDeLaCarte EntrerEnPartie(PartieActive partie)
         {
-            var bas = new CadreDuBas();
+            var (haut, bas) = (new CadreDuHaut(Textes.Fr), new CadreDuBas());
+            haut.Afficher(partie);
+            _calques[Calque.Cadre].Add(haut);
             _calques[Calque.Cadre].Add(bas);
-            return new HabillageDeLaCarte(_calques, Textes.Fr, bas);
+            return new HabillageDeLaCarte(_calques, Textes.Fr, haut, bas);
         }
 
+        // Celle de l'éditeur, qui n'a ni compte ni serveur : l'exemple de la spec UX §7.1, « 2 j 04 h ».
+        static PartieActive PartieDeDemonstration() =>
+            new PartieActive("demonstration", "", DateTimeOffset.UtcNow.AddHours(52.5), DureeDePartie.Preselection.VerrouSecondes, colorId: 7, "plein");
+
         // D'ici au premier jeton, le cadre entoure le fond uni de la caméra, et le bandeau dit pourquoi.
-        void AttendreLeJeton(ClientDuJetonDeCarte client, Reprises reprises)
+        void AttendreLeJeton(HabillageDeLaCarte habillage, ClientDuJetonDeCarte client, Reprises reprises)
         {
             var jeton = new JetonDeCarte(client.Demander);
             var acces = new AccesAuxTuiles(jeton, () => DateTimeOffset.UtcNow);
-            var habillage = PoserLeCadre();
             gameObject.AddComponent<PiloteDuJetonDeCarte>().Piloter(jeton, acces, reprises, habillage.Signaler, () => OuvrirLaCarte(habillage, acces));
         }
 

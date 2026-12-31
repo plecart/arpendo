@@ -33,10 +33,14 @@ namespace Arpendo.Client.Carte
         /// <summary>L'habillage d'une carte qui n'est pas encore ouverte, sans bandeau.</summary>
         /// <param name="calques">La pile où il se pose.</param>
         /// <param name="textes">La table des textes.</param>
-        /// <param name="cadreDuBas">Le bas du cadre de l'écran Jeu, déjà posé : la mention et « Recentrer » le suivent.</param>
-        public HabillageDeLaCarte(Calques calques, IReadOnlyDictionary<string, string> textes, CadreDuBas cadreDuBas)
+        /// <param name="cadreDuHaut">Le haut du cadre de l'écran Jeu : le bandeau se pose sous lui, et le lecteur d'écran
+        /// le lit d'abord.</param>
+        /// <param name="cadreDuBas">Le bas du cadre : la mention et « Recentrer » le suivent.</param>
+        public HabillageDeLaCarte(Calques calques, IReadOnlyDictionary<string, string> textes, CadreDuHaut cadreDuHaut, CadreDuBas cadreDuBas)
         {
             (_calques, _textes, _cadreDuBas) = (calques, textes, cadreDuBas);
+            cadreDuHaut.AjouterA(_hierarchie);
+            _bandeau.LigneAuDessus = cadreDuHaut;
             calques[Calque.Bandeau].Add(_bandeau);
             _bandeau.AjouterA(_hierarchie);
             calques.Offrir(Calque.Ecran, _hierarchie);

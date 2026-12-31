@@ -64,9 +64,17 @@ namespace Arpendo.Client.Rendu.Tests
                 {
                     var camera = CameraDEssai.Creer();
                     camera.PoserEnGlissant(0, 0, 0);
-                    var cadre = new CadreDuBas();
-                    calques[Calque.Cadre].Add(cadre);
-                    new HabillageDeLaCarte(calques, textes, cadre).Ouvrir(camera, Texture2D.whiteTexture);
+                    CadreDEssai.Poser(calques, textes).Ouvrir(camera, Texture2D.whiteTexture);
+                },
+                ["jeu, le plus large des scores, sans carte"] = (calques, textes) =>
+                {
+                    CadreDEssai.Poser(calques, textes).Signaler(ConditionDuBandeau.ServeurInjoignable);
+                    calques.Q<CadreDuHaut>().Score = Score.LePlusLarge;
+                },
+                ["jeu, partie terminée"] = (calques, textes) =>
+                {
+                    CadreDEssai.Poser(calques, textes);
+                    calques.Q<CadreDuHaut>().Afficher(CadreDEssai.Partie(DateTimeOffset.UnixEpoch));
                 },
                 ["modale, compte banni"] = (calques, textes) => new Modale(null, textes["compteBanniMessage"], Bouton.DAction(textes["compteBanniActionFermer"])).Ouvrir(calques),
                 ["curseur de durée"] = (calques, textes) => calques[Calque.Ecran].Add(new CurseurDeDuree(textes) { style = { marginLeft = 16f, marginRight = 16f } }),
@@ -118,7 +126,8 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(textes, Is.Not.Empty);
             foreach (var texte in textes)
             {
-                Assert.That(texte.text, Does.StartWith("⟦").And.EndsWith("⟧"), "un texte vient entier de la table");
+                if (!EstUnNombre(texte.text))
+                    Assert.That(texte.text, Does.StartWith("⟦").And.EndsWith("⟧"), "un texte vient entier de la table");
                 VerifierEntier(texte);
             }
             Assert.That(Calques.Query<ScrollView>().ToList().Select(defilement => defilement.horizontalScroller.resolvedStyle.display), Is.All.EqualTo(DisplayStyle.None), "rien ne défile en largeur");
@@ -135,6 +144,9 @@ namespace Arpendo.Client.Rendu.Tests
                 VerifierAtteignable(bouton);
             }
         }
+
+        // Le nombre de tuiles, ses milliers séparés d'une insécable.
+        static bool EstUnNombre(string texte) => texte.All(lettre => char.IsDigit(lettre) || lettre == '\u00A0');
 
         // Du bord haut au bord bas, le toucher arrive au bouton : aucun calque ne le couvre.
         void VerifierAtteignable(Bouton bouton)

@@ -53,8 +53,11 @@ namespace Arpendo.Client.Interface
         /// <summary><c>HouseLine</c>, une maison.</summary>
         public const string Maison = "\uE2C4";
 
+        /// <summary><c>Clock</c>, une horloge.</summary>
+        public const string Horloge = "\uE19A";
+
         /// <summary>Tous les glyphes ci-dessus, ceux que l'atlas de Phosphor porte.</summary>
-        public const string Glyphes = Info + Avertissement + Bloquant + Valide + Invalide + Coche + Recentrer + Cadenas + Fleche + Coller + Volant + Maison;
+        public const string Glyphes = Info + Avertissement + Bloquant + Valide + Invalide + Coche + Recentrer + Cadenas + Fleche + Coller + Volant + Maison + Horloge;
 
         /// <summary>Une icône, sans dessin tant que <see cref="Montrer"/> n'en donne pas.</summary>
         public Icone()
