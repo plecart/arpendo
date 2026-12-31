@@ -14,13 +14,13 @@ from typing import Any
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    ColumnElement,
     ForeignKey,
     Index,
     Sequence,
     column,
     func,
     insert,
-    select,
     text,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -83,15 +83,23 @@ class GameEvent(Base):
 
 
 async def record_event(
-    session: AsyncSession, game_id: uuid.UUID, event_type: str, payload: dict[str, Any]
+    session: AsyncSession,
+    game_id: uuid.UUID,
+    event_type: str,
+    payload: dict[str, Any] | ColumnElement[Any],
 ) -> None:
     """Écrit un événement et annonce sa partie sur ``JOURNAL_CHANNEL`` : le seul endroit qui écrit
     dans ``game_event``. L'appelant tient déjà la partie sous verrou, ou la crée (ADR
     ``backend-03``, « Décision », point 3).
 
-    PostgreSQL ne délivre l'annonce qu'au commit, et jamais après un retour arrière.
+    PostgreSQL ne délivre l'annonce qu'au commit, et jamais après un retour arrière. Elle part avec
+    l'insertion, en un seul aller-retour sous le verrou.
+
+    Args:
+        payload: le détail de l'événement, ou l'expression SQL qui le calcule.
     """
     await session.execute(
-        insert(GameEvent).values(game_id=game_id, type=event_type, payload=payload)
+        insert(GameEvent)
+        .values(game_id=game_id, type=event_type, payload=payload)
+        .returning(func.pg_notify(JOURNAL_CHANNEL, str(game_id)))
     )
-    await session.execute(select(func.pg_notify(JOURNAL_CHANNEL, str(game_id))))

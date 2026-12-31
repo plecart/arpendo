@@ -47,6 +47,23 @@ async def servir(app: FastAPI) -> AsyncIterator[str]:
         await attendre(lambda: not ouvertes and not taches)
 
 
+@asynccontextmanager
+async def annonces_du_journal(app: FastAPI) -> AsyncIterator[asyncio.Queue[str]]:
+    """Écoute `JOURNAL_CHANNEL` sur une connexion à soi. Rend la file des annonces délivrées."""
+    annonces = asyncio.Queue[str]()
+
+    def noter(_: object, __: int, ___: str, charge: object) -> None:
+        annonces.put_nowait(str(charge))
+
+    async with app.state.engine.connect() as connexion, asyncio.timeout(BORNE):
+        ecouteur = (await connexion.get_raw_connection()).driver_connection
+        await ecouteur.add_listener(JOURNAL_CHANNEL, noter)
+        try:
+            yield annonces
+        finally:
+            await ecouteur.remove_listener(JOURNAL_CHANNEL, noter)
+
+
 class Message(NamedTuple):
     """Un événement SSE ; `id` est `None` s'il n'en porte pas."""
 

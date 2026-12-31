@@ -17,6 +17,7 @@ from conftest import (
     statut_de,
 )
 from fastapi import FastAPI
+from flux import annonces_du_journal
 from lots import (
     Lieu,
     application,
@@ -32,9 +33,10 @@ from lots import (
     point,
     s,
 )
-from sqlalchemy import delete, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from arpendo_api.core.journal import JOURNAL_CHANNEL
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.compte.suppression import delete_account
 from arpendo_api.domains.partie.models import Game, GameStatistics, PlayerGame
@@ -101,6 +103,28 @@ async def test_les_tuiles_d_un_joueur_parti_se_liberent_toutes_en_plusieurs_lots
     ]
     assert await liberees(app, commune) == tuiles(*LIEUX)
     assert await lignes_de(app, Tile) == []
+
+
+async def test_chaque_lot_annonce_la_partie_une_seule_fois(
+    app: FastAPI,
+    alice: OpenedSession,
+    commune: ActiveGame,
+    maintenant: datetime,
+    lots_de_deux: None,
+) -> None:
+    """Une annonce témoin, commise après le tour, ferme la liste."""
+    await marcher(app, alice, maintenant, *LIEUX)
+    await faire_partir(app, alice, commune)
+
+    async with annonces_du_journal(app) as annonces:
+        await neutraliser(app)
+        async with fabrique_de(app).begin() as session:
+            await session.execute(select(func.pg_notify(JOURNAL_CHANNEL, "témoin")))
+        recues = [await annonces.get()]
+        while recues[-1] != "témoin":
+            recues.append(await annonces.get())
+
+    assert recues == [str(commune.id)] * 3 + ["témoin"]
 
 
 async def test_les_tuiles_des_joueurs_presents_et_celles_d_une_autre_partie_ne_bougent_pas(
