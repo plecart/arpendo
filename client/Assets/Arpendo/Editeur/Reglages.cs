@@ -11,8 +11,8 @@ using UnityEngine.Rendering.Universal;
 namespace Arpendo.Editeur
 {
     /// <summary>
-    /// Source des réglages du projet : joueur, Android, entrées, graphismes, URP et sérialisation (ADR
-    /// client-02, décision 4.8). Le YAML de <c>ProjectSettings/</c> en est la conséquence, pas la
+    /// Source des réglages du projet : joueur, Android, entrées, graphismes, URP, sérialisation et entrée en Play
+    /// Mode (ADR client-02, décision 4.8). Le YAML de <c>ProjectSettings/</c> en est la conséquence, pas la
     /// source : un réglage se change ici, puis se rejoue.
     /// </summary>
     public static class Reglages
@@ -47,6 +47,7 @@ namespace Arpendo.Editeur
             AppliquerEntrees();
             AppliquerGraphismes();
             AppliquerSerialisation();
+            AppliquerEntreeEnPlayMode();
             AssetDatabase.SaveAssets();
         }
 
@@ -153,6 +154,15 @@ namespace Arpendo.Editeur
         {
             EditorSettings.serializationMode = SerializationMode.ForceText;
             VersionControlSettings.mode = "Visible Meta Files";
+        }
+
+        // Sans recharger le domaine, le gros du temps d'entrée : nos états statiques se remettent à zéro d'eux-mêmes
+        // (EtatsStatiquesTests). La scène, elle, se recharge : sans cela Unity ne rappelle pas les constructeurs (doc
+        // 6000.3, « Enter Play mode with scene reload disabled »), et Amorce y crée sa caméra.
+        static void AppliquerEntreeEnPlayMode()
+        {
+            EditorSettings.enterPlayModeOptionsEnabled = true;
+            EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
         }
     }
 }

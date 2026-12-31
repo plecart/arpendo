@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace Arpendo.Client
 {
@@ -21,5 +22,11 @@ namespace Arpendo.Client
         /// <returns>La carte que crée <paramref name="fabrique"/>, ou <see cref="CarteAbsente"/> sans
         /// fabrique.</returns>
         public static ICarte Choisir(Func<ICarte> fabrique) => fabrique != null ? fabrique() : new CarteAbsente();
+
+#if UNITY_EDITOR
+        // L'éditeur entre en Play Mode sans recharger le domaine (client/README.md, « Réglages du projet »).
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void RemettreAZero() => Fabrique = null;
+#endif
     }
 }
