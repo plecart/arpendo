@@ -3,7 +3,8 @@
 Il sert, derrière le `Caddyfile` de production monté tel quel, la route SSE contre laquelle le
 transport C# du prototype 1 (ADR `client-05`) est mesuré, et les commandes qui provoquent les cas
 des seuils : émettre, se taire, révoquer, redémarrer. Bibliothèque standard seule. Mode d'emploi
-et format des mesures : `README.md`, à côté. #47 reprend la VM qui le porte, puis la reconstruit.
+et format des mesures : `README.md`, à côté. #47 a repris la VM qui le portait,
+puis l'a reconstruite.
 
 - `GET /essai/flux`, sous `Authorization: Bearer <jeton>` — le flux `text/event-stream` ;
 - `POST /essai/jeton`, `/essai/revoquer`, `/essai/emettre`, `/essai/silence`,

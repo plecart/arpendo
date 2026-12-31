@@ -6,8 +6,8 @@ les commandes qui provoquent les cas des neuf seuils de l'ADR `client-05` (« Pr
 
 **Ce qu'il n'est pas** : une partie du produit. Il ne parle ni à la base ni à `api/`, ses jetons
 sont des chaînes aléatoires en mémoire, et rien de ce dossier n'est déployé par la CI. Il est
-gardé pour **rejouer les mesures** de #157 ; #47 a repris la VM qui le portait, puis la
-reconstruit par son script d'amorçage (cadrage §18.15).
+gardé pour **rejouer les mesures** de #157 ; #47 a repris la VM qui le portait, puis l'a
+reconstruite par son script d'amorçage (cadrage §18.15).
 
 | Fichier | Rôle |
 |---|---|

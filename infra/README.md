@@ -395,7 +395,8 @@ celui d'une installation neuve depuis Docker 29.0 (source de Docker 29.10.2, `im
 mesuré sur le poste le 31 décembre 2026 : une image construite en 2022, tirée à l'instant, n'est pas
 retenue par le filtre). Les images du tag remplacé partent donc aussitôt s'il servait depuis plus de
 14 jours ; le `pull` d'un retour arrière les retélécharge. Un échec se dit, et le déploiement
-reste réussi.
+reste réussi. Le premier ménage a lieu au déploiement qui suit celui de ce script : le déployeur ne se
+remplace que pour le suivant.
 
 **Le retour arrière.** Un tag plus ancien que le plus haut tag migré, celui de `migration.env` —
 comparé nombre par nombre : `v1.9.0` précède `v1.10.0` — se déploie sans la base ni la migration,
@@ -428,7 +429,9 @@ Ce qu'un échec laisse :
   interruption pendant la migration la laisse finir — `dash` n'exécute le piège qu'au retour de
   `compose run` —, si bien que la base peut porter le schéma du tag alors que `migration.env` ne
   le dit pas : un retour arrière vers le tag d'avant échouerait alors à la migration, et se
-  rattrape en redéployant d'abord ce tag-ci ;
+  rattrape en redéployant d'abord ce tag-ci. Un `pull` en échec faute de place n'atteint pas le ménage
+  de fin : `sudo docker image prune --all --filter until=336h`, par « Accès d'administration », puis
+  relancer ;
 - **à la recréation de `caddy`** — `deploiement.env` désigne déjà le nouveau tag, la migration est
   passée et `migration.env` le porte, mais le `up` n'est pas lancé : le reste de la pile tourne encore
   sur le tag précédent, mais `caddy` peut être arrêté, et plus rien n'est servi. Même rattrapage
@@ -717,10 +720,10 @@ l'accès au disque (même référence, `enable_rescue`) —, et à la reconstruc
 root reçoit viennent de Hetzner, puis `amorcage.sh` les recopie à l'administrateur : ce sont les
 clés choisies à la création du serveur (FAQ Hetzner, lue le 22 décembre 2026 ; remise constatée le
 31). Une clé d'administration tournée depuis sur la VM seule
-(`documents/setup/rotation-des-secrets.md`, « La clé SSH d'administration de la VM ») revient donc à l'ancienne : `ssh root@<IPv4>` s'essaie dès la
-reconstruction faite, et un refus se répare par le système de secours. La clé d'hôte de la VM
-change aussi : `ssh-keygen -R api.arpendo.fr` sur le poste, et `DEPLOY_KNOWN_HOSTS` à reposer (même
-document).
+(`documents/setup/rotation-des-secrets.md`, « La clé SSH d'administration de la VM ») revient donc à
+l'ancienne : `ssh root@<IPv4>` s'essaie dès la reconstruction faite, et un refus se répare par le
+système de secours. La clé d'hôte de la VM change aussi : `ssh-keygen -R api.arpendo.fr` sur
+le poste, et `DEPLOY_KNOWN_HOSTS` à reposer (même document).
 
 ## Fermer un compte
 
@@ -973,34 +976,59 @@ base locale.
 ## Reconstruire la VM — les gestes du porteur, dans l'ordre
 
 Le code ne crée aucune ressource : le porteur fait ces gestes. **Une reconstruction efface le disque** :
-la base, les certificats, le `.env`, la clé de la Storage Box. Les données des joueurs ne reviennent que
-par une restauration depuis la Storage Box, l'exercice de #48. L'IPv4 est gardée (relevé le 31 décembre
-2026), et le DNS ne change donc pas.
+la base, les certificats, le `.env`, la clé de la Storage Box, la clé publique de déploiement. Les
+données des joueurs ne reviennent que par une restauration depuis la Storage Box, l'exercice de #48.
+L'IPv4 est gardée (relevé le 31 décembre 2026), et le DNS ne change donc pas.
 
-1. **Réunir ce que le disque emporte** : les valeurs du `.env` (« Le `.env` du serveur ») et la clé
-   privée de la Storage Box ; les secrets que KeePass garde s'y reprennent, jamais régénérés —
-   `WALG_LIBSODIUM_KEY` surtout. Aucun run de `deploy` en cours ni en attente.
+1. **Sauver ce que le disque emporte**, aucun run de `deploy` en cours ni en attente. Sur la VM, par
+   « Accès d'administration », tant qu'elle répond :
+   - le tag en service, que rend `https://api.arpendo.fr/version`, et le plus haut tag migré :
+     `sudo cat /opt/arpendo/migration.env`. Ils diffèrent après un retour arrière ;
+   - la clé publique de déploiement, dans un fichier `deploiement.pub` du poste : les deux derniers
+     champs, type et clé, que rend
+     `sudo awk '{print $(NF-1), $NF}' /home/deploiement/.ssh/authorized_keys` ;
+   - les réglages non secrets du `.env` qui s'écartent de sa table (« Le `.env` du serveur »), et le
+     répertoire des archives : `sudo grep '^WALG_SSH_PREFIX=' /opt/arpendo/.env`.
+
+   Les secrets se reprennent là où ils vivent, jamais régénérés : dans KeePass, `POSTGRES_PASSWORD`,
+   `AUTH_ACCESS_TOKEN_KEY`, `WALG_LIBSODIUM_KEY` et la clé privée de la Storage Box ; dans le `.env` du
+   poste, `MAPBOX_TOKENS_SECRET` (`documents/setup/mapbox.md` §1) ; dans sa console, `SENTRY_DSN`.
+
+   **Disque déjà perdu** : une paire de déploiement neuve, dont la privée se pose dans `DEPLOY_SSH_KEY`
+   avant l'étape 4 (`documents/setup/rotation-des-secrets.md`) ; le plus haut tag déployé, dans
+   `gh run list --workflow deploy.yml` ; le répertoire des archives, lu sur la Storage Box ; le reste,
+   dans la table du `.env`.
 2. **Reconstruire**, dans la console Hetzner : Ubuntu **24.04**, la version relue avant de valider —
    une reconstruction est déjà partie par erreur en 22.04. Les clés que root reçoit : « Accès
    d'administration », « Après une reconstruction ».
 3. **Amorcer**, le 22 ouvert à son IP (« Accès d'administration », étapes 1 et 2) :
-   - en root sur la VM, ce que « L'amorçage d'une VM neuve » demande de préparer : le
-     `/opt/arpendo/.env` et la clé de la Storage Box, au chemin de `SSH_PRIVATE_KEY_HOST_PATH` ;
+   - en root sur la VM, ce que « L'amorçage d'une VM neuve » demande de préparer : `/opt/arpendo`, à
+     créer, et son `.env` ; la clé de la Storage Box, au chemin de `SSH_PRIVATE_KEY_HOST_PATH` ;
+     `deploiement.pub`, copié avec `amorcage.sh` ;
+   - dans ce `.env`, **un répertoire neuf, daté, à `WALG_SSH_PREFIX`, jamais l'ancien** : la base que crée
+     l'étape 4 y archive aussitôt. Dans l'ancien, ses sauvegardes passeraient pour les plus vieilles
+     — WAL-G v3.0.10 range par timeline, puis par segment (`delete.go`, `timelineAndSegmentNoLess`) —,
+     et la rétention les effacerait sans alerte, le marqueur étant déjà daté (raisonné sur la source,
+     non joué ; #48) ;
    - `amorcage.sh`, puis les deux premiers points de la suite qu'il affiche — la session de
      l'administrateur, le redémarrage s'il le faut ;
    - par l'administrateur, la clé d'hôte de la Storage Box vérifiée (« La clé d'hôte de la Storage
      Box ») ;
    - le secret `DEPLOY_KNOWN_HOSTS`, lu sur l'hôte (`documents/setup/rotation-des-secrets.md`) : la
      clé d'hôte de la VM a changé ;
-   - refermer le 22.
-4. **Si la base portait des données à garder, la restaurer d'abord** (#48) : une base neuve
-   archiverait dans le même préfixe, et la rétention effacerait en sept sauvegardes celles de
-   l'ancienne (raisonné, non éprouvé). Puis **déployer** le dernier tag, qui crée la base et la pile :
-   `gh workflow run deploy.yml --ref <dernier tag>`.
-5. **Vérifier** : « Ce qui se vérifie sur la machine ».
+   - refermer le 22, avant tout `deploy`.
+4. **Déployer le plus haut tag migré** (étape 1), qui crée une base vide et la pile, et écrit
+   `migration.env` : `gh workflow run deploy.yml --ref <tag>`. Après un retour arrière, redéployer
+   ensuite le tag qui était en service.
+5. **Restaurer**, si la base portait des données : depuis l'ancien répertoire, le 22 rouvert, puis
+   refermé avant tout autre `deploy`. Le geste n'est pas écrit, et sa place après l'étape 4 n'est pas
+   éprouvée : c'est l'exercice de #48. L'ancien répertoire s'efface ensuite à la main, au plus tard
+   7 jours après la reconstruction (cadrage §12.3) : aucune rétention n'y passe plus.
+6. **Vérifier** : « Ce qui se vérifie sur la machine ».
 
-L'amorçage a pris 67 s et le premier déploiement 80 s (31 décembre 2026) : bien moins que l'heure que
-vise le cadrage §13.11.
+De l'amorçage à la pile saine (#47, décision 14) : 67 s, puis 80 s de premier déploiement (31 décembre
+2026), gestes de console et restauration non compris. Le cadrage §13.11 vise moins d'une heure pour la
+machine entière.
 
 ### Ce qui vit hors de la VM
 
@@ -1013,7 +1041,8 @@ Une reconstruction n'y touche pas :
   « Add SSH Keys », option 1) — l'empreinte que `ssh` montre se compare comme celles de « La clé d'hôte
   de la Storage Box ».
 - **Le Cloud Firewall** `arpendo` (« Le pare-feu »).
-- **Les secrets d'Actions** `DEPLOY_SSH_KEY` et `HCLOUD_TOKEN` (« Les trois secrets »).
+- **Les secrets d'Actions** `DEPLOY_SSH_KEY`, sauf paire neuve, et `HCLOUD_TOKEN` (« Les trois
+  secrets »).
 - **Le moniteur d'uptime Sentry** `api.arpendo.fr`, sur `https://api.arpendo.fr/health` : toutes les
   5 minutes, une alerte après 3 échecs.
 - **Le DPA**, conclu dans le compte Hetzner : https://accounts.hetzner.com/account/dpa (doc Hetzner
@@ -1092,8 +1121,8 @@ en erreur sans les autres.
   déploiements, `certificates/` sous 65534.
 - **`arpendo.fr`** : les trois pages répondent, sans message en console, avec les en-têtes de
   « Topologie de production » ; `/v1/auth/nonce` et `/v1/compte/suppression-web` répondent par l'api,
-  tout autre chemin par `file_server`. *Relevé : les trois pages en 200, console vide.* **Non vérifié** :
-  la suppression de compte en ligne (204 et 404).
+  tout autre chemin par `file_server`. *Relevé : les trois pages en 200, console vide ; la suppression
+  de compte en ligne répond 404 sans compte.* **Non vérifié** : son 204 (#39).
 - **IP réelle** : le limiteur de #41 compte l'adresse du client, pas celle de `caddy`. Ses
   compteurs vivent dans la mémoire de l'`api`, sans rien à inspecter : cela se constate à deux
   clients d'adresses publiques distinctes, dont la rafale de l'un, refusée en 429, ne refuse pas
@@ -1105,10 +1134,14 @@ en erreur sans les autres.
   Storage Box lisible par l'uid 999, le préfixe, l'utilisateur et la clé libsodium du `.env`
   justes. Jusque-là, le `worker` alerte « sauvegarde trop ancienne » : c'est attendu. *Relevé : 7 WAL
   archivés, aucun échec, la sauvegarde listée.*
-- **La mémoire et le disque** : `free -m`, `sudo docker stats --no-stream` et `df -h /`. *Relevé au
-  repos : 768 Mo utilisés sur 3 815 (ADR `backend-13`, « Conséquences ») ; 3,1 Go de disque sur 19,
-  dont 1 Go d'images.* **Non vérifié** : la mémoire pendant un déploiement, où la migration éphémère
-  s'ajoute.
+- **La mémoire et le disque** : `free -m`, `sudo docker stats --no-stream`, le `memory.peak` du cgroup
+  de chaque conteneur, et `df -m /`. *Relevé au repos : 768 Mo utilisés sur 3 815 (ADR `backend-13`,
+  « Conséquences »). Pics, du premier déploiement à une heure plus tard, première sauvegarde comprise,
+  base presque vide et sans joueur : `pg-backup` 30 Mo sur 320, `postgres` 186 sur 640, `api` 100 sur
+  320, `worker` 78 sur 160, `caddy` 23 sur 96 ; aucun arrêt faute de mémoire. Disque : 3 149 Mo utilisés
+  sur 18 881, dont 1,012 Go d'images.* **Non vérifié** : le pic de l'hôte pendant un déploiement sur une
+  pile en service, où la migration éphémère s'ajoute ; la place que prend chaque tag, à relever au
+  suivant.
 - **SSH** : par clé seule, root interdit. *Relevé.*
 - **`unattended-upgrades` actif** : `apt-config dump | grep Periodic` rend `Update-Package-Lists`
   et `Unattended-Upgrade` à `"1"`, le fichier que pose l'amorçage. *Relevé.*

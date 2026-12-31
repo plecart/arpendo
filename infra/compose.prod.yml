@@ -320,8 +320,9 @@ services:
       - postgres-data:/var/lib/postgresql/data:ro
       - backup-marker:/var/lib/arpendo-sauvegarde
       - *cle-walg
-    # Non mesuré : une sauvegarde de base compresse et téléverse en flux. Trop juste, le noyau tue
-    # `backup-push`, et le `worker` alerte à 26 h — la première sauvegarde réelle le dira.
+    # Une sauvegarde de base compresse et téléverse en flux : 30 Mo au pic à la première, base presque
+    # vide (`memory.peak`, 31 décembre 2026). Trop juste, le noyau tue `backup-push`, et le `worker`
+    # alerte à 26 h.
     mem_limit: 320m
     cpus: 0.5
     depends_on:

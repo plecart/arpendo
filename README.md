@@ -99,7 +99,7 @@ flowchart LR
 | Client | Unity 6.3 LTS, URP, C#, UI Toolkit, SDK Mapbox pour Unity 3.2.0, plugin Kotlin | décidé |
 | API | Python 3.13, FastAPI, SQLAlchemy asynchrone, Alembic | socle codé |
 | Données | PostgreSQL 17, H3 en `BIGINT`, WAL-G | décidé, une migration écrite (le journal), à réécrire |
-| Infra | VM Hetzner à Helsinki, Docker Compose, Caddy | décidé, compose et Caddyfile écrits, rien de déployé |
+| Infra | VM Hetzner à Helsinki, Docker Compose, Caddy | en production depuis le 31 décembre 2026 |
 | Comptes et suivi | Connexion Google vérifiée par le serveur, Sentry | décidé, Sentry côté API codé |
 | Outillage | uv, just, ruff, mypy, pytest, GitHub Actions, Trivy, Dependabot | en place |
 
