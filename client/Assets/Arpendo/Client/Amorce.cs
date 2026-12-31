@@ -86,8 +86,7 @@ namespace Arpendo.Client
             var connexion = new PiloteDeConnexion(_calques, Textes.Fr, configuration, relais);
             var pseudo = new PiloteDuPseudo(Textes.Fr, compte);
             _ecranJeu = EcranJeu.Creer(_calques, Textes.Fr, CameraDeLaCarte, android.Vibrer);
-            _ecranJeu.Relier(new ClientDuJetonDeCarte(authentifie).Demander, partie, reprises);
-            authentifie.EchangeFini += _ecranJeu.Constater;
+            _ecranJeu.Relier(authentifie, partie, reprises);
             _accueil = new PiloteDeLAccueil(_calques, Textes.Fr, configuration, partie);
             var pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, client, connexion, pseudo, _accueil);
             pilote.Termine += () => _ecranJeu.Entrer(enCours);

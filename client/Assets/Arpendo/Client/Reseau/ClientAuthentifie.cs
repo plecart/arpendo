@@ -23,6 +23,9 @@ namespace Arpendo.Client.Reseau
         readonly ClientHttp client;
         readonly string racine;
 
+        // Change à chaque oubli : un échange parti dans une autre période ne se signale plus.
+        int periode;
+
         /// <summary>Un client des routes à jeton d'accès.</summary>
         /// <param name="relais">Le relais de la session, qui donne le jeton d'accès.</param>
         /// <param name="client">Le client HTTP du processus.</param>
@@ -35,8 +38,12 @@ namespace Arpendo.Client.Reseau
         }
 
         /// <summary>L'issue de chaque échange, quel que soit l'appel, juste avant que son appelant la reçoive : une session
-        /// perdue s'y constate, sans que celui-ci y pense.</summary>
+        /// perdue s'y constate, sans que celui-ci y pense. Seule exception, <see cref="OublierLesEchangesEnRoute"/>.</summary>
         public event Action<IssueAuthentifiee> EchangeFini;
+
+        /// <summary>Ne signale pas les échanges en route : l'issue de l'un d'eux, parti avec une session d'avant, ne dit rien
+        /// de celle qui vit. Son appelant la reçoit toujours.</summary>
+        public void OublierLesEchangesEnRoute() => periode++;
 
         /// <summary>Demande une route par <c>GET</c>.</summary>
         /// <typeparam name="T">La forme du corps, que lit <see cref="JsonUtility"/> : une classe
@@ -94,13 +101,15 @@ namespace Arpendo.Client.Reseau
         // de la dernière tentative, null si aucune n'est partie.
         async Task<(IssueAuthentifiee Issue, EchangeHttp Recu)> Echanger(Func<Dictionary<string, string>, Task<EchangeHttp>> requete)
         {
+            var depart = periode;
             EchangeHttp recu = null;
             var issue = await EchangeAuthentifie.Echanger(relais, async jeton =>
             {
                 recu = await requete(new Dictionary<string, string> { ["Authorization"] = "Bearer " + jeton });
                 return recu.Echange;
             });
-            EchangeFini?.Invoke(issue);
+            if (depart == periode)
+                EchangeFini?.Invoke(issue);
             return (issue, recu);
         }
 

@@ -44,5 +44,25 @@ namespace Arpendo.Client.Tests.Reseau
             Assert.That(signalees, Is.EqualTo(new[] { issue }));
             Assert.That(issue.SansJeton is SessionPerdue, Is.EqualTo(statut == 401));
         }
+
+        [Test]
+        public void Un_echange_oublie_en_route_ne_se_signale_pas_mais_rend_son_issue([ValueSource(nameof(Methodes))] string methode)
+        {
+            var reponse = new TaskCompletionSource<(int, string)>();
+            var client = new ClientAuthentifie(new FauxRelais { Reponse = new Jeton("jeton", 1) },
+                new ClientHttp(new FausseTentative { EnRoute = reponse }, new Reprises(_ => Task.CompletedTask), 42), "https://api.example");
+            var signalees = new List<IssueAuthentifiee>();
+            client.EchangeFini += signalees.Add;
+
+            var oublie = Appels[methode](client);
+            client.OublierLesEchangesEnRoute();
+            reponse.SetResult((403, @"{""detail"":{""code"":""compte_banni""}}"));
+            Assert.That(oublie.IsCompleted, Is.True);
+            Assert.That(oublie.Result.Echange.Issue, Is.EqualTo(IssueDEchange.CompteBanni));
+            Assert.That(signalees, Is.Empty);
+
+            var suivant = Appels[methode](client).Result;
+            Assert.That(signalees, Is.EqualTo(new[] { suivant }));
+        }
     }
 }
