@@ -39,9 +39,11 @@ namespace Arpendo.Domaine.Carte
         /// <param name="maintenant">Son début.</param>
         public void Recommencer(DateTimeOffset maintenant) => debut = maintenant;
 
-        /// <summary>Allonge l'attente à ce délai, si elle est plus courte.</summary>
+        /// <summary>Allonge l'attente à ce délai, si elle est plus courte ; hors d'une suite d'essais manqués, elle en
+        /// commence une.</summary>
         public void AttendreAuMoins(TimeSpan delai)
         {
+            manques = Math.Max(1, manques);
             if (delai > attente)
                 attente = delai;
         }
