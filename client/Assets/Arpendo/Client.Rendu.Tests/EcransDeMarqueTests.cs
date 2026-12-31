@@ -268,7 +268,7 @@ namespace Arpendo.Client.Rendu.Tests
 
         Bouton[] Liens() => Calques.Query<Bouton>(className: "bouton--lien").ToList().ToArray();
 
-        Icone Glyphe() => Calques.Q<Icone>(className: "ecran-de-marque__glyphe");
+        Icone Glyphe() => Calques.Q<Icone>(className: "icone--avertissement");
 
         // Hors de la réserve, invisible.
         Texte Texte(string contenu) => Calques.Query<Texte>().Where(texte => texte.text == contenu && texte.resolvedStyle.visibility == Visibility.Visible).First();

@@ -5,19 +5,23 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Interface
 {
     /// <summary>
-    /// Le message d'un champ ou d'une action, en <c>type-label</c>, à <c>space-2</c> sous lui, son icône devant,
-    /// centrée sur sa première ligne (spec UX §1.9). Vide, il ne prend aucune place.
+    /// Un message, son icône devant, centrée sur sa première ligne : en <c>type-label</c>, celui d'un champ ou d'une
+    /// action, à <c>space-2</c> sous lui (spec UX §1.9) ; en <c>type-body</c>, un message que la page place. Vide, il ne
+    /// prend aucune place.
     /// </summary>
     public sealed class LigneDeMessage : VisualElement
     {
         readonly Icone _icone = new Icone();
-        readonly Texte _texte = new Texte(Texte.Etiquette);
+        readonly Texte _texte;
 
         /// <summary>Une ligne sans message.</summary>
-        public LigneDeMessage()
+        /// <param name="style">Le style du message : <see cref="Texte.Etiquette"/>, ou <see cref="Texte.Corps"/>.</param>
+        public LigneDeMessage(string style = Texte.Etiquette)
         {
+            _texte = new Texte(style);
             pickingMode = PickingMode.Ignore;
             AddToClassList("message");
+            EnableInClassList("message--corps", style == Texte.Corps);
             _texte.AddToClassList("message__texte");
             _texte.CentrerSurLaPremiereLigne(_icone);
             Add(_icone);

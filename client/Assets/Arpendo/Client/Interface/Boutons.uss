@@ -197,11 +197,14 @@
     color: var(--on-frame);
 }
 
-.page-verte .bouton--action > .bouton__fond {
+/* L'action lancée garde son fond : la règle générale lui donnerait l'accent, la couleur de la page. */
+.page-verte .bouton--action > .bouton__fond,
+.page-verte .bouton--action.bouton--en-cours:disabled > .bouton__fond {
     --pointe-fond: #FDFBF6;
 }
 
-.page-verte .bouton--action > .bouton__libelle {
+.page-verte .bouton--action > .bouton__libelle,
+.page-verte .bouton--action > .indicateur {
     color: #123D1E;
 }
 
@@ -213,11 +216,13 @@
     opacity: 0.1;
 }
 
-.sombre .page-verte .bouton--action > .bouton__fond {
+.sombre .page-verte .bouton--action > .bouton__fond,
+.sombre .page-verte .bouton--action.bouton--en-cours:disabled > .bouton__fond {
     --pointe-fond: var(--accent);
 }
 
-.sombre .page-verte .bouton--action > .bouton__libelle {
+.sombre .page-verte .bouton--action > .bouton__libelle,
+.sombre .page-verte .bouton--action > .indicateur {
     color: var(--on-accent);
 }
 
@@ -229,8 +234,17 @@
     opacity: 1;
 }
 
-/* Le message d'un échec sous son bouton (ActionEtMessage). */
-.action__message {
-    margin-top: var(--space-2);
-    -unity-text-align: upper-center;
+/* Le glyphe d'un avertissement, dans les deux modes (§1.5, troisième règle) : l'échec aussi. */
+.page-verte .icone--avertissement {
+    color: #F5C77E;
+}
+
+/* Un lien, souligné : USS n'a pas de soulignement ; le bas d'une ligne de type-label est à environ 4 dp sous les lettres. */
+.page-verte .bouton--lien > .bouton__libelle {
+    border-bottom-width: 1px;
+    border-bottom-color: var(--on-frame);
+}
+
+.page-verte .bouton--lien > .bouton__couche {
+    background-color: var(--on-frame);
 }

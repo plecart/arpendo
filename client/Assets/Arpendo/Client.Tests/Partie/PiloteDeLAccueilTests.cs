@@ -19,7 +19,7 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Tests.Partie
 {
     /// <summary>
-    /// L'Accueil et sa feuille, menés sur un faux relais et une fausse tentative HTTP derrière le client de la
+    /// Les trois pages du parcours, menées sur un faux relais et une fausse tentative HTTP derrière le client de la
     /// partie : ce que chaque refus et chaque panne montrent, et où (spec UX §5 à §6).
     /// </summary>
     public class PiloteDeLAccueilTests
@@ -155,25 +155,24 @@ namespace Arpendo.Client.Tests.Partie
         }
 
         [Test]
-        public void Suivant_mene_a_Leve_la_tete_dans_la_meme_feuille_et_le_retour_Android_ramene_aux_couleurs_puis_a_l_Accueil()
+        public void Suivant_mene_a_Leve_la_tete_et_le_retour_Android_ramene_aux_couleurs_puis_a_l_Accueil()
         {
             _pilote.Arriver(avertissementLu: false);
             Saisir(LeCode);
             Toucher(Rejoindre);
-            var feuille = Feuille;
-            Assert.That((Affiche("Choisis ta couleur"), Le(Suivant).Actif), Is.EqualTo((true, false)));
+            Assert.That((Page, Le(Suivant).Actif), Is.EqualTo((typeof(EcranDeLaCouleur), false)));
             Couleur(4);
 
             Toucher(Suivant);
-            Assert.That((Feuille, Affiche("Lève la tête"), Affiche("Choisis ta couleur")), Is.EqualTo((feuille, true, false)));
-            Assert.That(_serveur.Envoyes, Is.Empty);
+            Assert.That((Page, _serveur.Envoyes.Count), Is.EqualTo((typeof(EcranLeveLaTete), 0)));
 
-            Retour(feuille);
-            Assert.That((Affiche("Lève la tête"), Le(Suivant).Actif, _calques.Q<ApercuDeLaCouleur>().ColorId), Is.EqualTo((false, true, (int?)4)));
+            Retour();
+            Assert.That((Page, Le(Suivant).Actif, ColorId), Is.EqualTo((typeof(EcranDeLaCouleur), true, (int?)4)));
 
-            Retour(feuille);
-            Retour(feuille);
-            Assert.That((_serveur.Envoyes.Count, _reprises), Is.EqualTo((0, 0)));
+            Retour();
+            Assert.That(Page, Is.EqualTo(typeof(EcranDAccueil)));
+            Retour();
+            Assert.That((Page, _serveur.Envoyes.Count, _reprises), Is.EqualTo((typeof(EcranDAccueil), 0, 0)));
             Toucher(Rejoindre);
             Assert.That(Le(Suivant).Actif, Is.False, "revenu à l'Accueil, la couleur est à choisir de nouveau");
         }
@@ -189,11 +188,11 @@ namespace Arpendo.Client.Tests.Partie
             Toucher(Suivant);
             _serveur.Routes[CreerPartie] = (500, "{}");
             Toucher(Jouer);
-            Assert.That((Affiche("Lève la tête"), Message(Jouer), Le(Jouer).Actif), Is.EqualTo((true, Injoignable, true)));
+            Assert.That((_calques.Q<EcranLeveLaTete>().Message, Le(Jouer).Actif), Is.EqualTo((Injoignable, true)));
             Assert.That(_annonces, Is.EqualTo(new[] { Injoignable }));
 
-            Retour(Feuille);
-            Assert.That((Affiche("Choisis ta couleur"), Message(Jouer), Le(Jouer).Actif), Is.EqualTo((true, "", true)));
+            Retour();
+            Assert.That((_calques.Q<EcranDeLaCouleur>().Message, Le(Jouer).Actif), Is.EqualTo(("", true)));
         }
 
         [Test]
@@ -202,7 +201,7 @@ namespace Arpendo.Client.Tests.Partie
             Saisir(LeCode);
             Toucher(Rejoindre);
             Couleur(4);
-            Retour(Feuille);
+            Retour();
             Assert.That(_serveur.Envoyes, Is.Empty);
             Assert.That(_reprises, Is.Zero);
             Toucher(Rejoindre);
@@ -210,46 +209,43 @@ namespace Arpendo.Client.Tests.Partie
         }
 
         [Test]
-        public void Une_couleur_prise_entre_temps_se_barre_et_la_feuille_reste()
+        public void Une_couleur_prise_entre_temps_se_raye_et_la_page_reste()
         {
             Saisir(LeCode);
             Toucher(Rejoindre);
             Couleur(3);
             Assert.That(Le(Jouer).Actif, Is.False, "prise");
             Couleur(4);
-            Assert.That((Le(Jouer).Actif, _calques.Q<ApercuDeLaCouleur>().ColorId), Is.EqualTo((true, (int?)4)));
+            Assert.That((Le(Jouer).Actif, ColorId), Is.EqualTo((true, (int?)4)));
 
             _serveur.Routes[RejoindrePartie] = (409, @"{""detail"":{""code"":""couleur_prise""}}");
             _serveur.Routes[LireCode] = (200, @"{""couleurs_prises"":[3,4]}");
             Toucher(Jouer);
-            Assert.That((Feuille.Annulable, Le(Jouer).Actif, Pastille(4).enabledSelf), Is.EqualTo((true, false, false)));
+            Assert.That((Page, Le(Jouer).Actif, Pastille(4).enabledSelf), Is.EqualTo((typeof(EcranDeLaCouleur), false, false)));
             Assert.That(_annonces, Is.EqualTo(new[] { "Cette couleur vient d'être prise. Choisis-en une autre." }));
-            Assert.That(_calques.Q<ApercuDeLaCouleur>().ColorId, Is.Null);
+            Assert.That(ColorId, Is.Null);
         }
 
         [TestCase("partie_complete", "Cette partie a déjà 10 joueurs.")]
         [TestCase("partie_terminee", "Cette partie est terminée.")]
-        public void Une_partie_pleine_ou_finie_entre_temps_ferme_la_feuille_sur_sa_phrase(string code, string phrase)
+        public void Une_partie_pleine_ou_finie_entre_temps_ramene_a_l_Accueil_sur_sa_phrase(string code, string phrase)
         {
             Saisir(LeCode);
             Toucher(Rejoindre);
             Couleur(4);
             _serveur.Routes[RejoindrePartie] = (409, @"{""detail"":{""code"":""" + code + @"""}}");
-            var feuille = Feuille;
             Toucher(Jouer);
             Verifier(sousLeChamp: phrase);
-            Retour(feuille);
-            Assert.That(_serveur.Envoyes.Count, Is.EqualTo(1), "fermée, elle ne répond plus");
         }
 
         [Test]
-        public void Une_panne_a_l_entree_se_dit_sous_son_bouton_feuille_ouverte_et_couleur_gardee()
+        public void Une_panne_a_l_entree_se_dit_sur_la_page_des_couleurs_la_couleur_gardee()
         {
             Toucher(Creer);
             Couleur(4);
             _serveur.Routes[CreerPartie] = (500, "{}");
             Toucher(Jouer);
-            Assert.That((Message(Jouer), Le(Jouer).Actif, _calques.Q<ApercuDeLaCouleur>().ColorId), Is.EqualTo((Injoignable, true, (int?)4)));
+            Assert.That((_calques.Q<EcranDeLaCouleur>().Message, Le(Jouer).Actif, ColorId), Is.EqualTo((Injoignable, true, (int?)4)));
             Assert.That(_annonces, Is.EqualTo(new[] { Injoignable }));
         }
 
@@ -279,13 +275,18 @@ namespace Arpendo.Client.Tests.Partie
         // Ses espaces insécables en espaces simples.
         string Fin => _pilote.Ecran.Fin.Replace('\u00A0', ' ');
 
-        FeuilleModale Feuille => _calques.Q<FeuilleModale>();
+        // La seule page posée.
+        Type Page => _calques[Calque.Ecran].Children().Single().GetType();
 
-        // Un seul message, à sa place et annoncé, les boutons actifs, le code gardé, la feuille fermée.
+        // La couleur que montre la carte.
+        int? ColorId => _calques.Q<MorceauDeCarte>().ColorId;
+
+        // Un seul message, à sa place et annoncé, les boutons actifs, le code gardé, sur l'Accueil.
         void Verifier(string sousLeChamp = "", string sousCreer = "")
         {
             Assert.That((_pilote.Ecran.Champ.Message, _pilote.Ecran.MessageDeCreer), Is.EqualTo((sousLeChamp, sousCreer)));
             Assert.That(_annonces.Last(), Is.EqualTo(sousLeChamp + sousCreer));
+            Assert.That(Page, Is.EqualTo(typeof(EcranDAccueil)));
             Assert.That((Le(Creer).Actif, Le(Creer).EnCours, Le(Rejoindre).EnCours), Is.EqualTo((true, false, false)));
             Assert.That(Le(Rejoindre).Actif, Is.EqualTo(_pilote.Ecran.Champ.Code == LeCode));
             Assert.That(_calques.Q(className: "bandeau"), Is.Null);
@@ -296,13 +297,7 @@ namespace Arpendo.Client.Tests.Partie
 
         Bouton Le(string libelle) => _calques.Query<Bouton>().Where(bouton => bouton.Libelle == libelle).First();
 
-        // Sous son bouton.
-        string Message(string libelle) => Le(libelle).parent.Q<Texte>(className: "action__message").text;
-
         void Toucher(string libelle) => Le(libelle).Appuyer();
-
-        // Dans la feuille : le signe de l'Accueil porte aussi, invisibles, les titres des pages qu'il mesure.
-        bool Affiche(string texte) => _calques[Calque.Feuille].Query<Texte>().Where(element => element.text == texte).First() != null;
 
         VisualElement Pastille(int colorId) => _calques.Query(className: "pastille").AtIndex(colorId - 1);
 
@@ -310,7 +305,8 @@ namespace Arpendo.Client.Tests.Partie
 
         void Glisser(NavigationMoveEvent.Direction sens) => Envoyer(NavigationMoveEvent.GetPooled(sens), _calques.Q(className: "curseur__ligne"));
 
-        static void Retour(VisualElement feuille) => Envoyer(NavigationCancelEvent.GetPooled(), feuille);
+        // À la page affichée, qui a le focus ; l'Accueil n'en a pas besoin.
+        void Retour() => Envoyer(NavigationCancelEvent.GetPooled(), _calques[Calque.Ecran].Children().Single());
 
         static void Envoyer(EventBase evenement, VisualElement cible)
         {

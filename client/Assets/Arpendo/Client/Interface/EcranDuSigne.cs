@@ -22,11 +22,15 @@ namespace Arpendo.Client.Interface
         /// <param name="textes">La table des textes (<see cref="Domaine.Interface.Textes"/>).</param>
         /// <param name="tete">La tête de la page, de la classe <c>tete</c>.</param>
         /// <param name="haut">Le haut de ce qui défile, en part de la hauteur de l'écran ; il descend avec le signe.</param>
-        protected EcranDuSigne(IReadOnlyDictionary<string, string> textes, VisualElement tete, float haut)
+        /// <param name="dansLOeuf">Un dessin entre l'anneau et l'œuf du signe (<see cref="SigneDePres.PoserDansLOeuf"/>), ou
+        /// <c>null</c>.</param>
+        protected EcranDuSigne(IReadOnlyDictionary<string, string> textes, VisualElement tete, float haut, VisualElement dansLOeuf = null)
         {
             AddToClassList("calque");
             AddToClassList("ecran-du-signe");
             var signe = new SigneDePres(textes);
+            if (dansLOeuf != null)
+                signe.PoserDansLOeuf(dansLOeuf);
             var surLHexagone = new ZoneSure();
             surLHexagone.AddToClassList("calque");
             surLHexagone.Add(tete);
@@ -47,6 +51,9 @@ namespace Arpendo.Client.Interface
 
         /// <summary>La hauteur visible de <see cref="Defilement"/> clavier fermé, qu'il le soit ou non.</summary>
         protected float HauteurAuRepos => layout.height - Defilement.resolvedStyle.marginTop - _dessous.BasAuRepos;
+
+        /// <summary>Ramène en haut ce qui défile.</summary>
+        public void RevenirEnHaut() => Defilement.scrollOffset = Vector2.zero;
 
         /// <summary>Pose ce qui défile, de haut en bas, au-dessus de la marge du bas.</summary>
         protected void Remplir(params VisualElement[] contenu)

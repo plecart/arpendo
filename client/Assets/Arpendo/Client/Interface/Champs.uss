@@ -204,6 +204,15 @@
     margin-bottom: -24px;
 }
 
+/* En type-body : une règle, ou un message qui n'est sous aucun champ. */
+.message--corps {
+    margin-top: 0;
+}
+
+.message--corps > .icone {
+    margin-right: var(--space-3);
+}
+
 .message__texte {
     flex-grow: 1;
     flex-shrink: 1;

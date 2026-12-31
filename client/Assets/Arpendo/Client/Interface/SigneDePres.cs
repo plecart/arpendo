@@ -58,6 +58,9 @@ namespace Arpendo.Client.Interface
             return tete;
         }
 
+        /// <summary>Pose un dessin dans le carré du signe, sur son œuf et sous sa trame ; il le remplit.</summary>
+        public void PoserDansLOeuf(VisualElement dessin) => _carre.Insert(0, dessin);
+
         /// <summary>
         /// Garde le haut d'un élément, posé au haut de la page, à une part de la hauteur de l'écran, plus la descente
         /// du signe : sa marge du haut.

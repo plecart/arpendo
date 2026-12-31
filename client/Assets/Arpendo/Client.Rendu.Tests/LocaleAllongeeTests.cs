@@ -76,14 +76,13 @@ namespace Arpendo.Client.Rendu.Tests
                 ["accueil, rejoindre injoignable"] = (calques, textes) => Accueil(calques, textes, textes["attenteServeurInjoignable"], IconeDeMessage.Avertissement),
                 ["accueil, créer injoignable"] = (calques, textes) => Accueil(calques, textes, messageDeCreer: textes["attenteServeurInjoignable"], iconeDeCreer: IconeDeMessage.Avertissement),
                 ["accueil, créer hors ligne"] = (calques, textes) => Accueil(calques, textes, messageDeCreer: textes["creerHorsLigne"], iconeDeCreer: IconeDeMessage.Avertissement),
-                ["feuille, Lève la tête"] = (calques, textes) => Feuille(calques, textes, PageDEntree.LeveLaTete),
-                ["feuille, Lève la tête, entrée injoignable"] = (calques, textes) =>
-                    Feuille(calques, textes, PageDEntree.LeveLaTete).AfficherLeveLaTete(enCours: false, textes["attenteServeurInjoignable"]),
-                ["feuille, couleur"] = (calques, textes) => Feuille(calques, textes, PageDEntree.Couleur).AfficherLaCouleur(EtatDeLaGrille.Prete, new[] { 3 }, 7, actif: true),
-                ["feuille, couleur prise"] = (calques, textes) => Feuille(calques, textes, PageDEntree.Couleur).AfficherLaCouleur(EtatDeLaGrille.Prete, new[] { 3 }, null, textes["couleurVientDEtrePrise"]),
-                ["feuille, couleurs en échec"] = (calques, textes) => Feuille(calques, textes, PageDEntree.Couleur).AfficherLaCouleur(EtatDeLaGrille.Erreur, new int[0], null, textes["couleursErreur"]),
-                ["feuille, entrée injoignable"] = (calques, textes) =>
-                    Feuille(calques, textes, PageDEntree.Couleur).AfficherLaCouleur(EtatDeLaGrille.Prete, new[] { 3 }, 7, jouer: true, actif: true, messageDeJouer: textes["attenteServeurInjoignable"]),
+                ["couleur"] = (calques, textes) => Couleur(calques, textes).Afficher(EtatDeLaGrille.Prete, new[] { 3 }, 7, actif: true),
+                ["couleur, prise entre-temps"] = (calques, textes) => Couleur(calques, textes).Afficher(EtatDeLaGrille.Prete, new[] { 3 }, null, textes["couleurVientDEtrePrise"]),
+                ["couleur, lecture en échec"] = (calques, textes) => Couleur(calques, textes).Afficher(EtatDeLaGrille.Erreur, new int[0], null, textes["couleursErreur"]),
+                ["couleur, entrée injoignable"] = (calques, textes) =>
+                    Couleur(calques, textes).Afficher(EtatDeLaGrille.Prete, new[] { 3 }, 7, jouer: true, actif: true, messageDeJouer: textes["attenteServeurInjoignable"]),
+                ["Lève la tête"] = (calques, textes) => LeveLaTete(calques, textes),
+                ["Lève la tête, entrée injoignable"] = (calques, textes) => LeveLaTete(calques, textes).Afficher(message: textes["attenteServeurInjoignable"]),
             };
 
         // Mesures en unités entières après arrondi au pixel : un demi-pixel n'est pas un débordement.
@@ -219,11 +218,18 @@ namespace Arpendo.Client.Rendu.Tests
             ecran.Afficher(message, icone, peutContinuer: true);
         }
 
-        static FeuilleDuParcours Feuille(Calques calques, IReadOnlyDictionary<string, string> textes, PageDEntree page)
+        static EcranDeLaCouleur Couleur(Calques calques, IReadOnlyDictionary<string, string> textes)
         {
-            var feuille = new FeuilleDuParcours(textes, "");
-            feuille.Montrer(calques, page, annulable: true);
-            return feuille;
+            var ecran = new EcranDeLaCouleur(textes);
+            calques[Calque.Ecran].Add(ecran);
+            return ecran;
+        }
+
+        static EcranLeveLaTete LeveLaTete(Calques calques, IReadOnlyDictionary<string, string> textes)
+        {
+            var ecran = new EcranLeveLaTete(textes, "");
+            calques[Calque.Ecran].Add(ecran);
+            return ecran;
         }
 
         static EcranDAttente EnEchec(EcranDAttente attente)

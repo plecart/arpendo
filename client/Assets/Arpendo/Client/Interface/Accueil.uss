@@ -1,6 +1,5 @@
 /*
- * L'Accueil (EcranDAccueil) : spec UX §5 ; et le corps de la feuille du parcours (FeuilleDuParcours), §5.3 et §6. Le
- * champ du code est dans Champs.uss, le curseur dans Curseur.uss.
+ * L'Accueil (EcranDAccueil) : spec UX §5. Le champ du code est dans Champs.uss, le curseur dans Curseur.uss.
  */
 
 /* Les deux blocs sont collés en bas ; le C# donne à la colonne sa hauteur, celle d'avant le clavier. */
@@ -47,15 +46,4 @@
 .accueil > .zone-sure--clavier {
     transition-duration: var(--motion-base-entree);
     transition-timing-function: var(--ease-entree);
-}
-
-.parcours__avertissement > .bouton {
-    align-self: flex-start;
-    margin-top: var(--space-2);
-    /* Son libellé s'aligne sur le texte au-dessus. */
-    padding-left: 0;
-}
-
-.parcours__grille {
-    margin-top: var(--space-4);
 }

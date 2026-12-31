@@ -6,7 +6,8 @@ using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Interface
 {
-    /// <summary>Ce que l'interface lit du système, tel qu'il le donne : elle en décide ailleurs.</summary>
+    /// <summary>Ce que l'interface lit du système, tel qu'il le donne : elle en décide ailleurs ; et ce qu'elle y
+    /// règle, la barre d'état.</summary>
     public interface ISysteme
     {
         /// <summary>Vrai si le système demande le mode sombre ; un mode non défini est clair.</summary>
@@ -39,6 +40,12 @@ namespace Arpendo.Client.Interface
         /// Le plus grand rayon des quatre coins de l'écran, en pixels ; <c>null</c> si le système ne le donne pas.
         /// </summary>
         float? RayonDesCoins { get; }
+
+        /// <summary>
+        /// Fonce l'heure et les icônes de la barre d'état, pour un fond clair, ou les rend claires. Le système peut
+        /// l'oublier hors de l'application : qui les fonce le redemande à chaque relecture.
+        /// </summary>
+        void FoncerLaBarreDEtat(bool foncee);
     }
 
     /// <summary>
@@ -99,7 +106,7 @@ namespace Arpendo.Client.Interface
     /// <summary>
     /// Le système du téléphone. Unity 6000.3 n'expose ni le réglage des animations, ni la hauteur du
     /// clavier, ni les coins de l'écran : ils se lisent par JNI. Hors d'Android, le mode clair, les animations,
-    /// aucun clavier, et des coins inconnus.
+    /// aucun clavier, des coins inconnus, et pas de barre d'état.
     /// </summary>
     public sealed class SystemeDuTelephone : ISysteme
     {
@@ -139,5 +146,12 @@ namespace Arpendo.Client.Interface
         /// <inheritdoc/>
         public float? RayonDesCoins =>
             Application.platform == RuntimePlatform.Android ? CoinsDAndroid.PlusGrandRayon() : null;
+
+        /// <inheritdoc/>
+        public void FoncerLaBarreDEtat(bool foncee)
+        {
+            if (Application.platform == RuntimePlatform.Android)
+                FenetreDAndroid.FoncerLaBarreDEtat(foncee);
+        }
     }
 }

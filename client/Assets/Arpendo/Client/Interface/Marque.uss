@@ -175,11 +175,6 @@
     margin-left: var(--space-2);
 }
 
-/* Le glyphe d'un avertissement sur le vert, dans les deux modes (§1.5, troisième règle) : l'échec aussi. */
-.ecran-de-marque__glyphe {
-    color: #F5C77E;
-}
-
 .ecran-de-marque__place-des-liens {
     height: var(--touch-target-min);
 }

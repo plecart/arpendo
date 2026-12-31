@@ -118,9 +118,6 @@ namespace Arpendo.Client.Partie
             _messageDeCreer.Afficher(messageDeCreer, iconeDeCreer);
         }
 
-        /// <summary>Ramène la colonne en haut.</summary>
-        public void RevenirEnHaut() => Defilement.scrollOffset = Vector2.zero;
-
         /// <summary>Ajoute à la hiérarchie d'accessibilité ce que l'écran affiche, de haut en bas.</summary>
         public void AjouterA(AccessibilityHierarchy hierarchie)
         {

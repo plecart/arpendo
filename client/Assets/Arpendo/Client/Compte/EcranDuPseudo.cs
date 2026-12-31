@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Interface;
-using UnityEngine;
 using UnityEngine.Accessibility;
 using UnityEngine.UIElements;
 
@@ -79,7 +78,7 @@ namespace Arpendo.Client.Compte
             _continuer.Actif = peutContinuer;
             _reessayer.style.display = peutReessayer ? DisplayStyle.Flex : DisplayStyle.None;
             if (Champ.Message != affiche)
-                Defilement.scrollOffset = Vector2.zero;
+                RevenirEnHaut();
         }
 
         /// <summary>Ajoute à la hiérarchie d'accessibilité ce que l'écran affiche, de haut en bas.</summary>

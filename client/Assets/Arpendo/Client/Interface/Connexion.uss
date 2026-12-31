@@ -23,16 +23,6 @@
     padding: 0;
 }
 
-/* Le soulignement : USS n'en a pas ; le bas d'une ligne de type-label est à environ 4 dp sous les lettres. */
-.connexion__liens .bouton__libelle {
-    border-bottom-width: 1px;
-    border-bottom-color: var(--on-frame);
-}
-
-.connexion__liens .bouton__couche {
-    background-color: var(--on-frame);
-}
-
 /*
  * Le bouton officiel de Google (§4), blanc dans les deux modes. Les couleurs, le contour, le logo de 20 dp et les écarts de 12 et
  * 10 dp viennent des règles de marque de Google, pas des jetons de la spec

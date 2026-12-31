@@ -227,14 +227,15 @@ namespace Arpendo.Client.Tests.Demarrage
             Assert.That(Lus(), Does.Contain(Textes.Fr["rejoindreTitre"]));
 
             Toucher("Créer la partie");
-            Assert.That(Ecrans(), Is.EqualTo("EcranDAccueil, FeuilleModale"));
+            Assert.That(Ecrans(), Is.EqualTo("EcranDeLaCouleur"));
             Assert.That(Lus().First(), Is.EqualTo("Choisis ta couleur"));
             Assert.That(Le("Suivant").Actif, Is.False);
 
             ToucherLaCouleur(3);
             Toucher("Suivant");
-            // Le message sous « Jouer » a son nœud, vide et muet.
-            Assert.That(Lus().Where(libelle => libelle.Length > 0), Is.EqualTo(new[] { "Lève la tête", "Jamais au volant", "Jamais dans un lieu privé", "Conditions d'utilisation", "Jouer" }));
+            Assert.That(Ecrans(), Is.EqualTo("EcranLeveLaTete"));
+            // Le message au-dessus de « Jouer » a son nœud, vide et muet.
+            Assert.That(Lus().Where(libelle => libelle.Length > 0), Is.EqualTo(new[] { "Lève la tête", "Jamais au volant", "Jamais dans un lieu privé", "Jouer", "Conditions d'utilisation" }));
 
             _serveur.Routes[CreerLaPartie] = (201, Partie);
             _serveur.Routes[LireLaPartie] = (200, EnPartie);
@@ -279,20 +280,20 @@ namespace Arpendo.Client.Tests.Demarrage
         }
 
         [Test]
-        public void La_mise_a_jour_passe_par_dessus_l_Accueil_et_sa_feuille([Values] bool feuille)
+        public void La_mise_a_jour_passe_par_dessus_l_Accueil_et_Leve_la_tete([Values] bool leveLaTete)
         {
             ArriverSurLAccueil();
-            if (feuille)
+            if (leveLaTete)
                 AllerALeveLaTete();
             _serveur.Statut = 426;
             _serveur.Routes.Clear();
-            Toucher(feuille ? "Jouer" : "Créer la partie");
-            Assert.That(Ecrans(), Does.EndWith("EcranDeMiseAJour").And.Not.Contains("FeuilleModale"));
+            Toucher(leveLaTete ? "Jouer" : "Créer la partie");
+            Assert.That(Ecrans(), Does.EndWith("EcranDeMiseAJour").And.Not.Contains("EcranLeveLaTete"));
             Assert.That(Lus(), Does.Contain(Textes.Fr["miseAJourAction"]));
         }
 
         [Test]
-        public void Une_session_perdue_sur_la_feuille_mene_a_Connexion()
+        public void Une_session_perdue_sur_Leve_la_tete_mene_a_Connexion()
         {
             ArriverSurLAccueil();
             AllerALeveLaTete();

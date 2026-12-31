@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Arpendo.Domaine.Interface;
 using UnityEngine;
 using UnityEngine.Accessibility;
 using UnityEngine.UIElements;
@@ -34,7 +35,7 @@ namespace Arpendo.Client.Interface
             _nom = new Logotype(textes["marqueNom"]);
             _accroche = accroche.Length > 0 ? accroche : new[] { new Texte(Texte.Corps, textes["marqueAccroche"]) };
             var icone = new Icone();
-            icone.Montrer(Icone.Avertissement, "ecran-de-marque__glyphe");
+            icone.Montrer(IconeDeMessage.Avertissement);
             _texteDuMessage.CentrerSurLaPremiereLigne(icone);
             _message = new Bloc("ecran-de-marque__message", icone, _texteDuMessage);
 

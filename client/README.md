@@ -201,7 +201,9 @@ ouverte quand le mode (`AndroidApplication.onConfigurationChanged`) ou l'échell
 Les animations se lisent par JNI (`animator_duration_scale`), et rien ne signale leur changement. La
 hauteur du clavier logiciel aussi (`ClavierDAndroid`) : `TouchScreenKeyboard.area` est nul sur Android. Et le
 plus grand rayon des coins de l'écran (`CoinsDAndroid`), à partir d'Android 12 ; `null` si le système ne le
-donne pas.
+donne pas. L'interface n'y règle qu'une chose, `FoncerLaBarreDEtat` : l'heure et les icônes de la barre d'état,
+foncées sur un fond clair (`FenetreDAndroid`, sur le fil d'interface d'Android). Une page qui les fonce le redemande à
+chaque relecture du système, et les rend claires en quittant son panneau.
 Un test y met le sien (`FauxSysteme`), à chaud.
 
 `Apparence` en tire deux classes, sur la racine de l'interface : `sombre`, que `Jetons/Sombre.uss`
@@ -237,8 +239,8 @@ Google (`Connexion.uss`), et trois à icône seule, que leur libellé nomme au l
 90 × 66 dp, accent), le geste de convention sans fond (48 dp), et le flottant, un rond de 56 dp sur la carte
 (`Recentrer.uss`). Un texte se replie, un bouton grandit avec lui. Désactivé (§1.9), un
 bouton prend des couleurs en retrait, sans l'opacité du thème d'Unity ; celui de Google garde les siennes, à
-38 % d'opacité. Sous la classe `page-verte`, celle d'un fond vert bord à bord, le texte est en `on-frame` et le
-bouton d'action s'inverse le jour (§1.9).
+38 % d'opacité. Sous la classe `page-verte`, celle d'un fond vert bord à bord, le texte est en `on-frame`, le
+bouton d'action s'inverse le jour (§1.9), un lien est souligné et le glyphe d'un avertissement a sa couleur (§1.5).
 `Pointe` dessine au `Painter2D` la surface de l'action, du secondaire et de la flèche, en pointe des deux côtés
 (§1.3) : son fond, son contour et l'avancée de ses pointes lui viennent de l'USS, et l'avancée ne change pas quand le
 bouton grandit. `--pointe-gauche` dit son bord gauche : 1, une pointe ; 0, un bord droit ; -1, une entaille où une autre
@@ -248,9 +250,10 @@ premier, rien ne se redessine. La cible tactile reste le rectangle.
 qu'il accompagne, à toute échelle de police ; `Texte.AmenerEnVue` fait défiler jusqu'au
 message qui paraît, ou jusqu'à ce qui se lit avec lui.
 `Bouton.EnCours` y remplace le libellé ou l'icône par un `Indicateur` (§13.2), qui tourne même animations coupées.
-`LigneDeMessage` est le message sous un champ ou une action (§1.9), en `type-label`, derrière l'icône de son état ;
-vide, elle ne prend aucune place. `ActionEtMessage` pose encore, dans la feuille du parcours, le message de l'ancien
-dessin sous son bouton (§13.3), et l'amène en vue s'il paraît hors d'elle.
+`LigneDeMessage` est le message sous un champ ou une action (§1.9), en `type-label`, derrière l'icône de son état, ou
+une phrase à icône que la page place, en `type-body` ; vide, elle ne prend aucune place.
+`Hexagone` porte la géométrie de l'hexagone, en fonctions pures : ses sommets, ce qu'il contient, ce qu'une droite en
+coupe.
 
 `Icone` : un dessin de Phosphor à 24 dp (§1.8), sa couleur à la feuille de qui le porte. Une icône de
 plus est une constante, ajoutée à `Icone.Glyphes`, que l'atlas de la police porte (« `Polices/` »).
@@ -292,12 +295,12 @@ de l'accroche, avec son glyphe.
 - `Forme` : une forme en maillage déjà triangulé, d'une teinte, que l'USS lui donne avec son fichier et son
   opacité. Elle se pose sur le carré du signe et en déborde ; elle ne se redessine que si sa taille, son fichier
   ou sa teinte change, et refuse un fichier mal formé.
-- `SigneDePres` : le signe vu de tout près (§4), fond du pseudo et de l'Accueil, et fait pour la couleur, qui ne l'a pas encore, à la même place :
+- `SigneDePres` : le signe vu de tout près (§4), fond du pseudo, de l'Accueil et de la couleur, à la même place :
   l'œuf et l'hexagone au `Painter2D`, l'anneau par la `Forme` de la trame. Il descend de ce qu'il lui manque pour porter la plus
   haute des têtes de ces trois pages, qu'il compose, invisibles, dans la zone sûre, et mesure ligne à ligne
-  (`Texte.Lignes`) ; à 100 %, sous une barre d'état de 24 dp, il ne lui manque rien. `PoserDessous` fait suivre ce qui est sous lui. La classe
-  `tete` place un titre où il l'a mesuré ;
-- `EcranDuSigne` : la page posée sur lui, base du pseudo et de l'Accueil. Sa tête est sur l'hexagone ; ce qui
+  (`Texte.Lignes`) ; à 100 %, sous une barre d'état de 24 dp, il ne lui manque rien. `PoserDessous` fait suivre ce qui est sous lui, et
+  `PoserDansLOeuf` pose un dessin sur son œuf, sous sa trame. La classe `tete` place un titre où il l'a mesuré ;
+- `EcranDuSigne` : la page posée sur lui, base du pseudo, de l'Accueil et de la couleur. Sa tête est sur l'hexagone ; ce qui
   défile, dessous, s'arrête au-dessus du clavier, ou à la marge du bas du dessin, 34 dp ou 5 % de la hauteur, hors des coins ;
 - `Logotype` : le nom sur toute la largeur qu'on lui donne, du trait de sa première lettre à celui de sa
   dernière, d'après les métriques de la police.
@@ -324,10 +327,16 @@ qu'il faut pour que « Rejoindre une partie » reste au-dessus de lui ; trop hau
 montre à partir du champ, sa flèche avec lui. Fermé, tout revient en `motion-base`. Toucher la colonne ailleurs que la
 saisie lui laisse le focus, pour la raison de « Continuer », et pour que « Créer ta partie » s'atteigne en défilant.
 
-`Partie/FeuilleDuParcours` : la feuille par-dessus l'Accueil, une vue sans logique elle aussi — la
-couleur (§5.3), puis « Lève la tête » (§6), sans se refermer entre les deux. Le glissement, le voile et le retour
-Android ramènent de l'une à l'autre, puis à l'Accueil. Le message sous le bouton de la couleur prend sa place au
-corps, qui défile pour garder la grille en vue.
+`Partie/EcranDeLaCouleur` (`Couleurs.uss`) : la page des couleurs (§5.3), une vue sans logique elle aussi, sur
+`SigneDePres` : `MorceauDeCarte` entre l'anneau et l'œuf, `GrilleDesCouleurs`, et « Suivant » ou « Jouer » en bas. Les
+couleurs sont au milieu de la place qui va de l'œuf au bouton. Le message, ⚠, paraît sous elles ou au-dessus du bouton, et se
+prend sur le vide du bas : elles ne bougent que s'il n'y tient pas. À 200 %, tout défile, bouton compris.
+
+`Partie/EcranLeveLaTete` (`Leve.uss`) : « Lève la tête » (§6), une page verte sans relief. `Horizon`, son image, prend la
+place que le texte laisse, du haut de l'écran à 3 % de la hauteur au-dessus du titre, un quart de l'écran au moins : au-delà, le
+texte défile sous elle. Le titre est en `type-hero`, plus petit s'il ne tient pas, coupé après son premier mot. La place du
+message, entre les règles et « Jouer », est gardée tant qu'il ne paraît pas : le titre ne bouge à aucune échelle de police. De
+jour, la page fonce la barre d'état.
 
 `Arpendo.Client.Rendu.Tests` vérifie chaque écran en `fr-XA`, la police du système à 200 %, dans les deux
 modes à 360 × 800, et en clair à 461 × 1024 : tout texte entier, rien hors de son parent, aucun
@@ -370,7 +379,7 @@ rapport de bug. Aucun réglage du client ne le coupe sans la réduction du code 
 `Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors les mesures que son en-tête nomme. La saisie du code est en `type-mono` : Roboto
 Mono, interlettrée de 0,30 em.
 
-Les quatre autres composants de l'entrée en partie, sous `Partie/`. Chacun affiche l'état qu'on lui donne et
+Les autres composants de l'entrée en partie, sous `Partie/`. Chacun affiche l'état qu'on lui donne et
 n'en change pas de lui-même : il lève le geste du joueur, et qui le tient répond.
 
 - `CurseurDeDuree` (`Curseur.uss`, §5.1) : le titre « Créer ta partie », la durée choisie au bout de sa ligne, et les
@@ -378,17 +387,19 @@ n'en change pas de lui-même : il lève le geste du joueur, et qui le tient rép
   se saisit ; `CranLePlusProche` aimante l'appui comme le glissement. Un `ScrollView` reprend le doigt que
   capture l'un de ses éléments : le curseur arrête l'événement avant lui. Flèches au clavier, un seul nœud
   `AccessibilityRole.Slider` au lecteur d'écran, qui lit la durée en toutes lettres et l'incrémente ;
-- `GrilleDesCouleurs` (`Couleurs.uss`, §5.3) : les dix `PastilleDeCouleur`, 5 × 2, et le message sous elles,
-  amené en vue quand il paraît. En lecture, l'indicateur les remplace après 600 ms, aussitôt si c'est
-  « Réessayer » qui relit ; en échec, le message et « Réessayer ». Le cadre garde sa hauteur. La coche prend
-  celui des deux jetons, `surface` ou `on-surface`, qui se lit sur la couleur ;
-- `ApercuDeLaCouleur` (`Couleurs.uss`, §5.3) : trois hexagones jointifs dessinés au `Painter2D`, d'un seul
-  tour, sans arête entre eux (§3.3) ; en `outline` sans couleur choisie. Un décor pour le lecteur d'écran ;
-- `MorceauDeCarte` (`Couleurs.uss`, §5.3) : un quartier de Paris entre l'anneau et l'œuf du signe vu de près, fait pour
-  remplacer l'aperçu sur la page des couleurs ; aucune page ne le pose encore. Il se met sur le carré du signe,
-  comme une `Forme`, et son fichier donne, couche par couche, ce qui s'y dessine. `Teinte` donne à chaque surface sa
-  couleur sur la carte du jeu, `CouleursDuFond` ou `CouleursDesTuiles`, dans le mode du système ; sans couleur
-  choisie, les trois tuiles sont libres.
+- `GrilleDesCouleurs` (`Couleurs.uss`, §5.3) : les dix `PastilleDeCouleur`, en quinconce, cinq et cinq ; `Places` en donne
+  la taille et l'écart d'après la largeur de l'écran. En lecture, l'indicateur les remplace après 600 ms, aussitôt si
+  c'est « Réessayer » qui relit ; en échec, le message et « Réessayer ». Elle garde sa hauteur ;
+- `PastilleDeCouleur` : un hexagone au `Painter2D`, dont la cible est l'hexagone et non son rectangle (§1.4). Prise, son
+  dessin rayé remplace le plein en `motion-fast`. La coche est crème, ou à l'encre sur les quatre couleurs les plus claires
+  (§1.5) ;
+- `MorceauDeCarte` (`Couleurs.uss`, §5.3) : un quartier de Paris entre l'anneau et l'œuf du signe vu de près. Il remplit
+  le carré du signe, comme une `Forme`, et son fichier donne, couche par couche, ce qui s'y dessine. `Teinte` donne à chaque
+  surface sa couleur sur la carte du jeu, `CouleursDuFond` ou `CouleursDesTuiles`, dans le mode du système ; sans couleur
+  choisie, les trois tuiles sont libres ;
+- `Horizon` (`Leve.uss`, §6) : le soleil, trois collines et un village au `Painter2D`, au tracé de
+  `documents/audit-visuel/directions/g/etats/leve.js`, que `HorizonTests` compare nombre par nombre. Il se rogne sans se
+  déformer, le fond centré, le village au bas, et ne se redessine que si sa taille ou le mode change.
 
 Les couleurs des joueurs viennent de `PaletteDesJoueurs`, par `CouleurDuJoueur`, jamais d'une feuille de style.
 
@@ -405,7 +416,8 @@ Quatre outils, réutilisables par les vues :
   de `Systeme`, à chaud. UI Toolkit ne suit pas celle d'Android, que la spec UX §1.2 veut suivie
   jusqu'à 200 %. La règle USS donne cette taille en `--taille-du-texte`, sans unité, que lit le C# : la
   taille posée suit aussi un changement de palier ou de classe. Un `font-size` pris à un jeton de taille n'aurait aucun effet ;
-- `MesureDeTexte` : la taille d'un contenu sur une seule ligne, et les métriques de ses lettres dans une police ;
+- `MesureDeTexte` : la taille d'un contenu sur une seule ligne, le plus grand corps où ses lignes tiennent dans une
+  largeur, et les métriques de ses lettres dans une police ;
 - `Ecran` : le passage des unités du panneau aux pixels de l'écran.
 
 `Jetons/` : les jetons de la spec UX §1 en variables USS (ADR `client-07`, « Jetons d'interface »),
@@ -465,7 +477,7 @@ une variante, une ligne de `PolicesDInterface.Variantes` : `Lato-Bold-headline.a
 rapport sert les deux paliers d'un jeton quand la hauteur de ligne, qu'UI Toolkit arrondit au pixel supérieur,
 tombe juste à chacun, à 100 % comme à 200 % ; `type-display` et `type-label` en demandent deux, et
 `.grand-palier .type-display`, comme `.grand-palier .type-label`, désigne le second. `Lato-Bold-hero` et `Roboto-Medium-nom`
-servent le pseudo saisi et le nom en tête de l'Accueil, dont la spec ne dit pas l'interligne : c'est celui du dessin validé.
+servent `type-hero` et le nom en tête de l'Accueil, dont la spec ne dit pas l'interligne : c'est celui du dessin validé.
 
 `Typographie.uss` porte les styles de texte : une classe par jeton de la spec UX §1.2 et par graisse, sa
 taille et son `FontAsset`. Un jeton y entre avec le premier texte qui l'emploie.
@@ -1089,7 +1101,7 @@ la carte directement.
 
 - `Demarrage/PiloteDuDemarrage` déroule la séquence sous l'écran d'attente et montre l'écran de son
   arrêt : l'échec et « Réessayer », Connexion, le choix du pseudo, l'Accueil, ou la mise à jour, qui s'ouvre
-  aussi à tout moment sur une 426, par-dessus une feuille ouverte. Séquence finie, il retire ses écrans,
+  aussi à tout moment sur une 426, par-dessus l'écran affiché. Séquence finie, il retire ses écrans,
   et `Amorce` lance le pilote
   du jeton de carte. Le réseau absent pendant l'attente est le bandeau de priorité 6.
 - `Compte/PiloteDeConnexion` mène l'écran Connexion (spec UX §4) :
@@ -1118,12 +1130,14 @@ la carte directement.
   ligne, l'envoi compris, le bandeau de priorité 6 vient du réseau qu'il lit lui-même, l'écran ne
   lançant aucune requête. Le compte ayant son pseudo, la séquence se redéroule depuis la première
   étape.
-- `Partie/PiloteDeLAccueil` mène le parcours d'entrée en partie (spec UX §5 à §6) : une `EntreeEnPartie` et une
-  `FeuilleDuParcours` neuves par arrivée. Il lui donne la frappe, les gestes et le retour au premier plan
+- `Partie/PiloteDeLAccueil` mène le parcours d'entrée en partie (spec UX §5 à §6) : une `EntreeEnPartie` neuve par
+  arrivée, et ses trois pages, l'Accueil, la couleur et « Lève la tête », qu'il met l'une à la place de l'autre dans le calque
+  de l'écran, d'un coup, chacune avec sa hiérarchie du lecteur d'écran. Hors de l'Accueil, la page garde le focus et le
+  retour Android ramène à la précédente. Il donne à `EntreeEnPartie` la frappe, les gestes et le retour au premier plan
   (`OnApplicationPause`, que lui passe `Amorce`, et non le focus, que le clavier prend aussi), recompose la ligne de fin chaque seconde, à l'heure et au
-  fuseau du téléphone, et annonce chaque échec au lecteur d'écran. Un échec s'y dit sous son action, jamais dans
-  un bandeau. « Créer la partie », la feuille qui s'ouvre et le départ ferment le clavier. Le joueur entré en
-  partie, la feuille est retirée et la séquence se redéroule : elle trouve sa partie et mène à la carte.
+  fuseau du téléphone, et annonce chaque échec au lecteur d'écran. Un échec s'y dit près de son action, jamais dans
+  un bandeau. « Créer la partie », toute page qui remplace l'Accueil et le départ ferment le clavier. Le joueur entré en
+  partie, la séquence se redéroule : elle trouve sa partie et mène à la carte.
 
 `Carte/PiloteDuJetonDeCarte` donne l'heure à `JetonDeCarte` à chaque image et ouvre la carte au premier
 jeton, une seule fois. D'ici là, l'écran est le fond uni de la caméra (`FondDeLaCamera`, « L'interface »),

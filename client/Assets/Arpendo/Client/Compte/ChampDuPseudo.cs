@@ -127,22 +127,12 @@ namespace Arpendo.Client.Compte
             Saisie.schedule.Execute(CurseurEnFin);
         }
 
-        // Du plus grand au premier corps où il tient : le résultat ne dépend pas de la taille précédente. La largeur
-        // n'est pas tout à fait proportionnelle au corps (3 % de plus à 36 dp qu'à 86, 6000.3.30f1) : elle se remesure.
         void Ajuster()
         {
             var place = Saisie.contentRect.width - AuBout;
             if (!(place > 0f && _corps > 0f))
                 return;
-            float Largeur(float corps)
-            {
-                _texte.style.fontSize = corps;
-                return _texte.MesurerSurUneLigne(Saisie.value).x;
-            }
-
-            var (corps, largeur) = (_corps, Largeur(_corps));
-            while (largeur > place)
-                largeur = Largeur(corps *= place / largeur);
+            _texte.Ajuster(_corps, place, Saisie.value);
             PreparerLeCurseur();
         }
 

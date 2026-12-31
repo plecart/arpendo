@@ -17,6 +17,11 @@
     color: var(--on-surface);
 }
 
+/* Il suit la largeur de l'écran, pas la police du système (§1.2) : le C# lui donne sa taille. */
+.type-hero {
+    -unity-font-definition: url("Polices/Lato-Bold-hero.asset");
+}
+
 .type-display {
     --taille-du-texte: var(--type-display-size);
     -unity-font-definition: url("Polices/Lato-Bold-display.asset");

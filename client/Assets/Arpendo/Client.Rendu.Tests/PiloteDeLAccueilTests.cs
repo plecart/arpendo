@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
@@ -17,8 +18,8 @@ using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Rendu.Tests
 {
-    /// <summary>Le focus du champ du code, donc le clavier, la feuille et l'heure, de l'arrivée au départ (spec UX
-    /// §5 à §6).</summary>
+    /// <summary>Les pages du parcours, le focus, donc le clavier et le retour Android, la barre d'état et l'heure, de
+    /// l'arrivée au départ (spec UX §5 à §6).</summary>
     public class PiloteDeLAccueilTests : TestsDeRendu
     {
         // Chaque réponse attend le test, comme le réseau.
@@ -32,11 +33,13 @@ namespace Arpendo.Client.Rendu.Tests
 
             public Task<ReponseDInvitation> VerifierLeCode(string code) => (Code = new TaskCompletionSource<ReponseDInvitation>()).Task;
 
+            public TaskCompletionSource<ReponseDeParticipation> Entree { get; private set; }
+
             public Task<ReponseDeParticipation> Creer(DureeDePartie duree, int colorId) => throw new NotSupportedException();
 
-            public Task<ReponseDeParticipation> Rejoindre(string code, int colorId) => throw new NotSupportedException();
+            public Task<ReponseDeParticipation> Rejoindre(string code, int colorId) => (Entree = new TaskCompletionSource<ReponseDeParticipation>()).Task;
 
-            public Task<IssueAuthentifiee> DaterLAvertissement() => throw new NotSupportedException();
+            public Task<IssueAuthentifiee> DaterLAvertissement() => Task.FromResult(Succes);
         }
 
         FaussePartie _partie;
@@ -48,8 +51,7 @@ namespace Arpendo.Client.Rendu.Tests
         {
             _maintenant = new DateTimeOffset(2026, 8, 13, 16, 42, 0, TimeSpan.Zero);
             _pilote = new PiloteDeLAccueil(Calques, Textes.Fr, new Configuration(), _partie = new FaussePartie(), () => _maintenant, TimeZoneInfo.Utc);
-            Calques[Calque.Ecran].Add(_pilote.Ecran);
-            _pilote.Arriver(avertissementLu: true);
+            _pilote.Arriver(avertissementLu: false);
         }
 
         TextField Saisie => _pilote.Ecran.Champ.Saisie;
@@ -66,7 +68,7 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         [UnityTest]
-        public IEnumerator Le_clavier_ne_s_ouvre_pas_a_l_arrivee_reste_pendant_la_verification_et_se_ferme_sous_la_feuille()
+        public IEnumerator Le_clavier_ne_s_ouvre_pas_a_l_arrivee_reste_pendant_la_verification_et_se_ferme_sur_les_couleurs()
         {
             Assert.That(Focalise, Is.Not.SameAs(Saisie));
             Saisie.Focus();
@@ -79,10 +81,32 @@ namespace Arpendo.Client.Rendu.Tests
             Saisie.value = "K7MP2";
             Assert.That((Saisie.value, _pilote.Ecran.Champ.Message), Is.EqualTo(("K7MP2Q", "")));
 
-            _partie.Code.SetResult(new ReponseDInvitation(Issue(new Jeton("jeton", 1)), new[] { 3 }));
-            yield return FinDeTransition();
-            Assert.That(Focalise, Is.Not.SameAs(Saisie));
-            Assert.That(Calques.Q<FeuilleModale>().Contains(Focalise), Is.True, "la feuille entend le retour Android");
+            _partie.Code.SetResult(Couleurs);
+            yield return null;
+            Assert.That(Page, Is.InstanceOf<EcranDeLaCouleur>());
+            Assert.That(Focalise, Is.SameAs(Page));
+        }
+
+        // Sans le focus, elle n'entendrait pas le retour Android. Un bouton touché le prend, puis le perd en se désactivant.
+        [UnityTest]
+        public IEnumerator Chaque_page_a_le_focus_et_le_retour_Android_mene_a_la_precedente_sauf_pendant_l_entree()
+        {
+            Aller(PageDEntree.LeveLaTete);
+            yield return null;
+            Assert.That(Focalise, Is.SameAs(Calques.Q<EcranLeveLaTete>()));
+            Toucher("Jouer");
+            yield return null;
+            Assert.That(Focalise, Is.SameAs(Calques.Q<EcranLeveLaTete>()));
+            Retour();
+            Assert.That(Page, Is.InstanceOf<EcranLeveLaTete>(), "la partie est peut-être en train de naître");
+
+            _partie.Entree.SetResult(new ReponseDeParticipation(Issue(new JetonIndisponible(IssueDEchange.ErreurServeur))));
+            _partie.Lecture.SetResult(new ReponseDeMaPartie(Succes, null, avertissementLu: true));
+            Retour();
+            yield return null;
+            Assert.That(Focalise, Is.SameAs(Calques.Q<EcranDeLaCouleur>()));
+            Retour();
+            Assert.That(Page, Is.SameAs(_pilote.Ecran));
         }
 
         [UnityTest]
@@ -94,28 +118,50 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Focalise, Is.Not.SameAs(Saisie));
         }
 
-        // La feuille ne finit pas de sortir par-dessus l'écran suivant.
-        [UnityTest]
-        public IEnumerator Au_depart_la_feuille_n_est_plus_la_et_le_champ_a_perdu_le_focus([Values] bool feuille)
+        [Test]
+        public void Au_depart_le_champ_a_perdu_le_focus()
         {
-            var (feuilles, focalise) = (-1, true);
-            _pilote.SequenceAReprendre += () => (feuilles, focalise) = (Calques[Calque.Feuille].childCount, Focalise == Saisie);
-            if (feuille)
-            {
-                Saisie.value = "K7MP2Q";
-                Toucher("Rejoindre");
-                _partie.Code.SetResult(new ReponseDInvitation(Issue(new Jeton("jeton", 1)), new[] { 3 }));
-                yield return FinDeTransition();
-                _pilote.RevenirAuPremierPlan();
-                _partie.Code.SetResult(new ReponseDInvitation(PerteDeSession));
-            }
+            var focalise = true;
+            _pilote.SequenceAReprendre += () => focalise = Focalise == Saisie;
+            Toucher("Créer la partie");
+            Saisie.Focus();
+            _partie.Lecture.SetResult(new ReponseDeMaPartie(Issue(new SessionPerdue("session_remplacee"))));
+            Assert.That(focalise, Is.False);
+        }
+
+        // De jour, le ciel de « Lève la tête » est pâle : l'heure et les icônes s'y foncent, et là seulement (spec UX §6).
+        // Une autre application ou un changement de mode peuvent faire oublier le réglage au système.
+        [Test]
+        public void La_barre_d_etat_n_est_foncee_que_sur_Leve_la_tete_de_jour([Values] PageDEntree page, [Values] bool sombre)
+        {
+            Reglages.ModeSombre = sombre;
+            Aller(page);
+            var deJour = page == PageDEntree.LeveLaTete;
+            Assert.That(Reglages.BarreDEtatFoncee, Is.EqualTo(deJour && !sombre));
+
+            Reglages.FoncerLaBarreDEtat(false);
+            RendreLeFocusALApplication();
+            Assert.That(Reglages.BarreDEtatFoncee, Is.EqualTo(deJour && !sombre), "au retour d'une autre application");
+
+            Reglages.ModeSombre = !sombre;
+            Reglages.Appliquer();
+            Assert.That(Reglages.BarreDEtatFoncee, Is.EqualTo(deJour && sombre), "au changement de mode");
+        }
+
+        [Test]
+        public void La_barre_d_etat_redevient_claire_des_qu_on_quitte_la_page([Values("retour", "entrée", "couleur prise", "refus")] string sortie, [Values] bool sombre)
+        {
+            Reglages.ModeSombre = sombre;
+            Aller(PageDEntree.LeveLaTete);
+            if (sortie == "retour")
+                Retour();
             else
-            {
-                Toucher("Créer la partie");
-                Saisie.Focus();
-                _partie.Lecture.SetResult(new ReponseDeMaPartie(PerteDeSession));
-            }
-            Assert.That((feuilles, focalise), Is.EqualTo((0, false)));
+                Toucher("Jouer");
+            if (sortie == "entrée")
+                _partie.Entree.SetResult(new ReponseDeParticipation(Succes, new PartieActive("partie-1", "K7MP2Q", _maintenant, 300, 4, "plein")));
+            else if (sortie != "retour")
+                _partie.Entree.SetResult(new ReponseDeParticipation(Refus(sortie == "refus" ? "partie_complete" : "couleur_prise")));
+            Assert.That((Page is EcranLeveLaTete, Reglages.BarreDEtatFoncee), Is.EqualTo((false, false)));
         }
 
         // Le clavier qui se ferme rend le focus à l'application : ce n'est pas un retour au premier plan.
@@ -125,14 +171,14 @@ namespace Arpendo.Client.Rendu.Tests
             Saisie.value = "K7MP2Q";
             Toucher("Rejoindre");
             var ouverture = _partie.Code;
-            ouverture.SetResult(new ReponseDInvitation(Issue(new Jeton("jeton", 1)), new[] { 3 }));
+            ouverture.SetResult(Couleurs);
             RendreLeFocusALApplication();
             Assert.That(_partie.Code, Is.SameAs(ouverture));
             _pilote.RevenirAuPremierPlan();
             var relecture = _partie.Code;
             Assert.That(relecture, Is.Not.SameAs(ouverture));
 
-            relecture.SetResult(new ReponseDInvitation(Issue(new Jeton("jeton", 1)), new[] { 3 }));
+            relecture.SetResult(Couleurs);
             Calques[Calque.Ecran].Clear();
             _pilote.RevenirAuPremierPlan();
             Assert.That(_partie.Code, Is.SameAs(relecture));
@@ -142,11 +188,41 @@ namespace Arpendo.Client.Rendu.Tests
         static void RendreLeFocusALApplication() =>
             ((Action<bool>)typeof(Application).GetField(nameof(Application.focusChanged), BindingFlags.NonPublic | BindingFlags.Static).GetValue(null))?.Invoke(true);
 
-        static IssueAuthentifiee PerteDeSession => Issue(new SessionPerdue("session_remplacee"));
+        static IssueAuthentifiee Succes => Issue(new Jeton("jeton", 1));
+
+        static ReponseDInvitation Couleurs => new ReponseDInvitation(Succes, new[] { 3 });
+
+        VisualElement Page => Calques[Calque.Ecran].Children().Single();
+
+        // De l'Accueil à cette page, d'une partie à rejoindre, la couleur 4 choisie.
+        void Aller(PageDEntree page)
+        {
+            if (page == PageDEntree.Accueil)
+                return;
+            Saisie.value = "K7MP2Q";
+            Toucher("Rejoindre");
+            _partie.Code.SetResult(Couleurs);
+            Envoyer(NavigationSubmitEvent.GetPooled(), Calques.Query(className: "pastille").AtIndex(3));
+            if (page == PageDEntree.LeveLaTete)
+                Toucher("Suivant");
+        }
+
+        void Retour() => Envoyer(NavigationCancelEvent.GetPooled(), Focalise ?? Calques);
+
+        static void Envoyer(EventBase evenement, VisualElement cible)
+        {
+            using (evenement)
+            {
+                evenement.target = cible;
+                cible.SendEvent(evenement);
+            }
+        }
 
         // Celle d'un succès, si le relais rend un jeton.
-        static IssueAuthentifiee Issue(ReponseDuRelais relais) => EchangeAuthentifie.Echanger(new FauxRelais { Reponse = relais },
-            _ => Task.FromResult(ClassificationDesEchanges.ClasserLaReponse(200, null, Encoding.UTF8.GetBytes("{}")))).Result;
+        static IssueAuthentifiee Issue(ReponseDuRelais relais, int statut = 200, string corps = "{}") => EchangeAuthentifie.Echanger(new FauxRelais { Reponse = relais },
+            _ => Task.FromResult(ClassificationDesEchanges.ClasserLaReponse(statut, null, Encoding.UTF8.GetBytes(corps)))).Result;
+
+        static IssueAuthentifiee Refus(string code) => Issue(new Jeton("jeton", 1), 409, @"{""detail"":{""code"":""" + code + @"""}}");
 
         void Toucher(string libelle) => Calques.Query<Bouton>().Where(bouton => bouton.Libelle == libelle).Last().Appuyer();
     }

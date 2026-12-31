@@ -27,6 +27,11 @@ namespace Arpendo.Client.Rendu.Tests
 
         public float? RayonDesCoins { get; set; }
 
+        /// <summary>L'heure et les icônes de la barre d'état sont foncées.</summary>
+        public bool BarreDEtatFoncee { get; private set; }
+
+        public void FoncerLaBarreDEtat(bool foncee) => BarreDEtatFoncee = foncee;
+
         /// <summary>Fait lire à l'interface les réglages du moment.</summary>
         public void Appliquer() => Systeme.Courant = this;
 
