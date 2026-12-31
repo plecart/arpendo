@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Carte
 {
     /// <summary>
-    /// Le bouton « Recentrer » (spec UX §7.2), en bas à droite, au-dessus du cadre du bas, dans le calque
+    /// Le bouton « Recentrer » (spec UX §7.2), un hexagone en bas à droite, au-dessus du cadre du bas, dans le calque
     /// <see cref="Calque.Controles"/> : affiché tant que <see cref="CameraDeCarte.RecentrerVisible"/>. Il ne garde
     /// que le tap (<see cref="CessionDuDoigt"/>).
     /// </summary>
@@ -18,12 +18,9 @@ namespace Arpendo.Client.Carte
     /// </remarks>
     public sealed class VueDeRecentrer : VisualElement
     {
-        // L'écart entre le bouton et le bord haut du cadre du bas, en dp.
-        const float AuDessusDuCadre = 64f;
-
         readonly CameraDeCarte _camera;
         readonly Bouton _bouton;
-        readonly Bloc _place;
+        readonly Hexagone _place;
         readonly OuvertureAnimee _ouverture;
 
         /// <param name="textes">La table des textes (<see cref="Domaine.Interface.Textes"/>).</param>
@@ -40,7 +37,8 @@ namespace Arpendo.Client.Carte
             _bouton.clicked += camera.Recentrer;
             var cadre = new Bloc("recentrer", _bouton);
             _ouverture = new OuvertureAnimee(cadre);
-            _place = new Bloc("recentrer__place", cadre);
+            _place = new Hexagone("recentrer__place");
+            _place.Add(cadre);
             _bouton.AddManipulator(new CessionDuDoigt(surface));
             _place.AddManipulator(new CessionDuDoigt(surface));
             // Le cadre du bas contient déjà la marge du bas de la zone sûre.
@@ -49,7 +47,7 @@ namespace Arpendo.Client.Carte
             zone.Add(_place);
             Add(zone);
 
-            void SuivreLeCadre() => _place.style.marginBottom = cadreDuBas.layout.height + AuDessusDuCadre;
+            void SuivreLeCadre() => _place.style.marginBottom = cadreDuBas.layout.height;
 
             cadreDuBas.RegisterCallback<GeometryChangedEvent>(_ => SuivreLeCadre());
             SuivreLeCadre();
