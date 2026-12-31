@@ -141,7 +141,35 @@ namespace Arpendo.Client.Rendu.Tests
             var dessous = echelle >= 1.5f && taille.x == 360 || echelle == 2f && taille.x == 411;
             Assert.That(fleche.y, Is.EqualTo(dessous ? champ.yMax + 8f : champ.y));
             Assert.That(fleche.xMax, Is.EqualTo(taille.x - 20f), "à droite");
-            Assert.That(Traits[5].worldBound.xMax, Is.LessThan(Coller.center.x - 12f), "la sixième lettre s'arrête avant l'icône « coller »");
+        }
+
+        // Dessous, la flèche ne suffit pas toujours : à 200 %, la ligne d'un petit écran ne porte pas le code entier.
+        [UnityTest]
+        public IEnumerator Le_code_finit_avant_coller_et_ne_rapetisse_que_de_ce_qu_il_faut([Values(320, 360, 411)] int largeur, [Values(1f, 1.3f, 1.5f, 2f)] float echelle, [Values] bool tape)
+        {
+            _code.Saisie.value = tape ? "WWWWWW" : "";
+            Redimensionner(new Vector2Int(largeur, 800));
+            yield return Regler(systeme => systeme.EchelleDePolice = echelle);
+            var corps = Texte.resolvedStyle.fontSize;
+            var vide = Coller.xMin - (Texte.worldBound.x + (6f * 0.90f - 0.30f) * corps);
+            Assert.That(vide, Is.GreaterThanOrEqualTo(0f));
+            Assert.That(corps, Is.LessThanOrEqualTo(24f * echelle));
+            Assert.That(corps < 24f * echelle, Is.EqualTo(echelle == 2f && largeur < 411), "là seulement");
+            if (corps < 24f * echelle)
+                Assert.That(vide, Is.LessThan(Pixel), "pas plus petit qu'il ne faut");
+            Assert.That(Traits[5].worldBound.width, Is.EqualTo(0.56f * corps).Within(Pixel), "les traits à la taille des lettres");
+
+            yield return Regler(systeme => systeme.EchelleDePolice = 1f);
+            Assert.That(Texte.resolvedStyle.fontSize, Is.EqualTo(24f), "la place revenue, sa taille aussi");
+        }
+
+        // Une fenêtre plus étroite que « Coller » et ses marges.
+        [UnityTest]
+        public IEnumerator Sans_aucune_place_le_code_garde_sa_taille()
+        {
+            Redimensionner(new Vector2Int(100, 800));
+            yield return Regler(_ => { });
+            Assert.That(Texte.resolvedStyle.fontSize, Is.EqualTo(24f));
         }
 
         [UnityTest]
@@ -150,14 +178,15 @@ namespace Arpendo.Client.Rendu.Tests
             yield return Regler(systeme => systeme.EchelleDePolice = echelle);
             Assert.That(Traits.Length, Is.EqualTo(6));
             Assert.That(Traits.Select(trait => trait.visible), Is.All.True);
-            Assert.That((Traits[0].worldBound.height, ColorUtility.ToHtmlStringRGB(Traits[0].resolvedStyle.backgroundColor)), Is.EqualTo((2f * echelle, Trait)));
+            var corps = Texte.resolvedStyle.fontSize;
+            Assert.That((Mathf.Round(Traits[0].worldBound.height), ColorUtility.ToHtmlStringRGB(Traits[0].resolvedStyle.backgroundColor)), Is.EqualTo((2f * echelle, Trait)));
 
             _code.Saisie.value = "K7MQ";
             yield return MiseEnPage();
             Assert.That(Traits.Select(trait => trait.visible), Is.EqualTo(new[] { false, false, false, false, true, true }));
             // Le milieu de chaque trait, sous celui de sa lettre.
             for (var rang = 0; rang < 6; rang++)
-                Assert.That(Traits[rang].worldBound.center.x, Is.EqualTo(Texte.worldBound.x + (rang * 0.90f + 0.30f) * 24f * echelle).Within(1.5f), $"trait {rang}");
+                Assert.That(Traits[rang].worldBound.center.x, Is.EqualTo(Texte.worldBound.x + (rang * 0.90f + 0.30f) * corps).Within(1.5f), $"trait {rang}");
 
             _code.Code = "";
             Assert.That(Traits.Select(trait => trait.visible), Is.All.True);
@@ -203,6 +232,8 @@ namespace Arpendo.Client.Rendu.Tests
         [UnityTest]
         public IEnumerator Le_code_se_saisit_en_chasse_fixe_interlettree([Values(1f, 2f)] float police)
         {
+            // Assez large pour qu'il ne rapetisse pas.
+            Redimensionner(Tailles[2]);
             yield return Regler(systeme => systeme.EchelleDePolice = police);
             float Largeur(string texte) => Texte.MesurerSurUneLigne(texte).x;
 

@@ -377,6 +377,7 @@ Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code,
 - `Partie/ChampDuCode`, avec sa flèche, son icône « coller » et leur message : un seul champ en pointe (`Pointe`), où
   six traits tiennent la place des lettres à venir. La flèche s'y emboîte à 4 dp ; la saisie et « Coller » s'arrêtent à
   8 dp de sa cible. Dès que le code, entier, n'a plus sa place à côté de « Coller », mesuré, la flèche passe dessous.
+  S'il ne l'a toujours pas, à 200 % sur un petit écran, il rapetisse de ce qu'il faut (`MesureDeTexte.Ajuster`).
   « Coller » lève `CollerDemande` : `PiloteDeLAccueil` lit le presse-papiers (`GUIUtility.systemCopyBuffer`), et
   `EntreeEnPartie.Coller` y cherche le code. Clavier `ASCIICapable`, `CodeDePartie.Saisir` à chaque
   changement — `Normaliser`, qui coupe à 6 caractères, sauf qu'un code complet refuse la frappe qui

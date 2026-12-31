@@ -100,10 +100,9 @@ namespace Arpendo.Domaine.Partie
         bool parLeCode;
         bool grilleEnErreur;
 
-        // Le message, par sa clé dans la table des textes, et l'icône de celui du code.
+        // Le message, par sa clé dans la table des textes.
         Lieu lieu;
         string cle;
-        IconeDeMessage icone;
 
         // Un envoi dont aucune réponse n'a dit que le joueur n'est pas inscrit. Aucune partie active ne le
         // prouve pas : l'envoi peut encore aboutir.
@@ -159,9 +158,9 @@ namespace Arpendo.Domaine.Partie
         /// <summary>Le message sous « Rejoindre une partie », ou une chaîne vide.</summary>
         public string MessageDeRejoindre => Message(Lieu.SousRejoindre);
 
-        /// <summary>L'icône devant <see cref="MessageDeRejoindre"/> : ✕ sur un refus du code, ⚠ sur une panne, où
-        /// rien n'est refusé.</summary>
-        public IconeDeMessage IconeDeRejoindre => lieu == Lieu.SousRejoindre ? icone : IconeDeMessage.Aucune;
+        /// <summary>L'icône devant <see cref="MessageDeRejoindre"/>, aucune s'il est vide : ✕ sur un refus du code, ⚠ sur une
+        /// panne, où rien n'est refusé.</summary>
+        public IconeDeMessage IconeDeRejoindre { get; private set; }
 
         /// <summary>Le message sous « Créer ta partie », ou une chaîne vide.</summary>
         public string MessageDeCreer => Message(Lieu.SousCreer);
@@ -339,7 +338,8 @@ namespace Arpendo.Domaine.Partie
 
         string Message(Lieu demande) => lieu == demande ? textes[cle] : "";
 
-        void Dire(Lieu ou, string texte, IconeDeMessage sorte = IconeDeMessage.Aucune) => (lieu, cle, icone) = (ou, texte, sorte);
+        // Seul un message sous « Rejoindre » choisit son icône.
+        void Dire(Lieu ou, string texte, IconeDeMessage icone = IconeDeMessage.Aucune) => (lieu, cle, IconeDeRejoindre) = (ou, texte, icone);
 
         void Effacer() => Dire(Lieu.Aucun, null);
 

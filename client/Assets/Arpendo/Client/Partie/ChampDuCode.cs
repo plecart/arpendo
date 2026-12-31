@@ -23,7 +23,7 @@ namespace Arpendo.Client.Partie
     /// <para>
     /// La flèche a pour cible son rectangle, dont le coin entre sous la pointe du champ : la saisie et « Coller »
     /// s'arrêtent avant lui. Quand le code, en entier, n'a plus sa place à côté de « Coller », la flèche passe dessous,
-    /// que le code soit tapé ou non.
+    /// que le code soit tapé ou non. Et s'il n'a toujours pas la sienne, il rapetisse pour finir avant « Coller ».
     /// </para>
     /// <para>
     /// <see cref="TextInputBaseField{T}"/> n'a aucun crochet caractère par caractère (doc 6000.3, lue
@@ -46,6 +46,8 @@ namespace Arpendo.Client.Partie
         readonly VisualElement _ligne;
         // Un code entier, invisible, là où il s'écrit : il dit la taille du texte et quand elle change, champ vide compris.
         readonly Texte _etalon = new Texte("champ__etalon", CodeDePartie.Alphabet.Substring(0, CodeDePartie.Longueur));
+        // Le texte de la saisie, plus petit que l'étalon quand la place manque.
+        readonly TextElement _texte;
         readonly Bouton _coller;
         readonly VisualElement[] _traits = Enumerable.Range(0, CodeDePartie.Longueur).Select(_ => new Bloc("champ__trait")).ToArray();
         float _avancee;
@@ -62,6 +64,7 @@ namespace Arpendo.Client.Partie
             AddToClassList(ClasseUss + "--code");
             var entree = Saisie.Q(className: TextField.inputUssClassName);
             EchelleDePolice.Suivre(entree);
+            _texte = entree.Q<TextElement>();
             Saisie.Insert(Saisie.IndexOf(entree), new Bloc(ClasseUss + "__traits", _traits));
             Saisie.Insert(Saisie.IndexOf(entree), _etalon);
             Saisie.RegisterValueChangedCallback(SurLeChangement);
@@ -186,8 +189,10 @@ namespace Arpendo.Client.Partie
             if (!(_ligne.layout.width > 0f && Fleche.layout.width > 0f))
                 return;
             var corps = _etalon.resolvedStyle.fontSize;
-            PoserLesTraits(corps);
-            PoserLaFleche(corps);
+            var place = PoserLaFleche(corps);
+            // Une mise en page de passage peut n'en laisser aucune.
+            if (place > 0f)
+                PoserLesTraits(_texte.Ajuster(corps, place, _etalon.text));
         }
 
         void PoserLesTraits(float corps)
@@ -200,12 +205,14 @@ namespace Arpendo.Client.Partie
             }
         }
 
-        void PoserLaFleche(float corps)
+        // Rend la place qui reste au code, jusqu'à « Coller ».
+        float PoserLaFleche(float corps)
         {
             // De la pointe du champ, ce que la flèche recouvre à côté de lui, et où ses cibles s'arrêtent avant elle.
             var (recouvrement, retrait) = (_avancee - Emboitement, _avancee - Emboitement + EntreLesCibles);
-            var code = _etalon.worldBound.x - _ligne.worldBound.x + (CodeDePartie.Longueur * Pas - Interlettrage) * corps;
-            var dessous = code > _ligne.layout.width - Fleche.layout.width + recouvrement - retrait - _coller.layout.width;
+            var place = _ligne.layout.width - (_etalon.worldBound.x - _ligne.worldBound.x) - _coller.layout.width;
+            var aCote = place - Fleche.layout.width + recouvrement - retrait;
+            var dessous = (CodeDePartie.Longueur * Pas - Interlettrage) * corps > aCote;
             EnableInClassList(ClasseUss + "--fleche-dessous", dessous);
             if (dessous)
                 (recouvrement, retrait) = (0f, _avancee);
@@ -213,6 +220,7 @@ namespace Arpendo.Client.Partie
             Saisie.style.marginRight = retrait;
             _coller.style.right = retrait;
             Saisie.Q<Pointe>().style.right = -retrait;
+            return dessous ? place - retrait : aCote;
         }
     }
 }

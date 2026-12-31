@@ -23,7 +23,8 @@ namespace Arpendo.Client.Interface
         /// <param name="corps">Le corps à ne pas dépasser.</param>
         /// <param name="place">La largeur, au-dessus de 0.</param>
         /// <param name="lignes">Ses lignes.</param>
-        public static void Ajuster(this TextElement element, float corps, float place, params string[] lignes)
+        /// <returns>Le corps donné.</returns>
+        public static float Ajuster(this TextElement element, float corps, float place, params string[] lignes)
         {
             // La largeur n'est pas tout à fait proportionnelle au corps (3 % de plus à 36 dp qu'à 86, 6000.3.30f1) : elle se
             // remesure.
@@ -35,6 +36,7 @@ namespace Arpendo.Client.Interface
 
             for (var largeur = Largeur(); largeur > place; largeur = Largeur())
                 corps *= place / largeur;
+            return corps;
         }
 
         /// <summary>
