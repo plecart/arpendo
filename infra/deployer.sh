@@ -25,14 +25,15 @@
 #   arrière : ni base ni migration, sans migration descendante (ADR `backend-04`, « Décision »,
 #   3). Jusque-là, un échec ou une interruption remet le clone sur son commit, supprime les
 #   candidats et laisse `deploiement.env` et `migration.env` intacts, sans `up` de la pile. Sinon
-#   le candidat remplace `deploiement.env`, puis `up` recrée ce qui a changé et attend la santé des
-#   services. Un `up` en échec sort en 1 ; le rattraper, c'est redéployer le tag précédent — un
-#   retour arrière.
-# - Après un `up` réussi, si le `Caddyfile` que voit le conteneur n'est pas celui du tag, `caddy`
-#   seul est recréé : monté en fichier seul, le fichier que `git checkout` remplace reste l'ancien
-#   dans le conteneur, et `up` n'y voit aucun changement. Un échec, de la lecture ou de la
-#   recréation, sort en 1 et se rattrape comme celui du `up`.
-# - Après ces deux étapes, et jamais après un échec, le script se réinstalle depuis le clone du
+#   le candidat remplace `deploiement.env`.
+# - Alors, si le `Caddyfile` que voit le conteneur de `caddy` n'est pas celui du tag, ou ne se lit
+#   pas, ce conteneur est retiré, ses volumes gardés : monté en fichier seul, le fichier que `git
+#   checkout` remplace reste l'ancien dans le conteneur, et `up` n'y voit aucun changement. Retiré
+#   avant `up`, et non recréé après : un `caddy` que son `Caddyfile` rend malsain ferait échouer
+#   `up`, et le tag précédent ne le rattraperait pas. Un retrait en échec sort en 1, sans `up`.
+# - Puis `up` recrée ce qui manque ou a changé et attend la santé des services. Un `up` en échec
+#   sort en 1 ; le rattraper, c'est redéployer le tag précédent — un retour arrière.
+# - Après un `up` réussi, et jamais après un échec, le script se réinstalle depuis le clone du
 #   tag, pour le déploiement suivant — le processus en cours garde le texte qu'il a lu : `install`
 #   pose un nouveau fichier, et le descripteur ouvert lit toujours l'ancien (mesuré le 22 décembre
 #   2026, GNU coreutils 9.4, WSL Ubuntu : l'inode change). Même confiance que le compose et le
@@ -173,20 +174,20 @@ fi
 
 trap - EXIT HUP INT TERM
 mv "$CANDIDAT" "$DEPLOIEMENT"
+# Comparé à ce que voit le conteneur, et non au commit précédent : un essai interrompu après
+# l'extraction se rattrape au suivant. Le point ajouté garde les sauts de ligne de fin, que `$(…)`
+# retire ; `&&`, et non un tube, rend l'échec d'`exec` — attendu quand `caddy` manque (premier
+# déploiement) ou redémarre en boucle, d'où son erreur tue. `rm` sort en 0 sans conteneur et garde
+# `caddy-data`, donc les certificats (mesuré le 31 décembre 2026, Compose v5.8.1).
+if ! CADDYFILE_VU=$(compose "$DEPLOIEMENT" exec -T caddy cat /etc/caddy/Caddyfile 2>/dev/null &&
+    echo .) || [ "$CADDYFILE_VU" != "$(cat "$DEPOT/infra/Caddyfile" && echo .)" ]; then
+    dire "$TAG : aucun caddy en marche avec le Caddyfile du tag, le redémarrage en crée un"
+    compose "$DEPLOIEMENT" rm --stop --force caddy ||
+        echouer "$TAG : caddy ne se retire pas, redémarrage non lancé — $RATTRAPAGE"
+fi
 dire "$TAG : redémarrage"
 compose "$DEPLOIEMENT" up --wait --wait-timeout "$DELAI_DE_SANTE" ||
     echouer "$TAG : redémarrage en échec — $RATTRAPAGE"
-# Comparé à ce que voit le conteneur, et non au commit précédent : un essai interrompu après
-# l'extraction se rattrape au suivant. Le point ajouté garde les sauts de ligne de fin, que `$(…)`
-# retire ; `&&`, et non un tube, rend l'échec d'`exec`.
-CADDYFILE_VU=$(compose "$DEPLOIEMENT" exec -T caddy cat /etc/caddy/Caddyfile && echo .) ||
-    echouer "$TAG déployé, mais le Caddyfile que voit caddy ne se lit pas — $RATTRAPAGE"
-if [ "$CADDYFILE_VU" != "$(cat "$DEPOT/infra/Caddyfile" && echo .)" ]; then
-    dire "$TAG : le Caddyfile a changé, caddy est recréé"
-    compose "$DEPLOIEMENT" up --wait --wait-timeout "$DELAI_DE_SANTE" \
-        --force-recreate --no-deps caddy ||
-        echouer "$TAG déployé, mais caddy ne démarre pas avec son Caddyfile — $RATTRAPAGE"
-fi
 install -m 755 "$DEPOT/infra/deployer.sh" "$DEPLOYEUR" ||
     echouer "$TAG déployé, mais la réinstallation de $DEPLOYEUR a échoué : à vérifier"
 dire "$TAG déployé"

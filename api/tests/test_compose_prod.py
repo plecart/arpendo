@@ -31,6 +31,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, NamedTuple
 
 import pytest
+import yaml
 from conftest import (
     CADDYFILE,
     COMPOSE_PROD,
@@ -231,6 +232,45 @@ def test_aucun_service_ne_monte_le_socket_docker(nom: str, bloc: dict[str, Any])
     """« Socket Docker jamais monté » : ce serait une évasion triviale vers root sur l'hôte."""
     fautifs = [montage.source for montage in _montages(bloc) if "docker.sock" in montage.source]
     assert not fautifs, f"`{nom}` monte {fautifs}"
+
+
+def _choisissent_leur_journal(services: dict[str, dict[str, Any]]) -> set[str]:
+    """Les services qui déclarent `logging:`, quel qu'en soit le pilote."""
+    return {nom for nom, bloc in services.items() if "logging" in bloc}
+
+
+@pytest.mark.parametrize(("nom", "bloc"), _par_service())
+def test_aucun_service_ne_choisit_son_journal(nom: str, bloc: dict[str, Any]) -> None:
+    """Le pilote `journald` vient du démon Docker (ADR `backend-14`) ; un `logging:` l'emporterait.
+
+    Les lignes du service échapperaient alors à la seule rétention qui tienne les 30 jours de la
+    politique de confidentialité, adresse IP comprise.
+    """
+    assert not _choisissent_leur_journal({nom: bloc}), f"`{nom}` déclare {bloc['logging']}"
+
+
+@pytest.mark.parametrize(
+    ("ancre", "ajout", "attendus"),
+    [
+        pytest.param(
+            "\n  caddy:\n", "    logging: {driver: json-file}\n", {"caddy"}, id="un-service"
+        ),
+        pytest.param(
+            "\nx-durci: &durci\n",
+            "  logging: {options: {max-size: 10m}}\n",
+            set(_services()),
+            id="bloc-commun",
+        ),
+    ],
+)
+def test_le_garde_voit_un_service_qui_choisit_son_journal(
+    ancre: str, ajout: str, attendus: set[str]
+) -> None:
+    """Témoin, sur des composes fautifs en mémoire : déclaré en propre, ou hérité de `x-durci`."""
+    compose = COMPOSE_PROD.read_text(encoding="utf-8")
+    assert compose.count(ancre) == 1, f"témoin : {ancre!r} n'est plus au compose"
+    fautif = yaml.safe_load(compose.replace(ancre, ancre + ajout))
+    assert _choisissent_leur_journal(fautif["services"]) == attendus
 
 
 def test_l_api_ne_croit_que_le_reseau_du_compose() -> None:
