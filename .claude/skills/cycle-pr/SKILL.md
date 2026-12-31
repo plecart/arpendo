@@ -597,7 +597,9 @@ body définitif, puis de sortir du draft.
 
 - **Titre** conventional commit (préfixe EN + description FR) — le réajuster si le scope a bougé
   en cours de route.
-- **Assignee**, **labels**, **milestone** : vérifier qu'ils sont toujours justes.
+- **Assignee**, **labels**, **milestone** : vérifier qu'ils sont toujours justes. La porte de merge
+  juge leur présence et la catégorie (`porte-merge.py fiche`, Étape 7) ; que le thème soit celui des
+  fichiers reste à la session.
 - **Conserver la ligne `Closes #<N>`** — la perdre en réécrivant le body casserait à la fois la
   fermeture automatique de l'issue et la détection « en vol ».
 - **Vider « Questions en attente »** : toute `[V]` encore ouverte se pose maintenant — par une
@@ -632,6 +634,15 @@ body définitif, puis de sortir du draft.
 ## Notes
 <décisions, follow-ups différés, hors-scope, comportements tiers vérifiés (doc citée)>
 ```
+
+**Une case vide bloque le merge** (`porte-merge.py fiche <n>`, Étape 7). Une vérification que la CI
+joue se coche avec son run : « non joué sur le poste » ne s'écrit pas en case. Un essai qui ne se
+fera pas dans cette PR finit par l'une de ces deux formes, et par rien d'autre :
+
+- `— reportée à #<N>` : `#<N>` est une issue ou une PR ouverte dont le corps cite cette PR, et que
+  cette PR ne ferme pas. Y écrire
+  l'essai en critère d'abord (`contraintes.md`, « Création d'issues en cours de cycle », barreau 2) ;
+- `— écartée : <raison>` : personne ne le fera, et la raison le dit.
 
 **Preuves visuelles exigées par un HITL** → [references/finalisation.md](references/finalisation.md), « Preuves visuelles exigées par un HITL ».
 
@@ -958,6 +969,9 @@ Le verdict rendu :
   la nouvelle tête. Un point que la session PR juge infondé se conteste dans les Notes, preuve à
   l'appui — jamais en silence.
 
+**La fiche de la PR, avant de demander le go** : `python <répertoire de ce skill>/scripts/porte-merge.py
+fiche <n>` sort en 0, chaque défaut nommé étant corrigé d'abord. La porte de merge la rejoue.
+
 ### Le go, puis le merge
 
 **Jamais d'auto-merge dans le trunk.** Même CI verte, audit propre et verdict vert, toujours
@@ -970,7 +984,7 @@ le dernier run rend la CI périmée : deux PR vertes séparément n'ont rien dé
 merge est le premier moment où leur somme existe. `git fetch origin` d'abord, **seul**, puis :
 
 ```
-git merge-base --is-ancestor origin/<trunk> <SHA du trunk éprouvé> && python <répertoire de ce skill>/scripts/porte-merge.py conversation <n> && gh pr merge <n> --rebase --match-head-commit <SHA de tête vérifié>
+git merge-base --is-ancestor origin/<trunk> <SHA du trunk éprouvé> && python <répertoire de ce skill>/scripts/porte-merge.py fiche <n> && python <répertoire de ce skill>/scripts/porte-merge.py conversation <n> && gh pr merge <n> --rebase --match-head-commit <SHA de tête vérifié>
 ```
 
 Le `<SHA du trunk éprouvé>` est **le trunk que nomme la ligne de fusion de chaque job du dernier
@@ -981,7 +995,10 @@ dans la référence que porte la forge, et inscrit au Test plan avec le numéro 
 tête, et `porte-merge.py conversation <n>` côté conversation : il compare les commentaires et revues
 soumises de la PR à la **dernière** ligne `Conversation : …` du body (« Vérification d'avant-go »),
 et sort en **1** sur tout élément postérieur ou sur un compte qui a changé, en **2** sur une ligne
-absente ou mal formée. Si le trunk a avancé depuis, la commande **ne part pas** : rejouer
+absente ou mal formée. `porte-merge.py fiche <n>` sort en **1** sur une case vide sans suite (Étape 5) ou une métadonnée
+fausse (`.claude/pipeline.config.md`, « Métadonnées d'une PR »), celles de l'issue fermée comprises :
+corriger la forge, puis relancer la même commande, sans nouveau go.
+Si le trunk a avancé depuis, la commande **ne part pas** : rejouer
 « Rejouer les vérifications périmées », relire la ligne de fusion du nouveau run, puis un
 `verificateur` neuf. Si c'est la conversation qui a changé, elle ne part pas non plus : lire chaque élément que
 le prédicat nomme — un commentaire de répercussion se traite à l'Étape 6 —, puis un
@@ -1003,6 +1020,8 @@ le script lit :
 ```
 Verdict d'avant-go (<SHA complet de tête>) : rien à corriger
 ```
+
+`porte-merge.py fiche <n>` doit sortir en 0 d'abord : `merge-lot.py` ne la rejoue pas.
 
 Puis une seule commande, qui récupère elle-même la base :
 
@@ -1099,11 +1118,8 @@ gh api graphql -f query='{ repository(owner:"<owner>",name:"<repo>"){ issue(numb
 Un critère transverse à plusieurs lots n'appartient à aucun ; sans cette trace, chaque lot croit
 qu'un autre l'a fait et l'issue se ferme sur une case que personne n'a jouée.
 
-**Relire le plan de test de la PR** et cocher toute case devenue vraie depuis son écriture —
-« CI verte » d'abord, vérifiée par le rollup (`gh pr checks`), pas de mémoire ; puis les gates
-délégués à la CI. Une case qui reste décochée après le merge l'est **par décision** et le dit sur
-sa ligne, jamais par oubli : un compteur d'inachèvement allumé sur du travail fini s'éteint dans
-les têtes avant de s'éteindre à l'écran.
+**Rien à cocher au plan de test de la PR** : la porte de merge a refusé toute case vide qui n'est ni
+reportée ni écartée (Étape 5).
 
 Si la PR a porté des **preuves visuelles**, supprimer enfin la branche orpheline promise à
 l'Étape 5 : `git push origin --delete captures/pr-<n>`.
