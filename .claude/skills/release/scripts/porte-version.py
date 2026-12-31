@@ -13,6 +13,10 @@ sortie, pour se chaîner par `&&` :
 - 1 : un ou plusieurs défauts, un par ligne — pour `matiere`, aucune version due ;
 - 2 : « refus — <motif> » quand une lecture est impossible, appel mal formé, ou aide demandée.
 
+**Deux versions de départ.** Un tag dont le déploiement échoue reste en place, sa page en brouillon.
+Le numéro suivant se compte depuis le plus haut tag ; ce que la version contient et le « Depuis la »
+de sa page partent de la plus haute version publiée.
+
 **Ce qu'il ne prouve pas.** Il ne récupère rien : il lit les tags et `origin/main` que le dernier
 `git fetch origin --tags` a laissés, à lancer d'abord. De la page, il juge la forme, jamais si elle
 dit vrai. `matiere` attribue à une PR tout ce qui sépare son dernier commit de celui de la PR
@@ -40,7 +44,9 @@ Version = tuple[int, int, int]
 MAIN = "refs/remotes/origin/main"
 TAG = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 FULL_SHA = re.compile(r"[0-9a-f]{40}")
-PR_LIMIT = 200
+PR_LIMIT = 1000
+# `gh` rend les releases les plus récentes d'abord : tronquée, la liste ne perd que les anciennes.
+RELEASE_LIMIT = 1000
 # Le job de `ci.yml` qui publie les images que le déploiement tire.
 PUBLICATION_JOB = "Publication des images sur ghcr.io"
 # Documentation et pipeline : ce qui, changé seul, ne fait pas une version.
@@ -52,6 +58,8 @@ UNRELEASED_ROOT_FILES = {
     ".gitignore",
     ".gitattributes",
 }
+# Ce qu'un titre peut porter sans rien dire de la version.
+BARE_TITLE = re.compile(r"arpendo|\bversion\b|\brelease\b|\bv?[0-9.]+|\bv\b|[\W_]", re.IGNORECASE)
 PLAYERS = "**Pour les joueurs**"
 SERVER = "**Côté serveur**"
 NO_APK = re.compile(r"Pas d['’]APK\b")
@@ -133,8 +141,8 @@ def tag_defects(tag: str) -> list[str]:
     return [] if parse_tag(tag) else [f"tag {tag!r} : vX.Y.Z attendu, sans zéro en tête"]
 
 
-def last_version(run: Run) -> Version:
-    """La plus haute version taguée sur le trunk.
+def tagged_versions(run: Run) -> list[Version]:
+    """Les versions taguées sur le trunk, une au moins.
 
     Raises:
         Refusal: aucune, ou `git` en échec.
@@ -143,7 +151,35 @@ def last_version(run: Run) -> Version:
     versions = [version for version in map(parse_tag, tags) if version]
     if not versions:
         raise Refusal(f"aucun tag vX.Y.Z sur {MAIN}")
+    return versions
+
+
+def last_published(run: Run, tagged: Sequence[Version]) -> Version:
+    """La plus haute des versions `tagged` dont la release est publiée.
+
+    Raises:
+        Refusal: aucune, `gh` en échec, ou une réponse d'une autre forme.
+    """
+    query = f"--exclude-drafts --limit {RELEASE_LIMIT} --json tagName"
+    cmd = ("gh", "release", "list", *query.split())
+    text = output(run, *cmd)
+    with reading(" ".join(cmd)):
+        published = {parse_tag(release["tagName"]) for release in json.loads(text)}
+    versions = [version for version in tagged if version in published]
+    if not versions:
+        raise Refusal(f"aucune version publiée parmi les tags de {MAIN}")
     return max(versions)
+
+
+def tag_commit(run: Run, tag: str) -> str:
+    """Le commit que porte `tag`, annoté ou léger."""
+    return output(run, "git", "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}").strip()
+
+
+def is_ancestor(run: Run, older: str, newer: str) -> bool:
+    """`older` est-il `newer` ou l'un de ses ancêtres ?"""
+    done = launch(run, "git", "merge-base", "--is-ancestor", older, newer, codes=(0, 1))
+    return done.returncode == 0
 
 
 def merged_prs(run: Run) -> dict[str, str]:
@@ -185,14 +221,15 @@ def top_folders(files: Sequence[str]) -> str:
 
 
 def matiere(run: Run, args: argparse.Namespace) -> Verdict:
-    """`matiere` : les PR mergées depuis le dernier tag, et si l'une touche le produit.
+    """`matiere` : les PR mergées depuis la dernière version publiée, et si l'une touche le produit.
 
     Raises:
         Refusal: une lecture impossible, ou une plage que les PR lues ne couvrent pas.
     """
-    tag = f"v{dotted(last_version(run))}"
+    tagged = tagged_versions(run)
+    highest, published = max(tagged), last_published(run, tagged)
+    tag = f"v{dotted(published)}"
     since = f"refs/tags/{tag}"
-    tagged = output(run, "git", "rev-parse", "--verify", f"{since}^{{commit}}").strip()
     commits = output(run, "git", "rev-list", "--reverse", f"{since}..{MAIN}").split()
     prs = merged_prs(run)
     merges = [sha for sha in commits if sha in prs]
@@ -200,7 +237,12 @@ def matiere(run: Run, args: argparse.Namespace) -> Verdict:
         raise Refusal(f"plus de {PR_LIMIT} PR depuis {tag} : la liste serait tronquée")
     if commits and commits[-1] not in prs:
         raise Refusal(f"{MAIN} porte des commits après la dernière PR lue, jusqu'à {commits[-1]}")
-    lines = [f"{tag} {tagged}"]
+    lines = [f"{tag} {tag_commit(run, tag)}"]
+    if highest > published:
+        lines.append(
+            f"v{dotted(highest)} taguée mais non publiée : si son déploiement n'a pas abouti, son "
+            "contenu est à reprendre ; le numéro suivant se compte depuis elle"
+        )
     released = 0
     for sha in merges:
         files = changed_files(run, since, sha)
@@ -303,7 +345,7 @@ def title_defects(title: str, version: str) -> list[str]:
     defects = []
     if not re.search(rf"(?<![0-9.]){re.escape(version)}(?!\.?[0-9])", title):
         defects.append(f"titre « {title} » : ne porte pas {version}")
-    if not re.sub(r"arpendo|\bv?[0-9.]+|\bv\b|[\W_]", "", title, flags=re.IGNORECASE):
+    if not BARE_TITLE.sub("", title):
         defects.append(f"titre « {title} » : réduit au numéro, dire ce que la version apporte")
     return defects
 
@@ -337,14 +379,15 @@ def section_defects(body: str, previous: str) -> list[str]:
 
 
 def page_defects(title: str, body: str, version: str, previous: str, has_apk: bool) -> list[str]:
-    """Ce qui manque à la page de `version`, dont la précédente est `previous`, toutes deux sans
-    « v »."""
+    """Ce qui manque à la page de `version`, qui part de la version publiée `previous`, toutes deux
+    sans « v »."""
     defects = title_defects(title, version)
     if not body.strip():
         return [*defects, "page vide"]
     defects += section_defects(body, previous)
-    if not has_apk and not any(NO_APK.match(line.strip()) for line in body.splitlines()):
-        defects.append("page : ni APK joint, ni ligne « Pas d'APK »")
+    says_no_apk = any(NO_APK.match(line.strip()) for line in body.splitlines())
+    if says_no_apk == has_apk:
+        defects.append("page : un APK joint, ou la ligne « Pas d'APK », et un seul des deux")
     if not DELIVERED.search(body):
         defects.append("page : aucune mention « Livré par #N »")
     return defects
@@ -363,14 +406,19 @@ def brouillon(run: Run, args: argparse.Namespace) -> Verdict:
         defects.append(f"commit {sha!r} : 40 hexadécimaux attendus")
     if version is None or defects:
         return False, defects
-    major, minor, patch = previous = last_version(run)
+    tagged = tagged_versions(run)
+    major, minor, patch = highest = max(tagged)
+    highest_tag = f"v{dotted(highest)}"
     steps = [(major, minor, patch + 1), (major, minor + 1, 0), (major + 1, 0, 0)]
     if version not in steps:
         expected = ", ".join(f"v{dotted(step)}" for step in steps)
-        defects.append(f"tag {tag} : ne suit pas v{dotted(previous)}, attendu {expected}")
-    ancestry = launch(run, "git", "merge-base", "--is-ancestor", sha, MAIN, codes=(0, 1))
-    if ancestry.returncode:
+        defects.append(f"tag {tag} : ne suit pas {highest_tag}, attendu {expected}")
+    if not is_ancestor(run, sha, MAIN):
         defects.append(f"commit {sha} : pas un ancêtre de {MAIN}")
+    # Un déploiement raté pour une cause passagère se relance, il ne se retague pas.
+    highest_commit = tag_commit(run, highest_tag)
+    if sha == highest_commit or not is_ancestor(run, highest_commit, sha):
+        defects.append(f"commit {sha} : ne descend pas de {highest_tag}, un commit de plus attendu")
     defects += ci_defects(run, sha)
     release = read_release(run, tag)
     if release is None:
@@ -379,8 +427,9 @@ def brouillon(run: Run, args: argparse.Namespace) -> Verdict:
         defects += draft_defects(tag, release, sha)
         if release.is_prerelease != (version[0] == 0):
             defects.append(f"release {tag} : préversion si et seulement si X vaut 0")
+        previous = dotted(last_published(run, tagged))
         defects += page_defects(
-            release.title, release.body, dotted(version), dotted(previous), release.has_apk
+            release.title, release.body, dotted(version), previous, release.has_apk
         )
     return not defects, defects or [f"{tag} : brouillon en ordre sur {sha}"]
 
