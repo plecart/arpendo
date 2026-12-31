@@ -8,14 +8,13 @@ arrêt.
 
 import uuid
 
-from sqlalchemy import and_, delete, exists, func, select, union, update
+from sqlalchemy import and_, any_, delete, exists, func, select, union, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.core.journal import record_event
 from arpendo_api.core.resources import Resources
 from arpendo_api.domains.partie.models import ABANDONED, ACTIVE, LEFT, Game, PlayerGame
 from arpendo_api.domains.partie.participation import HAS_PLAYERS
-from arpendo_api.domains.territoire.grid import cell_to_hex
 from arpendo_api.domains.territoire.models import Tile
 from arpendo_api.domains.territoire.statistiques import record_game_statistics
 
@@ -38,19 +37,31 @@ même s'il passe pendant la neutralisation."""
 async def _release_batch(
     session: AsyncSession, game_id: uuid.UUID, player_game_id: uuid.UUID
 ) -> None:
-    owned = select(Tile.cell).where(Tile.owner_player_game_id == player_game_id).limit(BATCH_SIZE)
-    cells = (await session.scalars(owned)).all()
-    await session.execute(delete(Tile).where(Tile.game_id == game_id, Tile.cell.in_(cells)))
-    await record_event(
-        session,
-        game_id,
-        "tiles_neutralized",
-        {
-            "player_game_id": str(player_game_id),
-            "count": len(cells),
-            "cells": [cell_to_hex(cell) for cell in cells],
-        },
+    """Supprime un lot de tuiles et l'écrit au journal, en une instruction : les cellules ne passent
+    pas par Python. Le joueur en possède encore au moins une, lue sous le verrou.
+
+    Le lot se désigne par un tableau, et le joueur par une sous-requête : écrits
+    ``cell IN (SELECT …)`` ou en paramètre, PostgreSQL peut lire toute la table à chaque lot.
+    """
+    owner = select(PlayerGame.id).where(PlayerGame.id == player_game_id).scalar_subquery()
+    owned = select(Tile.cell).where(Tile.owner_player_game_id == owner).limit(BATCH_SIZE)
+    released = (
+        delete(Tile)
+        .where(Tile.game_id == game_id, Tile.cell == any_(func.array(owned.scalar_subquery())))
+        .returning(Tile.cell)
+        .cte("released")
     )
+    payload = select(
+        func.jsonb_build_object(
+            "player_game_id",
+            str(player_game_id),
+            "count",
+            func.count(),
+            "cells",
+            func.jsonb_agg(func.to_hex(released.c.cell)),
+        )
+    )
+    await record_event(session, game_id, "tiles_neutralized", payload.scalar_subquery())
 
 
 async def _close_if_deserted(session: AsyncSession, game_id: uuid.UUID) -> None:
