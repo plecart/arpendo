@@ -216,7 +216,7 @@ async def test_deux_lots_finis_dans_l_autre_ordre_arrivent_dans_celui_du_journal
     assert int(recus[0].id or 0) < int(recus[1].id or 0)
 
 
-@pytest.mark.parametrize("rang", range(1, 11))
+@pytest.mark.parametrize("rang", range(1, 9))
 async def test_un_changement_commis_pendant_l_ouverture_n_est_pas_perdu(
     app: FastAPI,
     suivre: Suivre,
@@ -224,7 +224,7 @@ async def test_un_changement_commis_pendant_l_ouverture_n_est_pas_perdu(
     carte: Carte,
     rang: int,
 ) -> None:
-    """Après chaque requête de l'ouverture : les deux de l'admission, puis les huit de la première
+    """Après chaque requête de l'ouverture : les deux de l'admission, puis les six de la première
     lecture."""
     await capturer(app, moi, TEMPLE)
     await annonces_entendues(app)
@@ -236,7 +236,7 @@ async def test_un_changement_commis_pendant_l_ouverture_n_est_pas_perdu(
     assert hexa(TEMPLE) in recus[0].data["cells"]
 
 
-@pytest.mark.parametrize("rang", [2, 3, 10], ids=["avant", "pendant", "apres"])
+@pytest.mark.parametrize("rang", [2, 3, 8], ids=["avant", "pendant", "apres"])
 async def test_une_cloture_autour_de_la_premiere_lecture_suit_le_lot_qui_la_precede(
     app: FastAPI,
     suivre: Suivre,

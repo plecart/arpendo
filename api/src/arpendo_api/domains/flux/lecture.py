@@ -101,11 +101,6 @@ async def _present(session: AsyncSession, game_id: uuid.UUID) -> set[uuid.UUID]:
     return set(present)
 
 
-async def _is_ended(session: AsyncSession, game_id: uuid.UUID) -> bool:
-    status = select(Game.status).where(Game.id == game_id)
-    return (await session.execute(status)).scalar_one() != ACTIVE
-
-
 async def _players(session: AsyncSession, ids: Collection[uuid.UUID]) -> list[PlayerState]:
     """L'état de ces participations présentes, par ordre d'arrivée.
 
@@ -157,9 +152,9 @@ async def read_state(session: AsyncSession, game_id: uuid.UUID) -> GameState:
     )
 
 
-async def _refuse_unusable(session: AsyncSession, game_id: uuid.UUID, cursor: int) -> None:
+async def _check_cursor(session: AsyncSession, game_id: uuid.UUID, cursor: int) -> bool:
     """Refuse un curseur étranger au journal de cette partie, ou trop en retard, sans charger ce
-    retard.
+    retard. Rend, du même aller-retour, si la partie est close.
 
     Raises:
         UnusableCursor
@@ -184,9 +179,11 @@ async def _refuse_unusable(session: AsyncSession, game_id: uuid.UUID, cursor: in
         exists().where(CaptureEvent.game_id == game_id, CaptureEvent.seq == cursor),
         exists().where(GameEvent.game_id == game_id, GameEvent.seq == cursor),
     )
-    found, late = (await session.execute(select(known, captured + released))).one()
+    ended = select(Game.status != ACTIVE).where(Game.id == game_id).scalar_subquery()
+    found, late, is_ended = (await session.execute(select(known, captured + released, ended))).one()
     if not found or late > MAX_CATCH_UP:
         raise UnusableCursor
+    return bool(is_ended)
 
 
 async def read_changes(session: AsyncSession, game_id: uuid.UUID, cursor: int) -> Changes:
@@ -196,22 +193,28 @@ async def read_changes(session: AsyncSession, game_id: uuid.UUID, cursor: int) -
         UnusableCursor: aucun ``seq`` du journal de cette partie ne vaut ce curseur, ou plus de
             ``MAX_CATCH_UP`` tuiles ont changé depuis.
     """
-    await _refuse_unusable(session, game_id, cursor)
+    ended = await _check_cursor(session, game_id, cursor)
     captures = (
         await session.execute(
             select(
-                CaptureEvent.cell, CaptureEvent.player_game_id, CaptureEvent.victim_player_game_id
+                CaptureEvent.seq,
+                CaptureEvent.cell,
+                CaptureEvent.player_game_id,
+                CaptureEvent.victim_player_game_id,
             ).where(CaptureEvent.game_id == game_id, CaptureEvent.seq > cursor)
         )
     ).all()
-    payloads = (
-        await session.scalars(
-            select(GameEvent.payload).where(GameEvent.game_id == game_id, GameEvent.seq > cursor)
+    recorded = (
+        await session.execute(
+            select(GameEvent.seq, GameEvent.payload).where(
+                GameEvent.game_id == game_id, GameEvent.seq > cursor
+            )
         )
     ).all()
-    cells = {cell for cell, _, _ in captures}
+    payloads = [payload for _, payload in recorded]
+    cells = {cell for _, cell, _, _ in captures}
     cells |= {int(cell, 16) for payload in payloads for cell in payload.get("cells", ())}
-    touched = {player for _, *players in captures for player in players if player is not None}
+    touched = {player for _, _, *players in captures for player in players if player is not None}
     touched |= {uuid.UUID(p["player_game_id"]) for p in payloads if "player_game_id" in p}
 
     present = await _present(session, game_id)
@@ -221,11 +224,11 @@ async def read_changes(session: AsyncSession, game_id: uuid.UUID, cursor: int) -
         )
     )
     return Changes(
-        cursor=await _last_seq(session, game_id),
+        cursor=max((cursor, *(seq for seq, *_ in captures), *(seq for seq, _ in recorded))),
         owners=dict.fromkeys(cells) | {cell: owner for cell, owner in owned},
         players=await _players(session, touched & present),
         departed=touched - present,
         present=present,
-        entries=await read_entries(session, game_id, cursor),
-        ended=await _is_ended(session, game_id),
+        entries=await read_entries(session, game_id, cursor) if recorded else [],
+        ended=ended,
     )
