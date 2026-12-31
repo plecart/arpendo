@@ -1,8 +1,8 @@
 # ADR backend-13 — La machine de lancement
 
 **Statut : Accepté** le 31 décembre 2026 · proposé le 31 décembre 2026 · lot 3 de #47 · tranché par
-le mainteneur. Remplace le type de VM de l'ADR backend-01 (« Décision », points 1 et 4) et la ligne
-« VM » de l'ADR backend-05 (« Décision », point 1).
+le mainteneur. Remplace le type de VM de l'ADR backend-01 (« Décision », points 1 et 4) et, dans
+l'ADR backend-05 (« Décision »), la ligne « VM » et le total du point 1, et la taille visée au point 2.
 
 ## Contexte
 

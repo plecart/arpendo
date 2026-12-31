@@ -125,7 +125,7 @@ CREATE UNIQUE INDEX auth_session_vivante ON auth_session (account_id) WHERE revo
    **Ce qui survit** :
    - `pseudo_claim` : une empreinte, sans texte ni compte, qui empêche de reprendre le pseudo. La
      politique de confidentialité l'annonce, comme raison légitime de conservation.
-   - Les journaux du serveur, effacés par la purge à 30 jours (étude 04, ADR 06), et les archives
+   - Les journaux du serveur, effacés par la purge à 30 jours (étude 04, ADR 14), et les archives
      WAL-G, gardées 7 jours et prolongées par les instantanés de la Storage Box (ADR 03 ; cadrage
      §12.3). L'UUID du compte n'y renvoie plus à rien : ni `sub`, ni pseudo.
 6. **[T] Dans l'app** (Menu, Paramètres, « Ce compte », saisie de « supprimer », spec UX §8.3) :
