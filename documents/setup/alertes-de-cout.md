@@ -46,7 +46,10 @@ Obtenue, dépasser 8 vCPU au total demandera d'abord une hausse.
 
 ### Le nettoyage côté serveur
 
-Il couvre les plantages natifs, que `SetBeforeSend` ne voit pas (ADR `client-07`, « Conséquences »).
+Il vise les plantages natifs, que `SetBeforeSend` ne voit pas (ADR `client-07`, « Conséquences »).
+Éprouvé le 31 décembre 2026 par un événement fictif envoyé sans SDK au projet `app` : positions, jetons,
+e-mail, adresse IP et ville retirés du message, de l'exception, des champs et du fil d'Ariane ; une durée
+seule, gardée. Un vrai plantage natif reste à voir, à l'arrivée du SDK dans le client.
 
 **Organisation**, pour les trois projets — « Security & Privacy », méthode « Mask » : e-mails,
 `-?\d{1,3}\.\d{5,}` et `\b(sk|pk|tk)\.[A-Za-z0-9._\-]{20,}`, sur `**`. Cette source ne couvre ni le
