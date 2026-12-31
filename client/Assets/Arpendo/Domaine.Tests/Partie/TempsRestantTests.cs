@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Arpendo.Domaine.Interface;
 using Arpendo.Domaine.Partie;
 using NUnit.Framework;
@@ -105,6 +106,15 @@ namespace Arpendo.Domaine.Tests.Partie
             Assert.That(temps.Texte, Is.EqualTo("Terminée"));
             Assert.That(maintenant, Is.EqualTo(Fin));
             Assert.That(changements, Is.EqualTo(901));
+        }
+
+        // Un texte par format, au plus long temps qu'il affiche : de quoi réserver sa place une fois pour toutes.
+        [Test]
+        public void Les_plus_larges_sont_les_derniers_temps_de_chaque_format_et_Terminee()
+        {
+            var larges = TempsRestant.LesPlusLarges(Textes.Fr).Select(texte => texte.Replace('\u00A0', ' '));
+
+            Assert.That(larges, Is.EquivalentTo(new[] { "30 j", "7 j 00 h", "47 h", "1 h 59", "59 min", "09:59", "Terminée" }));
         }
 
         [Test]

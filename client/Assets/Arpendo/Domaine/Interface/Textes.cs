@@ -12,10 +12,10 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 117 textes. Certains ont
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 125 textes. Certains ont
         /// des paramètres, que <see cref="string.Format(string, object[])"/> compose. Quatre familles finissent par la
         /// valeur qu'elles nomment : <c>duree</c> et <c>dureeParlee</c>, <c>mois</c>, <c>couleur</c>. Les unités du
-        /// temps restant ont seules un pluriel, une clé de plus. Une langue de plus serait une table de plus, aux mêmes
+        /// temps restant et du score ont seules un pluriel, une clé de plus. Une langue de plus serait une table de plus, aux mêmes
         /// clés.
         /// </summary>
         /// <remarks>
@@ -315,6 +315,20 @@ namespace Arpendo.Domaine.Interface
             { "tempsLuMinutes", "{0} minutes" },
             { "tempsLuSeconde", "{0} seconde" },
             { "tempsLuSecondes", "{0} secondes" },
+
+            // Cité — spec UX §7.1, ne pas modifier. Le score du cadre, que compose `ScoreAffiche` : un nombre, ses
+            // milliers séparés, ou un tiret tant qu'il n'est pas reçu.
+            { "scoreInconnu", "—" },
+            { "scorePoints", "{0}\u00A0pts" },
+
+            // Le même score, dit par le lecteur d'écran, « 124 hexagones, 12 400 points » (spec UX §7.1), accordé comme
+            // les unités du temps. `scoreLuInconnu` est une hypothèse, à valider à l'arrêt visuel (issue #214, décision 19).
+            { "scoreLu", "{0}, {1}" },
+            { "scoreLuTuile", "{0} hexagone" },
+            { "scoreLuTuiles", "{0} hexagones" },
+            { "scoreLuPoint", "{0} point" },
+            { "scoreLuPoints", "{0} points" },
+            { "scoreLuInconnu", "Score pas encore reçu" },
         });
     }
 }
