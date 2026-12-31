@@ -10,6 +10,10 @@ de propre à cet ADR ne reste dû.
 **Corrigé le** 13 décembre 2026 : la portée du point 5 et le point 6 sont remplacés par l'ADR client-09
 (niveaux d'exigence des tests) ; renvois ajoutés aux deux points.
 
+**Corrigé le** 31 décembre 2026 (PR #283) : « Conséquences », « Réglages de test » : l'option est
+activée. L'entrée en Play Mode passe de 2,9 s à 0,3 s (médianes de 12) ; la scène se recharge
+toujours ; `EtatsStatiquesTests` tient la remise à zéro des états statiques.
+
 ## Contexte
 
 - **`cycle-pr`** fait tourner une boucle test rouge, test vert, sur une cible unique (`just
@@ -91,9 +95,9 @@ de propre à cet ADR ne reste dû.
 
 - **Ce que la CI voit** : tout le domaine et ses tables de cas (ADR client-04). **Ce qu'elle ne voit
   pas** : `Client`, `Carte`, `Editeur`, que `just test-unity` couvre sur le poste.
-- **Réglages de test** : l'option « Enter Play Mode » sans rechargement de domaine raccourcirait
-  l'entrée en PlayMode. Elle impose de remettre à zéro tout état statique. On mesure le gain au
-  premier PR avant de l'activer.
+- **Réglages de test** : l'option « Enter Play Mode » sans rechargement de domaine raccourcit
+  l'entrée en PlayMode. Elle impose de remettre à zéro tout état statique, ce que tient
+  `EtatsStatiquesTests`.
 - **Le domaine n'a pas le droit** : ni `UnityEngine`, ni horloge ou aléa implicites. Le temps et
   l'aléa sont injectés, ce qui rend testables les durées (pulsation, bandeau, espacement des
   reprises).

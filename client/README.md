@@ -473,9 +473,9 @@ par `just test-client`, donc en CI :
 ## Réglages du projet
 
 `Arpendo.Editeur.Reglages.Appliquer()` (`Assets/Arpendo/Editeur/`) est la source des réglages du
-joueur, d'Android, des entrées, des graphismes, de l'URP et de la sérialisation. Le YAML de
-`ProjectSettings/` et les assets de `Assets/Settings/` en sont la conséquence : un réglage se change
-dans ce script, puis se rejoue.
+joueur, d'Android, des entrées, des graphismes, de l'URP, de la sérialisation et de l'entrée en Play
+Mode. Le YAML de `ProjectSettings/` et les assets de `Assets/Settings/` en sont la conséquence : un
+réglage se change dans ce script, puis se rejoue.
 
 ```
 unity run client --log-file client/Logs/<journal> --no-tail -- -nographics -executeMethod Arpendo.Editeur.Reglages.Appliquer
@@ -504,6 +504,14 @@ déclare, bien que le SDK Mapbox le tire aussi : `Arpendo.Client` le référence
 `client-03`, « Décision », point 3). UI Toolkit donne les doigts au code du projet, qui ne lit lui-même que
 leur place, et s'ils sont posés, pour la carte (`EcranTactile`, « La carte »). Une lecture de l'Input Manager
 par `UnityEngine.Input` y lève une `InvalidOperationException` (CHANGELOG du SDK, 3.1.1).
+
+L'éditeur entre en Play Mode sans recharger le domaine : 0,3 s au lieu de 2,9 s (médianes de 12 entrées,
+31 décembre 2026). Un champ statique y garde sa valeur d'une entrée à l'autre, un événement statique ses abonnés.
+Toute classe du jeu qui porte un état statique modifiable le réaffecte donc dans une méthode
+`[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]`, sous `UNITY_EDITOR` : sur le
+téléphone, le domaine est toujours neuf. `EtatsStatiquesTests` rougit sans elle, comme devant un abonnement à un
+événement statique sans son désabonnement. La scène, elle, se recharge : `Amorce` crée la caméra de la carte dans son
+constructeur, qu'Unity ne rappellerait pas (doc 6000.3, « Enter Play mode with scene reload disabled »).
 
 ## Build
 
