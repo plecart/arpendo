@@ -348,6 +348,37 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That((LeBandeau(), Deroules, pilote.isActiveAndEnabled), Is.EqualTo(((string)null, deroules, true)));
         }
 
+        // L'heure du téléphone, corrigée hors de l'application, déplace le terme de la partie, ramené à cette heure.
+        [UnityTest]
+        public IEnumerator Au_retour_au_premier_plan_le_terme_relu_remplace_l_ancien()
+        {
+            yield return EntrerEnPartie();
+            Participer(colorId: 7, heures: 5);
+
+            _ecran.RevenirAuPremierPlan();
+            yield return MiseEnPage();
+
+            Assert.That(Calques.Query<Texte>().ToList().Select(texte => texte.text), Does.Contain("5\u00A0h"));
+        }
+
+        [UnityTest]
+        public IEnumerator Une_partie_relue_pour_l_ancienne_session_ne_remplace_pas_celle_de_la_nouvelle()
+        {
+            yield return EntrerEnPartie();
+            var tardive = _serveur.EnRoute = new TaskCompletionSource<(int, string)>();
+            _ecran.RevenirAuPremierPlan();
+            var ancienne = _serveur.Routes[LireLaPartie];
+            Perdre("session_expiree");
+            _ecran.RevenirAuPremierPlan();
+            Participer(colorId: 3, heures: 5);
+            yield return SeReconnecter();
+
+            tardive.SetResult(ancienne);
+            yield return MiseEnPage();
+
+            Assert.That(Calques.Query<Texte>().ToList().Select(texte => texte.text), Does.Contain("5\u00A0h"));
+        }
+
         // ─── Le banc ───
 
         IEnumerator EntrerEnPartie()

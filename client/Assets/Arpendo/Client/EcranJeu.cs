@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Arpendo.Client.Carte;
 using Arpendo.Client.Interface;
 using Arpendo.Client.Partie;
@@ -87,10 +88,7 @@ namespace Arpendo.Client
         {
             // Un échange d'avant a pu partir avec une session perdue depuis : sa fin figerait la nouvelle.
             _client?.OublierLesEchangesEnRoute();
-            _partie = partie;
-            _cadreDuHaut.Afficher(partie);
-            if (_personnage != null)
-                _personnage.Teindre(partie.ColorId);
+            Montrer(partie);
             _habillage.Poser();
             _oeil.cullingMask = _couches;
             if (_pilote != null && !_pilote.enabled)
@@ -129,13 +127,31 @@ namespace Arpendo.Client
             }
         }
 
-        /// <summary>L'application sort de sa pause : un échange dit si la session vit encore. Sans effet quand l'écran n'est
-        /// pas affiché.</summary>
+        /// <summary>L'application sort de sa pause : la partie se relit, et l'échange dit si la session vit encore. Sans
+        /// effet quand l'écran n'est pas affiché.</summary>
         public void RevenirAuPremierPlan()
         {
             // Une route à jeton, et non le relais : seul le serveur sait qu'un jeton encore frais ne vaut plus.
             if (gameObject.activeSelf && _serveur != null)
-                Journal.Suivre("retour en partie", _serveur.MaPartie(avecReprises: false));
+                Journal.Suivre("retour en partie", Relire());
+        }
+
+        // L'heure du téléphone a pu être corrigée entre-temps : le terme relu est ramené à la nouvelle.
+        async Task Relire()
+        {
+            var avant = _partie;
+            var lue = await _serveur.MaPartie(avecReprises: false);
+            // Affichée depuis, une autre partie peut être celle d'un autre compte.
+            if (lue.Partie != null && _partie == avant && this != null && gameObject.activeSelf)
+                Montrer(lue.Partie);
+        }
+
+        void Montrer(PartieActive partie)
+        {
+            _partie = partie;
+            _cadreDuHaut.Afficher(partie);
+            if (_personnage != null)
+                _personnage.Teindre(partie.ColorId);
         }
 
         void RendreLaMain()

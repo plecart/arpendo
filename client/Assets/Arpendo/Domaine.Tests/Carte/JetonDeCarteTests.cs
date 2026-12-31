@@ -409,6 +409,36 @@ namespace Arpendo.Domaine.Tests.Carte
         }
 
         [Test]
+        public void Une_demande_en_route_quand_la_session_est_retrouvee_garde_le_delai_de_son_429()
+        {
+            var enRoute = new TaskCompletionSource<ReponseDeJeton>();
+            var banc = new Banc(_ => enRoute.Task);
+            banc.Tic(0);
+
+            banc.Jeton.SessionRetrouvee();
+            enRoute.SetResult(new ReponseDeJeton(Echec("429:600")));
+            banc.Tic(1);
+            banc.Tic(600.999);
+            Assert.That(banc.Demandes, Is.EqualTo(new double[] { 0 }));
+        }
+
+        // Le 429 d'avant ne dit plus rien : la demande d'après, en exception, a eu lieu.
+        [Test]
+        public void La_session_retrouvee_apres_une_exception_n_attend_pas_le_429_d_avant()
+        {
+            var banc = new Banc(Manque("429:60"), Manque("exception"));
+            foreach (var seconde in new double[] { 0, 0, 60, 61 })
+            {
+                banc.Tic(seconde);
+            }
+
+            banc.Jeton.SessionRetrouvee();
+            banc.Tic(62);
+
+            Assert.That(banc.Demandes, Is.EqualTo(new double[] { 0, 60, 62 }));
+        }
+
+        [Test]
         public void La_session_retrouvee_un_jeton_valide_n_est_pas_redemande()
         {
             var banc = new Banc(Jeton("a", Heure));
