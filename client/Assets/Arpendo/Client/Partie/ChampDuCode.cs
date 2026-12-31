@@ -101,6 +101,7 @@ namespace Arpendo.Client.Partie
             {
                 if (value == Saisie.value)
                     return;
+                _selectionReportee?.Pause();
                 Remplacer(value);
                 Saisie.SelectRange(value.Length, value.Length);
                 MontrerLesTraits();
@@ -156,6 +157,7 @@ namespace Arpendo.Client.Partie
         // s'écrit pas au clavier (Remplacer) : le filtre se rejoue chaque fois que le clavier remet son texte.
         void SurLeChangement(ChangeEvent<string> changement)
         {
+            _selectionReportee?.Pause();
             var saisie = changement.newValue;
             var code = CodeDePartie.Saisir(changement.previousValue ?? string.Empty, saisie);
             if (code != saisie)
@@ -165,7 +167,6 @@ namespace Arpendo.Client.Partie
                     : CurseurApresRefus(saisie, Saisie.cursorIndex, code);
                 Saisie.SetValueWithoutNotify(code);
                 Saisie.SelectRange(curseur, curseur);
-                _selectionReportee?.Pause();
                 _selectionReportee = Saisie.schedule.Execute(() => Saisie.SelectRange(curseur, curseur));
             }
 

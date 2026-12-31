@@ -163,16 +163,29 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Traits.Select(trait => trait.visible), Is.All.True);
         }
 
-        // Collé clavier ouvert, le code se corrige par sa fin.
+        // Collé clavier ouvert, le code se corrige par sa fin. Une minuscule est réécrite par le filtre, qui repose le curseur à
+        // l'image suivante : un changement plus récent, code remis ou frappe, l'en empêche.
         [UnityTest]
-        public IEnumerator Un_code_remis_met_le_curseur_a_sa_fin()
+        public IEnumerator Un_code_remis_met_le_curseur_a_sa_fin([Values("K", "k")] string frappe)
         {
             yield return MiseEnPage();
             _code.Saisie.Focus();
-            _code.Saisie.value = "K";
+            _code.Saisie.value = frappe;
             _code.Code = "K7MP2Q";
             yield return MiseEnPage();
             Assert.That((_code.Saisie.cursorIndex, _code.Saisie.selectIndex), Is.EqualTo((6, 6)));
+        }
+
+        [UnityTest]
+        public IEnumerator Une_frappe_plus_recente_garde_son_curseur()
+        {
+            yield return MiseEnPage();
+            _code.Saisie.Focus();
+            _code.Saisie.value = "k";
+            _code.Saisie.value = "K7";
+            _code.Saisie.SelectRange(2, 2);
+            yield return MiseEnPage();
+            Assert.That((_code.Saisie.cursorIndex, _code.Saisie.selectIndex), Is.EqualTo((2, 2)));
         }
 
         // Le champ du code réécrit la frappe sans lever de second changement.
