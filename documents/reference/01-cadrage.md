@@ -1537,7 +1537,7 @@ moins de 8 h/semaine.
 | **Dépendances** | Dependabot ou Renovate, fichiers de verrouillage commités. Une dépendance abandonnée est un risque réel (cf. le SDK Mapbox pour Unity, §16) |
 | **Secrets** | Jamais dans le dépôt. Secrets GitHub Actions, rotation documentée (§13.10) |
 | **Supervision de disponibilité** | **Sentry ne voit que les erreurs applicatives, pas une machine morte.** Le moniteur d'uptime inclus dans le plan Developer doit être branché **dès le premier jour** |
-| **Garde-fous de coût** | Alertes sur Mapbox, Sentry et le compte Hetzner (ADR `backend-05`). Une facture surprise à 800 € tue le projet |
+| **Garde-fous de coût** | Alertes sur Mapbox, Sentry et le projet Hetzner (ADR `backend-05`). Une facture surprise à 800 € tue le projet |
 | **Test de charge** | Avant toute montée en charge, pour vérifier que l'envoi de la partie entière, puis en deltas, tient |
 
 **Postes à plafonner par alerte, classés par dégât maximal possible :**
@@ -1547,7 +1547,7 @@ moins de 8 h/semaine.
 | **1** | **Mapbox** | Facture **non bornée** par Mapbox : ni plafond de dépense, ni restriction mobile d'un jeton, aucun signal préalable sans seuil posé | Aucun jeton dans l'APK — jeton temporaire d'une heure émis par l'api, coupure par suppression du secret serveur (§13.10) ; alerte dès le 1er dollar facturé et sous les paliers gratuits (`04-chiffrage.md` §5) + surveillance du ratio MAU/joueurs |
 | **2** | **Sentry** | 5 000 erreurs/mois consommables en heures si une exception boucle | Filtrage entrant + échantillonnage dès le jour 1 |
 | **3** | **Disque de la VM** | La base croît de façon monotone : la facture ne bouge pas, mais le disque se remplit | La purge des positions à 72 h (§12.3) **est un garde-fou**, pas seulement une obligation RGPD ; au-delà de 70 % de disque, la VM monte d'une taille (ADR `backend-05`, `backend-13`) |
-| 4 | Alerte globale du compte Hetzner | Filet de dernier recours, contre ce qu'un jeton d'API fuité provisionnerait hors de la capacité prévue | Alerte de coût à 30 € TTC sur le projet Arpendo : un courriel, pas un plafond (`documents/setup/alertes-de-cout.md`) |
+| 4 | Projet Arpendo chez Hetzner | Filet de dernier recours, contre ce qu'un jeton d'API fuité provisionnerait hors de la capacité prévue | Alerte de coût à 30 € TTC : un courriel, pas un plafond (`documents/setup/alertes-de-cout.md`) |
 
 > **Ce qui n'a pas besoin d'alerte propre :** la VM, base comprise, est facturée à la **capacité
 > provisionnée**. Sa facture est prévisible au centime et ne peut pas déraper toute seule.

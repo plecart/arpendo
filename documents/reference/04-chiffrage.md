@@ -115,7 +115,7 @@ Classées par dégât maximal possible, pas par coût nominal.
 | **2** | **Sentry** | Filtrage entrant et échantillonnage configurés **dès le jour 1**, en même temps que le scrubbing PII (§13.10). 5 000 erreurs se consomment en heures si une exception boucle en arrière-plan |
 | **3** | **CDN / WAF de bordure** *(une fois activé)* | Alerte à fixer avec l'offre choisie, à la publication publique |
 | **4** | **Disque de la VM** | La base croît de façon monotone : la facture ne bouge pas, mais le disque se remplit. La purge des positions à 72 h (§12.3) **est un garde-fou**, pas seulement une obligation RGPD ; au-delà de 70 % de disque, la VM monte d'une taille (ADR `backend-05`, `backend-13`) |
-| **5** | Compte Hetzner | Alerte de coût à 30 € TTC sur le projet Arpendo, posée dans la console (« Usage ») : un courriel, pas un plafond. Filet contre ce qu'un jeton d'API fuité provisionnerait hors de la capacité prévue. À la réception : `documents/setup/alertes-de-cout.md` |
+| **5** | Projet Arpendo chez Hetzner | Alerte de coût à 30 € TTC, posée dans la console (« Usage ») : un courriel, pas un plafond. Filet contre ce qu'un jeton d'API fuité provisionnerait hors de la capacité prévue. À la réception : `documents/setup/alertes-de-cout.md` |
 
 > **Ce qui n'a pas besoin d'alerte propre :** la VM, base comprise, et la Storage Box sont
 > facturées à la **capacité provisionnée**. Leur facture est prévisible au centime et ne peut pas

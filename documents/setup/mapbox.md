@@ -129,9 +129,12 @@ Mapbox : vérifier son nom avant de valider.
    valable et sert encore des tuiles jusqu'à son expiration, une heure au plus. L'api sert encore le
    `tk.` de son cache jusqu'à cinq minutes de son expiration, puis répond `503 mapbox_injoignable` sur
    la route d'émission ; la carte passe dans son état « Erreur » (spec UX §3.2), sans release ni action
-   des joueurs.
+   des joueurs. Après un soupçon de fuite, supprimer aussi tout jeton inconnu de la liste :
+   `tokens:write` en crée aussi de permanents ([Tokens API](https://docs.mapbox.com/api/accounts/tokens/)).
 2. Identifier le compte qui demandait les jetons (journal des requêtes, compteurs de rate limit)
-   et le passer `banned` (cadrage §12.6), par `infra/README.md`, « Fermer un compte ».
+   et le passer `banned` (cadrage §12.6), par `infra/README.md`, « Fermer un compte », sans refermer le
+   22 : l'étape 3 s'en sert. Rien n'outille encore l'identification : l'émission ne journalise pas le
+   compte, et les compteurs vivent dans la mémoire de l'api.
 3. Recréer le secret (§1) sous un nouveau suffixe, le ranger dans KeePass, le poser sur le serveur
    (« Poser le secret », ci-dessous), puis finir par les étapes 3 et 5 de la rotation. Le service
    reprend au premier jeton émis. À l'exercice, la coupure a duré 23 minutes, gestes compris.
@@ -144,7 +147,7 @@ Mapbox : vérifier son nom avant de valider.
 3. Le poser dans chaque `.env` du poste — le clone principal et chaque worktree qui en porte un —, puis
    recréer l'api locale par `just up` : elle émettait avec l'ancien.
 4. Supprimer l'ancien dans la console, puis relancer `verifier` sur le serveur : un `HTTP 401` dit que
-   l'ancienne valeur y était restée.
+   l'ancienne valeur y était restée. Après un soupçon de fuite, supprimer aussi tout jeton inconnu.
 5. Refermer le 22 et retirer l'ancien de KeePass.
 
 Redémarrer l'api vide son cache : la demande suivante émet un `tk.` avec le nouveau secret. Ceux déjà
@@ -169,12 +172,14 @@ read -rsp "Nouveau secret : " S; echo
 Puis l'écriture, qui rend `root 600` et `1`, et la vérification :
 
 ```bash
-if [ -n "$S" ] && printf 'MAPBOX_TOKENS_SECRET=%s\n' "$S" | sudo sh -c 'f=/opt/arpendo/.env; n=$(cat); ! printf "%s\n" "$n" | grep -qxFf - $f && cp -p $f $f.neuf && { grep -v "^MAPBOX_TOKENS_SECRET=" $f; printf "%s\n" "$n"; } > $f.neuf && mv $f.neuf $f && stat -c "%U %a" $f && grep -c "^MAPBOX_TOKENS_SECRET=" $f'; then compose up -d --wait && verifier; else echo "RIEN ECRIT"; fi; unset S
+if [ -n "$S" ] && printf 'MAPBOX_TOKENS_SECRET=%s\n' "$S" | sudo sh -c 'f=/opt/arpendo/.env; n=$(cat); if printf "%s\n" "$n" | grep -qxFf - $f; then echo "DEJA EN PLACE"; exit 0; fi; cp -p $f $f.neuf && { grep -v "^MAPBOX_TOKENS_SECRET=" $f; printf "%s\n" "$n"; } > $f.neuf && mv $f.neuf $f && stat -c "%U %a" $f && grep -c "^MAPBOX_TOKENS_SECRET=" $f'; then compose up -d --wait && verifier; else echo "RIEN ECRIT"; fi; unset S
 ```
 
 `JETON EMIS` : le secret est bon. `HTTP 401` : il est mal copié, ou supprimé. `RIEN ECRIT` : l'invite
-était vide, ou la valeur est celle déjà en place — l'ancien secret sert encore : ne rien supprimer,
-recommencer. Recréer `api` et
+était vide, ou l'écriture a échoué ; recommencer. `DEJA EN PLACE` : cette valeur était déjà dans le
+`.env`. Au premier essai, c'est l'ancienne qui a été recollée, et `JETON EMIS` ne prouve rien :
+**ne rien supprimer**, recommencer avec la nouvelle. Après un essai interrompu, c'est la reprise
+normale : se fier à la ligne qui suit. Recréer `api` et
 `worker` a pris moins de dix secondes.
 
 ---

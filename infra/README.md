@@ -544,7 +544,7 @@ pendant un déploiement peut être perdue. Ne pas toucher au pare-feu pendant un
 - **après la règle** — connexion, déploiement, vérification : la règle est retirée par le dernier
   pas ; sur le serveur, ce que dit « Le déploiement, côté serveur » ;
 - **le retrait lui-même en échec** — jeton révoqué, API indisponible : le run est rouge sur ce pas,
-  et le 22 reste ouvert à l'IP du runner. Retirer la règle à la main, par la console ou avec les
+  et le 22 reste ouvert à l'IP du runner. Retirer la règle à la main, par la console (jusqu'à « Save changes ») ou avec les
   valeurs que montre `hcloud firewall describe arpendo` :
 
   ```

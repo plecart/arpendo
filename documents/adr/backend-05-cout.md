@@ -59,8 +59,8 @@ Ce sont des ordres de grandeur, non mesurés.
    
    La facture est bornée par la capacité provisionnée, mais pas ce qu'un jeton d'API fuité
    provisionnerait : le jeton de la CI est en lecture et écriture (ADR 04), et un tel jeton peut
-   créer des ressources. Les alertes sont donc sur Mapbox, Sentry et le compte Hetzner : une alerte
-   de coût à 30 € TTC sur le projet, qui envoie un courriel sans plafonner la dépense (§13.11).
+   créer des ressources. Les alertes sont donc sur Mapbox, Sentry et le projet Hetzner : une alerte
+   de coût à 30 € TTC, qui envoie un courriel sans plafonner la dépense (§13.11).
 
 ## Les autres options, pour mémoire
 
