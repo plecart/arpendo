@@ -12,12 +12,11 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 100 textes, sans pluriel. Six ont
-        /// des paramètres, que <see cref="string.Format(string, object[])"/> compose :
-        /// <c>pseudoHorsDuJeu</c>, <c>pseudoPris</c>, <c>pseudoDisponible</c>,
-        /// <c>finAujourdHui</c>, <c>finDemain</c> et <c>finLe</c>. Quatre familles finissent par la valeur qu'elles nomment : <c>duree</c> et
-        /// <c>dureeParlee</c>, <c>mois</c>, <c>couleur</c>. Une langue de plus serait une table de plus, aux
-        /// mêmes clés.
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 117 textes. Certains ont
+        /// des paramètres, que <see cref="string.Format(string, object[])"/> compose. Quatre familles finissent par la
+        /// valeur qu'elles nomment : <c>duree</c> et <c>dureeParlee</c>, <c>mois</c>, <c>couleur</c>. Les unités du
+        /// temps restant ont seules un pluriel, une clé de plus. Une langue de plus serait une table de plus, aux mêmes
+        /// clés.
         /// </summary>
         /// <remarks>
         /// Une clé absente lève <see cref="KeyNotFoundException"/> à la lecture. Une clé doublée
@@ -291,6 +290,31 @@ namespace Arpendo.Domaine.Interface
             // Cité — spec UX §7.2, ne pas modifier. Le bouton flottant qui ramène la carte au joueur : à icône
             // seule, son nom ne se lit qu'au lecteur d'écran.
             { "recentrer", "Recentrer" },
+
+            // Cité — spec UX §7.1, « Le timer », ne pas modifier. Le temps restant, que compose `TempsRestant` : {0} et
+            // {1}, les quantités, de la plus grande unité à la plus petite. Ses espaces insécables le gardent sur une
+            // ligne.
+            { "tempsJours", "{0}\u00A0j" },
+            { "tempsJoursEtHeures", "{0}\u00A0j\u00A0{1:00}\u00A0h" },
+            { "tempsHeures", "{0}\u00A0h" },
+            { "tempsHeuresEtMinutes", "{0}\u00A0h\u00A0{1:00}" },
+            { "tempsMinutes", "{0}\u00A0min" },
+            { "tempsMinutesEtSecondes", "{0:00}:{1:00}" },
+            { "tempsEcoule", "Terminée" },
+
+            // Le même temps, dit par le lecteur d'écran, comme « Temps restant : 2 jours et 4 heures » (issue #214,
+            // décision 19) : `tempsLu` reçoit une quantité, ou deux par `tempsLuEt`. Les clés des unités finissent par
+            // un « s » à partir de 2.
+            { "tempsLu", "Temps restant : {0}" },
+            { "tempsLuEt", "{0} et {1}" },
+            { "tempsLuJour", "{0} jour" },
+            { "tempsLuJours", "{0} jours" },
+            { "tempsLuHeure", "{0} heure" },
+            { "tempsLuHeures", "{0} heures" },
+            { "tempsLuMinute", "{0} minute" },
+            { "tempsLuMinutes", "{0} minutes" },
+            { "tempsLuSeconde", "{0} seconde" },
+            { "tempsLuSecondes", "{0} secondes" },
         });
     }
 }

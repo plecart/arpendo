@@ -35,6 +35,7 @@ namespace Arpendo.Editeur.Tests
             "Arpendo.Domaine.Carte.CouleursDesTuiles::Nuit",
             "Arpendo.Domaine.Carte.JetonDeCarte::Attentes",
             "Arpendo.Domaine.Compte.VerdictDuPseudo::CategoriesSansGlyphe",
+            "Arpendo.Domaine.Partie.TempsRestant::Formats",
             "Arpendo.Domaine.Rapports.FiltrageSentry::Motifs",
         };
 
