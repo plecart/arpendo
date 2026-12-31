@@ -7,6 +7,9 @@ immédiate a été décidée par le mainteneur (étude 04, décision 5) ; ce qui
 suppression, par lots, au `worker`, et non dans cette transaction (cadrage §12.2, étape 3, et §4.4).
 « La suppression, de bout en bout », point 5, étapes 1 et 4, suit. La décision ne change pas.
 
+**Corrigé le** 31 décembre 2026 : le renvoi sur les journaux vise l'ADR backend-14, qui remplace le
+point 3 de la « Décision » de l'ADR backend-06.
+
 ## Contexte
 
 - **Cadrage §12.1.** Une table d'identités abstraite, `auth_identity`, plutôt qu'un identifiant

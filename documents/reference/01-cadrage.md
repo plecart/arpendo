@@ -929,7 +929,7 @@ et pour le RGPD (droit à l'effacement, art. 17).
 4. Pseudo, identifiant Google (`sub`) et jetons de session **effacés aussitôt** ; les captures
    restent au journal, anonymes, pour que les scores des autres restent justes
 5. **Ce qui survit** : l'empreinte du pseudo, sans texte ni compte, qui empêche de le reprendre
-   (§5.1) ; les journaux du serveur, purgés à 30 jours par script documenté ; les archives WAL-G
+   (§5.1) ; les journaux du serveur, effacés avant 30 jours (ADR `backend-14`) ; les archives WAL-G
    de la base, gardées 7 jours, et les instantanés de la Storage Box qui les doublent (ADR
    `backend-03`, §12.3). L'identifiant du compte n'y renvoie plus à rien
 
@@ -2146,17 +2146,20 @@ sans joueur ni score.
 Raisonnement : `documents/archive/decision-partie-abandonnee.md`. Répercuté au §4.5 et dans `02-specification-ux.md`
 (§9, §13.1). Le §8.4 ne change pas : l'historique, hors MVP, garde les parties abandonnées.
 
-### 18.24 Révision du 31 décembre 2026, la machine de lancement en CPX12
+### 18.24 Révision du 31 décembre 2026, la machine de lancement en CPX12 et les journaux
 
 La CX23 manque au « Rescale » de Hetzner. Le mainteneur a tranché le 31 décembre 2026 (lot 3 de #47) : la dépense la
-plus basse qui fasse tourner la pile d'ici au lancement.
+plus basse qui fasse tourner la pile d'ici au lancement. Le même jour, il a tranché l'effacement des journaux (arrêt
+`decisions-vs-doc`, même lot).
 
 | Ancienne décision | Nouvelle décision |
 |---|---|
 | §13.7 et §18.17 : la VM de production est une CX23, passée par #47 avant le déploiement | **Une CPX12 à Helsinki jusqu'au lancement**, disque gardé à 20 Go ; la CX23 si elle est revenue ce jour-là |
 | Chapeau, §16 et §17 : 10,72 € HT, environ 12,9 € TTC par mois | **14,72 € HT, environ 17,7 € TTC par mois** |
+| §12.2, point 5 : les journaux du serveur, « purgés à 30 jours par script documenté » | **Effacés avant 30 jours** par le journal du système de la VM |
 
-Raisonnement : ADR `backend-13`. Répercuté au chapeau, aux §13.7, §16 et §17, et dans `04-chiffrage.md` (§1, §3).
+Raisonnement : ADR `backend-13` pour la machine, `backend-14` pour les journaux. Répercuté au chapeau, aux §12.2, §13.7,
+§16 et §17, et dans `04-chiffrage.md` (§1 à §3).
 
 ---
 
