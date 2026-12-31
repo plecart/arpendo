@@ -520,7 +520,7 @@ décrite ici. En ajout seul, c'est la source de l'audit, du débogage et du flux
 | `seq` | la position dans le journal entier, tirée de la séquence `journal_seq` (`bigint`) que partage `capture_event` : le curseur du flux est une position dans le journal, pas dans une table |
 | `game_id` | la partie, clé étrangère vers `game` |
 | `type` | l'un des cinq de `GAME_EVENT_TYPES` — `player_joined`, `player_left`, `tiles_neutralized`, `game_ending`, `game_ended` —, contrôlé par la contrainte `ck_game_event_type`, et par elle seule |
-| `payload` | le détail propre au type, `{}` par défaut ; pour `player_joined` et `player_left`, `{"player_game_id": "…"}`, sans pseudo ni compte ; pour `tiles_neutralized`, `{"player_game_id": "…", "count": 2, "cells": ["8a…", "8a…"]}`, les tuiles d'un lot, en hexadécimal ; pour `game_ended`, `{"status": "ended_by_timer"}` ou `{"status": "abandoned"}`, le statut de fin de la partie |
+| `payload` | le détail propre au type, `{}` par défaut ; pour `player_joined`, `{"player_game_id": "…"}` ; pour `player_left`, `{"player_game_id": "…", "tiles": 137}`, les tuiles du joueur au moment où il part, 0 compris ; ni pseudo ni compte dans l'un ni l'autre ; pour `tiles_neutralized`, `{"player_game_id": "…", "count": 2, "cells": ["8a…", "8a…"]}`, les tuiles d'un lot, en hexadécimal ; pour `game_ended`, `{"status": "ended_by_timer"}` ou `{"status": "abandoned"}`, le statut de fin de la partie |
 | `created_at` | l'instant de l'écriture, `now()` par défaut |
 
 L'application n'envoie ni `seq` ni, quand elle n'a rien à dire, `payload` et `created_at` : la

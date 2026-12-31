@@ -245,7 +245,7 @@ async def test_supprimer_le_compte_du_dernier_joueur_le_fait_partir_de_sa_partie
     sienne = {"player_game_id": str(participation.id)}
     assert await journal_de(app, partie) == [
         ("player_joined", sienne),
-        ("player_left", sienne),
+        ("player_left", sienne | {"tiles": 0}),
     ]
 
 
