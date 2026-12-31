@@ -124,6 +124,22 @@ jobs:
           fi
           printf 'Fusion explicite : %s Merge %s into %s (workflow %s)\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^2)" "$(git rev-parse HEAD^1)" "$GITHUB_SHA"
 
+      # Le cache de Gradle : sans lui, 106 des 129 s du lint de `client` le téléchargeaient, lui et
+      # ses dépendances (run 52965202334). Après la fusion, pour que la clé se calcule sur les
+      # fichiers fusionnés. Une PR lit le cache du trunk sans pouvoir y écrire (doc GitHub
+      # « Dependency caching reference », « Restrictions for accessing a cache »).
+      # Une clé par job : un cache ne se réécrit pas, et `ci` ne télécharge qu'une part des
+      # dépendances de `client`.
+      - &gradle
+        name: Cache Gradle
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ github.job }}-${{ runner.os }}-${{ hashFiles('client/android/*.kts', 'client/android/gradle.properties', 'client/android/gradle/wrapper/gradle-wrapper.properties', 'client/Assets/Plugins/Android/*.androidlib/build.gradle') }}
+          restore-keys: gradle-${{ github.job }}-${{ runner.os }}-
+
       # Versions d'actions tenues à jour par Dependabot (cadrage §13.11).
       - name: Setup uv + Python
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -211,6 +227,8 @@ jobs:
           fetch-depth: 0
 
       - *fusion
+
+      - *gradle
 
       - name: Setup just
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
