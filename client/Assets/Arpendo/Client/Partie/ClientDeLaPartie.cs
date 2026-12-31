@@ -46,10 +46,10 @@ namespace Arpendo.Client.Partie
         /// <inheritdoc/>
         public async Task<ReponseDeMaPartie> MaPartie(bool avecReprises)
         {
-            var (issue, corps, _) = await client.Obtenir<CorpsDeMaPartie>(Chemin, avecReprises);
+            var (issue, corps, avanceDuTelephone) = await client.Obtenir<CorpsDeMaPartie>(Chemin, avecReprises);
             if (!bool.TryParse(corps?.avertissement_lu, out var avertissementLu))
                 return new ReponseDeMaPartie(issue);
-            var partie = corps.partie.Lire();
+            var partie = corps.partie.Lire(avanceDuTelephone);
             return partie != null || corps.partie.JamaisPose
                 ? new ReponseDeMaPartie(issue, partie, avertissementLu)
                 : new ReponseDeMaPartie(issue);
@@ -78,8 +78,8 @@ namespace Arpendo.Client.Partie
 
         async Task<ReponseDeParticipation> Participer(string chemin, object demande)
         {
-            var (issue, corps) = await client.Poster<CorpsDePartie>(chemin, demande);
-            return new ReponseDeParticipation(issue, corps?.Lire());
+            var (issue, corps, avanceDuTelephone) = await client.Poster<CorpsDePartie>(chemin, demande);
+            return new ReponseDeParticipation(issue, corps?.Lire(avanceDuTelephone));
         }
 
         [Serializable]
@@ -107,10 +107,10 @@ namespace Arpendo.Client.Partie
                 id == null && code == null && ends_at == null && pattern_id == null && steal_cooldown_seconds == 0 && color_id == 0;
 
             // La partie, ou null si un champ manque ou sort de ses valeurs.
-            public PartieActive Lire() =>
+            public PartieActive Lire(TimeSpan? avanceDuTelephone) =>
                 string.IsNullOrEmpty(id) || string.IsNullOrEmpty(code) || string.IsNullOrEmpty(pattern_id)
                 || steal_cooldown_seconds <= 0 || !PaletteDesJoueurs.Contient(color_id)
-                || !(ClientAuthentifie.LireLaDate(ends_at) is { } terme)
+                || !(ClientAuthentifie.LireLaDate(ends_at, avanceDuTelephone) is { } terme)
                     ? null
                     : new PartieActive(id, code, terme, steal_cooldown_seconds, color_id, pattern_id);
         }

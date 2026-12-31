@@ -61,20 +61,23 @@ namespace Arpendo.Client.Reseau
         /// <typeparam name="T">La forme du corps reçu, comme pour <see cref="Obtenir{T}"/>.</typeparam>
         /// <param name="chemin">Le chemin de la route, <c>/</c> initial compris.</param>
         /// <param name="corps">Le corps, écrit comme par <see cref="Envoyer(string, object)"/>.</param>
-        /// <returns>L'issue de l'échange, et le corps d'un succès, comme <see cref="Obtenir{T}"/>.</returns>
-        public async Task<(IssueAuthentifiee Issue, T Corps)> Poster<T>(string chemin, object corps) where T : class
+        /// <returns>Ce que rend <see cref="Obtenir{T}"/>.</returns>
+        public async Task<(IssueAuthentifiee Issue, T Corps, TimeSpan? AvanceDuTelephone)> Poster<T>(string chemin, object corps) where T : class
         {
             var (issue, recu) = await Envoyer(UnityWebRequest.kHttpVerbPOST, chemin, corps);
-            return (issue, Lire<T>(issue, recu));
+            return (issue, Lire<T>(issue, recu), recu?.AvanceDuTelephone);
         }
 
-        /// <summary>Une date ISO 8601 d'un corps, que <see cref="JsonUtility"/> ne lit qu'en texte.</summary>
+        /// <summary>Une date ISO 8601 d'un corps, que <see cref="JsonUtility"/> ne lit qu'en texte, ramenée à l'heure
+        /// du téléphone, plus tôt du temps de l'échange : une horloge fausse ne la déplace pas.</summary>
         /// <param name="valeur">Le texte de la date, ou <c>null</c>.</param>
+        /// <param name="avanceDuTelephone">Celle de l'échange ; <c>null</c>, sans heure du serveur dans la réponse : la
+        /// date est prise telle quelle.</param>
         /// <returns>La date, ou <c>null</c> si elle ne se lit pas.</returns>
-        public static DateTimeOffset? LireLaDate(string valeur) =>
+        public static DateTimeOffset? LireLaDate(string valeur, TimeSpan? avanceDuTelephone) =>
             // Le serveur donne le décalage ; sans lui, la date serait en temps universel, et non à l'heure
             // locale du téléphone.
-            DateTimeOffset.TryParse(valeur, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date) ? date : (DateTimeOffset?)null;
+            DateTimeOffset.TryParse(valeur, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date) ? date + (avanceDuTelephone ?? TimeSpan.Zero) : (DateTimeOffset?)null;
 
         Task<(IssueAuthentifiee Issue, EchangeHttp Recu)> Envoyer(string methode, string chemin, object corps)
         {

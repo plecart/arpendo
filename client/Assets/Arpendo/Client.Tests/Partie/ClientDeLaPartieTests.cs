@@ -229,6 +229,21 @@ namespace Arpendo.Client.Tests.Partie
             Assert.That(Demander(participer).Partie, Is.Null, "un corps illisible ne rend pas de partie");
         }
 
+        // Le terme se compare à l'heure du téléphone, qui peut être fausse.
+        [TestCase(1)]
+        [TestCase(-1)]
+        public void Le_terme_est_a_l_heure_du_telephone(int heuresDAvance)
+        {
+            tentative.AvanceDuTelephone = TimeSpan.FromHours(heuresDAvance);
+            var attendu = new DateTimeOffset(2026, 12, 27, 10 + heuresDAvance, 0, 0, TimeSpan.Zero);
+
+            Assert.That(MaPartie(@"{""partie"":" + CorpsDePartie + @",""avertissement_lu"":true}").Partie.EndsAt, Is.EqualTo(attendu));
+
+            tentative.Statut = 201;
+            tentative.Corps = CorpsDePartie;
+            Assert.That(Demander(partie => partie.Creer(DureeDePartie.Preselection, 3)).Partie.EndsAt, Is.EqualTo(attendu));
+        }
+
         // Le 401 précède l'écriture : il se rejoue une fois (ADR backend-11, « Décision », point 3).
         [TestCase(0, 1)]
         [TestCase(429, 1)]

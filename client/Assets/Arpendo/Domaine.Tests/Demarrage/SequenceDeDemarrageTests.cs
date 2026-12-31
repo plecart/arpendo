@@ -145,6 +145,8 @@ namespace Arpendo.Domaine.Tests.Demarrage
 
             public FaussePartieDuJoueur Partie { get; } = new FaussePartieDuJoueur();
 
+            public List<PartieActive> Trouvees { get; } = new List<PartieActive>();
+
             public Reprises Reprises { get; }
 
             public ClientHttp Client { get; }
@@ -155,7 +157,7 @@ namespace Arpendo.Domaine.Tests.Demarrage
 
             public IEtapeDeDemarrage Session => new EtapeDeSession(Relais, Reprises);
 
-            public SequenceDeDemarrage Sequence => SequenceDeDemarrage.DuJeu(Client, "https://api", Relais, Compte, Partie, Reprises);
+            public SequenceDeDemarrage Sequence => SequenceDeDemarrage.DuJeu(Client, "https://api", Relais, Compte, Partie, Reprises, Trouvees.Add);
         }
 
         // Critères de #188 et de #189, et la spec UX §2.1 : l'ordre version → session → pseudo → partie active.
@@ -174,6 +176,7 @@ namespace Arpendo.Domaine.Tests.Demarrage
             Assert.That(jeu.Partie.Appels, Is.EqualTo(new[] { "partie+reprises" }));
             jeu.Partie.Parties[0].SetResult(new ReponseDeMaPartie(Issues.De(IssueDEchange.Succes), EnCours, avertissementLu: true));
             Assert.That(deroulee.Result, Is.Null);
+            Assert.That(jeu.Trouvees, Is.EqualTo(new[] { EnCours }));
         }
 
         [Test]

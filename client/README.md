@@ -718,7 +718,8 @@ autre réponse rend le serveur injoignable. `EtapeDuPseudo` lit le compte : un p
 sans pseudo mène à l'écran de son choix, et tout échec est traité comme à l'étape de session
 (`EchecDEtape`). `EtapeDePartieActive` lit la partie active : une partie passe, son absence, dite par
 le serveur, mène à l'Accueil, qui porte la lecture de l'avertissement ; un échec ou une réponse
-illisible, comme à l'étape du pseudo, jamais à l'Accueil (spec UX §2.1).
+illisible, comme à l'étape du pseudo, jamais à l'Accueil (spec UX §2.1). La partie trouvée est rendue par un
+rappel de `DuJeu`, à chaque déroulé : l'écran Jeu en tire la couleur du joueur et la fin de la partie.
 
 `Carte/` porte `JetonDeCarte`, les règles du jeton Mapbox temporaire de `GET /v1/map-token`
 (`documents/setup/mapbox.md`, §3), gardé en mémoire seulement. Il reçoit l'heure à chaque
@@ -1121,14 +1122,16 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   `EchangeAuthentifie` et le `ClientHttp` du domaine, avec `Authorization: Bearer` — `X-Client-Build`,
   c'est `ClientHttp` qui le pose. Le `GET` rend l'issue, le corps JSON d'un succès et l'avance du
   téléphone sur le serveur ; le `PUT`, d'un corps JSON, l'issue seule ; le `POST`, d'un corps JSON,
-  l'issue et le corps d'un succès. Un client par domaine l'emploie ;
+  autant que le `GET`. Une date d'un corps s'y lit à l'heure du téléphone, par cette avance. Un client par
+  domaine l'emploie ;
 - `Compte/ClientDuCompte`, l'`ICompteDuJoueur` du domaine : `GET /v1/compte`, l'identifiant et le
   pseudo ; `GET /v1/compte/pseudo/disponibilite` ; `PUT /v1/compte/pseudo`. La séquence de
   démarrage et l'écran du choix du pseudo (« Le démarrage ») le partagent ;
 - `Partie/ClientDeLaPartie`, l'`IPartieDuJoueur` du domaine : `GET` et `POST /v1/partie`, `GET` et
   `POST /v1/invitation`, `PUT /v1/compte/avertissement`. La vérification d'un code part sans reprise :
   hors ligne, elle échoue (spec UX §5.2). Une partie à qui manque un champ, ou dont un champ est hors de
-  ses valeurs, n'est ni rendue ni tenue pour absente. La séquence de démarrage et l'Accueil le partagent ;
+  ses valeurs, n'est ni rendue ni tenue pour absente. Son terme est à l'heure du téléphone.
+  La séquence de démarrage et l'Accueil le partagent ;
 - `Carte/ClientDuJetonDeCarte`, `GET /v1/map-token` : la demande qu'attend `JetonDeCarte` (« Le
   domaine »), le jeton Mapbox et son expiration, ou l'issue. L'expiration est ramenée à l'heure du
   téléphone par l'avance que mesure `Reseau/TransportUnity` ; sans en-tête `Date`, elle est prise
