@@ -26,7 +26,8 @@ Prérequis : `.claude/pipeline.config.md` existe — sinon s'arrêter et propose
 Chaque appel du lead relit tout son contexte : ce qui y entre se paie à chaque réveil jusqu'à la fin
 de la vague. Relevé le 2026-12-30 sur les leads des vagues 1 à 5 (population close, sauf la 5) :
 trois ou quatre appels par message reçu, un contexte monté jusqu'à 966 000 tokens. Les sessions
-démarrées se détachent (`sessions-liees.md`, « Détacher au démarrage ») ; pour le reste, trois règles.
+démarrées restent liées, et leurs notes de fin de tour ne se traitent pas (`sessions-liees.md`,
+« Enfants liés ») ; pour le reste, trois règles.
 
 **Ce que le lead écrit — une ligne par événement.** Une forme, sans paragraphe, liste ni rappel des
 autres sessions :
@@ -100,10 +101,9 @@ le dit l'étape 4), puis démarre une session par issue à préparer — une iss
 plus bas —, `start_session` avec `initiation: user_asked`, `context: fresh`, `use_worktree: false`
 écrit en clair, `title: <préfixe> › #<N> tri` (`sessions-liees.md`,
 « Identité », une racine se nomme d'abord), `model` et `effort` écrits
-(même référence, « Héritage »). Une session de tri partage le dossier du lead : elle reste liée si
-l'application refuse de la détacher, et ses notes de fin de tour s'ignorent sans appel ni ligne. Une
-session d'issue `bug`, qui a son worktree, se détache et se range (« Détacher au démarrage »).
-La session
+(même référence, « Héritage »). Chaque session reste liée au lead, qui se range dans
+la section de la vague (même référence, « Enfants liés »).
+Une session de tri
 n'écrit que dans GitHub et lit le code dans le dossier du lead — qui, tant que ses sessions
 lisent, n'y écrit rien et n'y change pas de branche ; omis, `use_worktree` lui donne un worktree à
 elle dès que le lead travaille dans un worktree (description de l'outil, lue le 2026-10-19). Le
@@ -155,8 +155,7 @@ vérifié, **la session qui a préparé la vague la conduit** : elle passe à l'
 vérifiées, plus celles déjà prêtes de la proposition, et présente le lot de l'étape 2 dans ce même
 message. Un lead neuf seulement si sa fenêtre est déjà bien remplie : une carte « démarrer la
 vague » — `start_session`, `initiation: own_initiative`, `context: fresh`, brief : le skill
-`pr-paralleles` invoqué avec cette seule liste en argument —, que le clic du mainteneur démarre ; elle
-reste liée (`sessions-liees.md`, « Détacher au démarrage »). Carte non affichable — Remote Control, « Nothing was proposed » —, elle
+`pr-paralleles` invoqué avec cette seule liste en argument —, que le clic du mainteneur démarre. Carte non affichable — Remote Control, « Nothing was proposed » —, elle
 donne au mainteneur la commande `/pr-paralleles <liste>` à lancer.
 
 ### 1. Rassembler les issues candidates
@@ -211,8 +210,8 @@ automatique (`.claude/skills/cycle-pr/references/coordinatrice.md`, « Au go du 
 le lead se nomme d'abord `vague-<k>`, comme à l'étape 0, puis démarre d'un coup une session par
 issue retenue, une par `start_session` : `initiation: user_asked`, `context: fresh`, worktree de
 l'application, `title: <préfixe> › #<N>` (`sessions-liees.md`,
-« Identité », une racine se nomme d'abord), et pour `prompt` : le brief de l'étape 5 ; puis il les
-détache et les range (même référence, « Détacher au démarrage »). Le
+« Identité », une racine se nomme d'abord), et pour `prompt` : le brief de l'étape 5 ; puis il se
+range dans la section de la vague, où elles le suivent (même référence, « Enfants liés »). Le
 worktree se demande en clair,
 `use_worktree: true` : omis, l'outil donne à l'enfant le dossier du lead quand celui-ci travaille
 dans un dossier simple (description de l'outil, lue le 2026-10-18), et les premiers gestes des
@@ -581,8 +580,7 @@ n'avait pas relancé, a repris au même point.
 **Session disparue.** Le silence d'une session dont la PR est ouverte ne dit rien : une session
 arrêtée et une session qui attend un go rendent le même. Son état se lit par
 `get_session` sur le `local_…` du tableau — `isRunning`, `isArchived`, `lastActivityAt`, mesurés
-le 2026-10-18 —, pas par `list_sessions {"linked": true}`, où une
-session détachée ne figure plus (`sessions-liees.md`, « Détacher au démarrage »).
+le 2026-10-18.
 Une session inactive reprend sur le message qu'on lui envoie (`sessions-liees.md`, « Messages »),
 après un redémarrage de l'application aussi (« L'application coupée »). Introuvable,
 ou muette après un message, elle se traite comme perdue — règle de prudence, aucun cas mesuré.
@@ -726,6 +724,9 @@ catégorie et thème vérifiés. Une vague qui ouvre plus d'issues qu'elle n'en 
 remonter au mainteneur, pas un résultat. Vérifier aussi que chaque issue réalisée en plusieurs
 lots affiche autant de PR liées que `cycle-pr` Étape 8 en attend (cas découpé) : chaque session a
 obéi à « un seul `Closes` », et le trou ne se voit qu'en regardant la population.
+Relever enfin la part des tokens du lead due aux notes de fin de tour, contre 32 à 37 % sur les
+vagues 1 à 4 et 17 % sur la vague 5 (`sessions-liees.md`, « Enfants liés ») : au-dessus de 17 %, le
+dire au mainteneur, qui revoit la règle.
 
 **Revue de la règle du sujet, au bilan de la deuxième vague** (`.claude/rules/taille-pr.md`, point 8).
 Le lead agrège les lignes « échappements » des bilans de cycle de la vague (`cycle-pr` Étape 8,
