@@ -101,7 +101,8 @@
 
 /* Dans le carré du signe, que leur parent place. */
 .signe,
-.forme {
+.forme,
+.morceau-de-carte {
     position: absolute;
     top: 0;
     right: 0;

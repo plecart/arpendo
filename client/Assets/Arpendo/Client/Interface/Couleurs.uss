@@ -1,6 +1,7 @@
 /*
- * Le choix de la couleur : l'aperçu, la grille et ses pastilles (ApercuDeLaCouleur, GrilleDesCouleurs,
- * PastilleDeCouleur) : spec UX §5.3. Les couleurs des joueurs sont posées en C# (PaletteDesJoueurs).
+ * Le choix de la couleur : l'aperçu, le morceau de carte, la grille et ses pastilles (ApercuDeLaCouleur,
+ * MorceauDeCarte, GrilleDesCouleurs, PastilleDeCouleur) : spec UX §5.3. Les couleurs des joueurs sont posées en C#
+ * (PaletteDesJoueurs), celles de la carte aussi (CouleursDuFond, CouleursDesTuiles).
  */
 
 /* Le contour d'une tuile (§3.3) : 25 % en mode clair, 30 % en mode sombre. */
@@ -17,6 +18,11 @@
 
 .sombre .apercu {
     --apercu-contour-opacite: 0.3;
+}
+
+/* Sa place dans le carré du signe est dans Marque.uss. */
+.morceau-de-carte {
+    --morceau-maillage: url("Formes/quartier.bytes");
 }
 
 /* La hauteur de deux rangées, gardée par ce qui remplace la grille. */

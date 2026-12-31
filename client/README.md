@@ -362,7 +362,7 @@ rapport de bug. Aucun réglage du client ne le coupe sans la réduction du code 
 `Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors les mesures que son en-tête nomme. La saisie du code est en `type-mono` : Roboto
 Mono, interlettrée de 0,30 em.
 
-Les trois autres composants de l'entrée en partie, sous `Partie/`. Chacun affiche l'état qu'on lui donne et
+Les quatre autres composants de l'entrée en partie, sous `Partie/`. Chacun affiche l'état qu'on lui donne et
 n'en change pas de lui-même : il lève le geste du joueur, et qui le tient répond.
 
 - `CurseurDeDuree` (`Curseur.uss`, §5.1) : les huit crans, la durée choisie en clair. Toute la ligne du rail
@@ -374,7 +374,12 @@ n'en change pas de lui-même : il lève le geste du joueur, et qui le tient rép
   « Réessayer » qui relit ; en échec, le message et « Réessayer ». Le cadre garde sa hauteur. La coche prend
   celui des deux jetons, `surface` ou `on-surface`, qui se lit sur la couleur ;
 - `ApercuDeLaCouleur` (`Couleurs.uss`, §5.3) : trois hexagones jointifs dessinés au `Painter2D`, d'un seul
-  tour, sans arête entre eux (§3.3) ; en `outline` sans couleur choisie. Un décor pour le lecteur d'écran.
+  tour, sans arête entre eux (§3.3) ; en `outline` sans couleur choisie. Un décor pour le lecteur d'écran ;
+- `MorceauDeCarte` (`Couleurs.uss`, §5.3) : un quartier de Paris entre l'anneau et l'œuf du signe vu de près, fait pour
+  remplacer l'aperçu sur la page des couleurs ; aucune page ne le pose encore. Il se met sur le carré du signe,
+  comme une `Forme`, et son fichier donne, couche par couche, ce qui s'y dessine. `Teinte` donne à chaque surface sa
+  couleur sur la carte du jeu, `CouleursDuFond` ou `CouleursDesTuiles`, dans le mode du système ; sans couleur
+  choisie, les trois tuiles sont libres.
 
 Les couleurs des joueurs viennent de `PaletteDesJoueurs`, par `CouleurDuJoueur`, jamais d'une feuille de style.
 
@@ -412,13 +417,20 @@ Toolkit sans paquet ajouté : son `.meta` porte `svgType: 3`, la valeur de `SVGT
 `signe-arpendo-blanc.svg` est le même dessin en blanc : le mode sombre le teinte de son accent, une
 teinte d'UI Toolkit multipliant la couleur du dessin.
 
-`Formes/` : le relief de la page verte, une forme par teinte, et la trame du signe vu de près (§4).
-`Formes/Outils~/preparer_formes.py`, que l'éditeur ignore, les tire des tracés de
-`documents/audit-visuel` et en dit le format ; il les refait à l'octet près. Depuis la racine :
+`Formes/` : le relief de la page verte, une forme par teinte, la trame du signe vu de près (§4), et le quartier du
+morceau de carte (§5.3). Les scripts de `Formes/Outils~/`, que l'éditeur ignore, les écrivent, au format que dit
+`formes.py` ; ils les refont à l'octet près. `preparer_formes.py` tire les trois premières des tracés de
+`documents/audit-visuel`, `preparer_quartier.py` le quartier d'un extrait versionné de la BD TOPO® de l'IGN,
+`bd-topo/extrait.json`. Depuis la racine :
 
 ```
 uv run "client/Assets/Arpendo/Client/Interface/Formes/Outils~/preparer_formes.py"
+uv run "client/Assets/Arpendo/Client/Interface/Formes/Outils~/preparer_quartier.py"
 ```
+
+Avec `--telecharger`, le second refait d'abord l'extrait depuis le service de l'IGN. La licence exige de citer la source
+et la date des données : `bd-topo/LICENCE.md` et le pied des conditions d'utilisation (`infra/site/cgu.html`) les
+portent, et `api/tests/test_site.py` compare ces dernières à l'extrait.
 
 `Polices/` : Lato en `Regular` et `Bold`, soit 400 et 700, pour tout le texte — les fichiers de
 `documents/audit-visuel/directions/d/polices/`, sans changement : la licence réserve le nom à la police
