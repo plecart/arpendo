@@ -16,8 +16,8 @@ using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Rendu.Tests
 {
-    /// <summary>Les barres du système, visibles sur chaque page et masquées sur l'écran Jeu, la teinte de leur heure, et la
-    /// place qu'elles prennent aux pages (spec UX §2.3, §6, §7.1).</summary>
+    /// <summary>Les barres du système, visibles sur chaque page et masquées sur l'écran Jeu, la teinte de leur heure et de
+    /// leurs boutons, et la place qu'elles prennent aux pages (spec UX §2.3, §6, §7.1).</summary>
     public class BarresDuSystemeTests : TestsDeRendu
     {
         const string LEcranJeu = "écran Jeu", LeveLaTete = "« Lève la tête »";
@@ -33,11 +33,14 @@ namespace Arpendo.Client.Rendu.Tests
             ["mise à jour"] = () => new EcranDeMiseAJour(Textes.Fr),
         };
 
+        // Leur bas est surface (EcranDuSigne) ; les autres sont vertes jusqu'en bas.
+        static readonly string[] AuBasPale = { "pseudo", "accueil", "couleur" };
+
         static IEnumerable<string> NomsDesPages => Pages.Keys;
 
         static IEnumerable<string> NomsDesEcrans => Pages.Keys.Append(LEcranJeu);
 
-        (bool Visibles, bool HeureFoncee) Barres => Reglages.Barres.LastOrDefault();
+        (bool Visibles, bool HeureFoncee, bool BoutonsFonces) Barres => Reglages.Barres.LastOrDefault();
 
         [Test]
         public void Chaque_page_les_montre_et_l_ecran_Jeu_les_masque([ValueSource(nameof(NomsDesEcrans))] string ecran, [Values] bool sombre)
@@ -46,11 +49,11 @@ namespace Arpendo.Client.Rendu.Tests
             Reglages.Appliquer();
             Poser(ecran);
             // De jour, le ciel de « Lève la tête » est pâle ; ailleurs, le haut de la page est vert dans les deux modes.
-            (bool, bool) Attendues(bool deNuit) => (ecran != LEcranJeu, ecran == LeveLaTete && !deNuit);
+            (bool, bool, bool) Attendues(bool deNuit) => (ecran != LEcranJeu, ecran == LeveLaTete && !deNuit, AuBasPale.Contains(ecran) && !deNuit);
             Assert.That(Barres, Is.EqualTo(Attendues(sombre)));
 
             // Unity masque les barres quand la fenêtre reprend le focus.
-            Reglages.PoserLesBarres(visibles: false, heureFoncee: false);
+            Reglages.PoserLesBarres(visibles: false, heureFoncee: false, boutonsFonces: false);
             RendreLeFocusALApplication();
             Assert.That(Barres, Is.EqualTo(Attendues(sombre)), "au retour au premier plan");
 
@@ -76,7 +79,7 @@ namespace Arpendo.Client.Rendu.Tests
             Poser(LEcranJeu);
             Calques[Calque.Bloquant].Add(new EcranDeMiseAJour(Textes.Fr));
             Calques.Offrir(Calque.Bloquant, new AccessibilityHierarchy());
-            Assert.That(Barres, Is.EqualTo((true, false)));
+            Assert.That(Barres, Is.EqualTo((true, false, false)));
         }
 
         // La zone sûre change avec elles, et rien d'autre ne le dit à qui la suit.

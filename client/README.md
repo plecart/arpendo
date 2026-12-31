@@ -229,8 +229,10 @@ inconnu compte 48 dp.
 `Page` : la base des pages qui couvrent la carte — l'attente, la Connexion, le pseudo, l'Accueil, les couleurs, « Lève la
 tête », la mise à jour. Les barres du système, d'état et de navigation, y sont visibles, et masquées sur l'écran Jeu.
 `Calques` seul en décide, sur ce que portent ses calques, chaque fois qu'une vue s'offre et à chaque relecture du système :
-une page de plus hérite de `Page`, et n'a rien à demander. L'heure et les icônes de la barre d'état sont claires, foncées là où `Page.HautPale` : le
-ciel de « Lève la tête », de jour (spec UX §6).
+une page de plus hérite de `Page`, et n'a rien à demander. Chaque barre prend sa teinte de ce que la page met
+dessous. L'heure et les icônes de la barre d'état sont claires, foncées là où `Page.HautPale` : le ciel de « Lève la tête »,
+de jour (spec UX §6). Les boutons de la barre de navigation sont clairs, foncés là où `Page.BasPale` : les pages sur le
+signe, de jour.
 
 `ISysteme.PoserLesBarres` les pose par JNI (`FenetreDAndroid`), sur le fil d'interface d'Android : `WindowInsetsController`
 depuis l'API 30, les drapeaux de la vue racine avant. `Screen.fullScreen` n'y suffit pas : à faux, Unity 6000.3 garde la

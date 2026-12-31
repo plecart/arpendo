@@ -48,7 +48,8 @@ namespace Arpendo.Client.Interface
         /// <param name="visibles">Vrai pour les montrer.</param>
         /// <param name="heureFoncee">Vrai pour foncer l'heure et les icônes de la barre d'état, sur un fond clair ; faux
         /// pour les rendre claires.</param>
-        void PoserLesBarres(bool visibles, bool heureFoncee);
+        /// <param name="boutonsFonces">De même pour les boutons de la barre de navigation.</param>
+        void PoserLesBarres(bool visibles, bool heureFoncee, bool boutonsFonces);
     }
 
     /// <summary>
@@ -155,12 +156,12 @@ namespace Arpendo.Client.Interface
             Application.platform == RuntimePlatform.Android ? CoinsDAndroid.PlusGrandRayon() : null;
 
         /// <inheritdoc/>
-        public void PoserLesBarres(bool visibles, bool heureFoncee)
+        public void PoserLesBarres(bool visibles, bool heureFoncee, bool boutonsFonces)
         {
             if (Application.platform != RuntimePlatform.Android)
                 return;
             _barresVisibles = visibles;
-            FenetreDAndroid.PoserLesBarres(visibles, heureFoncee);
+            FenetreDAndroid.PoserLesBarres(visibles, heureFoncee, boutonsFonces);
         }
     }
 }

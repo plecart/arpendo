@@ -122,7 +122,7 @@ namespace Arpendo.Client.Interface
         {
             var page = Children().SelectMany(plan => plan.Children()).OfType<Page>().LastOrDefault();
             var visibles = page != null;
-            Systeme.Courant.PoserLesBarres(visibles, visibles && page.HautPale);
+            Systeme.Courant.PoserLesBarres(visibles, visibles && page.HautPale, visibles && page.BasPale);
             if (visibles == _barresVisibles)
                 return;
             _barresVisibles = visibles;

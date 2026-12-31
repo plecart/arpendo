@@ -47,6 +47,9 @@ namespace Arpendo.Client.Interface
                 element.RegisterCallback<GeometryChangedEvent>(_ => _bas.style.height = Mathf.Max(0f, Mathf.Max(BasEnDp, BasEnPart * layout.height) - _dessous.BasAuRepos));
         }
 
+        /// <summary>De jour, <c>surface</c> est pâle.</summary>
+        public override bool BasPale => !Systeme.Courant.ModeSombre;
+
         /// <summary>Ce qui défile sous le signe.</summary>
         protected ScrollView Defilement { get; } = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden };
 

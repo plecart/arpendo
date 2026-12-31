@@ -221,7 +221,7 @@ namespace Arpendo.Client.Rendu.Tests
 
         // Sur les pages du parcours, le geste réel ; page par page, BarresDuSystemeTests.
         [Test]
-        public void La_barre_d_etat_redevient_claire_des_qu_on_quitte_la_page([Values("retour", "entrée", "couleur prise", "refus")] string sortie, [Values] bool sombre)
+        public void Chaque_barre_reprend_la_teinte_de_la_page_qui_suit_leve_la_tete([Values("retour", "entrée", "couleur prise", "refus")] string sortie, [Values] bool sombre)
         {
             Reglages.ModeSombre = sombre;
             Aller(PageDEntree.LeveLaTete);
@@ -233,7 +233,7 @@ namespace Arpendo.Client.Rendu.Tests
                 _partie.Entree.SetResult(new ReponseDeParticipation(Succes, new PartieActive("partie-1", "K7MP2Q", _maintenant, 300, 4, "plein")));
             else if (sortie != "retour")
                 _partie.Entree.SetResult(new ReponseDeParticipation(Refus(sortie == "refus" ? "partie_complete" : "couleur_prise")));
-            Assert.That((Page is EcranLeveLaTete, Reglages.Barres.Last()), Is.EqualTo((false, (true, false))));
+            Assert.That((Page is EcranLeveLaTete, Reglages.Barres.Last()), Is.EqualTo((false, (true, false, !sombre))), "une page sur le signe : le haut vert, le bas pâle de jour");
         }
 
         // Le clavier qui se ferme rend le focus à l'application : ce n'est pas un retour au premier plan.
