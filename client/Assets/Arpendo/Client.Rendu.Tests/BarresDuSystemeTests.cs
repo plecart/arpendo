@@ -136,7 +136,9 @@ namespace Arpendo.Client.Rendu.Tests
             Calques[Calque.Ecran].Clear();
             if (ecran == LEcranJeu)
             {
-                new HabillageDeLaCarte(Calques, Textes.Fr).Ouvrir(CameraDEssai.Creer(), logo: null);
+                var cadre = new CadreDuBas();
+                Calques[Calque.Cadre].Add(cadre);
+                new HabillageDeLaCarte(Calques, Textes.Fr, cadre).Ouvrir(CameraDEssai.Creer(), logo: null);
                 return;
             }
             Calques[Calque.Ecran].Add(Pages[ecran]());

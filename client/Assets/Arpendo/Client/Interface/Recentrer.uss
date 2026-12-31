@@ -1,6 +1,5 @@
 /*
- * Le bouton « Recentrer » (VueDeRecentrer) : spec UX §7.2. Sans attribution, à 96 dp du bas de la zone
- * sûre ; avec elle, la vue le pose au-dessus du cadre du bas (§7.1).
+ * Le bouton « Recentrer » (VueDeRecentrer) : spec UX §7.2. La vue le pose au-dessus du cadre du bas (§7.1).
  */
 .recentrer__zone {
     justify-content: flex-end;
@@ -11,7 +10,7 @@
     flex-shrink: 0;
     width: 56px;
     height: 56px;
-    margin: 0 var(--space-4) 96px 0;
+    margin-right: var(--space-4);
 }
 
 /* Un rond de 56 dp, à icône seule : le contour de 1 dp le détache du fond ; USS n'a pas d'ombre (§1.3). */

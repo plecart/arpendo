@@ -15,11 +15,11 @@ namespace Arpendo.Client.Interface
         /// <summary>L'écran de fond : attente, Connexion, Accueil.</summary>
         Ecran = 0,
 
-        /// <summary>L'attribution Mapbox, tout en bas de la carte (spec UX §7.0).</summary>
-        Attribution = 40,
+        /// <summary>Le cadre de l'écran Jeu (spec UX §7.1).</summary>
+        Cadre = 50,
 
-        /// <summary>Les contrôles flottants sur la carte (spec UX §7.2).</summary>
-        Controles = 50,
+        /// <summary>Les boutons posés sur la carte (spec UX §7.2).</summary>
+        Controles = 100,
 
         /// <summary>L'emplacement unique du bandeau (spec UX §2.4).</summary>
         Bandeau = 200,
@@ -29,6 +29,10 @@ namespace Arpendo.Client.Interface
 
         /// <summary>La boîte modale et son voile (spec UX §2.6).</summary>
         Modale = 400,
+
+        /// <summary>L'attribution Mapbox, avec sa bande de cadre, au-dessus de tout voile (spec UX §7.0). Le lecteur
+        /// d'écran la lit avec l'écran, jamais par-dessus une boîte modale : elle n'offre rien à la pile.</summary>
+        Attribution = 450,
 
         /// <summary>L'écran bloquant de mise à jour (spec UX §11.2).</summary>
         Bloquant = 500,
