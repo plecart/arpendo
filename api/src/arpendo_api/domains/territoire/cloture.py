@@ -58,10 +58,10 @@ async def _record_results(session: AsyncSession, game_id: uuid.UUID) -> bool:
         .subquery()
     )
     owned = (
-        select(Tile.owner_player_game_id, func.count().label("tiles"))
-        .where(Tile.game_id == game_id)
-        .group_by(Tile.owner_player_game_id)
-        .subquery()
+        select(func.count())
+        .select_from(Tile)
+        .where(Tile.owner_player_game_id == PlayerGame.id)
+        .scalar_subquery()
     )
     players = (
         await session.execute(
@@ -71,11 +71,10 @@ async def _record_results(session: AsyncSession, game_id: uuid.UUID) -> bool:
                 PlayerGame.color_id,
                 PlayerGame.pattern_id,
                 func.coalesce(replayed.c.tiles, 0).label("tiles"),
-                func.coalesce(owned.c.tiles, 0).label("owned"),
+                owned.label("owned"),
             )
             .outerjoin(Account, Account.id == PlayerGame.account_id)
             .outerjoin(replayed, replayed.c.player_game_id == PlayerGame.id)
-            .outerjoin(owned, owned.c.owner_player_game_id == PlayerGame.id)
             .where(PlayerGame.game_id == game_id, PlayerGame.status == ACTIVE)
         )
     ).all()
