@@ -18,7 +18,7 @@
 > de `documents/adr/`. Les § qu'un ADR remplace y renvoient (journal §18.11).
 >
 > **Architecture d'hébergement arrêtée :** une **VM unique en UE**, tout en **conteneurs Docker**
-> (`caddy`, `api`, `worker`, `postgres`, `pg-backup`), **sans service managé**. **14,72 € HT / mois**
+> (`caddy`, `api`, `worker`, `postgres`, `pg-backup`), **sans service managé**. **10,72 € HT / mois**
 > au MVP, pour 10 joueurs simultanés au plus. Décisions et calcul : ADR `backend-01`,
 > `backend-05` et `backend-13`.
 >
@@ -1260,7 +1260,7 @@ Les décisions et leurs raisons vivent dans les ADR de `documents/adr/` :
 | Modèle d'hébergement : une VM à Helsinki, `caddy` seul exposé, `api` à processus unique, `worker`, `postgres` sans port publié, `pg-backup` | `backend-01` |
 | La base et sa sauvegarde : PostgreSQL 17 en conteneur, WAL-G vers une Storage Box BX11, restauration à la minute sur 7 jours | `backend-03` |
 | Environnements et livraison : le poste et la production, sans préproduction ; un tag `v*` promeut l'image construite sur `main` | `backend-04` |
-| Type de la VM : CPX12 jusqu'au lancement | `backend-13` |
+| Type de la VM : CX23 | `backend-13` |
 | Coût mensuel, et montée de taille sur signal observé | `backend-05`, `backend-13` |
 | Localisation des données, DPA, pages web dues à Google Play | `backend-06` |
 | Journaux du serveur, effacés avant 30 jours | `backend-14` |
@@ -1274,10 +1274,10 @@ Les noms de domaine `arpendo.com` et `arpendo.fr` sont réservés chez Scaleway 
 
 **La VM de production naît avant le déploiement, avec le prototype du client SSE (#157)** : son
 serveur d'essai y tourne derrière le Caddyfile de production, pare-feu ouvert au seul 443, sous
-`api.arpendo.fr`. Le déploiement (#47) la reprend, la passe en CPX12 (ADR `backend-13`) et la
-reconstruit par son script d'amorçage ; d'ici là, c'est une CPX02 à Helsinki. Aucune autre ressource n'est créée avant que le déploiement l'exige :
-la facturation démarre à la création. Engagé d'ici là : 5,49 € HT, IPv4 comprise, environ 6,6 €
-TTC par mois (tarif Hetzner relevé à la source le 20 décembre 2026).
+`api.arpendo.fr`. C'était une CPX02 à Helsinki : 5,49 € HT, IPv4 comprise, environ 6,6 € TTC par mois
+(tarif Hetzner relevé à la source le 20 décembre 2026). Le déploiement (#47) l'a passée en CX23 (ADR
+`backend-13`), puis reconstruite par son script d'amorçage, le 31 décembre 2026. Aucune autre
+ressource n'est créée avant que le déploiement l'exige : la facturation démarre à la création.
 
 Le compte est au nom d'un **particulier** : ajouter 20 % de TVA, non récupérable. **Le TTC est le
 budget de référence.**
@@ -1680,13 +1680,13 @@ L'historique des parties terminées sort du MVP ; l'instantané de fin reste éc
 | **Serveur unique = point de défaillance unique** | **Assumé au MVP.** Une panne de la VM rend le service totalement indisponible. Atténuation : VM reconstructible par script (§13.11), moniteur d'uptime branché dès le jour 1 ; pas de sauvegarde de la VM (ADR `backend-05`). La donnée, elle, est protégée par WAL-G : restauration à la minute sur 7 jours (ADR `backend-03`) |
 | **IP d'origine exposée** (pas de WAF de bordure pendant la bêta) | **Assumé.** Exposition au DDoS volumétrique, acceptable sur une piste de test interne à ≤100 testeurs. Déclencheur de réactivation écrit en §13.7 |
 | **Correctifs OS et Docker à la charge du porteur** | ~15 min/mois avec `unattended-upgrades` et reconstruction d'image par la CI. Contrepartie assumée de l'auto-hébergement |
-| **Marche tarifaire d'hébergement** | 14,72 € HT, environ 17,7 € TTC par mois au MVP, pour 10 joueurs simultanés au plus (ADR `backend-13`). La taille ne monte que sur un signal observé ; environ 25 € TTC vers 500 joueurs, en projection (ADR `backend-05`) |
+| **Marche tarifaire d'hébergement** | 10,72 € HT, environ 12,9 € TTC par mois au MVP, pour 10 joueurs simultanés au plus (ADR `backend-05`, `backend-13`). La taille ne monte que sur un signal observé ; environ 25 € TTC vers 500 joueurs, en projection (ADR `backend-05`) |
 | **Tarifs à revérifier avant engagement** | Les tarifs des ADR `backend-05` et `backend-13` ont été relevés à la source en décembre 2026, hausses Hetzner de 2026 comprises. **À revérifier avant tout engagement pluriannuel** — les listes de prix tierces sont systématiquement périmées |
 ## 17. Ce qui reste à produire
 
 1. ~~Étude technique comparative~~ — **FAIT** (§13).
 2. ~~Chiffrage des coûts réels et à jour~~ — **FAIT.** Le coût d'hébergement est dans les ADR
-   `backend-05` et `backend-13`, aux tarifs relevés à la source en décembre 2026 : **14,72 € HT / mois**
+   `backend-05` et `backend-13`, aux tarifs relevés à la source en décembre 2026 : **10,72 € HT / mois**
    au MVP. `04-chiffrage.md` y renvoie et garde les autres postes et les alertes de budget.
 3. ~~Spécification UX~~ — **FAIT** (12 août 2026). Voir `02-specification-ux.md` : états,
    ergonomie et textes de chaque composant, les 10 points de §15 tranchés, palette joueur validée.
@@ -2157,6 +2157,9 @@ plus basse qui fasse tourner la pile d'ici au lancement. Le même jour, il a tra
 | §13.7 et §18.17 : la VM de production est une CX23, passée par #47 avant le déploiement | **Une CPX12 à Helsinki jusqu'au lancement**, disque gardé à 20 Go ; la CX23 si elle est revenue ce jour-là |
 | Chapeau, §16 et §17 : 10,72 € HT, environ 12,9 € TTC par mois | **14,72 € HT, environ 17,7 € TTC par mois** |
 | §12.2, point 5 : les journaux du serveur, « purgés à 30 jours par script documenté » | **Effacés avant 30 jours** par le journal du système de la VM |
+
+**Le même jour, la CX23 était revenue** au moment du « Rescale » : elle a été prise, comme prévu
+ci-dessus, disque gardé à 20 Go. Le coût reste donc 10,72 € HT, environ 12,9 € TTC par mois.
 
 Raisonnement : ADR `backend-13` pour la machine, `backend-14` pour les journaux. Répercuté au chapeau, aux §12.2, §13.7,
 §16 et §17, et dans `04-chiffrage.md` (§1 à §3).

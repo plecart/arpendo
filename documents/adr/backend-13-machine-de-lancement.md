@@ -4,6 +4,12 @@
 le mainteneur. Remplace le type de VM de l'ADR backend-01 (« Décision », points 1 et 4) et, dans
 l'ADR backend-05 (« Décision »), la ligne « VM » et le total du point 1, et la taille visée au point 2.
 
+**Corrigé le** 31 décembre 2026 : au moment du « Rescale », la CX23 était revenue, et la clause du
+point 1 de la « Décision » a joué. La VM est une CX23 à Helsinki, 2 vCPU et 3 815 Mo, disque gardé à
+20 Go, IPv4 gardée. Le coût redevient celui de l'ADR backend-05 : 10,72 € HT, environ 12,9 € TTC par
+mois. Les plafonds du point 3, dimensionnés pour une CPX12, restent à 1 536 Mo et tiennent dans les
+4 Go. « Conséquences » est corrigé ; aucune décision ne change.
+
 ## Contexte
 
 - **L'ADR backend-01 retient une CX23**, 2 vCPU et 4 Go. Le 31 décembre 2026, elle est grisée au
@@ -43,10 +49,11 @@ Prix lus dans la console Hetzner les 30 et 31 décembre 2026.
 
 ## Conséquences
 
-- **Le total mensuel passe à 14,72 € HT, soit environ 17,7 € TTC** : 9,99 € pour la VM, 3,20 € pour
-  la Storage Box, 1,53 € pour les domaines. Avec une CX23, il redevient celui de l'ADR backend-05.
-- **La charge avec des joueurs n'est pas mesurée** sur 1 vCPU et 2 Go : la mémoire se surveille aux
-  premiers tests.
+- **Le total mensuel est celui de l'ADR backend-05 : 10,72 € HT, soit environ 12,9 € TTC.** Une CPX12
+  l'aurait porté à 14,72 € HT, environ 17,7 € TTC.
+- **Au repos, sans joueur, la VM occupe 768 Mo sur 3 815** : `api` 80 Mo, `worker` 73, `postgres` 44,
+  `caddy` 14, `pg-backup` 1, le reste à l'hôte et à Docker (31 décembre 2026). La charge avec des
+  joueurs n'est pas mesurée : la mémoire se surveille aux premiers tests.
 - Le reste des ADR backend-01 et backend-05 vaut : fournisseur, pays, pile, sauvegardes.
 
 ## Sources
