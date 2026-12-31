@@ -78,7 +78,7 @@ namespace Arpendo.Client
             var client = new ClientHttp(new TransportUnity(), reprises, android.NumeroDeBuild());
             var compte = new ClientDuCompte(relais, client, configuration.RacineApi);
             var partie = new ClientDeLaPartie(relais, client, configuration.RacineApi);
-            var sequence = SequenceDeDemarrage.DuJeu(client, configuration.RacineApi, relais, compte, partie, reprises);
+            var sequence = SequenceDeDemarrage.DuJeu(client, configuration.RacineApi, relais, compte, partie, reprises, _ => { });
             var connexion = new PiloteDeConnexion(_calques, Textes.Fr, configuration, relais);
             var pseudo = new PiloteDuPseudo(Textes.Fr, compte);
             _accueil = new PiloteDeLAccueil(_calques, Textes.Fr, configuration, partie);

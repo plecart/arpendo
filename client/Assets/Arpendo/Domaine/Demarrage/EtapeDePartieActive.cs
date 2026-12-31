@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Arpendo.Domaine.Partie;
 using Arpendo.Domaine.Reseau;
@@ -13,14 +14,17 @@ namespace Arpendo.Domaine.Demarrage
     {
         readonly IPartieDuJoueur partie;
         readonly Reprises reprises;
+        readonly Action<PartieActive> trouvee;
 
         /// <summary>Une étape de partie active.</summary>
         /// <param name="partie">La partie du joueur.</param>
         /// <param name="reprises">Les reprises du processus : le réseau absent s'y voit.</param>
-        public EtapeDePartieActive(IPartieDuJoueur partie, Reprises reprises)
+        /// <param name="trouvee">Reçoit la partie active, avant l'étape suivante ; jamais <c>null</c>.</param>
+        public EtapeDePartieActive(IPartieDuJoueur partie, Reprises reprises, Action<PartieActive> trouvee)
         {
             this.partie = partie;
             this.reprises = reprises;
+            this.trouvee = trouvee;
         }
 
         /// <inheritdoc/>
@@ -31,7 +35,10 @@ namespace Arpendo.Domaine.Demarrage
         {
             var lue = await reprises.Mener(() => partie.MaPartie(avecReprises: true), rendu => EchecDEtape.AReprendre(rendu.Issue.SansJeton));
             if (lue.Partie != null)
+            {
+                trouvee(lue.Partie);
                 return null;
+            }
             return lue.Lue ? ArretDuDemarrage.Accueil(lue.AvertissementLu) : EchecDEtape.Arret(lue.Issue);
         }
     }

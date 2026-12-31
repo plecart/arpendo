@@ -29,10 +29,8 @@ namespace Arpendo.Client.Carte
 
         /// <summary>Une demande de jeton, à passer à <see cref="JetonDeCarte"/>.</summary>
         /// <returns>
-        /// Sur un succès, le jeton et son expiration ramenée à l'heure du téléphone par
-        /// <see cref="EchangeHttp.AvanceDuTelephone"/>, plus tôt du temps de l'échange : une horloge fausse
-        /// ne change pas la durée du jeton. Sans heure du serveur dans la réponse, l'expiration est prise
-        /// telle quelle. L'issue de l'échange sinon.
+        /// Sur un succès, le jeton et son expiration, à l'heure du téléphone : une horloge fausse ne change pas la
+        /// durée du jeton (<see cref="ClientAuthentifie.LireLaDate"/>). L'issue de l'échange sinon.
         /// </returns>
         /// <exception cref="FormatException">Un succès sans jeton, ou sans expiration lisible.</exception>
         public async Task<ReponseDeJeton> Demander()
@@ -40,9 +38,9 @@ namespace Arpendo.Client.Carte
             var (issue, corps, avanceDuTelephone) = await client.Obtenir<Corps>(Chemin);
             if (issue.Echange?.Issue != IssueDEchange.Succes)
                 return new ReponseDeJeton(issue);
-            if (string.IsNullOrEmpty(corps?.token) || !(ClientAuthentifie.LireLaDate(corps.expires_at) is { } expiration))
+            if (string.IsNullOrEmpty(corps?.token) || !(ClientAuthentifie.LireLaDate(corps.expires_at, avanceDuTelephone) is { } expiration))
                 throw new FormatException("La réponse de " + Chemin + " n'a pas de jeton, ou pas d'expiration lisible.");
-            return new ReponseDeJeton(corps.token, expiration + (avanceDuTelephone ?? TimeSpan.Zero));
+            return new ReponseDeJeton(corps.token, expiration);
         }
 
         [Serializable]

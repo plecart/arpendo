@@ -22,10 +22,15 @@ namespace Arpendo.Domaine.Tests.Demarrage
             new PartieActive("partie-1", "K7MP2Q", new DateTimeOffset(2026, 12, 27, 10, 0, 0, TimeSpan.Zero), 300, 1, "plein");
 
         readonly List<double> attentes = new List<double>();
+        readonly List<PartieActive> trouvees = new List<PartieActive>();
 
         // NUnit garde une instance par classe de tests.
         [SetUp]
-        public void Preparer() => attentes.Clear();
+        public void Preparer()
+        {
+            attentes.Clear();
+            trouvees.Clear();
+        }
 
         // Une partie du joueur dont l'étape ne lit que la partie active : ses réponses, dans l'ordre.
         sealed class FaussePartie : IPartieDuJoueur
@@ -59,7 +64,7 @@ namespace Arpendo.Domaine.Tests.Demarrage
                 attentes.Add(delai.TotalSeconds);
                 return Task.CompletedTask;
             });
-            var executee = new EtapeDePartieActive(partie, reprises).Executer();
+            var executee = new EtapeDePartieActive(partie, reprises, trouvees.Add).Executer();
             Assert.That(executee.IsCompleted, Is.True);
             Assert.That(partie.Restantes, Is.Empty);
             return executee.Result;
@@ -70,9 +75,10 @@ namespace Arpendo.Domaine.Tests.Demarrage
 
         [TestCase(false)]
         [TestCase(true)]
-        public void Une_partie_active_passe_a_l_etape_suivante(bool avertissementLu)
+        public void Une_partie_active_est_rendue_et_passe_a_l_etape_suivante(bool avertissementLu)
         {
             Assert.That(Executer(Lue(EnCours, avertissementLu)), Is.Null);
+            Assert.That(trouvees, Is.EqualTo(new[] { EnCours }));
         }
 
         [TestCase(false)]
@@ -83,6 +89,7 @@ namespace Arpendo.Domaine.Tests.Demarrage
 
             EtapeDuPseudoTests.Verifier(arret, EcranDeDemarrage.Accueil, null, false);
             Assert.That(arret.AvertissementLu, Is.EqualTo(avertissementLu));
+            Assert.That(trouvees, Is.Empty);
         }
 
         // Ne jamais router vers le Menu par défaut (spec UX §2.1) : sans lecture, rien ne dit que la partie
@@ -91,6 +98,7 @@ namespace Arpendo.Domaine.Tests.Demarrage
         public void Une_reponse_illisible_arrete_sur_le_serveur_injoignable()
         {
             Assert.That(Executer(new ReponseDeMaPartie(Issues.De(IssueDEchange.Succes))), Is.SameAs(ArretDuDemarrage.ServeurInjoignable));
+            Assert.That(trouvees, Is.Empty);
         }
 
         [TestCaseSource(typeof(EtapeDeSessionTests), nameof(EtapeDeSessionTests.Arrets))]
