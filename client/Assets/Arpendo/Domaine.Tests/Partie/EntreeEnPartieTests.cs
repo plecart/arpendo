@@ -136,6 +136,21 @@ namespace Arpendo.Domaine.Tests.Partie
                 return Entree.Jouer();
             }
 
+            /// <summary>« Jouer » de « Lève la tête » échoue ; le retour ramène aux couleurs.</summary>
+            public void EchouerPuisRevenirAuxCouleurs(bool parLeCode)
+            {
+                FinsDeLEntree["panne"](this);
+                RevenirAuxCouleurs(parLeCode);
+            }
+
+            /// <summary>Le retour de « Lève la tête » aux couleurs, relues si la partie se rejoint.</summary>
+            public void RevenirAuxCouleurs(bool parLeCode)
+            {
+                Entree.Revenir();
+                if (parLeCode)
+                    LireLesCouleurs(1, 2);
+            }
+
             /// <summary>Un envoi resté sans réponse, la partie active relue sans en trouver, de retour à l'Accueil.</summary>
             public void PerdreUneEntree(bool parLeCode = true)
             {
@@ -652,21 +667,87 @@ namespace Arpendo.Domaine.Tests.Partie
 
         // Décision 2 de #251 : accepté, il le reste ici, que la date soit arrivée ou non.
         [Test]
-        public void Apres_un_echec_la_page_des_couleurs_dit_Jouer_et_entre_sans_dater([Values] bool parLeCode)
+        public void Apres_un_echec_la_page_des_couleurs_dit_Jouer([Values] bool parLeCode)
         {
             var banc = new Banc(avertissementAccepte: false);
             banc.Jouer(parLeCode);
             FinsDeLaDate["echec"](banc.Partie.Avertissements[0]);
-            FinsDeLEntree["panne"](banc);
 
-            banc.Entree.Revenir();
-            if (parLeCode)
-                banc.LireLesCouleurs(1, 2);
+            banc.EchouerPuisRevenirAuxCouleurs(parLeCode);
 
             Assert.That(banc.Entree.Page, Is.EqualTo(PageDEntree.Couleur));
             Assert.That((banc.Entree.AvertissementAccepte, banc.Entree.PeutContinuer, banc.Entree.PeutJouer), Is.EqualTo((true, false, true)));
             Assert.That(Messages(banc), Is.Empty);
+        }
+
+        // Chaque appui sur « Lève la tête » a envoyé la date, qui a fini ainsi, dans l'ordre ; vide, elle est encore en
+        // route. Un seul envoi abouti suffit, quoi que fassent les autres.
+        [TestCase("echec", true)]
+        [TestCase("exception", true)]
+        [TestCase("", true)]
+        [TestCase("echec,echec", true)]
+        [TestCase("succes", false)]
+        [TestCase("echec,succes", false)]
+        [TestCase("succes,echec", false)]
+        [TestCase("succes,", false)]
+        [TestCase(",succes", false)]
+        public void Jouer_sur_les_couleurs_renvoie_la_date_tant_qu_aucun_envoi_n_a_abouti(string fins, bool renvoyee)
+        {
+            foreach (var parLeCode in new[] { false, true })
+            {
+                var banc = new Banc(avertissementAccepte: false);
+                banc.LeverLaTete(parLeCode);
+                foreach (var fin in fins.Split(','))
+                {
+                    banc.Entree.Jouer();
+                    if (fin != "")
+                        FinsDeLaDate[fin](banc.Partie.Avertissements.Last());
+                    FinsDeLEntree["panne"](banc);
+                }
+                banc.RevenirAuxCouleurs(parLeCode);
+                var appels = banc.Partie.Appels.Count;
+
+                banc.Entree.Jouer();
+
+                var envoi = parLeCode ? "rejoindre:K7MP2Q:3" : "creer:86400:3";
+                Assert.That(banc.Partie.Appels.Skip(appels), Is.EqualTo(renvoyee ? new[] { "avertissement", envoi } : new[] { envoi }));
+            }
+        }
+
+        // Le renvoi suit la même règle que l'envoi, et reste aussi muet.
+        [TestCase("succes", false)]
+        [TestCase("echec", true)]
+        public void Un_renvoi_depuis_les_couleurs_est_muet_et_le_dernier_s_il_aboutit(string fin, bool renvoyee)
+        {
+            var banc = new Banc(avertissementAccepte: false);
+            banc.Jouer(parLeCode: false);
+            FinsDeLaDate["echec"](banc.Partie.Avertissements[0]);
+            banc.EchouerPuisRevenirAuxCouleurs(parLeCode: false);
             banc.Entree.Jouer();
+            var (photo, changements) = (banc.Photo, banc.Changements);
+
+            FinsDeLaDate[fin](banc.Partie.Avertissements[1]);
+            Assert.That(banc.Photo, Is.EqualTo(photo));
+            Assert.That(banc.Changements, Is.EqualTo(changements));
+
+            FinsDeLEntree["panne"](banc);
+            banc.Entree.Jouer();
+            Assert.That(banc.Partie.Avertissements.Count, Is.EqualTo(renvoyee ? 3 : 2));
+        }
+
+        // La réponse s'est perdue, mais la date est arrivée : la partie relue le dit.
+        [Test]
+        public void Une_date_que_le_serveur_dit_avoir_ne_se_renvoie_pas_depuis_les_couleurs()
+        {
+            var banc = new Banc(avertissementAccepte: false);
+            banc.Jouer(parLeCode: false);
+            FinsDeLaDate["echec"](banc.Partie.Avertissements[0]);
+            banc.EchouerLEntree(Issues.De(IssueDEchange.ErreurServeur));
+            banc.LireLaPartie(null, avertissementLu: true);
+            banc.Entree.Revenir();
+
+            banc.Entree.Jouer();
+
             Assert.That(banc.Partie.Entrees.Count, Is.EqualTo(2));
             Assert.That(banc.Partie.Avertissements.Count, Is.EqualTo(1));
         }

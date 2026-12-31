@@ -763,7 +763,7 @@ du code porte ✕ et met le champ en `danger` ; une panne à l'Accueil porte ⚠
   « Lève la tête » sans rien envoyer. « Jouer », sur l'une ou l'autre page, crée la partie ou la rejoint.
 - **L'avertissement** est accepté dès que « Jouer » est touché sur sa page. Sa date et l'entrée partent sans
   s'attendre ; chaque nouvel appui la renvoie, et son échec ne se voit pas. L'avertissement accepté, la page des
-  couleurs dit « Jouer ».
+  couleurs dit « Jouer », qui renvoie la date lui aussi tant qu'aucun envoi n'a abouti.
 - **Une seule action à la fois** : pendant elle, tout geste est sans effet, sauf le retour quand la grille se
   relit. Le retour ramène de « Lève la tête » aux couleurs, puis à l'Accueil.
 - **Les couleurs** d'une partie à rejoindre se relisent à l'ouverture de leur page, au retour de « Lève la tête »,

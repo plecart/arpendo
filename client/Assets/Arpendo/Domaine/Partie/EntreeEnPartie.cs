@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Interface;
+using Arpendo.Domaine.Reseau;
 
 namespace Arpendo.Domaine.Partie
 {
@@ -111,6 +112,9 @@ namespace Arpendo.Domaine.Partie
         // Avance au retour à l'Accueil et à la fin : une réponse demandée à une autre version est périmée.
         int version;
 
+        // La date de l'acceptation est sur le compte : le serveur l'a dit, ou son envoi a abouti.
+        bool dateInscrite;
+
         bool fini;
 
         /// <summary>L'Accueil, la durée présélectionnée et le champ du code vide.</summary>
@@ -121,7 +125,7 @@ namespace Arpendo.Domaine.Partie
         {
             this.partie = partie;
             this.textes = textes;
-            AvertissementAccepte = avertissementAccepte;
+            AvertissementAccepte = dateInscrite = avertissementAccepte;
         }
 
         /// <summary>La durée choisie, 24 h au départ.</summary>
@@ -297,14 +301,15 @@ namespace Arpendo.Domaine.Partie
 
         /// <summary>
         /// « Jouer » : crée la partie, ou la rejoint, en un seul envoi. Sur « Lève la tête », il accepte aussi
-        /// l'avertissement, et en envoie la date à chaque appui, le serveur gardant la première : elle et
-        /// l'entrée partent sans s'attendre, et l'échec de la date ne se voit pas.
+        /// l'avertissement, et en envoie la date à chaque appui, le serveur gardant la première ; sur les couleurs, il
+        /// la renvoie tant qu'aucun envoi n'a abouti. Elle et l'entrée partent sans s'attendre, et l'échec de la date
+        /// ne se voit pas.
         /// </summary>
         /// <returns>L'entrée lancée, et l'envoi de la date ; une tâche terminée si <see cref="PeutJouer"/> est
         /// faux.</returns>
         public Task Jouer()
         {
-            if (Page != PageDEntree.LeveLaTete || !PeutJouer)
+            if (!PeutJouer || (Page == PageDEntree.Couleur && dateInscrite))
                 return Entrer();
             AvertissementAccepte = true;
             var date = DaterLAvertissement();
@@ -413,7 +418,9 @@ namespace Arpendo.Domaine.Partie
 
         async Task DaterLAvertissement()
         {
-            if ((await partie.DaterLAvertissement()).EstALaSequence)
+            var issue = await partie.DaterLAvertissement();
+            dateInscrite |= issue.Echange?.Issue == IssueDEchange.Succes;
+            if (issue.EstALaSequence)
                 Finir();
         }
 
@@ -467,6 +474,7 @@ namespace Arpendo.Domaine.Partie
             if (lue == null)
                 return null;
             AvertissementAccepte |= lue.AvertissementLu;
+            dateInscrite |= lue.AvertissementLu;
             if (lue.Partie == null)
                 return lue;
             Finir();
