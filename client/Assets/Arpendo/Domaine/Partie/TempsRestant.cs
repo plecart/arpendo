@@ -76,6 +76,18 @@ namespace Arpendo.Domaine.Partie
                 fin - format.ResteAuChangement(reste));
         }
 
+        /// <summary>
+        /// Les textes les plus larges : un par format, au plus long temps qu'il affiche. Ils réservent la place du temps
+        /// restant, que le passage d'un format à l'autre ne change donc pas.
+        /// </summary>
+        /// <param name="textes">La table des textes (<see cref="Textes"/>).</param>
+        /// <returns>Les textes, « Terminée » comprise.</returns>
+        public static IEnumerable<string> LesPlusLarges(IReadOnlyDictionary<string, string> textes) =>
+            // Juste sous le minimum d'un format commence le suivant ; sous celui du dernier, la fin.
+            Formats.Select(format => format.Minimum - UnRien)
+                .Append(TimeSpan.FromSeconds(DureeDePartie.Toutes.Max(duree => duree.Secondes)))
+                .Select(reste => Lire(textes, DateTimeOffset.UnixEpoch + reste, DateTimeOffset.UnixEpoch).Texte);
+
         static string EnToutesLettres(IReadOnlyDictionary<string, string> textes, IReadOnlyList<(Unite unite, long nombre)> quantites)
         {
             var lus = quantites.Where(lu => lu.nombre > 0).DefaultIfEmpty(quantites.Last())
