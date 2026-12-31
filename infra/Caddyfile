@@ -5,7 +5,8 @@
 #
 # Seul TCP 443 est publié : pas de HTTP/3, sinon Caddy annoncerait par `Alt-Svc` un h3 sur UDP 443
 # que personne ne peut joindre. Le port 80 étant fermé par le pare-feu du fournisseur (§13.10), le
-# défi ACME se fait en TLS-ALPN-01 sur 443 — Caddy essaie HTTP-01 d'abord et bascule de lui-même.
+# défi ACME se fait en TLS-ALPN-01 sur 443 — Caddy essaie HTTP-01 d'abord, échoue sur le 80 fermé et
+# bascule de lui-même : une dizaine de secondes (mesuré au premier déploiement, 31 décembre 2026).
 {
 	# À l'arrêt, Caddy attend ses connexions ouvertes SANS FIN par défaut (« eternal grace period »
 	# dans son journal, mesuré) : c'est alors le SIGKILL de Docker qui trancherait, brutalement, la

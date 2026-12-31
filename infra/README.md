@@ -350,12 +350,12 @@ candidat puis renommage) ; le candidat remplace `deploiement.env` ; `caddy` seul
 si son `Caddyfile` n'est pas celui du tag ; enfin `up --wait`, qui recrée ce qui manque ou a
 changé ; après un `up` réussi seulement, le script se réinstalle depuis le clone du tag
 (`install -m 755 depot/infra/deployer.sh /usr/local/sbin/arpendo-deployer`), pour le déploiement
-suivant — même confiance que le compose et le `Caddyfile` du tag, déjà exécutés en root. Chaque
-attente est bornée à 300 s. La migration ne redémarre aucun service — mesuré le 22 décembre 2026
-(Compose v5.0.2, Docker 29.2.1) sur un projet jetable dont la base change d'étiquette d'image,
-comme `POSTGRES_IMAGE` d'un tag à l'autre : `up --no-recreate` puis `run --no-deps` gardent le
-même conteneur ; sans `--no-deps`, `run` le recrée ; sans conteneur, `up --no-recreate` crée la
-base et attend qu'elle soit saine.
+suivant — même confiance que le compose et le `Caddyfile` du tag, déjà exécutés en root ; en
+dernier, les vieilles images sont retirées. Chaque attente est bornée à 300 s. La migration ne
+redémarre aucun service — mesuré le 22 décembre 2026 (Compose v5.0.2, Docker 29.2.1) sur un projet
+jetable dont la base change d'étiquette d'image, comme `POSTGRES_IMAGE` d'un tag à l'autre :
+`up --no-recreate` puis `run --no-deps` gardent le même conteneur ; sans `--no-deps`, `run` le
+recrée ; sans conteneur, `up --no-recreate` crée la base et attend qu'elle soit saine.
 
 **Un `Caddyfile` dont seul le contenu change.** Il est monté en fichier seul : `git checkout` le
 remplace par un nouvel inode, le conteneur garde l'ancien, et `up` ne voit rien à recréer. Avant le
@@ -385,6 +385,17 @@ volume `caddy-data` a survécu à toutes les recréations :
 | en marche mais malsain (`admin off`), aussitôt et 20 s après | recréé, sain |
 | redémarre en boucle (`Caddyfile` invalide), aussitôt et 20 s après | recréé, sain |
 | arrêté, ou en pause | recréé, sain |
+
+**Les vieilles images.** Chaque tag en tire deux, sur un disque de 20 Go. La pile en service et le
+déployeur réinstallé, `docker image prune --all --force --filter until=336h` retire celles de plus de
+14 jours qu'aucun conteneur n'emploie ; l'image d'un conteneur arrêté est gardée (doc Docker, « Prune
+unused Docker objects », lue le 31 décembre 2026). Les 14 jours se comptent depuis l'arrivée de l'image
+sur la machine, pas depuis sa construction : c'est la date que compare le magasin d'images containerd,
+celui d'une installation neuve depuis Docker 29.0 (source de Docker 29.10.2, `image_list.go`, et
+mesuré sur le poste le 31 décembre 2026 : une image construite en 2022, tirée à l'instant, n'est pas
+retenue par le filtre). Les images du tag remplacé partent donc aussitôt s'il servait depuis plus de
+14 jours ; le `pull` d'un retour arrière les retélécharge. Un échec se dit, et le déploiement
+reste réussi.
 
 **Le retour arrière.** Un tag plus ancien que le plus haut tag migré, celui de `migration.env` —
 comparé nombre par nombre : `v1.9.0` précède `v1.10.0` — se déploie sans la base ni la migration,
@@ -431,7 +442,8 @@ Ce qu'un échec laisse :
   - le `Caddyfile` rend `caddy` malsain sans l'arrêter (`admin off`) : les pages sont servies ;
   - le `Caddyfile` est invalide : `caddy` redémarre en boucle, plus rien n'est servi ;
 - **à la réinstallation** — la pile tourne sur le nouveau tag, le script sort en 1 : le
-  déployeur installé est à vérifier, et à reposer par l'accès d'administration s'il le faut.
+  déployeur installé est à vérifier, et à reposer par l'accès d'administration s'il le faut ;
+- **au retrait des images** — rien : le déploiement est réussi, le disque est à surveiller.
 
 `api/tests/test_deployer.py` joue ces chemins avec de faux `git`, `docker`, `stat` et `install`.
 
