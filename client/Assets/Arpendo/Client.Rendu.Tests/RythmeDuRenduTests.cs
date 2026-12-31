@@ -1,8 +1,10 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Arpendo.Client.Carte;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Carte;
+using Arpendo.Domaine.Interface;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -75,6 +77,22 @@ namespace Arpendo.Client.Rendu.Tests
             Reveils[reveil](this);
             yield return MiseEnPage();
             Assert.That((OnDemandRendering.renderFrameInterval, Application.targetFrameRate), Is.EqualTo((1, 30)));
+        }
+
+        // Animations coupées, il s'en va sans transition, et sans changer de texte.
+        [UnityTest]
+        public IEnumerator Le_bandeau_de_la_carte_qui_s_en_va_reveille_le_rendu()
+        {
+            yield return Regler(systeme => systeme.EchelleDesAnimations = 0f);
+            var habillage = new HabillageDeLaCarte(Calques, Textes.Fr);
+            habillage.Signaler(ConditionDuBandeau.ServeurInjoignable);
+            yield return new WaitForSecondsRealtime(1.3f);
+            Assert.That(OnDemandRendering.renderFrameInterval, Is.EqualTo(30));
+
+            habillage.Signaler(null);
+            yield return MiseEnPage();
+
+            Assert.That(OnDemandRendering.renderFrameInterval, Is.EqualTo(1));
         }
 
         [UnityTest]

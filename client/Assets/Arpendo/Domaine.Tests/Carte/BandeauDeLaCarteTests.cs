@@ -11,7 +11,7 @@ using NUnit.Framework;
 namespace Arpendo.Domaine.Tests.Carte
 {
     /// <summary>
-    /// Le bandeau de la carte sans jeton, cas par cas (spec UX §2.4, et §3.2, « États »).
+    /// Le bandeau de la carte, sans jeton puis ouverte, cas par cas (spec UX §2.4, et §3.2, « États »).
     /// Ce fichier tourne par <c>dotnet test</c> et en EditMode : il s'en tient au sous-ensemble de
     /// NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
@@ -111,6 +111,13 @@ namespace Arpendo.Domaine.Tests.Carte
         {
             foreach (var echec in new[] { null, Issues.De(IssueDEchange.PasDeReseau), Issues.De(new AucuneSession()) })
                 Assert.That(BandeauDeLaCarte.Condition(reseauAbsent: false, demandeEnException: true, echec), Is.EqualTo(Serveur));
+        }
+
+        [TestCase(true, Serveur)]
+        [TestCase(false, null)]
+        public void Carte_ouverte_seul_un_refus_de_Mapbox_se_dit(bool enRefus, ConditionDuBandeau? condition)
+        {
+            Assert.That(BandeauDeLaCarte.ConditionCarteOuverte(enRefus), Is.EqualTo(condition));
         }
     }
 }

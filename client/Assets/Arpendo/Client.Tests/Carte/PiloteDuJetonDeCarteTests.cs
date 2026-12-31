@@ -16,7 +16,7 @@ namespace Arpendo.Client.Tests.Carte
 {
     /// <summary>
     /// Le pilote du jeton de carte, à une heure donnée : la carte s'ouvre au premier jeton, une seule
-    /// fois ; d'ici là, il dit ce que montre le bandeau ; un échec et une exception vont au journal, sans
+    /// fois ; avant comme après, il dit ce que montre le bandeau ; un échec et une exception vont au journal, sans
     /// rien du jeton.
     /// </summary>
     public class PiloteDuJetonDeCarteTests
@@ -24,7 +24,9 @@ namespace Arpendo.Client.Tests.Carte
         static readonly DateTimeOffset Debut = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
 
         PiloteDuJetonDeCarte pilote;
+        AccesAuxTuiles acces;
         List<ConditionDuBandeau?> conditions;
+        DateTimeOffset maintenant;
         int ouvertures;
 
         [SetUp]
@@ -32,14 +34,19 @@ namespace Arpendo.Client.Tests.Carte
         {
             pilote = new GameObject(nameof(PiloteDuJetonDeCarteTests)).AddComponent<PiloteDuJetonDeCarte>();
             conditions = new List<ConditionDuBandeau?>();
+            maintenant = Debut;
             ouvertures = 0;
         }
 
         [TearDown]
         public void Detruire() => UnityEngine.Object.DestroyImmediate(pilote.gameObject);
 
-        void Piloter(Func<Task<ReponseDeJeton>> demander, Reprises reprises = null) => pilote.Piloter(
-            new JetonDeCarte(demander), reprises ?? new Reprises(_ => Task.CompletedTask), conditions.Add, () => ouvertures++);
+        void Piloter(Func<Task<ReponseDeJeton>> demander, Reprises reprises = null)
+        {
+            var jeton = new JetonDeCarte(demander);
+            acces = new AccesAuxTuiles(jeton, () => maintenant);
+            pilote.Piloter(jeton, acces, reprises ?? new Reprises(_ => Task.CompletedTask), conditions.Add, () => ouvertures++);
+        }
 
         static ClientDuJetonDeCarte Client(FausseTentative tentative, Reprises reprises) => new ClientDuJetonDeCarte(
             new FauxRelais { Reponse = new Jeton("jeton-a", 1) }, new ClientHttp(tentative, reprises, 42), "https://api.example");
@@ -82,7 +89,31 @@ namespace Arpendo.Client.Tests.Carte
             tentative.Corps = @"{""token"":""tk.a"",""expires_at"":""2026-12-22T14:00:00Z""}";
             pilote.Tic(Debut.AddMinutes(1));
             Assert.That(ouvertures, Is.EqualTo(1));
-            Assert.That(conditions.Count, Is.EqualTo(2), "la carte ouverte, le pilote ne dit plus rien au bandeau");
+            Assert.That(conditions, Is.EqualTo(new ConditionDuBandeau?[] { ConditionDuBandeau.PasDeReseau, ConditionDuBandeau.ServeurInjoignable, null }));
+        }
+
+        [Test]
+        public void Carte_ouverte_le_bandeau_ne_dit_que_le_refus_de_Mapbox()
+        {
+            var reprises = new Reprises(_ => Task.CompletedTask);
+            var tentative = new FausseTentative { Statut = 200, Corps = @"{""token"":""tk.a"",""expires_at"":""2026-12-22T13:00:00Z""}" };
+            Piloter(Client(tentative, reprises).Demander, reprises);
+            LogAssert.Expect(LogType.Warning, "jeton de carte : ErreurServeur");
+            pilote.Tic(Debut);
+
+            tentative.Statut = 503;
+            maintenant = Debut.AddMinutes(57);
+            pilote.Tic(maintenant);
+            Assert.That(conditions, Is.Empty, "la panne de notre serveur ne se dit pas carte ouverte");
+
+            acces.Partir().Finir(429);
+            pilote.Tic(maintenant);
+            Assert.That(conditions, Is.EqualTo(new ConditionDuBandeau?[] { ConditionDuBandeau.ServeurInjoignable }));
+
+            maintenant = Debut.AddMinutes(58);
+            acces.Partir().Finir(200);
+            pilote.Tic(maintenant);
+            Assert.That(conditions, Is.EqualTo(new ConditionDuBandeau?[] { ConditionDuBandeau.ServeurInjoignable, null }));
         }
 
         [Test]

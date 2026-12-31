@@ -33,7 +33,7 @@ namespace Arpendo.Editeur.Tests
             "Arpendo.Domaine.Carte.AretesCommunes`1::Decalages",
             "Arpendo.Domaine.Carte.CouleursDesTuiles::Jour",
             "Arpendo.Domaine.Carte.CouleursDesTuiles::Nuit",
-            "Arpendo.Domaine.Carte.JetonDeCarte::Attentes",
+            "Arpendo.Domaine.Carte.Espacement::Attentes",
             "Arpendo.Domaine.Compte.VerdictDuPseudo::CategoriesSansGlyphe",
             "Arpendo.Domaine.Partie.TempsRestant::Formats",
             "Arpendo.Domaine.Rapports.FiltrageSentry::Motifs",
