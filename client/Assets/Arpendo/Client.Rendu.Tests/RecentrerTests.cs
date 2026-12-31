@@ -80,16 +80,19 @@ namespace Arpendo.Client.Rendu.Tests
         // ─── La place ───
 
         [UnityTest]
-        public IEnumerator Il_est_a_16_dp_du_bord_et_a_64_dp_du_cadre_du_bas([Values(24f, 48f)] float barre, [Values(1f, 2f)] float echelle, [Values(48f, 80f)] float rayon)
+        public IEnumerator Il_est_a_12_dp_du_bord_et_suit_le_cadre_du_bas(
+            [ValueSource(nameof(Tailles))] Vector2Int ecran, [Values(24f, 48f)] float barre, [Values(1f, 2f)] float echelle, [Values(48f, 80f)] float rayon)
         {
-            yield return Regler(systeme => (systeme.ZoneSure, systeme.EchelleDePolice, systeme.RayonDesCoins) = (new Rect(0f, barre, 360f, 800f - barre), echelle, rayon));
+            Redimensionner(ecran);
+            yield return Regler(systeme => (systeme.ZoneSure, systeme.EchelleDePolice, systeme.RayonDesCoins) = (new Rect(0f, barre, ecran.x, ecran.y - barre), echelle, rayon));
             yield return OuvrirLibre();
 
+            // À 133 et 138 dp du bas d'un cadre de 66 et 72 (spec UX §7.2).
+            var (cadre, duBas) = ecran.x < 410 ? (66f, 133f) : (72f, 138f);
+            Assert.That(Bas.height, (barre, echelle, rayon) == (24f, 1f, 48f) ? Is.EqualTo(cadre) : Is.GreaterThan(cadre));
             var bouton = LeBouton.worldBound;
-            Assert.That(bouton.size, Is.EqualTo(new Vector2(56f, 56f)));
-            Assert.That(bouton.xMax, Is.EqualTo(344f));
-            Assert.That(Bas.yMin - bouton.yMax, Is.EqualTo(64f).Within(0.1f));
-            Assert.That(Bas.height, (barre, echelle, rayon) == (24f, 1f, 48f) ? Is.EqualTo(66f) : Is.GreaterThan(66f));
+            Assert.That((bouton.size, bouton.xMax), Is.EqualTo((new Vector2(54f, 62f), ecran.x - 12f)));
+            Assert.That(ecran.y - bouton.yMax, Is.EqualTo(duBas + Bas.height - cadre).Within(0.1f));
         }
 
         [UnityTest]
@@ -97,7 +100,7 @@ namespace Arpendo.Client.Rendu.Tests
         {
             yield return OuvrirLibre();
             var avant = LeBouton.worldBound.yMax;
-            Assert.That(avant, Is.EqualTo(670f));
+            Assert.That(avant, Is.EqualTo(667f));
 
             yield return Regler(systeme => systeme.EchelleDePolice = 2f);
             Assert.That(LeBouton.worldBound.yMax, Is.EqualTo(avant - (Bas.height - 66f)).And.LessThan(avant));
@@ -111,7 +114,7 @@ namespace Arpendo.Client.Rendu.Tests
             Liberer();
             yield return FinDeTransition();
 
-            Assert.That(LeBouton.worldBound.yMax, Is.EqualTo(670f));
+            Assert.That(LeBouton.worldBound.yMax, Is.EqualTo(667f));
         }
 
         // ─── Visible ou masqué ───
@@ -129,7 +132,7 @@ namespace Arpendo.Client.Rendu.Tests
             else
                 Liberer();
             yield return FinDeTransition();
-            Assert.That((LeBouton.worldBound.height, Cadre.resolvedStyle.opacity), Is.EqualTo((56f, 1f)));
+            Assert.That((LeBouton.worldBound.height, Cadre.resolvedStyle.opacity), Is.EqualTo((62f, 1f)));
             Assert.That(Lus().Skip(2), Is.EqualTo(new[] { "Recentrer", "© Mapbox", "© OpenStreetMap", "Improve this map" }), "après le cadre");
 
             _camera.Recentrer();
@@ -198,6 +201,29 @@ namespace Arpendo.Client.Rendu.Tests
 
             Doigt.Poser(Panneau, Centre);
             Assert.That((_camera.Etat, _camera.EnRetour), Is.EqualTo((EtatDeCamera.Libre, false)), "ailleurs, un doigt l'arrête");
+        }
+
+        // Il s'emboîte avec « Partie », dont le rectangle recouvre le sien (spec UX §1.4).
+        [UnityTest]
+        public IEnumerator Un_doigt_pose_dans_un_coin_de_son_rectangle_atteint_la_carte([Values] bool enRetour)
+        {
+            yield return OuvrirLibre();
+            var place = LeBouton.worldBound;
+            if (enRetour)
+            {
+                Doigt.Toucher(Panneau, place.center);
+                yield return SortieDuBouton();
+            }
+
+            foreach (var coin in new[] { new Vector2(place.xMin, place.yMin), new Vector2(place.xMax, place.yMin), new Vector2(place.xMin, place.yMax), new Vector2(place.xMax, place.yMax) })
+                Assert.That(Panneau.Pick(Vector2.MoveTowards(coin, place.center, 8f)), Is.InstanceOf<SurfaceDeLaCarte>(), $"{coin - place.center}");
+            // À 1 dp du bord, au milieu de chaque côté et à chaque pointe.
+            for (var angle = 0; angle < 360; angle += 30)
+            {
+                var portee = angle % 60 == 0 ? place.width / 2f : place.height / 2f;
+                var bord = place.center + (Vector2)(Quaternion.Euler(0f, 0f, angle) * Vector2.right) * (portee - 1f);
+                Assert.That(Panneau.Pick(bord), Is.Not.InstanceOf<SurfaceDeLaCarte>(), $"{angle}°");
+            }
         }
 
         // ─── Le glissement ───

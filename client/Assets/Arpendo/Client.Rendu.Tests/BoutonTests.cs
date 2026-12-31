@@ -74,25 +74,23 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         [UnityTest]
-        public IEnumerator Un_bouton_a_icone_seule_garde_une_cible_de_48_dp()
+        public IEnumerator Un_bouton_a_icone_seule_garde_une_cible_de_48_dp_et_sa_couleur([Values] bool sombre)
         {
             var bouton = Poser(Bouton.AIcone(Icone.Coller, "Coller"));
-            yield return Regler(systeme => systeme.EchelleDePolice = 2f);
-            Assert.That((bouton.layout.size, Couleur(bouton.Q<Icone>()), bouton.Q<Icone>().worldBound.center), Is.EqualTo((new Vector2(48f, 48f), "5C6157", bouton.worldBound.center)));
+            yield return Regler(systeme => (systeme.EchelleDePolice, systeme.ModeSombre) = (2f, sombre));
+            Assert.That((bouton.layout.size, Couleur(bouton.Q<Icone>()), bouton.Q<Icone>().worldBound.center), Is.EqualTo((new Vector2(48f, 48f), sombre ? "A9AEA3" : "5C6157", bouton.worldBound.center)));
         }
 
         [UnityTest]
-        public IEnumerator Le_bouton_flottant_est_un_rond_de_56_dp_a_icone_seule_a_toute_echelle([Values(1f, 2f)] float echelle)
+        public IEnumerator Le_bouton_flottant_est_un_hexagone_de_54_par_62_dp_a_icone_seule_a_toute_echelle([Values(1f, 2f)] float echelle, [Values] bool sombre)
         {
             var bouton = Poser(Bouton.Flottant(Icone.Recentrer, "Recentrer"));
-            yield return Regler(systeme => systeme.EchelleDePolice = echelle);
+            yield return Regler(systeme => (systeme.EchelleDePolice, systeme.ModeSombre) = (echelle, sombre));
 
-            Assert.That(bouton.layout.size, Is.EqualTo(new Vector2(56f, 56f)));
-            Assert.That(bouton.resolvedStyle.borderTopLeftRadius, Is.GreaterThanOrEqualTo(28f));
-            Assert.That((bouton.resolvedStyle.borderTopWidth, ColorUtility.ToHtmlStringRGB(bouton.resolvedStyle.borderTopColor)), Is.EqualTo((1f, "C7C3B5")));
-            Assert.That(ColorUtility.ToHtmlStringRGB(bouton.resolvedStyle.backgroundColor), Is.EqualTo("FDFBF6"));
+            Assert.That((bouton.layout.size, Surface(bouton).worldBound), Is.EqualTo((new Vector2(54f, 62f), bouton.worldBound)));
+            Assert.That((Couleur(Surface(bouton), "--hexagone-fond"), Couleur(Surface(bouton), "--hexagone-contour")), Is.EqualTo(sombre ? ("C9F7BE", "173F21") : ("FDFBF6", "123D1E")));
             var icone = bouton.Q<Icone>();
-            Assert.That((icone.text, Couleur(icone)), Is.EqualTo((Icone.Recentrer, "123D1E")));
+            Assert.That((icone.text, Couleur(icone)), Is.EqualTo((Icone.Recentrer, sombre ? "101310" : "123D1E")));
             Assert.That((icone.worldBound.center, icone.layout.size), Is.EqualTo((bouton.worldBound.center, new Vector2(24f, 24f))));
             Assert.That(bouton.Q<Texte>().worldBound.height, Is.Zero, "le libellé ne s'affiche pas");
         }
