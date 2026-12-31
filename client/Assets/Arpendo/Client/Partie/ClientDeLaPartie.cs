@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using Arpendo.Client.Reseau;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Partie;
-using Arpendo.Domaine.Reseau;
 
 namespace Arpendo.Client.Partie
 {

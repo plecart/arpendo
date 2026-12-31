@@ -12,10 +12,10 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 126 textes. Certains ont
-        /// des paramètres, que <see cref="string.Format(string, object[])"/> compose. Quatre familles finissent par la
-        /// valeur qu'elles nomment : <c>duree</c> et <c>dureeParlee</c>, <c>mois</c>, <c>couleur</c>. Les unités du
-        /// temps restant et du score ont seules un pluriel, une clé de plus. Une langue de plus serait une table de plus, aux mêmes
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0). Certains textes ont des paramètres, que
+        /// <see cref="string.Format(string, object[])"/> compose. Quatre familles finissent par la valeur qu'elles
+        /// nomment : <c>duree</c> et <c>dureeParlee</c>, <c>mois</c>, <c>couleur</c>. Les unités du temps restant et du
+        /// score ont seules un pluriel (<see cref="Accorder"/>). Une langue de plus serait une table de plus, aux mêmes
         /// clés.
         /// </summary>
         /// <remarks>
@@ -307,8 +307,7 @@ namespace Arpendo.Domaine.Interface
             { "tempsEcoule", "Terminée" },
 
             // Le même temps, dit par le lecteur d'écran, comme « Temps restant : 2 jours et 4 heures » (issue #214,
-            // décision 19) : `tempsLu` reçoit une quantité, ou deux par `tempsLuEt`. Les clés des unités finissent par
-            // un « s » à partir de 2.
+            // décision 19) : `tempsLu` reçoit une quantité, ou deux par `tempsLuEt`. Chaque unité s'accorde (`Accorder`).
             { "tempsLu", "Temps restant : {0}" },
             { "tempsLuEt", "{0} et {1}" },
             { "tempsLuJour", "{0} jour" },
@@ -334,5 +333,14 @@ namespace Arpendo.Domaine.Interface
             { "scoreLuPoints", "{0} points" },
             { "scoreLuInconnu", "Score pas encore reçu" },
         });
+
+        /// <summary>Un texte accordé à un nombre : celui de la clé, au singulier, ou de la même suivie d'un « s », à partir
+        /// de 2.</summary>
+        /// <param name="textes">Une table, <see cref="Fr"/> par exemple.</param>
+        /// <param name="cle">La clé du singulier.</param>
+        /// <param name="nombre">Le nombre.</param>
+        /// <returns>Le texte, son paramètre encore à composer.</returns>
+        public static string Accorder(IReadOnlyDictionary<string, string> textes, string cle, long nombre) =>
+            textes[nombre > 1 ? cle + "s" : cle];
     }
 }
