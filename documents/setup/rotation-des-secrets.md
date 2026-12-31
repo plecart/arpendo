@@ -175,7 +175,7 @@ WAL Archiving ») —, et le `worker` alerte « archivage en échec » à son to
 
 ## `SENTRY_DSN` — la clé client de Sentry
 
-**Où il vit.** Le `.env` du serveur, et la page « Client Keys (DSN) » des réglages du projet, dans
+**Où il vit.** Le `.env` du serveur, KeePass, et la page « Client Keys (DSN) » des réglages du projet, dans
 la console Sentry. Lu par `api` et `worker`. Vide, Sentry est désactivé : c'est un
 `OptionalSecret` (`settings.py`, `.env.example`).
 

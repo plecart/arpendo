@@ -991,8 +991,8 @@ L'IPv4 est gardée (relevé le 31 décembre 2026), et le DNS ne change donc pas.
      répertoire des archives : `sudo grep '^WALG_SSH_PREFIX=' /opt/arpendo/.env`.
 
    Les secrets se reprennent là où ils vivent, jamais régénérés : dans KeePass, `POSTGRES_PASSWORD`,
-   `AUTH_ACCESS_TOKEN_KEY`, `WALG_LIBSODIUM_KEY` et la clé privée de la Storage Box ; dans le `.env` du
-   poste, `MAPBOX_TOKENS_SECRET` (`documents/setup/mapbox.md` §1) ; dans sa console, `SENTRY_DSN`.
+   `AUTH_ACCESS_TOKEN_KEY`, `WALG_LIBSODIUM_KEY`, la clé privée de la Storage Box, `MAPBOX_TOKENS_SECRET`
+   et `SENTRY_DSN`.
 
    **Disque déjà perdu** : une paire de déploiement neuve, dont la privée se pose dans `DEPLOY_SSH_KEY`
    avant l'étape 4 (`documents/setup/rotation-des-secrets.md`) ; le plus haut tag déployé, dans
