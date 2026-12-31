@@ -63,7 +63,7 @@ class ParticipationRefused(Exception):
 _GAME_COLUMNS = (Game.id, Game.code, Game.ends_at, Game.steal_cooldown_seconds)
 
 
-def is_active(now: datetime) -> ColumnElement[bool]:
+def is_active(now: datetime | ColumnElement[datetime]) -> ColumnElement[bool]:
     """Une partie dont le terme est atteint est finie, même si rien ne l'a encore close."""
     return and_(Game.status == ACTIVE, Game.ends_at > now)
 

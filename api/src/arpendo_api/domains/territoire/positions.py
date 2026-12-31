@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from typing import Any, NamedTuple
 
 import structlog
-from sqlalchemy import Row, func, insert, literal_column, select, update
+from sqlalchemy import Row, and_, bindparam, func, insert, literal_column, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -82,11 +82,93 @@ class NoActiveGame(Exception):
     """Le joueur n'a aucune partie active : ``aucune_partie_active`` (décision 1 de #226)."""
 
 
+# Les instructions de tout lot s'écrivent une fois : SQLAlchemy ne refait à chaque lot ni leur
+# construction ni leur clé de cache.
+
+_LOCK_GAME = select(Game.id).where(Game.id == bindparam("game_id")).with_for_update()
+
+_PLAYER = (
+    select(
+        PlayerGame.id,
+        PlayerGame.game_id,
+        PlayerGame.joined_at,
+        Game.capture_count,
+        Game.steal_cooldown_seconds,
+        select(PositionBatch.outcome)
+        .where(
+            PositionBatch.player_game_id == PlayerGame.id, PositionBatch.id == bindparam("batch_id")
+        )
+        .scalar_subquery()
+        .label("known_outcome"),
+        select(func.count())
+        .where(Tile.owner_player_game_id == PlayerGame.id)
+        .scalar_subquery()
+        .label("tiles"),
+    )
+    .join(Game, PlayerGame.game_id == Game.id)
+    .where(
+        Game.id == bindparam("game_id"),
+        is_active(bindparam("now")),
+        PlayerGame.account_id == bindparam("account_id"),
+        PlayerGame.status == ACTIVE,
+    )
+)
+
+_TILES = (
+    select(
+        Tile.cell,
+        Tile.owner_player_game_id,
+        PlayerGame.status == ACTIVE,
+        CaptureEvent.captured_at,
+        StealLock.last_steal_at,
+    )
+    .join(PlayerGame, PlayerGame.id == Tile.owner_player_game_id)
+    .join(CaptureEvent, CaptureEvent.seq == Tile.seq)
+    .outerjoin(
+        StealLock,
+        and_(
+            StealLock.thief_player_game_id == bindparam("player_id"),
+            StealLock.victim_player_game_id == Tile.owner_player_game_id,
+        ),
+    )
+    .where(Tile.game_id == bindparam("game_id"), Tile.cell.in_(bindparam("cells", expanding=True)))
+)
+
+_OWN_BATCH = PositionBatch.player_game_id == bindparam("player_id")
+_ANCHOR_LIMIT = bindparam("anchor_limit", type_=PositionBatch.accepted_until.type)
+_LAST_BEFORE = (
+    select(func.max(PositionBatch.accepted_until))
+    .where(_OWN_BATCH, PositionBatch.accepted_until <= _ANCHOR_LIMIT)
+    .scalar_subquery()
+)
+_TRAIL = (
+    select(PositionBatch.points, PositionBatch.sent_at, PositionBatch.received_at)
+    .where(
+        _OWN_BATCH,
+        PositionBatch.accepted_until.between(
+            func.coalesce(_LAST_BEFORE, _ANCHOR_LIMIT), literal_column("'infinity'")
+        ),
+    )
+    .order_by(PositionBatch.accepted_until, PositionBatch.received_at)
+)
+"""La borne haute n'écarte rien. Sans elle, le planificateur estime à un tiers de la table ce que
+retient la borne basse, qu'il ne connaît pas encore : d'un joueur presque seul dans la table, il
+peut parcourir tous les lots plutôt que ``position_batch_player_accepted_until``."""
+
+_RECORD_BATCH = insert(PositionBatch)
+
+_DATE_LAST_BATCH = (
+    update(PlayerGame)
+    .where(PlayerGame.id == bindparam("player_id"))
+    .values(last_batch_at=bindparam("received_at"))
+)
+
+
 async def _lock_player(
-    session: AsyncSession, account_id: uuid.UUID, received_at: datetime
+    session: AsyncSession, account_id: uuid.UUID, batch_id: uuid.UUID, received_at: datetime
 ) -> Row[Any]:
     """La participation active de ce joueur et ce que le lot lit de sa partie, sous le verrou de
-    celle-ci.
+    celle-ci : ses tuiles, et la réponse déjà donnée à ce lot.
 
     Raises:
         NoActiveGame: s'il n'en a pas, ou n'en a plus une fois le verrou obtenu.
@@ -94,23 +176,16 @@ async def _lock_player(
     game = await active_game(session, account_id, received_at)
     if game is None:
         raise NoActiveGame
-    await session.execute(select(Game.id).where(Game.id == game.id).with_for_update())
+    await session.execute(_LOCK_GAME, {"game_id": game.id})
     player = (
         await session.execute(
-            select(
-                PlayerGame.id,
-                PlayerGame.game_id,
-                PlayerGame.joined_at,
-                Game.capture_count,
-                Game.steal_cooldown_seconds,
-            )
-            .join(Game, PlayerGame.game_id == Game.id)
-            .where(
-                Game.id == game.id,
-                is_active(received_at),
-                PlayerGame.account_id == account_id,
-                PlayerGame.status == ACTIVE,
-            )
+            _PLAYER,
+            {
+                "game_id": game.id,
+                "now": received_at,
+                "account_id": account_id,
+                "batch_id": batch_id,
+            },
         )
     ).one_or_none()
     if player is None:
@@ -171,25 +246,9 @@ async def _load_trail(
     D'un lot au suivant, les positions acceptées d'un joueur ne reculent jamais : le dernier lot
     fini 30 s avant cette position, et ceux d'après, suffisent. Un lot sans position acceptée n'a
     pas d'``accepted_until``, et aucune des deux comparaisons ne le retient.
-
-    La borne haute n'écarte rien. Sans elle, le planificateur estime à un tiers de la table ce que
-    retient la borne basse, qu'il ne connaît pas encore : d'un joueur presque seul dans la table,
-    il peut parcourir tous les lots plutôt que ``position_batch_player_accepted_until``.
     """
-    own, accepted_until = PositionBatch.player_game_id == player.id, PositionBatch.accepted_until
-    anchor_limit = first_at - SPEED_WINDOW
-    last_before = (
-        select(func.max(accepted_until)).where(own, accepted_until <= anchor_limit)
-    ).scalar_subquery()
     batches = await session.execute(
-        select(PositionBatch.points, PositionBatch.sent_at, PositionBatch.received_at)
-        .where(
-            own,
-            accepted_until.between(
-                func.coalesce(last_before, anchor_limit), literal_column("'infinity'")
-            ),
-        )
-        .order_by(accepted_until, PositionBatch.received_at)
+        _TRAIL, {"player_id": player.id, "anchor_limit": first_at - SPEED_WINDOW}
     )
     trail = []
     for stored, sent_at, received_at in batches:
@@ -201,29 +260,19 @@ async def _load_trail(
 async def _load_state(
     session: AsyncSession, player: Row[Any], positions: Sequence[Position], max_accuracy: float
 ) -> State:
-    tiles = await session.execute(
-        select(
-            Tile.cell,
-            Tile.owner_player_game_id,
-            PlayerGame.status == ACTIVE,
-            CaptureEvent.captured_at,
-        )
-        .join(PlayerGame, PlayerGame.id == Tile.owner_player_game_id)
-        .join(CaptureEvent, CaptureEvent.seq == Tile.seq)
-        .where(
-            Tile.game_id == player.game_id, Tile.cell.in_({position.cell for position in positions})
-        )
-    )
-    steals = await session.execute(
-        select(StealLock.victim_player_game_id, StealLock.last_steal_at).where(
-            StealLock.thief_player_game_id == player.id
-        )
-    )
+    tiles, last_steals = {}, {}
+    cells = {position.cell for position in positions}
+    for cell, owner, owner_active, captured_at, last_steal_at in await session.execute(
+        _TILES, {"player_id": player.id, "game_id": player.game_id, "cells": list(cells)}
+    ):
+        tiles[cell] = OwnedTile(owner, owner_active, captured_at)
+        if last_steal_at is not None:
+            last_steals[owner] = last_steal_at
     first_at = min((position.at for position in positions), default=None)
     return State(
         player=player.id,
-        tiles={cell: OwnedTile(*owned) for cell, *owned in tiles},
-        last_steals={victim: last_steal_at for victim, last_steal_at in steals},
+        tiles=tiles,
+        last_steals=last_steals,
         trail=[] if first_at is None else await _load_trail(session, player, first_at),
         steal_cooldown=timedelta(seconds=player.steal_cooldown_seconds),
         max_accuracy=max_accuracy,
@@ -322,8 +371,10 @@ async def _record_captures(
 async def _outcome(
     session: AsyncSession, player: Row[Any], captures: Sequence[Capture], too_fast: bool
 ) -> dict[str, Any]:
-    owned = select(func.count()).where(Tile.owner_player_game_id == player.id)
-    tiles = await session.scalar(owned) or 0
+    tiles = player.tiles
+    if captures:
+        owned = select(func.count()).where(Tile.owner_player_game_id == player.id)
+        tiles = await session.scalar(owned)
     return {
         "captures": [
             {"cell": cell_to_hex(capture.cell), "captured_at": capture.captured_at.isoformat()}
@@ -337,11 +388,9 @@ async def _outcome(
 
 async def _record_batch(session: AsyncSession, row: dict[str, Any]) -> None:
     """Garde le lot, et date le dernier du joueur."""
-    await session.execute(insert(PositionBatch).values(**row))
+    await session.execute(_RECORD_BATCH, row)
     await session.execute(
-        update(PlayerGame)
-        .where(PlayerGame.id == row["player_game_id"])
-        .values(last_batch_at=row["received_at"])
+        _DATE_LAST_BATCH, {"player_id": row["player_game_id"], "received_at": row["received_at"]}
     )
 
 
@@ -362,14 +411,9 @@ async def apply_batch(
         NoActiveGame: rien n'est alors écrit.
     """
     cells = _cells(batch.points)
-    player = await _lock_player(session, account_id, received_at)
-    known = await session.scalar(
-        select(PositionBatch.outcome).where(
-            PositionBatch.player_game_id == player.id, PositionBatch.id == batch.id
-        )
-    )
-    if known is not None:
-        return AppliedBatch(known, None, None)
+    player = await _lock_player(session, account_id, batch.id, received_at)
+    if player.known_outcome is not None:
+        return AppliedBatch(player.known_outcome, None, None)
 
     dated = _dated(batch.points, cells, batch.sent_at, received_at, player.joined_at)
     positions = [position for position in dated if position is not None]

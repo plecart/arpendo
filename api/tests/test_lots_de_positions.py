@@ -234,6 +234,25 @@ async def test_les_captures_d_un_lot_s_inserent_en_une_instruction_victimes_ou_n
     assert len(insertions) == 1
 
 
+async def test_un_lot_sans_capture_tient_en_sept_ordres_sql(
+    app: FastAPI, moi: OpenedSession, maintenant: datetime
+) -> None:
+    """Le verrou de la partie dure tant qu'ils s'enchaînent, et les autres joueurs l'attendent."""
+    await marcher(app, moi, maintenant, REPUBLIQUE)
+    ordres: list[str] = []
+
+    def noter(_: object, __: object, instruction: str, *___: object) -> None:
+        ordres.append(instruction)
+
+    event.listen(app.state.engine.sync_engine, "before_cursor_execute", noter)
+    rendu = await appliquer(
+        app, moi, lot(maintenant + s(3), point(maintenant + s(3), REPUBLIQUE)), maintenant + s(3)
+    )
+
+    assert (prises(rendu.outcome), rendu.outcome["tuiles"]) == ([], 1)
+    assert len(ordres) <= 7, ordres
+
+
 # ─── Quelles positions comptent ───────────────────────────────────────────────
 
 
