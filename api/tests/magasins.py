@@ -33,7 +33,8 @@ JETON_DE_LA_SUITE = uuid.uuid4().hex
 """L'identité de **cette** exécution de la suite, tirée une fois au chargement du module.
 
 Elle nomme la base PostgreSQL de la suite, si bien qu'une base orpheline se rattache à l'œil à
-l'exécution qui l'a laissée.
+l'exécution qui l'a laissée. Sous pytest-xdist, chaque processus charge ce module : autant de
+jetons, donc de bases, que de processus.
 
 **Aléatoire, et surtout pas le pid.** Un pid se réattribue, et ce qu'il faudrait écrire pour
 survivre à sa réattribution serait précisément ce qu'on ne veut pas ici — une destruction avant

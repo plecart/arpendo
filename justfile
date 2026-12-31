@@ -37,15 +37,23 @@ fmt-check: fmt-check-api fmt-check-client
 install-api:
     uv sync
 
+# Les processus de `test-api` et de `test-pipeline` (pytest-xdist). Quatre, les processeurs du runner
+# de la CI (doc GitHub, « GitHub-hosted runners reference », dépôt public) ; pas `-n auto`, qui en
+# prendrait un par fil du poste : la mémoire y est partagée avec Unity, et chacun pèse environ 0,2 Go
+# (mesuré le 31 décembre 2026, `test-api`). À court de mémoire : `just processus=2 test-api`.
+# `--dist loadfile` : un fichier de tests reste dans un seul processus, et ses fixtures de module ne
+# se jouent qu'une fois ; Gradle et `dotnet`, lancés par `test_mutation.py`, ne tournent pas ensemble.
+processus := '4'
+
 [working-directory('api')]
 test-api:
-    uv run pytest --cov=src --cov-fail-under=85
+    uv run pytest -n {{processus}} --dist loadfile --cov=src --cov-fail-under=85
 
 # Les gardes de `.claude/settings.json` (`.claude/tests/`), par le pytest de l'environnement
 # d'`api/` : la pipeline n'a pas de dépendance à elle. Ni service ni `.env`.
 [working-directory('api')]
 test-pipeline:
-    uv run pytest ../.claude/tests
+    uv run pytest -n {{processus}} --dist loadfile ../.claude/tests
 
 # Une seule cible côté `api/`, pour la boucle TDD de `cycle-pr` ; pendants : `test-one-client`,
 # `test-one-android`.
