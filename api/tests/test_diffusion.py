@@ -150,7 +150,8 @@ async def test_un_vol_une_arrivee_un_depart_et_une_neutralisation_arrivent_chacu
     assert [joueur["pseudo"] for joueur in arrivee["joueurs"]] == [bob.pseudo]
 
     await faire_partir(app, alice, commune)
-    assert (await flux.suivant()).data == {"cells": {}, "joueurs": [], "partis": [elle]}
+    parti = (await flux.suivant()).data
+    assert (parti["cells"], parti["joueurs"], parti["partis"]) == ({}, [], [elle])
 
     await neutraliser(app)
     assert (await flux.suivant()).data["cells"] == {hexa(REPUBLIQUE): None}

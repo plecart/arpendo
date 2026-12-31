@@ -1,6 +1,6 @@
-"""Les routes de l'état d'une partie et du flux de ses changements (#227, décisions 1, 3, 4, 6, 10
-et 11). Aucune position n'en sort, ni l'heure d'une autre tuile que la dernière prise de chaque
-joueur."""
+"""Les routes de l'état d'une partie, de ses nouvelles et du flux de ses changements (#227,
+décisions 1, 3, 4, 6, 10 et 11 ; #252, décisions 7 et 8). Aucune position n'en sort, ni l'heure
+d'une autre tuile que la dernière prise de chaque joueur."""
 
 import asyncio
 import gzip
@@ -18,6 +18,7 @@ from arpendo_api.core.rate_limit import MINUTE_SECONDS, limit_per_account
 from arpendo_api.db.session import Session, open_snapshot
 from arpendo_api.domains.compte.dependencies import Claims, PlayerAccount
 from arpendo_api.domains.compte.models import Account
+from arpendo_api.domains.flux.activite import Entry, read_entries
 from arpendo_api.domains.flux.diffusion import Broadcaster, Stream
 from arpendo_api.domains.flux.lecture import (
     Changes,
@@ -34,8 +35,9 @@ from arpendo_api.domains.territoire.rules import score
 
 router = APIRouter()
 
-STATES_PER_MINUTE = 30
-"""Le débit par compte des lectures de l'état (décision 11 de #227)."""
+READS_PER_MINUTE = 30
+"""Le débit par compte des lectures de l'état, et celui des lectures de l'activité, comptées à part
+(décision 11 de #227, décision 8 de #252)."""
 
 STREAM_OPENINGS = 20
 STREAM_WINDOW_SECONDS = 600
@@ -101,6 +103,19 @@ def _body(state: GameState, now: datetime, compressed: bool) -> bytes:
     return gzip.compress(body, GZIP_LEVEL) if compressed else body
 
 
+async def _open_reading(
+    request: Request, session: Session, account: Account, game_id: uuid.UUID, action: str
+) -> datetime:
+    """Compte cette lecture, puis ouvre l'instantané où elle se fait et y refuse qui n'est pas
+    présent dans la partie. Rend l'heure de la lecture."""
+    limit_per_account(request, action, account.id, READS_PER_MINUTE, MINUTE_SECONDS)
+    now: datetime = request.app.state.clock()
+    await open_snapshot(session)
+    with participation_refusals():
+        await present_participation(session, account.id, game_id, now)
+    return now
+
+
 @router.get("/partie/{game_id}/etat")
 async def read_game_state(
     game_id: uuid.UUID, request: Request, session: Session, account: PlayerAccount
@@ -111,11 +126,7 @@ async def read_game_state(
     en JSON, elle prend des dizaines de millisecondes sur une grande partie : hors de la boucle, une
     fois la connexion rendue.
     """
-    limit_per_account(request, "etat", account.id, STATES_PER_MINUTE, MINUTE_SECONDS)
-    now = request.app.state.clock()
-    await open_snapshot(session)
-    with participation_refusals():
-        await present_participation(session, account.id, game_id, now)
+    now = await _open_reading(request, session, account, game_id, "etat")
     state = await read_state(session, game_id)
     await session.close()
 
@@ -126,6 +137,61 @@ async def read_game_state(
     return Response(body, media_type="application/json", headers=headers)
 
 
+_ENTRY_NAMES = {
+    "player_joined": "arrivee",
+    "player_left": "depart",
+    "game_ending": "fin_imminente",
+    "game_ended": "fin",
+}
+
+
+class EntryPlayerView(BaseModel):
+    player_game_id: uuid.UUID
+    pseudo: str | None
+    color_id: int
+
+
+class EntryView(BaseModel):
+    """Une nouvelle de la partie. ``id`` est sa position dans le journal, en chaîne comme le
+    curseur : la recevoir deux fois ne change rien. Une clé sans objet pour son ``type`` vaut
+    ``null``."""
+
+    id: str
+    type: str
+    date: datetime
+    joueur: EntryPlayerView | None
+    tuiles: int | None
+    minutes: int | None
+
+
+def _entry_view(entry: Entry) -> EntryView:
+    return EntryView(
+        id=str(entry.seq),
+        type=_ENTRY_NAMES[entry.type],
+        date=entry.date,
+        joueur=None if entry.player is None else EntryPlayerView(**entry.player._asdict()),
+        tuiles=entry.tiles,
+        minutes=entry.minutes,
+    )
+
+
+class ActivityView(BaseModel):
+    """Les nouvelles de la partie, la plus récente d'abord."""
+
+    heure_serveur: datetime
+    entrees: list[EntryView]
+
+
+@router.get("/partie/{game_id}/activite")
+async def read_activity(
+    game_id: uuid.UUID, request: Request, session: Session, account: PlayerAccount
+) -> ActivityView:
+    """Toutes les nouvelles de la partie, les mêmes pour chacun de ses joueurs."""
+    now = await _open_reading(request, session, account, game_id, "activite")
+    entries = await read_entries(session, game_id)
+    return ActivityView(heure_serveur=now, entrees=[_entry_view(entry) for entry in entries])
+
+
 class ChangesView(BaseModel):
     """Un message ``changements``, en valeurs du moment : l'appliquer deux fois ne change rien.
 
@@ -133,11 +199,13 @@ class ChangesView(BaseModel):
         cells: chaque tuile touchée, et son propriétaire présent ou ``null``.
         joueurs: les joueurs présents dont l'état a changé, arrivées comprises.
         partis: les participations qui ont quitté la partie.
+        entrees: les nouvelles, la plus récente d'abord.
     """
 
     cells: dict[str, uuid.UUID | None]
     joueurs: list[PlayerView]
     partis: list[uuid.UUID]
+    entrees: list[EntryView]
 
 
 def _changes_event(changes: Changes) -> ServerSentEvent:
@@ -145,6 +213,7 @@ def _changes_event(changes: Changes) -> ServerSentEvent:
         cells={cell_to_hex(cell): owner for cell, owner in changes.owners.items()},
         joueurs=[_player_view(player) for player in changes.players],
         partis=sorted(changes.departed),
+        entrees=[_entry_view(entry) for entry in changes.entries],
     )
     return ServerSentEvent(event="changements", id=str(changes.cursor), data=view)
 
@@ -237,7 +306,7 @@ async def stream_changes(
     try:
         cursor = _parse_cursor(last_event_id)
         async for changes in broadcaster.follow(stream, cursor, admission.deadline):
-            if changes.owners or changes.players or changes.departed:
+            if changes.owners or changes.players or changes.departed or changes.entries:
                 yield _changes_event(changes)
             if admission.player_game_id not in changes.present:
                 return

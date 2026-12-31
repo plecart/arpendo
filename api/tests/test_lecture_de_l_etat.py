@@ -42,6 +42,7 @@ from arpendo_api.core.journal import JOURNAL_SEQ, record_event
 from arpendo_api.db.session import open_snapshot
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.compte.suppression import delete_account
+from arpendo_api.domains.flux.activite import Entry, EntryPlayer
 from arpendo_api.domains.flux.lecture import (
     MAX_CATCH_UP,
     Changes,
@@ -361,7 +362,8 @@ async def test_l_etat_d_une_partie_ne_dit_rien_d_une_autre(
 
     assert await etat_de(app, commune) == ici
     assert [j.tiles for j in (await etat_de(app, ailleurs)).players] == [2]
-    rien = Changes(ici.cursor, {}, [], set(), {await participation(app, moi)}, ended=False)
+    present = {await participation(app, moi)}
+    rien = Changes(ici.cursor, {}, [], set(), present, entries=[], ended=False)
     assert await changements_de(app, commune, ici.cursor) == rien
 
 
@@ -392,12 +394,31 @@ async def test_les_changements_ne_portent_que_ce_qui_a_ete_touche(
 
     qui = {p.color_id: p.id for p in await participations_de(app, commune)}
     apres = await etat_de(app, commune)
+    arrivee, sortie = (await evenements_persistes(app, commune.id))[-2:]
     assert changements == Changes(
         cursor=apres.cursor,
         owners={cell_at(*REPUBLIQUE): qui[1]},
         players=[j for j in apres.players if j.player_game_id != qui[3]],
         departed={qui[4]},
         present={qui[1], qui[2], qui[3], qui[5]},
+        entries=[
+            Entry(
+                sortie.seq,
+                "player_left",
+                sortie.created_at,
+                EntryPlayer(qui[4], partant.pseudo, 4),
+                tiles=0,
+                minutes=None,
+            ),
+            Entry(
+                arrivee.seq,
+                "player_joined",
+                arrivee.created_at,
+                EntryPlayer(qui[5], arrivant.pseudo, 5),
+                tiles=None,
+                minutes=None,
+            ),
+        ],
         ended=False,
     )
     assert apres.cursor > avant.cursor
@@ -538,5 +559,5 @@ async def test_un_curseur_a_jour_vaut_quel_que_soit_le_passe_et_les_autres_parti
     curseur = (await etat_de(app, commune)).cursor
     await remplir(ailleurs, await participation(app, voisin))
 
-    rien = Changes(curseur, {}, [], set(), {a_moi}, ended=False)
+    rien = Changes(curseur, {}, [], set(), {a_moi}, entries=[], ended=False)
     assert await changements_de(app, commune, curseur) == rien
