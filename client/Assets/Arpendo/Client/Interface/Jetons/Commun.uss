@@ -24,6 +24,7 @@
      * le 30 décembre 2026, 6000.3.30f1).
      */
     --type-display-size: 25;  /* interligne 29, graisse 700 */
+    --type-timer-size: 19;    /* interligne 23, graisse 700 */
     --type-headline-size: 21; /* interligne 25, graisse 700 */
     --type-body-size: 17;     /* interligne 24, graisse 400 ou 700 */
     --type-label-size: 14;    /* interligne 18, graisse 400 */

@@ -2,7 +2,6 @@ using System.Collections;
 using System.Reflection;
 using Arpendo.Client.Carte;
 using Arpendo.Client.Interface;
-using Arpendo.Client.Partie;
 using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
@@ -29,9 +28,7 @@ namespace Arpendo.Client.Rendu.Tests
         {
             _logo = new Texture2D(254, 63);
             _camera = CameraDEssai.Creer(dureeDuRetourMs: () => DureeDuRetourMs);
-            var cadre = new CadreDuBas();
-            Calques[Calque.Cadre].Add(cadre);
-            _habillage = new HabillageDeLaCarte(Calques, Textes.Fr, cadre);
+            _habillage = CadreDEssai.Poser(Calques, Textes.Fr);
             _habillage.Ouvrir(_camera, _logo);
         }
 

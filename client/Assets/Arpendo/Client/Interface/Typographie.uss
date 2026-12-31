@@ -26,6 +26,16 @@
     -unity-font-definition: url("Polices/Lato-Bold-display-grand.asset");
 }
 
+/* Le temps restant de l'écran Jeu (§7.1). */
+.type-timer {
+    --taille-du-texte: var(--type-timer-size);
+    -unity-font-definition: url("Polices/Lato-Bold-timer.asset");
+}
+
+.grand-palier .type-timer {
+    -unity-font-definition: url("Polices/Lato-Bold-timer-grand.asset");
+}
+
 .type-headline {
     --taille-du-texte: var(--type-headline-size);
     -unity-font-definition: url("Polices/Lato-Bold-headline.asset");

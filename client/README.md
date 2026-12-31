@@ -26,7 +26,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/CessionDuDoigt`, `Carte/FondDeCarte`, `Carte/TeintesDesTuiles`, `Carte/VueDeRecentrer`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/CessionDuDoigt`, `Carte/FondDeCarte`, `Carte/TeintesDesTuiles`, `Carte/VueDeRecentrer`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie et le cadre de l'écran Jeu sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton ; `CoucheDesTuiles` et `MaillageDeTuiles` ; les deux shaders du fond et celui des tuiles (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Carte/GrilleH3`, `Carte/Territoires` et ses types, `Carte/EstompageDesTraits`, `Carte/CouleursDesTuiles`, `Carte/AnimationDeCapture`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur et l'entrée en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
@@ -147,11 +147,22 @@ de son SDK (spec UX §7.0). Le logo vient de `ICarte.Logo`, montré tel quel ; `
 d'attribution. Le bandeau, « Recentrer » et les trois liens partagent une seule hiérarchie de lecteur d'écran, dans
 le calque de l'écran.
 
-Le cadre, lui, n'attend pas la carte : `Amorce` le pose dès l'entrée en partie, dans son calque. `Partie/CadreDuBas`
-(`Cadre.uss`) fait 66 dp de haut, 72 à partir de 410 dp de large, ou la zone sûre du bas plus 40 dp si c'est
+Le cadre, lui, n'attend pas la carte : `Amorce` le pose dès l'entrée en partie, dans son calque. `Partie/CadreDuHaut`
+(`Cadre.uss`) montre la couleur du joueur, son score et le temps restant de la partie, dans deux parties à la largeur
+de leur contenu, sous une ligne qui contient la barre d'état. Le score y entre par `CadreDuHaut.Score`, `null` tant
+qu'il n'est pas reçu : rien ne l'envoie avant #230. Le temps se relit à l'instant que donne
+`TempsRestant.ProchainChangement`, au moins une fois par minute, et au retour au premier plan ; au-dessus de dix minutes,
+il ne réveille donc pas le rendu. Les deux parties s'empilent à gauche quand leurs valeurs les plus larges
+(`Score.LePlusLarge`, `TempsRestant.LesPlusLarges`), mesurées dans leur police à la taille du système, laisseraient moins
+de 24 dp de carte entre elles : ni un score qui grandit, ni un format qui change ne déplacent rien en cours de partie.
+`CadreDuHautTests` donne la taille de police où cela commence, à chaque largeur d'écran. Le bandeau se pose sous ce
+cadre, et le lecteur d'écran le lit d'abord.
+
+`Partie/CadreDuBas` fait 66 dp de haut, 72 à partir de 410 dp de large, ou la zone sûre du bas plus 40 dp si c'est
 davantage. Sa hauteur (`layout.height`) et chacun de ses changements (`GeometryChangedEvent`) placent ce qui se pose
-au-dessus de lui. `Client/Interface/ContourDuCadre` le dessine d'un seul tracé : son fond, les coins rentrants de
-18 dp et, en sombre, le trait de 1 dp. Tout le cadre se touche au travers.
+au-dessus de lui. `Client/Interface/ContourDuCadre` dessine l'un et l'autre d'un seul tracé, d'après leurs coins : le
+fond, chaque coin arrondi de 18 dp, moins quand deux coins sont plus proches, et, en sombre, le trait de 1 dp. Tout le
+cadre se touche au travers.
 
 La mention est centrée dans ce cadre, à 30 dp au moins du bas de l'écran et hors de ses coins arrondis (`ZoneSure`,
 « L'interface ») ; sur plusieurs lignes, aux grandes polices, elle l'agrandit (`CadreDuBas.Mention`). Elle vit dans son
@@ -251,6 +262,7 @@ bouton d'action s'inverse le jour (§1.9).
 fond, son contour et l'avancée de ses pointes lui viennent de l'USS, et l'avancée ne change pas quand le bouton
 grandit. Un bouton en porte deux, son état pressé sur son état normal : l'appui ne change que l'opacité du
 premier, rien ne se redessine. La cible tactile reste le rectangle.
+`Hexagone`, sur la même base (`Polygone`), est celui d'un joueur, dont la vue donne la couleur.
 `Texte.CentrerSurLaPremiereLigne` tient une icône au milieu de la première ligne du texte
 qu'il accompagne, à toute échelle de police ; `Texte.AmenerEnVue` fait défiler jusqu'au
 message qui paraît, ou jusqu'à ce qui se lit avec lui.
@@ -456,8 +468,8 @@ Chacun porte aussi l'interligne de la spec UX §1.2, qu'USS n'a pas, en part de 
 une variante, une ligne de `PolicesDInterface.Variantes` : `Lato-Bold-headline.asset` a les tables de
 `Lato-Bold.asset` et son interligne à elle, sans copier ni l'atlas ni le matériau, qu'elle désigne. Un seul
 rapport sert les deux paliers d'un jeton quand la hauteur de ligne, qu'UI Toolkit arrondit au pixel supérieur,
-tombe juste à chacun, à 100 % comme à 200 % ; `type-display` et `type-label` en demandent deux, et
-`.grand-palier .type-display`, comme `.grand-palier .type-label`, désigne le second. `Lato-Bold-hero` et `Roboto-Medium-nom`
+tombe juste à chacun, à 100 % comme à 200 % ; `type-display`, `type-timer` et `type-label` en
+demandent deux, et leur règle sous `.grand-palier` désigne le second. `Lato-Bold-hero` et `Roboto-Medium-nom`
 servent le pseudo saisi et le nom en tête de l'Accueil, dont la spec ne dit pas l'interligne : c'est celui du dessin validé.
 
 `Typographie.uss` porte les styles de texte : une classe par jeton de la spec UX §1.2 et par graisse, sa
@@ -1087,13 +1099,12 @@ sur un téléphone, effacer les données de l'application : `adb shell pm clear 
 
 `Amorce` compose, sur Android, la séquence de démarrage du domaine (`SequenceDeDemarrage.DuJeu` : la
 version, la session, le pseudo, puis la partie active) et ce qui la mène. Hors d'Android, dans
-l'éditeur, elle ouvre
-la carte directement.
+l'éditeur, elle pose le cadre d'une partie de démonstration et ouvre la carte directement.
 
 - `Demarrage/PiloteDuDemarrage` déroule la séquence sous l'écran d'attente et montre l'écran de son
   arrêt : l'échec et « Réessayer », Connexion, le choix du pseudo, l'Accueil, ou la mise à jour, qui s'ouvre
   aussi à tout moment sur une 426, par-dessus une feuille ouverte. Séquence finie, il retire ses écrans,
-  et `Amorce` lance le pilote
+  et `Amorce` pose le cadre de la partie trouvée (« La carte »), puis lance le pilote
   du jeton de carte. Le réseau absent pendant l'attente est le bandeau de priorité 6.
 - `Compte/PiloteDeConnexion` mène l'écran Connexion (spec UX §4) :
 
@@ -1162,9 +1173,10 @@ exemple, `Arpendo.Carte.Tests` ne compile pas, et PlayMode n'en trouverait aucun
 il suffit que l'un des deux modes en trouve.
 
 Le palier 1 ouvre Unity sans carte graphique (`-nographics`), où rien ne se rend : les tests qui lisent
-des pixels, ceux de `BancDeLaCarte` (`Arpendo.Carte.Tests`), s'y ignorent. Après un changement de
-shader, de matériau ou de file de rendu, ils se jouent à part, depuis la racine, éditeur fermé sur
-`client/` :
+des pixels, ceux de `BancDeLaCarte` (`Arpendo.Carte.Tests`) et de `DessinDuCadreTests`
+(`Arpendo.Client.Rendu.Tests`), s'y ignorent. Après un changement de shader, de matériau, de file de rendu ou du
+contour du cadre, ils se jouent à part, depuis la racine, éditeur fermé sur `client/`, le filtre nommant leur assembly
+ou leur classe :
 
 ```
 unity test client --mode PlayMode --filter Arpendo.Carte.Tests --output client/Logs/rendu.xml -- -logFile client/Logs/rendu.log

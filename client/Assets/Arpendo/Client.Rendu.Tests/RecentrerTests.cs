@@ -45,12 +45,7 @@ namespace Arpendo.Client.Rendu.Tests
 
         Rect Bas => Calques.Q<CadreDuBas>().worldBound;
 
-        void OuvrirLaCarte(bool avecLogo = true)
-        {
-            var cadre = new CadreDuBas();
-            Calques[Calque.Cadre].Add(cadre);
-            new HabillageDeLaCarte(Calques, Textes.Fr, cadre).Ouvrir(_camera, avecLogo ? _logo : null);
-        }
+        void OuvrirLaCarte(bool avecLogo = true) => CadreDEssai.Poser(Calques, Textes.Fr).Ouvrir(_camera, avecLogo ? _logo : null);
 
         void Liberer()
         {
@@ -135,7 +130,7 @@ namespace Arpendo.Client.Rendu.Tests
                 Liberer();
             yield return FinDeTransition();
             Assert.That((LeBouton.worldBound.height, Cadre.resolvedStyle.opacity), Is.EqualTo((56f, 1f)));
-            Assert.That(Lus(), Is.EqualTo(new[] { "Recentrer", "© Mapbox", "© OpenStreetMap", "Improve this map" }));
+            Assert.That(Lus().Skip(2), Is.EqualTo(new[] { "Recentrer", "© Mapbox", "© OpenStreetMap", "Improve this map" }), "après le cadre");
 
             _camera.Recentrer();
             yield return FinDeTransition();

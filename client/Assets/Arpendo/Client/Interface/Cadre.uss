@@ -1,5 +1,5 @@
 /*
- * Le cadre de l'écran Jeu (ContourDuCadre, CadreDuBas) : spec UX §7.1. Il va jusqu'aux bords de
+ * Le cadre de l'écran Jeu (ContourDuCadre, CadreDuHaut, CadreDuBas) : spec UX §7.1. Il va jusqu'aux bords de
  * l'écran ; la vue lui donne ce que demandent la zone sûre et la mention Mapbox.
  */
 .contour-du-cadre {
@@ -23,4 +23,90 @@
 
 .grand-palier .cadre-du-bas {
     min-height: 72px;
+}
+
+/* En haut, les deux parties côte à côte, de la hauteur de la plus haute ; la vue donne la ligne au-dessus d'elles. */
+.cadre-du-haut {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+/* Une partie épouse son contenu ; les écarts que la spec ne dit pas sont ceux du dessin validé, à l'échelle de §1.1. */
+.cadre__partie {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    min-height: 48px;
+    padding: 0 var(--space-4);
+}
+
+.grand-palier .cadre__partie {
+    min-height: 58px;
+}
+
+.cadre__partie--score {
+    padding-right: var(--space-5);
+}
+
+/* Le temps sous le score, au même bord (§7.1, « Le repli aux grandes tailles de police »). */
+.cadre-du-haut--empile {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-start;
+    padding-bottom: var(--space-2);
+}
+
+.cadre-du-haut--empile > .cadre__partie {
+    min-height: 0;
+    max-width: 100%;
+}
+
+.cadre-du-haut--empile > .cadre__partie--score {
+    align-items: flex-start;
+}
+
+/* La taille et le trait sont ceux du dessin validé, la spec ne les dit pas ; le crème est le même la nuit (§3.4.1). */
+.cadre__hexagone {
+    flex-shrink: 0;
+    width: 31px;
+    height: 36px;
+    margin-right: var(--space-3);
+    --hexagone-fond: var(--outline); /* une couleur hors de la palette, comme une tuile (§3.3) */
+    --hexagone-contour: #FDFBF6;
+    --hexagone-trait: 2.3;
+}
+
+.grand-palier .cadre__hexagone {
+    width: 37px;
+    height: 43px;
+    --hexagone-trait: 2.7;
+}
+
+.cadre__nombres {
+    flex-shrink: 1;
+}
+
+.cadre__valeur {
+    color: var(--on-frame);
+}
+
+.cadre__sourdine {
+    color: var(--on-frame-muted);
+}
+
+.cadre__partie--temps > .icone {
+    margin-right: var(--space-2);
+}
+
+.cadre__partie--temps > .texte {
+    flex-shrink: 1;
+}
+
+/* Un avertissement sur `frame`, où le jeton `warning` ne se lirait pas le jour (§1.5). */
+.cadre__valeur--bientot-finie {
+    color: #F5C77E;
 }

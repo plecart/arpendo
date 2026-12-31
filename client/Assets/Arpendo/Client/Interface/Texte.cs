@@ -14,6 +14,9 @@ namespace Arpendo.Client.Interface
         /// <summary>Le style <c>type-display</c>.</summary>
         public const string Titre = "type-display";
 
+        /// <summary>Le style <c>type-timer</c>.</summary>
+        public const string Minuteur = "type-timer";
+
         /// <summary>Le nom « Arpendo » en tête de l'Accueil, hors de l'échelle de la spec UX §1.2 (<c>Marque.uss</c>).</summary>
         public const string Nom = "nom-en-tete";
 

@@ -81,6 +81,18 @@ namespace Arpendo.Client.Rendu.Tests
             yield return null;
         }
 
+        /// <summary>Ce que montre l'écran à la dernière image rendue ; à détruire.</summary>
+        protected Texture2D Photographier()
+        {
+            var ecran = _panneau.Texture;
+            var image = new Texture2D(ecran.width, ecran.height, TextureFormat.RGB24, mipChain: false);
+            RenderTexture.active = ecran;
+            image.ReadPixels(new Rect(0f, 0f, ecran.width, ecran.height), 0, 0);
+            image.Apply();
+            RenderTexture.active = null;
+            return image;
+        }
+
         /// <summary>Laisse <see cref="ZoneSure"/> relire la hauteur du clavier, puis la mise en page la suivre.</summary>
         protected static IEnumerator SuiviDuClavier()
         {
