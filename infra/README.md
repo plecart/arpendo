@@ -358,15 +358,13 @@ même conteneur ; sans `--no-deps`, `run` le recrée ; sans conteneur, `up --no-
 base et attend qu'elle soit saine.
 
 **Un `Caddyfile` dont seul le contenu change.** Il est monté en fichier seul : `git checkout` le
-remplace par un nouvel inode, le conteneur en marche garde l'ancien, et `up` ne voit rien à
-recréer. Le script compare donc ce que voit le conteneur (`exec -T caddy cat /etc/caddy/Caddyfile`)
-au fichier du clone et, s'ils diffèrent, lance `up --wait --force-recreate --no-deps caddy` : à ces
-déploiements-là seulement, une coupure, qui peut durer les 25 s du `grace_period` quand un flux est
-ouvert. Comparer au conteneur, et non au
-commit précédent, rattrape au déploiement suivant un essai interrompu après l'extraction. Les pages
-d'`infra/site/`, montées par leur répertoire, suivent l'extraction sans rien recréer. Mesuré le
-31 décembre 2026 sur un projet jetable, à l'image `caddy` épinglée, par le script lui-même sous
-`dash` (Compose v5.8.1, Docker 29.10.2) : ancien contenu après `git checkout` puis `up`, nouveau
+remplace par un nouvel inode, le conteneur garde l'ancien, et `up` ne voit rien à recréer. Le script
+compare donc ce que voit le conteneur au fichier du clone et, s'ils diffèrent, recrée `caddy` seul :
+à ces déploiements-là seulement, une coupure, jusqu'aux 25 s du `grace_period` si un flux est ouvert.
+Comparer au conteneur, et non au commit précédent, rattrape un essai interrompu après l'extraction.
+Les pages d'`infra/site/`, montées par leur répertoire, suivent l'extraction sans rien recréer.
+Mesuré le 31 décembre 2026 sur un projet jetable, à l'image `caddy` épinglée, par le script lui-même
+sous `dash` (Compose v5.8.1, Docker 29.10.2) : ancien contenu après `git checkout` puis `up`, nouveau
 après la recréation ; aucun autre conteneur recréé, et `caddy` pas davantage au même tag redéployé.
 
 **Le retour arrière.** Un tag plus ancien que le plus haut tag migré, celui de `migration.env` —
@@ -405,10 +403,11 @@ Ce qu'un échec laisse :
   `migration.env` le porte : le rattrapage est le retour arrière, le déploiement du tag précédent,
   qui saute la migration. Le déployeur n'est pas réinstallé : un tag dont la pile ne démarre pas ne
   le remplace pas ;
-- **au `Caddyfile`** — lecture ou recréation : la pile est sur le nouveau tag, mais `caddy` sert
-  encore l'ancien `Caddyfile`, ou ne démarre pas avec le nouveau, et plus rien n'est servi. Même
-  rattrapage qu'au `up`, déployeur non réinstallé : un `caddy` qui redémarre en boucle lit le
-  `Caddyfile` du tag précédent au redémarrage qui suit son extraction (mesuré le 31 décembre 2026, même projet) ;
+- **au `Caddyfile`** — la pile est sur le nouveau tag, mais `caddy` sert encore l'ancien `Caddyfile`
+  (lecture en échec), ou ne démarre pas avec le nouveau et plus rien n'est servi (recréation en
+  échec). Même rattrapage qu'au `up`, déployeur non réinstallé : un `caddy` qui redémarre en boucle
+  lit le `Caddyfile` du tag précédent au redémarrage qui suit son extraction (mesuré le 31 décembre
+  2026, même projet) ;
 - **à la réinstallation** — la pile tourne sur le nouveau tag, le script sort en 1 : le
   déployeur installé est à vérifier, et à reposer par l'accès d'administration s'il le faut.
 
@@ -584,8 +583,8 @@ de la Storage Box (le porteur) ; ni le pare-feu (la console Hetzner) ; aucun `fa
 **Le rejouer.** Une reconstruction ratée se relance par la même commande — depuis l'administrateur,
 `sudo sh amorcage.sh …`, si SSH est déjà durci. Les comptes et le clone existants sont gardés : le
 déployeur réinstallé est celui du tag que le clone porte. Tout le reste est réécrit à l'identique.
-Docker redémarre à chaque passage, seule façon de lui faire relire `daemon.json` quand il tourne
-déjà : rejoué sur une machine en service, l'amorçage coupe la pile le temps de ce redémarrage.
+Docker redémarre à chaque passage, pour relire `daemon.json` : rejoué sur une machine en service,
+l'amorçage coupe la pile le temps de ce redémarrage.
 
 `api/tests/test_amorcage.py` le joue avec de faux binaires sur le `PATH` : chaque précondition
 refusée avant tout changement, l'ordre, le contenu exact de chaque fichier écrit, un validateur qui
@@ -608,16 +607,17 @@ tant que la VM tourne. Sans `MaxFileSec`, un fichier couvrirait jusqu'à un mois
 journald.conf`).
 
 **Pourquoi `zz-`.** Entre deux fichiers de réglage, le dernier par ordre de nom l'emporte, de quelque
-répertoire qu'il vienne (`man journald.conf`). Ubuntu livre
-`/usr/lib/systemd/journald.conf.d/syslog.conf`, qui renvoie tout à `rsyslog` : un `arpendo.conf`,
-classé avant lui, resterait sans effet sur ce point, et `/var/log/syslog` garderait une copie sous sa
-propre rétention.
+répertoire qu'il vienne (`man journald.conf`). Classé avant le
+`/usr/lib/systemd/journald.conf.d/syslog.conf` d'Ubuntu, qui renvoie tout à `rsyslog`, un
+`arpendo.conf` laisserait `/var/log/syslog` garder une copie sous sa propre rétention.
 
-Les deux sont mesurés le 31 décembre 2026 dans un conteneur jetable `ubuntu:24.04` (systemd
-255.4-1ubuntu8.19), `systemd-journald` lancé seul : sous `arpendo.conf`, le socket de `syslog` reçoit
-la ligne, sous `zz-arpendo.conf`, non ; et sous `MaxFileSec=3s` et `MaxRetentionSec=9s`, une ligne
-écrite chaque seconde pendant 30 s, la plus vieille encore lisible, relevée toutes les 3 s, n'a pas
-dépassé 7 s.
+Mesuré le 31 décembre 2026 dans un conteneur jetable `ubuntu:24.04` (systemd 255.4-1ubuntu8.19),
+`systemd-journald` lancé seul :
+
+- **le nom** : sous `arpendo.conf`, le socket de `syslog` reçoit la ligne ; sous `zz-arpendo.conf`,
+  non ;
+- **la durée** : sous `MaxFileSec=3s` et `MaxRetentionSec=9s`, une ligne écrite chaque seconde pendant
+  30 s, la plus vieille encore lisible, relevée toutes les 3 s, n'a pas dépassé 7 s.
 
 **L'exception** : les journaux d'entretien de l'hôte sans donnée de joueur — paquets
 (`/var/log/apt`, `/var/log/dpkg.log`), connexions d'administration (`/var/log/wtmp`), messages du
@@ -746,10 +746,10 @@ ce que la répétition crée porte le préfixe `arpendo-repetition` et disparaî
   même nom que si `WALG_PREVENT_WAL_OVERWRITE` est posé (doc WAL-G, `docs/PostgreSQL.md`,
   v3.0.10). La production pose `archive_mode=on` sur sa ligne de commande, pas dans ses données :
   le `off` explicite garde contre un `ALTER SYSTEM` futur, que la restauration ramènerait ;
-- des limites, `--memory 384m --cpus 0.5`, sur une CPX12 : avec les 1 536 Mo que la pile peut
-  prendre (« Dimensionnement », en tête de `compose.prod.yml`), 1 920 Mo sur 2 Go. Ce sont des
-  plafonds, pas des réservations, mais l'hôte n'aurait plus que 128 Mo si tous étaient atteints
-  ensemble : lire `free -m` avant, et répéter à une heure creuse. Non mesuré ;
+- des limites, `--memory 384m --cpus 0.5` : avec les 1 536 Mo de la pile (« Dimensionnement », en
+  tête de `compose.prod.yml`), 1 920 Mo sur les 2 Go de la CPX12. Tous ces plafonds atteints ensemble
+  ne laisseraient que 128 Mo à l'hôte : lire `free -m` avant, et répéter à une heure creuse. Non
+  mesuré ;
 - de la place : un second exemplaire de la base doit tenir sur le disque (`df -h /`).
 
 **Les commandes** — non vérifiées : aucune n'a encore tourné. Elles tournent pour la première fois
@@ -961,9 +961,8 @@ Le code ne crée aucune ressource : le porteur fait ces gestes, dans cet ordre (
    - **Éteindre le serveur d'abord** : le Rescale l'exige (référence de l'API Cloud de Hetzner,
      action `change_type`, lue le 22 décembre 2026).
    - **Ne pas agrandir le disque** — `upgrade_disk` à faux dans la même référence ; dans la console,
-     le choix qui ne touche qu'au processeur et à la mémoire (libellé non vérifié). Hetzner ne réduit
-     pas un disque : agrandi à celui d'un type plus grand, il interdit tout type à disque plus petit
-     — les 80 Go d'une CPX22 fermeraient la CX23, qui en a 40.
+     le choix qui ne touche qu'au processeur et à la mémoire (libellé non vérifié). Un disque agrandi
+     ne se réduit plus, et ferme les types qui en ont un plus petit.
    - La CPX02, la CPX12 et la CX23 sont x86 : les images conviennent aux trois. Non vérifié : l'IPv4
      gardée.
 4. **Reconstruire la VM**, Ubuntu 24.04 — **geste destructeur : il efface le serveur d'essai de
@@ -1004,10 +1003,10 @@ Le code ne crée aucune ressource : le porteur fait ces gestes, dans cet ordre (
 ### Le `.env` du serveur
 
 Toutes les variables que `compose.prod.yml` interpole, hors des trois que le déploiement écrit dans
-`deploiement.env` (« Le déploiement, côté serveur »). Une par ligne, sans guillemets ni commentaire
-en fin de ligne (« Répéter une migration »). Un secret va du générateur ou de la console à ce
-fichier, et à KeePass quand sa section de `documents/setup/rotation-des-secrets.md` le dit ; jamais
-ailleurs.
+`deploiement.env` (« Le déploiement, côté serveur ») ; `api/tests/test_compose_prod.py` tient cette
+égalité. Une par ligne, sans guillemets ni commentaire en fin de ligne (« Répéter une migration »).
+Un secret va du générateur ou de la console à ce fichier, et à KeePass quand sa section de
+`documents/setup/rotation-des-secrets.md` le dit ; jamais ailleurs.
 
 | Variable | D'où vient sa valeur |
 |---|---|
