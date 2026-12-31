@@ -3,6 +3,7 @@
 **Statut : Accepté** le 31 décembre 2026 · proposé le 31 décembre 2026 · lot 3 de #47 · tranché par
 le mainteneur. Remplace le type de VM de l'ADR backend-01 (« Décision », points 1 et 4) et, dans
 l'ADR backend-05 (« Décision »), la ligne « VM » et le total du point 1, et la taille visée au point 2.
+La taille visée du point 4 ne vaut que depuis une CPX12.
 
 **Corrigé le** 31 décembre 2026 : au moment du « Rescale », la CX23 était revenue, et la clause du
 point 1 de la « Décision » a joué. La VM est une CX23 à Helsinki, 2 vCPU et 3 815 Mo, disque gardé à
