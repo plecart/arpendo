@@ -73,6 +73,7 @@ async def announce_endings(resources: Resources) -> None:
     for game_id, minutes in due:
         try:
             async with resources.sessionmaker.begin() as session:
-                await announce_ending(session, game_id, minutes, now)
+                # L'heure se relit : un tour lent peut avoir passé la limite depuis sa lecture.
+                await announce_ending(session, game_id, minutes, datetime.now(UTC))
         except Exception:
             _journal.exception("l'annonce de la fin de la partie %s a échoué", game_id)

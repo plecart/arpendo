@@ -5,6 +5,7 @@ import logging
 import uuid
 from collections.abc import Callable, Coroutine
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -182,6 +183,21 @@ async def test_une_annonce_qui_echoue_est_journalisee_sans_empecher_l_autre_puis
     monkeypatch.setattr(fin_imminente, "record_event", record_event)
     await un_tour(app)
     assert [await annonces(app, p) for p in (fautive, autre)] == [[{"minutes": 10}]] * 2
+
+
+async def test_un_tour_lent_n_ecrit_pas_une_annonce_devenue_trop_tardive(
+    app: FastAPI, inscrire: Inscrire, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Due quand le tour la trouve, elle ne l'est plus quand vient son écriture."""
+    partie = await creer_partie(app, await inscrire(), DEUX_HEURES)
+    seuil = partie.ends_at - timedelta(minutes=10)
+    heures = iter([seuil, seuil + s(61)])
+    monkeypatch.setattr(fin_imminente, "datetime", SimpleNamespace(now=lambda _: next(heures)))
+
+    await un_tour(app)
+
+    assert list(heures) == [], "témoin : l'annonce n'a pas été tentée"
+    assert await annonces(app, partie) == []
 
 
 async def test_l_annonce_arrive_dans_un_flux_ouvert_et_dans_la_liste(
