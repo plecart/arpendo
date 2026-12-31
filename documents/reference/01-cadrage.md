@@ -1310,7 +1310,7 @@ Chaque report est conditionné à un **événement observable**, jamais à une i
 | Composant | Déclencheur d'activation | Coût |
 |---|---|---|
 | **CDN / WAF de bordure** | Le jour où l'application quitte la piste de test interne Google Play pour une **publication publique** | Hors budget du MVP, à chiffrer ce jour-là (ADR `backend-05`) |
-| **VM plus grande, puis plusieurs processus d'`api`** | CPU au-dessus de 70 % en pointe, disque rempli à plus de 70 %, ou plus de 40 lots/s en pointe | ADR `backend-05`, `backend-13` |
+| **VM plus grande, puis plusieurs processus d'`api`** | CPU au-dessus de 70 % en pointe, mémoire sous tension, disque rempli à plus de 70 %, ou plus de 40 lots/s en pointe | ADR `backend-05`, `backend-13` |
 | **Sentry Team** | Le jour où le quota de 5 000 erreurs/mois du plan Developer est atteint | **+26 $/mois** |
 | **Attestation Play Integrity** — seule une session attestée à la connexion obtient un jeton Mapbox temporaire (§13.10) | Le jour où le **ratio MAU / joueurs actifs réels diverge**, ou celui de la publication publique — le premier des deux. Dépend de Play App Signing (§13.11) | Quota gratuit de 10 000 vérifications/jour, suffisant en attestant à la connexion et non à chaque jeton ; ~1 à 2 jours de développement |
 

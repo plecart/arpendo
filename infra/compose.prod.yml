@@ -267,8 +267,10 @@ services:
       POSTGRES_DB: arpendo
     # L'archivage continu (ADR `backend-03`, décision 2) : chaque WAL part par WAL-G, et un WAL
     # incomplet au bout de 60 s — on perd au plus une minute environ.
+    # `terse` tait le `DETAIL` des erreurs, qui citerait la ligne refusée, positions comprises, dans un
+    # journal gardé 29 jours (ADR `backend-14`, « Décision », point 1).
     command: ["postgres", "-c", "archive_mode=on", "-c", "archive_command=wal-g wal-push %p",
-              "-c", "archive_timeout=60"]
+              "-c", "archive_timeout=60", "-c", "log_error_verbosity=terse"]
     tmpfs:
       # Le socket et le fichier de verrou du serveur, puis les fichiers temporaires : le reste
       # s'écrit dans le volume de données. Mesuré le 13 décembre 2026, sous `999:999` et
