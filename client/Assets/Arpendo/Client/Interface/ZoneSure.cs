@@ -106,7 +106,9 @@ namespace Arpendo.Client.Interface
             if (pixelsParUnite <= 0f)
                 return;
             var systeme = Systeme.Courant;
-            (float Haut, float Droite, float Bas, float Gauche) Avec(float clavier) => Marges(systeme.ZoneSure, systeme.TailleDeLEcran, clavier, pixelsParUnite);
+            // Sur Android, la zone sûre se lit par JNI : une fois par mise en page.
+            var (zone, ecran) = (systeme.ZoneSure, systeme.TailleDeLEcran);
+            (float Haut, float Droite, float Bas, float Gauche) Avec(float clavier) => Marges(zone, ecran, clavier, pixelsParUnite);
             var coins = _horsDesCoins ? MargeHorsDesCoins(RetraitLateral, systeme.RayonDesCoins / pixelsParUnite) : 0f;
             var marges = Avec(_clavier);
             BasAuRepos = _enBas ? Mathf.Max(Avec(0f).Bas, coins) : 0f;

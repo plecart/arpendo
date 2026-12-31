@@ -37,6 +37,8 @@ namespace Arpendo.Client.Partie
         readonly Texte _fin = new Texte(Texte.Corps);
         readonly Bouton _flecheDeCreer;
         readonly LigneDeMessage _messageDeCreer = new LigneDeMessage();
+        // Où Placer a mis la vue : ailleurs, le joueur a défilé depuis.
+        float _vuePosee;
 
         /// <param name="textes">La table des textes (<see cref="Textes"/>).</param>
         public EcranDAccueil(IReadOnlyDictionary<string, string> textes) : base(textes, SigneDePres.TeteDeLaMarque(textes), HautDeLaColonne)
@@ -62,9 +64,9 @@ namespace Arpendo.Client.Partie
                 element.RegisterCallback<GeometryChangedEvent>(_ => Placer());
             _rejoindre.RegisterCallback<GeometryChangedEvent>(change =>
             {
-                // Le bloc monte aussi quand « Créer ta partie » grandit : la vue reste où le joueur l'a menée. Sous 1 dp,
-                // c'est l'arrondi de sa hauteur au pixel, qui dépend de sa place.
-                if (Mathf.Abs(change.newRect.height - change.oldRect.height) > 1f)
+                // Le bloc bouge aussi quand « Créer ta partie » grandit ou rapetisse : la vue reste où le joueur l'a menée,
+                // et suit le bloc sinon. Sous 1 dp, c'est l'arrondi de sa hauteur au pixel, qui dépend de sa place.
+                if (Mathf.Abs(change.newRect.height - change.oldRect.height) > 1f || Mathf.Approximately(Defilement.scrollOffset.y, _vuePosee))
                     Placer();
             });
             Defilement.RegisterCallback<PointerDownEvent>(appui =>
@@ -134,6 +136,8 @@ namespace Arpendo.Client.Partie
             // partir du champ : la flèche s'y voit avec lui.
             var debordement = _creer.layout.y - Defilement.contentViewport.layout.height;
             Defilement.scrollOffset = new Vector2(0f, Mathf.Clamp(debordement, 0f, _rejoindre.layout.y + Champ.layout.y));
+            // Relue : le défilement la borne.
+            _vuePosee = Defilement.scrollOffset.y;
         }
     }
 }

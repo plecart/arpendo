@@ -342,7 +342,7 @@ perdrait l'appui.
 `SigneDePres` : le nom et l'accroche sur l'hexagone, « Rejoindre une partie » puis « Créer ta partie » collés en bas,
 chacun avec son message. 48 dp restent libres en haut à droite pour l'icône Paramètres (#191). Le clavier passe devant
 les blocs, qui gardent leur place dans la colonne : tant que la saisie a le focus, elle défile de ce qu'il faut pour que
-« Rejoindre une partie » reste au-dessus de lui, chaque fois que la place visible ou la hauteur de ce bloc change ; trop haut
+« Rejoindre une partie » reste au-dessus de lui, chaque fois que la place visible ou la hauteur de ce bloc change, ou qu'il bouge sans que le joueur ait défilé ; trop haut
 pour la place qui reste, à 200 %, il s'y montre à partir du champ, sa flèche avec lui. Fermé, tout revient en `motion-base`. Toucher la colonne ailleurs que la
 saisie lui laisse le focus, pour la raison de « Continuer », et pour que « Créer ta partie » s'atteigne en défilant.
 

@@ -183,6 +183,22 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Defilement.scrollOffset.y, Is.GreaterThanOrEqualTo(vue - Pixel));
         }
 
+        // La première lettre efface l'échec de « Créer » : la colonne, collée en bas, redescend sous le clavier.
+        [UnityTest]
+        public IEnumerator Clavier_ouvert_un_echec_qui_s_efface_laisse_le_champ_et_sa_fleche_en_vue(
+            [ValueSource(nameof(Tailles))] Vector2Int taille, [Values(1f, 1.3f, 1.5f, 2f)] float echelle, [Values(1f, DensiteFractionnaire)] float densite)
+        {
+            PixelsParDp = densite;
+            Afficher(messageDeCreer: Textes.Fr["creerHorsLigne"]);
+            yield return Montrer(taille, echelle, clavier: true);
+            Afficher();
+            yield return MiseEnPage();
+            yield return MiseEnPage();
+            Assert.That(AuChamp, Is.True, "le clavier reste ouvert");
+            VerifierVisible(Saisie);
+            VerifierVisible(Rejoindre);
+        }
+
         // Le focus perdu fermerait le clavier, et le bouton descendrait de sous le doigt.
         [UnityTest]
         public IEnumerator Toucher_une_action_garde_le_focus_ou_il_est_et_l_appui([Values] bool clavier)
