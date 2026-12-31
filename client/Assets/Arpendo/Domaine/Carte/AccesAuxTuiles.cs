@@ -4,18 +4,23 @@ namespace Arpendo.Domaine.Carte
 {
     /// <summary>
     /// Quand une requête peut partir chez Mapbox, et avec quel jeton : toutes dès qu'il y a un jeton ; après un
-    /// refus — 401, 403 ou 429 —, une seule, qui essaie après chaque attente, jusqu'à la première livraison.
+    /// refus — 401, 403 ou 429 —, une seule, qui essaie après chaque attente, jusqu'à ce que Mapbox en accepte une.
     /// </summary>
     /// <remarks>
     /// <para>
     /// Un 401 ou un 403 retire le jeton, que <see cref="JetonDeCarte"/> redemande à ses attentes ; un 429 le garde.
-    /// L'essai suivant attend 30 s, puis 1, 2, 4, 8 et 15 min, ou, après un 429, le délai de la réponse. Un essai
-    /// fini sans livraison ni refus — sans réseau, annulé, sur un autre statut — laisse la place au suivant, après
-    /// l'attente suivante. Une livraison remet à zéro ces attentes, jamais celles des demandes de jeton.
+    /// L'essai suivant attend 30 s, puis 1, 2, 4, 8 et 15 min, ou, après un 429, le délai de la réponse.
+    /// </para>
+    /// <para>
+    /// La fin de l'essai, sinon : livré (2xx, 304) ou absent (404), son jeton est accepté, car Mapbox le contrôle avant
+    /// de chercher la tuile (mesuré le 31 décembre 2026 : un jeu de tuiles inexistant, demandé avec un jeton invalide,
+    /// rend 401) ; le refus se lève, et ces attentes repartent de zéro, jamais celles des demandes de jeton. En panne
+    /// (tout autre statut), il est manqué : le suivant attend plus longtemps. Sans réponse (0), il ne dit rien de Mapbox :
+    /// la même attente recommence.
     /// </para>
     /// <para>
     /// Une requête ne dit rien de ce qui a suivi son départ : partie avant un refus ou avant sa fin, elle ne change
-    /// plus rien, ni par un refus, ni par une livraison. Le refus d'un jeton déjà remplacé ou expiré n'en est pas un.
+    /// plus rien, qu'elle soit refusée ou acceptée. Le refus d'un jeton déjà remplacé ou expiré n'en est pas un.
     /// </para>
     /// <para>
     /// Limite : le refus ne se lève que par une requête. Celles qui ont été refusées attendent ; si toutes sont
@@ -42,7 +47,7 @@ namespace Arpendo.Domaine.Carte
             this.horloge = horloge ?? throw new ArgumentNullException(nameof(horloge));
         }
 
-        /// <summary>Mapbox refuse les requêtes, et n'en a livré aucune depuis.</summary>
+        /// <summary>Mapbox refuse les requêtes, et n'en a accepté aucune depuis.</summary>
         public bool EnRefus { get; private set; }
 
         /// <summary>Le jeton courant, hors de toute requête ; <c>null</c> sans jeton valide.</summary>
@@ -69,8 +74,10 @@ namespace Arpendo.Domaine.Carte
                 return refusee;
 
             essaiEnRoute = false;
-            if ((statut >= 200 && statut < 300) || statut == 304)
+            if ((statut >= 200 && statut < 300) || statut == 304 || statut == 404)
                 LeverLeRefus();
+            else if (statut == 0)
+                espacement.Recommencer(horloge());
             else if (EnRefus || statut == 429 || (jetonRefuse && depart.Jeton == Jeton))
                 RetenirLesAutres();
             return refusee;
@@ -111,10 +118,10 @@ namespace Arpendo.Domaine.Carte
 
             /// <summary>La requête a fini, de quelque façon que ce soit. Sans effet la deuxième fois.</summary>
             /// <param name="statut">Le statut HTTP de la réponse ; 0 sans réponse entière : sans réseau, délai
-            /// dépassé, requête annulée.</param>
+            /// dépassé, requête annulée, source détruite, exception.</param>
             /// <param name="delaiSecondes">Le délai que donne la réponse, lu sur un 429 seulement ; <c>null</c> ou
             /// nul, elle n'en donne pas.</param>
-            /// <returns>Vrai si Mapbox l'a refusée : elle est à redemander, au lieu d'échouer.</returns>
+            /// <returns>Vrai si Mapbox l'a refusée : une tuile est à redemander, au lieu d'échouer.</returns>
             public bool Finir(long statut, int? delaiSecondes = null)
             {
                 if (fini)

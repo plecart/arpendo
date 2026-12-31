@@ -14,7 +14,7 @@ namespace Arpendo.Carte
     /// création, n'a pas d'API pour en changer, et abandonne une tuile refusée. Chaque tentative, reprise comprise,
     /// demande à partir à <see cref="AccesAuxTuiles"/> ; d'ici là elle attend, chaque requête dans sa coroutine, et y
     /// garde sa place parmi celles que le SDK mène de front. Une requête refusée attend de même, puis repart : le
-    /// SDK n'en sait rien.
+    /// SDK n'en sait rien. Seule la description d'un jeu de tuiles n'attend jamais (<see cref="Request"/>).
     /// </summary>
     /// <remarks>
     /// Le jeton n'est que dans l'adresse de la requête d'Unity : l'adresse que garde la requête du SDK,
@@ -51,39 +51,46 @@ namespace Arpendo.Carte
         }
 
         /// <summary>
-        /// Une requête en une seule tentative, celle de la description d'un jeu de tuiles ; refusée, elle se refait. Elle
-        /// remplace celle du SDK, qui n'est pas virtuelle, pour qui passe par <see cref="IFileSource"/>.
+        /// Une requête en une seule tentative, sans attente ni reprise : celle de la description d'un jeu de tuiles.
+        /// Elle remplace celle du SDK, qui n'est pas virtuelle, pour qui passe par <see cref="IFileSource"/>.
         /// </summary>
+        /// <remarks>
+        /// L'initialisation de la carte attend cette réponse (SDK 3.2.0, <c>UnitySource.Initialize</c>, sous
+        /// <c>MapboxMap.Initialize</c>) : retenue, elle cacherait jusqu'aux tuiles en cache. Un échec, lui, ne coûte rien :
+        /// le SDK s'en tient aux zooms 0 à 22, qu'il ne lit nulle part.
+        /// </remarks>
         /// <param name="uri">L'adresse, sans jeton.</param>
-        /// <param name="callback">Reçoit la réponse.</param>
-        /// <param name="timeout">Le délai, en secondes, compté du départ.</param>
+        /// <param name="callback">Reçoit la réponse, une seule fois ; vide si la requête ne peut pas partir ou n'est pas
+        /// livrée : le SDK lirait le corps d'une erreur comme une description, et s'arrêterait s'il n'est pas en JSON.</param>
+        /// <param name="timeout">Le délai, en secondes.</param>
         /// <returns>De quoi l'annuler.</returns>
         public new IAsyncRequest Request(string uri, Action<Response> callback, int timeout = 10)
         {
             var requete = new RequeteUnique();
-            Runnable.Run(Partir());
+            Runnable.Run(Tenter());
             return requete;
 
-            IEnumerator Partir()
+            IEnumerator Tenter()
             {
                 using var passage = new Passage(_acces, _sku);
-                while (true)
+                if (_detruite || !passage.Ouvrir())
                 {
-                    while (!requete.IsCompleted && !_detruite && !passage.Ouvrir())
-                        yield return null;
-                    if (requete.IsCompleted || _detruite)
-                        yield break;
-                    using var core = UnityWebRequest.Get(passage.Adresse(uri));
-                    core.timeout = timeout;
-                    requete.EnRoute = core;
-                    yield return core.SendWebRequest();
-                    requete.EnRoute = null;
-                    if (passage.Fermer(core))
-                        continue;
-                    callback(Response.FromWebResponse(requete, core, null));
-                    requete.IsCompleted = true;
+                    Rendre(new Response());
                     yield break;
                 }
+                using var core = UnityWebRequest.Get(passage.Adresse(uri));
+                core.timeout = timeout;
+                requete.EnRoute = core;
+                yield return core.SendWebRequest();
+                requete.EnRoute = null;
+                passage.Fermer(core);
+                Rendre(core.result == UnityWebRequest.Result.Success ? Response.FromWebResponse(requete, core, null) : new Response());
+            }
+
+            void Rendre(Response reponse)
+            {
+                requete.IsCompleted = true;
+                callback(reponse);
             }
         }
 

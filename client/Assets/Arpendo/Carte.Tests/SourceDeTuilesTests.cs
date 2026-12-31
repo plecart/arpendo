@@ -171,28 +171,11 @@ namespace Arpendo.Carte.Tests
             requete.Abort();
         }
 
-        // La description du jeu de tuiles, que le SDK demande par l'interface. Le SDK ne lit son sku
-        // qu'en attachant le jeton : c'est là que la requête part.
-        [UnityTest]
-        public IEnumerator La_description_du_jeu_de_tuiles_attend_aussi_un_jeton()
-        {
-            jeton.Expirer();
-            var parties = 0;
-            Response reponse = null;
-            IFileSource description = new SourceDeTuiles(jeton.Acces, () => "sku" + ++parties);
-
-            description.Request(TuileInjoignable, recue => reponse = recue, 1);
-            yield return QuelquesImages();
-            Assert.That(parties, Is.Zero);
-
-            jeton.Donner("tk.a");
-            yield return Attendre(() => reponse != null);
-            Assert.That(parties, Is.EqualTo(1));
-        }
-
         // ─── Le refus de Mapbox ───
 
         const string Inchangee = "HTTP/1.1 304 Not Modified\r\nConnection: close\r\n\r\n";
+
+        const string CorpsHorsJson = "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 9\r\nConnection: close\r\n\r\n<h1>Panne";
 
         static string Sans(string statut) => "HTTP/1.1 " + statut + "\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}";
 
@@ -219,7 +202,8 @@ namespace Arpendo.Carte.Tests
 
         [UnityTest]
         public IEnumerator Une_requete_refusee_garde_sa_place_et_repart_apres_l_attente(
-            [Values] Voie voie, [Values("401 Unauthorized", "403 Forbidden", "429 Too Many Requests")] string refus)
+            [Values(Voie.Donnees, Voie.Image)] Voie voie,
+            [Values("401 Unauthorized", "403 Forbidden", "429 Too Many Requests")] string refus)
         {
             using var serveur = new FauxServeur(Sans(refus), Inchangee);
             var rendues = 0;
@@ -237,10 +221,57 @@ namespace Arpendo.Carte.Tests
             Assert.That(jeton.Acces.EnRefus, Is.False);
         }
 
+        // L'initialisation du SDK attend la réponse de la description, que TileJSON lit comme ici : une réponse vide la
+        // laisse finir, un corps hors de JSON l'arrêterait.
+        public enum Empechement
+        {
+            SansJeton,
+            RefusEnCours,
+            SourceDetruite,
+            Refusee,
+            EnPanne,
+        }
+
+        [UnityTest]
+        public IEnumerator La_description_du_jeu_de_tuiles_n_attend_jamais([Values] Empechement empechement)
+        {
+            using var serveur = new FauxServeur(empechement == Empechement.EnPanne ? CorpsHorsJson : Sans("401 Unauthorized"));
+            IFileSource description = Source();
+            if (empechement == Empechement.SansJeton)
+                jeton.Expirer();
+            else if (empechement == Empechement.RefusEnCours)
+                jeton.Acces.Partir().Finir(429);
+            else if (empechement == Empechement.SourceDetruite)
+                description.OnDestroy();
+            var part = empechement == Empechement.Refusee || empechement == Empechement.EnPanne;
+            var reponses = new List<Response>();
+
+            description.Request(serveur.Url, reponses.Add, 1);
+            if (part)
+                yield return Attendre(() => reponses.Count > 0);
+
+            Assert.That(reponses, Has.Count.EqualTo(1));
+            Assert.That(reponses[0].Data, Is.Null);
+            Assert.That(serveur.Recues, Is.EqualTo(part ? 1 : 0));
+            Assert.That(jeton.Acces.EnRefus, Is.EqualTo(empechement == Empechement.RefusEnCours || empechement == Empechement.Refusee));
+        }
+
+        [UnityTest]
+        public IEnumerator La_description_livree_est_rendue_entiere()
+        {
+            using var serveur = new FauxServeur(Sans("200 OK"));
+            Response reponse = null;
+
+            ((IFileSource)Source()).Request(serveur.Url, recue => reponse = recue, 1);
+            yield return Attendre(() => reponse != null);
+
+            Assert.That(System.Text.Encoding.UTF8.GetString(reponse.Data), Is.EqualTo("{}"));
+        }
+
         // Le délai est dans la réponse : celui de Retry-After, sinon l'intervalle du débit de Mapbox.
         [UnityTest]
         public IEnumerator Un_429_attend_le_delai_de_sa_reponse(
-            [Values] Voie voie, [Values("Retry-After: 5\r\nX-Rate-Limit-Interval: 60", "X-Rate-Limit-Interval: 5")] string delai)
+            [Values(Voie.Donnees, Voie.Image)] Voie voie, [Values("Retry-After: 5\r\nX-Rate-Limit-Interval: 60", "X-Rate-Limit-Interval: 5")] string delai)
         {
             using var serveur = new FauxServeur(Sans("429 Too Many Requests\r\n" + delai), Inchangee);
             Demander(Source(), voie, serveur.Url);
@@ -293,14 +324,14 @@ namespace Arpendo.Carte.Tests
             Assert.That(serveur.Recues, Is.EqualTo(5));
         }
 
-        // Toutes les fins d'une requête partie, quelle que soit sa voie : aucune ne garde la place de l'essai, et seule
-        // une livraison lève le refus. « Sans réponse » dépasse le délai d'une seconde.
+        // Toutes les fins d'une requête partie, quelle que soit sa voie : aucune ne garde la place de l'essai, et le
+        // refus se lève quand Mapbox a accepté le jeton. « Sans réponse » dépasse le délai d'une seconde.
         static readonly Dictionary<string, (string Reponse, bool Leve)> Fins = new Dictionary<string, (string, bool)>
         {
             ["livrée"] = (Inchangee, true),
             ["livrée, image illisible"] = (Sans("200 OK"), true),
             ["refusée"] = (Sans("403 Forbidden"), false),
-            ["absente"] = (Sans("404 Not Found"), false),
+            ["absente"] = (Sans("404 Not Found"), true),
             ["en panne"] = (Sans("503 Service Unavailable"), false),
             ["coupée en route"] = ("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n{", false),
             ["sans réponse"] = (null, false),
