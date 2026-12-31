@@ -561,6 +561,7 @@ nomme ce qui manque.
 | Étape | Ce qui en reste sur l'hôte |
 |---|---|
 | paquets | le système à jour (`apt-get upgrade`, sans question), `git`, et `unattended-upgrades` activé par `/etc/apt/apt.conf.d/20auto-upgrades` |
+| journaux | `/etc/systemd/journald.conf.d/zz-arpendo.conf` et `/etc/docker/daemon.json`, posés avant Docker, dont le premier démarrage les lit — « Les journaux » |
 | Docker | Docker Engine et le plugin Compose, par le dépôt officiel (`/etc/apt/sources.list.d/docker.sources`), selon https://docs.docker.com/engine/install/ubuntu/ |
 | administrateur | le compte nommé, sans mot de passe, dans `sudo` sans mot de passe (`/etc/sudoers.d/arpendo-admin`) — comme l'utilisateur par défaut des images cloud d'Ubuntu —, avec les clés de root |
 | `deploiement` | un compte hors de tout groupe, `docker` compris, dont la clé ne peut que lancer `sudo -n /usr/local/sbin/arpendo-deployer "$SSH_ORIGINAL_COMMAND"` (`restrict`), et dont le sudoers (`/etc/sudoers.d/arpendo-deployer`) n'autorise que ce script |
@@ -583,10 +584,57 @@ de la Storage Box (le porteur) ; ni le pare-feu (la console Hetzner) ; aucun `fa
 **Le rejouer.** Une reconstruction ratée se relance par la même commande — depuis l'administrateur,
 `sudo sh amorcage.sh …`, si SSH est déjà durci. Les comptes et le clone existants sont gardés : le
 déployeur réinstallé est celui du tag que le clone porte. Tout le reste est réécrit à l'identique.
+Docker redémarre à chaque passage, seule façon de lui faire relire `daemon.json` quand il tourne
+déjà : rejoué sur une machine en service, l'amorçage coupe la pile le temps de ce redémarrage.
 
 `api/tests/test_amorcage.py` le joue avec de faux binaires sur le `PATH` : chaque précondition
 refusée avant tout changement, l'ordre, le contenu exact de chaque fichier écrit, un validateur qui
 refuse, le rejeu. L'amorçage réel, exercé et chronométré, revient à #47 sur la machine.
+
+## Les journaux — effacés avant 30 jours
+
+La politique de confidentialité promet 30 jours aux journaux du serveur, adresse IP comprise
+(cadrage §12.2). Ils vivent tous dans le journal du système de la VM, dont ils ne sortent pas (ADR
+`backend-14`). `amorcage.sh` pose deux réglages :
+
+| Fichier | Ce qu'il dit |
+|---|---|
+| `/etc/docker/daemon.json` | `{"log-driver": "journald"}` : tout conteneur écrit dans le journal du système, migrations éphémères comprises. Un réglage de l'hôte, pas du compose, pour n'en oublier aucun |
+| `/etc/systemd/journald.conf.d/zz-arpendo.conf` | `Storage=persistent` ; un fichier par jour (`MaxFileSec=1day`) ; effacé passé 28 jours (`MaxRetentionSec=28day`) ; aucune copie vers `rsyslog` (`ForwardToSyslog=no`) |
+
+**Pourquoi 28 jours, et non 30.** `journald` efface un fichier entier, à la rotation qui suit les
+28 jours de sa plus vieille ligne : une ligne vit au plus 28 jours et la durée d'un fichier, soit 29,
+tant que la VM tourne. Sans `MaxFileSec`, un fichier couvrirait jusqu'à un mois (`man
+journald.conf`).
+
+**Pourquoi `zz-`.** Entre deux fichiers de réglage, le dernier par ordre de nom l'emporte, de quelque
+répertoire qu'il vienne (`man journald.conf`). Ubuntu livre
+`/usr/lib/systemd/journald.conf.d/syslog.conf`, qui renvoie tout à `rsyslog` : un `arpendo.conf`,
+classé avant lui, resterait sans effet sur ce point, et `/var/log/syslog` garderait une copie sous sa
+propre rétention.
+
+Les deux sont mesurés le 31 décembre 2026 dans un conteneur jetable `ubuntu:24.04` (systemd
+255.4-1ubuntu8.19), `systemd-journald` lancé seul : sous `arpendo.conf`, le socket de `syslog` reçoit
+la ligne, sous `zz-arpendo.conf`, non ; et sous `MaxFileSec=3s` et `MaxRetentionSec=9s`, une ligne
+écrite chaque seconde pendant 30 s, la plus vieille encore lisible, relevée toutes les 3 s, n'a pas
+dépassé 7 s.
+
+**L'exception** : les journaux d'entretien de l'hôte sans donnée de joueur — paquets
+(`/var/log/apt`, `/var/log/dpkg.log`), connexions d'administration (`/var/log/wtmp`), messages du
+noyau, que `rsyslog` lit lui-même (`imklog`, `/etc/rsyslog.conf` d'Ubuntu 24.04) — suivent la
+rotation d'Ubuntu et peuvent dépasser 30 jours (ADR `backend-14`, « Décision », point 3).
+
+**Lire**, sur la VM, par « Accès d'administration » — non vérifié sur la machine :
+
+```
+sudo docker logs --since 1h arpendo-api-1
+sudo journalctl CONTAINER_NAME=arpendo-api-1 --since '1 hour ago'
+```
+
+`journalctl` garde aussi les lignes des conteneurs disparus : celles d'un `api` remplacé par un
+déploiement, ou d'une migration. Un conteneur garde le pilote sous lequel il a été créé (doc Docker,
+« Configure logging drivers », lue le 31 décembre 2026) : si `daemon.json` change un jour, la pile est
+à recréer.
 
 ## Accès d'administration
 
@@ -973,6 +1021,11 @@ Joué au dernier lot de #47, sur la VM amorcée, et relevé au plan de test :
   `worker` alerte « sauvegarde trop ancienne » : c'est attendu.
 - **`unattended-upgrades` actif** : `apt-config dump | grep Periodic` rend `Update-Package-Lists`
   et `Unattended-Upgrade` à `"1"`, le fichier que pose l'amorçage. Commande non vérifiée.
+- **Les journaux effacés avant 30 jours** (« Les journaux ») : `docker info --format
+  '{{.LoggingDriver}}'` rend `journald` ; `systemd-analyze cat-config systemd/journald.conf` montre
+  les réglages de `zz-arpendo.conf` en dernier ; le lendemain, `sudo ls -l /var/log/journal/*/` et
+  `journalctl --header` montrent un fichier de plus qu'à l'amorçage — la rotation quotidienne —, et
+  `/var/log/syslog` ne reçoit plus que les messages du noyau. Commandes non vérifiées sur la machine.
 - **Le moniteur d'uptime Sentry**, sur `https://api.arpendo.fr/health`, vert dès le premier
   déploiement.
 

@@ -1,11 +1,11 @@
 """Le script d'amorçage d'une VM neuve, `infra/amorcage.sh` (#47), joué par `sh`.
 
 Le porteur le lance une fois, en root, sur une VM Hetzner fraîchement reconstruite : il prépare
-l'hôte — paquets, Docker, comptes, SSH — et la pile naît au premier déploiement. Il agit en root
-sur un serveur joignable : toute précondition se vérifie avant le moindre changement (première
-table). La suite le déroule contre de faux binaires — `apt-get`, `useradd`, `visudo`, `sshd`… —
-qui notent leurs arguments dans un journal : l'ordre est le contrat, et les droits posés s'y
-lisent. Les chemins système vivent sous un préfixe relatif au répertoire du test
+l'hôte — paquets, journaux, Docker, comptes, SSH — et la pile naît au premier déploiement. Il agit
+en root sur un serveur joignable : toute précondition se vérifie avant le moindre changement
+(première table). La suite le déroule contre de faux binaires — `apt-get`, `useradd`, `visudo`,
+`sshd`… — qui notent leurs arguments dans un journal : l'ordre est le contrat, et les droits posés
+s'y lisent. Les chemins système vivent sous un préfixe relatif au répertoire du test
 (`AMORCAGE_PREFIXE`), pour que le journal attendu s'écrive en constantes et que le contenu des
 fichiers écrits se relise. Aucune fixture de `conftest.py` : ni base ni application ici.
 
@@ -13,6 +13,7 @@ fichiers écrits se relise. Aucune fixture de `conftest.py` : ni base ni applica
 """
 
 import subprocess
+from configparser import ConfigParser
 from pathlib import Path
 
 import pytest
@@ -68,12 +69,24 @@ REPERTOIRES = [
 """Les répertoires qu'une Ubuntu 24.04 porte déjà, et où le script écrit."""
 
 
+JOURNALD = "etc/systemd/journald.conf.d/zz-arpendo.conf"
+DAEMON = "etc/docker/daemon.json"
+REGLAGE_LU = "réglage lu : "
+
+
+def _note_le_reglage(motif: str, fichier: str) -> str:
+    """Le shell d'un faux qui note, quand ses arguments portent `motif`, que `fichier` est déjà en
+    place sous le préfixe : le service qui démarre là lit ce réglage-là."""
+    return (
+        f'case "$*" in *{motif}*) [ ! -s {PREFIXE}/{fichier} ] || '
+        f"echo '{REGLAGE_LU}{fichier}' >> \"$JOURNAL\" ;; esac\n"
+    )
+
+
 FAUX = {
     nom: faux(nom)
     for nom in [
-        "apt-get",
         "curl",
-        "systemctl",
         "usermod",
         "install",
         "visudo",
@@ -82,6 +95,9 @@ FAUX = {
         "chmod",
     ]
 } | {
+    # Docker démarre dès son installation : son réglage doit déjà être en place.
+    "apt-get": faux("apt-get", _note_le_reglage("docker-ce", DAEMON)),
+    "systemctl": faux("systemctl", _note_le_reglage("journald", JOURNALD)),
     # Les utilisateurs créés survivent d'un amorçage à l'autre : le rejeu les retrouve.
     "useradd": faux("useradd", 'for nom; do :; done\necho "$nom" >> "$UTILISATEURS"\n'),
     "id": faux(
@@ -130,6 +146,8 @@ NOMINAL = [
     "apt-get update",
     "apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade",
     "apt-get -y install ca-certificates curl git unattended-upgrades",
+    "systemctl restart systemd-journald",
+    f"{REGLAGE_LU}{JOURNALD}",
     f"install -m 0755 -d {KEYRINGS}",
     f"curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o {KEYRINGS}/docker.asc",
     f"chmod a+r {KEYRINGS}/docker.asc",
@@ -137,7 +155,9 @@ NOMINAL = [
     "apt-get update",
     "apt-get -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin "
     "docker-compose-plugin",
-    "systemctl enable --now docker",
+    f"{REGLAGE_LU}{DAEMON}",
+    "systemctl enable docker",
+    "systemctl restart docker",
     f"id {ADMIN}",
     CREE_ADMIN,
     f"usermod -aG sudo {ADMIN}",
@@ -161,14 +181,16 @@ NOMINAL = [
     SSHD_T,
     RECHARGE_SSH,
 ]
-"""L'ordre de l'amorçage : les préconditions, les paquets et Docker, l'administrateur, le compte de
-déploiement, le dépôt et le déployeur, la clé de la Storage Box — puis SSH durci en dernier, quand
-l'administrateur peut déjà se connecter : un échec en chemin ne ferme pas la porte au porteur."""
+"""L'ordre de l'amorçage : les préconditions, les paquets, les journaux — avant Docker, dont le
+premier démarrage lit déjà le sien —, Docker, l'administrateur, le compte de déploiement, le dépôt
+et le déployeur, la clé de la Storage Box — puis SSH durci en dernier, quand l'administrateur peut
+déjà se connecter : un échec en chemin ne ferme pas la porte au porteur."""
 
 REJEU = [
     appel for appel in NOMINAL if appel not in {CREE_ADMIN, CREE_DEPLOIEMENT, CLONE, UMASK_DU_CLONE}
 ]
-"""Un second amorçage ne recrée ni les comptes ni le clone, et repasse tout le reste."""
+"""Un second amorçage ne recrée ni les comptes ni le clone, et repasse tout le reste — Docker
+redémarré compris, qui lit alors le réglage de ses journaux s'il était déjà installé."""
 
 CLES_DEPLOIEMENT = (
     f'restrict,command="sudo -n {DEPLOYEUR} \\"$SSH_ORIGINAL_COMMAND\\"" ssh-ed25519 {CLE}\n'
@@ -189,6 +211,14 @@ ECRITS = {
         "Architectures: amd64\n"
         "Signed-By: /etc/apt/keyrings/docker.asc\n"
     ),
+    JOURNALD: (
+        "[Journal]\n"
+        "Storage=persistent\n"
+        "MaxFileSec=1day\n"
+        "MaxRetentionSec=28day\n"
+        "ForwardToSyslog=no\n"
+    ),
+    DAEMON: '{"log-driver": "journald"}\n',
     f"home/{ADMIN}/.ssh/authorized_keys": CLES_ROOT,
     "home/deploiement/.ssh/authorized_keys": CLES_DEPLOIEMENT,
     "etc/sudoers.d/arpendo-admin": f"{ADMIN} ALL=(ALL) NOPASSWD:ALL\n",
@@ -469,7 +499,7 @@ def test_les_bornes_des_preconditions_sont_acceptees(
 
 
 def test_un_amorcage_prepare_l_hote_dans_l_ordre_et_finit_par_durcir_ssh(tmp_path: Path) -> None:
-    """Préconditions, paquets et Docker, administrateur, compte de déploiement, dépôt et
+    """Préconditions, paquets, journaux et Docker, administrateur, compte de déploiement, dépôt et
     déployeur, clé de la Storage Box, puis SSH — le `.env` jamais sourcé, aucun candidat de
     sudoers laissé.
 
@@ -496,13 +526,36 @@ def test_un_amorcage_ecrit_chaque_fichier_au_caractere_pres(
     tmp_path: Path, chemin: str, contenu: str
 ) -> None:
     """SSH par clé seule et root interdit, mises à jour automatiques, dépôt officiel de Docker,
-    les deux `authorized_keys` et les deux sudoers."""
+    journal du système et pilote de journaux de Docker, les deux `authorized_keys` et les deux
+    sudoers."""
     _preparer(tmp_path)
 
     fini, _ = _amorcer(tmp_path, ADMIN, PUBLIQUE)
 
     assert fini.returncode == 0, f"sortie {fini.returncode} : {fini.stderr}"
     assert (tmp_path / PREFIXE / chemin).read_bytes().decode("utf-8") == contenu
+
+
+def test_une_ligne_de_journal_est_effacee_avant_les_30_jours_promis(tmp_path: Path) -> None:
+    """La politique de confidentialité promet 30 jours aux journaux du serveur (cadrage §12.2 ; ADR
+    `backend-14`). `journald` efface un fichier entier, à la rotation qui suit la rétention de sa
+    plus vieille ligne : l'âge maximal est la rétention plus la durée d'un fichier.
+
+    Aucune copie ne part vers `rsyslog`, qui la garderait sous sa propre rétention : Ubuntu l'active
+    par `/usr/lib/systemd/journald.conf.d/syslog.conf`, et entre deux fichiers de réglage, de
+    quelque répertoire qu'ils viennent, c'est le dernier par ordre de nom qui l'emporte (`man
+    journald.conf`, systemd 255).
+    """
+    _preparer(tmp_path)
+    fini, _ = _amorcer(tmp_path, ADMIN, PUBLIQUE)
+    assert fini.returncode == 0, f"sortie {fini.returncode} : {fini.stderr}"
+
+    lu = ConfigParser()
+    lu.read(tmp_path / PREFIXE / JOURNALD, encoding="utf-8")
+    durees = [lu["Journal"][cle] for cle in ("MaxRetentionSec", "MaxFileSec")]
+    assert sum(int(duree.removesuffix("day")) for duree in durees) <= 30, f"durées : {durees}"
+    assert lu["Journal"]["ForwardToSyslog"] == "no"
+    assert Path(JOURNALD).name > "syslog.conf", "le réglage d'Ubuntu l'emporterait"
 
 
 @pytest.mark.parametrize(

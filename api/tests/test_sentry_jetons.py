@@ -1,4 +1,4 @@
-"""Aucun jeton dans Sentry (décision 1 de #154 ; ADR `backend-06`, décision 3).
+"""Aucun jeton dans Sentry (décision 1 de #154 ; ADR `backend-14`, décision 1).
 
 L'événement traverse un vrai client, construit avec **les options que `configure_sentry` passe à
 `init`** — portée, `event_scrubber`, sérialisation, `before_send` — et s'arrête sur un transport
