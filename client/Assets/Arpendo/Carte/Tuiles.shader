@@ -1,4 +1,4 @@
-// La couche des tuiles (spec UX §3.3), au plan du sol : l'appartenance s'y lit, comme sur un calque. Elle se dessine
+// La couche des tuiles (spec UX §3.3), au plan du sol : l'appartenance s'y lit. Elle se dessine
 // après le fond et le bâti (ProductionDeLaCarte), sans profondeur, donc jamais cachée et sans se battre avec le sol.
 Shader "Arpendo/Tuiles"
 {
