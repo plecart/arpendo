@@ -100,6 +100,10 @@ Shader "Arpendo/Tuiles"
     // La pulsation épaissit tous les côtés : un bord depuis sa largeur, un trait interne depuis rien.
     half3 Peindre(Possedee trace, float pulsation)
     {
+        // Les traits passent sous les immeubles : on marche sur les tuiles, elles ne filtrent pas la ville.
+        if (_Aplat >= TOIT)
+            return trace.aplat.rgb;
+
         float3 d = trace.distances;
         d /= float3(ParPixel(d.x), ParPixel(d.y), ParPixel(d.z));
         bool3 bords = trace.bords > 0.5;
@@ -153,9 +157,7 @@ Shader "Arpendo/Tuiles"
 
             half4 Pixel(Possedee trace) : SV_Target
             {
-                // La pulsation passe sous les immeubles ; le bord du territoire, lui, reste par-dessus.
-                float pulsation = _Aplat < TOIT ? _PulsationDeLaCapture : 0;
-                return half4(Peindre(trace, pulsation), 1) * _CouleurDeLaCapture;
+                return half4(Peindre(trace, _PulsationDeLaCapture), 1) * _CouleurDeLaCapture;
             }
             ENDHLSL
         }

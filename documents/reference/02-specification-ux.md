@@ -887,10 +887,11 @@ paquet de cellules, **pas un objet par tuile**, dessiné une fois par surface : 
 globale porte les dix couleurs**, avec `outline` (§1.5) pour une donnée manquante (mécanisme :
 étude 03 §1 ; shaders : ADR `client-02`, « Décision », point 7).
 
-**L'appartenance se lit au point du sol**, pas à la hauteur du toit : le bord d'un territoire reste droit,
-sur les immeubles comme sur les rues, à la manière d'un calque posé sur la carte. **Le trait entre deux tuiles d'un même
-joueur et la pulsation d'une capture, eux, passent sous les immeubles** : ils ne se voient qu'au sol et dans la rue, et
-les immeubles restent des volumes pleins.
+**L'appartenance se lit au point du sol**, pas à la hauteur du toit : le bord d'une tuile reste droit,
+sous les immeubles comme sur les rues. **Les traits d'un territoire passent sous les immeubles** — son bord, le trait entre
+deux tuiles d'un même joueur, la pulsation d'une capture : ils ne se voient qu'au sol et dans la rue, et un immeuble reste un
+volume plein, d'une seule couleur de chaque côté de la frontière. Le joueur marche sur les tuiles, elles ne sont pas un
+filtre posé sur la ville (comparé sur le téléphone le 31 décembre 2026).
 
 **La couche est ordonnée par file de rendu, jamais par un décalage en hauteur.** Posée à 0,4 m au-dessus
 du sol, elle se bat en profondeur avec lui en dézoom, la caméra à une vingtaine de kilomètres du sol (essai 3).
@@ -930,7 +931,7 @@ séparent. Vérifiée sur le téléphone, de jour et de nuit.
 mon territoire, **3 dp** pour les autres. Un cheveu de **0,7 dp** le finit du côté du voisin, `#FDFBF6` en
 clair, `#101310` en sombre. C'est le « relief » exigé par le §3.1.
 
-**Entre deux tuiles d'un même joueur, presque rien** : un trait de 0,8 dp, sous les immeubles, `#1A1D18` à 10 % en clair,
+**Entre deux tuiles d'un même joueur, presque rien** : un trait de 0,8 dp, `#1A1D18` à 10 % en clair,
 `#101310` à 22 % en sombre. Le territoire d'un joueur se lit comme une masse, pas comme un quadrillage.
 **Entre deux tuiles libres, rien** : la couche ne contient que les tuiles possédées et celles à prendre.
 
@@ -965,7 +966,7 @@ cellules parentes.
 - **La tuile prend la couleur du joueur en entier dès qu'il y entre**, depuis le neutre — ou
   depuis la couleur de l'ancien propriétaire —, en `motion-map`, sans remplissage radial.
 - **Pulsation du bord** : les côtés de la seule tuile capturée s'épaississent jusqu'à **11 dp** puis reviennent, en
-  400 ms, sous les immeubles — tous, même ceux que mon territoire entoure déjà. Elle attire l'œil sans déplacer la caméra.
+  400 ms — tous, même ceux que mon territoire entoure déjà. Elle attire l'œil sans déplacer la caméra.
 - **Un retour haptique léger.** C'est le seul retour perçu quand le
   téléphone est en poche et l'écran allumé dans la même seconde.
 - **Jamais sur un lot.** À la reprise du réseau, ou au rejeu d'un trajet, plusieurs dizaines de
