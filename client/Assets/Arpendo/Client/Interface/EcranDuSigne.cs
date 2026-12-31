@@ -10,7 +10,7 @@ namespace Arpendo.Client.Interface
     /// <see cref="Calque.Ecran"/> : sa tête sur l'hexagone, qui ne bouge pas, et dessous, ce qui défile quand il ne
     /// tient plus au-dessus du bas de la page, ou du clavier.
     /// </summary>
-    public abstract class EcranDuSigne : VisualElement
+    public abstract class EcranDuSigne : Page
     {
         // La marge du bas, clavier fermé : celle du dessin validé
         // (documents/audit-visuel/directions/g/style.css, .pseudo .bas et .accueil .ensemble).
@@ -27,7 +27,6 @@ namespace Arpendo.Client.Interface
         /// <c>null</c>.</param>
         protected EcranDuSigne(IReadOnlyDictionary<string, string> textes, VisualElement tete, float haut, VisualElement dansLOeuf = null)
         {
-            AddToClassList("calque");
             AddToClassList("ecran-du-signe");
             _tete = tete;
             var signe = new SigneDePres(textes);

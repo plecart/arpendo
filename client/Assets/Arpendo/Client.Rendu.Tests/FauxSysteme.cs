@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Arpendo.Client.Interface;
 using UnityEngine;
 
@@ -27,10 +28,10 @@ namespace Arpendo.Client.Rendu.Tests
 
         public float? RayonDesCoins { get; set; }
 
-        /// <summary>L'heure et les icônes de la barre d'état sont foncées.</summary>
-        public bool BarreDEtatFoncee { get; private set; }
+        /// <summary>Ce que l'interface a demandé des barres du système, dans l'ordre ; la dernière demande est leur état.</summary>
+        public List<(bool Visibles, bool HeureFoncee)> Barres { get; } = new List<(bool, bool)>();
 
-        public void FoncerLaBarreDEtat(bool foncee) => BarreDEtatFoncee = foncee;
+        public void PoserLesBarres(bool visibles, bool heureFoncee) => Barres.Add((visibles, heureFoncee));
 
         /// <summary>Fait lire à l'interface les réglages du moment.</summary>
         public void Appliquer() => Systeme.Courant = this;

@@ -18,7 +18,7 @@ namespace Arpendo.Client.Interface
     /// <para>L'action est à la même hauteur dans tous les états, tant que ce qui la précède tient dans la place du
     /// plus long message. Ce qui dépasse la réserve défile sous le nom, l'action comprise.</para>
     /// </remarks>
-    public abstract class EcranDeMarque : VisualElement
+    public abstract class EcranDeMarque : Page
     {
         readonly Logotype _nom;
         readonly Texte[] _accroche;
@@ -39,7 +39,6 @@ namespace Arpendo.Client.Interface
             _texteDuMessage.CentrerSurLaPremiereLigne(icone);
             _message = new Bloc("ecran-de-marque__message", icone, _texteDuMessage);
 
-            AddToClassList("calque");
             AddToClassList("page-verte");
             var signe = new Bloc("ecran-de-marque__signe", new Forme("ecran-de-marque__ombre"), new Forme("ecran-de-marque__lumiere"), new Signe());
             RegisterCallback<GeometryChangedEvent>(_ => Placer(signe));

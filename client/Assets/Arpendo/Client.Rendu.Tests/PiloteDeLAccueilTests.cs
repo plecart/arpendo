@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using Arpendo.Client.Demarrage;
@@ -220,25 +219,7 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(_partie.Appels, Is.EqualTo(appels + 2), "la relecture, puis l'entrée");
         }
 
-        // De jour, le ciel de « Lève la tête » est pâle : l'heure et les icônes s'y foncent, et là seulement (spec UX §6).
-        // Une autre application ou un changement de mode peuvent faire oublier le réglage au système.
-        [Test]
-        public void La_barre_d_etat_n_est_foncee_que_sur_Leve_la_tete_de_jour([Values] PageDEntree page, [Values] bool sombre)
-        {
-            Reglages.ModeSombre = sombre;
-            Aller(page);
-            var deJour = page == PageDEntree.LeveLaTete;
-            Assert.That(Reglages.BarreDEtatFoncee, Is.EqualTo(deJour && !sombre));
-
-            Reglages.FoncerLaBarreDEtat(false);
-            RendreLeFocusALApplication();
-            Assert.That(Reglages.BarreDEtatFoncee, Is.EqualTo(deJour && !sombre), "au retour d'une autre application");
-
-            Reglages.ModeSombre = !sombre;
-            Reglages.Appliquer();
-            Assert.That(Reglages.BarreDEtatFoncee, Is.EqualTo(deJour && sombre), "au changement de mode");
-        }
-
+        // Sur les pages du parcours, le geste réel ; page par page, BarresDuSystemeTests.
         [Test]
         public void La_barre_d_etat_redevient_claire_des_qu_on_quitte_la_page([Values("retour", "entrée", "couleur prise", "refus")] string sortie, [Values] bool sombre)
         {
@@ -252,7 +233,7 @@ namespace Arpendo.Client.Rendu.Tests
                 _partie.Entree.SetResult(new ReponseDeParticipation(Succes, new PartieActive("partie-1", "K7MP2Q", _maintenant, 300, 4, "plein")));
             else if (sortie != "retour")
                 _partie.Entree.SetResult(new ReponseDeParticipation(Refus(sortie == "refus" ? "partie_complete" : "couleur_prise")));
-            Assert.That((Page is EcranLeveLaTete, Reglages.BarreDEtatFoncee), Is.EqualTo((false, false)));
+            Assert.That((Page is EcranLeveLaTete, Reglages.Barres.Last()), Is.EqualTo((false, (true, false))));
         }
 
         // Le clavier qui se ferme rend le focus à l'application : ce n'est pas un retour au premier plan.
@@ -274,10 +255,6 @@ namespace Arpendo.Client.Rendu.Tests
             _pilote.RevenirAuPremierPlan();
             Assert.That(_partie.Code, Is.SameAs(relecture));
         }
-
-        // Seul le moteur lève l'événement ; ici, sa réflexion.
-        static void RendreLeFocusALApplication() =>
-            ((Action<bool>)typeof(Application).GetField(nameof(Application.focusChanged), BindingFlags.NonPublic | BindingFlags.Static).GetValue(null))?.Invoke(true);
 
         static IssueAuthentifiee Succes => Issue(new Jeton("jeton", 1));
 

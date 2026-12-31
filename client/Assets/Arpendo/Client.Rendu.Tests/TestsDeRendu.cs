@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Arpendo.Client.Interface;
 using NUnit.Framework;
 using UnityEngine;
@@ -106,6 +107,10 @@ namespace Arpendo.Client.Rendu.Tests
         {
             yield return new WaitForSecondsRealtime(0.4f);
         }
+
+        /// <summary>L'application revient d'une autre. Seul le moteur lève l'événement ; ici, sa réflexion.</summary>
+        protected static void RendreLeFocusALApplication() =>
+            ((Action<bool>)typeof(Application).GetField(nameof(Application.focusChanged), BindingFlags.NonPublic | BindingFlags.Static).GetValue(null))?.Invoke(true);
 
         /// <summary>Attend que ce qui vient de paraître entende les doigts (<c>DoubleAppui</c>).</summary>
         protected static IEnumerator SurditePassee()

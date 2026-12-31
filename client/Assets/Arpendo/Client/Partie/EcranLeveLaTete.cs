@@ -19,9 +19,8 @@ namespace Arpendo.Client.Partie
     /// lui.</para>
     /// <para>La place du message, entre les règles et le bouton, est gardée tant qu'il ne paraît pas : le titre ne bouge à
     /// aucune échelle de police.</para>
-    /// <para>De jour, son ciel est pâle : elle fonce la barre d'état d'Android tant qu'elle est affichée.</para>
     /// </remarks>
-    public sealed class EcranLeveLaTete : VisualElement
+    public sealed class EcranLeveLaTete : Page
     {
         // Le corps du titre, en part de la largeur de l'écran (spec UX §1.2), et de sa hauteur ; puis, en parts de la
         // hauteur, le vide au-dessus des règles et celui qui les sépare du bouton : le dessin validé
@@ -48,7 +47,6 @@ namespace Arpendo.Client.Partie
         /// <see cref="Application.OpenURL"/>.</param>
         public EcranLeveLaTete(IReadOnlyDictionary<string, string> textes, string adresseDesCgu, Action<string> ouvrir = null)
         {
-            AddToClassList("calque");
             AddToClassList("page-verte");
 
             // Deux lignes, coupées après le premier mot : seul, le repli mettrait « la » sur la première.
@@ -80,9 +78,10 @@ namespace Arpendo.Client.Partie
 
             foreach (var element in new VisualElement[] { this, _titre })
                 element.RegisterCallback<GeometryChangedEvent>(_ => Placer());
-            Systeme.Suivre(this, () => Systeme.Courant.FoncerLaBarreDEtat(!Systeme.Courant.ModeSombre));
-            RegisterCallback<DetachFromPanelEvent>(_ => Systeme.Courant.FoncerLaBarreDEtat(false));
         }
+
+        /// <summary>De jour, son ciel est pâle (spec UX §6).</summary>
+        public override bool HautPale => !Systeme.Courant.ModeSombre;
 
         /// <summary>Le joueur a touché « Jouer ».</summary>
         public event Action JouerDemande;

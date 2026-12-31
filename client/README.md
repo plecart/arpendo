@@ -201,9 +201,7 @@ ouverte quand le mode (`AndroidApplication.onConfigurationChanged`) ou l'échell
 Les animations se lisent par JNI (`animator_duration_scale`), et rien ne signale leur changement. La
 hauteur du clavier logiciel aussi (`ClavierDAndroid`) : `TouchScreenKeyboard.area` est nul sur Android. Et le
 plus grand rayon des coins de l'écran (`CoinsDAndroid`), à partir d'Android 12 ; `null` si le système ne le
-donne pas. L'interface n'y règle qu'une chose, `FoncerLaBarreDEtat` : l'heure et les icônes de la barre d'état,
-foncées sur un fond clair (`FenetreDAndroid`, sur le fil d'interface d'Android). Une page qui les fonce le redemande à
-chaque relecture du système, et les rend claires en quittant son panneau.
+donne pas. L'interface n'y règle qu'une chose, ses barres (`Page`, plus bas).
 Un test y met le sien (`FauxSysteme`), à chaud.
 
 `Apparence` en tire deux classes, sur la racine de l'interface : `sombre`, que `Jetons/Sombre.uss`
@@ -227,6 +225,22 @@ hauteur se relit à chaque image ; il porte la classe `zone-sure--clavier` tant 
 contenu dont la place la compte déjà. `horsDesCoins: true` garde ce qui est posé au bas de l'écran, à 16 dp
 au moins de ses côtés, à 30 dp au moins du bord et à 8 dp de l'arc des coins (§2.3), même barre du système masquée ; un rayon
 inconnu compte 48 dp.
+
+`Page` : la base des pages qui couvrent la carte — l'attente, la Connexion, le pseudo, l'Accueil, les couleurs, « Lève la
+tête », la mise à jour. Les barres du système, d'état et de navigation, y sont visibles, et masquées sur l'écran Jeu.
+`Calques` seul en décide, sur ce que portent ses calques, chaque fois qu'une vue s'offre et à chaque relecture du système :
+une page de plus hérite de `Page`, et n'a rien à demander. L'heure et les icônes de la barre d'état sont claires, foncées là où `Page.HautPale` : le
+ciel de « Lève la tête », de jour (spec UX §6).
+
+`ISysteme.PoserLesBarres` les pose par JNI (`FenetreDAndroid`), sur le fil d'interface d'Android : `WindowInsetsController`
+depuis l'API 30, les drapeaux de la vue racine avant. `Screen.fullScreen` n'y suffit pas : à faux, Unity 6000.3 garde la
+barre d'état masquée quand le rendu passe sous l'encoche, et arrête la page au-dessus de la barre de navigation. L'application
+démarre donc en plein écran (`Reglages`), et les barres se posent par-dessus des fonds bord à bord. Unity les masque chaque fois
+que la fenêtre reprend le focus ; la relecture qui suit les remet.
+
+`Screen.safeArea` ne compte que les encoches : `ISysteme.ZoneSure` en retire aussi ce que couvrent les barres, dès qu'elles
+sont demandées, et `Calques` fait relire l'interface quand elles paraissent ou se masquent. `ZoneSure` écarte donc le contenu,
+jamais les fonds.
 
 `FondDeLaCamera` : la caméra principale s'efface sur `surface-dim`, unie, et suit le mode à chaud. C'est
 ce qu'on voit avant la carte, et derrière elle. Le C# ne lit une variable
@@ -338,8 +352,7 @@ prend sur le vide du bas : elles ne bougent que s'il n'y tient pas. À 200 %, to
 `Partie/EcranLeveLaTete` (`Leve.uss`) : « Lève la tête » (§6), une page verte sans relief. `Horizon`, son image, prend la
 place que le texte laisse, du haut de l'écran à 3 % de la hauteur au-dessus du titre, un quart de l'écran au moins : au-delà, le
 texte défile sous elle. Le titre est en `type-hero`, plus petit s'il ne tient pas, coupé après son premier mot. La place du
-message, entre les règles et « Jouer », est gardée tant qu'il ne paraît pas : le titre ne bouge à aucune échelle de police. De
-jour, la page fonce la barre d'état.
+message, entre les règles et « Jouer », est gardée tant qu'il ne paraît pas : le titre ne bouge à aucune échelle de police.
 
 `Arpendo.Client.Rendu.Tests` vérifie chaque écran en `fr-XA`, la police du système à 200 %, dans les deux
 modes à 360 × 800, et en clair à 461 × 1024 : tout texte entier, rien hors de son parent, aucun
@@ -529,6 +542,9 @@ niveau, et la température de couleur.
 Le frame pacing optimisé d'Android est coupé : en OpenGL ES, il vise 20, 30 ou 60 images par seconde (doc
 d'Unity, « OnDemandRendering »), et il figeait l'application près d'une seconde au réveil d'un rendu au repos
 (« La carte » ; mesuré sur le téléphone le 27 décembre 2026).
+
+L'application démarre en plein écran et rend sous l'encoche : c'est ce qui met les fonds bord à bord, sous les barres du système
+que chaque page montre (« L'interface », `Page`).
 
 Les entrées passent par l'Input System seul, « Input System Package (New) » : le paquet propose sinon à
 chaque ouverture de l'éditeur d'activer ses entrées, en gardant celles de l'Input Manager. Le manifeste le

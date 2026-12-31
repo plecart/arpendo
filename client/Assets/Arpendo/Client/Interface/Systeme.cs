@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Interface
 {
     /// <summary>Ce que l'interface lit du système, tel qu'il le donne : elle en décide ailleurs ; et ce qu'elle y
-    /// règle, la barre d'état.</summary>
+    /// règle, ses barres.</summary>
     public interface ISysteme
     {
         /// <summary>Vrai si le système demande le mode sombre ; un mode non défini est clair.</summary>
@@ -25,8 +25,8 @@ namespace Arpendo.Client.Interface
         Vector2 TailleDeLEcran { get; }
 
         /// <summary>
-        /// La zone de l'écran hors des encoches et des barres du système, en pixels, origine en bas à
-        /// gauche.
+        /// La zone de l'écran hors des encoches et des barres du système, si elles sont visibles, en pixels, origine en
+        /// bas à gauche.
         /// </summary>
         Rect ZoneSure { get; }
 
@@ -42,10 +42,13 @@ namespace Arpendo.Client.Interface
         float? RayonDesCoins { get; }
 
         /// <summary>
-        /// Fonce l'heure et les icônes de la barre d'état, pour un fond clair, ou les rend claires. Le système peut
-        /// l'oublier hors de l'application : qui les fonce le redemande à chaque relecture.
+        /// Montre la barre d'état et la barre de navigation, par-dessus les fonds, ou les masque. <see cref="ZoneSure"/> le
+        /// suit aussitôt. Le système peut l'oublier hors de l'application : qui les pose le redemande à chaque relecture.
         /// </summary>
-        void FoncerLaBarreDEtat(bool foncee);
+        /// <param name="visibles">Vrai pour les montrer.</param>
+        /// <param name="heureFoncee">Vrai pour foncer l'heure et les icônes de la barre d'état, sur un fond clair ; faux
+        /// pour les rendre claires.</param>
+        void PoserLesBarres(bool visibles, bool heureFoncee);
     }
 
     /// <summary>
@@ -100,17 +103,19 @@ namespace Arpendo.Client.Interface
                 Rattacher();
         }
 
-        static void Relire() => Relu?.Invoke();
+        /// <summary>Fait relire le système à toute l'interface.</summary>
+        internal static void Relire() => Relu?.Invoke();
     }
 
     /// <summary>
     /// Le système du téléphone. Unity 6000.3 n'expose ni le réglage des animations, ni la hauteur du
-    /// clavier, ni les coins de l'écran : ils se lisent par JNI. Hors d'Android, le mode clair, les animations,
-    /// aucun clavier, des coins inconnus, et pas de barre d'état.
+    /// clavier, ni les coins de l'écran, ni les barres du système : c'est par JNI. Hors d'Android, le mode clair, les
+    /// animations, aucun clavier, des coins inconnus, et pas de barres.
     /// </summary>
     public sealed class SystemeDuTelephone : ISysteme
     {
         ClavierDAndroid _clavier;
+        bool _barresVisibles;
 
         /// <inheritdoc/>
         public bool ModeSombre => AndroidApplication.currentConfiguration?.uiModeNight == AndroidUIModeNight.Yes;
@@ -137,7 +142,9 @@ namespace Arpendo.Client.Interface
         public Vector2 TailleDeLEcran => new Vector2(Screen.width, Screen.height);
 
         /// <inheritdoc/>
-        public Rect ZoneSure => Screen.safeArea;
+        public Rect ZoneSure => _barresVisibles
+            ? Interface.ZoneSure.HorsDesBarres(Screen.safeArea, TailleDeLEcran, FenetreDAndroid.EpaisseurDesBarres())
+            : Screen.safeArea;
 
         /// <inheritdoc/>
         public float HauteurDuClavier =>
@@ -148,10 +155,12 @@ namespace Arpendo.Client.Interface
             Application.platform == RuntimePlatform.Android ? CoinsDAndroid.PlusGrandRayon() : null;
 
         /// <inheritdoc/>
-        public void FoncerLaBarreDEtat(bool foncee)
+        public void PoserLesBarres(bool visibles, bool heureFoncee)
         {
-            if (Application.platform == RuntimePlatform.Android)
-                FenetreDAndroid.FoncerLaBarreDEtat(foncee);
+            if (Application.platform != RuntimePlatform.Android)
+                return;
+            _barresVisibles = visibles;
+            FenetreDAndroid.PoserLesBarres(visibles, heureFoncee);
         }
     }
 }

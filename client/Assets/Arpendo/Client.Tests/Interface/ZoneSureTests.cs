@@ -15,6 +15,17 @@ namespace Arpendo.Client.Tests.Interface
                 Is.EqualTo((40f, 5f, 20f, 10f)));
         }
 
+        // Le même écran. Une encoche plus basse que la barre d'état est dedans ; plus haute, elle en dépasse.
+        [TestCase(0f, 120f, 60f, TestName = "Sans_encoche_les_barres_seules")]
+        [TestCase(90f, 120f, 60f, TestName = "Encoche_dans_la_barre_d_etat")]
+        [TestCase(150f, 150f, 60f, TestName = "Encoche_plus_haute_que_la_barre_d_etat")]
+        public void La_zone_sure_ecarte_les_encoches_et_les_barres_du_systeme(float encoche, float haut, float bas)
+        {
+            var ecran = new Vector2(1080f, 2400f);
+            Assert.That(ZoneSure.HorsDesBarres(new Rect(0f, 0f, 1080f, 2400f - encoche), ecran, (0, 120, 0, 60)), Is.EqualTo(new Rect(0f, bas, 1080f, 2400f - haut - bas)));
+            Assert.That(ZoneSure.HorsDesBarres(new Rect(30f, 0f, 1035f, 2400f), ecran, (40, 0, 10, 0)), Is.EqualTo(new Rect(40f, 0f, 1025f, 2400f)));
+        }
+
         // Le clavier couvre la barre de gestes : sa hauteur la comprend, et remplace sa marge.
         [TestCase(0f, 20f, TestName = "Clavier_ferme_la_marge_basse_est_celle_de_la_zone_sure")]
         [TestCase(788f, 197f, TestName = "Clavier_ouvert_la_marge_basse_est_sa_hauteur")]

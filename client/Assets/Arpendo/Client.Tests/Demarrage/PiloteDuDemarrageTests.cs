@@ -53,10 +53,13 @@ namespace Arpendo.Client.Tests.Demarrage
         bool _reseauPresent;
         int _fins;
         List<string> _annonces;
+        FauxSysteme _systeme;
 
         [SetUp]
         public void Preparer()
         {
+            _systeme = new FauxSysteme();
+            _systeme.Appliquer();
             _relais = new FauxRelais { Reponse = new AucuneSession() };
             _serveur = new FausseTentative { Corps = @"{""id"":""compte-1"",""pseudo"":""Alex""}", Routes = { [LireLaPartie] = (200, EnPartie) } };
             _espacement = new TaskCompletionSource<bool>();
@@ -78,7 +81,11 @@ namespace Arpendo.Client.Tests.Demarrage
         }
 
         [TearDown]
-        public void Ranger() => _panneau.Dispose();
+        public void Ranger()
+        {
+            _panneau.Dispose();
+            _systeme.Dispose();
+        }
 
         static readonly TestCaseData[] Arrets =
         {
@@ -99,6 +106,7 @@ namespace Arpendo.Client.Tests.Demarrage
             _pilote.Derouler();
             Assert.That((Ecrans(), LeBandeau()), Is.EqualTo((ecrans, bandeau)));
             Assert.That((_fins, _calques[Calque.Bandeau].childCount), Is.EqualTo(ecrans == "" ? (1, 0) : (0, 1)));
+            Assert.That(_systeme.Barres.Last().Visibles, Is.EqualTo(ecrans != ""), "les barres du système, masquées sur l'écran Jeu seul");
         }
 
         [Test]
@@ -316,10 +324,12 @@ namespace Arpendo.Client.Tests.Demarrage
             _relais.Reponse = new Jeton("jeton", 1);
             _pilote.Derouler();
             Assert.That(Ecrans(), Is.Empty);
+            Assert.That(_systeme.Barres.Last().Visibles, Is.False);
 
             _serveur.Statut = 426;
             _client.Obtenir("https://api.example/v1/compte");
             Assert.That(Ecrans(), Is.EqualTo("EcranDeMiseAJour"));
+            Assert.That(_systeme.Barres.Last().Visibles, Is.True, "en sortant de l'écran Jeu");
             Assert.That(Lus(), Does.Contain(Textes.Fr["miseAJourAction"]));
         }
 

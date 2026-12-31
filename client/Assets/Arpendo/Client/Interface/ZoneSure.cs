@@ -56,12 +56,24 @@ namespace Arpendo.Client.Interface
         public float BasAuRepos { get; private set; }
 
         /// <summary>Les marges qui ramènent l'écran à sa zone sûre, en unités du panneau. Fonction pure.</summary>
-        /// <param name="zone">La zone sûre en pixels, origine en bas à gauche (<see cref="Screen.safeArea"/>).</param>
+        /// <param name="zone">La zone sûre en pixels, origine en bas à gauche (<see cref="ISysteme.ZoneSure"/>).</param>
         /// <param name="ecran">La taille de l'écran, en pixels.</param>
         /// <param name="clavier">Ce que le clavier couvre en bas de l'écran, en pixels, 0 s'il est fermé.</param>
         /// <param name="pixelsParUnite">Les pixels par unité du panneau, au-dessus de 0.</param>
         public static (float Haut, float Droite, float Bas, float Gauche) Marges(Rect zone, Vector2 ecran, float clavier, float pixelsParUnite) =>
             ((ecran.y - zone.yMax) / pixelsParUnite, (ecran.x - zone.xMax) / pixelsParUnite, Mathf.Max(zone.yMin, clavier) / pixelsParUnite, zone.xMin / pixelsParUnite);
+
+        /// <summary>
+        /// La zone hors des encoches, privée aussi de ce que couvrent les barres du système : <see cref="Screen.safeArea"/> ne
+        /// compte que les encoches (Unity 6000.3.30f1, <c>ScreenManagerAndroid::GetSafeArea</c>, désassemblé le 31 décembre
+        /// 2026). Fonction pure.
+        /// </summary>
+        /// <param name="horsDesEncoches">La zone hors des encoches, en pixels, origine en bas à gauche.</param>
+        /// <param name="ecran">La taille de l'écran, en pixels.</param>
+        /// <param name="barres">Ce que les barres couvrent à chaque bord, en pixels.</param>
+        public static Rect HorsDesBarres(Rect horsDesEncoches, Vector2 ecran, (int Gauche, int Haut, int Droite, int Bas) barres) => Rect.MinMaxRect(
+            Mathf.Max(horsDesEncoches.xMin, barres.Gauche), Mathf.Max(horsDesEncoches.yMin, barres.Bas),
+            Mathf.Min(horsDesEncoches.xMax, ecran.x - barres.Droite), Mathf.Min(horsDesEncoches.yMax, ecran.y - barres.Haut));
 
         /// <summary>
         /// La marge du bas, en dp, qui garde un contenu à 30 dp du bord et à 8 dp de l'arc des coins (spec UX

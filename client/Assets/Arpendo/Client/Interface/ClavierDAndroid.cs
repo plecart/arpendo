@@ -49,7 +49,7 @@ namespace Arpendo.Client.Interface
         {
             _vueRacine.Call("getWindowVisibleDisplayFrame", _cadreVisible);
             var couvert = Screen.height - _cadreVisible.Get<int>("bottom");
-            return couvert > Screen.safeArea.yMin ? couvert : 0f;
+            return couvert > Systeme.Courant.ZoneSure.yMin ? couvert : 0f;
         }
     }
 }
