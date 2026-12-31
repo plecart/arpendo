@@ -346,9 +346,9 @@ L'ordre : lire le plus haut tag migré dans `migration.env` ; retenir le commit 
 `up --wait --no-recreate postgres`, qui ne démarre la base que si son conteneur manque (premier
 déploiement), puis la migration éphémère `run --rm --no-deps api alembic upgrade head`, qui ne
 touche pas aux dépendances, et le tag devient le plus haut tag migré (`migration.env`, écrit par
-candidat puis renommage) ; le candidat remplace `deploiement.env` ; enfin `up --wait`, qui recrée
-ce qui a changé, puis `caddy` seul est recréé si son `Caddyfile` n'est pas celui du tag ; après ces
-deux étapes réussies seulement, le script se réinstalle depuis le clone du tag
+candidat puis renommage) ; le candidat remplace `deploiement.env` ; le conteneur de `caddy` est
+retiré si son `Caddyfile` n'est pas celui du tag ; enfin `up --wait`, qui recrée ce qui manque ou a
+changé ; après un `up` réussi seulement, le script se réinstalle depuis le clone du tag
 (`install -m 755 depot/infra/deployer.sh /usr/local/sbin/arpendo-deployer`), pour le déploiement
 suivant — même confiance que le compose et le `Caddyfile` du tag, déjà exécutés en root. Chaque
 attente est bornée à 300 s. La migration ne redémarre aucun service — mesuré le 22 décembre 2026
@@ -358,14 +358,28 @@ même conteneur ; sans `--no-deps`, `run` le recrée ; sans conteneur, `up --no-
 base et attend qu'elle soit saine.
 
 **Un `Caddyfile` dont seul le contenu change.** Il est monté en fichier seul : `git checkout` le
-remplace par un nouvel inode, le conteneur garde l'ancien, et `up` ne voit rien à recréer. Le script
-compare donc ce que voit le conteneur au fichier du clone et, s'ils diffèrent, recrée `caddy` seul :
-à ces déploiements-là seulement, une coupure, jusqu'aux 25 s du `grace_period` si un flux est ouvert.
-Comparer au conteneur, et non au commit précédent, rattrape un essai interrompu après l'extraction.
-Les pages d'`infra/site/`, montées par leur répertoire, suivent l'extraction sans rien recréer.
-Mesuré le 31 décembre 2026 sur un projet jetable, à l'image `caddy` épinglée, par le script lui-même
-sous `dash` (Compose v5.8.1, Docker 29.10.2) : ancien contenu après `git checkout` puis `up`, nouveau
-après la recréation ; aucun autre conteneur recréé, et `caddy` pas davantage au même tag redéployé.
+remplace par un nouvel inode, le conteneur garde l'ancien, et `up` ne voit rien à recréer. Avant le
+`up`, le script compare donc ce que voit le conteneur au fichier du clone ; autre ou illisible, il
+retire ce conteneur (`rm --stop --force caddy`, le volume `caddy-data` gardé), et le `up` le recrée.
+Avant, et non après : un `caddy` que son `Caddyfile` rend malsain fait échouer le `up`, et le tag
+précédent ne le rattraperait pas. À ces déploiements-là seulement, une coupure : jusqu'aux 25 s du
+`grace_period` si un flux est ouvert, puis le temps que le `up` ait relancé la base et l'`api`, dont
+`caddy` dépend. Comparer au conteneur, et non au commit précédent, rattrape un essai interrompu après
+l'extraction. Les pages d'`infra/site/`, montées par leur répertoire, suivent l'extraction sans rien
+recréer.
+
+Mesuré le 31 décembre 2026 sur un projet jetable, `caddy` à l'image et à la sonde de production, par
+le script lui-même sous `dash` (Compose v5.8.1, Docker 29.10.2) :
+
+| État de `caddy` avant le déploiement d'un bon `Caddyfile` | Ce que fait le script |
+|---|---|
+| absent : premier déploiement, ou retrait sans `up` | rien à retirer, `rm` sort en 0 ; créé, sain |
+| sain, même contenu | gardé, comme les autres conteneurs |
+| sain, autre contenu | retiré, recréé, sain ; aucun autre conteneur recréé |
+| en marche mais malsain (`admin off`), aussitôt et 20 s après | retiré, recréé, sain |
+| redémarre en boucle (`Caddyfile` invalide), aussitôt | redémarré de lui-même sur le bon fichier avant la lecture : gardé, sain |
+| redémarre en boucle, 20 s après | illisible : retiré, recréé, sain |
+| arrêté, ou en pause | illisible : retiré, recréé, sain |
 
 **Le retour arrière.** Un tag plus ancien que le plus haut tag migré, celui de `migration.env` —
 comparé nombre par nombre : `v1.9.0` précède `v1.10.0` — se déploie sans la base ni la migration,
@@ -399,15 +413,14 @@ Ce qu'un échec laisse :
   `compose run` —, si bien que la base peut porter le schéma du tag alors que `migration.env` ne
   le dit pas : un retour arrière vers le tag d'avant échouerait alors à la migration, et se
   rattrape en redéployant d'abord ce tag-ci ;
-- **au `up`** — `deploiement.env` désigne déjà le nouveau tag, la migration est passée et
-  `migration.env` le porte : le rattrapage est le retour arrière, le déploiement du tag précédent,
-  qui saute la migration. Le déployeur n'est pas réinstallé : un tag dont la pile ne démarre pas ne
-  le remplace pas ;
-- **au `Caddyfile`** — la pile est sur le nouveau tag, mais `caddy` sert encore l'ancien `Caddyfile`
-  (lecture en échec), ou ne démarre pas avec le nouveau et plus rien n'est servi (recréation en
-  échec). Même rattrapage qu'au `up`, déployeur non réinstallé : un `caddy` qui redémarre en boucle
-  lit le `Caddyfile` du tag précédent au redémarrage qui suit son extraction (mesuré le 31 décembre
-  2026, même projet) ;
+- **au retrait de `caddy`** — `deploiement.env` désigne déjà le nouveau tag, la migration est passée
+  et `migration.env` le porte, mais le `up` n'est pas lancé : le reste de la pile tourne encore sur
+  le tag précédent. Même rattrapage qu'au `up`, déployeur non réinstallé ;
+- **au `up`** — `deploiement.env`, la migration et `migration.env` comme ci-dessus : le rattrapage est
+  le retour arrière, le déploiement du tag précédent, qui saute la migration. Un `Caddyfile` fautif
+  finit ici, `caddy` malsain, ou redémarrant en boucle sans plus rien servir : le même rattrapage le
+  remplace (table ci-dessus). Le déployeur n'est pas réinstallé : un tag dont la pile ne démarre
+  pas ne le remplace pas ;
 - **à la réinstallation** — la pile tourne sur le nouveau tag, le script sort en 1 : le
   déployeur installé est à vérifier, et à reposer par l'accès d'administration s'il le faut.
 
@@ -598,7 +611,7 @@ La politique de confidentialité promet 30 jours aux journaux du serveur, adress
 
 | Fichier | Ce qu'il dit |
 |---|---|
-| `/etc/docker/daemon.json` | `{"log-driver": "journald"}` : tout conteneur écrit dans le journal du système, migrations éphémères comprises. Un réglage de l'hôte, pas du compose, pour n'en oublier aucun |
+| `/etc/docker/daemon.json` | `{"log-driver": "journald"}` : tout conteneur écrit dans le journal du système, migrations éphémères comprises. Un réglage de l'hôte, pas du compose, pour n'en oublier aucun ; un `logging:` au compose l'emporterait sur lui, et `api/tests/test_compose_prod.py` l'interdit à chaque service |
 | `/etc/systemd/journald.conf.d/zz-arpendo.conf` | `Storage=persistent` ; un fichier par jour (`MaxFileSec=1day`) ; effacé passé 28 jours (`MaxRetentionSec=28day`) ; aucune copie vers `rsyslog` (`ForwardToSyslog=no`) |
 
 **Pourquoi 28 jours, et non 30.** `journald` efface un fichier entier, à la rotation qui suit les
