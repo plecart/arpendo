@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import NamedTuple
 
-from sqlalchemy import ColumnElement, Select, delete, insert, select, update
+from sqlalchemy import ColumnElement, Select, bindparam, delete, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -128,8 +128,19 @@ class SessionRefused(Exception):
         self.account_id = str(auth_session.account_id) if auth_session else None
 
 
+# Écrites une fois : l'authentification sert chaque requête, et SQLAlchemy ne refait alors ni leur
+# construction ni leur clé de cache.
+_WITH_ACCOUNT = select(AuthSession, Account).join(Account, AuthSession.account_id == Account.id)
+_BY_ID = _WITH_ACCOUNT.where(AuthSession.id == bindparam("key"))
+_BY_DIGEST = _WITH_ACCOUNT.where(AuthSession.refresh_digest == bindparam("key"))
+
+
 async def _live_session(
-    session: AsyncSession, which: ColumnElement[bool], now: datetime, idle_seconds: int
+    session: AsyncSession,
+    which: Select[tuple[AuthSession, Account]],
+    key: uuid.UUID | bytes,
+    now: datetime,
+    idle_seconds: int,
 ) -> tuple[AuthSession, Account]:
     """La session désignée et son compte, lus en une requête ; refusée si elle ne vit plus.
 
@@ -139,13 +150,7 @@ async def _live_session(
     Raises:
         SessionRefused: ``inconnue``, ``revoquee:<raison>`` ou ``expiree``.
     """
-    found = (
-        await session.execute(
-            select(AuthSession, Account)
-            .join(Account, AuthSession.account_id == Account.id)
-            .where(which)
-        )
-    ).one_or_none()
+    found = (await session.execute(which, {"key": key})).one_or_none()
     if found is None:
         raise SessionRefused("inconnue")
     auth_session, account = found
@@ -173,8 +178,8 @@ async def refresh_session(
     Raises:
         SessionRefused: pour toute raison de la ligne ``auth.refresh_refuse``.
     """
-    which = AuthSession.refresh_digest == refresh_digest(refresh_token)
-    auth_session, account = await _live_session(session, which, now, idle_seconds)
+    digest = refresh_digest(refresh_token)
+    auth_session, account = await _live_session(session, _BY_DIGEST, digest, now, idle_seconds)
     _refuse_banned(auth_session, account)
     refreshed = await session.scalar(
         update(AuthSession)
@@ -197,7 +202,7 @@ async def authenticate(
         InvalidAccessToken: si le ``sub`` du jeton n'est pas le compte de sa session.
     """
     auth_session, account = await _live_session(
-        session, AuthSession.id == claims.session_id, now, idle_seconds
+        session, _BY_ID, claims.session_id, now, idle_seconds
     )
     if account.id != claims.account_id:
         raise InvalidAccessToken
