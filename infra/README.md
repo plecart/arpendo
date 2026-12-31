@@ -698,8 +698,9 @@ l'amorçage. C'est la voie des procédures de `documents/setup/rotation-des-secr
    `<ip>` est l'IPv4 publique du poste (`curl -4 https://api.ipify.org`).
 3. **Se connecter** par le compte d'administration qu'`amorcage.sh` a créé, avec la clé
    d'administration : `ssh <administrateur>@api.arpendo.fr`, puis `sudo`, sans mot de passe.
-4. **Refermer**, l'intervention réussie ou non : la règle retirée dans la console, ou les mêmes
-   arguments passés à `delete-rule` :
+4. **Refermer**, l'intervention réussie ou non : la règle retirée dans la console — effective
+   seulement après « Save changes », en bas de page —, ou les mêmes arguments passés à
+   `delete-rule` :
 
    ```
    hcloud firewall delete-rule arpendo --direction in --protocol tcp --port 22 \

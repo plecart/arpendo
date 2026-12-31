@@ -1544,7 +1544,7 @@ moins de 8 h/semaine.
 
 | Priorité | Poste | Pourquoi | Garde-fou |
 |---|---|---|---|
-| **1** | **Mapbox** | Facture **non bornée** par Mapbox : ni plafond de dépense, ni restriction mobile d'un jeton, aucun signal préalable | Aucun jeton dans l'APK — jeton temporaire d'une heure émis par l'api, coupure par suppression du secret serveur (§13.10) ; alerte dès le 1er dollar facturé et sous les paliers gratuits (`04-chiffrage.md` §5) + surveillance du ratio MAU/joueurs |
+| **1** | **Mapbox** | Facture **non bornée** par Mapbox : ni plafond de dépense, ni restriction mobile d'un jeton, aucun signal préalable sans seuil posé | Aucun jeton dans l'APK — jeton temporaire d'une heure émis par l'api, coupure par suppression du secret serveur (§13.10) ; alerte dès le 1er dollar facturé et sous les paliers gratuits (`04-chiffrage.md` §5) + surveillance du ratio MAU/joueurs |
 | **2** | **Sentry** | 5 000 erreurs/mois consommables en heures si une exception boucle | Filtrage entrant + échantillonnage dès le jour 1 |
 | **3** | **Disque de la VM** | La base croît de façon monotone : la facture ne bouge pas, mais le disque se remplit | La purge des positions à 72 h (§12.3) **est un garde-fou**, pas seulement une obligation RGPD ; au-delà de 70 % de disque, la VM monte d'une taille (ADR `backend-05`, `backend-13`) |
 | 4 | Alerte globale du compte Hetzner | Filet de dernier recours, contre ce qu'un jeton d'API fuité provisionnerait hors de la capacité prévue | Alerte de coût à 30 € TTC sur le projet Arpendo : un courriel, pas un plafond (`documents/setup/alertes-de-cout.md`) |
@@ -2187,7 +2187,7 @@ de Hetzner : sans joueur, une dépense au-delà de la capacité prévue n'a aucu
 | §13.10, §13.11, §16 et §18.12 : palier gratuit de Mapbox au seuil non écrit | **25 000 utilisateurs mensuels**, puis 4 $ le millier entamé, lus dans la console de Mapbox |
 
 Raisonnement : `documents/archive/decision-alertes-de-cout.md`. Répercuté aux §13.10, §13.11 et §16, dans
-`04-chiffrage.md` (§1, §3, §4 et §5) et dans l'ADR `backend-05`.
+`04-chiffrage.md` (§1, §3, §4 et §5) et dans les ADR `backend-05` et `backend-07`.
 
 ---
 

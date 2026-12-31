@@ -4,7 +4,8 @@
 le chantier 9 les amende, par `/contradiction` et `repercussions`.
 
 **Corrigé le** 31 décembre 2026 : le renvoi sur les journaux vise l'ADR backend-14, qui remplace le
-point 3 de la « Décision » de l'ADR backend-06.
+point 3 de la « Décision » de l'ADR backend-06. Le même jour, le montant de l'alerte de coût de
+Hetzner, cité du cadrage §13.11, devient 30 € TTC sur le projet Arpendo (cadrage §18.26).
 
 ## Contexte
 
@@ -43,7 +44,7 @@ chacun dans sa portée.
 
 | Issue | Effet |
 |---|---|
-| #37 alertes de coût, jeton Mapbox | Les critères Mapbox et Sentry sont inchangés. « Alerte globale Scaleway à 50 € puis 100 € HT » devient l'alerte de coût du compte Hetzner, aux mêmes seuils : un courriel, pas un plafond (ADR 05). « Aucune alerte sur la VM ni sur PostgreSQL » reste vrai |
+| #37 alertes de coût, jeton Mapbox | Les critères Mapbox et Sentry sont inchangés. « Alerte globale Scaleway à 50 € puis 100 € HT » devient l'alerte de coût de Hetzner, à 30 € TTC sur le projet : un courriel, pas un plafond (ADR 05). « Aucune alerte sur la VM ni sur PostgreSQL » reste vrai |
 | #39 versions, release, piste interne | Côté backend : le tag promeut l'image construite sur `main` (ADR 04). La publication de l'AAB par la CI et `pubspec.yaml` tombent avec l'étude 04, décision 7, et le client Unity : hors de cet ADR |
 | #47 déploiement, préproduction, amorçage | **Gardée et retouchée.** La préproduction sort. Le pare-feu « 443 + 22 restreint » devient « 443, et 22 ouvert par la CI le temps d'un déploiement », par une règle du Cloud Firewall, ce qui rend `fail2ban` inutile. Le script d'amorçage vise une VM Hetzner et ajoute le conteneur `postgres` avec WAL-G, `pg-backup` et la Storage Box. Reste HITL : console Hetzner, ressources facturées |
 | #48 restauration et snapshots | « PITR activé sur l'instance managée » devient : archivage WAL-G actif, rétention de 7 jours notée. L'exercice restaure à une heure donnée dans un conteneur neuf, chronométré, et documenté dans `infra/`. « Snapshot de la VM » sort : la VM se reconstruit par le script d'amorçage, et la reconstruction se joue une fois. L'exercice se joue avant le premier testeur |

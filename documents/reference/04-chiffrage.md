@@ -99,8 +99,8 @@ produit et le dépôt public restent sans réponse.
 ⚠️ **Le risque est l'abus d'un jeton, pas la croissance.** Deux canaux facturent qui détient un
 jeton valide : les MAU (un SDK usurpé en fabrique à volonté, à 4 $ le millier au-delà du
 palier) et les **requêtes directes de tuiles** — 200 000 gratuites par mois, puis 0,25 $ le
-millier. C'est le seul poste du projet capable de produire une facture surprise sans aucun signal
-préalable — d'où le dispositif du cadrage §13.10 : aucun jeton dans l'APK, un jeton temporaire
+millier. C'est le seul poste du projet capable de produire une facture surprise, sans signal
+préalable si aucun seuil n'est posé — d'où le dispositif du cadrage §13.10 : aucun jeton dans l'APK, un jeton temporaire
 d'une heure émis par l'api aux sessions authentifiées, coupure par suppression du secret serveur.
 
 ---
