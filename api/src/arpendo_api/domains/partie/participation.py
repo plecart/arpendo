@@ -16,7 +16,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any, NamedTuple
 
-from sqlalchemy import ColumnElement, Row, and_, exists, insert, select, update
+from sqlalchemy import ColumnElement, Row, and_, exists, func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,6 +32,7 @@ from arpendo_api.domains.partie.models import (
     Game,
     PlayerGame,
 )
+from arpendo_api.domains.territoire.models import Tile
 
 
 class ActiveGame(NamedTuple):
@@ -267,8 +268,10 @@ async def leave_game(
     session: AsyncSession, account_id: uuid.UUID, game_id: uuid.UUID, now: datetime
 ) -> None:
     """Le départ définitif (cadrage §4.4) : la couleur et la place du joueur se libèrent aussitôt,
-    ses tuiles après, au worker. Un joueur déjà parti n'en part pas deux fois : sans effet, même si
-    la partie est close depuis.
+    ses tuiles après, au worker. ``player_left`` garde leur nombre à cet instant, lu après le verrou
+    de la partie pour la raison que donne ``positions.py`` (décision 4 de #252).
+
+    Un joueur déjà parti n'en part pas deux fois : sans effet, même si la partie est close depuis.
 
     Raises:
         ParticipationRefused: ``non_participant``, partie inconnue comprise, puis
@@ -294,4 +297,7 @@ async def leave_game(
     await session.execute(
         update(PlayerGame).where(PlayerGame.id == player_id).values(status=LEFT, left_at=now)
     )
-    await record_event(session, game_id, "player_left", {"player_game_id": str(player_id)})
+    tiles = await session.scalar(select(func.count()).where(Tile.owner_player_game_id == player_id))
+    await record_event(
+        session, game_id, "player_left", {"player_game_id": str(player_id), "tiles": tiles}
+    )

@@ -23,6 +23,7 @@ from conftest import (
     table_de_contrat,
 )
 from fastapi import FastAPI
+from lots import application, lieux_eloignes, lot, marcher, neutraliser, participation, point, s
 from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -167,7 +168,11 @@ async def test_chaque_entree_s_ecrit_au_journal_par_sa_seule_participation(
     ]
 
 
-async def test_chaque_depart_s_ecrit_au_journal_par_sa_seule_participation(
+async def departs(app: FastAPI, partie: ActiveGame) -> list[dict[str, object]]:
+    return [charge for type_, charge in await journal_de(app, partie) if type_ == "player_left"]
+
+
+async def test_chaque_depart_s_ecrit_au_journal_par_sa_participation_et_ses_tuiles(
     app: FastAPI, inscrire: Inscrire
 ) -> None:
     createur, invite = await inscrire(), await inscrire()
@@ -181,9 +186,41 @@ async def test_chaque_depart_s_ecrit_au_journal_par_sa_seule_participation(
     assert await journal_de(app, partie) == [
         ("player_joined", premier),
         ("player_joined", second),
-        ("player_left", premier),
-        ("player_left", second),
+        ("player_left", premier | {"tiles": 0}),
+        ("player_left", second | {"tiles": 0}),
     ]
+
+
+async def test_un_depart_porte_le_nombre_de_tuiles_du_joueur_que_leur_liberation_ne_change_pas(
+    app: FastAPI,
+    moi: OpenedSession,
+    alice: OpenedSession,
+    commune: ActiveGame,
+    maintenant: datetime,
+) -> None:
+    """Les siennes seules : `moi` en a deux, dont une volée à Alice."""
+    lieux = lieux_eloignes(5)
+    await marcher(app, alice, maintenant, *lieux[:4])
+    await marcher(app, moi, maintenant + s(1), *lieux[3:])
+    attendu = [{"player_game_id": str(await participation(app, alice)), "tiles": 3}]
+
+    await faire_partir(app, alice, commune)
+    assert await departs(app, commune) == attendu
+
+    await neutraliser(app)
+    assert await departs(app, commune) == attendu
+
+
+async def test_supprimer_son_compte_ecrit_le_meme_depart_avec_ses_tuiles(
+    app: FastAPI, alice: OpenedSession, commune: ActiveGame, maintenant: datetime
+) -> None:
+    await marcher(app, alice, maintenant, *lieux_eloignes(3))
+    d_alice = await participation(app, alice)
+
+    async with fabrique_de(app).begin() as session:
+        await delete_account(session, alice.account_id, maintenant)
+
+    assert await departs(app, commune) == [{"player_game_id": str(d_alice), "tiles": 3}]
 
 
 # ─── Rejoindre ────────────────────────────────────────────────────────────────
@@ -724,6 +761,16 @@ async def test_deux_departs_simultanes_du_meme_joueur_n_en_font_qu_un(
     assert code is None
     types = [type_ for type_, _ in await journal_de(app, partie)]
     assert types == ["player_joined", "player_left"]
+
+
+async def test_un_depart_qui_attend_une_capture_en_cours_la_compte(
+    app: FastAPI, alice: OpenedSession, commune: ActiveGame, maintenant: datetime
+) -> None:
+    capture = application(alice, lot(maintenant, point(maintenant, lieux_eloignes(1)[0])))
+
+    assert await _course(app, capture, _depart(app, alice, commune)) is None
+
+    assert [charge["tiles"] for charge in await departs(app, commune)] == [1]
 
 
 async def test_lire_les_couleurs_prises_n_attend_pas_une_entree_en_cours(
