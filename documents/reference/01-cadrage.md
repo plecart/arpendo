@@ -1476,7 +1476,8 @@ de 25 000 utilisateurs mensuels (`04-chiffrage.md` §4). Dispositif retenu :
   plus **`styles:tiles`, `styles:read`, `fonts:read` et `datasets:read`** — nommées une à une, et
   rien d'autre. Mapbox ne publie aucune liste figée des portées publiques : il les définit par la
   propriété `public` de `GET /scopes/v1/{username}`, et la console en coche davantage à la création
-  (`vision:read` au 30 août 2026). S'il fuit, ce secret ne sait émettre que des jetons de lecture.
+  (`vision:read` au 30 août 2026). S'il fuit, ce secret n'ouvre que la lecture, mais il
+  peut créer des jetons permanents, à supprimer avec lui (`documents/setup/mapbox.md` §4).
   Il vit dans le `.env` du serveur (règles ci-dessus), jamais dans l'image ni dans l'APK.
 - **Coupure en un geste, sans release** : supprimer ce `sk.` dans la console Mapbox éteint tous
   les jetons temporaires en une heure au plus ; la carte passe dans son état « Erreur » (spec UX
@@ -2185,6 +2186,7 @@ de Hetzner : sans joueur, une dépense au-delà de la capacité prévue n'a aucu
 |---|---|
 | §13.11 : alerte du compte Hetzner à 50 € puis 100 € HT | **30 € TTC, sur le projet Arpendo** : la console n'accepte qu'un montant par projet |
 | §13.10, §13.11, §16 et §18.12 : palier gratuit de Mapbox au seuil non écrit | **25 000 utilisateurs mensuels**, puis 4 $ le millier entamé, lus dans la console de Mapbox |
+| §13.10 : le secret d'émission, s'il fuit, « ne sait émettre que des jetons de lecture » | **Il en crée aussi de permanents** : la coupure supprime tout jeton inconnu du compte |
 
 Raisonnement : `documents/archive/decision-alertes-de-cout.md`. Répercuté aux §13.10, §13.11 et §16, dans
 `04-chiffrage.md` (§1, §3, §4 et §5) et dans les ADR `backend-05` et `backend-07`.

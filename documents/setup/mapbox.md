@@ -39,7 +39,7 @@ son usage, jamais réutilisé d'un usage à l'autre.
 
 | Nom | Portées | Préfixe attendu | Où il vit | À quoi il sert |
 |---|---|---|---|---|
-| `arpendo-api-tokens-<suffixe>`, `-c` depuis le 31 décembre 2026 — un suffixe par rotation, pour que l'ancien et le nouveau ne se confondent pas | `tokens:write` **+** `styles:tiles`, `styles:read`, `fonts:read`, `datasets:read` — **rien d'autre**. La console pré-coche `vision:read` : la décocher avant d'enregistrer | `sk.` | KeePass, `.env` du serveur (`MAPBOX_TOKENS_SECRET`) et `.env` du poste ; **jamais** en secret CI, jamais dans l'image | Émet les jetons temporaires servis à l'app. Ses portées sont le plafond de ce qu'un jeton temporaire peut recevoir : s'il fuit, il ne sait émettre que des jetons de lecture |
+| `arpendo-api-tokens-<suffixe>`, `-c` depuis le 31 décembre 2026 — un suffixe par rotation, pour que l'ancien et le nouveau ne se confondent pas | `tokens:write` **+** `styles:tiles`, `styles:read`, `fonts:read`, `datasets:read` — **rien d'autre**. La console pré-coche `vision:read` : la décocher avant d'enregistrer | `sk.` | KeePass, `.env` du serveur (`MAPBOX_TOKENS_SECRET`) et `.env` du poste ; **jamais** en secret CI, jamais dans l'image | Émet les jetons temporaires servis à l'app. Ses portées sont le plafond de ce qu'un jeton temporaire peut recevoir : s'il fuit, il n'ouvre que la lecture, mais il peut créer des jetons permanents, qui lui survivent peut-être (§4) |
 | `arpendo-editeur` | `styles:tiles`, `styles:read`, `fonts:read`, `datasets:read` ; `vision:read` décochée elle aussi | `pk.` | `client/Assets/Resources/Mapbox/MapboxConfiguration.txt` du seul dossier où le mainteneur regarde la carte, collé par lui dans « Mapbox > Token Configuration » ; ignoré par git et refusé par la build (`client/README.md`). **Jamais** dans une conversation, un commit, un secret de CI ni l'AAB | Affiche les tuiles dans l'éditeur, en Play Mode. Se crée au besoin : aucun n'existe au 27 décembre 2026. Les worktrees des agents n'en ont pas : leur carte reste sans tuiles. Sur le téléphone, l'AAB n'en porte aucun |
 
 Aucun jeton de téléchargement : le SDK pour Unity se résout par son URL git publique (ADR
@@ -122,7 +122,7 @@ Le code : `api/src/arpendo_api/core/mapbox.py` (l'émission et le cache) et `cor
 Jouées sur la production le 31 décembre 2026 (#37). La suppression d'un jeton est définitive chez
 Mapbox : vérifier son nom avant de valider.
 
-**Coupure — en cas d'alerte ou de divergence du ratio MAU / joueurs actifs réels :**
+**Coupure — en cas d'abus probable (§2) ou de divergence du ratio MAU / joueurs actifs réels :**
 
 1. Console Mapbox → supprimer le jeton `arpendo-api-tokens-…` en service. L'émission s'arrête
    aussitôt : `HTTP 401` au premier essai qui a suivi. Un `tk.` déjà distribué reste
@@ -131,10 +131,10 @@ Mapbox : vérifier son nom avant de valider.
    la route d'émission ; la carte passe dans son état « Erreur » (spec UX §3.2), sans release ni action
    des joueurs. Après un soupçon de fuite, supprimer aussi tout jeton inconnu de la liste :
    `tokens:write` en crée aussi de permanents ([Tokens API](https://docs.mapbox.com/api/accounts/tokens/)).
-2. Identifier le compte qui demandait les jetons (journal des requêtes, compteurs de rate limit)
-   et le passer `banned` (cadrage §12.6), par `infra/README.md`, « Fermer un compte », sans refermer le
+2. Identifier le compte qui demandait les jetons et le passer `banned` (cadrage §12.6), par `infra/README.md`, « Fermer un compte », sans refermer le
    22 : l'étape 3 s'en sert. Rien n'outille encore l'identification : l'émission ne journalise pas le
-   compte, et les compteurs vivent dans la mémoire de l'api.
+   compte, et les compteurs vivent dans la mémoire de l'api. Compte non identifié : passer à l'étape 3 et
+   surveiller le ratio.
 3. Recréer le secret (§1) sous un nouveau suffixe, le ranger dans KeePass, le poser sur le serveur
    (« Poser le secret », ci-dessous), puis finir par les étapes 3 et 5 de la rotation. Le service
    reprend au premier jeton émis. À l'exercice, la coupure a duré 23 minutes, gestes compris.
@@ -187,7 +187,7 @@ normale : se fier à la ligne qui suit. Recréer `api` et
 ## Ce qui reste ouvert, et son déclencheur
 
 Un titulaire de compte Arpendo peut demander un jeton frais chaque heure. Ce risque est
-attribuable, limité par compte et bannissable. Le durcissement suivant est l'**attestation Play
+limité par compte, et bannissable une fois le compte identifié (§4). Le durcissement suivant est l'**attestation Play
 Integrity à la connexion** — seule une session attestée obtient un jeton — dont le déclencheur
 est écrit au cadrage §13.7 : divergence du ratio MAU / joueurs, ou publication publique. Il
 dépend de Play App Signing (`documents/setup/google-oauth.md`, « Avant la publication »).
