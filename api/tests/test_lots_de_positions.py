@@ -20,6 +20,7 @@ from conftest import (
     creer_partie,
     en_concurrence,
     fabrique_de,
+    rejoindre_partie,
 )
 from fastapi import FastAPI
 from lots import (
@@ -48,7 +49,7 @@ from arpendo_api.core.redaction import REDACTED
 from arpendo_api.core.sentry import ALERT
 from arpendo_api.domains.compte.sessions import OpenedSession
 from arpendo_api.domains.partie.models import MAX_CAPTURES, Game
-from arpendo_api.domains.partie.participation import active_game, leave_game
+from arpendo_api.domains.partie.participation import ActiveGame, active_game, leave_game
 from arpendo_api.domains.territoire.grid import cell_at, cell_to_hex, parent_cells
 from arpendo_api.domains.territoire.models import CaptureEvent, PositionBatch, StealLock, Tile
 from arpendo_api.domains.territoire.positions import NoActiveGame, alert_many_captures
@@ -171,6 +172,23 @@ async def test_un_vol_change_la_tuile_de_main_et_pose_le_verrou_de_vol(
             "last_steal_at": maintenant + s(310),
         }
     ]
+
+
+async def test_le_vol_d_un_autre_joueur_ne_retarde_pas_le_mien(
+    app: FastAPI,
+    moi: OpenedSession,
+    alice: OpenedSession,
+    commune: ActiveGame,
+    inscrire: Inscrire,
+    maintenant: datetime,
+) -> None:
+    """Le verrou de vol va par voleur et victime : celui de Bob sur Alice n'est qu'à lui."""
+    bob = await inscrire()
+    await rejoindre_partie(app, bob, commune.code, 3)
+    await marcher(app, alice, maintenant, REPUBLIQUE, TEMPLE)
+    await marcher(app, bob, maintenant + s(10), REPUBLIQUE)
+
+    assert prises(await marcher(app, moi, maintenant + s(20), TEMPLE)) == [hexa(TEMPLE)]
 
 
 async def test_les_tuiles_et_le_score_sont_ceux_du_joueur_apres_le_lot(
