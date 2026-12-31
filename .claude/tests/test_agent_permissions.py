@@ -149,6 +149,7 @@ ALLOWED_SCRIPT_CALLS = {
     "merge-lot": ("Bash", f"{MERGE_LOT} 118 {'a' * 40} feat/sessions-liees"),
     "porte-merge-trunk": ("Bash", f"{PORTE_MERGE} trunk 40963627023 main {'a' * 40}"),
     "porte-merge-conversation": ("Bash", f"{PORTE_MERGE} conversation 200 --releve"),
+    "porte-merge-fiche": ("Bash", f"{PORTE_MERGE} fiche 200"),
 }
 
 # Ce que les entrées des scripts ne doivent pas autoriser en passant : un autre script du même
