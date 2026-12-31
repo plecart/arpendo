@@ -300,6 +300,18 @@ async def test_la_trente_et_unieme_lecture_de_la_minute_rend_429_avec_son_delai(
     assert (await lire()).status_code == 200
 
 
+@DES_DEUX_LECTURES
+async def test_une_lecture_refusee_compte_dans_le_debit(
+    app: FastAPI, lire: Lire, inscrire: Inscrire
+) -> None:
+    app.state.rate_counter = FixedWindowCounter(clock=Horloge())
+    etranger = await inscrire()
+
+    statuts = [(await lire(etranger)).status_code for _ in range(31)]
+
+    assert statuts == [403] * 30 + [429]
+
+
 # ─── La mesure ────────────────────────────────────────────────────────────────
 
 BEAUCOUP = 100_000

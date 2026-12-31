@@ -512,8 +512,9 @@ lecture seule. Elle commet : à appeler avant toute écriture.
 
 Le journal tient en deux tables (ADR `backend-03`, « Les quatre tables »), numérotées par une même
 séquence. Les captures sont dans `capture_event` (voir « Territoire »). Tout le reste — arrivées et
-départs, tuiles neutralisées, fin — est dans `game_event`, modèle `GameEvent` de `core/journal.py`,
-décrite ici. En ajout seul, c'est la source de l'audit, du débogage et du flux d'activité.
+départs, tuiles neutralisées, fin et son annonce — est dans `game_event`, modèle `GameEvent` de
+`core/journal.py`, décrite ici. En ajout seul, c'est la source de l'audit, du débogage et du flux
+d'activité.
 
 | Colonne | Ce que la base y met |
 |---|---|

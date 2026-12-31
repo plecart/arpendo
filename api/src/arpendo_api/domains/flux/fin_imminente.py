@@ -51,7 +51,7 @@ async def announce_ending(
     effet si l'annonce n'est pas due. **Ne commet pas** : l'appelant commet.
 
     Tout ce qui décide se lit après le verrou de la partie, par une instruction postérieure, pour la
-    raison que donne ``positions.py`` : aucune contrainte de la base ne tient l'unicité.
+    raison que donne ``positions.py``. Le verrou seul tient l'unicité, sans contrainte de la base.
     """
     await session.execute(select(Game.id).where(Game.id == game_id).with_for_update())
     due = select(Game.id).where(Game.id == game_id, _is_due(minutes, now))

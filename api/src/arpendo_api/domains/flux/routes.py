@@ -137,14 +137,6 @@ async def read_game_state(
     return Response(body, media_type="application/json", headers=headers)
 
 
-_ENTRY_NAMES = {
-    "player_joined": "arrivee",
-    "player_left": "depart",
-    "game_ending": "fin_imminente",
-    "game_ended": "fin",
-}
-
-
 class EntryPlayerView(BaseModel):
     player_game_id: uuid.UUID
     pseudo: str | None
@@ -167,7 +159,7 @@ class EntryView(BaseModel):
 def _entry_view(entry: Entry) -> EntryView:
     return EntryView(
         id=str(entry.seq),
-        type=_ENTRY_NAMES[entry.type],
+        type=entry.type,
         date=entry.date,
         joueur=None if entry.player is None else EntryPlayerView(**entry.player._asdict()),
         tuiles=entry.tiles,
