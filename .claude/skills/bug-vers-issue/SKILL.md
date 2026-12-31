@@ -108,15 +108,16 @@ Règles pour le corps :
 
 ### 6. Montrer le brouillon, confirmer, puis publier
 
-Montre toujours au mainteneur le brouillon complet (titre + corps + labels) et demande : **« On le publie tel quel, on l'édite, ou on annule ? »**
+Montre toujours au mainteneur le brouillon complet (titre + corps + labels + thème) et demande : **« On le publie tel quel, on l'édite, ou on annule ? »**
 
 Après approbation, publie :
 
 ```bash
-python .claude/skills/cycle-pr/scripts/ecriture-relue.py issue create --title "<titre>" --body-file <brouillon> --label <qa-finding> --label <needs-triage>
+python .claude/skills/cycle-pr/scripts/ecriture-relue.py issue create --title "<titre>" --body-file <brouillon> --label <bug> --label <qa-finding> --label <needs-triage>
+python .claude/skills/cycle-pr/scripts/ecriture-relue.py milestone attach <N> --title "<Domaine>" --description "<périmètre du domaine>"
 ```
 
-`<qa-finding>` et `<needs-triage>` sont les labels réels du mapping (« Labels ») ; la sortie porte le numéro créé.
+`<bug>`, `<qa-finding>` et `<needs-triage>` sont les labels réels du mapping (« Labels ») ; la sortie porte le numéro créé, `<N>` du rattachement. `<Domaine>` est celui du comportement en défaut, dans `.claude/pipeline.config.md`, « Périmètre » (`triage/themes-milestones.md`).
 
 En cas de découpage : le parent d'abord, puis les enfants un par un, dans l'ordre des dépendances, chacun par son `issue create` — le corps de chaque enfant porte son parent (`## Parent`) et ses bloqueurs (`## Bloqué par`) sous les numéros que les créations précédentes ont rendus (`references/gabarit-issue-decoupage.md`).
 
@@ -143,7 +144,7 @@ En cas de découpage : le parent d'abord, puis les enfants un par un, dans l'ord
 
 ## Labels
 
-- Toujours les rôles `qa-finding` et `needs-triage`. Les labels réels se lisent dans le mapping de `.claude/pipeline.config.md` : `qa-finding` y figure.
+- Toujours la catégorie `bug` et les rôles `qa-finding` et `needs-triage`, plus le thème : une issue les porte dès sa création (`contraintes.md`, « Création d'issues en cours de cycle »). Les labels réels se lisent dans le mapping de `.claude/pipeline.config.md` : `qa-finding` y figure.
 - N'applique jamais d'autres labels en silence. Si le mainteneur veut `priority/high` ou similaire, il peut l'ajouter pendant le tri.
 
 Si l'un d'eux manque au dépôt, `issue create` refuse en le nommant : s'arrêter et le dire au mainteneur ; `init-projet`, en reconfiguration, le pose (étape 6, « Créer les labels manquants dans GitHub »).
@@ -159,5 +160,5 @@ Si l'un d'eux manque au dépôt, `issue create` refuse en le nommant : s'arrête
 | Oublier de mettre à jour le plan QA après avoir consigné | Remplace `🔴 needs-issue` par `🔴 BUG #N` et ajoute à l'Index des constats, par `issue edit --body-file` (étape 7). |
 | Découper alors qu'une seule issue suffirait | Privilégie l'unique. Découpe uniquement pour des causes racines séparables. |
 | Sauter les liens vers l'issue d'implémentation / le PRD / le commit | Ce sont la trace durable. Inclus-les toujours quand ils sont connus. |
-| Appliquer automatiquement de nombreux labels | Seulement `qa-finding` + `needs-triage`. Le tri ajoute le reste. |
+| Appliquer automatiquement de nombreux labels | Seulement `bug` + `qa-finding` + `needs-triage`, et le thème. Le tri ajoute le reste. |
 | Rédiger sans relire l'intake d'échec écrit | Le bloc d'intake est l'entrée de la plus haute qualité dont tu disposes. Utilise-le tel quel. |

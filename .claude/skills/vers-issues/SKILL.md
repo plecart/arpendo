@@ -66,7 +66,7 @@ Itère jusqu'à ce que l'utilisateur approuve le découpage.
 
 ### 5. Publier les issues sur GitHub
 
-Pour chaque tranche approuvée, la session écrit le corps de l'issue dans un fichier, d'après le template ci-dessous, marqueurs `{{T<k>}}` compris. Chaque issue entre dans le flux de triage normal sous le label `needs-triage` du mapping.
+Pour chaque tranche approuvée, la session écrit le corps de l'issue dans un fichier, d'après le template ci-dessous, marqueurs `{{T<k>}}` compris. Chaque issue entre dans le flux de triage normal sous le label `needs-triage` du mapping et sa catégorie — `enhancement`, ou `bug` pour une tranche qui corrige un défaut.
 
 **Rattache chaque issue à son thème** quand le domaine est évident : le découpage vient d'un plan, tu sais donc de quel domaine relève chaque tranche. Utilise les **domaines** de `.claude/pipeline.config.md` et le milestone homonyme, décrit par le périmètre du domaine — voir `triage/themes-milestones.md`. Si aucun domaine ne couvre une tranche, laisse le thème vide et signale-le : c'est soit du hors-périmètre, soit un domaine manquant dans la config. Rattacher ici évite à `triage` de le refaire issue par issue.
 
@@ -74,9 +74,9 @@ Les issues se publient dans l'ordre des dépendances (bloqueurs d'abord) afin de
 
 **Cet ordre ne résout pas les références croisées hors « Bloquée par ».** Les corps se citent aussi entre eux (« le contrat est fixé avec la tranche X », « s'applique aussi à Y »), dans les deux sens : un ordre topologique sur les seuls bloqueurs laisse forcément des références « en avant » sans numéro. D'où les **marqueurs symboliques** (`{{T3}}`) des corps, et une publication en deux passes suivie d'une **vérification mécanique** — l'ordre de création seul donne une fausse impression de complétude.
 
-**La publication en série part à un `releveur`.** Il reçoit la table ordonnée — fichier, titre, label `needs-triage` du mapping, thème et description du domaine — et, par l'écriture relue (« Délégation ») :
+**La publication en série part à un `releveur`.** Il reçoit la table ordonnée — fichier, titre, labels `needs-triage` et de catégorie du mapping, thème et description du domaine — et, par l'écriture relue (« Délégation ») :
 
-1. publie dans l'ordre des bloqueurs par `issue create --title <titre> --body-file <fichier> --label <label>`, dont la sortie porte le numéro, substitue dans les fichiers suivants les marqueurs dont le numéro est connu, et rattache chaque issue qui a un thème par `milestone attach <N> --title <Domaine> --description <périmètre>` ;
+1. publie dans l'ordre des bloqueurs par `issue create --title <titre> --body-file <fichier> --label <label> --label <catégorie>`, dont la sortie porte le numéro, substitue dans les fichiers suivants les marqueurs dont le numéro est connu, et rattache chaque issue qui a un thème par `milestone attach <N> --title <Domaine> --description <périmètre>` ;
 2. seconde passe, une fois tous les numéros attribués : `issue edit <N> --body-file <fichier>` sur chaque issue dont un marqueur restait ;
 3. relit chaque corps publié et compte les `{{` — 0 attendu.
 
