@@ -210,8 +210,8 @@ def test_chaque_service_est_borne_redemarre_et_sonde(nom: str, bloc: dict[str, A
 
 
 MEMOIRE_DES_SERVICES = 1536
-"""Mo : ce que les plafonds des cinq services peuvent réunir sur les 2 Go de la CPX12 (ADR
-`backend-13`, « Décision », point 3). Le quart restant est à l'hôte et au démon Docker."""
+"""Mo : ce que les plafonds des cinq services peuvent réunir, dimensionnés pour les 2 Go d'une CPX12
+et gardés sur la CX23 (ADR `backend-13`, « Décision », point 3, et « Corrigé le »)."""
 
 MEMOIRE_PENDANT_UN_DEPLOIEMENT = 1856
 """Mo : les mêmes, plus la migration éphémère — un second conteneur du service `api`, que le
@@ -220,7 +220,7 @@ déployeur lance pendant que la pile tourne."""
 
 def test_les_plafonds_de_tous_les_services_tiennent_dans_la_machine() -> None:
     """Un `mem_limit` par service ne protège que si leur somme tient : sinon c'est le noyau qui
-    choisit sa victime, `postgres` compris. Et aucun `cpus` n'atteint le seul vCPU : un service
+    choisit sa victime, `postgres` compris. Et aucun `cpus` n'atteint un vCPU : un service
     emballé laisse aux autres, et à SSH, de quoi répondre. La migration d'un déploiement s'ajoute à
     la pile, aux plafonds de l'`api` : agrandir l'`api` compte deux fois."""
     services = _services()
@@ -233,7 +233,7 @@ def test_les_plafonds_de_tous_les_services_tiennent_dans_la_machine() -> None:
         f"{deploiement} Mo pendant un déploiement, {MEMOIRE_PENDANT_UN_DEPLOIEMENT} au plus"
     )
     processeur = {nom: bloc["cpus"] for nom, bloc in services.items() if bloc["cpus"] >= 1}
-    assert not processeur, f"services qui peuvent prendre tout le vCPU : {processeur}"
+    assert not processeur, f"services qui peuvent prendre un vCPU entier : {processeur}"
 
 
 @pytest.mark.parametrize(("nom", "bloc"), _par_service())

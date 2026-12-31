@@ -158,10 +158,10 @@ Toutes délèguent au `justfile` de la racine — **modifier une commande, c'est
     (adaptateur du SDK) avec `Carte.Tests/`
   - Flux & notifications : `api/src/arpendo_api/domains/flux/`, `client/Assets/Arpendo/*/Flux/`
 - zones sensibles (arrêt humain — cadence dans `.claude/rules/contraintes.md`) : écrans à valider
-  visuellement · authentification — connexion, session, jetons, suppression du compte et sa page web —, **à la cadence « commit sensible »** (`contraintes.md`, « L'arrêt de
-  commit sensible ») : ce qu'on y valide est une décision, qui se lit dans le diff, pas à l'écran
-  — l'arrêt sur les migrations de schéma est levé tant qu'aucun environnement ne porte de données
-  réelles ; à réintroduire au premier déploiement
+  visuellement · **à la cadence « commit sensible »** (`contraintes.md`, « L'arrêt de commit
+  sensible »), où ce qu'on valide est une décision, qui se lit dans le diff, pas à l'écran :
+  authentification — connexion, session, jetons, suppression du compte et sa page web — · migrations
+  de schéma, la production portant la base depuis le 31 décembre 2026
 - hors périmètre : monétisation · analytics produit · iOS (phase 2) · modale « Mes hexagones »
   (post-MVP, cadrage §7.6) · animations de squelette via couches Three.js custom (cadrage §13.1) ·
   exclusion géographique de zones (cadrage §16) · animation du logo pendant le chargement et

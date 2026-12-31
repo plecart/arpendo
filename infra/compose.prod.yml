@@ -1,4 +1,4 @@
-# Pile de production — le serveur unique du cadrage §13.0, une VM Hetzner CPX12 (ADR `backend-13`) :
+# Pile de production — le serveur unique du cadrage §13.0, une VM Hetzner CX23 (ADR `backend-13`) :
 # `caddy`, `api`, `worker`, et la base sur la même machine (ADR `backend-03`) — `postgres`, qui
 # archive chaque WAL par WAL-G vers la Storage Box, et `pg-backup`, qui y pousse une sauvegarde de
 # base par jour. Seul `caddy` publie un port ; les autres ne se joignent que par le réseau interne.
@@ -13,13 +13,14 @@
 # `deploiement.env` que le déploiement écrit à chaque tag (images, version) et l'amorçage de la
 # machine sont le périmètre de #47 — voir `infra/README.md`.
 #
-# Dimensionnement — CPX12, 1 vCPU / 2 Go (ADR `backend-13`, « Décision », point 3). Mémoire :
+# Dimensionnement — pour une CPX12, 1 vCPU / 2 Go (ADR `backend-13`, « Décision », point 3), et gardé
+# tel quel sur la CX23, 2 vCPU / 4 Go, où il tient. Mémoire :
 # postgres 640 + pg-backup 320 + api 320 + worker 160 + caddy 96 = 1 536 Mo, le reste à l'hôte, au
 # démon Docker et au cache de pages. Pendant un déploiement, la migration éphémère, second conteneur
-# du service `api`, ajoute ses 320 Mo : 1 856 Mo. Le repos est relevé dans l'ADR (« Contexte ») ; la
+# du service `api`, ajoute ses 320 Mo : 1 856 Mo. Le repos est relevé dans l'ADR (« Conséquences ») ; la
 # charge n'est pas mesurée. CPU : des plafonds, pas des réservations — la somme dépasse 1 à dessein,
 # chaque service peut prendre le sien quand les autres dorment ; aucun ne peut prendre la machine.
-# `api/tests/test_compose_prod.py` tient la somme et ce dernier point. À relever avec la machine.
+# `api/tests/test_compose_prod.py` tient la somme et ce dernier point.
 
 # Nom de projet : sans lui, Compose prendrait celui du répertoire — `infra`, le même que la pile
 # de développement lancée par `just up` ; un `down` sur ce fichier viserait alors ses conteneurs.

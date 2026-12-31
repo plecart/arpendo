@@ -38,7 +38,7 @@ sont dans le [cadrage](documents/reference/01-cadrage.md) (§4), l'interface dan
 ## Où en est le projet
 
 Le code est un socle : le joueur se connecte et la carte s'ouvre, mais il n'y a encore aucune
-partie, et rien n'est déployé.
+partie. L'API et les pages d'`arpendo.fr` sont en production depuis le 31 décembre 2026.
 
 - **Fait** : le cadrage, la spécification d'interface, l'identité visuelle et le chiffrage, amendés
   sur la refonte de décembre 2026, close le 13 ; vingt et un ADR acceptés, dont neuf sous une
@@ -49,8 +49,8 @@ partie, et rien n'est déployé.
   retiré depuis. La vague 1 a ajouté les prototypes du client SSE et de la saisie de texte en UI
   Toolkit, essayés sur téléphone, et l'authentification Google ; la vague 2, le démarrage de l'app
   jusqu'à une session ouverte, le choix du pseudo à la première connexion et le jeton Mapbox temporaire.
-- **En cours** : la suite de la vague 2, le déploiement par la CI (#47).
-- **Plus tard** : le client de jeu sur ces prototypes, les parties et le premier déploiement.
+- **En cours** : la suite de la vague 2.
+- **Plus tard** : le client de jeu sur ces prototypes et les parties.
   Le MVP est fini quand deux parties se terminent au timer, sur des téléphones installés depuis la
   piste de test interne, dont un Xiaomi et un Samsung. Viennent ensuite iOS, les notifications push
   et le flux d'activité complet.

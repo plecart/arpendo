@@ -33,9 +33,6 @@ et eux seuls (doc de Docker Compose, `docker compose up`) ; `compose ps` les mon
 d'`infra/README.md` ; recréer `postgres` redémarre la base. La durée de la coupure n'est pas
 mesurée.
 
-La pile de production n'est pas encore déployée (#47) : seule la clé d'administration de la VM se
-tourne aujourd'hui ; les autres sections s'appliquent dès le déploiement.
-
 ---
 
 ## `AUTH_ACCESS_TOKEN_KEY` — la clé des jetons d'accès
