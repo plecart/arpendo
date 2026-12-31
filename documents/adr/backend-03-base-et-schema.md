@@ -19,6 +19,10 @@ décision ne change pas.
 `capture_event_player_seq`, qui donne la dernière capture d'un joueur. « Les quatre tables » suit. La
 décision ne change pas.
 
+**Corrigé le** 31 décembre 2026 (PR #284) : `position_batch` porte un second index,
+`position_batch_player_accepted_until`, qui donne les derniers lots d'un joueur sans relire les 72 h
+qu'il garde. « Les quatre tables » et « Conséquences » suivent. La décision ne change pas.
+
 ## Contexte
 
 L'étude 04 arrête quatre tables : `capture_event`, en ajout seul et séquencée, chaque lot s'appliquant
@@ -133,6 +137,8 @@ CREATE TABLE position_batch (
     PRIMARY KEY (player_game_id, id)
 );
 CREATE INDEX position_batch_received_at ON position_batch (received_at);
+CREATE INDEX position_batch_player_accepted_until
+    ON position_batch (player_game_id, accepted_until);  -- la vitesse, d'un lot au suivant
 ```
 
 Ces tables s'appuient sur des **tables voisines**, que le chantier 9 détaillera :
@@ -182,9 +188,9 @@ effet double.
 
 - `domain_event`, avec son UUID, est remplacée par `game_event`. Rien n'étant déployé, la migration
   initiale se réécrit au lieu de s'empiler.
-- Aucun index sur `position_batch` par joueur : la limite de 30 lots par minute vit en mémoire
-  (ADR 01). L'heure du dernier lot d'un joueur (étude 04 §5) se garde dans une colonne de
-  `player_game`.
+- La limite de 30 lots par minute vit en mémoire (ADR 01), sans lire `position_batch` : son index
+  par joueur ne sert qu'à la mesure de la vitesse. L'heure du dernier lot d'un joueur (étude 04 §5)
+  se garde dans une colonne de `player_game`.
 - Le rejeu d'environ 100 000 lignes devrait prendre moins d'une seconde, par un parcours d'index. C'est
   une estimation, à mesurer au test de charge (§13.11).
 - **La base devient la charge du mainteneur.**

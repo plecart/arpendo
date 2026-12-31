@@ -112,6 +112,7 @@ class PositionBatch(Base):
         CheckConstraint(
             func.jsonb_array_length(column("points")).between(1, MAX_POINTS), name="points"
         ),
+        Index("position_batch_player_accepted_until", "player_game_id", "accepted_until"),
         Index("position_batch_received_at", "received_at"),
     )
 

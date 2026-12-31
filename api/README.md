@@ -880,6 +880,12 @@ lui sur 100 000 captures, 37 ms sur 500 000, moins de 0,1 ms avec (mesuré le 28
 requête écrite sur l'égalité du joueur l'ignore dès que la table a ses statistiques ; `_players`
 (`domains/flux/lecture.py`) dit pourquoi.
 
+`position_batch` a deux index : `(received_at)` pour la purge, et `(player_game_id, accepted_until)`
+pour les lots d'où repart la mesure de la vitesse. Le second évite de relire les 72 h du joueur à
+chaque lot : environ 20 ms sans lui pour un joueur qui en garde 35 520, 0,2 ms avec, sans surcoût
+mesurable à l'insertion (mesuré le 31 décembre 2026). `_load_trail`
+(`domains/territoire/positions.py`) dit pourquoi sa requête porte une borne haute.
+
 **Le plafond.** À 500 000 captures (`MAX_CAPTURES`), la partie continue mais les captures en trop
 sont refusées, et une ligne `captures.plafond_atteint` dit la partie, la participation et leur
 nombre. Le lot qui atteint 150 000 fait partir l'alerte Sentry `captures-nombreuses`, une fois
