@@ -24,7 +24,8 @@ Obtenue, dépasser 8 vCPU au total demandera d'abord une hausse.
    s'arrête jusqu'au suivant (`documents/setup/rotation-des-secrets.md`, « `HCLOUD_TOKEN` »).
 2. « Servers », « Volumes », « Load Balancers », « IPs », « Storage Boxes », snapshots : relever ce qui n'est
    pas attendu — une VM, une Storage Box et une IPv4, le 31 décembre 2026. « Activities » liste
-   les créations, datées. Pare-feu `arpendo` : ne garder que le 443 — un `deploy` coupé par l'étape 1 y
+   les créations, datées ; une action inconnue sur la VM de production fait tourner tous les secrets de
+   son `.env`. Pare-feu `arpendo` : ne garder que le 443 — un `deploy` coupé par l'étape 1 y
    laisse sa règle —, et valider par « Save changes », en bas de page.
 3. **Supprimer** ce qui est inconnu. Jamais la VM de production ni la Storage Box sans avoir vérifié leur
    nom : elles portent la base et ses archives.
@@ -67,4 +68,5 @@ lue le 31 décembre 2026).
 Dans la console, `|` s'écrit sans barre oblique. Les motifs suivent `core/redaction.py` et
 `core/sentry.py`, qui font foi, dans la syntaxe de Rust : ni regard avant, ni regard arrière, et `[0-9]`
 au lieu de `\d`, que Sentry refuse ici (« Compiled regex is too large »). Changer un motif du serveur se
-répercute ici.
+répercute ici. Un écart connu : de deux jetons de 43 caractères séparés d'un seul caractère, le second
+n'est pas masqué.
