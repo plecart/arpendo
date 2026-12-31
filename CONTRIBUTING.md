@@ -80,7 +80,7 @@ jour —, puis la page rendue publique une fois le déploiement vert. En échec,
 
 **Comment en retirer une.** Ni le tag ni la page ne se suppriment. Une version fautive renvoie à celle
 qui la corrige. Une version dangereuse s'ouvre par « Retirée », la raison et la version à prendre, perd
-son APK, et le serveur revient par le tag précédent.
+son APK, et le serveur revient au dernier tag sain.
 
 ## Les règles qui ne se négocient pas
 
