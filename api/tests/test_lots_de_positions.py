@@ -40,7 +40,7 @@ from lots import (
     prises,
     s,
 )
-from sqlalchemy import event, update
+from sqlalchemy import event, insert, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.core.logs import configure_logging
@@ -380,6 +380,40 @@ async def test_les_lots_d_avant_l_ancre_ne_se_lisent_pas(
 
     with pytest.raises(KeyError):
         await marcher(app, moi, maintenant + s(40), REPUBLIQUE)
+
+
+async def test_un_lot_ne_parcourt_pas_tous_ceux_que_le_joueur_garde(
+    app: FastAPI, moi: OpenedSession, maintenant: datetime, transaction: AsyncSession
+) -> None:
+    """Un lot toutes les 3 s : ceux des 30 dernières secondes et l'ancre suffisent. PostgreSQL
+    compte les lignes que la transaction lit dans la table, celles qu'un filtre écarte comprises."""
+    joueur, heures = await participation(app, moi), [maintenant - s(3 * n) for n in range(2_000)]
+    await transaction.execute(
+        insert(PositionBatch),
+        [
+            {
+                "player_game_id": joueur,
+                "id": uuid.uuid4(),
+                "sent_at": heure,
+                "received_at": heure,
+                "accepted_until": heure,
+                "points": [{"accepted": False}],
+                "outcome": {},
+            }
+            for heure in heures
+        ],
+    )
+    await transaction.execute(text("ANALYZE position_batch"))
+
+    await application(moi, lot(maintenant, point(maintenant, REPUBLIQUE)))(transaction)
+
+    lues = await transaction.scalar(
+        text(
+            "SELECT seq_tup_read + idx_tup_fetch FROM pg_stat_xact_user_tables "
+            "WHERE relname = 'position_batch'"
+        )
+    )
+    assert 0 < lues < 20
 
 
 # ─── Le lot en retard, le joueur parti ────────────────────────────────────────

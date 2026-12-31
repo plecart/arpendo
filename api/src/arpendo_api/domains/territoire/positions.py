@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from typing import Any, NamedTuple
 
 import structlog
-from sqlalchemy import Row, func, insert, select, update
+from sqlalchemy import Row, func, insert, literal_column, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -171,6 +171,10 @@ async def _load_trail(
     D'un lot au suivant, les positions acceptées d'un joueur ne reculent jamais : le dernier lot
     fini 30 s avant cette position, et ceux d'après, suffisent. Un lot sans position acceptée n'a
     pas d'``accepted_until``, et aucune des deux comparaisons ne le retient.
+
+    La borne haute n'écarte rien. Sans elle, le planificateur estime à un tiers de la table ce que
+    retient la borne basse, qu'il ne connaît pas encore : d'un joueur presque seul dans la table,
+    il peut parcourir tous les lots plutôt que ``position_batch_player_accepted_until``.
     """
     own, accepted_until = PositionBatch.player_game_id == player.id, PositionBatch.accepted_until
     anchor_limit = first_at - SPEED_WINDOW
@@ -179,7 +183,12 @@ async def _load_trail(
     ).scalar_subquery()
     batches = await session.execute(
         select(PositionBatch.points, PositionBatch.sent_at, PositionBatch.received_at)
-        .where(own, accepted_until >= func.coalesce(last_before, anchor_limit))
+        .where(
+            own,
+            accepted_until.between(
+                func.coalesce(last_before, anchor_limit), literal_column("'infinity'")
+            ),
+        )
         .order_by(accepted_until, PositionBatch.received_at)
     )
     trail = []
