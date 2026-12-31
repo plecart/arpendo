@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Arpendo.Client.Carte;
 using Arpendo.Client.Interface;
 using Arpendo.Client.Partie;
+using Arpendo.Client.Reseau;
 using Arpendo.Domaine.Carte;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Partie;
@@ -34,6 +34,7 @@ namespace Arpendo.Client
         int _couches;
 
         // Sans serveur, dans l'éditeur : null.
+        ClientAuthentifie _client;
         IPartieDuJoueur _serveur;
         JetonDeCarte _jeton;
         PiloteDuJetonDeCarte _pilote;
@@ -66,13 +67,15 @@ namespace Arpendo.Client
 
         /// <summary>Le relie au serveur : la carte s'ouvrira au premier jeton. À appeler une fois, avant
         /// <see cref="Entrer"/>.</summary>
-        /// <param name="demanderUnJeton">Une demande de jeton de carte (<see cref="ClientDuJetonDeCarte.Demander"/>).</param>
+        /// <param name="client">Le client des routes à jeton du processus : le jeton de carte se demande par lui, et une
+        /// session perdue se constate à la fin de chacun de ses échanges.</param>
         /// <param name="partie">La partie du joueur, relue à chaque retour au premier plan.</param>
         /// <param name="reprises">Les reprises du processus : le réseau absent s'y voit.</param>
-        public void Relier(Func<Task<ReponseDeJeton>> demanderUnJeton, IPartieDuJoueur partie, Reprises reprises)
+        public void Relier(ClientAuthentifie client, IPartieDuJoueur partie, Reprises reprises)
         {
-            _serveur = partie;
-            _jeton = new JetonDeCarte(demanderUnJeton);
+            (_client, _serveur) = (client, partie);
+            client.EchangeFini += Constater;
+            _jeton = new JetonDeCarte(new ClientDuJetonDeCarte(client).Demander);
             var acces = new AccesAuxTuiles(_jeton, () => DateTimeOffset.UtcNow);
             _pilote = gameObject.AddComponent<PiloteDuJetonDeCarte>();
             _pilote.Piloter(_jeton, acces, reprises, _habillage.Signaler, () => OuvrirLaCarte(acces));
@@ -82,6 +85,8 @@ namespace Arpendo.Client
         /// <param name="partie">La partie, telle qu'elle vient d'être lue : la couleur et le terme ont pu changer.</param>
         public void Entrer(PartieActive partie)
         {
+            // Un échange d'avant a pu partir avec une session perdue depuis : sa fin figerait la nouvelle.
+            _client?.OublierLesEchangesEnRoute();
             _partie = partie;
             _cadreDuHaut.Afficher(partie);
             if (_personnage != null)
@@ -110,10 +115,8 @@ namespace Arpendo.Client
             RejouerLaDemonstration();
         }
 
-        /// <summary>L'issue d'un échange authentifié, à lui donner toutes (<see cref="Reseau.ClientAuthentifie.EchangeFini"/>) ;
-        /// sans effet quand il n'est pas affiché.</summary>
-        /// <param name="issue">L'issue.</param>
-        public void Constater(IssueAuthentifiee issue)
+        // La fin d'un échange authentifié, quel que soit l'appel.
+        void Constater(IssueAuthentifiee issue)
         {
             if (!gameObject.activeSelf)
                 return;
@@ -126,8 +129,8 @@ namespace Arpendo.Client
             }
         }
 
-        /// <summary>L'application sort de sa pause : un échange dit si la session vit encore, et <see cref="Constater"/> le
-        /// reçoit. Sans effet quand l'écran n'est pas affiché.</summary>
+        /// <summary>L'application sort de sa pause : un échange dit si la session vit encore. Sans effet quand l'écran n'est
+        /// pas affiché.</summary>
         public void RevenirAuPremierPlan()
         {
             // Une route à jeton, et non le relais : seul le serveur sait qu'un jeton encore frais ne vaut plus.
