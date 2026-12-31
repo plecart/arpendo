@@ -1463,7 +1463,7 @@ sait restreindre un jeton que par URL de navigateur, restriction qui rend le jet
 par un SDK mobile ; il n'existe ni restriction par nom de paquet, ni plafond de dépense. Un jeton
 public (`pk.`) cuit dans l'APK serait extractible, anonyme et irrévocable sans nouvelle release :
 facture non bornée. Le SDK pour Unity relève du plan standard, à l'usage, avec un palier gratuit
-dont le seuil n'est pas écrit (`04-chiffrage.md` §4). Dispositif retenu :
+de 25 000 utilisateurs mensuels (`04-chiffrage.md` §4). Dispositif retenu :
 
 - **Aucun jeton Mapbox permanent dans l'APK.** L'app demande à l'api un **jeton temporaire**
   (`tk.`, Tokens API, durée maximale d'une heure, les quatre portées de lecture nommées ci-dessous
@@ -1544,10 +1544,10 @@ moins de 8 h/semaine.
 
 | Priorité | Poste | Pourquoi | Garde-fou |
 |---|---|---|---|
-| **1** | **Mapbox** | Facture **non bornée** par Mapbox : ni plafond de dépense, ni restriction mobile d'un jeton, aucun signal préalable | Aucun jeton dans l'APK — jeton temporaire d'une heure émis par l'api, coupure par suppression du secret serveur (§13.10) ; alerte dès le 1er dollar facturé (seuil du palier gratuit non écrit, `04-chiffrage.md` §4) + surveillance du ratio MAU/joueurs |
+| **1** | **Mapbox** | Facture **non bornée** par Mapbox : ni plafond de dépense, ni restriction mobile d'un jeton, aucun signal préalable | Aucun jeton dans l'APK — jeton temporaire d'une heure émis par l'api, coupure par suppression du secret serveur (§13.10) ; alerte dès le 1er dollar facturé et sous les paliers gratuits (`04-chiffrage.md` §5) + surveillance du ratio MAU/joueurs |
 | **2** | **Sentry** | 5 000 erreurs/mois consommables en heures si une exception boucle | Filtrage entrant + échantillonnage dès le jour 1 |
 | **3** | **Disque de la VM** | La base croît de façon monotone : la facture ne bouge pas, mais le disque se remplit | La purge des positions à 72 h (§12.3) **est un garde-fou**, pas seulement une obligation RGPD ; au-delà de 70 % de disque, la VM monte d'une taille (ADR `backend-05`, `backend-13`) |
-| 4 | Alerte globale du compte Hetzner | Filet de dernier recours, contre ce qu'un jeton d'API fuité provisionnerait hors de la capacité prévue | Alerte de coût à 50 € puis 100 € HT : un courriel, pas un plafond (ADR `backend-05`) |
+| 4 | Alerte globale du compte Hetzner | Filet de dernier recours, contre ce qu'un jeton d'API fuité provisionnerait hors de la capacité prévue | Alerte de coût à 30 € TTC sur le projet Arpendo : un courriel, pas un plafond (`documents/setup/alertes-de-cout.md`) |
 
 > **Ce qui n'a pas besoin d'alerte propre :** la VM, base comprise, est facturée à la **capacité
 > provisionnée**. Sa facture est prévisible au centime et ne peut pas déraper toute seule.
@@ -1677,7 +1677,7 @@ L'historique des parties terminées sort du MVP ; l'instantané de fin reste éc
 | **Délai MVP** | 6-9 mois à <8 h/semaine. Variante réduite (~3 mois) à proposer |
 | **Plugin de capture maison** | Parades constructeur et filtre de Kalman à écrire ; Doze et les surcouches constructeur peuvent tuer la capture. Les essais se font sur le seul téléphone du mainteneur : le risque propre aux autres constructeurs est accepté (ADR `backend-12`). **Parade : interface `LocationProvider`** et processus `:capture` séparé (§13.2) |
 | **SDK Mapbox pour Unity** | Petite équipe ; annoncé « best-effort » sous Unity 6.3 ; deux contournements de l'essai (URP, source de tuiles qui relit le jeton) dépendent de son fonctionnement interne ; la règle des 12 mois des conditions Mapbox impose une montée de version par an. **Parade : l'essai de la carte rejoué à chaque version** (étude `04-architecture-mvp` §5) |
-| **Jeton Mapbox** | **Risque financier n°1.** Plan standard à l'usage, palier gratuit au seuil non écrit (`04-chiffrage.md` §4) ; Mapbox n'offre ni plafond ni restriction mobile. **Parade : aucun jeton dans l'APK** — jeton temporaire d'une heure émis par l'api aux sessions authentifiées, secret serveur à portée minimale, coupure sans release, **alerte de budget dès le 1er dollar** (§13.10) |
+| **Jeton Mapbox** | **Risque financier n°1.** Plan standard à l'usage, palier gratuit de 25 000 utilisateurs mensuels (`04-chiffrage.md` §4) ; Mapbox n'offre ni plafond ni restriction mobile. **Parade : aucun jeton dans l'APK** — jeton temporaire d'une heure émis par l'api aux sessions authentifiées, secret serveur à portée minimale, coupure sans release, **alerte de budget dès le 1er dollar** (§13.10) |
 | **Serveur unique = point de défaillance unique** | **Assumé au MVP.** Une panne de la VM rend le service totalement indisponible. Atténuation : VM reconstructible par script (§13.11), moniteur d'uptime branché dès le jour 1 ; pas de sauvegarde de la VM (ADR `backend-05`). La donnée, elle, est protégée par WAL-G : restauration à la minute sur 7 jours (ADR `backend-03`) |
 | **IP d'origine exposée** (pas de WAF de bordure pendant la bêta) | **Assumé.** Exposition au DDoS volumétrique, acceptable sur une piste de test interne à ≤100 testeurs. Déclencheur de réactivation écrit en §13.7 |
 | **Correctifs OS et Docker à la charge du porteur** | ~15 min/mois avec `unattended-upgrades` et reconstruction d'image par la CI. Contrepartie assumée de l'auto-hébergement |
@@ -2175,6 +2175,19 @@ Le tri de #273 a comparé quatre façons de publier une version. Le mainteneur a
 | §14.1 : « Versioning sémantique automatique (commits conventionnels → changelog, tag et release GitHub) » | **Versioning sémantique, par palier** : numéro proposé, page rédigée pour un joueur, tag après l'accord explicite du mainteneur |
 
 Raisonnement : ADR `backend-15`. Répercuté au schéma d'architecture, au §13.7 et au §14.1.
+
+### 18.26 Révision du 31 décembre 2026, les alertes de coût posées
+
+Les alertes ont été posées dans les consoles le 31 décembre 2026 (#37). Le mainteneur a resserré celle
+de Hetzner : sans joueur, une dépense au-delà de la capacité prévue n'a aucune raison d'être.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §13.11 : alerte du compte Hetzner à 50 € puis 100 € HT | **30 € TTC, sur le projet Arpendo** : la console n'accepte qu'un montant par projet |
+| §13.10, §13.11, §16 et §18.12 : palier gratuit de Mapbox au seuil non écrit | **25 000 utilisateurs mensuels**, puis 4 $ le millier entamé, lus dans la console de Mapbox |
+
+Raisonnement : `documents/archive/decision-alertes-de-cout.md`. Répercuté aux §13.10, §13.11 et §16, dans
+`04-chiffrage.md` (§1, §3, §4 et §5) et dans l'ADR `backend-05`.
 
 ---
 

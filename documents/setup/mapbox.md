@@ -39,7 +39,7 @@ son usage, jamais réutilisé d'un usage à l'autre.
 
 | Nom | Portées | Préfixe attendu | Où il vit | À quoi il sert |
 |---|---|---|---|---|
-| `arpendo-api-tokens` | `tokens:write` **+** `styles:tiles`, `styles:read`, `fonts:read`, `datasets:read` — **rien d'autre**. La console pré-coche `vision:read` : la décocher avant d'enregistrer | `sk.` | KeePass, `.env` du serveur (`MAPBOX_TOKENS_SECRET`) et `.env` du poste ; **jamais** en secret CI, jamais dans l'image | Émet les jetons temporaires servis à l'app. Ses portées sont le plafond de ce qu'un jeton temporaire peut recevoir : s'il fuit, il ne sait émettre que des jetons de lecture |
+| `arpendo-api-tokens-<suffixe>`, `-c` depuis le 31 décembre 2026 — un suffixe par rotation, pour que l'ancien et le nouveau ne se confondent pas | `tokens:write` **+** `styles:tiles`, `styles:read`, `fonts:read`, `datasets:read` — **rien d'autre**. La console pré-coche `vision:read` : la décocher avant d'enregistrer | `sk.` | KeePass, `.env` du serveur (`MAPBOX_TOKENS_SECRET`) et `.env` du poste ; **jamais** en secret CI, jamais dans l'image | Émet les jetons temporaires servis à l'app. Ses portées sont le plafond de ce qu'un jeton temporaire peut recevoir : s'il fuit, il ne sait émettre que des jetons de lecture |
 | `arpendo-editeur` | `styles:tiles`, `styles:read`, `fonts:read`, `datasets:read` ; `vision:read` décochée elle aussi | `pk.` | `client/Assets/Resources/Mapbox/MapboxConfiguration.txt` du seul dossier où le mainteneur regarde la carte, collé par lui dans « Mapbox > Token Configuration » ; ignoré par git et refusé par la build (`client/README.md`). **Jamais** dans une conversation, un commit, un secret de CI ni l'AAB | Affiche les tuiles dans l'éditeur, en Play Mode. Se crée au besoin : aucun n'existe au 27 décembre 2026. Les worktrees des agents n'en ont pas : leur carte reste sans tuiles. Sur le téléphone, l'AAB n'en porte aucun |
 
 Aucun jeton de téléchargement : le SDK pour Unity se résout par son URL git publique (ADR
@@ -49,11 +49,43 @@ Le nom d'utilisateur Mapbox du compte va aussi dans le `.env` (`MAPBOX_USERNAME`
 l'exige dans son chemin. Les deux variables arrivent dans `.env.example` avec l'issue qui les lit,
 jamais avant.
 
-## 2. L'alerte de budget
+## 2. Les alertes
 
-**Account → Billing → alerte dès le premier dollar facturé.** Le seuil du palier gratuit n'est pas
-écrit (chiffrage §4) : l'alerte au premier dollar n'en dépend pas. Elle ne prévient pas l'abus, elle
-le **détecte** — la réponse est en §4.
+Mapbox n'a ni alerte en dollars, ni plafond : ses alertes portent sur l'usage de chaque service et
+n'arrêtent rien ([Invoices and billing](https://docs.mapbox.com/accounts/guides/invoices/), lu le
+31 décembre 2026).
+
+- **Le premier dollar** : un courriel part sans réglage, à l'adresse du compte, la première fois qu'un
+  service dépasse son palier gratuit dans la période.
+- **Avant le premier dollar** : cinq seuils mensuels, posés le 31 décembre 2026 sur
+  <https://console.mapbox.com/account/settings/usage-thresholds>.
+
+| Service | Seuil | Palier gratuit | Ce que dit le courriel |
+|---|---|---|---|
+| Maps SDK for Unity | 100 MAU | 25 000 | Bien plus que les joueurs réels : abus probable. À relever quand le jeu grandit |
+| Maps SDK for Unity | 20 000 MAU | 25 000 | La facture approche |
+| Vector Tiles API | 1 000 requêtes | 200 000 | Un jeton sert hors de l'app, dont l'usage se compte en MAU : zéro requête en décembre 2026 |
+| Raster Tiles API | 1 000 requêtes | 750 000 | Idem |
+| Static Tiles API | 1 000 requêtes | 200 000 | Idem |
+
+Un courriel ne prévient pas l'abus, il le **détecte** : la réponse est en §4.
+
+### Le ratio MAU / joueurs actifs
+
+À lire le dernier jour du mois, et à chaque courriel. Les MAU sont dans les
+[statistiques](https://console.mapbox.com/account/statistics/), service « Maps SDK for Unity », jours
+en UTC. Les joueurs actifs du mois en cours se comptent dans la base (`infra/README.md`, « Fermer un
+compte », étape 1, pour ouvrir `psql`) :
+
+```sql
+SELECT count(DISTINCT account_id) FROM auth_session
+WHERE last_refreshed_at >= date_trunc('month', now(), 'UTC');
+```
+
+La requête ne vaut que pour le mois en cours : `last_refreshed_at` avance à chaque rafraîchissement.
+Les MAU dépassent toujours les joueurs, parce que les essais comptent aussi : 8 en décembre 2026, avant
+tout joueur. **Au-delà du double des joueurs actifs plus une dizaine, chercher un abus** (§4) — une
+règle de départ, à recaler sur les premiers mois de jeu.
 
 ## 3. Ce que fait l'api avec `arpendo-api-tokens`
 
@@ -87,22 +119,62 @@ Le code : `api/src/arpendo_api/core/mapbox.py` (l'émission et le cache) et `cor
 
 ## 4. Coupure et rotation
 
+Jouées sur la production le 31 décembre 2026 (#37). La suppression d'un jeton est définitive chez
+Mapbox : vérifier son nom avant de valider.
+
 **Coupure — en cas d'alerte ou de divergence du ratio MAU / joueurs actifs réels :**
 
-1. Console Mapbox → supprimer `arpendo-api-tokens`. Tous les `tk.` en circulation meurent en une
-   heure au plus. L'api sert encore le `tk.` de son cache jusqu'à cinq minutes de son expiration,
-   puis répond `503 mapbox_injoignable` sur la route d'émission ; la carte passe dans son
-   état « Erreur » (spec UX §3.2), sans release ni action des joueurs.
+1. Console Mapbox → supprimer le jeton `arpendo-api-tokens-…` en service. L'émission s'arrête
+   aussitôt : `HTTP 401` au premier essai qui a suivi. Un `tk.` déjà distribué reste
+   valable et sert encore des tuiles jusqu'à son expiration, une heure au plus. L'api sert encore le
+   `tk.` de son cache jusqu'à cinq minutes de son expiration, puis répond `503 mapbox_injoignable` sur
+   la route d'émission ; la carte passe dans son état « Erreur » (spec UX §3.2), sans release ni action
+   des joueurs.
 2. Identifier le compte qui demandait les jetons (journal des requêtes, compteurs de rate limit)
    et le passer `banned` (cadrage §12.6), par `infra/README.md`, « Fermer un compte ».
-3. Recréer le secret (étape 1), le poser dans le `.env` du serveur et dans KeePass, redémarrer l'api. Le service
-   reprend au premier jeton émis.
+3. Recréer le secret (§1) sous un nouveau suffixe, le ranger dans KeePass, le poser sur le serveur
+   (« Poser le secret », ci-dessous), puis dans les `.env` du poste, qui partagent le même. Le service
+   reprend au premier jeton émis. À l'exercice, la coupure a duré 23 minutes, gestes compris.
 
-**Rotation — au moins tous les 90 jours, ou après tout soupçon de fuite du `.env` :** créer le
-nouveau `sk.` **avant** de supprimer l'ancien, poser le nouveau dans le `.env` et dans KeePass, à la place de l'ancien, redémarrer l'api,
-vérifier qu'un jeton est émis, puis supprimer l'ancien. Redémarrer l'api vide son cache : la
-demande suivante émet un `tk.` avec le nouveau secret. Ceux déjà servis restent valides jusqu'à
-leur expiration, quel que soit le secret qui les a émis.
+**Rotation — au moins tous les 90 jours, ou après tout soupçon de fuite du `.env` :**
+
+1. Créer le nouveau secret (§1) sous un nouveau suffixe, **avant** de toucher à l'ancien, et le ranger
+   dans KeePass à côté de lui.
+2. Le poser sur le serveur et vérifier qu'un jeton est émis (« Poser le secret »).
+3. Le poser dans chaque `.env` du poste — le clone principal et chaque worktree qui en porte un —, puis
+   recréer l'api locale par `just up` : elle émettait avec l'ancien.
+4. Supprimer l'ancien dans la console, puis relancer `verifier` sur le serveur : un `HTTP 401` dit que
+   l'ancienne valeur y était restée.
+5. Refermer le 22 et retirer l'ancien de KeePass.
+
+Redémarrer l'api vide son cache : la demande suivante émet un `tk.` avec le nouveau secret. Ceux déjà
+servis restent valides jusqu'à leur expiration, quel que soit le secret qui les a émis.
+
+### Poser le secret
+
+Sur le serveur, par `infra/README.md`, « Accès d'administration ». Les deux fonctions ne vivent que
+dans la connexion en cours : une nouvelle connexion SSH les redemande.
+
+```bash
+compose() { sudo docker compose -f /opt/arpendo/depot/infra/compose.prod.yml --env-file /opt/arpendo/.env --env-file /opt/arpendo/deploiement.env "$@"; }
+verifier() { compose exec -T api python -c 'import asyncio,os,datetime as d;from arpendo_api.core.mapbox import MapTokenCache as C;t=asyncio.run(C(os.environ["MAPBOX_USERNAME"],os.environ["MAPBOX_TOKENS_SECRET"]).current(d.datetime.now(d.UTC)));print("JETON EMIS, expire a",t.expires_at)' 2>&1 | tail -n 1; }
+```
+
+Cette ligne **seule**, puis la valeur collée à l'invite, qui n'affiche rien :
+
+```bash
+read -rsp "Nouveau secret : " S; echo
+```
+
+Puis l'écriture, qui rend `root 600` et `1`, et la vérification :
+
+```bash
+[ -n "$S" ] && printf 'MAPBOX_TOKENS_SECRET=%s\n' "$S" | sudo sh -c 'f=/opt/arpendo/.env; cp -p $f $f.neuf && { grep -v "^MAPBOX_TOKENS_SECRET=" $f; cat; } > $f.neuf && mv $f.neuf $f && stat -c "%U %a" $f && grep -c "^MAPBOX_TOKENS_SECRET=" $f'; unset S
+compose up -d --wait && verifier
+```
+
+`JETON EMIS` : le secret est bon. `HTTP 401` : il est mal copié, ou supprimé. Recréer `api` et
+`worker` a pris moins de dix secondes.
 
 ---
 
