@@ -659,7 +659,8 @@ Mesuré le 31 décembre 2026 dans un conteneur jetable `ubuntu:24.04` (systemd 2
 noyau, que `rsyslog` lit lui-même (`imklog`, `/etc/rsyslog.conf` d'Ubuntu 24.04) — suivent la
 rotation d'Ubuntu et peuvent dépasser 30 jours (ADR `backend-14`, « Décision », point 3).
 
-**Lire**, sur la VM, par « Accès d'administration » — non vérifié sur la machine :
+**Lire**, sur la VM, par « Accès d'administration » — les deux rendent les mêmes lignes (relevé le
+31 décembre 2026) :
 
 ```
 sudo docker logs --since 1h arpendo-api-1
@@ -789,7 +790,7 @@ ce que la répétition crée porte le préfixe `arpendo-repetition` et disparaî
 - de la place : un second exemplaire de la base doit tenir sur le disque (`df -h /`).
 
 **Les commandes** — non vérifiées : aucune n'a encore tourné. Elles tournent pour la première fois
-au dernier lot de #47 ou à l'exercice de #48, qui les corrige ici. Elles sont écrites pour `bash`,
+à l'exercice de #48, qui les corrige ici. Elles sont écrites pour `bash`,
 le shell de `sudo -i`. `docker run --env-file` lit chaque ligne telle quelle — un `#` hors début
 de ligne appartient à la valeur (doc Docker, `docker container run`, « Set environment
 variables », lue le 22 décembre 2026) : le `.env` du serveur s'écrit sans commentaire en fin de

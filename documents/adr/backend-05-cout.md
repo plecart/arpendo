@@ -1,7 +1,8 @@
 # ADR backend-05 — Coût mensuel
 
 **Statut : Accepté, ligne « VM » et total du point 1, et taille visée par une montée au point 2, de la
-« Décision », remplacés par l'ADR backend-13** le 31 décembre 2026 ; accepté le 7 décembre 2026 · proposé les 4 et 5 décembre 2026 · chantier 4 bis · voie T pour le calcul. Le fournisseur et
+« Décision », remplacés par l'ADR backend-13** le 31 décembre 2026, dont la ligne « Corrigé le » dit
+que la CX23 et la CX33 d'ici valent de nouveau ; accepté le 7 décembre 2026 · proposé les 4 et 5 décembre 2026 · chantier 4 bis · voie T pour le calcul. Le fournisseur et
 le cadre de charge ont été fixés par le mainteneur.
 
 **Corrigé le** 22 décembre 2026 : la VM CX23 est à Helsinki, le repli de l'ADR 01 (« Décision »,

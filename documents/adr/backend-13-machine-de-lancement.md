@@ -8,7 +8,8 @@ l'ADR backend-05 (« Décision »), la ligne « VM » et le total du point 1, et
 point 1 de la « Décision » a joué. La VM est une CX23 à Helsinki, 2 vCPU et 3 815 Mo, disque gardé à
 20 Go, IPv4 gardée. Le coût redevient celui de l'ADR backend-05 : 10,72 € HT, environ 12,9 € TTC par
 mois. Les plafonds du point 3, dimensionnés pour une CPX12, restent à 1 536 Mo et tiennent dans les
-4 Go. « Conséquences » est corrigé ; aucune décision ne change.
+4 Go. « Conséquences » est corrigé ; aucune décision ne change. Le point 4 visait une montée depuis la
+CPX12 : depuis une CX23, la taille visée est de nouveau celle de l'ADR backend-05, point 2, la CX33.
 
 ## Contexte
 
