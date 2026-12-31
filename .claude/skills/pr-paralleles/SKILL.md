@@ -26,8 +26,8 @@ Prérequis : `.claude/pipeline.config.md` existe — sinon s'arrêter et propose
 Chaque appel du lead relit tout son contexte : ce qui y entre se paie à chaque réveil jusqu'à la fin
 de la vague. Relevé le 2026-12-30 sur les leads des vagues 1 à 5 (population close, sauf la 5) :
 trois ou quatre appels par message reçu, un contexte monté jusqu'à 966 000 tokens. Les sessions
-démarrées restent liées, et leurs notes de fin de tour ne se traitent pas (`sessions-liees.md`,
-« Enfants liés ») ; pour le reste, trois règles.
+démarrées restent liées, et leurs notes de fin de tour ne se traitent pas : une ligne au plus, aucun
+appel d'outil (`sessions-liees.md`, « Enfants liés ») ; pour le reste, trois règles.
 
 **Ce que le lead écrit — une ligne par événement.** Une forme, sans paragraphe, liste ni rappel des
 autres sessions :
@@ -724,9 +724,10 @@ catégorie et thème vérifiés. Une vague qui ouvre plus d'issues qu'elle n'en 
 remonter au mainteneur, pas un résultat. Vérifier aussi que chaque issue réalisée en plusieurs
 lots affiche autant de PR liées que `cycle-pr` Étape 8 en attend (cas découpé) : chaque session a
 obéi à « un seul `Closes` », et le trou ne se voit qu'en regardant la population.
-Relever enfin la part des tokens du lead due aux notes de fin de tour, contre 32 à 37 % sur les
-vagues 1 à 4 et 17 % sur la vague 5 (`sessions-liees.md`, « Enfants liés ») : au-dessus de 17 %, le
-dire au mainteneur, qui revoit la règle.
+Faire relever enfin par un `releveur`, sur le transcript du lead, la part des tokens relus dans les
+tours qu'une note de fin de tour a ouverts (message `<side-sessions-event>`), sur le total de ses tours.
+Au-dessus de la part de la vague 5 (`sessions-liees.md`, « Enfants liés »), le dire au mainteneur, qui
+revoit la règle ; la comparaison est indicative, la règle de comptage des vagues 1 à 5 n'étant pas écrite.
 
 **Revue de la règle du sujet, au bilan de la deuxième vague** (`.claude/rules/taille-pr.md`, point 8).
 Le lead agrège les lignes « échappements » des bilans de cycle de la vague (`cycle-pr` Étape 8,
