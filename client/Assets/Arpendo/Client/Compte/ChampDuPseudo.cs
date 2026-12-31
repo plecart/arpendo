@@ -39,7 +39,7 @@ namespace Arpendo.Client.Compte
         readonly TextElement _texte;
         float _corps;
 
-        /// <summary>Le champ, vide, avec son message d'aide.</summary>
+        /// <summary>Le champ, vide et sans message : la page affiche l'aide (<see cref="Afficher"/>).</summary>
         /// <param name="textes">La table des textes.</param>
         public ChampDuPseudo(IReadOnlyDictionary<string, string> textes)
             : base(textes["pseudoTitre"], textes["pseudoAide"], TouchScreenKeyboardType.Default, new Bloc(ClasseUss + "__contour"), Pseudo.LongueurMaximale)

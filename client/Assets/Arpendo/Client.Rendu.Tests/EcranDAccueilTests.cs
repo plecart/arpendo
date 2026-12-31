@@ -163,6 +163,26 @@ namespace Arpendo.Client.Rendu.Tests
             VerifierVisible(Creer);
         }
 
+        // Le bloc du champ monte sans changer de taille : la vue reste où le joueur l'a menée, ou suit un échec plus bas.
+        [UnityTest]
+        public IEnumerator Clavier_ouvert_ce_qui_grandit_dans_creer_ne_ramene_pas_la_vue_au_champ(
+            [ValueSource(nameof(Tailles))] Vector2Int taille, [Values(1f, 1.3f, 1.5f, 2f)] float echelle, [Values("durée", "fin", "échec")] string change, [Values(1f, DensiteFractionnaire)] float densite)
+        {
+            PixelsParDp = densite;
+            yield return Montrer(taille, echelle, clavier: true);
+            Defilement.ScrollTo(_ecran.Q(className: "curseur__ligne"));
+            yield return MiseEnPage();
+            var vue = Defilement.scrollOffset.y;
+            if (change == "fin")
+                _ecran.Fin = "fin le mercredi 14 septembre à 18 h 42, heure de Paris";
+            else
+                Afficher(messageDeCreer: change == "échec" ? Textes.Fr["creerHorsLigne"] : "", duree: change == "durée" ? 604800 : null);
+            yield return MiseEnPage();
+            yield return MiseEnPage();
+            Assert.That(AuChamp, Is.True, "le clavier reste ouvert");
+            Assert.That(Defilement.scrollOffset.y, Is.GreaterThanOrEqualTo(vue - Pixel));
+        }
+
         // Le focus perdu fermerait le clavier, et le bouton descendrait de sous le doigt.
         [UnityTest]
         public IEnumerator Toucher_une_action_garde_le_focus_ou_il_est_et_l_appui([Values] bool clavier)
@@ -266,8 +286,8 @@ namespace Arpendo.Client.Rendu.Tests
 
         LigneDeMessage Message(int bloc) => _ecran.Query<LigneDeMessage>().AtIndex(bloc);
 
-        void Afficher(string messageDeRejoindre = "", IconeDeMessage icone = IconeDeMessage.Aucune, bool peutRejoindre = false, string messageDeCreer = "") =>
-            _ecran.Afficher(DureeDePartie.Preselection, messageDeRejoindre, icone, peutRejoindre, messageDeCreer: messageDeCreer);
+        void Afficher(string messageDeRejoindre = "", IconeDeMessage icone = IconeDeMessage.Aucune, bool peutRejoindre = false, string messageDeCreer = "", int? duree = null) =>
+            _ecran.Afficher(DureeDePartie.Toutes.SingleOrDefault(une => une.Secondes == duree) ?? DureeDePartie.Preselection, messageDeRejoindre, icone, peutRejoindre, messageDeCreer: messageDeCreer);
 
         // Clavier ouvert, le champ a le focus.
         protected override IEnumerator Montrer(Vector2Int taille, float echelle = 1f, bool clavier = false)

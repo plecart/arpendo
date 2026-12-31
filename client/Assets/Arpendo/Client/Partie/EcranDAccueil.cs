@@ -16,8 +16,8 @@ namespace Arpendo.Client.Partie
     /// <remarks>
     /// <para>
     /// Le clavier passe devant les deux blocs, qui gardent leur place dans la colonne : tant que le champ a le focus,
-    /// chaque mise en page la fait défiler de ce qu'il faut pour que « Rejoindre une partie » reste au-dessus de lui.
-    /// Fermé, la colonne reprend sa place avec lui (<c>Accueil.uss</c>).
+    /// elle défile de ce qu'il faut pour que « Rejoindre une partie » reste au-dessus de lui, chaque fois que la place
+    /// visible ou la hauteur de ce bloc change. Fermé, la colonne reprend sa place avec lui (<c>Accueil.uss</c>).
     /// </para>
     /// <para>
     /// Toucher la colonne ailleurs que la saisie lui laisse le focus : le clavier, en se fermant, ôterait la flèche
@@ -58,8 +58,15 @@ namespace Arpendo.Client.Partie
 
             Defilement.contentContainer.AddToClassList("accueil__colonne");
             Remplir(_rejoindre, _creer);
-            foreach (var element in new[] { this, Defilement.contentViewport, _rejoindre })
+            foreach (var element in new[] { this, Defilement.contentViewport })
                 element.RegisterCallback<GeometryChangedEvent>(_ => Placer());
+            _rejoindre.RegisterCallback<GeometryChangedEvent>(change =>
+            {
+                // Le bloc monte aussi quand « Créer ta partie » grandit : la vue reste où le joueur l'a menée. Sous 1 dp,
+                // c'est l'arrondi de sa hauteur au pixel, qui dépend de sa place.
+                if (Mathf.Abs(change.newRect.height - change.oldRect.height) > 1f)
+                    Placer();
+            });
             Defilement.RegisterCallback<PointerDownEvent>(appui =>
             {
                 if (!Champ.Saisie.Contains((VisualElement)appui.target))
