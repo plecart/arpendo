@@ -3,6 +3,7 @@
 import math
 import re
 
+import h3.api.basic_int as h3
 import pytest
 from conftest import RACINE
 
@@ -41,6 +42,14 @@ def test_les_cellules_parentes_sont_celles_des_resolutions_7_et_5() -> None:
     parentes = parent_cells(TUILE_DE_LA_REPUBLIQUE)
 
     assert [cell_to_hex(parente) for parente in parentes] == ["871fb4662ffffff", "851fb467fffffff"]
+
+
+def test_l_ecriture_d_une_tuile_est_celle_de_h3() -> None:
+    """Sur tout le globe : l'enfant central, en résolution 10, de chacune des 122 cellules mères."""
+    tuiles = [h3.cell_to_center_child(mere, 10) for mere in h3.get_res0_cells()]
+
+    assert len(tuiles) == 122
+    assert [cell_to_hex(tuile) for tuile in tuiles] == [h3.int_to_str(tuile) for tuile in tuiles]
 
 
 def test_un_degre_de_latitude_fait_111_km() -> None:

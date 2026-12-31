@@ -12,7 +12,6 @@ from datetime import datetime
 from typing import NamedTuple
 
 from sqlalchemy import exists, func, or_, select
-from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from arpendo_api.core.journal import GameEvent
@@ -43,8 +42,8 @@ class PlayerState(NamedTuple):
 
 
 class GameState(NamedTuple):
-    """Les joueurs présents, par ordre d'arrivée, et les cellules de chacun, triées ; un joueur sans
-    tuile n'y a pas de clé."""
+    """Les joueurs présents, par ordre d'arrivée, et les cellules de chacun, sans ordre ; un joueur
+    sans tuile n'y a pas de clé."""
 
     cursor: int
     players: list[PlayerState]
@@ -147,7 +146,7 @@ async def read_state(session: AsyncSession, game_id: uuid.UUID) -> GameState:
     """L'état complet. Les tuiles d'un joueur parti n'y sont pas, libérées ou non (décision 7)."""
     present = await _present(session, game_id)
     owned = await session.execute(
-        select(Tile.owner_player_game_id, func.array_agg(aggregate_order_by(Tile.cell, Tile.cell)))
+        select(Tile.owner_player_game_id, func.array_agg(Tile.cell))
         .where(Tile.owner_player_game_id.in_(present))
         .group_by(Tile.owner_player_game_id)
     )
