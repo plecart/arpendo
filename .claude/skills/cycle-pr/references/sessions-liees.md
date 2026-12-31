@@ -44,7 +44,7 @@ début (relevé le 2026-12-30). L'application ne réveille le parent ni pour un 
 pilote, ni tant qu'un autre enfant lié travaille (ses consignes, lues le 2026-12-31). Le coût sous cette
 règle n'est pas mesuré : le bilan de vague le relève (`pr-paralleles` étape 8).
 
-- **Ranger** : en vague, le lead et lui seul se range dans la section de la vague (`create_section` à
+- **Ranger** : en vague, le lead, s'il est racine, et lui seul se range dans la section de la vague (`create_section` à
   son titre, `move_sessions` sur `"self"`). Les sessions emboîtées sous lui, coordinatrice et lots
   compris, le suivent (description de `move_sessions`, lue le 2026-12-31) — sans outil de barre
   latérale, le rangement se saute sans message.
@@ -205,7 +205,9 @@ quatre appels sur tout son contexte (`pr-paralleles`, « Garder le lead léger �
 Toute forme admet un suffixe, « — enfants au travail : `local_…`, … », que porte le message d'une
 session qui a démarré des enfants encore au travail : un identifiant par enfant (« Identité »),
 pour la session qui l'archivera, **une fois ces enfants finis** (« Archiver — le contrôle de fin »,
-point 4). Le suffixe suit le dernier champ : un `<chemin>`
+point 4). Une **suite** démarrée depuis une carte de l'émettrice et qui n'a pas fini s'y nomme
+aussi : l'archivage peut l'emporter, et la session qui archive ne la voit pas autrement. Le suffixe
+suit le dernier champ : un `<chemin>`
 s'arrête avant « — enfants au travail ».
 
 En vague, le même message part aussi au
@@ -239,7 +241,7 @@ fois : « cette session a-t-elle autre chose à faire ? ». Six points, chacun l
 2. **Clos** — l'Étape 8 de `cycle-pr` est faite, passe `repercussions` comprise quand elle est due.
 3. **Rien en attente** — aucune question posée sans réponse, aucun geste du mainteneur attendu.
 4. **Rien qui tourne** — ni sous-agent, ni commande de fond, ni session enfant au travail, lue par
-   `get_session` sur chaque `local_…` démarré ; **ni session liée que l'archivage emporterait avant
+   `get_session` sur chaque `local_…` démarré ou nommé par son message de fin ; **ni session liée que l'archivage emporterait avant
    sa fin** : enfant ou suite, inactive sans PR ouverte à elle, ou dans le même worktree, et dont le
    travail n'est pas fini (« Enfants liés »).
 5. **Rien de local** — `git status --porcelain --untracked-files=normal` vide dans son worktree ;
@@ -254,9 +256,10 @@ Tout tient : une session **démarrée par une autre** envoie son message de fin 
 s'archive jamais elle-même ; **son parent** rejoue 1, 3, 4 et 5 avant de l'archiver. Une session qui prend **la suite** d'une autre — lot suivant, relais,
 lead neuf — n'est pas son enfant, même née d'une carte de la sortante : en vague ou sous coordinatrice,
 le lead ou la coordinatrice l'archive ; sinon elle est racine, comme l'est toujours un lead. Elle ne
-compte au point 4 de la sortante que si l'archivage l'emporterait : la sortante attend alors qu'elle ait
-ouvert sa PR ou, pour un lead neuf, qui n'en ouvre pas, que sa vague soit finie — à moins que le
-mainteneur l'ait sortie de l'emboîtement. Pour la sortante d'un relais, le livrable du point 1 est la
+compte au point 4 de la sortante que si l'archivage l'emporterait : la sortante attend alors
+qu'elle ait sa PR ouverte et son propre worktree, sinon qu'elle ait fini — à moins que le mainteneur
+l'ait sortie de l'emboîtement. Le contrôle se rejoue au message suivant, au plus tard au prochain tour
+du mainteneur. Pour la sortante d'un relais, le livrable du point 1 est la
 passation relue ; le point 2 est sans objet ; le point 5 garde l'arbre propre et compare la tête
 locale à `origin/<branche>`, un stash en attente étant nommé, SHA compris, dans la passation. Une racine rend son récapitulatif, puis s'archive (`archive_session` sur `"self"`,
 qui termine la conversation), sauf s'il lui reste une demande du mainteneur à traiter. Un point manque : la session
