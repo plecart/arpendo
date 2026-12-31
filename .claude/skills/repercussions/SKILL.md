@@ -65,8 +65,8 @@ citations, les diffs présentés, le go des cas qui en demandent un. Le reste ch
   son propre worktree, `use_worktree: true` : `repercussions` tourne dans la session PR, dont le
   worktree est retiré après le merge, et une session démarrée dans ce dossier y vivrait et serait
   archivée avec elle (description de `start_session`, lue le 2026-10-23). Inactive sans PR ouverte, elle
-le serait aussi dans son propre worktree : `sessions-liees.md`, « Archiver — le contrôle de fin »,
-point 4, la garde. Ces sessions sont les
+  le serait aussi dans son propre worktree : `sessions-liees.md`, « Archiver — le contrôle de fin »,
+  point 4, la garde. Ces sessions sont les
   enfants de la session qui les démarre, nettoyées au protocole de `sessions-liees.md`
   (« Nettoyage », « Fin de travail »).
 
