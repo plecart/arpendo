@@ -41,8 +41,8 @@ font foi ; elle ne les recopie pas.
 
 ## Ce que les études ont retiré
 Addressables, DOTS, VFX, post-traitement, éclairage : hors du MVP (ADR `client-08`, « Contexte »
-et « Décision », points 8 et 9). Les shaders sont les trois shaders unlit en HLSL de l'ADR
-`client-02`, point 4.7. Rouvrir l'un d'eux contredit un ADR : `decisions-vs-doc.md`.
+et « Décision », points 8 et 9). Les shaders sont les trois shaders unlit de l'étude 03 et celui du
+personnage, en HLSL (ADR `client-02`, point 4.7). Rouvrir l'un d'eux contredit un ADR : `decisions-vs-doc.md`.
 
 ## Langue
 Identifiants C# et Kotlin en français, tests nommés en français ; les identifiants techniques du

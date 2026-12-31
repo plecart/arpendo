@@ -11,6 +11,9 @@ de propre à cet ADR ne reste dû.
 **Corrigé le** 14 décembre 2026 : « Décision », point 10, ne vise que ce qu'Unity importe, comme
 le contrôle de l'ADR client-04 corrigé le même jour. La décision ne change pas.
 
+**Corrigé le** 31 décembre 2026 : « Décision », point 7, compte aussi le shader du personnage, écrit par #214 selon la
+même règle. La décision ne change pas.
+
 ## Contexte
 
 - **La pipeline** : tout le développement passe par des agents Claude Code, en TDD, souvent dans
@@ -101,8 +104,8 @@ le contrôle de l'ADR client-04 corrigé le même jour. La décision ne change p
       Ni variante, ni imbrication porteuse de logique. Les hexagones sont des maillages construits
       en code.
    6. **Interface** : UXML et USS écrits comme du texte. UI Builder reste un outil du mainteneur.
-   7. **Shaders** : les trois shaders unlit de l'étude 03 en HLSL pour l'URP, en fichiers `.shader`
-      courts et relisibles, sans Shader Graph.
+   7. **Shaders** : les trois shaders unlit de l'étude 03, et celui du personnage, en HLSL pour l'URP,
+      en fichiers `.shader` courts et relisibles, sans Shader Graph.
    8. **Réglages du projet** (joueur, Android, graphismes, URP) : posés par un script d'éditeur,
       `Reglages.Appliquer()`, rejoué en batch comme à l'essai 2, et épinglés par des tests
       EditMode. Le YAML de `ProjectSettings/` en est la conséquence, pas la source.

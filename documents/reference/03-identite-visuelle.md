@@ -322,7 +322,7 @@ poser un pied. Elle est **penchée vers l'arrière, toujours face à la caméra*
 l'inclinaison de la carte, elle paraîtrait trapue.
 
 **Niveau de détail.** 320 à 400 triangles. Une seule mesh fermée, un seul matériau, sans normal map.
-Ombré en **deux tons peints dans sa texture** : sans ombrage, un objet en volume se lit comme un
+Ombré en **deux tons peints par son shader** : sans ombrage, un objet en volume se lit comme un
 autocollant. Plus un liseré sombre obtenu par une **coque inversée intégrée** — la technique du
 *backface hull* : une copie de la mesh agrandie de 3 %, normales inversées, matériau `#1A1D18`.
 C'est un contour propre, indépendant de l'éclairage de la scène, et c'est ce qui donne le trait

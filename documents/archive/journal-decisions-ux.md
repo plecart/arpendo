@@ -1286,3 +1286,19 @@ serveur à tort, ce que le cadrage §10 demande d'éviter. Relevé au tri de #19
 **Option écartée.** Garder un seul message : le joueur sans réseau croirait le serveur en panne.
 
 **§ répercuté :** `02-specification-ux.md` §2.6. Vaut pour la suppression du compte (#191) et le départ d'une partie (#193).
+
+## 18.32 Amendement du §3.4.1 du 31 décembre 2026 — le shader du personnage
+
+**Le constat.** Le cadrage §13.1, la spec UX §3.4.1 et l'identité visuelle §1.6 disaient les deux tons du personnage
+« peints dans sa texture », et l'ADR `client-02` comptait trois shaders. Or le personnage passe devant les immeubles, ce
+qui demande un shader à lui. Relevé en codant #214, accordé par le mainteneur.
+
+| Décision | Motif |
+|---|---|
+| Le shader du personnage peint aussi son flanc sombre et son reflet | Le dessin est le même, les bords restent nets à toute taille, et il n'y a pas d'image à produire |
+
+**Option écartée.** Garder la texture : une image à produire et le personnage à reprendre, pour le même rendu ; le
+quatrième shader restait nécessaire.
+
+**§§ répercutés :** `01-cadrage.md` §13.1 et §18.27 ; `02-specification-ux.md` §3.4.1 ; `03-identite-visuelle.md` §1.6 ;
+ADR `client-02`, « Décision », point 4.7.
