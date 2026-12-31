@@ -51,7 +51,7 @@ namespace Arpendo.Client.Partie
             Ecran.RejoindreDemande += () => Suivre(_entree.Rejoindre());
             Ecran.CreerDemande += SurCreer;
             // Hors d'un panneau, le planificateur s'arrête.
-            Ecran.schedule.Execute(ActualiserLEncart).Every(SecondeMs);
+            Ecran.schedule.Execute(ActualiserLaFin).Every(SecondeMs);
         }
 
         /// <summary>La séquence de démarrage est à reprendre (<see cref="EntreeEnPartie.SequenceAReprendre"/>) ; la
@@ -113,7 +113,7 @@ namespace Arpendo.Client.Partie
             // Inactif, un bouton n'apprend rien (spec UX §5) : seul un code incomplet désactive « Rejoindre ».
             Ecran.Afficher(_entree.Duree, _entree.MessageDuCode, _entree.IconeDuCode, _entree.Code.Length == CodeDePartie.Longueur,
                 _entree.ActionEnCours, _entree.MessageDeRejoindre, _entree.MessageDeCreer);
-            ActualiserLEncart();
+            ActualiserLaFin();
             if (_entree.Feuille == FeuilleDEntree.Couleur)
                 _feuille.AfficherLaCouleur(_entree.Grille, _entree.CouleursPrises, _entree.CouleurChoisie, _entree.MessageDeLaGrille,
                     _entree.PeutEntrer, _entree.ActionEnCours == ActionDeLAccueil.Entree, _entree.MessageDEntrer);
@@ -123,7 +123,7 @@ namespace Arpendo.Client.Partie
             AnnoncerLesEchecs();
         }
 
-        void ActualiserLEncart() => Ecran.Encart = EncartDeLaDuree.Composer(_textes, _entree.Duree, _maintenant(), _fuseau);
+        void ActualiserLaFin() => Ecran.Fin = LigneDeFin.Composer(_textes, _entree.Duree, _maintenant(), _fuseau);
 
         // Ceux qui viennent de paraître ; l'aide du champ vide n'en est pas un.
         void AnnoncerLesEchecs()

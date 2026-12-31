@@ -730,9 +730,9 @@ active, vérifier un code, créer, rejoindre, dater la lecture de l'avertissemen
 issue, son code dans `Echange.Raison` ; une réponse qui ne se lit pas ne dit jamais « aucune partie »
 (`ReponseDeMaPartie.Lue`). La partie active se lit avec les reprises au démarrage, qui attend le
 réseau ; une lecture que lance un geste du joueur n'a qu'une tentative, et échoue aussitôt hors
-ligne. `EncartDeLaDuree` compose l'encart du bloc « Créer une partie » : la fin de la partie dans le
-fuseau donné, changement d'heure compris, et son verrou de vol ; les mois viennent des textes, pas de
-la culture du système.
+ligne. `LigneDeFin` compose la fin de la partie, au bloc « Créer ta partie », dans le fuseau donné, changement
+d'heure compris : « aujourd'hui », « demain » ou la date, comparés en jours du calendrier ; les mois viennent
+des textes, pas de la culture du système.
 
 `EntreeEnPartie` est la logique de l'Accueil et de sa feuille (spec UX §5 à §6), sans vue ;
 `Partie/PiloteDeLAccueil` la mène (« Le démarrage »). Elle reçoit
@@ -1096,7 +1096,7 @@ la carte directement.
   étape.
 - `Partie/PiloteDeLAccueil` mène l'Accueil et sa feuille (spec UX §5 à §6) : une `EntreeEnPartie` et une
   `FeuilleDuParcours` neuves par arrivée. Il lui donne la frappe, les gestes et le retour au premier plan
-  (`OnApplicationPause`, que lui passe `Amorce`, et non le focus, que le clavier prend aussi), recompose l'encart chaque seconde, à l'heure et au
+  (`OnApplicationPause`, que lui passe `Amorce`, et non le focus, que le clavier prend aussi), recompose la ligne de fin chaque seconde, à l'heure et au
   fuseau du téléphone, et annonce chaque échec au lecteur d'écran. Un échec s'y dit sous son action, jamais dans
   un bandeau. « Créer une partie », la feuille qui s'ouvre et le départ ferment le clavier. Le joueur entré en
   partie, la feuille est retirée et la séquence se redéroule : elle trouve sa partie et mène à la carte.

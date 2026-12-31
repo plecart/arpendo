@@ -24,7 +24,7 @@ namespace Arpendo.Client.Rendu.Tests
         [SetUp]
         public void Poser()
         {
-            _ecran = new EcranDAccueil(Textes.Fr) { Encart = string.Format(Textes.Fr["creerEncart"], 14, "septembre", 18, "42", 5) };
+            _ecran = new EcranDAccueil(Textes.Fr) { Fin = "fin le 14 septembre, 18 h 42" };
             Afficher();
             Calques[Calque.Ecran].Add(_ecran);
         }
@@ -185,7 +185,7 @@ namespace Arpendo.Client.Rendu.Tests
                 "Arpendo", "prends du terrain",
                 "Rejoindre une partie", "Rejoindre une partie", Textes.Fr["codeAide"], "Rejoindre",
                 "ou",
-                "Créer une partie", "Durée de la partie", _ecran.Encart, "Créer une partie", "Échec",
+                "Créer une partie", "Durée de la partie", _ecran.Fin, "Créer une partie", "Échec",
             }));
         }
 

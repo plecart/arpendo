@@ -197,11 +197,11 @@ namespace Arpendo.Client.Rendu.Tests
             return ecran;
         }
 
-        // L'encart le plus long : le premier du mois, au plus long de ses noms.
+        // La ligne de fin la plus longue : le premier du mois, au plus long de ses noms.
         static EcranDAccueil Accueil(Calques calques, IReadOnlyDictionary<string, string> textes, string messageDuCode, IconeDeMessage icone = IconeDeMessage.Aucune,
             string messageDeRejoindre = "", string messageDeCreer = "")
         {
-            var ecran = new EcranDAccueil(textes) { Encart = string.Format(textes["creerEncart"], "1er", "septembre", 18, "42", 3) };
+            var ecran = new EcranDAccueil(textes) { Fin = string.Format(textes["finLe"], 18, "42", "1er", "septembre") };
             ecran.Afficher(DureeDePartie.Preselection, messageDuCode, icone, messageDeRejoindre: messageDeRejoindre, messageDeCreer: messageDeCreer);
             calques[Calque.Ecran].Add(ecran);
             return ecran;

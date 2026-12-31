@@ -59,7 +59,9 @@ namespace Arpendo.Domaine.Tests.Interface
         [TestCase("dureeParlee172800", "48 heures")]
         [TestCase("dureeParlee604800", "1 semaine")]
         [TestCase("dureeParlee2592000", "1 mois")]
-        [TestCase("creerEncart", "La partie démarre tout de suite et se termine le {0}\u00A0{1} à {2}\u00A0h\u00A0{3}. Tu peux voler une tuile au même joueur toutes les {4}\u00A0min.")]
+        [TestCase("finAujourdHui", "fin aujourd'hui, {0}\u00A0h\u00A0{1}")]
+        [TestCase("finDemain", "fin demain, {0}\u00A0h\u00A0{1}")]
+        [TestCase("finLe", "fin le {2}\u00A0{3}, {0}\u00A0h\u00A0{1}")]
         [TestCase("jourPremier", "1er")]
         [TestCase("mois1", "janvier")]
         [TestCase("mois2", "février")]
@@ -133,9 +135,9 @@ namespace Arpendo.Domaine.Tests.Interface
         // Une clé retirée de la table fait rougir son cas ci-dessus et ce compte ; une clé ajoutée
         // sans son cas ne se voit qu'ici.
         [Test]
-        public void La_table_fr_compte_96_textes()
+        public void La_table_fr_compte_98_textes()
         {
-            Assert.That(Textes.Fr.Count, Is.EqualTo(96));
+            Assert.That(Textes.Fr.Count, Is.EqualTo(98));
         }
 
         // La table est partagée par tout le client : un transtypage ne doit pas suffire à l'écrire.

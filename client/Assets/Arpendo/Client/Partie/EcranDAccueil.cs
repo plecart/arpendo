@@ -31,7 +31,7 @@ namespace Arpendo.Client.Partie
         readonly BlocDeMarque _marque;
         readonly VisualElement _blocRejoindre;
         readonly CurseurDeDuree _curseur;
-        readonly Texte _encart = new Texte(Texte.Legende);
+        readonly Texte _fin = new Texte(Texte.Legende);
         readonly ActionEtMessage _rejoindre;
         readonly ActionEtMessage _creer;
         // Ce que le lecteur d'écran lit, de haut en bas.
@@ -55,12 +55,12 @@ namespace Arpendo.Client.Partie
                 _marque.AjouterA,
                 Lire(titreDeRejoindre), Champ.AjouterA, _rejoindre.AjouterA,
                 Lire(ou),
-                Lire(titreDeCreer), _curseur.AjouterA, Lire(_encart), _creer.AjouterA,
+                Lire(titreDeCreer), _curseur.AjouterA, Lire(_fin), _creer.AjouterA,
             };
 
             AddToClassList("calque");
             AddToClassList("accueil");
-            _encart.AddToClassList("accueil__encart");
+            _fin.AddToClassList("accueil__fin");
             _blocRejoindre = new Bloc("accueil__bloc", titreDeRejoindre, Champ, _rejoindre);
             _blocRejoindre.AddToClassList("accueil__rejoindre");
             _defilement.AddToClassList("accueil__defilement");
@@ -70,7 +70,7 @@ namespace Arpendo.Client.Partie
             _defilement.Add(new Bloc("accueil__blanc"));
             _defilement.Add(_blocRejoindre);
             _defilement.Add(new Bloc("accueil__ou", new Bloc("accueil__filet"), ou, new Bloc("accueil__filet")));
-            _defilement.Add(new Bloc("accueil__bloc", titreDeCreer, _curseur, _encart, _creer));
+            _defilement.Add(new Bloc("accueil__bloc", titreDeCreer, _curseur, _fin, _creer));
             var zone = new ZoneSure(suitLeClavier: true);
             zone.Add(_defilement);
             Add(zone);
@@ -91,11 +91,11 @@ namespace Arpendo.Client.Partie
 
         public ChampDuCode Champ { get; }
 
-        /// <summary>L'encart de la durée choisie, composé (<see cref="EncartDeLaDuree"/>).</summary>
-        public string Encart
+        /// <summary>La fin de la partie, composée (<see cref="LigneDeFin"/>).</summary>
+        public string Fin
         {
-            get => _encart.text;
-            set => _encart.text = value;
+            get => _fin.text;
+            set => _fin.text = value;
         }
 
         /// <summary>Affiche un état des deux blocs (spec UX §5.1, §5.2).</summary>

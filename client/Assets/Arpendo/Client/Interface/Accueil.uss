@@ -52,7 +52,7 @@
     color: var(--on-surface-muted);
 }
 
-.accueil__encart {
+.accueil__fin {
     margin: var(--space-2) 0 var(--space-3) 0;
     color: var(--on-surface-muted);
 }
@@ -81,7 +81,7 @@
 
 /* De quoi défiler jusqu'à sortir tout le bloc de marque, sur un écran plus haut que 360 × 800. */
 .zone-sure--clavier .accueil__colonne {
-    padding-bottom: 96px;
+    padding-bottom: 128px;
 }
 
 .parcours__avertissement > .bouton {

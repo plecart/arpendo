@@ -12,10 +12,10 @@ namespace Arpendo.Domaine.Interface
     public static class Textes
     {
         /// <summary>
-        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 96 textes, sans pluriel. Quatre ont
+        /// La table <c>fr</c>, seule langue livrée (spec UX §0) : 98 textes, sans pluriel. Six ont
         /// des paramètres, que <see cref="string.Format(string, object[])"/> compose :
-        /// <c>pseudoHorsDuJeu</c>, <c>pseudoPris</c>, <c>pseudoDisponible</c>
-        /// et <c>creerEncart</c>. Quatre familles finissent par la valeur qu'elles nomment : <c>duree</c> et
+        /// <c>pseudoHorsDuJeu</c>, <c>pseudoPris</c>, <c>pseudoDisponible</c>,
+        /// <c>finAujourdHui</c>, <c>finDemain</c> et <c>finLe</c>. Quatre familles finissent par la valeur qu'elles nomment : <c>duree</c> et
         /// <c>dureeParlee</c>, <c>mois</c>, <c>couleur</c>. Une langue de plus serait une table de plus, aux
         /// mêmes clés.
         /// </summary>
@@ -193,16 +193,17 @@ namespace Arpendo.Domaine.Interface
             { "dureeParlee604800", "1 semaine" },
             { "dureeParlee2592000", "1 mois" },
 
-            // Cité — spec UX §5.1, ne pas modifier. Encart du bloc « Créer une partie », que compose
-            // `EncartDeLaDuree` : {0}, le jour du mois ; {1}, le mois ; {2}, l'heure ; {3}, les minutes sur
-            // deux chiffres ; {4}, le verrou de vol en minutes. Ses espaces insécables gardent sur une ligne chaque
-            // nombre et son unité.
-            { "creerEncart", "La partie démarre tout de suite et se termine le {0}\u00A0{1} à {2}\u00A0h\u00A0{3}. Tu peux voler une tuile au même joueur toutes les {4}\u00A0min." },
+            // Cité — spec UX §5.1, ne pas modifier. La fin de la partie, au bloc « Créer ta partie », que compose
+            // `LigneDeFin` selon le jour : {0}, l'heure ; {1}, les minutes sur deux chiffres ; {2}, le jour du mois ;
+            // {3}, le mois. Ses espaces insécables gardent sur une ligne l'heure, et la date.
+            { "finAujourdHui", "fin aujourd'hui, {0}\u00A0h\u00A0{1}" },
+            { "finDemain", "fin demain, {0}\u00A0h\u00A0{1}" },
+            { "finLe", "fin le {2}\u00A0{3}, {0}\u00A0h\u00A0{1}" },
 
-            // Le {0} de `creerEncart` au premier du mois ; les autres jours s'écrivent en chiffres.
+            // Le {2} de `finLe` au premier du mois ; les autres jours s'écrivent en chiffres.
             { "jourPremier", "1er" },
 
-            // Le {1} de `creerEncart`, la clé finissant par le numéro du mois.
+            // Le {3} de `finLe`, la clé finissant par le numéro du mois.
             { "mois1", "janvier" },
             { "mois2", "février" },
             { "mois3", "mars" },

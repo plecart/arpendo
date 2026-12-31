@@ -66,16 +66,16 @@ namespace Arpendo.Client.Tests.Partie
         public void Ranger() => _panneau.Dispose();
 
         [Test]
-        public void L_encart_suit_la_duree_et_l_heure_du_telephone()
+        public void La_ligne_de_fin_suit_la_duree_et_l_heure_du_telephone()
         {
-            Assert.That(Encart, Is.EqualTo("La partie démarre tout de suite et se termine le 14 août à 18 h 42. Tu peux voler une tuile au même joueur toutes les 5 min."));
+            Assert.That(Fin, Is.EqualTo("fin demain, 18 h 42"));
 
             Glisser(NavigationMoveEvent.Direction.Left);
-            Assert.That(Encart, Does.Contain("le 13 août à 22 h 42").And.EndsWith("toutes les 3 min."));
+            Assert.That(Fin, Is.EqualTo("fin aujourd'hui, 22 h 42"));
 
             _maintenant += TimeSpan.FromMinutes(1);
             _pilote.Arriver(avertissementLu: true);
-            Assert.That(Encart, Does.Contain("le 14 août à 18 h 43"), "24 h, de nouveau");
+            Assert.That(Fin, Is.EqualTo("fin demain, 18 h 43"), "24 h, de nouveau");
         }
 
         static readonly TestCaseData[] Refus =
@@ -116,7 +116,7 @@ namespace Arpendo.Client.Tests.Partie
                 Verifier(sousLeChamp: auRejoint);
             else
                 Verifier(sousRejoindre: auRejoint);
-            Assert.That(Encart, Does.Contain("le 15 août"), "48 h");
+            Assert.That(Fin, Is.EqualTo("fin le 15 août, 18 h 42"), "48 h");
         }
 
         [Test]
@@ -225,7 +225,7 @@ namespace Arpendo.Client.Tests.Partie
         }
 
         // Ses espaces insécables en espaces simples.
-        string Encart => _pilote.Ecran.Encart.Replace('\u00A0', ' ');
+        string Fin => _pilote.Ecran.Fin.Replace('\u00A0', ' ');
 
         FeuilleModale Feuille => _calques.Q<FeuilleModale>();
 

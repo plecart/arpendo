@@ -59,10 +59,10 @@ namespace Arpendo.Client.Rendu.Tests
         [UnityTest]
         public IEnumerator L_heure_de_fin_avance_avec_celle_du_telephone()
         {
-            Assert.That(_pilote.Ecran.Encart, Does.Contain("à 16\u00A0h\u00A042"));
+            Assert.That(_pilote.Ecran.Fin, Is.EqualTo("fin demain, 16\u00A0h\u00A042"));
             _maintenant += TimeSpan.FromMinutes(1);
             yield return new WaitForSecondsRealtime(1.2f);
-            Assert.That(_pilote.Ecran.Encart, Does.Contain("à 16\u00A0h\u00A043"));
+            Assert.That(_pilote.Ecran.Fin, Is.EqualTo("fin demain, 16\u00A0h\u00A043"));
         }
 
         [UnityTest]
