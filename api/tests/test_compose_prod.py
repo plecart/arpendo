@@ -711,7 +711,6 @@ PGDATA = "/var/lib/postgresql/data"
 """Le répertoire des données dans l'image officielle `postgres:17` (`ENV PGDATA` de l'image)."""
 
 VARIABLES_DE_LA_BASE = {
-    "POSTGRES_IMAGE",
     "POSTGRES_PASSWORD",
     "WALG_SSH_PREFIX",
     "SSH_PORT",
@@ -721,8 +720,11 @@ VARIABLES_DE_LA_BASE = {
 }
 """Ce que le `.env` du serveur fournit à `postgres` et à `pg-backup` (décision 4 de #153)."""
 
-VARIABLES_DU_DEPLOIEMENT = {"ARPENDO_VERSION"}
-"""Ce que le déploiement de #47 ajoute à l'environnement du serveur : le tag déployé."""
+VARIABLES_DU_DEPLOIEMENT = {"ARPENDO_IMAGE", "POSTGRES_IMAGE", "ARPENDO_VERSION"}
+"""Ce que `infra/deployer.sh` écrit dans `deploiement.env` : les deux images et le tag déployé."""
+
+README_INFRA = COMPOSE_PROD.parent / "README.md"
+"""La doc de la production, dont une table dit au porteur quoi écrire dans le `.env` du serveur."""
 
 INTERPOLATION = re.compile(r"(?<!\$)\$\{(?P<nom>\w+)(?P<garde>:?[?-])?")
 """Une interpolation de Compose, `${NOM}` ou gardée (`:?`, `?`, `:-`, `-`) ; `$$` échappe."""
@@ -824,6 +826,27 @@ def test_chaque_variable_du_serveur_est_exigee_sous_garde(variables: set[str]) -
     assert lues == dict.fromkeys(variables, {":?"}), (
         f"gardes lus par variable : {lues} ; chacune attendue, et toujours sous `:?`"
     )
+
+
+def _variables_du_env_du_serveur() -> list[str]:
+    """Les variables que nomme la première colonne de la table « Le `.env` du serveur »."""
+    (section,) = re.findall(
+        r"^### Le `\.env` du serveur\n(.*?)^#",
+        README_INFRA.read_text(encoding="utf-8"),
+        re.M | re.S,
+    )
+    cellules = re.findall(r"^\| (`[^|]+) \|", section, re.M)
+    return [nom for cellule in cellules for nom in re.findall(r"`(\w+)`", cellule)]
+
+
+def test_la_table_du_env_du_serveur_nomme_chaque_variable_que_le_porteur_ecrit() -> None:
+    """Celles que le compose interpole, moins celles qu'écrit le déployeur, une fois chacune.
+
+    Le porteur remplit le `.env` du serveur sur cette table : une variable qui y manque ne se voit
+    qu'au premier déploiement, et un `SENTRY_DSN` oublié ne se voit pas du tout.
+    """
+    attendues = {nom for nom, _ in _interpolations()} - VARIABLES_DU_DEPLOIEMENT
+    assert sorted(_variables_du_env_du_serveur()) == sorted(attendues)
 
 
 def test_toute_variable_exigee_a_une_valeur_de_poste() -> None:
