@@ -120,6 +120,9 @@ namespace Arpendo.Editeur.Tests
                 return true;
             if (type.IsInterface)
                 return type.Name.StartsWith("IReadOnly") && type.GetGenericArguments().All(EstFige);
+            // Le type déclaré ne dit rien de ce qu'il porte.
+            if (type == typeof(object) || type.IsAbstract)
+                return false;
             return !type.IsArray && ChampsDInstance(type).All(champ => (type.IsValueType || champ.IsInitOnly) && (champ.FieldType == type || EstFige(champ.FieldType)));
         }
 

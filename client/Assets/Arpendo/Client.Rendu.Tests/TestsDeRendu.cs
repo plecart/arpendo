@@ -100,7 +100,8 @@ namespace Arpendo.Client.Rendu.Tests
         {
             // Ce qui vient de changer ne part qu'à l'image d'après.
             yield return null;
-            for (var passe = 0f; passe < secondes; passe += DureeDUneImage)
+            // Le temps réel des images compte dans l'attente : une image lente ne l'allonge pas.
+            for (var fin = _panneau.Heure + secondes; _panneau.Heure < fin;)
             {
                 _panneau.Avancer(DureeDUneImage);
                 yield return null;

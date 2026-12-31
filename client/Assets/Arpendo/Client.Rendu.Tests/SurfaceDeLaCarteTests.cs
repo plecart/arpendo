@@ -423,7 +423,8 @@ namespace Arpendo.Client.Rendu.Tests
             Doigt.Toucher(Panneau, Centre);
             Doigt.Toucher(Panneau, Centre);
             Doigt.Poser(Panneau, Centre);
-            yield return Attendre(0.8f);
+            // Pour de vrai : la durée d'un appui se lit sur l'heure des événements.
+            yield return new WaitForSecondsRealtime(0.8f);
             Doigt.Lever(Panneau, Centre);
             yield return MiseEnPage();
 
