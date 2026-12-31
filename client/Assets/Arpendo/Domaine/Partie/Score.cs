@@ -64,13 +64,12 @@ namespace Arpendo.Domaine.Partie
             return new ScoreAffiche(
                 tuiles,
                 string.Format(textes["scorePoints"], points),
-                string.Format(textes["scoreLu"], Accorder(textes, "scoreLuTuile", score.Tuiles, tuiles), Accorder(textes, "scoreLuPoint", score.Points, points)));
+                string.Format(
+                    textes["scoreLu"],
+                    string.Format(Textes.Accorder(textes, "scoreLuTuile", score.Tuiles), tuiles),
+                    string.Format(Textes.Accorder(textes, "scoreLuPoint", score.Points), points)));
         }
 
         static string Separer(long nombre) => nombre.ToString("N0", Nombres);
-
-        // La clé au singulier, suivie d'un « s » à partir de 2, comme dans TempsRestant.
-        static string Accorder(IReadOnlyDictionary<string, string> textes, string cle, long nombre, string ecrit) =>
-            string.Format(textes[cle + (nombre > 1 ? "s" : "")], ecrit);
     }
 }
