@@ -1,6 +1,7 @@
 # ADR backend-06 — Localisation des données, RGPD et pages web dues à Google Play
 
-**Statut : Accepté** le 7 décembre 2026 · proposé le 4 décembre 2026 · chantier 4 bis. Le fournisseur a été choisi par le
+**Statut : Accepté, point 3 de la « Décision » remplacé par l'ADR backend-14** le 31 décembre 2026 ;
+accepté le 7 décembre 2026 · proposé le 4 décembre 2026 · chantier 4 bis. Le fournisseur a été choisi par le
 mainteneur (Hetzner) ; la localisation et les pages relèvent de la voie T.
 
 **Corrigé le** 22 décembre 2026 : la VM est à Helsinki, en Finlande — le repli de l'ADR backend-01

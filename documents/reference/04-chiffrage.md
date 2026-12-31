@@ -15,11 +15,11 @@
 
 ## 1. La facture d'aujourd'hui — MVP, 10 joueurs simultanés au plus
 
-Architecture : une VM Hetzner CX23 exécutant `caddy`, `api`, `worker`, `postgres` et `pg-backup`,
+Architecture : une VM Hetzner CPX12 exécutant `caddy`, `api`, `worker`, `postgres` et `pg-backup`,
 plus une Storage Box BX11 pour les archives WAL-G (cadrage §13.7).
 
-**10,72 € HT, soit environ 12,9 € TTC par mois** : la VM, la Storage Box et les domaines. Le détail
-par poste est dans l'ADR `backend-05`, « Décision ».
+**14,72 € HT, soit environ 17,7 € TTC par mois** : la VM, la Storage Box et les domaines. Le détail
+par poste est dans l'ADR `backend-13`, « Conséquences ».
 
 > **TVA — tranché le 30 août 2026 : compte au nom d'un particulier, +20 %.** Le **TTC est donc le
 > budget de référence**, pas le HT. L'ancienne branche « structure avec numéro de TVA
@@ -66,8 +66,8 @@ Chaque dépense future est attachée à un **événement observable**, jamais à
 ## 3. Trajectoire de coût
 
 Le coût d'hébergement à 10, 50 et 500 joueurs est projeté dans l'ADR `backend-05` (« Les autres options, pour
-mémoire ») : **environ 12,9 € TTC par mois à 10 comme à 50 joueurs, environ 25 € TTC à 500**
-(CX43). Ce sont des projections : le cadre fixé compte 10 joueurs simultanés au plus, et la taille
+mémoire »), sur une CX23 : **environ 12,9 € TTC par mois à 10 comme à 50 joueurs, environ 25 € TTC à 500**
+(CX43). La CPX12 du lancement porte le premier chiffre à environ 17,7 € (ADR `backend-13`). Ce sont des projections : le cadre fixé compte 10 joueurs simultanés au plus, et la taille
 ne monte que sur un signal observé (§2). **C'est une estimation d'ingénierie, pas une donnée
 vérifiée** — à recalibrer par le test de charge prévu en §13.11. Mapbox n'y figure pas : à cette
 échelle, il devrait rester dans son palier gratuit, dont le seuil n'est pas écrit (§4).
