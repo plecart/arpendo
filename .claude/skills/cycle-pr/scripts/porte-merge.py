@@ -149,7 +149,8 @@ commentaire — un écart renvoie à sa lecture —, ne lit d'un élément que s
 soumission, si bien que l'édition d'un commentaire existant lui échappe, et ne prouve pas que le
 relevé a été pris à l'heure du verdict, seulement qu'il est inscrit. `fiche` ne juge ni si le
 milestone est celui des fichiers touchés, ni ce que vaut la raison d'une case écartée, ni si une
-case cochée l'est à raison, ni le label d'état d'une issue fermée, qui se retire après le merge.
+case cochée l'est à raison, ni le label d'état d'une issue fermée, qui se retire après le merge ;
+un bloc de code qui mêle sa clôture à une citation (`>`) peut lui cacher une case.
 
 Python 3.11 ou plus, bibliothèque standard seule ; `gh` authentifié et `git`, lancé depuis le
 dépôt.
