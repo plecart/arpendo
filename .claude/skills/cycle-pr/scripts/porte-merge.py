@@ -1,9 +1,10 @@
-"""Porte de merge vers le trunk : le trunk que le run a réellement fusionné, et la conversation de
-la PR depuis le relevé du verdict d'avant-go.
+"""Porte de merge vers le trunk : le trunk que le run a réellement fusionné, la conversation de
+la PR depuis le relevé du verdict d'avant-go, et la fiche de la PR.
 
 Usage :
     python porte-merge.py trunk <run> <base> <tête>
     python porte-merge.py conversation <PR> [--releve]
+    python porte-merge.py fiche <PR>
 
 `cycle-pr` Étape 7, « Le go, puis le merge » : en vague, une PR change pendant l'attente du go,
 entre autres par le trunk et par la conversation. Chaque sous-commande est un **prédicat** :
@@ -11,17 +12,18 @@ son code de sortie porte la condition, et `&&` la rend bloquante (`references/me
 porte est une commande dont le code de sortie porte la condition »). `gh` et `git` sont lus en
 octets, décodés en UTF-8 explicitement, jamais par la page de code de la console.
 
-Sortie, commune aux sous-commandes : 0 à jour / inchangée ; 1 périmé / changée ; 2 refus,
-« refus — <motif> » en une ligne sur la sortie standard, appel mal formé, usage sur la sortie
-d'erreur, ou aide demandée — l'aide n'est pas un verdict : `… --help && gh pr merge …` ne merge pas.
+Sortie, commune aux sous-commandes : 0 à jour / inchangée / en ordre ; 1 périmé / changée /
+défaut ; 2 refus, « refus — <motif> » en une ligne sur la sortie standard, appel mal formé, usage
+sur la sortie d'erreur, ou aide demandée — l'aide n'est pas un verdict : `… --help && gh pr merge …`
+ne merge pas.
 
 **Les entrées que l'appelant tape**, et ce qui lie chacune à l'artefact qu'elle désigne. Une
 entrée que rien ne lie fait passer la porte sur une valeur mal tapée ou périmée : c'est la classe
 d'un constat de relecture. Dénombrées avant son
-correctif, sur `8a6332a`, dans l'usage des deux sous-commandes : 6 entrées, 4 liées à rien —
+correctif, sur `8a6332a`, dans l'usage de `trunk` et `conversation` : 6 entrées, 4 liées à rien —
 `trunk <run>`, dont le `headSha` n'était comparé qu'à sa propre trace, jamais à la tête que la
 porte merge ; `-h` de chaque sous-commande, qui sortait en 0 ; `--releve`, qui sort en 0 sans
-juger. Depuis, 7 :
+juger. Depuis, 9, que recompte `.claude/tests/test_porte_merge.py` :
 
 - `trunk <run>` : son `headSha` doit égaler `<tête>` ;
 - `trunk <tête>` : 40 hexadécimaux, la valeur même que la porte passe à `--match-head-commit` — ce
@@ -32,12 +34,10 @@ juger. Depuis, 7 :
   base de la PR, qu'aucun des 17 champs de `gh run view --json` ne rend (gh 2.94.0, relevé le
   2026-10-29) ;
 - `conversation <PR>` : le relevé se lit dans le body de cette même PR ;
+- `fiche <PR>` : liée par l'appelant, qui passe le même numéro à `gh pr merge` ;
 - `-h` de chaque sous-commande, comme du script : sort en 2 ;
 - `conversation --releve` : un mode, pas un verdict, qui sort en 0 sans juger — liée à rien, à
   dessein : elle ne se chaîne jamais par `&&`.
-
-La table `ENTREES` d'`.claude/tests/test_porte_merge.py` tient un cas par entrée, et rougit
-quand l'usage d'une sous-commande en gagne une sans cas.
 
 **`trunk <run> <base> <tête>`** — le trunk que chaque job a fusionné à la tête visée, et la
 définition du workflow que le run a jouée. Il lit `gh run
@@ -123,6 +123,19 @@ une PR, verdict d'avant-go vers 17:35 UTC à 0 commentaire ; à 17:52:41 UTC, la
 `git merge-base --is-ancestor … && gh pr merge …`, qui ne le voyait pas — le texte contesté est
 entré dans `main`.
 
+**`fiche <PR>`** — aucune case vide sans suite au body, et des métadonnées conformes à
+`.claude/pipeline.config.md`, « Métadonnées d'une PR ». Il lit `gh pr view <PR> --json`, puis `gh
+api repos/{owner}/{repo}/issues/<N>`, qui rend aussi une PR, pour chaque issue que la PR ferme ou à
+qui une case est reportée. Une case `- [ ]` hors bloc de code est admise si son texte, lignes de
+suite comprises, finit par l'une de ces formes :
+
+    — reportée à #<N>
+    — écartée : <raison>
+
+`#<N>` est ouverte, cite la PR dans son corps, et n'est ni la PR ni une issue qu'elle ferme : le
+merge l'emporterait avec la case. Une ligne par défaut, tous rendus, puis `PR <n> : fiche en ordre`
+ou `PR <n> : <k> défaut(s)`. La PR d'un bot est exemptée.
+
 **Ce qu'il ne prouve pas.** `trunk` ne relance rien, et ne récupère pas `origin/<base>` : il
 compare à la référence de suivi que le dernier `git fetch origin` a laissée, à lancer d'abord
 (`cycle-pr` Étape 7). Un `gh run rerun` refait la fusion sur le trunk du moment, et
@@ -134,7 +147,9 @@ vérifié**. De la définition du workflow, il ne compare au trunk courant que
 `.github/workflows/`. `conversation` ne juge pas ce que dit un
 commentaire — un écart renvoie à sa lecture —, ne lit d'un élément que sa date de création ou de
 soumission, si bien que l'édition d'un commentaire existant lui échappe, et ne prouve pas que le
-relevé a été pris à l'heure du verdict, seulement qu'il est inscrit.
+relevé a été pris à l'heure du verdict, seulement qu'il est inscrit. `fiche` ne juge ni si le
+milestone est celui des fichiers touchés, ni ce que vaut la raison d'une case écartée, ni si une
+case cochée l'est à raison, ni le label d'état d'une issue fermée, qui se retire après le merge.
 
 Python 3.11 ou plus, bibliothèque standard seule ; `gh` authentifié et `git`, lancé depuis le
 dépôt.
@@ -146,8 +161,10 @@ import json
 import re
 import subprocess
 import sys
+import textwrap
 from collections.abc import Callable, Container, Iterable, Sequence
 from datetime import datetime
+from pathlib import Path
 from typing import Any, NamedTuple
 
 Run = Callable[[Sequence[str]], subprocess.CompletedProcess[bytes]]
@@ -175,6 +192,29 @@ RECORD_LINE = re.compile(
     rf"{RECORD}([0-9]+) commentaires et revues, dernier ({NO_ELEMENT}|{STAMP.pattern})"
 )
 STABILITY = {True: "inchangée", False: "changée"}
+CONFIG = Path(__file__).resolve().parents[3] / "pipeline.config.md"
+# Le rôle de catégorie de chaque type conventional commit ; son label se lit dans `CONFIG`.
+CATEGORY_OF_TYPE = {
+    "feat": "enhancement",
+    "chore": "enhancement",
+    "refactor": "enhancement",
+    "ci": "enhancement",
+    "test": "enhancement",
+    "fix": "bug",
+    "docs": "documentation",
+}
+TITLE = re.compile(r"([a-z]+)(?:\([^)]+\))?!?: ")
+LIST_ITEM = re.compile(r"(?:[-*+]|[0-9]+[.)])(?:\s+|$)")
+EMPTY_BOX = re.compile(r"\[\s\](?:\s+|$)")
+HEADING = re.compile(r"#{1,6}(?:\s|$)")
+# Des accents graves suivis d'un autre sur la ligne sont du code en ligne, pas une clôture.
+FENCE = re.compile(r"(`{3,})[^`]*$|(~{3,})")
+DEFERRED = re.compile(r"— reportée à #([0-9]+)\.?$")
+DISMISSED = re.compile(r"— écartée : .*\w")
+BOX_FORMS = (
+    "une case vide finit par « — reportée à #<N> », ouverte et qui cite la PR, ou par "
+    "« — écartée : <raison> »"
+)
 
 
 class Refusal(Exception):
@@ -200,6 +240,28 @@ class Element(NamedTuple):
     stamp: str
     at: datetime
     first_line: str
+
+
+class Issue(NamedTuple):
+    """Une issue que la PR ferme, ou à qui une case est reportée."""
+
+    is_open: bool
+    body: str
+    labels: list[str]
+    has_milestone: bool
+
+
+class Sheet(NamedTuple):
+    """La fiche d'une PR."""
+
+    title: str
+    body: str
+    author: str
+    by_bot: bool
+    assignees: list[str]
+    labels: list[str]
+    has_milestone: bool
+    closes: list[int]
 
 
 def default_run(cmd: Sequence[str]) -> subprocess.CompletedProcess[bytes]:
@@ -504,6 +566,187 @@ def conversation(run: Run, args: argparse.Namespace) -> Verdict:
     return unchanged, lines
 
 
+def category_labels() -> dict[str, str]:
+    """Le label de chaque rôle de catégorie, lu dans `CONFIG`, section « Mapping labels ».
+
+    Raises:
+        Refusal: fichier illisible, ou rôle absent de la section.
+    """
+    try:
+        config = CONFIG.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise Refusal(f"`{CONFIG}` ne se lit pas : {error}") from error
+    section = config.partition("\n## Mapping labels")[2].partition("\n## ")[0]
+    mapping = dict(re.findall(r"^- (\S+) → `([^`]+)`", section, re.MULTILINE))
+    try:
+        return {role: mapping[role] for role in CATEGORY_OF_TYPE.values()}
+    except KeyError as error:
+        raise Refusal(f"`{CONFIG}`, « Mapping labels » : pas de rôle {error}") from error
+
+
+def read_sheet(run: Run, number: str) -> Sheet:
+    """La fiche de la PR.
+
+    Raises:
+        Refusal: `gh` en échec, ou une réponse d'une autre forme.
+    """
+    fields = "title,body,author,assignees,labels,milestone,closingIssuesReferences"
+    cmd = ("gh", "pr", "view", number, "--json", fields)
+    pr = json_output(run, *cmd)
+    try:
+        return Sheet(
+            title=pr["title"].strip(),
+            body=pr["body"].strip(),
+            author=pr["author"]["login"],
+            by_bot=pr["author"]["is_bot"],
+            assignees=[assignee["login"] for assignee in pr["assignees"]],
+            labels=[label["name"] for label in pr["labels"]],
+            has_milestone=pr["milestone"] is not None,
+            closes=[issue["number"] for issue in pr["closingIssuesReferences"]],
+        )
+    except (AttributeError, KeyError, TypeError) as error:
+        raise shape_refusal(cmd, error) from error
+
+
+def read_issue(run: Run, number: int) -> Issue:
+    """L'issue, ou la PR, de ce numéro.
+
+    Raises:
+        Refusal: comme `read_sheet`.
+    """
+    cmd = ("gh", "api", f"repos/{{owner}}/{{repo}}/issues/{number}")
+    issue = json_output(run, *cmd)
+    try:
+        return Issue(
+            is_open=issue["state"] == "open",
+            body=(issue["body"] or "").strip(),
+            labels=[label["name"] for label in issue["labels"]],
+            has_milestone=issue["milestone"] is not None,
+        )
+    except (AttributeError, KeyError, TypeError) as error:
+        raise shape_refusal(cmd, error) from error
+
+
+def empty_boxes(body: str) -> list[str]:
+    """Le texte de chaque case vide du body hors bloc de code, lignes de suite comprises."""
+    boxes: list[list[str]] = []
+    fence = ""
+    in_box = False
+    for line in body.splitlines():
+        text = line.strip()
+        if fence:
+            if text.startswith(fence) and not text.strip(fence[0]):
+                fence = ""
+            continue
+        item = LIST_ITEM.match(text)
+        content = text[item.end() :] if item else text
+        if opening := FENCE.match(content):
+            fence = opening[1] or opening[2]
+            in_box = False
+        elif item:
+            box = EMPTY_BOX.match(content)
+            in_box = box is not None
+            if box:
+                boxes.append([content[box.end() :]])
+        elif not text or HEADING.match(text):
+            in_box = False
+        elif in_box:
+            boxes[-1].append(text)
+    return [" ".join(" ".join(lines).split()) for lines in boxes]
+
+
+def box_fault(run: Run, box: str, pr: int, closes: Sequence[int]) -> str | None:
+    """Ce qui manque à une case vide pour être admise, ou `None`.
+
+    Raises:
+        Refusal: l'issue du report ne se lit pas.
+    """
+    deferred = DEFERRED.search(box)
+    if deferred is None:
+        return None if DISMISSED.search(box) else "ni reportée ni écartée"
+    target = int(deferred[1])
+    if target in (pr, *closes):
+        return f"#{target} se ferme avec ce merge"
+    issue = read_issue(run, target)
+    faults = [] if issue.is_open else ["est fermée"]
+    if not re.search(rf"(?<![\w&])#{pr}(?!\w)", issue.body):
+        faults.append(f"ne cite pas #{pr}")
+    return f"#{target} {' et '.join(faults)}" if faults else None
+
+
+def box_defects(run: Run, sheet: Sheet, pr: int) -> list[str]:
+    """Un défaut par case vide non admise."""
+    faults = [(box, box_fault(run, box, pr, sheet.closes)) for box in empty_boxes(sheet.body)]
+    return [
+        f"case vide « {textwrap.shorten(box, 80, placeholder='…')} » : {fault}"
+        for box, fault in faults
+        if fault
+    ]
+
+
+def categories(item: Sheet | Issue, labels: dict[str, str]) -> list[str]:
+    """Les labels de catégorie que porte une PR ou une issue."""
+    return [label for label in item.labels if label in labels.values()]
+
+
+def filing_defects(subject: str, item: Sheet | Issue, labels: dict[str, str]) -> list[str]:
+    """Ce qui manque au rangement d'une PR ou d'une issue : une catégorie et une seule, un
+    milestone."""
+    carried = categories(item, labels)
+    defects = []
+    if len(carried) != 1:
+        defects.append(
+            f"{subject} : {len(carried)} catégorie(s) ({distinct(carried) or NO_ELEMENT}), "
+            "une seule attendue"
+        )
+    if not item.has_milestone:
+        defects.append(f"{subject} : sans milestone")
+    return defects
+
+
+def category_defects(sheet: Sheet, closed: Iterable[Issue], labels: dict[str, str]) -> list[str]:
+    """L'écart entre la catégorie de la PR et celle des issues qu'elle ferme, ou à défaut celle du
+    type de son titre. Muet quand l'une des deux manque : `filing_defects` le dit."""
+    if sheet.closes:
+        expected = [label for issue in closed for label in categories(issue, labels)]
+    else:
+        title = TITLE.match(sheet.title)
+        role = CATEGORY_OF_TYPE.get(title[1]) if title else None
+        if role is None:
+            return [f"titre « {sheet.title} » : type hors de {', '.join(CATEGORY_OF_TYPE)}"]
+        expected = [labels[role]]
+    carried = categories(sheet, labels)
+    if not expected or len(carried) != 1 or carried[0] in expected:
+        return []
+    source = "l'issue fermée" if sheet.closes else "le titre"
+    return [f"catégorie `{carried[0]}`, `{distinct(expected)}` attendue d'après {source}"]
+
+
+def fiche(run: Run, args: argparse.Namespace) -> Verdict:
+    """`fiche <PR>` : les cases vides du body et les métadonnées de la PR.
+
+    Raises:
+        Refusal: voir le module.
+    """
+    pr = int(args.pr)
+    in_order = f"PR {pr} : fiche en ordre"
+    sheet = read_sheet(run, args.pr)
+    if sheet.by_bot:
+        return True, [f"{in_order} — exemptée, PR du bot {sheet.author}"]
+    labels = category_labels()
+    closed = {number: read_issue(run, number) for number in sheet.closes}
+    boxes = box_defects(run, sheet, pr)
+    defects = [] if sheet.author in sheet.assignees else [f"{sheet.author} n'est pas assigné"]
+    defects += filing_defects(f"PR {pr}", sheet, labels)
+    defects += category_defects(sheet, closed.values(), labels)
+    for number, issue in closed.items():
+        defects += filing_defects(f"issue #{number}", issue, labels)
+    if not boxes and not defects:
+        return True, [in_order]
+    hint = [BOX_FORMS] if boxes else []
+    return False, [*boxes, *hint, *defects, f"PR {pr} : {len(boxes) + len(defects)} défaut(s)"]
+
+
 def matching(pattern: re.Pattern[str], expected: str) -> Callable[[str], str]:
     """Type argparse : une valeur qui a tout entière la forme `pattern` ; l'erreur nomme
     `expected`."""
@@ -517,7 +760,7 @@ def matching(pattern: re.Pattern[str], expected: str) -> Callable[[str], str]:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Les deux sous-commandes ; chacune pose sa porte, `gate`. Les métavariables font l'usage
+    """Les sous-commandes ; chacune pose sa porte, `gate`. Les métavariables font l'usage
     que dénombre le module (« Les entrées que l'appelant tape »)."""
     parser = argparse.ArgumentParser(
         prog="porte-merge.py",
@@ -536,6 +779,9 @@ def build_parser() -> argparse.ArgumentParser:
     conversation_parser.add_argument("pr", metavar="<PR>", type=matching(NUMBER, "numéro"))
     conversation_parser.add_argument("--releve", action="store_true")
     conversation_parser.set_defaults(gate=conversation)
+    fiche_parser = commands.add_parser("fiche")
+    fiche_parser.add_argument("pr", metavar="<PR>", type=matching(NUMBER, "numéro"))
+    fiche_parser.set_defaults(gate=fiche)
     return parser
 
 
