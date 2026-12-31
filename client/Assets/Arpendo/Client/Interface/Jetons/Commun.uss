@@ -33,7 +33,8 @@
 
     /*
      * §1.3 Formes : le coin rentrant du cadre de la carte, deux rayons, et l'avancée de la pointe, qui ne
-     * grandit pas avec le bouton. Le coin et la pointe sont dessinés, donc sans unité, comme les tailles. Les élévations (elev-0 à elev-6) n'ont pas de propriété USS : aucune ombre.
+     * grandit pas avec le bouton. Le coin et la pointe sont dessinés, donc sans unité, comme les tailles. Les
+     * élévations (elev-0 à elev-6) n'ont pas de propriété USS : aucune ombre.
      */
     --corner-frame: 18;
     --radius-md: 16px;

@@ -12,8 +12,8 @@ using UnityEngine.TestTools;
 namespace Arpendo.Carte.Tests
 {
     /// <summary>
-    /// Les pixels du personnage (spec UX §3.4.1), deux par dp, les places comptées en dp depuis le point suivi : sa silhouette, ses deux liserés, son reflet, et ce qui passe
-    /// derrière lui.
+    /// Les pixels du personnage (spec UX §3.4.1), deux par dp, les places comptées en dp depuis le point suivi : sa
+    /// silhouette, ses deux liserés, son reflet, et ce qui passe derrière lui.
     /// </summary>
     public class RenduDuPersonnageTests : BancDeLaCarte
     {
