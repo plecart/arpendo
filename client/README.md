@@ -74,7 +74,9 @@ jeton au SDK :
   tentative, reprise comprise, porte le jeton courant ; sans jeton valide, elle attend le suivant, et
   garde sa place parmi les 30 requêtes que le SDK mène de front. Refusée par Mapbox — 401, 403 ou 429 —, elle
   attend de même et repart, avec six tentatives neuves : le SDK, qui abandonnerait la tuile jusqu'au prochain
-  mouvement de la carte, n'en sait rien. L'adresse que le SDK journalise après
+  mouvement de la carte, n'en sait rien. Une seule requête n'attend jamais, la description du jeu de tuiles : sans jeton,
+  pendant un refus ou refusée elle-même, elle échoue aussitôt, sans quoi la carte ne finirait pas de s'initialiser et ne
+  montrerait pas même ses tuiles en cache. L'adresse que le SDK journalise après
   ses six tentatives ne porte pas le jeton. Le cache de tuiles non plus : un nouveau jeton ne le vide
   pas.
 
@@ -692,13 +694,14 @@ Mapbox, aucune sinon.
 `AccesAuxTuiles` dit à la source de tuiles si une requête peut partir, et avec quel jeton ; la source lui rend
 le statut de chacune. Un 401 ou un 403 retire le jeton, et compte pour `JetonDeCarte` comme un essai manqué ; un
 429 le garde. Après un refus, une seule requête essaie, après 30 s, puis 1, 2, 4, 8 et 15 min, ou le délai que
-donne le 429 ; les autres attendent, et partent toutes dès qu'elle est livrée (2xx ou 304). Sans réseau, annulé ou
-fini sur un autre statut, l'essai laisse la place au suivant, après l'attente suivante. Le serveur peut rendre un
-jeton refusé, qu'il garde en cache : il se réessaie. Une livraison remet à zéro les attentes des essais, jamais
-celles des demandes de jeton : seul un jeton qui vit jusqu'à son renouvellement sans être refusé le fait, et, à
-partir du premier refus, `JetonDeCarte` ne demande jamais plus de 10 jetons par heure. Une requête
-partie avant le refus n'y change rien, qu'elle soit refusée ou livrée. Le refus dure tant qu'aucune requête n'est
-livrée, même si le joueur n'en demande plus. `Espacement` porte ces attentes, pour le jeton et pour les tuiles.
+donne le 429 ; les autres attendent, et partent toutes dès que Mapbox accepte son jeton : livrée (2xx ou 304), ou
+absente (404), car il contrôle le jeton avant de chercher la tuile. En panne, sur tout autre statut, l'essai laisse la
+place au suivant, après l'attente suivante ; sans réponse — hors ligne, délai dépassé, requête annulée —, la même
+attente recommence. Le serveur peut rendre un jeton refusé, qu'il garde en cache : il se réessaie. Un jeton accepté
+remet à zéro les attentes des essais, jamais celles des demandes de jeton : seul un jeton qui vit jusqu'à son
+renouvellement sans être refusé le fait, et, après un refus, `JetonDeCarte` ne lance jamais plus de 10 demandes de jeton par heure, à l'horloge du téléphone. Une requête
+partie avant le refus n'y change rien, qu'elle soit refusée ou acceptée. Le refus dure tant qu'aucune requête n'est
+acceptée, même si le joueur n'en demande plus. `Espacement` porte ces attentes, pour le jeton et pour les tuiles.
 
 `CouleursDuFond` est la table des dix couleurs du fond de
 carte, hors de tout territoire, cinq surfaces dans deux modes (spec UX §3.2).

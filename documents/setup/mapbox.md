@@ -91,8 +91,9 @@ Le code : `api/src/arpendo_api/core/mapbox.py` (l'émission et le cache) et `cor
 
 1. Console Mapbox → supprimer `arpendo-api-tokens`. Tous les `tk.` en circulation meurent en une
    heure au plus. L'api sert encore le `tk.` de son cache jusqu'à cinq minutes de son expiration,
-   puis répond `503 mapbox_injoignable` sur la route d'émission ; la carte passe dans son
-   état « Erreur » (spec UX §3.2), sans release ni action des joueurs.
+   puis répond `503 mapbox_injoignable` sur la route d'émission ; une carte pas encore
+   ouverte passe dans son état « Erreur » (spec UX §3.2) ; une carte ouverte garde ses tuiles, sans bandeau. Ni release,
+   ni action des joueurs.
 2. Identifier le compte qui demandait les jetons (journal des requêtes, compteurs de rate limit)
    et le passer `banned` (cadrage §12.6), par `infra/README.md`, « Fermer un compte ».
 3. Recréer le secret (étape 1), le poser dans le `.env` du serveur et dans KeePass, redémarrer l'api. Le service

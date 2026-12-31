@@ -35,6 +35,10 @@ namespace Arpendo.Domaine.Carte
             debut = maintenant;
         }
 
+        /// <summary>Un essai n'a rien dit : la même attente recommence. Sans effet hors d'une suite d'essais manqués.</summary>
+        /// <param name="maintenant">Son début.</param>
+        public void Recommencer(DateTimeOffset maintenant) => debut = maintenant;
+
         /// <summary>Allonge l'attente à ce délai, si elle est plus courte.</summary>
         public void AttendreAuMoins(TimeSpan delai)
         {
