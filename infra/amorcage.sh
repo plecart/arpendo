@@ -13,13 +13,14 @@
 #   clé ; `/root/.ssh/authorized_keys` non vide, que l'administrateur hérite ;
 #   `/opt/arpendo/.env` en root 600, et la clé de la Storage Box au chemin absolu que nomme sa
 #   ligne `SSH_PRIVATE_KEY_HOST_PATH=`, lue comme une ligne, jamais en sourçant le `.env`.
-# - Puis : paquets à jour, Docker Engine par le dépôt officiel, `git`, `unattended-upgrades`
-#   activé ; l'administrateur, dans `sudo`, sans mot de passe ; le compte `deploiement`, dont la
-#   clé ne peut que lancer `arpendo-deployer` par `sudo` ; le clone du dépôt sous `/opt/arpendo`
-#   et le déployeur qu'il porte ; la clé de la Storage Box lisible par l'uid 999 ; et SSH, en
-#   dernier, par clé seule et sans root — quand l'administrateur peut déjà se connecter.
+# - Puis : paquets à jour, `git`, `unattended-upgrades` activé ; les journaux, dans le journal du
+#   système, effacés avant 30 jours ; Docker Engine par le dépôt officiel ; l'administrateur, dans
+#   `sudo`, sans mot de passe ; le compte `deploiement`, dont la clé ne peut que lancer
+#   `arpendo-deployer` par `sudo` ; le clone du dépôt sous `/opt/arpendo` et le déployeur qu'il
+#   porte ; la clé de la Storage Box lisible par l'uid 999 ; et SSH, en dernier, par clé seule et
+#   sans root — quand l'administrateur peut déjà se connecter.
 # - Rejouable : une reconstruction ratée se relance telle quelle. Les comptes et le clone
-#   existants sont gardés ; tout le reste est réécrit à l'identique.
+#   existants sont gardés ; tout le reste est réécrit à l'identique, et Docker redémarre.
 #
 # `api/tests/test_amorcage.py` le joue avec de faux binaires sur le `PATH`.
 set -eu
@@ -37,6 +38,8 @@ SECRETS=$RACINE/.env
 CLES_ROOT=$PREFIXE/root/.ssh/authorized_keys
 OS_RELEASE=$PREFIXE/etc/os-release
 SUDOERS=$PREFIXE/etc/sudoers.d
+JOURNALD=$PREFIXE/etc/systemd/journald.conf.d
+DOCKER=$PREFIXE/etc/docker
 DURCISSEMENT_SSH=$PREFIXE/etc/ssh/sshd_config.d/00-arpendo.conf
 
 dire() {
@@ -147,6 +150,23 @@ apt-get update
 apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade
 apt-get -y install ca-certificates curl git unattended-upgrades
 
+# Les journaux (ADR `backend-14`, « Décision ») : un fichier par jour, effacé entier à la rotation
+# qui suit les 28 jours de sa plus vieille ligne — 29 au plus, pour 30 promis (cadrage §12.2).
+# `zz-` : le dernier fichier par ordre de nom l'emporte (`man journald.conf`, systemd 255), et le
+# `syslog.conf` d'Ubuntu renvoie tout à `rsyslog`, qui en garderait une copie.
+dire "journaux"
+mkdir -p "$JOURNALD" "$DOCKER"
+printf '%s\n' \
+    '[Journal]' \
+    'Storage=persistent' \
+    'MaxFileSec=1day' \
+    'MaxRetentionSec=28day' \
+    'ForwardToSyslog=no' >"$JOURNALD/zz-arpendo.conf"
+systemctl restart systemd-journald
+# Un réglage de l'hôte et non du compose : il couvre tous les conteneurs, migrations éphémères
+# comprises. Posé avant Docker, qui démarre dès son installation.
+printf '%s\n' '{"log-driver": "journald"}' >"$DOCKER/daemon.json"
+
 # https://docs.docker.com/engine/install/ubuntu/, « Install using the apt repository », à la lettre
 # (relu le 22 décembre 2026) ; `Suites` est le nom de code de la 24.04 vérifiée plus haut.
 dire "Docker"
@@ -163,7 +183,9 @@ printf '%s\n' \
     "Signed-By: $DOCKER_ASC" >"$PREFIXE/etc/apt/sources.list.d/docker.sources"
 apt-get update
 apt-get -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-systemctl enable --now docker
+systemctl enable docker
+# Un rejeu trouve Docker déjà démarré : seul un redémarrage lui fait relire `daemon.json`.
+systemctl restart docker
 
 # Doc d'Ubuntu Server, « Automatic updates » (lue le 22 décembre 2026).
 printf '%s\n' \

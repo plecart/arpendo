@@ -50,7 +50,7 @@ par un ``bind_contextvars`` dans le domaine qui le connaît, sans toucher à cet
 
 ``redact_line`` en dernier (``core/redaction.py``) : il voit la ligne entière — le contexte versé,
 le message, les arguments, la trace que ``format_exc_info`` vient d'écrire, la pile — et en retire
-tout jeton (décision 1 de #154) et toute position (ADR ``backend-06``, « Décision », point 3), pour
+tout jeton (décision 1 de #154) et toute position (ADR ``backend-14``, « Décision », point 1), pour
 les deux origines.
 
 Le rendu de la pile, lui, **ne peut pas** être partagé : voir ``_rename_stack_info``.

@@ -1,4 +1,4 @@
-"""Aucun jeton au journal (décision 1 de #154 ; ADR `backend-06`, décision 3 ; ADR `backend-12`).
+"""Aucun jeton au journal (décision 1 de #154 ; ADR `backend-14`, décision 1 ; ADR `backend-12`).
 
 Trois jetons — le jeton d'identité Google, le jeton de rafraîchissement, l'en-tête
 `Authorization` — logés en quatre endroits d'une ligne, dans un tuple nommé lié à la ligne et dans

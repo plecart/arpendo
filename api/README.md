@@ -245,8 +245,8 @@ _journal.info("partie créée", hexagones=3)
 domaine qui le connaît ; `merge_contextvars` est en tête de la chaîne et le verse dans chaque
 ligne. Rien à changer dans `core/logs.py`.
 
-**Ni jeton ni coordonnée n'atteignent une ligne** (décision 1 de #154 ; ADR `backend-06`,
-« Décision », point 3). Le dernier processeur de la chaîne partagée, `redact_line`
+**Ni jeton ni coordonnée n'atteignent une ligne** (décision 1 de #154 ; ADR `backend-14`,
+« Décision », point 1). Le dernier processeur de la chaîne partagée, `redact_line`
 (`core/redaction.py`), voit la ligne entière, pour les deux origines — message, valeurs liées,
 arguments, trace d'exception, pile — et la descend à toute profondeur : toute correspondance, liste
 ou tuple. Un autre objet — ni chaîne, ni nombre, ni conteneur descendu — est écrit par son `repr` :

@@ -1,4 +1,4 @@
-"""Aucune coordonnée au journal (#80 ; ADR `backend-06`, « Décision », point 3).
+"""Aucune coordonnée au journal (#80 ; ADR `backend-14`, « Décision », point 1).
 
 Tout se lit sur la **ligne écrite** sur la sortie standard, jamais sur le processeur seul : une
 position logée dans chaque place d'une ligne, pour chacune des deux origines, puis toutes ses

@@ -4,8 +4,8 @@ Deux familles se reconnaissent ici sans savoir où elles logent :
 
 - **les jetons** de l'authentification — le jeton d'identité Google, le jeton d'accès, le jeton de
   rafraîchissement et le nonce — et de Mapbox, par leur forme et par leur clé (décision 1 de #154) ;
-- **les positions**, par la paire, par leur nom et par leur clé (ADR ``backend-06``, « Décision »,
-  point 3 ; #226, décision 12).
+- **les positions**, par la paire, par leur nom et par leur clé (ADR ``backend-14``, « Décision »,
+  point 1 ; #226, décision 12).
 
 ``redact_line``, le processeur de la chaîne partagée des journaux (``core/logs.py``), retire les
 deux. Le filtre de Sentry (``core/sentry.py``) les retire en deux temps : ``redact``, les jetons et
