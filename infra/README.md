@@ -493,12 +493,9 @@ Un déploiement à la fois, jamais interrompu : un run demandé pendant un autre
 en attente seul le plus récent est gardé.
 
 Un tag se pose après l'accord explicite du mainteneur (ADR `backend-15`, « Décision », point 3),
-sur un commit de `main` dont le job `publication` est vert :
-
-```
-git tag vX.Y.Z <commit de main>
-git push origin vX.Y.Z
-```
+sur un commit de `main` dont le job `publication` est vert. C'est le skill `release` qui le pose,
+après avoir vérifié le brouillon de sa page, le commit, sa CI et ses images
+(`.claude/skills/release/SKILL.md`).
 
 **Retour arrière** : relancer le workflow sur le tag précédent, qui exécute la définition de ce
 tag, sans migration descendante (ADR `backend-04`, « Décision », 3) — `arpendo-deployer` voit ce

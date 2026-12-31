@@ -229,6 +229,7 @@ Le dépôt supprime de lui-même la branche d'une PR mergée (`delete_branch_on_
 Les PR Dependabot gardent leurs labels `dependencies` / écosystème et n'entrent pas dans la règle.
 
 ## Skills du projet
+- Propre à Arpendo (1) : `release` — les versions et leurs pages (ADR `backend-15`)
 - Socle de la pipeline (21), copié du Boilerplate (`b0ca9ba`, 2026-11-09) par `amorcage.py copie`
   d'`init-projet` — chacun s'invoque par `/<nom>`, sans fichier dans `.claude/commands/` :
   - maison (14) : `init-projet`, `vers-prd`, `vers-issues`, `triage`, `interroge-moi`, `cycle-pr`,
