@@ -65,7 +65,7 @@ draft (`gh pr ready --undo`), son body reçoit le briefing de l'Étape 1, et le 
 4. **CI verte**, lue dans `gh pr checks` — pas d'`attente-ci.py` en fond —, puis le relevé de
    conversation inscrit au body, sans `verificateur`, par
    `python <répertoire de ce skill>/scripts/porte-merge.py conversation <n> --releve`, puis lu
-   (Étape 7, « Vérification d'avant-go »), puis go humain, puis le merge par la porte de « Le
+   (Étape 7, « Vérification d'avant-go »), puis `porte-merge.py fiche <n>` à 0, puis go humain, puis le merge par la porte de « Le
    go, puis le merge » (Étape 7), le `<SHA du trunk éprouvé>` lu par
    `porte-merge.py trunk <run> <trunk> <SHA de tête vérifié>` (« Rejouer les vérifications
    périmées ») et noté dans le body avec le numéro du run ; trunk avancé : relancer comme la porte
@@ -633,7 +633,9 @@ fera pas dans cette PR finit par l'une de ces deux formes, et par rien d'autre :
 
 - `— reportée à #<N>` : `#<N>` est une issue ou une PR ouverte dont le corps cite cette PR, et que
   cette PR ne ferme pas. Y écrire
-  l'essai en critère d'abord (`contraintes.md`, « Création d'issues en cours de cycle », barreau 2) ;
+  l'essai en critère d'abord, avec sa ligne de journal, par `ecriture-relue.py issue edit <N>
+  --body-file <fichier>` — même si l'issue est en vol (`contraintes.md`, « Création d'issues en cours
+  de cycle », barreau 2) ;
 - `— écartée : <raison>` : personne ne le fera, et la raison le dit.
 
 **Preuves visuelles exigées par un HITL** → [references/finalisation.md](references/finalisation.md), « Preuves visuelles exigées par un HITL ».
@@ -947,6 +949,9 @@ ligne d'une revue, que cette commande ne rend pas :
 (`.claude/agents/verificateur.md`, point 1, qui suit le même ordre). Le relevé n'est pas une
 porte : il sort en 0 sans juger, et ne se chaîne jamais par `&&`.
 
+**La fiche de la PR, avant de demander le go** : `python <répertoire de ce skill>/scripts/porte-merge.py
+fiche <n>` sort en 0, chaque défaut nommé étant corrigé d'abord. La porte de merge la rejoue.
+
 Le verdict rendu :
 
 - « rien à corriger » → demander le go, dans cette fenêtre, avec ce que la session a décidé seule
@@ -957,9 +962,6 @@ Le verdict rendu :
   qu'il ajoute ou modifie porte sa provenance —, puis push et un `verificateur` neuf sur
   la nouvelle tête. Un point que la session PR juge infondé se conteste dans les Notes, preuve à
   l'appui — jamais en silence.
-
-**La fiche de la PR, avant de demander le go** : `python <répertoire de ce skill>/scripts/porte-merge.py
-fiche <n>` sort en 0, chaque défaut nommé étant corrigé d'abord. La porte de merge la rejoue.
 
 ### Le go, puis le merge
 
@@ -985,7 +987,8 @@ tête, et `porte-merge.py conversation <n>` côté conversation : il compare les
 soumises de la PR à la **dernière** ligne `Conversation : …` du body (« Vérification d'avant-go »),
 et sort en **1** sur tout élément postérieur ou sur un compte qui a changé, en **2** sur une ligne
 absente ou mal formée. `porte-merge.py fiche <n>` sort en **1** sur une case vide sans suite (Étape 5) ou une métadonnée
-fausse (`.claude/pipeline.config.md`, « Métadonnées d'une PR »), celles de l'issue fermée comprises :
+fausse (`.claude/pipeline.config.md`, « Métadonnées d'une PR »), celles de l'issue fermée comprises, en **2** sur une lecture impossible, dont un report vers un
+numéro inexistant :
 corriger la forge, puis relancer la même commande, sans nouveau go.
 Si le trunk a avancé depuis, la commande **ne part pas** : rejouer
 « Rejouer les vérifications périmées », relire la ligne de fusion du nouveau run, puis un
@@ -1010,13 +1013,13 @@ le script lit :
 Verdict d'avant-go (<SHA complet de tête>) : rien à corriger
 ```
 
-`porte-merge.py fiche <n>` doit sortir en 0 d'abord : `merge-lot.py` ne la rejoue pas.
-
 Puis une seule commande, qui récupère elle-même la base :
 
 ```
-python .claude/skills/cycle-pr/scripts/merge-lot.py <n> <SHA de tête vérifié> <branche d'intégration>
+python .claude/skills/cycle-pr/scripts/porte-merge.py fiche <n> && python .claude/skills/cycle-pr/scripts/merge-lot.py <n> <SHA de tête vérifié> <branche d'intégration>
 ```
+
+`fiche` est chaînée ici parce que `merge-lot.py` ne la rejoue pas.
 
 C'est la **seule** voie de merge que `.claude/settings.json` autorise sans invite ; `gh pr merge`
 reste en `ask`, épinglé par `.claude/tests/test_agent_permissions.py`. Le script porte lui-même

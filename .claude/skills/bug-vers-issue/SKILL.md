@@ -17,7 +17,7 @@ L'issue de bug doit être **durable** (encore lisible après des refactos majeur
 La session garde le jugement : la classe de l'échec, les questions de clarification, le choix des issues et des commits coupables, le propriétaire du sujet, issue unique ou découpage, la rédaction, le go. Le reste change de main :
 
 - **`releveur`** — les collectes (« Collectes ») : doublons et propriétaire du sujet par `gh issue list --search` sur les mots-clés que donne la session, issues récemment fermées touchant la zone, `git log` ; les lectures bornées (« Lectures bornées ») : l'intake d'échec écrit, le corps du plan QA autour de la case — contexte des étapes 2 et 3, pas le corps que l'étape 7 patche —, l'issue d'implémentation et son PRD, le glossaire et `CLAUDE.md`, les fichiers d'automatisation qui pourraient posséder le sujet ; le retest d'un échec d'environnement (étape 1), l'action rejouée telle qu'écrite, rendue OK ou KO avec sa sortie brute. Ce qui compte reste à la session ;
-- **script** — toute écriture sur la forge, par sa sous-commande de `.claude/skills/cycle-pr/scripts/ecriture-relue.py`, appelée par la session elle-même : un geste isolé coûte plus délégué (`CLAUDE.md`, « Orchestration ») — le commentaire sur une issue existante (`comment`, étape 3), la création (`issue create`, étape 6), le patch du plan QA (`issue edit --body-file`, étape 7), la réécriture d'une case ou de son marqueur (`checkbox patch --paires`, étape 1) ;
+- **script** — toute écriture sur la forge, par sa sous-commande de `.claude/skills/cycle-pr/scripts/ecriture-relue.py`, appelée par la session elle-même : un geste isolé coûte plus délégué (`CLAUDE.md`, « Orchestration ») — le commentaire sur une issue existante (`comment`, étape 3), la création (`issue create`, étape 6) et son thème (`milestone attach`, étape 6), le patch du plan QA (`issue edit --body-file`, étape 7), la réécriture d'une case ou de son marqueur (`checkbox patch --paires`, étape 1) ;
 - **sessions distinctes** — cette session peut être démarrée par une autre : la session de QA (`execution-qa`), qui reprend la QA dans sa propre session, `repercussions` pour un brouillon, ou une session qui applique « Création d'issues en cours de cycle » (`.claude/rules/contraintes.md`) ; elle démarre la session `cycle-pr` de la petite PR d'un correctif évident (étape 1) ; protocole commun : `.claude/skills/cycle-pr/references/sessions-liees.md`.
 
 ## Deux points d'entrée
@@ -119,7 +119,7 @@ python .claude/skills/cycle-pr/scripts/ecriture-relue.py milestone attach <N> --
 
 `<bug>`, `<qa-finding>` et `<needs-triage>` sont les labels réels du mapping (« Labels ») ; la sortie porte le numéro créé, `<N>` du rattachement. `<Domaine>` est celui du comportement en défaut, dans `.claude/pipeline.config.md`, « Périmètre » (`triage/themes-milestones.md`).
 
-En cas de découpage : le parent d'abord, puis les enfants un par un, dans l'ordre des dépendances, chacun par son `issue create` — le corps de chaque enfant porte son parent (`## Parent`) et ses bloqueurs (`## Bloqué par`) sous les numéros que les créations précédentes ont rendus (`references/gabarit-issue-decoupage.md`).
+En cas de découpage : le parent d'abord, puis les enfants un par un, dans l'ordre des dépendances, chacun par son `issue create`, puis son `milestone attach` — le corps de chaque enfant porte son parent (`## Parent`) et ses bloqueurs (`## Bloqué par`) sous les numéros que les créations précédentes ont rendus (`references/gabarit-issue-decoupage.md`).
 
 ### 7. Après la publication
 
