@@ -1537,7 +1537,9 @@ Le §1.2 exige de suivre le réglage système jusqu'à **200 %** sans troncature
 elles, elles y restent. Au-delà, **elles s'empilent à gauche** : le temps passe sous le score, au même bord,
 et le cadre descend d'autant. **Le nombre de tuiles
 ne quitte jamais la première ligne.** Le seuil se mesure sur les métriques réelles de Lato, avec la valeur
-la plus large de chaque partie ; il ne se choisit pas (§15.2).
+la plus large de chaque partie ; il ne se choisit pas. À « 3 000 » et « 300 000 pts » d'un côté, « Terminée » de
+l'autre, l'empilement commence à **125 %** de taille de police à 360 dp de large, **129 %** à 411 dp et **159 %** à
+461 dp (mesuré le 31 décembre 2026 dans Unity, #214).
 
 **Deux choses que ce repli refuse de faire, et pourquoi.**
 
@@ -2433,7 +2435,7 @@ l'écran de jeu, pas avant de valider ce document.
 
 | Point | Risque | Repli |
 |---|---|---|
-| **Mise en page à 200 %**, et métriques réelles de Lato pour le cadre et les trois onglets | Le seuil d'empilement du cadre (§7.1) n'est pas encore mesuré. L'essai 3 n'avait ni ce cadre ni cette police ; l'essai 4 les avait, sans mesurer à 200 % | Mesurer à 1,0, puis en déduire le seuil. **Jamais de mise à l'échelle** (§7.1) |
+| **Mise en page à 200 %**, et métriques réelles de Lato pour les trois onglets | Les onglets (§7.4) n'ont pas encore été mesurés à 200 % ; le cadre l'est (§7.1) | Mesurer à 1,0, puis en déduire le seuil. **Jamais de mise à l'échelle** (§7.1) |
 | **Rayon des coins de l'écran** (§2.3) | Lu par Android 12 et plus : 115 px, soit 49 dp, sur le Nothing Phone (1) (PR #246) ; aucun autre téléphone n'est mesuré | 48 dp partout |
 | **Saisie de texte Android** | Pseudo (§4.1), code de partie (§5.2) | Ces deux champs seuls passent aux replis de saisie de l'ADR `client-05`, « Prototype 2 — la saisie en UI Toolkit » |
 | **Lisibilité au soleil** | L'essai 4 l'a jugée bonne dehors, mais sous un ciel gris | La juger en plein soleil, avec #230 et aux premiers tests de jeu |
