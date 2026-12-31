@@ -16,8 +16,9 @@ l'état change quand plusieurs écrivains visent la même cible. La forme à sub
 commande — `test "$(git rev-parse origin/<trunk>)" = "<sha>" && …` — est **refusée** par le garde
 d'une session isolée en worktree ; `--is-ancestor` est la forme acceptée, et elle vaut l'égalité
 parce que le trunk n'avance que vers l'avant. Mesuré le 2026-10-13, témoin de chaque côté : **1**
-quand le trunk a avancé, **0** sur deux références égales. La porte de merge vers le trunk chaîne **deux**
-prédicats, chacun par son `&&` : `--is-ancestor` pour le trunk éprouvé, puis
+quand le trunk a avancé, **0** sur deux références égales. La porte de merge vers le trunk chaîne **trois**
+prédicats, chacun par son `&&` : `--is-ancestor` pour le trunk éprouvé,
+`<répertoire de ce skill>/scripts/porte-merge.py fiche <n>` pour les cases et les métadonnées, puis
 `<répertoire de ce skill>/scripts/porte-merge.py conversation <n>` pour la conversation depuis le
 relevé du verdict (`cycle-pr` Étape 7, « Le go, puis le merge »).
 

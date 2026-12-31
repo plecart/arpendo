@@ -219,6 +219,13 @@ avant `gh pr ready` si elles dévient. Toute PR qui n'est pas l'œuvre d'un bot 
   `docs` → `documentation` ;
 - **le milestone** du domaine de ses fichiers (section « Périmètre » — le socle couvre la pipeline
   et les documents, aucune PR n'est orpheline).
+
+Une PR de lot qui ne ferme pas son issue tire sa catégorie de son titre, comme une PR sans issue.
+L'issue fermée porte elle aussi une catégorie et un thème. `porte-merge.py fiche <PR>` le vérifie
+avant le merge (`cycle-pr` Étape 7), sauf l'accord du thème avec les fichiers, qui se juge.
+Le dépôt supprime de lui-même la branche d'une PR mergée (`delete_branch_on_merge`, activé le
+31 décembre 2026).
+
 Les PR Dependabot gardent leurs labels `dependencies` / écosystème et n'entrent pas dans la règle.
 
 ## Skills du projet
