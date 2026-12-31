@@ -206,7 +206,9 @@ Toute forme admet un suffixe, « — enfants au travail : `local_…`, … », q
 session qui a démarré des enfants encore au travail : un identifiant par enfant (« Identité »),
 pour la session qui l'archivera, **une fois ces enfants finis** (« Archiver — le contrôle de fin »,
 point 4). Une **suite** démarrée depuis une carte de l'émettrice et qui n'a pas fini s'y nomme
-aussi : l'archivage peut l'emporter, et la session qui archive ne la voit pas autrement. Le suffixe
+aussi : l'archivage peut l'emporter, et la session qui archive ne la voit pas autrement ; une carte
+pas encore cliquée s'y dit « carte proposée : <titre> », et la session qui archive attend alors le
+message « démarrée » de la suite, puis lit son état. Le suffixe
 suit le dernier champ : un `<chemin>`
 s'arrête avant « — enfants au travail ».
 
