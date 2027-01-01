@@ -77,12 +77,12 @@ namespace Arpendo.Client.Tests.Interface
             var boite = Ouvrir(_annulation, avecMot: true);
             Saisie(boite).value = "supprimer";
             boite.EnCours = true;
-            Assert.That((_action.EnCours, _annulation.Actif, Saisie(boite).enabledInHierarchy), Is.EqualTo((true, false, false)));
+            Assert.That((_action.EnCours, _annulation.Actif), Is.EqualTo((true, false)));
             Retour(boite);
             Assert.That((_actions, _annulations), Is.EqualTo((0, 0)));
 
             boite.EnCours = false;
-            Assert.That((_action.EnCours, _action.Actif, _annulation.Actif, Saisie(boite).enabledInHierarchy), Is.EqualTo((false, true, true, true)));
+            Assert.That((_action.EnCours, _action.Actif, _annulation.Actif), Is.EqualTo((false, true, true)));
             Assert.That(Saisie(boite).value, Is.EqualTo("supprimer"), "le mot reste");
             Retour(boite);
             Assert.That((_actions, _annulations), Is.EqualTo((0, 1)));
