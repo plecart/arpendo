@@ -947,7 +947,7 @@ et pour le RGPD (droit à l'effacement, art. 17).
 | **Statistiques dérivées, agrégées et anonymes** | **Indéfiniment** — aucun identifiant de compte, aucune donnée de localisation |
 | Statistiques **nominatives** (rattachées à un `account_id`) | Suivent le sort du compte : purge à la suppression |
 | Toutes données du compte | **Effacement immédiat** à la suppression de compte, sans délai de 30 jours ; survivent l'empreinte du pseudo, les journaux du serveur 30 jours et les archives WAL-G (ligne suivante, §12.2) |
-| **Archives WAL-G de la base** | **7 jours**, chiffrées (ADR `backend-03`), prolongés par les instantanés automatiques de la Storage Box, qui les doublent : leur cadence reste à fixer, et la durée totale avec elle. Elles contiennent les traces brutes et les données d'un compte supprimé jusqu'à leur expiration |
+| **Archives WAL-G de la base** | **7 jours**, chiffrées (ADR `backend-03`), prolongés par les instantanés automatiques de la Storage Box, qui les doublent : un par jour, sept gardés. **14 jours au plus** en tout. Elles contiennent les traces brutes et les données d'un compte supprimé jusqu'à leur expiration |
 
 **Les statistiques n'ont pas besoin des traces GPS brutes.** Les événements de capture contiennent
 tuile, joueur et horodatage — soit tout ce qu'il faut pour calculer distance parcourue, rythme,
@@ -2214,6 +2214,17 @@ que le cadrage disait le header figé. Le mainteneur a retenu l'application (arr
 | §7.2, §10.1, §10.2 : « header figé » pendant une coupure | **Score figé ; le temps restant continue** |
 
 Raisonnement : `documents/archive/journal-decisions-ux.md`, §18.34. Répercuté à la spec UX §3.3, §7.1, §7.5 et §12.2.
+
+### 18.29 Révision du 1er janvier 2027, la durée totale des sauvegardes
+
+L'exercice de restauration a été joué en production (#48). Le mainteneur avait fixé la cadence des
+instantanés de la Storage Box le 11 décembre 2026 ; ils ont été activés ce jour-là.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §12.3 : la cadence des instantanés « reste à fixer, et la durée totale avec elle » | **Un par jour, sept gardés : 14 jours au plus**, ce que dit déjà la politique de confidentialité |
+
+Répercuté au §12.3.
 
 ---
 
