@@ -243,8 +243,12 @@ jouer cinq gestes, dans l'ordre :
 1. **Copier depuis le clone principal** (première ligne de `git worktree list`) les fichiers
    locaux ignorés par git dont les commandes du projet dépendent — ex. un `.env` lu par le
    fichier de commandes, `.claude/settings.local.json`. Les repérer en croisant
-   `.gitignore` et le fichier de commandes, pas de mémoire. Un refus du garde de permissions se
-   signale au lead (« bloquant : … »), jamais contourné par une copie d'un modèle.
+   `.gitignore` et le fichier de commandes, pas de mémoire. Un refus du garde de permissions n'est
+   jamais contourné par une copie d'un modèle. Pour le `.env`, exporter, dans la commande même qui
+   lance les tests, les valeurs **factices** que pose l'étape `Tests` du job `ci`
+   (`.github/workflows/ci.yml`), sans lire ni copier le vrai fichier — sauf `DATABASE_URL`, prise dans
+   `.env.example` : celle de la CI porte les identifiants de son propre conteneur, que la base locale
+   refuse (éprouvé le 2027-01-01). Tout autre refus se signale au lead (« bloquant : … »).
 2. **Recréer les artefacts d'outillage par l'outil qui les gère.** Pour une issue qui touche
    `client/` : `just install-client`, l'import Unity en batch qui crée la `Library/` du worktree
    (ADR `client-08`, « Conséquences »). Sous le repli B de l'ADR `client-01`, `just install-sdk`
