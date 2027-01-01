@@ -376,7 +376,8 @@ Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code,
   l'écrit aussi au lecteur d'écran et au clavier logiciel : ouvert, celui-ci remet le sien dans la saisie toutes les
   100 ms. `SaisieFiltree` est un `TextField` qui filtre ce relevé sans l'écrire au clavier, ce que ferait celui d'Unity :
   l'écriture remplace tout son texte, et perd une lettre tapée depuis. Quand le texte retenu n'a pas la longueur de celui du
-  clavier — caractère écarté, refus, coupe —, il s'y écrit 500 ms après la dernière frappe ;
+  clavier — caractère écarté, refus, coupe —, il s'y écrit 500 ms après la dernière frappe, ou dès
+  qu'on touche le champ ;
 - `Compte/ChampDuPseudo`, sous `Assets/Arpendo/Client/` : clavier `Default`, 16 caractères, le
   pseudo en `type-hero` sur un trait de 3 dp, à 24 % de la largeur de l'écran, plus petit dès qu'il ne tient plus sur sa ligne, mesuré.
   L'icône de l'état, ou l'`Indicateur` d'une vérification, est au bout de la ligne.
@@ -515,7 +516,7 @@ par `just test-client`, donc en CI :
 - `Clair.uss` et `Sombre.uss` déclarent le même ensemble de variables, commentaires retirés ;
 - `GrandPalier.uss` ne redéclare que des variables de `Commun.uss` ;
 - aucune feuille ne donne un jeton de taille à `font-size`, qui l'ignorerait ;
-- l'application ne remplace une saisie que par `ChampDeSaisie.Remplacer`, hors le filtre du code ;
+- l'application ne remplace une saisie que par `ChampDeSaisie.Remplacer` ;
 - `SansAnimation.uss` met à 0 chaque durée de `Commun.uss`, et rien d'autre ;
 - les variables `--motion-*` de `Commun.uss` ont les valeurs des constantes de `Mouvement`, sorties
   comprises, et chacune a la sienne — `MapMs`, `CameraMs` et la profondeur d'appui n'animent pas
