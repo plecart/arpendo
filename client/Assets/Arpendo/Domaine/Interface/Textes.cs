@@ -354,12 +354,8 @@ namespace Arpendo.Domaine.Interface
             // Sous `parametresSignaler`, sur un téléphone sans application d'e-mail : {0}, `contactAdresse`.
             { "parametresSansEmail", "Écris à {0}." },
 
-            // Cité — spec UX §8, ne pas modifier. La suppression du compte : au Menu, l'action, qui se fait dans
-            // l'application ; en partie, le lien vers la page web, qui au Menu porte le second nom.
+            // Cité — spec UX §8, ne pas modifier. Actions des Paramètres, au Menu seulement.
             { "parametresSupprimer", "Supprimer mon compte" },
-            { "parametresSupprimerDepuisLeWeb", "Supprimer mon compte depuis le web" },
-
-            // Cité — spec UX §8, ne pas modifier. Action des Paramètres, au Menu seulement.
             { "parametresDeconnexion", "Se déconnecter de Google" },
 
             // Retenu le 31 décembre 2026 (#191, décision 5), sur le modèle de `connexionEchec` : la spec UX §8 n'a

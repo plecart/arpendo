@@ -6,6 +6,9 @@ sont pas modifiées ici : le chantier 9 les amende.
 **Corrigé le** 25 décembre 2026 : la ligne de la story 31 disait l'adresse Google « jamais envoyée au
 serveur » ; le jeton d'identité la porte jusqu'à lui (ADR `backend-11`, « Corrigé le » du même jour).
 
+**Corrigé le** 2 janvier 2027 : la ligne de la story 32 citait le lien web de suppression des Paramètres, retiré (spec UX
+§8).
+
 ## Contexte
 
 Le mainteneur veut « un petit jeu entre amis, pas de sécurité avancée », sans rogner la sécurité de
@@ -106,7 +109,7 @@ re-prouvent pas une fonction native de la plateforme (PRD #4, « Décisions de t
 | 29 | Inchangée |
 | 30 | Précisée : « jamais libéré » est tenu par une empreinte, sans le texte |
 | 31 | Précisée : l'adresse Google est affichée et gardée sur le téléphone ; le serveur la reçoit dans le jeton Google et ne la garde pas |
-| 32 | Précisée : la déconnexion révoque la session et appelle `clearCredentialState()` ; le lien web mène à la page connectée à Google |
+| 32 | Précisée : la déconnexion révoque la session et appelle `clearCredentialState()` ; la page web de suppression demande la connexion Google |
 | 33 | **Réécrite.** Effacement immédiat, pas à 30 jours (étude 04, décision 5) ; positions supprimées, captures gardées anonymes |
 | 34 | Inchangée |
 

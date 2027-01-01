@@ -13,6 +13,8 @@ point 3 de la « Décision » de l'ADR backend-06.
 **Corrigé le** 1er janvier 2027 : la promesse sur le pseudo est celle de la page web de suppression, la modale de la spec
 UX §8.3 ne la porte plus.
 
+**Corrigé le** 2 janvier 2027 : les Paramètres n'ont plus de lien vers la page web de suppression (spec UX §8).
+
 ## Contexte
 
 - **Cadrage §12.1.** Une table d'identités abstraite, `auth_identity`, plutôt qu'un identifiant
@@ -36,7 +38,7 @@ UX §8.3 ne la porte plus.
 
   La page admet « a customer service email or a form ». Elle autorise à garder certaines données
   pour des raisons légitimes, comme la prévention de la fraude, si on l'annonce.
-- **Spec UX §8.** Le lien « Supprimer mon compte depuis le web » reste affiché en partie. Une
+- **Spec UX §8.** Un compte peut se supprimer par la page web pendant une partie. Une
   suppression peut donc arriver pendant que le service de capture tourne.
 
 ## Décision

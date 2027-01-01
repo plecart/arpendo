@@ -153,7 +153,6 @@ namespace Arpendo.Domaine.Tests.Interface
         [TestCase("contactAdresse", "arpendo.game@gmail.com")]
         [TestCase("parametresSansEmail", "Écris à {0}.")]
         [TestCase("parametresSupprimer", "Supprimer mon compte")]
-        [TestCase("parametresSupprimerDepuisLeWeb", "Supprimer mon compte depuis le web")]
         [TestCase("parametresDeconnexion", "Se déconnecter de Google")]
         [TestCase("parametresDeconnexionEchec", "La déconnexion a échoué. Réessaie.")]
         [TestCase("parametresVersion", "Version {0}")]
@@ -183,9 +182,9 @@ namespace Arpendo.Domaine.Tests.Interface
         // Une clé retirée de la table fait rougir son cas ci-dessus et ce compte ; une clé ajoutée
         // sans son cas ne se voit qu'ici.
         [Test]
-        public void La_table_fr_compte_143_textes()
+        public void La_table_fr_compte_142_textes()
         {
-            Assert.That(Textes.Fr.Count, Is.EqualTo(143));
+            Assert.That(Textes.Fr.Count, Is.EqualTo(142));
         }
 
         // La table est partagée par tout le client : un transtypage ne doit pas suffire à l'écrire.

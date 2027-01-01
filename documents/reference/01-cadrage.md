@@ -2215,6 +2215,16 @@ que le cadrage disait le header figé. Le mainteneur a retenu l'application (arr
 
 Raisonnement : `documents/archive/journal-decisions-ux.md`, §18.34. Répercuté à la spec UX §3.3, §7.1, §7.5 et §12.2.
 
+### 18.29 Révision du 2 janvier 2027, le lien web de suppression
+
+À l'arrêt visuel de #191, le mainteneur a retiré des Paramètres le lien vers la page web de suppression du compte.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §18.4 : « le bloc Informations porte en permanence un lien « Supprimer mon compte depuis le web » » | **Aucun lien dans les Paramètres**, au Menu comme en partie. La page web reste en ligne (§12.2), et la politique de confidentialité y mène |
+
+Raisonnement : `documents/archive/journal-decisions-ux.md`, §18.36. Répercuté à la spec UX §8, §8.3 et §12.2.
+
 ---
 
 ## 19. Instruction pour la reprise en session

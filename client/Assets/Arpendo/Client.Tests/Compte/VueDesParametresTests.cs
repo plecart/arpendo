@@ -16,8 +16,8 @@ namespace Arpendo.Client.Tests.Compte
 
         static readonly TestCaseData[] Contextes =
         {
-            new TestCaseData(false, new[] { "Supprimer mon compte depuis le web", "Se déconnecter de Google", "Supprimer mon compte" }).SetName("Au Menu"),
-            new TestCaseData(true, new[] { "Supprimer mon compte" }).SetName("En partie"),
+            new TestCaseData(false, new[] { "Se déconnecter de Google", "Supprimer mon compte" }).SetName("Au Menu"),
+            new TestCaseData(true, new string[0]).SetName("En partie"),
         };
 
         [TestCaseSource(nameof(Contextes))]
@@ -31,24 +31,23 @@ namespace Arpendo.Client.Tests.Compte
                 Is.EqualTo(new[] { "Théo", "theo@gmail.com" }.Concat(Communes).Concat(propres).Append("Version 1.0")));
         }
 
-        // Le même libellé, deux sens : en partie, c'est un lien.
         [Test]
         public void Chaque_lien_porte_sa_fleche_et_l_action_de_suppression_n_en_a_pas([Values] bool enPartie)
         {
             var vue = new VueDesParametres(Textes.Fr, enPartie, "1.0");
             var fleches = vue.Query<Bouton>().Where(ligne => ligne.Query<Icone>().ToList().Any(icone => icone.text == Icone.Sortie)).ToList().Select(ligne => ligne.Libelle);
-            Assert.That(fleches, Is.EqualTo(Communes.Skip(1).Append(enPartie ? "Supprimer mon compte" : "Supprimer mon compte depuis le web")));
+            Assert.That(fleches, Is.EqualTo(Communes.Skip(1)));
         }
 
         [Test]
-        public void En_partie_Supprimer_mon_compte_mene_a_la_page_web([Values] bool enPartie)
+        public void Supprimer_mon_compte_leve_sa_ligne()
         {
             var touchees = new List<LigneDesParametres>();
-            var vue = new VueDesParametres(Textes.Fr, enPartie, "1.0");
+            var vue = new VueDesParametres(Textes.Fr, enPartie: false, "1.0");
             using var panneau = new PanneauDeTest(vue);
             vue.LigneTouchee += touchees.Add;
             vue.Query<Bouton>().Where(ligne => ligne.Libelle == "Supprimer mon compte").First().Appuyer();
-            Assert.That(touchees, Is.EqualTo(new[] { enPartie ? LigneDesParametres.SuppressionParLeWeb : LigneDesParametres.Suppression }));
+            Assert.That(touchees, Is.EqualTo(new[] { LigneDesParametres.Suppression }));
         }
 
         [Test]
