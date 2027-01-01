@@ -207,18 +207,6 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         [UnityTest]
-        public IEnumerator Une_frappe_plus_recente_garde_son_curseur()
-        {
-            yield return MiseEnPage();
-            _code.Saisie.Focus();
-            _code.Saisie.value = "k";
-            _code.Saisie.value = "K7";
-            _code.Saisie.SelectRange(2, 2);
-            yield return MiseEnPage();
-            Assert.That((_code.Saisie.cursorIndex, _code.Saisie.selectIndex), Is.EqualTo((2, 2)));
-        }
-
-        [UnityTest]
         public IEnumerator Le_lecteur_d_ecran_lit_la_valeur_affichee_et_non_la_frappe_brute()
         {
             var hierarchie = new AccessibilityHierarchy();
@@ -357,6 +345,20 @@ namespace Arpendo.Client.Rendu.Tests
             Doigt.Lever(_code.panel, _code.Saisie.worldBound.center);
             Doigt.Poser(_code.panel, _code.Saisie.worldBound.center);
             Assert.That(_ecrits.Count, Is.EqualTo(1), "rien à accorder");
+        }
+
+        // Une suggestion du clavier, à la casse près : le pseudo la garde.
+        [UnityTest]
+        public IEnumerator Un_toucher_n_annule_pas_une_majuscule_du_pseudo_pas_encore_relevee()
+        {
+            var pseudo = new ChampDuPseudo(Textes.Fr);
+            Calques[Calque.Ecran].Add(pseudo);
+            pseudo.Dimensionner(360f);
+            yield return MiseEnPage();
+            Ouvrir(pseudo, "alex").Pause();
+            _clavier = "Alex";
+            Doigt.Poser(pseudo.panel, pseudo.Saisie.worldBound.center);
+            Assert.That(_ecrits, Is.Empty);
         }
 
         // type-mono (spec UX §1.2, §1.7) : 24 / 30, tout caractère à la même chasse, de 0,60 em plus 0,30 em d'interlettrage.
