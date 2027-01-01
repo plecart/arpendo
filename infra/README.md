@@ -814,7 +814,9 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
 1. **Les réglages.** `HEURE` est l'instant visé, avec son fuseau ; vide, on va au dernier point archivé.
    Seules les variables de WAL-G entrent dans les conteneurs. La dernière commande ne rend rien : un volume
    `arpendo-restauration-avant` déjà là est l'ancienne base d'une restauration précédente, à finir d'abord par son
-   étape 6.
+   étape 6 — **sauf si c'est cet essai-ci, repris dans un shell neuf** après une coupure : ne rien retirer,
+   redéfinir les fonctions des étapes 3 à 5, et reprendre à celle qui n'a pas affiché son message. Variables et
+   fonctions ne vivent que dans le shell : jouer le tout dans `tmux`, s'il est sur la VM, évite ce cas.
 
    ```
    cd /opt/arpendo
@@ -910,7 +912,8 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
    reposer par `docker exec -it arpendo-restauration-db psql -U arpendo -d arpendo -c '\password'`.
 
    Puis le schéma : deux révisions différentes, `HEURE` précède une migration. Migrer la copie par l'étape 3 de
-   « Répéter une migration », vers `arpendo-restauration-db` et sur son réseau — ou, **si cette migration est
+   « Répéter une migration », vers `arpendo-restauration-db` et sur son réseau, avec l'image du tag que nomme
+   `/opt/arpendo/migration.env` — ou, **si cette migration est
    l'accident**, prendre pour `IMAGE_API` celle du tag d'avant, et finir l'étape 5 par ce qu'elle en dit.
 
    **Les listes.** Trois fonctions, à définir telles quelles :
@@ -962,15 +965,22 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
       sans accident dans les données ;
    2. `lister service restauree` ;
    3. « Recommencer », qui garde `/root/restauration` ;
-   4. les étapes 1 à 3 à l'`HEURE` voulue, puis `lister copie restauree && comparer`. Si cette `HEURE` est déjà
-      l'instant qui précède l'accident, il n'y a rien à comparer : la copie porte tous les retraits d'avant.
+   4. les étapes 1 à 3 à l'`HEURE` voulue, puis `lister copie restauree && comparer`.
+
+   Si cette `HEURE` est déjà l'instant qui précède l'accident, une seule copie suffit : elle porte tous les
+   retraits d'avant. `lister copie restauree && lister service restauree && comparer` la compare à elle-même et
+   rend les listes vides que le bloc suivant attend.
 
    Ce qui a été retiré **après** l'accident n'est dans aucune copie. Le journal de l'`api` en donne le nombre et
    l'heure, pas le compte :
    `journalctl CONTAINER_NAME=arpendo-api-1 --since '<AAAA-MM-JJ HH:MM:SS> UTC' | grep -E 'DELETE /v1/compte|suppression-web'`.
 
-   La suppression passe par `delete_account`, le service des deux chemins de l'`api` (ADR `backend-10`) ;
-   puis viennent les comptes à fermer, ceux à rouvrir et les sessions à révoquer :
+   Le bloc suivant se copie depuis la page rendue par GitHub : dans le fichier brut, `EOF_PY` est indenté, et le
+   shell attendrait sans fin. La suppression passe par `delete_account`, le service des deux chemins de l'`api` (ADR `backend-10`) ;
+   puis viennent les comptes à fermer, ceux à rouvrir et les sessions à révoquer. En
+   dernier, le journal des parties saute dix millions de numéros : la copie réattribuerait sinon ceux d'après
+   `HEURE`, et un téléphone resté à l'un d'eux garderait à l'écran des captures annulées. Liste vide ou non, ce
+   bloc se joue toujours :
 
    ```
    (
@@ -998,6 +1008,7 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
      restauree "UPDATE account SET status = 'banned' WHERE id = ANY ('{$(paste -sd, a-fermer)}') RETURNING id" &&
      restauree "UPDATE account SET status = 'active' WHERE id = ANY ('{$(paste -sd, a-rouvrir)}') RETURNING id" &&
      restauree "UPDATE auth_session SET revoked_at = now(), revoked_reason = 'logout' WHERE id = ANY ('{$(paste -sd, a-revoquer)}') RETURNING id" &&
+     restauree "SELECT setval('journal_seq', last_value + 10000000) FROM journal_seq" &&
      echo "retraits rejoués"
    )
    ```
@@ -1006,7 +1017,8 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
 
 5. **Échanger**, une fois la copie vérifiée, par trois fonctions. Après un échec, reprendre à celle qui a
    échoué : `mettre_de_cote` efface une copie incomplète, et refuse d'en écraser une complète — celle d'une
-   restauration précédente se retire d'abord, à la main, si l'on n'en veut plus.
+   restauration précédente se retire d'abord, à la main, si l'on n'en veut plus. Une copie qui ne s'est pas
+   arrêtée en 0 garde ce code : `docker start arpendo-restauration-db`, attendre `f`, et recommencer.
 
    ```
    arreter_la_copie() {
@@ -1111,7 +1123,8 @@ docker volume rm -f arpendo-restauration-data arpendo-restauration-avant
 docker network rm arpendo-restauration
 ```
 
-`arpendo-restauration-avant` n'est alors qu'une copie de la base en service, restée intacte. Puis l'étape 1.
+`arpendo-restauration-avant` n'est alors qu'une copie de la base en service, restée intacte. Si cette base est en
+place, `compose up -d --wait postgres` : l'étape 5 l'a arrêtée, et l'étape 4 la lit. Puis l'étape 1.
 
 Pour abandonner : `rm -rf /run/arpendo-restauration.env /root/restauration`, et `compose up -d --wait`, qui relève
 la pile — **seulement si la base en service est encore en place**. Volume perdu, la pile reste arrêtée jusqu'à
@@ -1436,10 +1449,16 @@ L'IPv4 est gardée, et le DNS ne change donc pas.
    table. Alors seulement, l'instance s'arrête et se retire :
 
    ```
-   docker stop -t 60 arpendo-restauration-db && docker rm arpendo-restauration-db
-   docker network rm arpendo-restauration
-   rm -f /run/arpendo-restauration.env
+   restauree "SELECT setval('journal_seq', last_value + 10000000) FROM journal_seq" &&
+     docker stop -t 60 arpendo-restauration-db &&
+     [ "$(docker inspect -f '{{.State.ExitCode}}' arpendo-restauration-db)" = 0 ] &&
+     docker rm arpendo-restauration-db &&
+     docker network rm arpendo-restauration &&
+     rm -f /run/arpendo-restauration.env && echo "prêt à déployer"
    ```
+
+   Sans « prêt à déployer », pas d'étape 5 : deux serveurs s'ouvriraient sur le même volume, et rien ne les en
+   empêcherait. Le saut du journal est celui de l'étape 4 de « Restaurer la base ».
 5. **Déployer le plus haut tag migré** (étape 1), qui trouve la base en place, écrit `migration.env` et
    lève la pile : `gh workflow run deploy.yml --ref <tag>`. La règle du 22 peut rester ouverte pendant ce
    run, à condition de ne pas toucher au pare-feu tant qu'il tourne (joué trois fois le 1er janvier 2027).

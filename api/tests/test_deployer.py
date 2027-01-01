@@ -313,22 +313,29 @@ def test_un_deploiement_migre_avant_de_redemarrer_et_ne_laisse_rien_d_un_echec_a
     assert not survivants, f"candidats qui survivent au déploiement : {survivants}"
 
 
-@pytest.mark.parametrize(
-    ("base", "wal_g", "sortie"),
-    [
-        pytest.param("17", "echo base_000000010000000000000002", 0, id="base-en-place"),
-        pytest.param(None, "true", 0, id="premier-deploiement"),
-        pytest.param(None, "echo base_000000010000000000000002", 1, id="base-a-restaurer"),
-        pytest.param("", "echo base_000000010000000000000002", 1, id="base-tronquee"),
-        pytest.param(None, "exit 1", 1, id="archive-injoignable"),
-    ],
-)
+SAUVEGARDE = "echo base_000000010000000000000002"
+ARCHIVES = [
+    pytest.param("17", SAUVEGARDE, 0, id="base-en-place"),
+    pytest.param(None, "true", 0, id="premier-deploiement"),
+    pytest.param(None, SAUVEGARDE, 1, id="base-a-restaurer"),
+    pytest.param("", SAUVEGARDE, 1, id="base-tronquee"),
+    pytest.param(None, "exit 1", 1, id="archive-injoignable"),
+]
+
+
+@pytest.mark.parametrize(("base", "wal_g", "sortie"), ARCHIVES)
 def test_une_base_neuve_ne_nait_jamais_sur_l_archive_d_une_autre(
     tmp_path: Path, base: str | None, wal_g: str, sortie: int
 ) -> None:
     """Une base neuve repart à la timeline 1 : elle écraserait sans erreur les sauvegardes de même
     nom (#48). Le script de la garde est joué tel que `docker` le reçoit ; `wal-g backup-list` sort
     en 0 sans rien rendre sur une archive vide, en 1 sur une archive injoignable (v3.0.10).
+
+    - `base-en-place` — acceptée sans lire l'archive.
+    - `premier-deploiement` — ni base ni sauvegarde : acceptée.
+    - `base-a-restaurer` — aucune base, une sauvegarde : refusée.
+    - `base-tronquee` — un `PG_VERSION` vide ne vaut pas une base : refusée.
+    - `archive-injoignable` — dans le doute, refusée.
     """
     poser_faux(tmp_path, {"wal-g": f"#!/bin/sh\n{wal_g}\n"})
     if base is not None:
@@ -722,6 +729,11 @@ def test_chaque_forme_fautive_de_deploy_yml_rompt_son_invariant(
 @pytest.mark.parametrize(
     ("test", "table"),
     [
+        pytest.param(
+            test_une_base_neuve_ne_nait_jamais_sur_l_archive_d_une_autre,
+            ARCHIVES,
+            id="archives",
+        ),
         pytest.param(
             test_caddy_est_recree_avant_up_quand_son_conteneur_ne_voit_pas_le_caddyfile_du_tag,
             CADDYFILES,
