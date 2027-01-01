@@ -1087,7 +1087,7 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   `IssueDEchange`, ou un code de `:capture` ou de `Pont` ; un code inconnu est un échec ;
 - `LectureDeLaSuppression`, où mène la réponse de `SupprimerCompte` : un `ArretDuDemarrage`, ou le
   message à écrire dans la boîte de confirmation, qui reste ouverte. `session_inconnue` vaut
-  suppression faite (`EstFaite`) ;
+  suppression faite ; `SessionMorte` dit quand ne rien garder du compte Google sur le téléphone ;
 - `NomsDuPont`, les chaînes que le C# échange avec Android — classes, méthodes, rappels, codes,
   raisons — et les signatures des méthodes et des rappels, épinglées par `contrats/pont.json`
   (`Depot/PontContratTests.cs`) ; `Methodes.Arguments` vérifie les arguments de chaque appel de la
@@ -1100,9 +1100,9 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   fil d'Unity ; `NumeroDeBuild()`, le `versionCode` que rend `Pont` ; `Vibrer()`. Chaque appel, constructeur
   compris, passe ses arguments par `NomsDuPont.Methodes.Arguments` ;
 - `Compte/RelaisAvecAdresse`, qui garde l'adresse du compte Google dans les `PlayerPrefs` à la
-  session ouverte, et l'efface une fois la déconnexion ou la suppression faite (story 31) ; après une
-  suppression que le serveur dit déjà faite, `session_inconnue`, il demande aussi une déconnexion, qui
-  efface la session et l'état de Credential Manager ;
+  session ouverte, et l'efface une fois la déconnexion ou la suppression faite (story 31) ; une
+  suppression qui tombe sur une session morte l'efface aussi, et demande une déconnexion, qui efface ce
+  qui reste de la session et l'état de Credential Manager ;
 - `Reseau/ClientAuthentifie`, un `GET`, un `PUT` ou un `POST` sur une route à jeton, par
   `EchangeAuthentifie` et le `ClientHttp` du domaine, avec `Authorization: Bearer` — `X-Client-Build`,
   c'est `ClientHttp` qui le pose. Le `GET` rend l'issue, le corps JSON d'un succès et l'avance du
