@@ -10,8 +10,8 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Partie
 {
     /// <summary>
-    /// L'Accueil (spec UX §5) : le nom et l'icône Paramètres sur l'hexagone du signe, « Rejoindre une partie » et « Créer ta partie » collés
-    /// en bas. Il affiche l'état qu'on lui donne et n'en change pas de lui-même.
+    /// L'Accueil (spec UX §5) : le nom et l'icône Paramètres sur l'hexagone du signe, « Rejoindre une partie » et « Créer
+    /// ta partie » collés en bas. Il affiche l'état qu'on lui donne et n'en change pas de lui-même.
     /// </summary>
     /// <remarks>
     /// <para>

@@ -11,7 +11,8 @@ namespace Arpendo.Client.Interface
         // Settings.ACTION_APPLICATION_DETAILS_SETTINGS et Intent.ACTION_SENDTO (sources d'Android, API 36).
         const string ReglagesDeLApplication = "android.settings.APPLICATION_DETAILS_SETTINGS", EcrireA = "android.intent.action.SENDTO";
 
-        // Le texte de l'exception Java, qui commence par sa classe, est le message de celle d'Unity (AndroidJNISafe.CheckException).
+        // Le texte de l'exception Java, qui commence par sa classe, est le message de celle d'Unity
+        // (AndroidJNISafe.CheckException).
         const string SansApplication = "android.content.ActivityNotFoundException";
 
         /// <summary>Ouvre les réglages Android de l'application, où ses autorisations se donnent.</summary>

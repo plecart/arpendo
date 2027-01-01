@@ -10,10 +10,10 @@ namespace Arpendo.Client.Interface
     /// </summary>
     /// <remarks>
     /// Le clavier logiciel ne redimensionne pas la fenêtre et Unity ne signale pas sa hauteur : la zone qui
-    /// le suit la relit à chaque image, par JNI. Seules la page sur le signe (<see cref="EcranDuSigne"/>), la
-    /// feuille et la boîte modale qui a un mot à écrire, qui peuvent porter une saisie, le demandent : le bandeau reste en
-    /// place d'un écran à l'autre, et une boîte sans champ, qui ferme le clavier en s'ouvrant, descendrait avec lui. Le
-    /// clavier d'une vue au-dessus d'elle ne la déplace pas. Le sien ouvert, elle porte la classe <c>zone-sure--clavier</c>, pour la feuille de style de l'écran.
+    /// le suit la relit à chaque image, par JNI. Seules le demandent donc celles qui peuvent porter une saisie : la page
+    /// sur le signe (<see cref="EcranDuSigne"/>), la feuille, et la boîte modale qui a un mot à écrire. Le clavier d'une vue
+    /// au-dessus d'elle ne la déplace pas. Le sien ouvert, elle porte la classe <c>zone-sure--clavier</c>, pour la feuille
+    /// de style de l'écran.
     /// </remarks>
     public sealed class ZoneSure : VisualElement
     {
@@ -34,8 +34,8 @@ namespace Arpendo.Client.Interface
         bool _leSien;
 
         /// <summary>Un cadre vide.</summary>
-        /// <param name="suitLeClavier">Vrai pour garder le contenu au-dessus du clavier logiciel qui sert l'un de ses champs :
-        /// celui d'une vue au-dessus ne le déplace pas.</param>
+        /// <param name="suitLeClavier">Vrai pour garder le contenu au-dessus du clavier logiciel qui sert l'un de ses
+        /// champs.</param>
         /// <param name="enHaut">Faux pour un parent qui ne touche pas le haut de l'écran : pas de marge en
         /// haut.</param>
         /// <param name="enBas">Faux pour un contenu dont la place compte déjà la marge du bas : pas de marge en

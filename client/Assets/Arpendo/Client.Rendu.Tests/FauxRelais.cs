@@ -5,9 +5,8 @@ using Arpendo.Domaine.Compte;
 namespace Arpendo.Client.Rendu.Tests
 {
     /// <summary>
-    /// Un relais de session dont chaque appel rend aussitôt la réponse que le test lui donne ;
-    /// <see cref="Connexion"/> remplace celle de <c>SeConnecter</c>, <see cref="Deconnexion"/> celle de
-    /// <c>SeDeconnecter</c>, et <see cref="Sortie"/> celle des deux appels qui ferment la session.
+    /// Un relais de session dont chaque appel rend aussitôt la réponse que le test lui donne,
+    /// <see cref="Reponse"/>, sauf celles que les propriétés suivantes remplacent ou retardent.
     /// </summary>
     public sealed class FauxRelais : IRelaisDeSession
     {
@@ -16,6 +15,7 @@ namespace Arpendo.Client.Rendu.Tests
         /// <summary>Celle que lève <c>JetonAcces</c>, ou <c>null</c>.</summary>
         public Exception Exception { get; set; }
 
+        /// <summary>La réponse de <c>SeConnecter</c>, à donner plus tard ; <c>null</c> : aussitôt.</summary>
         public TaskCompletionSource<ReponseDuRelais> Connexion { get; set; }
 
         /// <summary>La réponse de <c>JetonAcces</c>, à donner plus tard ; <c>null</c> : aussitôt.</summary>

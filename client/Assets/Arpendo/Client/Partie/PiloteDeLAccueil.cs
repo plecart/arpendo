@@ -154,7 +154,8 @@ namespace Arpendo.Client.Partie
                 Suivre(_entree.Jouer());
         }
 
-        // La réponse de la date de l'avertissement, que rien n'attend, peut arriver après que les Paramètres ont quitté l'Accueil.
+        // La réponse de la date de l'avertissement, que rien n'attend, peut arriver après que les Paramètres ont quitté
+        // l'Accueil.
         void Quitter()
         {
             if (!EstAffiche)

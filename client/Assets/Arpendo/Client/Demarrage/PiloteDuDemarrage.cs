@@ -15,8 +15,8 @@ namespace Arpendo.Client.Demarrage
     /// <summary>
     /// Mène le démarrage (spec UX §2.1) : il déroule la séquence sous l'écran d'attente, montre l'écran de
     /// son arrêt et la reprend quand le joueur l'a levé. L'écran bloquant de la mise à jour s'ouvre à tout
-    /// moment, même après la séquence, qui peut se relancer après sa fin : une session perdue en partie. Un arrêt qui ne vient pas
-    /// d'elle se montre aussi ici (<see cref="Montrer(ArretDuDemarrage)"/>).
+    /// moment, même après la séquence, qui peut se relancer après sa fin : une session perdue en partie. Un
+    /// arrêt qui ne vient pas d'elle se montre aussi ici (<see cref="Montrer(ArretDuDemarrage)"/>).
     /// </summary>
     public sealed class PiloteDuDemarrage
     {
@@ -92,8 +92,8 @@ namespace Arpendo.Client.Demarrage
                 Afficher(arret);
         }
 
-        /// <summary>Montre l'écran où mènent les Paramètres, à la place de ce que porte le calque, sans redérouler la séquence
-        /// ni passer par l'attente (issue #191, décision 6). Un déroulé en cours ne montrera rien.</summary>
+        /// <summary>Montre l'écran où mènent les Paramètres, à la place de ce que porte le calque, sans redérouler la
+        /// séquence ni passer par l'attente (issue #191, décision 6). Un déroulé en cours ne montrera rien.</summary>
         /// <param name="arret">L'arrêt.</param>
         public void Montrer(ArretDuDemarrage arret)
         {

@@ -5,8 +5,8 @@ namespace Arpendo.Client.Interface
 {
     /// <summary>
     /// Un hexagone dessiné (<see cref="Hexagone"/>), à la largeur de son rectangle et en son milieu : la forme d'un
-    /// joueur, de ce qui se touche sur la carte, et d'une puce. Seul l'hexagone est à lui : un doigt posé dans un coin du rectangle
-    /// passe à côté (spec UX §1.4).
+    /// joueur, de ce qui se touche sur la carte, et d'une puce. Seul l'hexagone est à lui : un doigt posé dans un coin du
+    /// rectangle passe à côté (spec UX §1.4).
     /// </summary>
     public sealed class SurfaceHexagonale : Polygone
     {
