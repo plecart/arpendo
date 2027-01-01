@@ -198,7 +198,7 @@ class Session(
      *      mémoire, l'espacement remis à zéro ; un succès incomplet est un `ReponseInvalide` ;
      *    - 401, ou 403 `compte_banni` : la session perdue, effacée du magasin et de la mémoire, sa
      *      raison notée — celle du serveur si elle est l'une de [RAISONS_DE_PERTE],
-     *      `session_inconnue` sinon ;
+     *      `session_fermee` sinon ;
      *    - 429 : [ReponseJeton.Reseau], l'échéance à `Retry-After`, ou à l'espacement sans lui ;
      *    - 426 : [ReponseJeton.MiseAJourRequise], sans échéance ;
      *    - toute autre issue : [ReponseJeton.Reseau], l'échéance à l'espacement suivant.
@@ -332,7 +332,7 @@ class Session(
         internal const val AUCUNE_SESSION = "aucune_session"
         internal const val MISE_A_JOUR_REQUISE = "mise_a_jour_requise"
 
-        private const val SESSION_INCONNUE = "session_inconnue"
+        private const val SESSION_FERMEE = "session_fermee"
         private const val SEUIL_MAXIMAL_MS = 60_000L
 
         /**
@@ -340,14 +340,15 @@ class Session(
          * `stockage`. Les seules qu'une [ReponseJeton.SessionPerdue] porte ; `contrats/pont.json`
          * les épingle, groupe `raisons`.
          */
-        val RAISONS_DE_PERTE = setOf("session_remplacee", SESSION_INCONNUE, "session_expiree", "session_fermee", "compte_banni", STOCKAGE)
+        val RAISONS_DE_PERTE = setOf("session_remplacee", "session_inconnue", "session_expiree", SESSION_FERMEE, "compte_banni", STOCKAGE)
 
         // La règle du code d'un échec (KDoc de Session).
         private fun code(echange: Echange) = echange.raison ?: echange.issue.name
 
         // Une raison hors de RAISONS_DE_PERTE — absente, inconnue, ou d'une autre version, lue
-        // dans le magasin — devient session_inconnue.
-        private fun connue(raison: String?) = raison?.takeIf { it in RAISONS_DE_PERTE } ?: SESSION_INCONNUE
+        // dans le magasin — devient session_fermee : session_inconnue, que l'application lit comme un
+        // compte supprimé (issue #191, décision 3), n'est dite que par le serveur.
+        private fun connue(raison: String?) = raison?.takeIf { it in RAISONS_DE_PERTE } ?: SESSION_FERMEE
 
         // Une chaîne non vide de [objet], ou null.
         private fun texte(objet: JSONObject?, cle: String) = (objet?.opt(cle) as? String)?.takeIf { it.isNotEmpty() }

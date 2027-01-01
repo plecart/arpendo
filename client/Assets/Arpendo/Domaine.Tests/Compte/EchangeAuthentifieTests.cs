@@ -82,15 +82,15 @@ namespace Arpendo.Domaine.Tests.Compte
         }
 
         // Le code du second 401, s'il est une raison de perte — les cinq codes du serveur et
-        // stockage —, et session_inconnue sinon : sans code, ou d'un code qui n'en est pas une.
+        // stockage —, et session_fermee sinon : sans code, ou d'un code qui n'en est pas une.
         [TestCase("session_remplacee", "session_remplacee")]
         [TestCase("session_inconnue", "session_inconnue")]
         [TestCase("session_expiree", "session_expiree")]
         [TestCase("session_fermee", "session_fermee")]
         [TestCase("compte_banni", "compte_banni")]
         [TestCase("stockage", "stockage")]
-        [TestCase("jeton_invalide", "session_inconnue")]
-        [TestCase(null, "session_inconnue")]
+        [TestCase("jeton_invalide", "session_fermee")]
+        [TestCase(null, "session_fermee")]
         public void Un_second_401_perd_la_session_sans_troisieme_tentative(string code, string raison)
         {
             var relais = new FauxRelais(new Jeton("jeton-a", 1), new Jeton("jeton-b", 2));
