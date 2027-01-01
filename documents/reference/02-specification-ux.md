@@ -1539,7 +1539,8 @@ et le cadre descend d'autant. **Le nombre de tuiles
 ne quitte jamais la première ligne.** Le seuil se mesure sur les métriques réelles de Lato, avec la valeur
 la plus large de chaque partie ; il ne se choisit pas. À « 3 000 » et « 300 000 pts » d'un côté, « Terminée » de
 l'autre, l'empilement commence à **125 %** de taille de police à 360 dp de large, **129 %** à 411 dp et **159 %** à
-461 dp (mesuré le 31 décembre 2026 dans Unity, #214).
+461 dp (mesuré le 31 décembre 2026 dans Unity, à 1 px par dp, #214 ; à 2,34 px par dp, l'arrondi au pixel le
+déplace de moins de trois points).
 
 **Deux choses que ce repli refuse de faire, et pourquoi.**
 
