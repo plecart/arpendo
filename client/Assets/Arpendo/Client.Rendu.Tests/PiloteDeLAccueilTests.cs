@@ -118,6 +118,25 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Page, Is.SameAs(_pilote.Ecran));
         }
 
+        // La page des couleurs arriverait sous la feuille (issue #191, décision 11).
+        [UnityTest]
+        public IEnumerator Un_doigt_pose_sur_une_fleche_ne_l_appuie_plus_une_fois_les_Parametres_ouverts()
+        {
+            var ouvertures = 0;
+            _pilote.ParametresDemandes += _ => ouvertures++;
+            yield return Montrer(Tailles[2]);
+            yield return SurditePassee();
+            var fleche = _pilote.Ecran.Query<Bouton>().Where(bouton => bouton.Libelle == "Créer la partie").First().worldBound.center;
+            Doigt.Poser(Calques.panel, fleche);
+            Toucher("Paramètres");
+            yield return null;
+            Doigt.Lever(Calques.panel, fleche);
+            Assert.That((ouvertures, _partie.Appels), Is.EqualTo((1, 0)));
+
+            Doigt.Toucher(Calques.panel, fleche);
+            Assert.That(_partie.Appels, Is.EqualTo(1), "elle répond ensuite");
+        }
+
         [UnityTest]
         public IEnumerator Creer_ferme_le_clavier()
         {
