@@ -38,7 +38,7 @@ namespace Arpendo.Client.Tests.Compte
         public void Un_texte_remis_l_est_aussi_au_clavier()
         {
             var clavier = "Alexi";
-            var champ = new ChampDuPseudo(Textes.Fr) { EcrireAuClavier = texte => clavier = texte };
+            var champ = new ChampDuPseudo(Textes.Fr) { Saisie = { EcrireAuClavier = texte => clavier = texte } };
             champ.Valeur = "Alex";
             Assert.That((champ.Valeur, clavier), Is.EqualTo(("Alex", "Alex")));
         }

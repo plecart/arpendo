@@ -1,7 +1,10 @@
+using System.Reflection;
 using Arpendo.Client.Partie;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
+using UnityEngine;
 using UnityEngine.Accessibility;
+using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Tests.Partie
 {
@@ -23,13 +26,53 @@ namespace Arpendo.Client.Tests.Partie
             }
         }
 
-        // Resté au clavier logiciel, l'ancien texte reviendrait dans la saisie au dixième de seconde suivant. Le filtre,
-        // lui, n'y écrit rien : il se rejoue.
+        // Le relevé d'un clavier qui contient encore la frappe brute : y écrire remplace tout son texte, et perd une lettre
+        // tapée depuis. Dans l'éditeur, un clavier n'a pas de contrepartie native (sources d'Unity 6000.3,
+        // TouchScreenKeyboard) : lire ou écrire son texte ou sa sélection lève une exception.
+        [TestCase("LD")]
+        [TestCase("ld")]
+        [TestCase("l-d")]
+        public void Un_code_filtre_ne_s_ecrit_pas_aussitot_au_clavier(string frappe)
+        {
+            var champ = new ChampDuCode(Textes.Fr);
+            using (new PanneauDeTest(champ))
+            {
+                var clavier = new TouchScreenKeyboard(frappe, TouchScreenKeyboardType.ASCIICapable, false, false, false, false, "", 0);
+                var texte = champ.Saisie.Q(className: TextField.inputUssClassName).Q<TextElement>();
+                typeof(TextElement).GetField("m_TouchScreenKeyboard", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(texte, clavier);
+                Assert.That(champ.Saisie.touchScreenKeyboard, Is.SameAs(clavier));
+                champ.Saisie.LireLeClavier = () => frappe;
+
+                champ.Saisie.value = frappe;
+
+                Assert.That(champ.Code, Is.EqualTo("LD"));
+            }
+        }
+
+        // Le clavier garde « ld » : chaque relevé le rend au champ.
         [Test]
-        public void Un_code_remis_l_est_aussi_au_clavier_un_code_filtre_non()
+        public void Un_releve_du_meme_texte_ne_leve_pas_de_nouveau_changement()
+        {
+            var champ = new ChampDuCode(Textes.Fr);
+            var (changements, frappes) = (0, 0);
+            champ.Saisie.RegisterValueChangedCallback(_ => changements++);
+            champ.Frappe += () => frappes++;
+            using (new PanneauDeTest(champ))
+            {
+                for (var releve = 0; releve < 3; releve++)
+                    champ.Saisie.value = "ld";
+
+                Assert.That((champ.Code, changements, frappes), Is.EqualTo(("LD", 1, 1)));
+            }
+        }
+
+        // Resté au clavier logiciel, l'ancien texte reviendrait dans la saisie au dixième de seconde suivant. Une
+        // majuscule, elle, n'a pas à s'y écrire : le filtre se rejoue.
+        [Test]
+        public void Un_code_remis_l_est_aussi_au_clavier_une_majuscule_non()
         {
             var clavier = "k7mp2";
-            var champ = new ChampDuCode(Textes.Fr) { EcrireAuClavier = texte => clavier = texte };
+            var champ = new ChampDuCode(Textes.Fr) { Saisie = { EcrireAuClavier = texte => clavier = texte } };
             using (new PanneauDeTest(champ))
             {
                 champ.Saisie.value = "k7mp2";

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Arpendo.Client.Compte;
 using Arpendo.Client.Interface;
@@ -192,8 +193,8 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Traits.Select(trait => trait.visible), Is.All.True);
         }
 
-        // Collé clavier ouvert, le code se corrige par sa fin. Une minuscule est réécrite par le filtre, qui repose le curseur à
-        // l'image suivante : un changement plus récent, code remis ou frappe, l'en empêche.
+        // Collé clavier ouvert, le code se corrige par sa fin. La frappe d'avant, filtrée ou non, n'y
+        // ramène pas le curseur.
         [UnityTest]
         public IEnumerator Un_code_remis_met_le_curseur_a_sa_fin([Values("K", "k")] string frappe)
         {
@@ -217,7 +218,6 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That((_code.Saisie.cursorIndex, _code.Saisie.selectIndex), Is.EqualTo((2, 2)));
         }
 
-        // Le champ du code réécrit la frappe sans lever de second changement.
         [UnityTest]
         public IEnumerator Le_lecteur_d_ecran_lit_la_valeur_affichee_et_non_la_frappe_brute()
         {
@@ -226,6 +226,121 @@ namespace Arpendo.Client.Rendu.Tests
             _code.Saisie.value = "k7m";
             yield return null;
             Assert.That((_code.Saisie.value, hierarchie.rootNodes[0].value), Is.EqualTo(("K7M", "K7M")));
+        }
+
+        // À longueur égale, le filtre ne touche pas à la sélection.
+        [UnityTest]
+        public IEnumerator Une_majuscule_garde_la_selection()
+        {
+            yield return Poser("K7M", 3, 1);
+            _code.Saisie.value = "k7q";
+            Assert.That((_code.Code, _code.Saisie.cursorIndex, _code.Saisie.selectIndex), Is.EqualTo(("K7Q", 3, 1)));
+        }
+
+        // Un tiret tapé après « K7 », puis une lettre de trop dans un code complet.
+        [UnityTest]
+        public IEnumerator Un_caractere_ecarte_au_milieu_laisse_le_curseur_a_sa_place([Values] bool refus)
+        {
+            yield return Poser(refus ? "K7MP2Q" : "K7M", 3, 3);
+            _code.Saisie.value = refus ? "K7XMP2Q" : "K7-M";
+            Assert.That((_code.Code, _code.Saisie.cursorIndex, _code.Saisie.selectIndex), Is.EqualTo((refus ? "K7MP2Q" : "K7M", 2, 2)));
+        }
+
+        IEnumerator Poser(string code, int curseur, int selection)
+        {
+            yield return MiseEnPage();
+            _code.Saisie.Focus();
+            _code.Saisie.value = code;
+            yield return MiseEnPage();
+            _code.Saisie.SelectRange(curseur, selection);
+        }
+
+        // ─── L'accord avec le clavier logiciel ──────────────────────────────────────────────────────────
+
+        // Un clavier ouvert, que le relevé rend au champ toutes les 100 ms, coupé à sa longueur maximale comme le fait
+        // Unity ; les textes que le champ y écrit.
+        string _clavier;
+        readonly List<string> _ecrits = new List<string>();
+
+        IVisualElementScheduledItem Ouvrir(ChampDeSaisie champ, string clavier)
+        {
+            _clavier = clavier;
+            _ecrits.Clear();
+            champ.Saisie.LireLeClavier = () => _clavier;
+            champ.Saisie.EcrireAuClavier = texte => _ecrits.Add(_clavier = texte);
+            void Relever() => champ.Saisie.value = champ.Saisie.maxLength < 0 ? _clavier : _clavier.Substring(0, Mathf.Min(_clavier.Length, champ.Saisie.maxLength));
+            Relever();
+            return champ.Saisie.schedule.Execute(Relever).Every(100);
+        }
+
+        static readonly (bool Pseudo, string Avant, string Clavier, string Ecrit)[] Frappes =
+        {
+            (false, "", "ld", null),
+            (false, "K7MP2Q", "k7mp2q", null),
+            (false, "K7", "K7-", "K7"),
+            (false, "K7MP2Q", "K7XMP2Q", "K7MP2Q"),
+            (true, "", "Alexandre", null),
+            (true, "", "ABCDEFGHIJKLMNOPQ", "ABCDEFGHIJKLMNOP"),
+        };
+
+        // Au clavier resterait sinon un caractère invisible, qu'effacer toucherait d'abord.
+        [UnityTest]
+        public IEnumerator Le_texte_retenu_ne_s_ecrit_au_clavier_qu_une_fois_et_d_une_autre_longueur([ValueSource(nameof(Frappes))] (bool Pseudo, string Avant, string Clavier, string Ecrit) cas)
+        {
+            var champ = cas.Pseudo ? new ChampDuPseudo(Textes.Fr) : (ChampDeSaisie)_code;
+            Calques[Calque.Ecran].Add(champ);
+            champ.Saisie.value = cas.Avant;
+            yield return MiseEnPage();
+            Ouvrir(champ, cas.Clavier);
+            yield return Attendre(0.3f);
+            Assert.That(_ecrits, Is.Empty, "pas avant le délai");
+            yield return Attendre(1.5f);
+            Assert.That(_ecrits, Is.EqualTo(cas.Ecrit == null ? new string[0] : new[] { cas.Ecrit }));
+        }
+
+        [UnityTest]
+        public IEnumerator Une_frappe_repousse_l_ecriture_au_clavier()
+        {
+            yield return MiseEnPage();
+            Ouvrir(_code, "K7-");
+            yield return Attendre(0.3f);
+            _clavier = "K7-M";
+            yield return Attendre(0.3f);
+            Assert.That(_ecrits, Is.Empty);
+            yield return Attendre(0.6f);
+            Assert.That(_ecrits, Is.EqualTo(new[] { "K7M" }));
+        }
+
+        [UnityTest]
+        public IEnumerator Un_clavier_revenu_a_la_longueur_du_texte_ne_recoit_rien()
+        {
+            yield return MiseEnPage();
+            Ouvrir(_code, "K7-");
+            yield return Attendre(0.3f);
+            _clavier = "K7";
+            yield return Attendre(1f);
+            Assert.That(_ecrits, Is.Empty);
+        }
+
+        // Une frappe entre le dernier relevé et la fin du délai.
+        [UnityTest]
+        public IEnumerator Une_frappe_pas_encore_relevee_n_est_pas_ecrasee()
+        {
+            yield return MiseEnPage();
+            Ouvrir(_code, "K7-").Pause();
+            _clavier = "K7-M";
+            yield return Attendre(1f);
+            Assert.That(_ecrits, Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator Un_code_remis_annule_l_ecriture_en_attente()
+        {
+            yield return MiseEnPage();
+            Ouvrir(_code, "K7-");
+            _code.Code = "K7MP2Q";
+            yield return Attendre(1f);
+            Assert.That(_ecrits, Is.EqualTo(new[] { "K7MP2Q" }));
         }
 
         // type-mono (spec UX §1.2, §1.7) : 24 / 30, tout caractère à la même chasse, de 0,60 em plus 0,30 em d'interlettrage.

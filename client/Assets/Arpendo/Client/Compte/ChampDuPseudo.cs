@@ -123,7 +123,7 @@ namespace Arpendo.Client.Compte
                 return;
             Saisie.Focus();
             CurseurEnFin();
-            // Le clavier logiciel peut replacer le curseur en s'ouvrant (ChampDuCode).
+            // Le clavier logiciel peut replacer le curseur en s'ouvrant.
             Saisie.schedule.Execute(CurseurEnFin);
         }
 

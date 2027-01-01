@@ -40,14 +40,14 @@ namespace Arpendo.Domaine.Tests.Depot
             Regex.Matches(source, @"\bSaisie\.(SetValueWithoutNotify\([^;]*\)|(value|text) = )").Select(ecriture => ecriture.Value);
 
         // Une écriture qui ne passe pas par ChampDeSaisie.Remplacer laisse au clavier logiciel l'ancien texte, qui
-        // revient dans la saisie. La seule autre est le filtre du code, qui se rejoue.
+        // revient dans la saisie.
         [Test]
         public void L_application_ne_remplace_une_saisie_que_par_la_methode_commune()
         {
             var ecritures = Directory.EnumerateFiles(Racine.Chemin("client", "Assets", "Arpendo", "Client"), "*.cs", SearchOption.AllDirectories)
                 .SelectMany(fichier => EcrituresDirectes(File.ReadAllText(fichier)).Select(ecriture => $"{Path.GetFileName(fichier)} : {ecriture}"));
 
-            Assert.That(ecritures, Is.EquivalentTo(new[] { "ChampDeSaisie.cs : Saisie.SetValueWithoutNotify(saisie)", "ChampDuCode.cs : Saisie.SetValueWithoutNotify(code)" }));
+            Assert.That(ecritures, Is.EquivalentTo(new[] { "ChampDeSaisie.cs : Saisie.SetValueWithoutNotify(saisie)" }));
         }
 
         [TestCase("Saisie.SetValueWithoutNotify(code);", 1)]
