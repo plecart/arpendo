@@ -283,8 +283,8 @@ la repose chaque fois que le lecteur s'allume. Le calque qui s'offre peut nommer
 qu'il est le plus haut, le focus lui revient dès que plus rien ne l'a, sans quoi le retour Android se
 perdrait. `ZoneSure` : le cadre de tout ce qui se lit ou se touche
 (§2.3), dans chaque vue ; les fonds et le voile restent dehors, bord à bord. Sur un écran qui peut porter une saisie,
-`new ZoneSure(suitLeClavier: true)` garde aussi son contenu au-dessus du clavier logiciel qui sert l'un de
-ses champs, dont la hauteur se relit à chaque image ; il porte la classe `zone-sure--clavier` tant que le clavier est ouvert.
+`new ZoneSure(suitLeClavier: true)` garde aussi son contenu au-dessus du clavier logiciel qui sert l'un de ses champs, et
+porte la classe `zone-sure--clavier` tant que ce clavier est ouvert ; sa hauteur se relit à chaque image.
 `enHaut: false` ôte la marge du haut, pour un parent qui n'y touche pas ; `enBas: false`, celle du bas, pour un
 contenu dont la place la compte déjà. `horsDesCoins: true` garde ce qui est posé au bas de l'écran, à 16 dp
 au moins de ses côtés, à 30 dp au moins du bord et à 8 dp de l'arc des coins (§2.3), même barre du système masquée ; un rayon
@@ -338,7 +338,8 @@ une phrase à icône que la page place, en `type-body` ; vide, elle ne prend auc
 coupe.
 `DoubleAppui.Ignorer` rend une page, ou un contenu, sourde aux doigts les 500 ms qui suivent son apparition : le second
 appui d'un double appui ne prend pas le bouton qui vient d'en remplacer un autre à la même place. Le lecteur d'écran
-n'attend pas.
+n'attend pas. Dès leur fermeture, le temps de leur sortie, la boîte modale et la feuille sont sourdes aussi, et
+`DoigtsPoses.Annuler` y reprend le geste des doigts déjà posés, qui appuieraient encore un bouton en se levant.
 
 `Icone` : un dessin de Phosphor à 24 dp (§1.8), sa couleur à la feuille de qui le porte. Une icône de
 plus est une constante, ajoutée à `Icone.Glyphes`, que l'atlas de la police porte (« `Polices/` »).
@@ -355,7 +356,7 @@ consigne, le mot en gras, et `ChampDuMot` : l'action attend que `MotAConfirmer` 
 boîte se centre au-dessus du clavier, le champ et les boutons en vue. Trop haute, tout son contenu défile. `Modale.EnCours`
 montre l'indicateur dans l'action et tait le reste. `Modale.Echec` s'écrit dans l'écart des deux boutons, qui ne grandit que
 si le message n'y tient pas, et s'annonce ; la frappe et le nouvel envoi l'effacent. Chaque ouverture repart d'un champ vide,
-sans échec, du haut ; la fermeture annule le geste des doigts posés (`DoigtsPoses`), qui appuieraient encore un bouton en se levant.
+sans échec, du haut.
 `OuvertureAnimee` porte leur entrée et leur sortie, en `motion-base`, et celles de la feuille et de
 « Recentrer ». Deux choses restent à l'écran : la disparition seule du bandeau
 (`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son « Réessayer ».
@@ -366,10 +367,9 @@ de la spec UX §2.5, au bas de l'écran. Une bande verte porte son titre, sous l
 d'écran après le titre. Elle a la hauteur de son contenu, jusqu'à 55 % de l'écran ; au-delà, le corps défile. Il peut en
 changer, feuille ouverte. Le glissement de la bande, un appui au-dessus de la feuille et le retour Android ne la ferment
 pas : ils lèvent `FermetureDemandee`, et qui la tient appelle `Fermer` ou non. `Annulable` à faux coupe les trois, et la
-bande ne bouge plus. Fermée ou rendue non annulable sous le doigt, elle abandonne le glissement en cours ; fermée, elle annule
-aussi le geste des doigts posés (`DoigtsPoses`) ; rouverte, son corps repart du haut. `GlissementDeFermeture` porte le geste et
-son seuil, que la spec ne fixe pas : un tiers de la hauteur, ou un geste vif. Elle suit le clavier d'un champ de son corps
-(§2.3), pas celui d'une boîte ouverte au-dessus d'elle.
+bande ne bouge plus. Fermée ou rendue non annulable sous le doigt, elle abandonne le glissement en cours ; rouverte, son
+corps repart du haut. `GlissementDeFermeture` porte le geste et son seuil, que la spec ne fixe pas : un tiers de la
+hauteur, ou un geste vif. Elle suit le clavier d'un champ de son corps (§2.3), pas celui d'une boîte ouverte au-dessus d'elle.
 
 `EcranDeMarque` (`Marque.uss`) : la page verte de la spec UX §2.1, §4 et §11.2, base de
 `Demarrage/EcranDAttente`, attente puis échec, de `Compte/EcranDeConnexion` et de
@@ -422,12 +422,13 @@ qu'aucune application n'a pu l'ouvrir ; les pages web passent par `Application.O
 
 `Partie/EcranDAccueil` (`Accueil.uss`) : l'Accueil (§5), une vue sans logique, que `PiloteDeLAccueil` mène, sur
 `SigneDePres` : le nom et l'accroche sur l'hexagone, « Rejoindre une partie » puis « Créer ta partie » collés en bas,
-chacun avec son message. L'icône Paramètres est en haut à droite, dans les 48 dp que lui laisse la tête de la page : elle lève
-`ParametresDemandes`. Le clavier passe devant
-les blocs, qui gardent leur place dans la colonne : tant que la saisie a le focus, elle défile de ce qu'il faut pour que
-« Rejoindre une partie » reste au-dessus de lui, chaque fois que la place visible ou la hauteur de ce bloc change, ou qu'il bouge sans que le joueur ait défilé ; trop haut
-pour la place qui reste, à 200 %, il s'y montre à partir du champ, sa flèche avec lui. Fermé, tout revient en `motion-base`. Toucher la colonne ailleurs que la
-saisie lui laisse le focus, pour la raison de « Continuer », et pour que « Créer ta partie » s'atteigne en défilant.
+chacun avec son message. L'icône Paramètres est en haut à droite, dans les 48 dp que lui laisse la tête de la page :
+elle lève `ParametresDemandes`. Le clavier passe devant les blocs, qui gardent leur place dans la colonne : tant que la
+saisie a le focus, elle défile de ce qu'il faut pour que « Rejoindre une partie » reste au-dessus de lui, chaque fois
+que la place visible ou la hauteur de ce bloc change, ou qu'il bouge sans que le joueur ait défilé ; trop haut pour la
+place qui reste, à 200 %, il s'y montre à partir du champ, sa flèche avec lui. Fermé, tout revient en `motion-base`.
+Toucher la colonne ailleurs que la saisie lui laisse le focus, pour la raison de « Continuer », et pour que « Créer ta
+partie » s'atteigne en défilant.
 
 `Partie/EcranDeLaCouleur` (`Couleurs.uss`) : la page des couleurs (§5.3), une vue sans logique elle aussi, sur
 `SigneDePres` : `MorceauDeCarte` entre l'anneau et l'œuf, `GrilleDesCouleurs`, et « Suivant » ou « Jouer » en bas. Les
@@ -587,9 +588,9 @@ celui de Roboto aurait porté chaque asset au-delà de `garde-taille`.
 Chacun porte aussi l'interligne de la spec UX §1.2, qu'USS n'a pas, en part de la taille. Un autre rapport est
 une variante, une ligne de `PolicesDInterface.Variantes` : `Lato-Bold-headline.asset` a les tables de
 `Lato-Bold.asset` et son interligne à elle, sans copier ni l'atlas ni le matériau, qu'elle désigne.
-`Lato-Regular.asset` désigne `Lato-Bold.asset` pour sa graisse 700 : un `<b>` dans un texte en `type-body` prend la vraie graisse. Un seul
-rapport sert les deux paliers d'un jeton quand la hauteur de ligne, qu'UI Toolkit arrondit au pixel supérieur,
-tombe juste à chacun, à 100 % comme à 200 % ; `type-display`, `type-timer` et `type-label` en
+`Lato-Regular.asset` désigne `Lato-Bold.asset` pour sa graisse 700 : un `<b>` dans un texte en `type-body` prend la
+vraie graisse. Un seul rapport sert les deux paliers d'un jeton quand la hauteur de ligne, qu'UI Toolkit arrondit au
+pixel supérieur, tombe juste à chacun, à 100 % comme à 200 % ; `type-display`, `type-timer` et `type-label` en
 demandent deux, et leur règle sous `.grand-palier` désigne le second. `Lato-Bold-hero` et `Roboto-Medium-nom`
 servent `type-hero` et le nom en tête de l'Accueil, dont la spec ne dit pas l'interligne : c'est celui du dessin validé.
 
@@ -1264,7 +1265,8 @@ l'éditeur, elle affiche l'écran Jeu d'une partie de démonstration et ouvre la
   arrêt : l'échec et « Réessayer », Connexion, le choix du pseudo, l'Accueil, ou la mise à jour, qui s'ouvre
   aussi à tout moment sur une 426, par-dessus l'écran affiché. Séquence finie, il retire ses écrans,
   et `Amorce` affiche l'écran Jeu de la partie trouvée (« L'écran Jeu »). Une session perdue en partie la
-  relance : elle retrouve ses écrans et son bandeau. Il montre aussi l'arrêt où mènent les Paramètres, sans la redérouler. Le réseau absent pendant l'attente est le bandeau de priorité 6.
+  relance : elle retrouve ses écrans et son bandeau. Il montre aussi l'arrêt où mènent les Paramètres, sans
+  la redérouler. Le réseau absent pendant l'attente est le bandeau de priorité 6.
 - `Compte/PiloteDeConnexion` mène l'écran Connexion (spec UX §4) :
 
   | Issue de `SeConnecter` | Rendu |

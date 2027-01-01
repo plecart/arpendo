@@ -42,8 +42,10 @@ namespace Arpendo.Client.Interface
         /// <param name="annulation">Le bouton du bas, que le retour Android appuie, ou <c>null</c>.</param>
         /// <param name="consequences">Ce que l'action entraîne, une puce chacune, ou <c>null</c>.</param>
         /// <param name="saisieRequise">Le mot sans lequel l'action reste désactivée, et la consigne au-dessus du champ, où
-        /// <c>{0}</c> tient sa place ; ou <c>null</c>. Ils se lisent comme du texte enrichi : jamais un texte de joueur.</param>
-        /// <param name="annoncer">Fait lire un échec au lecteur d'écran ; par défaut, <see cref="Accessibilite.Annoncer"/>.</param>
+        /// <c>{0}</c> tient sa place ; ou <c>null</c>. Ils se lisent comme du texte enrichi : jamais un texte de
+        /// joueur.</param>
+        /// <param name="annoncer">Fait lire un échec au lecteur d'écran ; par défaut,
+        /// <see cref="Accessibilite.Annoncer"/>.</param>
         public Modale(string titre, string corps, Bouton action, Bouton annulation = null, IReadOnlyList<string> consequences = null,
             (string Consigne, string Mot)? saisieRequise = null, Action<string> annoncer = null)
         {
@@ -54,7 +56,8 @@ namespace Arpendo.Client.Interface
             AddToClassList("modale");
             _defilement.contentContainer.AddToClassList("modale__contenu");
             _defilement.verticalScroller.valueChanged += _ => _hierarchie.RefreshNodeFrames();
-            _defilement.RegisterCallback<PointerDownEvent>(SurLAppui, TrickleDown.TrickleDown);
+            // Le temps de sa sortie.
+            DoigtsPoses.Ignorer(_defilement, () => !_ouverture.Ouverte);
 
             if (titre != null)
                 AjouterLeTexte(Texte.Intertitre, titre).AddToClassList("modale__titre");
@@ -172,6 +175,11 @@ namespace Arpendo.Client.Interface
                 Echec = "";
                 AttendreLeMot();
             };
+            _defilement.RegisterCallback<PointerDownEvent>(appui =>
+            {
+                if (!champ.Saisie.Contains((VisualElement)appui.target))
+                    focusController.IgnoreEvent(appui);
+            }, TrickleDown.TrickleDown);
             champ.Saisie.RegisterCallback<FocusInEvent>(_ => MontrerLeChamp());
             // Le clavier s'ouvre après le focus.
             _defilement.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => MontrerLeChamp());
@@ -189,7 +197,6 @@ namespace Arpendo.Client.Interface
 
         void AjouterLAnnulation()
         {
-            _echec.AddToClassList("modale__echec");
             _echec.AmenerEnVue(_echec);
             _defilement.Add(new Bloc("modale__ecart", _echec));
             _echec.AjouterA(_hierarchie);
@@ -210,15 +217,6 @@ namespace Arpendo.Client.Interface
                 return;
             var debordement = _defilement.contentContainer.layout.height - _defilement.contentViewport.layout.height;
             _defilement.scrollOffset = new Vector2(0f, Mathf.Clamp(debordement, 0f, _champ.layout.y));
-        }
-
-        void SurLAppui(PointerDownEvent appui)
-        {
-            if (!_ouverture.Ouverte)
-                appui.StopImmediatePropagation();
-            else if (_champ == null || _champ.Saisie.Contains((VisualElement)appui.target))
-                return;
-            focusController.IgnoreEvent(appui);
         }
 
         void SurLeRetour()

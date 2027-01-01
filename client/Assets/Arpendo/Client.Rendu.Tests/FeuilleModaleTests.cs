@@ -343,7 +343,8 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(champ.worldBound.yMax, Is.LessThanOrEqualTo(600f + Pixel));
         }
 
-        // Une encoche de 40 px en haut, une barre des trois boutons de 48 px en bas ; le clavier est celui d'une boîte au-dessus.
+        // Une encoche de 40 px en haut, une barre des trois boutons de 48 px en bas ; le clavier est celui d'une boîte
+        // au-dessus.
         [UnityTest]
         public IEnumerator Son_contenu_reste_au_dessus_de_la_barre_du_systeme_et_le_clavier_d_une_boite_ne_la_deplace_pas()
         {

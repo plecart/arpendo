@@ -31,13 +31,7 @@ namespace Arpendo.Client.Interface
             }
 
             element.RegisterCallback<AttachToPanelEvent>(_ => Commencer());
-            element.RegisterCallback<PointerDownEvent>(appui =>
-            {
-                if (!sourd)
-                    return;
-                appui.StopImmediatePropagation();
-                element.focusController.IgnoreEvent(appui);
-            }, TrickleDown.TrickleDown);
+            DoigtsPoses.Ignorer(element, () => sourd);
             return Commencer;
         }
     }

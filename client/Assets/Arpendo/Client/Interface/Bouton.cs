@@ -109,7 +109,8 @@ namespace Arpendo.Client.Interface
             return lien;
         }
 
-        /// <summary>Une ligne d'une liste (spec UX §8), touchée en entier : 56 ou 62 dp de haut, sur toute la largeur.</summary>
+        /// <summary>Une ligne d'une liste (spec UX §8), touchée en entier : 56 ou 62 dp de haut, sur toute la
+        /// largeur.</summary>
         /// <param name="libelle">Son libellé.</param>
         /// <param name="glyphe">L'un des glyphes d'<see cref="Icone"/>, devant lui, ou <c>null</c>.</param>
         /// <param name="glypheDeFin">Celui du bout de la ligne, ou <c>null</c>.</param>

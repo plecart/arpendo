@@ -153,7 +153,7 @@
 
 /*
  * Une ligne d'une liste (§8), touchée d'un bord à l'autre : son libellé et ses icônes, qui restent à sa première ligne
- * quand il se replie. L'appui et l'état désactivé sont ceux d'un bouton texte.
+ * quand il se replie.
  */
 .bouton--ligne {
     min-height: 56px;
