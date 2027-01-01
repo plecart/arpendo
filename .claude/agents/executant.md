@@ -73,8 +73,8 @@ Ces textes te sont chargés comme à toute session ; ils ne sont pas pour toi :
 
 ## Effort
 
-`medium` par défaut ; ton appelant te lance à `low` pour un petit sujet, à `high` sur du code de niveau
-strict, à `xhigh` seulement sur un sujet que le mainteneur a accordé (`CLAUDE.md`, « Orchestration »,
+`medium` par défaut ; ton appelant te lance à `low` pour un petit sujet non strict, à `high` sur du
+code de niveau strict, à `xhigh` seulement sur un sujet que le mainteneur a accordé (`CLAUDE.md`, « Orchestration »,
 barème d'effort).
 
 ## Interdits
