@@ -1351,3 +1351,18 @@ dont le joueur qui part n'a pas besoin. Tranché sur maquettes.
 
 **§§ répercutés :** `02-specification-ux.md` §1.1, §1.3, §1.5, §1.9, §2.5, §2.6, §8.3 ; `03-identite-visuelle.md` §1.9 ;
 ADR `backend-10`, « Contexte ».
+
+## 18.36 Amendement des §8, §8.3 et §12.2 du 2 janvier 2027 — le lien web de suppression
+
+**Le constat.** À l'arrêt visuel de #191, le mainteneur a jugé inutile la ligne « Supprimer mon compte depuis le web » des
+Paramètres. Le §8 l'imposait dans les deux contextes, comme contrepartie de la suppression retirée en partie.
+
+| Décision | Motif |
+|---|---|
+| Aucun lien vers la page web de suppression dans les Paramètres, au Menu comme en partie (§8) | Au Menu, l'action rouge fait le même travail ; en partie, « Confidentialité » mène à la page |
+
+**Options écartées.** Garder la ligne. La retirer au Menu seulement, ce que la session recommandait : en partie, aucune ligne
+ne supprime le compte, et une partie peut durer un mois.
+
+**§§ répercutés :** `01-cadrage.md` §18.30 ; `02-specification-ux.md` §8, §8.3, §12.2 ; ADR `backend-10`, « Contexte » ; ADR
+`backend-12`, table des stories.
