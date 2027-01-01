@@ -204,7 +204,13 @@ aux sessions.
 
 **Un sous-agent arrêté se reprend par message** — `SendMessage`, avec la réponse, dans son propre
 contexte (mesuré le 2026-10-20 sur un `developpeur`) : jamais un équipier
-neuf pour une retouche de la même tranche, un neuf au bloc suivant.
+neuf pour une retouche de la même tranche, un neuf au bloc suivant. Coupé en plein travail, on relit
+d'abord ce qu'il a laissé sur le disque — `git status`, `git diff`, ses commits —, et le message de
+reprise le lui dit.
+
+**Trois sous-agents à la fois au plus par session**, le suivant à la fin d'un en cours : six lancés
+ensemble ont vidé la limite d'usage, coupé quatre d'entre eux et saturé la mémoire du poste (relevé le
+2026-12-31).
 
 **Une commande ponctuelle se lance soi-même, et sous 50 lignes de diff sans module ajouté, la
 session code elle-même** (`cycle-pr` 3.1). Un équipier démarre à son plancher ; le déléguer
