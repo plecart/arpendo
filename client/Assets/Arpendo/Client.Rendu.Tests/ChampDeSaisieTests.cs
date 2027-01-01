@@ -343,6 +343,19 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(_ecrits, Is.EqualTo(new[] { "K7MP2Q" }));
         }
 
+        // Unity copie au clavier la place touchée, qui est celle du texte affiché : les deux textes sont les mêmes d'abord.
+        [UnityTest]
+        public IEnumerator Un_toucher_accorde_le_clavier_avant_d_y_poser_le_curseur()
+        {
+            yield return MiseEnPage();
+            Ouvrir(_code, "K7-M");
+            Doigt.Poser(_code.panel, _code.Saisie.worldBound.center);
+            Assert.That(_ecrits, Is.EqualTo(new[] { "K7M" }));
+            Doigt.Lever(_code.panel, _code.Saisie.worldBound.center);
+            Doigt.Poser(_code.panel, _code.Saisie.worldBound.center);
+            Assert.That(_ecrits.Count, Is.EqualTo(1), "rien à accorder");
+        }
+
         // type-mono (spec UX §1.2, §1.7) : 24 / 30, tout caractère à la même chasse, de 0,60 em plus 0,30 em d'interlettrage.
         [UnityTest]
         public IEnumerator Le_code_se_saisit_en_chasse_fixe_interlettree([Values(1f, 2f)] float police)

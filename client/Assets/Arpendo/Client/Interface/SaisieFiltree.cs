@@ -34,6 +34,12 @@ namespace Arpendo.Client.Interface
                 if (touchScreenKeyboard is TouchScreenKeyboard ouvert)
                     ouvert.text = texte;
             };
+            // Unity copie au clavier la place touchée, qui est celle du texte affiché.
+            RegisterCallback<PointerDownEvent>(_ =>
+            {
+                if (_aRemplacer != null)
+                    AccorderLeClavier();
+            }, TrickleDown.TrickleDown);
         }
 
         /// <summary>Le texte du clavier logiciel, <c>null</c> s'il est fermé ; un test, qui n'en a pas, met le sien.</summary>
