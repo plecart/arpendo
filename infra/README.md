@@ -1163,8 +1163,10 @@ archivage échoue, et le `worker` alerte. Joué sur le poste le 1er janvier 2027
 marche : les WAL archivés sont intacts, et la sauvegarde de la base vide, qui attend cet archivage, ne se
 termine pas — ni marqueur, ni rétention. Un arrêt brutal, un WAL renvoyé à l'identique et deux restaurations de
 suite archivent, eux, sans échec. Deux limites : les fichiers d'une ancienne sauvegarde de base **du même nom**
-peuvent encore être remplacés, et une base dont l'archive a dépassé la timeline 1 ne croise aucun nom — ses WAL
-passent, à côté des anciens. Le serveur n'a la garde et le réglage qu'une fois déployé un tag qui les porte.
+peuvent encore être remplacés ; et le réglage n'agit que si l'archive porte encore des WAL de la timeline 1.
+Celle de la production est à la timeline 3 depuis le 1er janvier 2027 : une fois la 1 sortie de la rétention, une
+base vide n'y écraserait rien, mais ses WAL passeraient à côté des anciens, sans alerte. Le serveur n'a la garde
+et le réglage qu'une fois déployé un tag qui les porte.
 
 ## Répéter une migration sur la dernière sauvegarde
 
