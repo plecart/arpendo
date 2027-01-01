@@ -114,7 +114,7 @@ archives qu'elle chiffre.**
    `wal-g backup-list` ne liste plus aucune sauvegarde antérieure à la rotation — sept sauvegardes
    complètes plus tard, par `delete retain FULL 7` (`infra/README.md`, « La rétention ») — **et**
    qu'aucun instantané de la Storage Box (ADR `backend-03`, « Décision », point 2) ne date d'avant.
-   La durée de garde de ces instantanés n'est pas vérifiée.
+   Ils sont quotidiens, et sept sont gardés (cadrage §12.3).
 
 **Impact.** La base redémarre à l'étape 3. Tant que les deux clés coexistent :
 
