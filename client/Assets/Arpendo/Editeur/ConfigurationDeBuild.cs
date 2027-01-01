@@ -70,8 +70,8 @@ namespace Arpendo.Editeur
         /// Le motif du premier refus, dans l'ordre des variables — une variable absente ou faite de
         /// blancs ; une racine qui n'est pas une adresse absolue en <c>https://</c>, ou en
         /// <c>http://</c> hors d'une build de développement ; une page publique qui n'est pas une
-        /// adresse absolue en <c>https://</c>, même en développement. Le schéma s'écrit en minuscules, comme l'exige <c>:capture</c> pour la racine. Ou
-        /// <c>null</c>.
+        /// adresse absolue en <c>https://</c>, même en développement. Le schéma s'écrit en minuscules,
+        /// comme l'exige <c>:capture</c> pour la racine. Ou <c>null</c>.
         /// </returns>
         public static string MotifDeRefus(Configuration configuration, bool developpement)
         {
