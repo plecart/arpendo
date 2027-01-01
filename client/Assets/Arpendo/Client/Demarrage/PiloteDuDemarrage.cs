@@ -38,6 +38,7 @@ namespace Arpendo.Client.Demarrage
         // Celles de l'écran affiché.
         Func<IReadOnlyDictionary<ConditionDuBandeau, string>> _conditions;
         bool _enCours;
+        int _deroule;
 
         /// <param name="calques">La pile où les écrans se posent.</param>
         /// <param name="textes">La table des textes.</param>
@@ -78,20 +79,30 @@ namespace Arpendo.Client.Demarrage
             if (_enCours)
                 return;
             _enCours = true;
+            var deroule = ++_deroule;
             _attente.AfficherLEchec(false);
             Montrer(_attente, _hierarchieDeLAttente, ConditionsDeLAttente);
             var arret = await Arret();
+            if (deroule != _deroule)
+                return;
             _enCours = false;
             if (arret == null)
                 Finir();
             else
-                Montrer(arret);
+                Afficher(arret);
         }
 
-        /// <summary>Montre l'écran d'un arrêt, à la place de ce que porte le calque : celui de la séquence, ou celui où mènent
-        /// les Paramètres, sans la redérouler ni passer par l'attente (issue #191, décision 6).</summary>
+        /// <summary>Montre l'écran où mènent les Paramètres, à la place de ce que porte le calque, sans redérouler la séquence
+        /// ni passer par l'attente (issue #191, décision 6). Un déroulé en cours ne montrera rien.</summary>
         /// <param name="arret">L'arrêt.</param>
         public void Montrer(ArretDuDemarrage arret)
+        {
+            _deroule++;
+            _enCours = false;
+            Afficher(arret);
+        }
+
+        void Afficher(ArretDuDemarrage arret)
         {
             switch (arret.Ecran)
             {

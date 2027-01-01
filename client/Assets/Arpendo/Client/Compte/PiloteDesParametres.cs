@@ -56,15 +56,15 @@ namespace Arpendo.Client.Compte
             _vue.LigneTouchee += SurLaLigne;
             _feuille = new FeuilleModale(textes["parametresTitre"], _vue, _vue.AjouterA);
             _feuille.FermetureDemandee += _feuille.Fermer;
-            // Le second appui d'un double appui sur l'icône tomberait sur le voile, et la refermerait.
-            DoubleAppui.Ignorer(_feuille);
-
             var (supprimer, annuler) = (Bouton.DAction(textes["supprimerAction"]), Bouton.Texte(textes["annuler"]));
             _confirmation = new Modale(textes["supprimerTitre"], textes["supprimerCorps"], supprimer, annuler,
                 new[] { textes["supprimerPseudo"], textes["supprimerCouleur"], textes["supprimerHexagones"], textes["supprimerReattribution"] },
                 (textes["supprimerConsigne"], textes["supprimerMot"]), _annoncer);
             supprimer.clicked += Supprimer;
             annuler.clicked += _confirmation.Fermer;
+            // Le second appui d'un double appui tomberait sur le voile de la feuille, ou sur « Annuler ».
+            DoubleAppui.Ignorer(_feuille);
+            DoubleAppui.Ignorer(_confirmation);
         }
 
         /// <summary>La feuille est fermée, et le joueur a quitté l'Accueil : l'écran Connexion, avec ce qu'il y apprend, ou

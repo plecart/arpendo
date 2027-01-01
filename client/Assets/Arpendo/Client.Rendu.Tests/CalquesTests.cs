@@ -57,9 +57,14 @@ namespace Arpendo.Client.Rendu.Tests
 
         // Rien ne signale le clavier : la hauteur change sans que le système soit relu (Regler).
         [UnityTest]
-        public IEnumerator Le_clavier_remonte_le_contenu_de_la_zone_qui_le_suit_puis_le_rend()
+        public IEnumerator Le_clavier_remonte_le_contenu_de_la_zone_dont_il_sert_le_champ_puis_le_rend([Values] bool suit)
         {
-            var (suiveur, autre) = (Remplir(new ZoneSure(suitLeClavier: true)), Remplir(new ZoneSure()));
+            // L'autre ne le suit pas, ou son champ n'a pas le focus.
+            var (suiveur, autre) = (Remplir(new ZoneSure(suitLeClavier: true)), Remplir(new ZoneSure(suitLeClavier: suit)));
+            var champ = new TextField();
+            suiveur.Add(champ);
+            autre.Add(new TextField());
+            champ.Focus();
             yield return Regler(systeme => systeme.ZoneSure = new Rect(0f, 24f, 360f, 736f));
 
             Reglages.HauteurDuClavier = 300f;

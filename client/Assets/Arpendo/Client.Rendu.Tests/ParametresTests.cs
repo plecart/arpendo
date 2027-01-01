@@ -67,6 +67,28 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Feuille, Is.Null, "un appui sur le voile");
         }
 
+        // « Annuler » peut paraître sous le doigt.
+        [UnityTest]
+        public IEnumerator Un_double_appui_sur_la_suppression_laisse_sa_confirmation_ouverte()
+        {
+            _pilote.Ouvrir("Théo");
+            yield return Montrer(Tailles[0]);
+            yield return SurditePassee();
+            var suppression = Lignes.Last();
+            Feuille.Q<ScrollView>().ScrollTo(suppression);
+            yield return MiseEnPage();
+            Doigt.Toucher(Calques.panel, suppression.worldBound.center);
+            yield return MiseEnPage();
+            var annuler = Calques.Q<Modale>().Query<Bouton>().Last();
+            Doigt.Toucher(Calques.panel, annuler.worldBound.center);
+            Assert.That(Calques.Q<Modale>().ClassListContains("ouvert"), Is.True);
+
+            yield return SurditePassee();
+            Doigt.Toucher(Calques.panel, annuler.worldBound.center);
+            yield return FinDeTransition();
+            Assert.That(Calques.Q<Modale>(), Is.Null);
+        }
+
         // 56 ou 62 dp, d'un bord à l'autre, et toutes s'atteignent en défilant.
         [UnityTest]
         public IEnumerator Chaque_ligne_se_touche_en_entier([ValueSource(nameof(Tailles))] Vector2Int taille, [Values] bool sombre)
