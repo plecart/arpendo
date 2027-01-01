@@ -30,8 +30,8 @@ namespace Arpendo.Domaine.Demarrage
 
         /// <inheritdoc/>
         /// <returns><c>null</c> si le joueur a une partie active ; l'arrêt sur l'Accueil, avec la lecture de
-        /// l'avertissement et le pseudo, s'il n'en a pas ; sinon, l'arrêt d'une route à jeton non lue, reprise faute de
-        /// réseau comprise (<see cref="EchecDEtape"/>).</returns>
+        /// l'avertissement et le pseudo, s'il n'en a pas ; sinon, l'arrêt d'une route à jeton non lue, reprise
+        /// faute de réseau comprise (<see cref="EchecDEtape"/>).</returns>
         public async Task<ArretDuDemarrage> Executer()
         {
             var lue = await reprises.Mener(() => partie.MaPartie(avecReprises: true), rendu => EchecDEtape.AReprendre(rendu.Issue.SansJeton));

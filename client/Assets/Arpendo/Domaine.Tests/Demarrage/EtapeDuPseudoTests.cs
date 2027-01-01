@@ -59,6 +59,19 @@ namespace Arpendo.Domaine.Tests.Demarrage
             Assert.That(arret.Ecran, Is.EqualTo(EcranDeDemarrage.ChoixDuPseudo));
         }
 
+        [Test]
+        public void Le_pseudo_est_celui_de_la_derniere_lecture_meme_ratee()
+        {
+            var compte = new FauxCompte();
+            var etape = new EtapeDuPseudo(compte, new Reprises(_ => Task.CompletedTask));
+            foreach (var (lu, pseudo) in new[] { (Lu("compte-1", "Alex"), "Alex"), (Lu(null, null), null) })
+            {
+                etape.Executer();
+                compte.Comptes.Last().SetResult(lu);
+                Assert.That(etape.Pseudo, Is.EqualTo(pseudo));
+            }
+        }
+
         // Sans compte lu, rien ne dit que le pseudo manque : l'écran du choix ne s'ouvre pas.
         [Test]
         public void Un_compte_illisible_arrete_sur_le_serveur_injoignable()

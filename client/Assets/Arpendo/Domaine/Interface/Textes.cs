@@ -17,8 +17,8 @@ namespace Arpendo.Domaine.Interface
         /// <c>pseudoHorsDuJeu</c>, <c>pseudoPris</c>, <c>pseudoDisponible</c>,
         /// <c>finAujourdHui</c>, <c>finDemain</c>, <c>finLe</c>, <c>parametresSansEmail</c>,
         /// <c>parametresVersion</c> et <c>supprimerConsigne</c>. Quatre familles finissent par la valeur qu'elles
-        /// nomment : <c>duree</c> et <c>dureeParlee</c>, <c>mois</c>, <c>couleur</c>. Une langue de plus serait une table de plus, aux
-        /// mêmes clés.
+        /// nomment : <c>duree</c> et <c>dureeParlee</c>, <c>mois</c>, <c>couleur</c>. Une langue de plus serait
+        /// une table de plus, aux mêmes clés.
         /// </summary>
         /// <remarks>
         /// Une clé absente lève <see cref="KeyNotFoundException"/> à la lecture. Une clé doublée
