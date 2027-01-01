@@ -35,11 +35,12 @@ namespace Arpendo.Client.Interface
                     ouvert.text = texte;
             };
             // Unity copie au clavier la place touchée, qui est celle du texte affiché, et le relevé déplace la sélection sous le
-            // doigt tant que les deux textes diffèrent, même de casse. À la casse près, aucune frappe n'attend d'être relevée.
+            // doigt tant que les deux textes diffèrent, même de casse. Un clavier que le filtre ramène au texte affiché
+            // n'a pas de frappe à relever.
             RegisterCallback<PointerDownEvent>(_ =>
             {
                 var clavier = LireLeClavier();
-                if (clavier != text && string.Equals(clavier, text, StringComparison.OrdinalIgnoreCase))
+                if (clavier != null && clavier != text && _filtrer(clavier, cursorIndex).Texte == text)
                     _aRemplacer = clavier;
                 if (_aRemplacer != null)
                     FinirLAccord();
