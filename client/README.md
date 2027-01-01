@@ -606,19 +606,19 @@ Toute build du joueur refuse de partir dans trois cas ; `Aab()` sort alors avec 
     `TelemetryConfigurationButton` du SDK y écrit aussi, en Play Mode ; rien du projet ne l'emploie.
 
   Le motif du refus nomme le fichier trouvé ;
-- `API_BASE_URL`, `GOOGLE_WEB_CLIENT_ID`, `URL_CONFIDENTIALITE` ou `URL_CGU` manque à
-  l'environnement ou y est vide ; `API_BASE_URL` n'est pas une adresse absolue en `https://` — en
-  `http://`, une build de développement seulement (cadrage §14.1) ; `URL_CONFIDENTIALITE` ou
-  `URL_CGU`, les liens juridiques de l'écran Connexion (spec UX §4), n'est pas une adresse absolue
-  en `https://`, même pour une build de développement. Le motif nomme la variable, jamais sa
-  valeur.
+- `API_BASE_URL`, `GOOGLE_WEB_CLIENT_ID`, `URL_CONFIDENTIALITE`, `URL_CGU` ou
+  `URL_SUPPRESSION_COMPTE` manque à l'environnement ou y est vide ; `API_BASE_URL` n'est pas une
+  adresse absolue en `https://` — en `http://`, une build de développement seulement (cadrage
+  §14.1) ; l'une des trois autres adresses, les pages publiques qu'ouvre l'application (spec UX §4,
+  §8), n'est pas une adresse absolue en `https://`, même pour une build de développement. Le motif
+  nomme la variable, jamais sa valeur.
 
 Ces refus sont joués par un rappel de pré-build (`IPreprocessBuildWithReport`), donc quelle que soit
 la voie qui lance la build : `Aab()`, `AabDeDeveloppement()`, File > Build Profiles, un script qui
 appelle `BuildPipeline.BuildPlayer`, l'export du projet Gradle.
 
-Ces quatre variables sont la configuration de la build (`ConfigurationDeBuild`), sans valeur dans le
-dépôt, hors les adresses publiques des liens juridiques que porte `.env.example`. Le `justfile` les
+Ces cinq variables sont la configuration de la build (`ConfigurationDeBuild`), sans valeur dans le
+dépôt, hors les adresses des pages publiques que porte `.env.example`. Le `justfile` les
 charge du `.env` de la racine (`set dotenv-load`) ; une build lancée depuis l'éditeur ne les a que si
 l'éditeur les a reçues de son propre environnement. Après les refus, la build les écrit dans
 `Assets/Arpendo/Client/Demarrage/Resources/Configuration.json`, que `Configuration.Lire()`
@@ -1121,7 +1121,7 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   `Date`. Lue après la réponse, elle compterait comme avance le temps passé en arrière-plan. Tout
   autre échec — pas de connexion, délai dépassé, corps coupé en route — est une panne sans corps, avec
   `Application.internetReachability`. Ses tests parlent à un faux serveur TCP de la boucle locale ;
-- `Demarrage/Configuration`, la racine de l'api, le client Web et les deux liens juridiques écrits par
+- `Demarrage/Configuration`, la racine de l'api, le client Web et les trois pages publiques écrits par
   la build (« Build »), `null` dans l'éditeur. Aucune build ne part sans elle, et l'application refuse
   de démarrer sans elle (cadrage §14.1) : sur Android, `Amorce` lève, sans écran ni carte.
 
