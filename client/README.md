@@ -430,7 +430,8 @@ recouvrement, et chaque bouton atteignable, en défilant s'il le faut. Un écran
 À une densité où un dp n'est pas un nombre entier de pixels, UI Toolkit arrondit la largeur et la hauteur d'un élément selon sa
 place. Un `GeometryChangedEvent` qui pose une place d'après la mesure de ce qu'il déplace peut donc le faire à chaque image,
 sans fin : mesurer autre chose, ou ne changer qu'au-delà de 1 dp. `MiseEnPageStableTests` met en page chaque état des pages à
-une telle densité ; un état de plus est une ligne de sa table `Etats`.
+une telle densité ; un état de plus est une ligne de sa table `Etats`, ou d'`EtatsDuJeu` pour l'écran Jeu, dont il vérifie
+aussi qu'une relecture du système ne déplace rien.
 
 Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code, sur l'Accueil (§5.2) :
 
