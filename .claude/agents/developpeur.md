@@ -27,7 +27,9 @@ vérif de fumée n'est pas à toi.
   toi : la commande « test » de cette section, suite rapide entière, « test-pipeline » si le
   delta la concerne, et les portes du poste si le commit touche `client/` hors du domaine ou ses
   réglages — « test unity », `just garde-reglages` (`cycle-pr` 3.2, « Les portes du poste », et
-  3.4) ; rouge → pas de commit.
+  3.4) ; rouge → pas de commit. `.env` absent du worktree : exporte, dans la commande même, les
+  valeurs factices que pose le job `ci` et la `DATABASE_URL` de `.env.example`, sans lire ni copier le
+  vrai (`pr-paralleles` étape 3, geste 1).
 - **Le prompt de relecture** de `.claude/rules/cleanup-verbatim.md` avant chaque commit.
 - **Commit seulement vert.** Titre seul, conventional commit (`.claude/rules/taille-pr.md`).
 - **Commande de fond bornée** — toute commande susceptible de dépasser ~2 min part en arrière-plan
