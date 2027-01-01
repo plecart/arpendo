@@ -129,7 +129,6 @@ namespace Arpendo.Client.Partie
             if (_entree.ActionEnCours != ActionDeLAccueil.Aucune)
                 return;
             Ecran.Champ.FermerLeClavier();
-            DoigtsPoses.Annuler(Ecran);
             ParametresDemandes?.Invoke(_pseudo);
         }
 
