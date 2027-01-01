@@ -103,8 +103,9 @@ FETCH = f"git -C {DEPOT} fetch --force --tags origin"
 COMPOSE = f"docker compose -f {DEPOT}/infra/compose.prod.yml --env-file {SECRETS}"
 PULL = f"{COMPOSE} --env-file {CANDIDAT} pull"
 GARDE_ARCHIVES = (
-    '[ -s "$PGDATA/PG_VERSION" ] || { archives=$(wal-g backup-list);'
-    " case $archives in *base_*) exit 1 ;; esac; }"
+    '[ -s "$PGDATA/PG_VERSION" ] || { echo "aucune base en place, archive :" >&2;'
+    " archives=$(wal-g backup-list);"
+    ' case $archives in *base_*) echo "$archives" >&2; exit 1 ;; esac; }'
 )
 """Ce que la garde des archives joue dans l'image `postgres` : sortie 1 quand aucune base n'est en
 place et que l'archive porte une sauvegarde, ou ne se lit pas."""
@@ -349,7 +350,7 @@ def test_une_base_a_restaurer_arrete_le_deploiement_et_dit_quoi_faire(tmp_path: 
     fini, _ = _deployer(tmp_path, TAG, environnement={"ECHEC": GARDE}, migration=None)
 
     assert fini.returncode == 1
-    assert "Restaurer la base" in fini.stderr
+    assert "Restaurer la base" in fini.stderr and "Reconstruire la VM" in fini.stderr
 
 
 def test_des_images_qui_ne_se_retirent_pas_laissent_le_deploiement_reussi(tmp_path: Path) -> None:

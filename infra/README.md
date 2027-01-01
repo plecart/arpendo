@@ -177,7 +177,7 @@ hérite, et `pg-backup` y écrit sans rien préparer (mesuré le 13 décembre 20
 retain FULL 7 --confirm`, qui garde les 7 dernières sauvegardes complètes **en nombre** (doc de
 WAL-G, « delete ») et les WAL qui les suivent. Avec une sauvegarde par jour, la plus ancienne gardée
 a de 6 à 7 jours selon l'heure : on restaure à la minute sur 6 à 7 jours, et rien n'est conservé
-plus de 7 jours (cadrage §12.3, « Archives WAL-G de la base | 7 jours ») — tant que la boucle
+plus de 7 jours, hors des instantanés de la Storage Box — 14 jours au plus en tout (cadrage §12.3) — tant que la boucle
 tourne et que ses sauvegardes réussissent. Une sauvegarde en échec, ou un service arrêté,
 suspend la rétention : les archives vieillissent au-delà, et le `worker` alerte à 26 h. Ce qui
 pourrait rogner la fenêtre, et ce qui le tient :
@@ -189,7 +189,7 @@ pourrait rogner la fenêtre, et ce qui le tient :
 | un marqueur absent, ou dont la date ou l'heure ne se lisent pas | sauvegarde tout de suite : une de trop plutôt qu'une de moins |
 | une sauvegarde en échec | la rétention ne suit qu'une sauvegarde réussie : rien n'est effacé, et le `worker` alerte à 26 h |
 | une restauration, qui recule le numéro de segment | la base restaurée prend une timeline plus haute, et `retain` range par timeline d'abord (« Restaurer la base ») |
-| une base neuve — reconstruction sans restauration, montée majeure —, qui repart à la timeline 1 | `arpendo-deployer` refuse de la créer sur l'archive d'une autre (« Restaurer la base ») |
+| une base neuve, qui repart à la timeline 1 | `arpendo-deployer` refuse de la créer sur l'archive d'une autre (« Restaurer la base »). Une montée majeure, dont la base est déjà en place, lui échappe : lui donner un répertoire neuf |
 
 `api/tests/test_compose_prod.py` joue la boucle avec un faux `wal-g` et une horloge arrêtée, un cas
 par état du marqueur au démarrage ; la commande de rétention y est épinglée au mot près.
@@ -777,11 +777,13 @@ Google (ADR `backend-12`, « Menaces, à la mesure d'un jeu entre amis »).
 
 WAL-G restaure la base à la minute près, sur 6 à 7 jours (« La rétention »). On restaure **toujours à
 côté** : un volume neuf, une instance temporaire, la base en service intacte jusqu'à l'échange de
-l'étape 5. Deux cas :
+l'étape 5. Trois cas :
 
 - **Un accident dans les données**, la VM en marche : les étapes 1 à 6, à l'heure qui précède
   l'accident.
 - **La VM perdue ou reconstruite** : « Reconstruire la VM », qui renvoie aux étapes 1 à 3.
+- **Le volume de la base perdu ou vide, la VM en marche** : il n'y a rien à échanger. `compose down`, puis
+  « Reconstruire la VM », étapes 4 et 5.
 
 **Ce qu'une restauration à une heure donnée perd**, tout ce qui a été écrit après elle :
 
@@ -798,9 +800,9 @@ manquer que la dernière minute (`archive_timeout=60`).
 (`sudo -i`) sur la VM. Tout ce que la restauration crée porte le préfixe `arpendo-restauration`. Le disque
 tient trois exemplaires de la base à l'étape 5 : `df -h /`, puis `du -sh` sur le volume en service.
 
-**Un bloc, puis sa sortie, puis le suivant** : jamais deux collés ensemble. Les fonctions et les blocs entre
-parenthèses s'arrêtent à leur première erreur (`set -e`), sans fermer le shell ; leur dernière ligne, `echo`,
-dit qu'ils ont fini. Sans elle, ne rien lancer de ce qui suit.
+**Un bloc, puis sa sortie, puis le suivant** : jamais deux collés ensemble. Ce qui écrit ou efface s'enchaîne
+par `&&` jusqu'à un `echo` final, qui ne s'affiche que si tout a réussi. Sans lui, ne rien lancer de ce qui
+suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée devant un `&&`.
 
 1. **Les réglages.** `HEURE` est l'instant visé, avec son fuseau ; vide, on va au dernier point archivé.
    Seules les variables de WAL-G entrent dans les conteneurs.
@@ -833,12 +835,9 @@ dit qu'ils ont fini. Sans elle, ne rien lancer de ce qui suit.
    Puis l'extraction, et le signal de restauration :
 
    ```
-   (
-     set -e
-     docker run --rm --memory 384m "${WALG[@]}" --entrypoint wal-g "$IMAGE_PG" backup-fetch /var/lib/postgresql/data "$SAUVEGARDE"
-     docker run --rm "${WALG[@]}" --entrypoint touch "$IMAGE_PG" /var/lib/postgresql/data/recovery.signal
+   docker run --rm --memory 384m "${WALG[@]}" --entrypoint wal-g "$IMAGE_PG" backup-fetch /var/lib/postgresql/data "$SAUVEGARDE" &&
+     docker run --rm "${WALG[@]}" --entrypoint touch "$IMAGE_PG" /var/lib/postgresql/data/recovery.signal &&
      echo "sauvegarde extraite"
-   )
    ```
 
 3. **L'instance temporaire**, qui rejoue les WAL jusqu'à `HEURE`, puis s'ouvre :
@@ -867,9 +866,9 @@ dit qu'ils ont fini. Sans elle, ne rien lancer de ce qui suit.
    docker run --rm "${WALG[@]}" --entrypoint wal-g "$IMAGE_PG" st ls wal_005/ 2>/dev/null | grep -oE '[0-9A-F]{24}\.lz4' | sort | tail -1
    ```
 
-   La première ne rend rien. `HEURE` vide, les deux autres nomment le **même** WAL : sinon, il manque des
-   données, et tout se reprend (« Recommencer », après l'étape 6). Avec une `HEURE`, c'est
-   `recovery stopping before commit …` qui le prouve.
+   La première ne rend rien. `HEURE` vide, et les écritures arrêtées ou la base perdue, les deux autres
+   nomment le **même** WAL : sinon, il manque des données, et tout se reprend (« Recommencer », après
+   l'étape 6). Avec une `HEURE`, c'est `recovery stopping before commit …` qui le prouve.
 
    **Une restauration déjà faite** a laissé une timeline de plus, que celle-ci suit : un instant postérieur à
    la première `HEURE`, et antérieur à son échange, ne s'atteint qu'avec
@@ -901,43 +900,41 @@ dit qu'ils ont fini. Sans elle, ne rien lancer de ce qui suit.
    ```
    service() { compose exec -T postgres psql -U arpendo -d arpendo -qtAc "$1"; }
    lister() (    # lister <nom> <service|restauree>
-     set -e
-     mkdir -p -m 700 /root/restauration
-     cd /root/restauration
-     "$2" 'SELECT id FROM account ORDER BY id' > "comptes.$1"
-     "$2" "SELECT id FROM account WHERE status = 'banned' ORDER BY id" > "fermes.$1"
-     "$2" 'SELECT id FROM auth_session WHERE revoked_at IS NULL ORDER BY id' > "sessions.$1"
-     echo "listes $1 prêtes"
+     mkdir -p -m 700 /root/restauration &&
+       cd /root/restauration &&
+       rm -f a-* "comptes.$1" "fermes.$1" "sessions.$1" &&
+       "$2" 'SELECT id FROM account ORDER BY id' > "comptes.$1" &&
+       "$2" "SELECT id FROM account WHERE status = 'banned' ORDER BY id" > "fermes.$1" &&
+       "$2" 'SELECT id FROM auth_session WHERE revoked_at IS NULL ORDER BY id' > "sessions.$1" &&
+       echo "listes $1 prêtes"
    )
    comparer() (
-     set -e
      export LC_ALL=C    # `comm` exige l'ordre que rend la base
-     cd /root/restauration
-     comm -23 comptes.copie comptes.service > a-supprimer
-     comm -13 comptes.copie comptes.service > perdus
-     comm -13 fermes.copie fermes.service | comm -12 - comptes.copie > a-fermer
-     comm -23 fermes.copie fermes.service | comm -12 - comptes.service > a-rouvrir
-     comm -23 sessions.copie sessions.service > a-revoquer
-     wc -l comptes.copie comptes.service a-supprimer perdus a-fermer a-rouvrir a-revoquer
-     echo "comparaison faite"
+     cd /root/restauration &&
+       rm -f a-* perdus &&
+       { [ -s comptes.service ] || [ ! -s comptes.copie ]; } &&
+       comm -13 comptes.copie comptes.service > perdus &&
+       comm -13 fermes.copie fermes.service | comm -12 - comptes.copie > a-fermer &&
+       comm -23 fermes.copie fermes.service | comm -12 - comptes.service > a-rouvrir &&
+       comm -23 sessions.copie sessions.service > a-revoquer &&
+       comm -23 comptes.copie comptes.service > a-supprimer &&
+       wc -l comptes.copie comptes.service a-supprimer perdus a-fermer a-rouvrir a-revoquer &&
+       echo "comparaison faite"
    )
    ```
 
    Puis les écritures s'arrêtent — un compte supprimé après la comparaison reviendrait — et l'on compare :
 
    ```
-   compose stop caddy api worker
-   lister copie restauree
-   lister service service
-   comparer
+   compose stop caddy api worker && lister copie restauree && lister service service && comparer
    ```
 
    `a-supprimer` : les comptes de la copie que la base en service n'a plus, supprimés depuis `HEURE`.
    `perdus` : ceux qui sont nés depuis. **Arrêt : relire ces nombres, puis `a-supprimer` ligne à ligne, avant
    d'agir** ; seules les lignes qu'on y laisse seront supprimées, et cela ne se défait pas.
 
-   **La base en service ne vaut pas comme référence** si elle ne répond plus — `lister` s'arrête alors avant
-   son message —, ou si **l'accident a touché `account`, `auth_session` ou leur contenu** : `a-supprimer`
+   **La base en service ne vaut pas comme référence** si elle ne répond plus, ou n'a plus aucun compte — la ligne
+   s'arrête alors avant « comparaison faite » —, ou si **l'accident a touché `account`, `auth_session` ou leur contenu** : `a-supprimer`
    contiendrait les victimes, et la suite les effacerait une seconde fois. La référence est alors une autre
    copie, faite **avant** celle-ci :
 
@@ -945,7 +942,7 @@ dit qu'ils ont fini. Sans elle, ne rien lancer de ce qui suit.
       sans accident dans les données ;
    2. `lister service restauree` ;
    3. « Recommencer », qui garde `/root/restauration` ;
-   4. les étapes 1 à 3 à l'`HEURE` voulue, `lister copie restauree`, `comparer`. Si cette `HEURE` est déjà
+   4. les étapes 1 à 3 à l'`HEURE` voulue, puis `lister copie restauree && comparer`. Si cette `HEURE` est déjà
       l'instant qui précède l'accident, il n'y a rien à comparer : la copie porte tous les retraits d'avant.
 
    Ce qui a été retiré **après** l'accident n'est dans aucune copie. Le journal de l'`api` en donne le nombre et
@@ -957,13 +954,11 @@ dit qu'ils ont fini. Sans elle, ne rien lancer de ce qui suit.
 
    ```
    (
-     set -e
-     cd /root/restauration
-     LISTE=$(cat a-supprimer)
+     cd /root/restauration && LISTE=$(cat a-supprimer) &&
      docker run --rm -i --network arpendo-restauration --memory 256m --read-only --tmpfs /tmp \
        --env-file /opt/arpendo/.env -e ARPENDO_VERSION=restauration "$IMAGE_API" \
        sh -c 'export DATABASE_URL="postgresql+asyncpg://arpendo:$POSTGRES_PASSWORD@arpendo-restauration-db:5432/arpendo"; exec python - "$@"' \
-       sh $LISTE <<'EOF_PY'
+       sh $LISTE <<'EOF_PY' &&
    import asyncio, sys, uuid
    from datetime import UTC, datetime
    from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -980,58 +975,56 @@ dit qu'ils ont fini. Sans elle, ne rien lancer de ce qui suit.
 
    asyncio.run(main())
    EOF_PY
-     for id in $(cat a-fermer); do restauree "UPDATE account SET status = 'banned' WHERE id = '$id' RETURNING id"; done
-     for id in $(cat a-rouvrir); do restauree "UPDATE account SET status = 'active' WHERE id = '$id' RETURNING id"; done
-     for id in $(cat a-revoquer); do restauree "UPDATE auth_session SET revoked_at = now(), revoked_reason = 'logout' WHERE id = '$id' RETURNING id"; done
+     restauree "UPDATE account SET status = 'banned' WHERE id = ANY ('{$(paste -sd, a-fermer)}') RETURNING id" &&
+     restauree "UPDATE account SET status = 'active' WHERE id = ANY ('{$(paste -sd, a-rouvrir)}') RETURNING id" &&
+     restauree "UPDATE auth_session SET revoked_at = now(), revoked_reason = 'logout' WHERE id = ANY ('{$(paste -sd, a-revoquer)}') RETURNING id" &&
      echo "retraits rejoués"
    )
    ```
 
    Chaque identifiant est rendu, sauf les sessions parties avec un compte supprimé.
 
-5. **Échanger**, une fois la copie vérifiée. L'instance temporaire s'arrête proprement, et l'échange se fait
-   par deux fonctions, qui se relancent telles quelles après un échec :
+5. **Échanger**, une fois la copie vérifiée, par trois fonctions. Après un échec, reprendre à celle qui a
+   échoué : `mettre_de_cote` efface une copie incomplète, et refuse d'en écraser une complète — celle d'une
+   restauration précédente se retire d'abord, à la main, si l'on n'en veut plus.
 
    ```
-   arreter_la_copie() (
-     set -e
-     docker stop -t 60 arpendo-restauration-db
-     [ "$(docker inspect -f '{{.State.ExitCode}}' arpendo-restauration-db)" = 0 ]
-     docker rm -v arpendo-restauration-db
-     echo "copie arrêtée"
-   )
-   mettre_de_cote() (
-     set -e
-     compose stop
-     docker run --rm --user 0:0 --entrypoint sh -v arpendo_postgres-data:/base:ro -v arpendo-restauration-avant:/avant "$IMAGE_PG" -ec '
-       test -s /base/PG_VERSION
-       test ! -e /avant/complete
-       rm -rf /avant/base
-       cp -a /base /avant/base
-       touch /avant/complete'
-     echo "base en service mise de côté"
-   )
-   remplacer_par() (    # remplacer_par <volume> <répertoire de la base dans ce volume>
-     set -e
-     compose stop
-     docker run --rm --user 0:0 --entrypoint sh -e SOURCE="/source/$2" -v arpendo_postgres-data:/base -v "$1":/source:ro \
-       -v arpendo-restauration-avant:/avant:ro -v arpendo_backup-marker:/marqueur "$IMAGE_PG" -ec '
-         test -s "$SOURCE/PG_VERSION"
-         test ! -e "$SOURCE/postmaster.pid"
-         test ! -e "$SOURCE/recovery.signal"
-         test -e /avant/complete
-         find /base -mindepth 1 -delete
-         cp -a "$SOURCE/." /base/
-         rm -f /marqueur/marqueur'
-     echo "base remplacée par $1"
-   )
+   arreter_la_copie() {
+     docker stop -t 60 arpendo-restauration-db &&
+       [ "$(docker inspect -f '{{.State.ExitCode}}' arpendo-restauration-db)" = 0 ] &&
+       docker rm -v arpendo-restauration-db &&
+       echo "copie arrêtée"
+   }
+   mettre_de_cote() {
+     compose stop &&
+       docker run --rm --user 0:0 --entrypoint sh -v arpendo_postgres-data:/base:ro -v arpendo-restauration-avant:/avant "$IMAGE_PG" -ec '
+         test -s /base/PG_VERSION
+         test ! -e /avant/complete
+         rm -rf /avant/base
+         cp -a /base /avant/base
+         touch /avant/complete' &&
+       echo "base en service mise de côté"
+   }
+   remplacer_par() {    # remplacer_par <volume> <répertoire de la base dans ce volume>
+     compose stop &&
+       docker run --rm --user 0:0 --entrypoint sh -e SOURCE="/source/$2" -v arpendo_postgres-data:/base -v "$1":/source:ro \
+         -v arpendo-restauration-avant:/avant:ro -v arpendo_backup-marker:/marqueur "$IMAGE_PG" -ec '
+           test -s "$SOURCE/PG_VERSION"
+           test ! -e "$SOURCE/postmaster.pid"
+           test ! -e "$SOURCE/recovery.signal"
+           test -e /avant/complete
+           find /base -mindepth 1 -delete
+           cp -a "$SOURCE/." /base/
+           rm -f /marqueur/marqueur' &&
+       echo "base remplacée par $1"
+   }
    ```
 
    ```
    arreter_la_copie && mettre_de_cote && remplacer_par arpendo-restauration-data . && compose up -d --wait
    ```
 
-   La première base n'est effacée qu'une fois sa copie **complète**, et jamais par une source vide, encore
+   La base en service n'est effacée qu'une fois sa copie **complète**, et jamais par une source vide, encore
    ouverte ou pas finie de restaurer. Le marqueur de `pg-backup` part aussi, sans quoi la première sauvegarde
    de la base restaurée attendrait jusqu'à 24 h. **Dès que `remplacer_par` est lancée,
    `arpendo-restauration-avant` est la seule copie locale de l'ancienne base.**
@@ -1056,10 +1049,18 @@ dit qu'ils ont fini. Sans elle, ne rien lancer de ce qui suit.
    restauree 'SELECT pg_is_in_recovery()'
    ```
 
-   Elle rend `f`. Ce qui a été retiré depuis l'échange reviendrait : rejouer l'étape 4, en ôtant d'`a-supprimer`
-   les comptes que le premier `perdus` nommait, absents de la base restaurée sans avoir été supprimés — le
-   mettre de côté d'abord, dans `/root/restauration` (`mv perdus nes-apres`), puis, après `comparer`,
-   `comm -23 a-supprimer nes-apres > liste && mv liste a-supprimer`. Enfin :
+   Elle rend `f`. Ce qui a été retiré depuis l'échange reviendrait : rejouer l'étape 4. Les comptes que le
+   premier `perdus` nommait manquent à la base restaurée sans avoir été supprimés : ils s'ôtent
+   d'`a-supprimer`. La ligne du texte devient donc :
+
+   ```
+   compose stop caddy api worker && mv /root/restauration/perdus /root/restauration/nes-apres &&
+     lister copie restauree && lister service service && comparer &&
+     (cd /root/restauration && comm -23 a-supprimer nes-apres > liste && mv liste a-supprimer && wc -l a-supprimer && echo "a-supprimer réduite")
+   ```
+
+   Sans « a-supprimer réduite », ne rien supprimer. Les sessions ouvertes entre `HEURE` et l'échange sont
+   révoquées aussi : leurs joueurs se reconnectent. Les retraits rejoués par le bloc de l'étape 4 :
 
    ```
    arreter_la_copie && remplacer_par arpendo-restauration-avant base && compose up -d --wait
@@ -1075,14 +1076,15 @@ dit qu'ils ont fini. Sans elle, ne rien lancer de ce qui suit.
    compose exec -T postgres psql -U arpendo -d arpendo -tAc 'SELECT last_archived_wal, archived_count, failed_count FROM pg_stat_archiver'
    ```
 
-   Les copies portent les données personnelles de la production : elles ne survivent pas à
-   l'intervention. Puis refermer le 22.
+   Les copies portent les données personnelles de la production : elles ne survivent pas à l'intervention.
 
    ```
    docker volume rm arpendo-restauration-data arpendo-restauration-avant
    docker network rm arpendo-restauration
    rm -rf /run/arpendo-restauration.env /root/restauration
    ```
+
+   Puis refermer le 22.
 
 **Recommencer, ou abandonner, avant `remplacer_par`.** `backup-fetch` exige un volume vide, et une copie
 oubliée garde les données des joueurs :
