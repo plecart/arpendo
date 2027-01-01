@@ -103,6 +103,29 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(appuis, Is.EqualTo(1), "rouverte, elle répond");
         }
 
+        // Un second doigt ouvre la boîte : levé, le premier appuierait encore ce qu'elle couvre.
+        [UnityTest]
+        public IEnumerator Un_doigt_deja_pose_dessous_n_appuie_plus_une_fois_la_boite_ouverte()
+        {
+            var appuis = 0;
+            var dessous = Bouton.DAction("Dessous");
+            dessous.clicked += () => appuis++;
+            Calques[Calque.Feuille].Add(dessous);
+            yield return MiseEnPage();
+            var place = dessous.worldBound.center;
+            Doigt.Poser(Calques.panel, place);
+            var modale = AvecMot();
+            modale.Ouvrir(Calques);
+            yield return null;
+            Doigt.Lever(Calques.panel, place);
+            Assert.That(appuis, Is.Zero);
+
+            modale.Fermer();
+            yield return FinDeTransition();
+            Doigt.Toucher(Calques.panel, place);
+            Assert.That(appuis, Is.EqualTo(1), "elle répond ensuite");
+        }
+
         // Sans le focus, la vue dessous n'entendrait plus le retour Android.
         [UnityTest]
         public IEnumerator Touchee_pendant_sa_sortie_elle_laisse_le_focus_a_la_vue_dessous()

@@ -123,7 +123,12 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Un_doigt_pose_sur_une_fleche_ne_l_appuie_plus_une_fois_les_Parametres_ouverts()
         {
             var ouvertures = 0;
-            _pilote.ParametresDemandes += _ => ouvertures++;
+            var feuille = new FeuilleModale("Paramètres", new VisualElement(), _ => { });
+            _pilote.ParametresDemandes += _ =>
+            {
+                ouvertures++;
+                feuille.Ouvrir(Calques);
+            };
             yield return Montrer(Tailles[2]);
             yield return SurditePassee();
             var fleche = _pilote.Ecran.Query<Bouton>().Where(bouton => bouton.Libelle == "Créer la partie").First().worldBound.center;
@@ -133,6 +138,8 @@ namespace Arpendo.Client.Rendu.Tests
             Doigt.Lever(Calques.panel, fleche);
             Assert.That((ouvertures, _partie.Appels), Is.EqualTo((1, 0)));
 
+            feuille.Fermer();
+            yield return FinDeTransition();
             Doigt.Toucher(Calques.panel, fleche);
             Assert.That(_partie.Appels, Is.EqualTo(1), "elle répond ensuite");
         }

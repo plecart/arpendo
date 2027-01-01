@@ -34,9 +34,6 @@ namespace Arpendo.Client.Interface
             RegisterCallback<CustomStyleResolvedEvent>(resolu => Lire(resolu.customStyle));
         }
 
-        /// <summary>Le contour d'un cadre au bas de l'écran : deux coins rentrants, au-dessus d'un bord droit.</summary>
-        public static ContourDuCadre DuBas() => new ContourDuCadre(taille => new[] { new Vector2(taille.x, 0f), Vector2.zero });
-
         void Lire(ICustomStyle style)
         {
             style.TryGetValue(CouleurDuFond, out _fond);
