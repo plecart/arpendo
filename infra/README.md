@@ -569,8 +569,8 @@ Le 31 décembre 2026 :
 ## L'amorçage d'une VM neuve
 
 `amorcage.sh`, que le porteur lance une fois, en root, sur une VM Hetzner Ubuntu 24.04 fraîchement
-reconstruite (cadrage §13.10, « Durcissement de l'hôte »). Il prépare l'hôte ; **la base et la
-pile naissent au premier déploiement**, par le workflow `deploy` et `arpendo-deployer` — le même
+reconstruite (cadrage §13.10, « Durcissement de l'hôte »). Il prépare l'hôte ; **la pile naît au
+premier déploiement, et la base si son volume est vide**, par le workflow `deploy` et `arpendo-deployer` — le même
 chemin que tout redéploiement. Le commentaire de tête du script porte le contrat.
 
 **Ce que le porteur prépare avant**, le 22 ouvert à son IP par une règle du Cloud Firewall :
@@ -691,7 +691,8 @@ l'amorçage. C'est la voie des procédures de `documents/setup/rotation-des-secr
 « Répéter une migration sur la dernière sauvegarde ». SSH reste par clé seule, root interdit
 (cadrage §13.10, « Durcissement de l'hôte »).
 
-1. **Aucun run de `deploy` en cours ni en attente**, et aucun tag posé avant l'étape 4 :
+1. **Aucun run de `deploy` en cours ni en attente**, et aucun tag posé avant l'étape 4, hors « Reconstruire la
+   VM », étape 5 :
    `gh run list --workflow deploy.yml --limit 5`. Pendant un run, une règle ajoutée ou retirée
    peut effacer celle du runner, et l'inverse (« Le pare-feu »).
 2. **Ouvrir** : dans la console Hetzner, projet Arpendo, pare-feu `arpendo`, une règle entrante
@@ -784,14 +785,19 @@ l'étape 5. Deux cas :
 
 - les comptes, captures et parties nés depuis ;
 - les sessions ouvertes depuis : leurs joueurs se reconnectent (ADR `backend-09`, « Conséquences ») ;
-- les suppressions de compte faites depuis : ces comptes **reviennent**. L'étape 4 les supprime à
-  nouveau, avant la remise en service (cadrage §12.2).
+- **ce qui avait été retiré depuis, et qui revient** : les comptes supprimés (cadrage §12.2), les comptes
+  fermés, qui rouvrent, et les sessions révoquées, qui revivent. L'étape 4 reprend les trois avant la
+  remise en service.
 
 Une restauration au dernier point archivé, après la perte de la VM, rejoue ces suppressions : il ne peut
 manquer que la dernière minute (`archive_timeout=60`).
 
 **Avant de commencer** : « Accès d'administration », aucun run de `deploy` en cours, et un shell root
-(`sudo -i`) sur la VM. Tout ce que la restauration crée porte le préfixe `arpendo-restauration`.
+(`sudo -i`) sur la VM. Tout ce que la restauration crée porte le préfixe `arpendo-restauration`. Le disque
+tient trois exemplaires de la base à l'étape 5 : `df -h /`, puis `du -sh` sur le volume en service.
+
+**Chaque bloc entre parenthèses s'arrête à sa première erreur** (`set -e`), sans fermer le shell : rien de
+ce qui suit ne se lance tant que sa dernière ligne, `echo`, ne s'est pas affichée.
 
 1. **Les réglages.** `HEURE` est l'instant visé, avec son fuseau ; vide, on va au dernier point archivé.
    Seules les variables de WAL-G entrent dans les conteneurs.
@@ -807,7 +813,8 @@ manquer que la dernière minute (`archive_timeout=60`).
 
 2. **La sauvegarde**, extraite dans le volume, puis le signal de restauration. `backup-list` d'abord :
    `backup-fetch` prend une sauvegarde **finie avant** `HEURE` — `LATEST` si c'est le cas, son nom
-   sinon.
+   sinon. Une `HEURE` antérieure à une rotation de `WALG_LIBSODIUM_KEY` demande l'ancienne clé
+   (`documents/setup/rotation-des-secrets.md`).
 
    ```
    CLE=$(sed -n 's/^SSH_PRIVATE_KEY_HOST_PATH=//p' .env)
@@ -839,29 +846,94 @@ manquer que la dernière minute (`archive_timeout=60`).
    la sauvegarde et `HEURE`. Une instance qui s'arrête sur `recovery ended before configured recovery
    target was reached` a reçu une `HEURE` postérieure au dernier WAL archivé.
 
+   **Puis vérifier que le rejeu n'a pas été coupé.** Une erreur de réseau le finit en avance, sans échec
+   (« Ce qu'elle ne prouve pas », plus bas) :
+
+   ```
+   docker logs arpendo-restauration-db 2>&1 | grep ERROR | grep -v 'does not exist'
+   docker logs arpendo-restauration-db 2>&1 | grep -oE 'restored log file "[0-9A-F]{24}"' | tail -1
+   docker run --rm "${WALG[@]}" --entrypoint wal-g "$IMAGE_PG" st ls wal_005/ 2>/dev/null | grep -oE '[0-9A-F]{24}\.lz4' | sort | tail -1
+   ```
+
+   La première ne rend rien. `HEURE` vide, les deux autres nomment le **même** WAL : sinon, il manque des
+   données, et tout se reprend depuis « Recommencer », après l'étape 6. Avec une `HEURE`, c'est
+   `recovery stopping before commit …` qui le prouve.
+
+   **Une restauration déjà faite** a laissé une timeline de plus, que celle-ci suit : un instant postérieur à
+   la première `HEURE`, et antérieur à son échange, ne s'atteint qu'avec
+   `-c recovery_target_timeline=<la timeline d'alors>`.
+
    **`archive_command` vide, et non `archive_mode=off`** : l'instance n'envoie rien, mais garde ses WAL
    et l'historique de sa nouvelle timeline, que la pile archive après l'échange (doc PostgreSQL 17,
    « archive_command »). Avec `archive_mode=off`, ils manqueraient à l'archive.
 
-4. **Comparer, puis supprimer à nouveau.** Les comptes présents dans la copie et absents de la base en
-   service ont été supprimés après `HEURE` ; l'inverse est ce que la restauration perd. Les écritures
-   s'arrêtent d'abord : un compte supprimé après la comparaison reviendrait.
+4. **Comparer, puis retirer à nouveau ce qui l'avait été.** Les écritures s'arrêtent d'abord : un compte
+   supprimé après la comparaison reviendrait.
+
+   **Le schéma et le mot de passe.** `compose up` ne migre pas :
 
    ```
-   compose stop caddy api worker
-   restauree 'SELECT id FROM account ORDER BY id' > /root/restauree
-   compose exec -T postgres psql -U arpendo -d arpendo -qtAc 'SELECT id FROM account ORDER BY id' > /root/courante
-   comm -23 /root/restauree /root/courante    # supprimés depuis : à supprimer à nouveau
-   comm -13 /root/restauree /root/courante    # nés depuis : perdus
+   restauree 'SELECT version_num FROM alembic_version'
+   compose run --rm --no-deps api alembic heads
    ```
 
-   La suppression passe par `delete_account`, le service des deux chemins de l'`api` (ADR `backend-10`) :
+   Deux révisions différentes : `HEURE` précède une migration. Migrer la copie par l'étape 3 de « Répéter une
+   migration », vers `arpendo-restauration-db` et sur son réseau — ou, **si cette migration est
+   l'accident**, prendre pour `IMAGE_API` celle du tag d'avant, et finir l'étape 5 par ce qu'elle en dit. Une
+   `HEURE` antérieure à une rotation de `POSTGRES_PASSWORD` a ramené l'ancien mot de passe : le reposer par
+   `docker exec -it arpendo-restauration-db psql -U arpendo -d arpendo -c '\password'`.
+
+   **Les listes.** Les comptes présents dans la copie et absents de la base en service ont été supprimés
+   après `HEURE` ; l'inverse est ce que la restauration perd.
 
    ```
-   docker run --rm -i --network arpendo-restauration --memory 256m --read-only --tmpfs /tmp \
-     --env-file .env -e ARPENDO_VERSION=restauration "$IMAGE_API" \
-     sh -c 'export DATABASE_URL="postgresql+asyncpg://arpendo:$POSTGRES_PASSWORD@arpendo-restauration-db:5432/arpendo"; exec python - "$@"' \
-     sh $(comm -23 /root/restauree /root/courante) <<'EOF_PY'
+   (
+     set -e
+     compose stop caddy api worker
+     service() { compose exec -T postgres psql -U arpendo -d arpendo -qtAc "$1"; }
+     COMPTES='SELECT id FROM account ORDER BY id'
+     FERMES="SELECT id FROM account WHERE status = 'banned' ORDER BY id"
+     SESSIONS='SELECT id FROM auth_session WHERE revoked_at IS NULL ORDER BY id'
+     export LC_ALL=C    # `comm` exige l'ordre que rend la base
+     mkdir -p -m 700 /root/restauration
+     cd /root/restauration
+     restauree "$COMPTES" > comptes.copie; service "$COMPTES" > comptes.service
+     restauree "$FERMES" > fermes.copie; service "$FERMES" > fermes.service
+     restauree "$SESSIONS" > sessions.copie; service "$SESSIONS" > sessions.service
+     comm -23 comptes.copie comptes.service > a-supprimer
+     comm -13 comptes.copie comptes.service > perdus
+     comm -13 fermes.copie fermes.service | comm -12 - comptes.copie > a-fermer
+     comm -23 sessions.copie sessions.service > a-revoquer
+     wc -l comptes.copie comptes.service a-supprimer perdus a-fermer a-revoquer
+     echo "listes prêtes"
+   )
+   ```
+
+   **Arrêt : relire ces nombres avant d'agir.** Une suppression de compte ne se défait pas.
+
+   - `comptes.service` est vide ou anormalement court, ou **l'accident a touché `account`** : `a-supprimer`
+     contient les victimes, et la suite les effacerait une seconde fois. Ne pas l'employer telle quelle. Les
+     vraies suppressions sont des requêtes servies en 204 au journal de l'`api`, qui en donne le nombre et
+     l'heure, pas le compte :
+     `journalctl CONTAINER_NAME=arpendo-api-1 --since '<HEURE>' | grep -E 'DELETE /v1/compte|suppression-web'`.
+     Une seconde copie, restaurée juste avant l'accident, donne alors `comptes.service`.
+   - La base en service ne répond plus : le bloc s'est arrêté sans rien afficher. La même seconde copie, au
+     dernier point archivé, la remplace.
+   - Sinon, `a-supprimer` est la liste, à relire ligne à ligne : seules les lignes qu'on y laisse seront
+     supprimées.
+
+   La suppression passe par `delete_account`, le service des deux chemins de l'`api` (ADR `backend-10`) ;
+   puis viennent les comptes à fermer et les sessions à révoquer :
+
+   ```
+   (
+     set -e
+     cd /root/restauration
+     LISTE=$(cat a-supprimer)
+     docker run --rm -i --network arpendo-restauration --memory 256m --read-only --tmpfs /tmp \
+       --env-file /opt/arpendo/.env -e ARPENDO_VERSION=restauration "$IMAGE_API" \
+       sh -c 'export DATABASE_URL="postgresql+asyncpg://arpendo:$POSTGRES_PASSWORD@arpendo-restauration-db:5432/arpendo"; exec python - "$@"' \
+       sh $LISTE <<'EOF_PY'
    import asyncio, sys, uuid
    from datetime import UTC, datetime
    from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -878,35 +950,65 @@ manquer que la dernière minute (`archive_timeout=60`).
 
    asyncio.run(main())
    EOF_PY
+     for id in $(cat a-fermer); do restauree "UPDATE account SET status = 'banned' WHERE id = '$id' RETURNING id"; done
+     for id in $(cat a-revoquer); do restauree "UPDATE auth_session SET revoked_at = now(), revoked_reason = 'logout' WHERE id = '$id' RETURNING id"; done
+     echo "retraits rejoués"
+   )
    ```
 
-   Rejouer la comparaison : la première liste est vide. Si la base en service ne répond plus, elle ne
-   dit pas qui a été supprimé ; la restaurer elle aussi, au dernier point archivé, donne `courante`.
+   Chaque identifiant est rendu, sauf les sessions parties avec un compte supprimé.
 
-5. **Échanger**, une fois la copie vérifiée. La base en service part dans `arpendo-restauration-avant`,
-   le marqueur de `pg-backup` est effacé — sans quoi la première sauvegarde de la base restaurée
-   attendrait jusqu'à 24 h.
+5. **Échanger**, une fois la copie vérifiée, en deux blocs. Le premier met la base en service de côté :
 
    ```
-   docker stop -t 60 arpendo-restauration-db
-   docker inspect -f '{{.State.ExitCode}}' arpendo-restauration-db    # 0, sinon ne pas continuer
-   compose stop
-   docker run --rm --user 0:0 --entrypoint sh -v arpendo_postgres-data:/base -v arpendo-restauration-data:/restauree:ro \
-     -v arpendo-restauration-avant:/avant -v arpendo_backup-marker:/marqueur "$IMAGE_PG" -ec '
-       cp -a /base/. /avant/
-       find /base -mindepth 1 -delete
-       cp -a /restauree/. /base/
-       rm -f /marqueur/marqueur'
-   docker rm arpendo-restauration-db
-   compose up -d --wait
+   (
+     set -e
+     docker stop -t 60 arpendo-restauration-db
+     [ "$(docker inspect -f '{{.State.ExitCode}}' arpendo-restauration-db)" = 0 ]
+     docker rm arpendo-restauration-db
+     compose stop
+     docker run --rm --user 0:0 --entrypoint sh -v arpendo_postgres-data:/base:ro -v arpendo-restauration-avant:/avant "$IMAGE_PG" -ec '
+       test -s /base/PG_VERSION
+       test -z "$(ls -A /avant)"
+       cp -a /base/. /avant/'
+     echo "base en service mise de côté"
+   )
    ```
 
-   **Revenir en arrière** : jamais en recopiant telle quelle l'ancienne base. L'archive porte maintenant la
-   timeline de la base restaurée, plus haute, que la restauration suivante prendrait pour la bonne. L'ancienne
-   prend donc d'abord une timeline neuve : `DONNEES=arpendo-restauration-avant`, `WALG` redéfini, le
-   `recovery.signal` de l'étape 2, puis l'instance de l'étape 3 avec la seule option
-   `-c recovery_target_timeline=current`. L'étape 5 l'échange ensuite, les deux volumes inversés. Joué sur
-   le poste le 1er janvier 2027, pas en production.
+   Le second la remplace par la copie, et efface le marqueur de `pg-backup` — sans quoi la première
+   sauvegarde de la base restaurée attendrait jusqu'à 24 h. Il refuse une source vide, encore ouverte ou pas
+   finie de restaurer, et se relance tel quel après un échec :
+
+   ```
+   remplacer_par() (
+     set -e
+     compose stop
+     docker run --rm --user 0:0 --entrypoint sh -v arpendo_postgres-data:/base -v "$1":/source:ro \
+       -v arpendo-restauration-avant:/avant:ro -v arpendo_backup-marker:/marqueur "$IMAGE_PG" -ec '
+         test -s /source/PG_VERSION
+         test ! -e /source/postmaster.pid
+         test ! -e /source/recovery.signal
+         test -s /avant/PG_VERSION
+         find /base -mindepth 1 -delete
+         cp -a /source/. /base/
+         rm -f /marqueur/marqueur'
+     echo "base remplacée par $1"
+   )
+   remplacer_par arpendo-restauration-data
+   ```
+
+   Le message affiché, et lui seul, autorise `compose up -d --wait`. **Si une migration était l'accident** :
+   écrire `ARPENDO_MIGRE=<tag d'avant>` dans `/opt/arpendo/migration.env` et, au lieu du `compose up`, déployer
+   ce tag (« Le déploiement par la CI », « Retour arrière »). Non joué.
+
+   **Revenir en arrière**, tant que l'étape 6 n'a pas nettoyé, perd ce qui a été écrit depuis l'échange. Jamais
+   en recopiant telle quelle l'ancienne base : l'archive porte maintenant la timeline de la base restaurée,
+   plus haute, que la restauration suivante prendrait pour la bonne. L'ancienne prend donc d'abord une
+   timeline neuve. Poser `DONNEES=arpendo-restauration-avant`, redéfinir `WALG` et refaire le
+   `recovery.signal` (étape 2) ; lancer l'instance de l'étape 3, où `-c recovery_target_timeline=current`
+   remplace la ligne `${HEURE:+…}` ; elle rend `f`, `docker stop -t 60` et `docker rm` ; enfin
+   `remplacer_par arpendo-restauration-avant`, puis `compose up -d --wait`. Joué sur le poste le 1er janvier
+   2027, pas en production.
 
 6. **Vérifier, puis nettoyer.** `https://api.arpendo.fr/health` rend 200 ; la sauvegarde de base est
    partie, sur la nouvelle timeline — son nom commence par `base_0000000N` — ; aucun échec d'archivage :
@@ -922,10 +1024,17 @@ manquer que la dernière minute (`archive_timeout=60`).
    ```
    docker volume rm arpendo-restauration-data arpendo-restauration-avant
    docker network rm arpendo-restauration
-   rm -f /run/arpendo-restauration.env /root/restauree /root/courante
+   rm -rf /run/arpendo-restauration.env /root/restauration
    ```
 
-**Joué le 1er janvier 2027** en production, base presque vide : 16 s de l'extraction à l'instance ouverte,
+**Recommencer, ou abandonner, avant l'échange.** `docker rm -f arpendo-restauration-db`, puis les trois
+lignes de nettoyage de l'étape 6, `arpendo-restauration-avant` pouvant manquer : `backup-fetch` exige un
+volume vide, et une copie oubliée garde les données des joueurs. Abandon : `compose up -d --wait` relève la
+pile, que l'étape 4 a arrêtée.
+
+**Joué le 1er janvier 2027** en production, base presque vide, avant que la relecture n'y ajoute les blocs
+gardés, les listes des comptes fermés et des sessions, et le contrôle du rejeu ; joués ensuite sur le poste,
+refus compris, avec les images de `v0.1.1`. En production : 16 s de l'extraction à l'instance ouverte,
 arrêtée juste avant la première transaction postérieure à `HEURE` ; 23 s de l'arrêt de la pile à la pile
 saine, à l'étape 5. Un compte supprimé après `HEURE` est revenu, puis a été supprimé à nouveau ; un compte et
 une session nés après ont disparu. Le `worker` émet une alerte `sauvegarde-trop-ancienne` si son premier
@@ -1183,10 +1292,11 @@ L'IPv4 est gardée, et le DNS ne change donc pas.
      pas. Les secrets : `POSTGRES_PASSWORD`, `AUTH_ACCESS_TOKEN_KEY`, `WALG_LIBSODIUM_KEY`, la clé privée
      de la Storage Box, `MAPBOX_TOKENS_SECRET` et `SENTRY_DSN`, jamais régénérés ;
    - en dernier, la fin de la base : `compose stop caddy api worker` (`compose` : « Restaurer la base »,
-     étape 1), attendre que `last_archived_wal` de `pg_stat_archiver` atteigne
-     `SELECT pg_walfile_name(pg_current_wal_lsn())` — une minute au plus —, puis **prouver la
+     étape 1) ; lire **une fois** `SELECT pg_walfile_name(pg_switch_wal() - 1)`, qui ferme le dernier WAL et
+     le nomme, et attendre que `last_archived_wal` de `pg_stat_archiver` rende ce nom ; puis **prouver la
      sauvegarde** : « Restaurer la base », étapes 1 à 3, `HEURE` vide, et les mêmes lignes dans chaque
-     table, des deux côtés, par la requête ci-dessous. Différentes, on n'efface rien.
+     table, des deux côtés, par la requête ci-dessous. Différentes, on n'efface rien. Identiques, `compose stop`, et
+     la copie de la preuve se retire (« Recommencer, ou abandonner ») sans relever la pile.
 
      ```sql
      SELECT relname, (xpath('/row/n/text()', query_to_xml('SELECT count(*) AS n FROM ' || quote_ident(relname), false, true, '')))[1]
@@ -1214,7 +1324,8 @@ L'IPv4 est gardée, et le DNS ne change donc pas.
    - le secret `DEPLOY_KNOWN_HOSTS`, lu sur l'hôte (`documents/setup/rotation-des-secrets.md`) : la
      clé d'hôte de la VM a changé.
 4. **Restaurer, avant tout déploiement**, dans le volume que la pile prendra. « Restaurer la base »,
-   étapes 1 à 3, avec trois réglages — `deploiement.env` n'existe pas encore :
+   étapes 1 à 3. Trois réglages se posent **après** le bloc de l'étape 1, qui sinon les écraserait —
+   `deploiement.env` n'existe pas encore, et ses deux lectures y échouent, sans effet :
 
    ```
    HEURE=
@@ -1222,14 +1333,16 @@ L'IPv4 est gardée, et le DNS ne change donc pas.
    DONNEES=arpendo_postgres-data
    ```
 
-   — les deux lectures de `deploiement.env` y échouent, sans effet — et le volume créé avant l'étape 2,
-   avec les étiquettes de Compose, qui le reconnaît alors pour sien :
+   Puis, avant l'étape 2, le volume créé avec les étiquettes de Compose, qui le reconnaît alors pour sien :
 
    ```
    docker volume create --label com.docker.compose.project=arpendo --label com.docker.compose.volume=postgres-data "$DONNEES"
    ```
 
-   Les comptes de lignes relus égaux à ceux de l'étape 1, l'instance s'arrête et se retire :
+   **Le contrôle du rejeu, fin de l'étape 3, décide** : le dernier WAL rejoué est le dernier de la Storage Box.
+   Sur un disque déjà perdu, c'est le seul qui dise qu'aucune donnée ne manque, et la rétention effacera les
+   archives d'avant en une semaine. Il s'y ajoute, quand l'étape 1 a pu se faire, les mêmes lignes dans chaque
+   table. Alors seulement, l'instance s'arrête et se retire :
 
    ```
    docker stop -t 60 arpendo-restauration-db && docker rm arpendo-restauration-db
@@ -1237,7 +1350,9 @@ L'IPv4 est gardée, et le DNS ne change donc pas.
    rm -f /run/arpendo-restauration.env
    ```
 5. **Déployer le plus haut tag migré** (étape 1), qui trouve la base en place, écrit `migration.env` et
-   lève la pile : `gh workflow run deploy.yml --ref <tag>`. Après un retour arrière, redéployer
+   lève la pile : `gh workflow run deploy.yml --ref <tag>`. La règle du 22 peut rester ouverte pendant ce
+   run, à condition de ne pas toucher au pare-feu tant qu'il tourne (joué trois fois le 1er janvier 2027).
+   Après un retour arrière, redéployer
    ensuite le tag qui était en service. Le marqueur de `pg-backup` a disparu avec le disque : une
    sauvegarde de base part aussitôt.
 6. **Vérifier** : « Ce qui se vérifie sur la machine », et l'étape 6 de « Restaurer la base ». Refermer le

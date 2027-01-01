@@ -2194,7 +2194,7 @@ Raisonnement : `documents/archive/decision-alertes-de-cout.md`. Répercuté aux 
 ### 18.27 Révision du 1er janvier 2027, la durée totale des sauvegardes
 
 L'exercice de restauration a été joué en production (#48). Le mainteneur avait fixé la cadence des
-instantanés de la Storage Box le 11 décembre 2026 ; ils ont été activés ce jour-là.
+instantanés de la Storage Box le 11 décembre 2026 ; ils sont activés depuis le 1er janvier 2027.
 
 | Ancienne décision | Nouvelle décision |
 |---|---|
