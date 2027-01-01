@@ -12,8 +12,8 @@ namespace Arpendo.Editeur
 {
     /// <summary>
     /// La configuration fournie à la build (cadrage §14.1, ligne « Url du serveur dans le bundle ») :
-    /// <c>API_BASE_URL</c>, <c>GOOGLE_WEB_CLIENT_ID</c>, et les liens juridiques de l'écran Connexion
-    /// <c>URL_CONFIDENTIALITE</c> et <c>URL_CGU</c> (spec UX §4), lues dans l'environnement — le
+    /// <c>API_BASE_URL</c>, <c>GOOGLE_WEB_CLIENT_ID</c>, et les pages publiques <c>URL_CONFIDENTIALITE</c>,
+    /// <c>URL_CGU</c> et <c>URL_SUPPRESSION_COMPTE</c> (spec UX §4, §8), lues dans l'environnement — le
     /// <c>justfile</c> y charge le <c>.env</c> de la racine —, écrites dans la ressource que lit
     /// <see cref="Configuration"/> le temps de la build seulement, puis supprimées, <c>.meta</c>
     /// compris. Aucune valeur n'est écrite en dur ni dans le dépôt.
@@ -37,6 +37,7 @@ namespace Arpendo.Editeur
         const string VariableClientWeb = "GOOGLE_WEB_CLIENT_ID";
         const string VariableConfidentialite = "URL_CONFIDENTIALITE";
         const string VariableCgu = "URL_CGU";
+        const string VariableSuppression = "URL_SUPPRESSION_COMPTE";
         const string Https = "https://";
         const string Http = "http://";
 
@@ -68,9 +69,8 @@ namespace Arpendo.Editeur
         /// <returns>
         /// Le motif du premier refus, dans l'ordre des variables — une variable absente ou faite de
         /// blancs ; une racine qui n'est pas une adresse absolue en <c>https://</c>, ou en
-        /// <c>http://</c> hors d'une build de développement ; un lien juridique qui n'est pas une
-        /// adresse absolue en <c>https://</c>, même en développement : une page publique s'ouvre en
-        /// HTTPS. Le schéma s'écrit en minuscules, comme l'exige <c>:capture</c> pour la racine. Ou
+        /// <c>http://</c> hors d'une build de développement ; une page publique qui n'est pas une
+        /// adresse absolue en <c>https://</c>, même en développement. Le schéma s'écrit en minuscules, comme l'exige <c>:capture</c> pour la racine. Ou
         /// <c>null</c>.
         /// </returns>
         public static string MotifDeRefus(Configuration configuration, bool developpement)
@@ -85,15 +85,16 @@ namespace Arpendo.Editeur
                        "la racine de l'api. Build refusée.";
             if (racineApi.StartsWith(Http, StringComparison.Ordinal) && !developpement)
                 return VariableRacineApi + " est en HTTP, en clair, permis en build de développement seulement. Build refusée.";
-            return MotifDuLien(VariableConfidentialite, configuration.AdresseDeConfidentialite)
-                ?? MotifDuLien(VariableCgu, configuration.AdresseDesCgu);
+            return MotifDeLaPage(VariableConfidentialite, configuration.AdresseDeConfidentialite)
+                ?? MotifDeLaPage(VariableCgu, configuration.AdresseDesCgu)
+                ?? MotifDeLaPage(VariableSuppression, configuration.AdresseDeSuppression);
         }
 
-        // Un lien juridique de l'écran Connexion (spec UX §4 ; cadrage §13.12) : obligatoire, en HTTPS.
-        static string MotifDuLien(string variable, string adresse) =>
+        // Une page publique qu'ouvre l'application (spec UX §4, §8 ; cadrage §13.12) : obligatoire, en HTTPS.
+        static string MotifDeLaPage(string variable, string adresse) =>
             string.IsNullOrWhiteSpace(adresse) ? Absente(variable)
             : EstAbsolue(adresse, Https) ? null
-            : variable + " n'est pas une adresse absolue en HTTPS : un lien juridique de l'écran Connexion. Build refusée.";
+            : variable + " n'est pas une adresse absolue en HTTPS : une page publique qu'ouvre l'application. Build refusée.";
 
         static bool EstAbsolue(string adresse, string schema) =>
             adresse.StartsWith(schema, StringComparison.Ordinal) && Uri.TryCreate(adresse, UriKind.Absolute, out _);
@@ -154,6 +155,7 @@ namespace Arpendo.Editeur
                 ClientWeb = Valeur(VariableClientWeb),
                 AdresseDeConfidentialite = Valeur(VariableConfidentialite),
                 AdresseDesCgu = Valeur(VariableCgu),
+                AdresseDeSuppression = Valeur(VariableSuppression),
             };
             var motif = MotifDeRefus(configuration, developpement);
             if (motif != null)
