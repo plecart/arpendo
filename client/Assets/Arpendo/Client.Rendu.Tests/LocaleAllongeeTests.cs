@@ -243,6 +243,7 @@ namespace Arpendo.Client.Rendu.Tests
         {
             ((FauxSysteme)Systeme.Courant).HauteurDuClavier = PanneauDeRendu.Clavier;
             ecran.Afficher(message, icone, peutContinuer: true);
+            ecran.Champ.PrendreLeFocus();
         }
 
         static Modale Suppression(Calques calques, IReadOnlyDictionary<string, string> textes)
