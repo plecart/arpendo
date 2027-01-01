@@ -355,7 +355,7 @@ consigne, le mot en gras, et `ChampDuMot` : l'action attend que `MotAConfirmer` 
 boîte se centre au-dessus du clavier, le champ et les boutons en vue. Trop haute, tout son contenu défile. `Modale.EnCours`
 montre l'indicateur dans l'action et tait le reste. `Modale.Echec` s'écrit dans l'écart des deux boutons, qui ne grandit que
 si le message n'y tient pas, et s'annonce ; la frappe et le nouvel envoi l'effacent. Chaque ouverture repart d'un champ vide,
-sans échec, du haut.
+sans échec, du haut ; la fermeture annule le geste des doigts posés (`DoigtsPoses`), qui appuieraient encore un bouton en se levant.
 `OuvertureAnimee` porte leur entrée et leur sortie, en `motion-base`, et celles de la feuille et de
 « Recentrer ». Deux choses restent à l'écran : la disparition seule du bandeau
 (`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son « Réessayer ».
