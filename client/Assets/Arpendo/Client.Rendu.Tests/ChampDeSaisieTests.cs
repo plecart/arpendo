@@ -345,12 +345,13 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(_ecrits, Is.EqualTo(new[] { "K7MP2Q" }));
         }
 
-        // Unity copie au clavier la place touchée, qui est celle du texte affiché : les deux textes sont les mêmes d'abord.
+        // Unity copie au clavier la place touchée, qui est celle du texte affiché : les deux textes sont les mêmes d'abord,
+        // casse comprise, sans quoi le relevé déplacerait la sélection sous le doigt.
         [UnityTest]
-        public IEnumerator Un_toucher_accorde_le_clavier_avant_d_y_poser_le_curseur()
+        public IEnumerator Un_toucher_accorde_le_clavier_avant_d_y_poser_le_curseur([Values("K7-M", "k7m")] string clavier)
         {
             yield return MiseEnPage();
-            Ouvrir(_code, "K7-M");
+            Ouvrir(_code, clavier);
             Doigt.Poser(_code.panel, _code.Saisie.worldBound.center);
             Assert.That(_ecrits, Is.EqualTo(new[] { "K7M" }));
             Doigt.Lever(_code.panel, _code.Saisie.worldBound.center);

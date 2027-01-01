@@ -376,8 +376,8 @@ Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code,
   l'écrit aussi au lecteur d'écran et au clavier logiciel : ouvert, celui-ci remet le sien dans la saisie toutes les
   100 ms. `SaisieFiltree` est un `TextField` qui filtre ce relevé sans l'écrire au clavier, ce que ferait celui d'Unity :
   l'écriture remplace tout son texte, et perd une lettre tapée depuis. Quand le texte retenu n'a pas la longueur de celui du
-  clavier — caractère écarté, refus, coupe —, il s'y écrit 500 ms après la dernière frappe, ou dès
-  qu'on touche le champ ;
+  clavier — caractère écarté, refus, coupe —, il s'y écrit 500 ms après la dernière frappe. Un
+  toucher du champ l'y écrit aussitôt, même si seule la casse diffère ;
 - `Compte/ChampDuPseudo`, sous `Assets/Arpendo/Client/` : clavier `Default`, 16 caractères, le
   pseudo en `type-hero` sur un trait de 3 dp, à 24 % de la largeur de l'écran, plus petit dès qu'il ne tient plus sur sa ligne, mesuré.
   L'icône de l'état, ou l'`Indicateur` d'une vérification, est au bout de la ligne.
