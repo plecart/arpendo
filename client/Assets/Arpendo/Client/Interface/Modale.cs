@@ -57,7 +57,7 @@ namespace Arpendo.Client.Interface
             _defilement.contentContainer.AddToClassList("modale__contenu");
             _defilement.verticalScroller.valueChanged += _ => _hierarchie.RefreshNodeFrames();
             // Le temps de sa sortie.
-            DoigtsPoses.Ignorer(_defilement, () => !_ouverture.Ouverte);
+            DoigtsPoses.Ignorer(this, () => !_ouverture.Ouverte);
 
             if (titre != null)
                 AjouterLeTexte(Texte.Intertitre, titre).AddToClassList("modale__titre");
