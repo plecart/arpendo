@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Demarrage;
+using Arpendo.Domaine.Interface;
 using Arpendo.Domaine.Partie;
 using Arpendo.Domaine.Reseau;
 using Arpendo.Domaine.Tests.Compte;
@@ -129,10 +131,11 @@ namespace Arpendo.Domaine.Tests.Demarrage
         // s'il n'est pas appelé.
         sealed class Jeu
         {
-            public Jeu(string version, ReponseDuRelais session)
+            // Les réponses du serveur, séparées d'un blanc, et celles du relais : une par déroulé.
+            public Jeu(string versions, params ReponseDuRelais[] sessions)
             {
-                Serveur = new FauxServeur(version);
-                Relais = new FauxRelais(session) { AuJeton = () => TentativesAvantSession = Serveur.Tentatives.Count };
+                Serveur = new FauxServeur(versions.Split(' '));
+                Relais = new FauxRelais(sessions) { AuJeton = () => TentativesAvantSession = Serveur.Tentatives.Count };
                 Reprises = new Reprises(_ => Task.CompletedTask);
                 Client = new ClientHttp(Serveur, Reprises, 42);
             }
@@ -190,6 +193,53 @@ namespace Arpendo.Domaine.Tests.Demarrage
 
             Assert.That(deroulee.Result.Ecran, Is.EqualTo(EcranDeDemarrage.Accueil));
             Assert.That(deroulee.Result.AvertissementLu, Is.EqualTo(avertissementLu));
+        }
+
+        // Les Paramètres montrent le pseudo que la séquence a lu, sans le relire (#191, décision 12).
+        [Test]
+        public void L_arret_sur_l_Accueil_porte_le_pseudo_du_compte_lu_par_ce_deroule()
+        {
+            var jeu = new Jeu("200 200", new Jeton("jeton", 1), new Jeton("jeton", 1));
+            var sequence = jeu.Sequence;
+
+            // Le second compte se connecte après la suppression du premier.
+            foreach (var pseudo in new[] { "Alex", "Théo" })
+            {
+                var deroulee = sequence.Derouler();
+                jeu.Compte.Comptes.Last().SetResult(new ReponseDuCompte(Issues.De(IssueDEchange.Succes), "compte-de-" + pseudo, pseudo));
+                jeu.Partie.Parties.Last().SetResult(new ReponseDeMaPartie(Issues.De(IssueDEchange.Succes), null, avertissementLu: false));
+
+                Assert.That(deroulee.Result.Pseudo, Is.EqualTo(pseudo));
+            }
+        }
+
+        [Test]
+        public void Le_compte_supprime_arrete_sur_Connexion_avec_son_seul_message()
+        {
+            var arret = ArretDuDemarrage.CompteSupprime;
+
+            EtapeDuPseudoTests.Verifier(arret, EcranDeDemarrage.Connexion, null, false);
+            Assert.That(arret.MessageDeConnexion, Is.EqualTo("compteSupprime"));
+            Assert.That(Textes.Fr.ContainsKey(arret.MessageDeConnexion), Is.True);
+        }
+
+        [Test]
+        public void Tout_autre_arret_laisse_l_accroche_et_seul_l_Accueil_porte_un_pseudo()
+        {
+            var sansPseudo = new[]
+            {
+                ArretDuDemarrage.MiseAJour,
+                ArretDuDemarrage.ServeurInjoignable,
+                ArretDuDemarrage.Connexion,
+                ArretDuDemarrage.ChoixDuPseudo,
+                ArretDuDemarrage.ApresUnePerte(CauseDePerte.Generique),
+                ArretDuDemarrage.ApresUnePerte(CauseDePerte.Banni),
+            };
+            var accueil = ArretDuDemarrage.Accueil(avertissementLu: true, pseudo: "Alex");
+
+            Assert.That(sansPseudo.Append(accueil).Select(arret => arret.MessageDeConnexion), Is.All.Null);
+            Assert.That(sansPseudo.Append(ArretDuDemarrage.CompteSupprime).Select(arret => arret.Pseudo), Is.All.Null);
+            Assert.That(accueil.Pseudo, Is.EqualTo("Alex"));
         }
 
         [Test]

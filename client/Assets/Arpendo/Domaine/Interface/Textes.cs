@@ -95,7 +95,8 @@ namespace Arpendo.Domaine.Interface
             // tous ses états ; ce n'est pas un lien.
             { "connexionAcceptation", "En te connectant, tu acceptes les conditions d'utilisation." },
 
-            // Cité — spec UX §4, ne pas modifier. Lien juridique sous `connexionAcceptation`.
+            // Cité — spec UX §4 et §8, ne pas modifier. Lien juridique sous `connexionAcceptation`, et ligne des
+            // Paramètres.
             { "connexionLienConfidentialite", "Confidentialité" },
 
             // Cité — spec UX §4, ne pas modifier. Lien juridique, après `connexionLienConfidentialite`.
@@ -278,7 +279,8 @@ namespace Arpendo.Domaine.Interface
             { "couleurPrise", "prise" },
 
             // Cité — spec UX §6, ne pas modifier. L'avertissement de sécurité, une fois par compte : son titre,
-            // ses deux règles et son lien vers les CGU ; son bouton est `jouer`.
+            // ses deux règles et son lien vers les CGU, qui est aussi une ligne des Paramètres (§8) ; son bouton est
+            // `jouer`.
             { "avertissementTitre", "Lève la tête" },
             { "avertissementVolant", "Jamais au volant" },
             { "avertissementLieuPrive", "Jamais dans un lieu privé" },
@@ -332,6 +334,65 @@ namespace Arpendo.Domaine.Interface
             { "scoreLuPoint", "{0} point" },
             { "scoreLuPoints", "{0} points" },
             { "scoreLuInconnu", "Score pas encore reçu" },
+
+            // Cité — spec UX §8, ne pas modifier. Titre des Paramètres, dans la bande verte de la feuille (§2.5) ;
+            // nom, au lecteur d'écran, de l'icône de l'Accueil qui les ouvre (§5).
+            { "parametresTitre", "Paramètres" },
+
+            // Cité — spec UX §8 et §8.1, ne pas modifier. Ligne des Paramètres : ouvre les réglages Android de
+            // l'application.
+            { "parametresPermissions", "Permissions" },
+
+            // Cité — spec UX §8, ne pas modifier. Ligne des Paramètres : ouvre un e-mail à `contactAdresse`, dont
+            // elle est aussi l'objet.
+            { "parametresSignaler", "Signaler un joueur" },
+
+            // L'adresse où le joueur écrit (#223, décision 8) ; ne se traduit pas.
+            { "contactAdresse", "arpendo.game@gmail.com" },
+
+            // Retenu par le mainteneur le 31 décembre 2026 (#191, décision 2) : la spec UX §8 n'a pas de texte.
+            // Sous `parametresSignaler`, sur un téléphone sans application d'e-mail : {0}, `contactAdresse`.
+            { "parametresSansEmail", "Écris à {0}." },
+
+            // Cité — spec UX §8, ne pas modifier. La suppression du compte : au Menu, l'action, qui se fait dans
+            // l'application ; en partie, le lien vers la page web, qui au Menu porte le second nom.
+            { "parametresSupprimer", "Supprimer mon compte" },
+            { "parametresSupprimerDepuisLeWeb", "Supprimer mon compte depuis le web" },
+
+            // Cité — spec UX §8, ne pas modifier. Action des Paramètres, au Menu seulement.
+            { "parametresDeconnexion", "Se déconnecter de Google" },
+
+            // Retenu le 31 décembre 2026 (#191, décision 5), sur le modèle de `connexionEchec` : la spec UX §8 n'a
+            // pas de texte. Sous `parametresDeconnexion`, quand le téléphone n'a pas su effacer la session.
+            { "parametresDeconnexionEchec", "La déconnexion a échoué. Réessaie." },
+
+            // Cité — spec UX §8, ne pas modifier. Sous la dernière ligne des Paramètres : {0}, la version de
+            // l'application.
+            { "parametresVersion", "Version {0}" },
+
+            // Cité — spec UX §8.3, ne pas modifier. La confirmation de la suppression du compte : son titre, son
+            // corps, ses quatre conséquences, et son action.
+            { "supprimerTitre", "Supprimer ton compte\u00A0?" },
+            { "supprimerCorps", "Ton compte est effacé immédiatement." },
+            { "supprimerPseudo", "Ton pseudo devient «\u00A0Joueur supprimé\u00A0» dans les classements." },
+            { "supprimerCouleur", "Ta couleur est libérée." },
+            { "supprimerHexagones", "Tes hexagones redeviennent libres." },
+            { "supprimerReattribution", "Ton pseudo ne sera jamais réattribué." },
+            { "supprimerAction", "Supprimer définitivement" },
+
+            // Cité — spec UX §8.3, ne pas modifier. Consigne du champ de cette confirmation : {0}, le mot à écrire,
+            // en gras dans la spec ; puis ce mot, que compare `MotAConfirmer`.
+            { "supprimerConsigne", "Écris {0} pour confirmer" },
+            { "supprimerMot", "supprimer" },
+
+            // Cité — spec UX §2.6, ne pas modifier. Toute confirmation : le bouton qui la ferme sans rien faire, puis
+            // son échec hors ligne ; l'autre échec est `attenteServeurInjoignable`.
+            { "annuler", "Annuler" },
+            { "confirmationPasDeReseau", "Pas de réseau." },
+
+            // Cité — spec UX §8.3, ne pas modifier. Écran Connexion, à la place de l'accroche, après la suppression
+            // du compte.
+            { "compteSupprime", "Ton compte a été supprimé." },
         });
 
         /// <summary>Un texte accordé à un nombre : celui de la clé, au singulier, ou de la même suivie d'un « s », à partir
