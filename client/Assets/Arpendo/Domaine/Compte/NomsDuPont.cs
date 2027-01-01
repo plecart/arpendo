@@ -203,15 +203,16 @@ namespace Arpendo.Domaine.Compte
             public const string SessionRemplacee = "session_remplacee";
 
             /// <summary>
-            /// Le serveur ne connaît plus la session : compte supprimé depuis le web, base restaurée.
-            /// C'est aussi la raison d'un second 401 sans code (<see cref="EchangeAuthentifie"/>).
+            /// Le serveur ne connaît plus la session : compte supprimé depuis le web, base restaurée. Lui seul la
+            /// donne : elle vaut compte supprimé (<see cref="LectureDeLaSuppression"/>).
             /// </summary>
             public const string SessionInconnue = "session_inconnue";
 
             /// <summary>90 jours sans rafraîchissement.</summary>
             public const string SessionExpiree = "session_expiree";
 
-            /// <summary>La session a été fermée côté serveur.</summary>
+            /// <summary>La session a été fermée côté serveur. C'est aussi la raison d'un refus sans code, ou d'un code
+            /// inconnu du téléphone (<see cref="EchangeAuthentifie"/>).</summary>
             public const string SessionFermee = "session_fermee";
 
             /// <summary>Le compte est banni.</summary>

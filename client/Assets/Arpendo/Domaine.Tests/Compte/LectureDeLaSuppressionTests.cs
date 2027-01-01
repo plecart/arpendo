@@ -106,7 +106,7 @@ namespace Arpendo.Domaine.Tests.Compte
             Verifier(new Echec(code), attendue);
         }
 
-        // Les codes qui disent la session morte (issue #191, décisions 3 et 16) : un compte banni garde la sienne.
+        // Les codes qui disent la session morte (issue #191, décisions 3 et 16) : rien n'est nettoyé d'un compte banni.
         static readonly string[] Mortes = { "session_inconnue", "session_remplacee", "session_expiree", "session_fermee", "stockage", "aucune_session" };
 
         static IEnumerable<string> Constantes(params Type[] groupes) => groupes
