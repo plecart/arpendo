@@ -26,6 +26,12 @@ namespace Arpendo.Client.Tests.Interface
         }
 
         [Test]
+        public void Un_trait_d_union_conditionnel_ne_se_lit_pas()
+        {
+            Assert.That(Bouton.DAction("définitive\u00ADment").AjouterA(_hierarchie).label, Is.EqualTo("définitivement"));
+        }
+
+        [Test]
         public void Activer_le_noeud_d_un_bouton_l_appuie_sauf_desactive()
         {
             var bouton = Bouton.DAction("Réessayer");

@@ -94,9 +94,10 @@ namespace Arpendo.Client.Interface
         }
 
         // Sans place à l'écran, ou sans texte à lire, un nœud est inactif : un message effacé se tait avant sa mise en page.
+        // Un trait d'union conditionnel ne se prononce pas.
         static void Suivre(AccessibilityNode noeud, string libelle)
         {
-            noeud.label = libelle;
+            noeud.label = libelle.Replace("\u00AD", "");
             noeud.isActive = libelle.Length > 0 && noeud.frameGetter() != Rect.zero;
         }
 
