@@ -136,6 +136,7 @@ namespace Arpendo.Client.Interface
             if (!_ouverture.Ouverte)
                 return;
             _champ?.FermerLeClavier();
+            DoigtsPoses.Annuler(this);
             _calques.Offrir(Calque.Modale, null);
             _ouverture.Fermer();
         }

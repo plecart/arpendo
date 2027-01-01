@@ -16,8 +16,12 @@ namespace Arpendo.Client.Rendu.Tests
         // Les couleurs du mode clair (spec UX §1.5).
         const string Accent = "123D1E", Contour = "C7C3B5", Trait = "5C6157";
 
-        readonly Bouton _action = Bouton.DAction("Action");
-        readonly Bouton _annulation = Bouton.Texte("Annuler");
+        Bouton _action;
+        Bouton _annulation;
+
+        // NUnit garde une instance par classe de tests : un bouton laissé « en cours » serait sourd au suivant.
+        [SetUp]
+        public void Fabriquer() => (_action, _annulation) = (Bouton.DAction("Action"), Bouton.Texte("Annuler"));
 
         static VisualElement Boite(Modale modale) => modale.Q(className: "modale__boite");
 
@@ -63,6 +67,31 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Calques.panel.focusController.focusedElement, Is.Not.SameAs(Saisie(modale)), "le clavier se rouvrirait");
             yield return FinDeTransition();
             Assert.That(Calques[Calque.Modale].childCount, Is.Zero);
+        }
+
+        // L'action est sans retour : le doigt qui se lève pendant la sortie ne l'appuie pas.
+        [UnityTest]
+        public IEnumerator Un_doigt_deja_pose_sur_un_bouton_ne_l_appuie_plus_une_fois_la_boite_fermee([Values] bool surLAction)
+        {
+            var appuis = 0;
+            var bouton = surLAction ? _action : _annulation;
+            bouton.clicked += () => appuis++;
+            var modale = AvecMot();
+            modale.Ouvrir(Calques);
+            Saisie(modale).value = "supprimer";
+            yield return FinDeTransition();
+            Doigt.Poser(Calques.panel, bouton.worldBound.center);
+            modale.Fermer();
+            yield return null;
+            Doigt.Lever(Calques.panel, bouton.worldBound.center);
+            Assert.That(appuis, Is.Zero);
+            yield return FinDeTransition();
+
+            modale.Ouvrir(Calques);
+            Saisie(modale).value = "supprimer";
+            yield return FinDeTransition();
+            Doigt.Toucher(Calques.panel, bouton.worldBound.center);
+            Assert.That(appuis, Is.EqualTo(1), "rouverte, elle répond");
         }
 
         [UnityTest]
