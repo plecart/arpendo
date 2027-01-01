@@ -59,13 +59,13 @@ namespace Arpendo.Client.Compte
         }
 
         /// <inheritdoc/>
-        /// <remarks>Le compte supprimé (<see cref="LectureDeLaSuppression.EstFaite"/>), efface l'adresse. Si le
-        /// serveur ne connaissait plus la session, le relais n'a pas tout effacé : une déconnexion le fait, et sa
-        /// réponse ne change pas celle de la suppression (issue #191, décision 3).</remarks>
+        /// <remarks>La session morte (<see cref="LectureDeLaSuppression.SessionMorte"/>), efface l'adresse. Hors de
+        /// <see cref="Fait"/>, le relais n'a pas tout effacé : une déconnexion le fait, et sa réponse ne change pas
+        /// celle de la suppression (issue #191, décisions 3 et 16).</remarks>
         public async Task<ReponseDuRelais> SupprimerCompte()
         {
             var reponse = await relais.SupprimerCompte();
-            if (!LectureDeLaSuppression.EstFaite(reponse))
+            if (!LectureDeLaSuppression.SessionMorte(reponse))
                 return reponse;
             Garder(null);
             if (!(reponse is Fait))

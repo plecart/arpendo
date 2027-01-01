@@ -94,7 +94,7 @@ namespace Arpendo.Domaine.Tests.Compte
         static void Verifier(ReponseDuRelais reponse, string attendue)
         {
             Assert.That(Decrire(LectureDeLaSuppression.Lire(reponse)), Is.EqualTo(attendue));
-            Assert.That(LectureDeLaSuppression.EstFaite(reponse), Is.EqualTo(attendue == Supprime));
+            Assert.That(LectureDeLaSuppression.SessionMorte(reponse), Is.EqualTo(reponse is Fait || reponse is Echec echec && Mortes.Contains(echec.Code)));
         }
 
         [TestCaseSource(nameof(Codes))]
@@ -105,6 +105,9 @@ namespace Arpendo.Domaine.Tests.Compte
         {
             Verifier(new Echec(code), attendue);
         }
+
+        // Les codes qui disent la session morte (issue #191, décisions 3 et 16) : un compte banni garde la sienne.
+        static readonly string[] Mortes = { "session_inconnue", "session_remplacee", "session_expiree", "session_fermee", "stockage", "aucune_session" };
 
         static IEnumerable<string> Constantes(params Type[] groupes) => groupes
             .SelectMany(groupe => groupe.GetFields(BindingFlags.Public | BindingFlags.Static)).Select(champ => (string)champ.GetValue(null)).Distinct();
