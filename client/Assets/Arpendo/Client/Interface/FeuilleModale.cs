@@ -47,7 +47,7 @@ namespace Arpendo.Client.Interface
             Accessibilite.AjouterLeTexte(_hierarchie, nom);
             ajouterLeCorps(_hierarchie);
 
-            var bande = new Bloc("feuille__bande", ContourDuCadre.DuBas(), nom) { pickingMode = PickingMode.Position };
+            var bande = new Bloc("feuille__bande", nom) { pickingMode = PickingMode.Position };
             _glissement = new GlissementDeFermeture(bande, _panneau, () => Annulable, DemanderLaFermeture);
             _defilement.Add(corps);
             _defilement.verticalScroller.valueChanged += _ => RelireLesCadres();

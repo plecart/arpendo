@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using Arpendo.Domaine.Interface;
 using UnityEngine;
 using UnityEngine.Accessibility;
@@ -9,9 +7,9 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Interface
 {
     /// <summary>
-    /// La boîte modale, composant unique de la spec UX §2.6 : un titre s'il en faut un, un corps, des conséquences et un
-    /// mot à écrire s'il y en a, une action et, sous elle, son annulation s'il y en a une, sur un voile qui bloque
-    /// l'écran dessous et ne la ferme pas quand on le touche.
+    /// La boîte modale, composant unique de la spec UX §2.6 : un titre, un corps et un mot à écrire s'il en faut, une
+    /// action et, sous elle, son annulation s'il y en a une, sur un voile qui bloque l'écran dessous et ne la ferme pas
+    /// quand on le touche.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -20,8 +18,9 @@ namespace Arpendo.Client.Interface
     /// change pas de texte, hors son échec : une par ouverture, s'il en change. Trop haute, tout son contenu défile.
     /// </para>
     /// <para>
-    /// Avec un mot à écrire, l'action attend qu'il le soit, et la boîte se centre au-dessus du clavier. Toucher la boîte
-    /// ailleurs que le champ lui laisse le focus : le clavier, en se fermant, ôterait le bouton de sous le doigt.
+    /// Avec un mot à écrire, l'action attend qu'il le soit, puis elle est rouge, et la boîte se centre au-dessus du clavier.
+    /// Toucher la boîte ailleurs que le champ lui laisse le focus : le clavier, en se fermant, ôterait le bouton de sous le
+    /// doigt.
     /// </para>
     /// </remarks>
     public sealed class Modale : VisualElement
@@ -37,17 +36,16 @@ namespace Arpendo.Client.Interface
         Calques _calques;
 
         /// <param name="titre">Le titre, ou <c>null</c>.</param>
-        /// <param name="corps">Le texte.</param>
+        /// <param name="corps">Le texte, ou <c>null</c>.</param>
         /// <param name="action">Le bouton du haut. Comme l'annulation, il ne ferme pas la boîte de lui-même.</param>
         /// <param name="annulation">Le bouton du bas, que le retour Android appuie, ou <c>null</c>.</param>
-        /// <param name="consequences">Ce que l'action entraîne, une puce chacune, ou <c>null</c>.</param>
         /// <param name="saisieRequise">Le mot sans lequel l'action reste désactivée, et la consigne au-dessus du champ, où
         /// <c>{0}</c> tient sa place ; ou <c>null</c>. Ils se lisent comme du texte enrichi : jamais un texte de
         /// joueur.</param>
         /// <param name="annoncer">Fait lire un échec au lecteur d'écran ; par défaut,
         /// <see cref="Accessibilite.Annoncer"/>.</param>
-        public Modale(string titre, string corps, Bouton action, Bouton annulation = null, IReadOnlyList<string> consequences = null,
-            (string Consigne, string Mot)? saisieRequise = null, Action<string> annoncer = null)
+        public Modale(string titre, string corps, Bouton action, Bouton annulation = null, (string Consigne, string Mot)? saisieRequise = null,
+            Action<string> annoncer = null)
         {
             (_action, _annulation, _annoncer) = (action, annulation, annoncer ?? Accessibilite.Annoncer);
             focusable = true;
@@ -61,11 +59,13 @@ namespace Arpendo.Client.Interface
 
             if (titre != null)
                 AjouterLeTexte(Texte.Intertitre, titre).AddToClassList("modale__titre");
-            AjouterLeTexte(Texte.Corps, corps);
-            if (consequences != null)
-                _defilement.Add(new Bloc("modale__consequences", consequences.Select(Consequence).ToArray()));
+            if (corps != null)
+                AjouterLeTexte(Texte.Corps, corps).AddToClassList("modale__corps");
             if (saisieRequise is var (consigne, mot))
+            {
                 _champ = AjouterLeChamp(consigne, mot);
+                action.AddToClassList("bouton--destructif");
+            }
             AjouterLAction();
             if (annulation != null)
                 AjouterLAnnulation();
@@ -154,15 +154,6 @@ namespace Arpendo.Client.Interface
             return texte;
         }
 
-        VisualElement Consequence(string consequence)
-        {
-            var (puce, texte) = (new SurfaceHexagonale("modale__puce"), new Texte(Texte.Corps, consequence));
-            // Au milieu de la première ligne, à toute échelle de police.
-            texte.RegisterCallback<GeometryChangedEvent>(_ => puce.style.top = texte.HauteurDeLigne / 2f);
-            Accessibilite.AjouterLeTexte(_hierarchie, texte);
-            return new Bloc("modale__consequence", puce, texte);
-        }
-
         ChampDuMot AjouterLeChamp(string consigne, string mot)
         {
             var (affichee, lue) = (new Texte(Texte.Corps, string.Format(consigne, $"<b>{mot}</b>")) { enableRichText = true }, string.Format(consigne, mot));
@@ -172,6 +163,7 @@ namespace Arpendo.Client.Interface
             Accessibilite.Ajouter(_hierarchie, affichee, AccessibilityRole.StaticText, () => lue);
 
             var champ = new ChampDuMot(lue, mot);
+            champ.AddToClassList("modale__champ");
             champ.Frappe += () =>
             {
                 Echec = "";
@@ -192,7 +184,6 @@ namespace Arpendo.Client.Interface
 
         void AjouterLAction()
         {
-            _action.AddToClassList("modale__action");
             _defilement.Add(_action);
             _action.AjouterA(_hierarchie);
         }

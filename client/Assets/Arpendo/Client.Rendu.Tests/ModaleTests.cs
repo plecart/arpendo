@@ -17,6 +17,11 @@ namespace Arpendo.Client.Rendu.Tests
         // Les couleurs du mode clair (spec UX §1.5).
         const string Accent = "123D1E", Contour = "C7C3B5", Trait = "5C6157";
 
+        // L'action d'une boîte à mot, la même dans les deux modes (spec UX §2.6).
+        const string Rouge = "B3261E", SurLeRouge = "FDFBF6";
+
+        const string Fond = "--pointe-fond";
+
         Bouton _action;
         Bouton _annulation;
 
@@ -29,6 +34,8 @@ namespace Arpendo.Client.Rendu.Tests
         static ScrollView Defilement(Modale modale) => modale.Q<ScrollView>();
 
         static TextField Saisie(Modale modale) => modale.Q<TextField>();
+
+        string FondDeLAction => Couleur(_action.Q(className: "bouton__fond"), Fond);
 
         [UnityTest]
         public IEnumerator Elle_s_ouvre_centree_a_320_dp_et_bloque_l_ecran_dessous()
@@ -46,6 +53,7 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That((boite.resolvedStyle.borderTopWidth, ColorUtility.ToHtmlStringRGB(boite.resolvedStyle.borderTopColor)), Is.EqualTo((1f, Contour)));
             Assert.That(modale.resolvedStyle.opacity, Is.EqualTo(1f));
             Assert.That(Calques.panel.Pick(dessous.worldBound.center), Is.SameAs(modale));
+            Assert.That(_action.worldBound.y - modale.Q<Texte>().worldBound.yMax, Is.EqualTo(24f));
         }
 
         [UnityTest]
@@ -113,13 +121,13 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         [UnityTest]
-        public IEnumerator L_annulation_est_a_48_dp_sous_l_action_de_sa_largeur_et_la_boite_garde_le_focus()
+        public IEnumerator L_annulation_est_a_32_dp_sous_l_action_de_sa_largeur_et_la_boite_garde_le_focus()
         {
             var modale = new Modale("Titre", "Corps", _action, _annulation);
             modale.Ouvrir(Calques);
             Assert.That(Calques.panel.focusController.focusedElement, Is.SameAs(modale));
             yield return FinDeTransition();
-            Assert.That(_annulation.worldBound.yMin - _action.worldBound.yMax, Is.EqualTo(48f));
+            Assert.That(_annulation.worldBound.yMin - _action.worldBound.yMax, Is.EqualTo(32f));
             Assert.That((_annulation.worldBound.x, _annulation.worldBound.width), Is.EqualTo((_action.worldBound.x, _action.worldBound.width)));
 
             _action.Focus();
@@ -129,16 +137,16 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         [UnityTest]
-        public IEnumerator L_echec_s_ecrit_entre_les_deux_boutons_sans_rien_deplacer_et_l_ecart_grandit_a_200([Values(1f, 2f)] float echelle)
+        public IEnumerator L_echec_s_ecrit_entre_les_deux_boutons_sans_rien_deplacer_et_l_ecart_grandit_a_200([ValueSource(nameof(Tailles))] Vector2Int taille, [Values(1f, 2f)] float echelle)
         {
             var modale = AvecMot();
             modale.Ouvrir(Calques);
-            yield return Montrer(new Vector2Int(360, 800), echelle);
+            yield return Montrer(taille, echelle);
             yield return FinDeTransition();
             Defilement(modale).ScrollTo(_annulation);
             yield return MiseEnPage();
             var (action, ecart) = (_action.worldBound, _annulation.worldBound.yMin - _action.worldBound.yMax);
-            Assert.That(ecart, Is.EqualTo(48f).Within(Pixel));
+            Assert.That(ecart, Is.EqualTo(32f).Within(Pixel));
 
             modale.Echec = Textes.Fr["attenteServeurInjoignable"];
             yield return MiseEnPage();
@@ -155,20 +163,21 @@ namespace Arpendo.Client.Rendu.Tests
             VerifierVisible(echec.Q<Texte>());
         }
 
-        // Ceux du dessin validé (documents/audit-visuel/directions/g/etats/, commun.css et feuilles.css).
+        // Ceux du dessin validé (documents/audit-visuel/directions/g/etats/, commun.css et feuilles.css) ; sans corps, la
+        // consigne prend sa place.
         [UnityTest]
-        public IEnumerator Ses_textes_ont_les_ecarts_du_dessin()
+        public IEnumerator Ses_textes_ont_les_ecarts_du_dessin([Values] bool avecCorps)
         {
-            var modale = AvecMot();
+            var modale = avecCorps ? new Modale("Titre", "Corps", _action, _annulation, saisieRequise: ("Écris {0}", "oui")) : AvecMot();
             modale.Ouvrir(Calques);
             yield return FinDeTransition();
-            Rect Cadre(string texte) => modale.Query<Texte>().Where(element => element.text == texte).First().worldBound;
-            var (titre, corps) = (Cadre(Textes.Fr["supprimerTitre"]), Cadre(Textes.Fr["supprimerCorps"]));
-            var (pseudo, couleur) = (Cadre(Textes.Fr["supprimerPseudo"]), Cadre(Textes.Fr["supprimerCouleur"]));
-            var (derniere, consigne) = (Cadre(Textes.Fr["supprimerReattribution"]), modale.Q(className: "modale__consigne").worldBound);
-            var boite = Boite(modale).worldBound;
-            Assert.That((titre.x - boite.x, titre.y - boite.y, pseudo.x - titre.x), Is.EqualTo((24f, 24f, 20f)));
-            Assert.That((corps.y - titre.yMax, pseudo.y - corps.yMax, couleur.y - pseudo.yMax, consigne.y - derniere.yMax), Is.EqualTo((12f, 12f, 8f, 24f)));
+            var textes = modale.Query<Texte>().ToList();
+            var (titre, consigne, boite) = (textes[0].worldBound, modale.Q(className: "modale__consigne").worldBound, Boite(modale).worldBound);
+            Assert.That((titre.x - boite.x, titre.y - boite.y), Is.EqualTo((24f, 24f)));
+            if (avecCorps)
+                Assert.That((textes[1].worldBound.y - titre.yMax, consigne.y - textes[1].worldBound.yMax), Is.EqualTo((12f, 24f)));
+            else
+                Assert.That(consigne.y - titre.yMax, Is.EqualTo(12f));
             Assert.That((Saisie(modale).worldBound.y - consigne.yMax, _action.worldBound.y - Saisie(modale).worldBound.yMax), Is.EqualTo((8f, 24f)));
         }
 
@@ -185,6 +194,57 @@ namespace Arpendo.Client.Rendu.Tests
             Saisie(modale).Focus();
             yield return MiseEnPage();
             Assert.That(Dessin(), Is.EqualTo((60f, 2f, Accent)));
+        }
+
+        // Éteinte, puis prête, pressée et en cours (spec UX §2.6).
+        [UnityTest]
+        public IEnumerator Avec_un_mot_a_ecrire_l_action_est_rouge_une_fois_le_mot_ecrit([Values] bool sombre)
+        {
+            var modale = AvecMot();
+            modale.Ouvrir(Calques);
+            yield return Regler(systeme => (systeme.ModeSombre, systeme.EchelleDesAnimations) = (sombre, 0f));
+            Assert.That((FondDeLAction, Couleur(_action.Q<Texte>())), Is.EqualTo(sombre ? ("2A3329", "A9AEA3") : ("E3E8DD", "5C6157")), "sans le mot");
+
+            Saisie(modale).value = "supprimer";
+            yield return MiseEnPage();
+            Assert.That((FondDeLAction, Couleur(_action.Q<Texte>())), Is.EqualTo((Rouge, SurLeRouge)));
+            _action.Appuyer();
+            yield return MiseEnPage();
+            var couche = _action.Q(className: "bouton__couche");
+            Assert.That((couche.resolvedStyle.opacity, Couleur(couche, Fond)), Is.EqualTo((0.1f, SurLeRouge)), "pressée");
+
+            modale.EnCours = true;
+            yield return MiseEnPage();
+            Assert.That((FondDeLAction, Couleur(_action.Q<Indicateur>())), Is.EqualTo((Rouge, SurLeRouge)), "en cours");
+        }
+
+        [UnityTest]
+        public IEnumerator Sans_mot_a_ecrire_l_action_garde_l_accent([Values] bool sombre)
+        {
+            new Modale("Titre", "Corps", _action, _annulation).Ouvrir(Calques);
+            yield return Regler(systeme => systeme.ModeSombre = sombre);
+            Assert.That((FondDeLAction, Couleur(_action.Q<Texte>())), Is.EqualTo(sombre ? ("C9F7BE", "101310") : (Accent, "FDFBF6")));
+        }
+
+        // Demandé par le mainteneur le 1er janvier 2027 (PR #293) ; aux grandes polices, elle défile.
+        [UnityTest]
+        public IEnumerator Au_clavier_toute_la_boite_se_voit_sans_defiler([ValueSource(nameof(Tailles))] Vector2Int taille)
+        {
+            var modale = AvecMot();
+            modale.Ouvrir(Calques);
+            yield return Montrer(taille);
+            yield return FinDeTransition();
+            Saisie(modale).Focus();
+            Saisie(modale).value = "supprimer";
+            Reglages.HauteurDuClavier = Clavier(taille);
+            yield return SuiviDuClavier();
+            yield return MiseEnPage();
+
+            var (boite, defilement) = (Boite(modale).worldBound, Defilement(modale));
+            Assert.That((boite.yMin >= BarreDEtat, boite.yMax <= taille.y - Clavier(taille)), Is.EqualTo((true, true)), $"{boite}");
+            Assert.That(defilement.contentContainer.layout.height, Is.LessThanOrEqualTo(defilement.contentViewport.layout.height + Pixel), "elle défile");
+            foreach (var element in new VisualElement[] { modale.Q<Texte>(), modale.Q(className: "modale__consigne"), Saisie(modale), _action, _annulation })
+                VerifierVisible(element);
         }
 
         // Un appui garde le clavier : en se fermant, il ôterait le bouton de sous le doigt.
@@ -259,7 +319,7 @@ namespace Arpendo.Client.Rendu.Tests
         {
             var modale = AvecMot();
             modale.Ouvrir(Calques);
-            yield return Montrer(new Vector2Int(360, 800), 2f);
+            yield return Montrer(new Vector2Int(360, 500), 2f);
             yield return FinDeTransition();
             Defilement(modale).ScrollTo(_annulation);
             Assert.That(Defilement(modale).scrollOffset.y, Is.GreaterThan(0f));
@@ -303,10 +363,8 @@ namespace Arpendo.Client.Rendu.Tests
 
         Modale AvecMot() => Suppression(Textes.Fr, _action, _annulation);
 
-        /// <summary>La confirmation de la suppression du compte, la boîte qui porte tout ce qu'une boîte peut porter.</summary>
+        /// <summary>La confirmation de la suppression du compte : un titre et un mot à écrire, sans corps.</summary>
         internal static Modale Suppression(IReadOnlyDictionary<string, string> textes, Bouton action, Bouton annulation) =>
-            new Modale(textes["supprimerTitre"], textes["supprimerCorps"], action, annulation,
-                new[] { textes["supprimerPseudo"], textes["supprimerCouleur"], textes["supprimerHexagones"], textes["supprimerReattribution"] },
-                (textes["supprimerConsigne"], textes["supprimerMot"]));
+            new Modale(textes["supprimerTitre"], null, action, annulation, saisieRequise: (textes["supprimerConsigne"], textes["supprimerMot"]));
     }
 }

@@ -16,15 +16,14 @@
     transition-timing-function: var(--ease-entree);
 }
 
-/* La hauteur du contenu, 55 % de l'écran au plus. Ses deux coins la dépassent de 18 dp (--corner-frame) : fermée, elle
- * descend de 120 %, qui les sort de l'écran dès 90 dp de haut. */
+/* La hauteur du contenu, 55 % de l'écran au plus. Fermée, elle descend de toute sa hauteur : rien n'en dépasse. */
 .feuille__panneau {
     position: absolute;
     right: 0;
     bottom: 0;
     left: 0;
     max-height: 55%;
-    translate: 0 120%;
+    translate: 0 100%;
     transition-property: translate;
     transition-duration: var(--motion-base-sortie);
     transition-timing-function: var(--ease-sortie);
@@ -41,12 +40,15 @@
     transition-duration: 0ms;
 }
 
-/* Son fond, ses coins et son trait : ContourDuCadre (Cadre.uss). */
+/* Un bord droit : la carte n'est pas derrière elle (§1.3). Le trait ne se voit que la nuit, comme celui du cadre. */
 .feuille__bande {
     flex-shrink: 0;
     justify-content: center;
     min-height: 56px;
     padding: var(--space-1) var(--space-5);
+    border-top-width: 1px;
+    border-top-color: var(--frame-edge);
+    background-color: var(--frame);
 }
 
 .grand-palier .feuille__bande {

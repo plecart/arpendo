@@ -244,6 +244,28 @@
 }
 
 /*
+ * L'action sans retour d'une boîte à mot (§2.6) : rouge dans les deux modes, en cours comprise ; désactivée, elle a le
+ * gris des autres. Ce n'est pas une surface d'accent : pressée, elle prend la couleur de son libellé, à 10 % (§1.6).
+ */
+.bouton--destructif > .bouton__fond,
+.bouton--destructif.bouton--en-cours:disabled > .bouton__fond {
+    --pointe-fond: var(--danger-fill);
+}
+
+.bouton--destructif > .bouton__libelle,
+.bouton--destructif > .indicateur {
+    color: var(--on-danger-fill);
+}
+
+.bouton--destructif > .bouton__couche {
+    --pointe-fond: var(--on-danger-fill);
+}
+
+.bouton--destructif:active > .bouton__couche {
+    opacity: 0.1;
+}
+
+/*
  * Une page verte, bord à bord (spec UX §4, §1.9) : son texte est en on-frame, et le jour, son bouton d'action
  * s'inverse. La spec ne dit pas sa couleur pressée : celle du libellé, à 10 %, comme sur les autres boutons.
  */

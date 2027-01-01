@@ -1332,3 +1332,22 @@ tranché par le mainteneur.
 **Option écartée.** Figer aussi le temps : il serait faux jusqu'au retour du réseau.
 
 **§§ répercutés :** `01-cadrage.md` §7.2, §10.1, §10.2 et §18.28 ; `02-specification-ux.md` §3.3, §7.1, §7.5 et §12.2.
+
+## 18.35 Amendement des §1.1, §1.3, §1.5, §1.9, §2.5, §2.6 et §8.3 du 1er janvier 2027 — la feuille au Menu et la boîte de suppression
+
+**Le constat.** À l'arrêt visuel de #191, sur téléphone, le mainteneur a trouvé étranges les coins rentrants des
+Paramètres ouverts au Menu, et la boîte de suppression trop haute : le clavier en cachait la moitié, pour des détails
+dont le joueur qui part n'a pas besoin. Tranché sur maquettes.
+
+| Décision | Motif |
+|---|---|
+| Sans carte derrière la feuille, le bord de sa bande est droit (§1.3, §2.5) | Le coin rentrant dit le bord de la carte ; au Menu, il n'y en a pas |
+| La boîte de suppression n'a ni corps ni liste (§8.3) | Le joueur sait ce qu'il demande ; la page web et la politique de confidentialité disent le reste |
+| L'action d'une confirmation à mot est rouge, du même rouge la nuit (§1.5, §1.9, §2.6) | Un geste sans retour doit alerter ; le `danger` de la nuit, en fond, paraît rose |
+| L'écart entre l'action et « Annuler » passe de 48 à 32 dp (§1.1, §2.6) | Le mot à écrire protège déjà d'un appui par erreur ; l'échec s'y écrit encore |
+
+**Options écartées.** « Ton pseudo ne sera jamais réattribué. » gardé en petit. Le rouge pâle de `danger` en fond la nuit.
+« Annuler » en bouton secondaire, à contour.
+
+**§§ répercutés :** `02-specification-ux.md` §1.1, §1.3, §1.5, §1.9, §2.5, §2.6, §8.3 ; `03-identite-visuelle.md` §1.9 ;
+ADR `backend-10`, « Contexte ».
