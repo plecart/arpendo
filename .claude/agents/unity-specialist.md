@@ -2,7 +2,7 @@
 name: unity-specialist
 description: "Consultant Unity sans décision — rend un avis sur les API et les sous-systèmes d'Unity 6.3 (MonoBehaviours, cycle de vie, Input System, réglages, build Android), dans le cadre des ADR du client. Lecture et context7 seulement : n'écrit rien, ne lance rien, ne tranche rien."
 model: sonnet
-effort: high
+effort: medium
 tools: Read, Grep, Glob, mcp__context7__resolve-library-id, mcp__context7__query-docs
 ---
 

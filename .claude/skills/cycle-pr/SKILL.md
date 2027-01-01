@@ -272,7 +272,8 @@ travail vert **sans le commiter** : la session PR le commite, après les trois q
 elle-même** — le brief coûterait plus que le code. Le brief d'un bloc porte ses fichiers, ses
 signatures, ses tests attendus et leur rouge, son comportement, son estimation en blocs
 (Étape 1), la base du gabarit (3.5) et le niveau `ponytail` ; le `developpeur` part à
-`high`, à `xhigh` seulement sur un sujet accordé (`CLAUDE.md`, « Orchestration », barème d'effort). Il fait le TDD
+`medium`, à `high` si le bloc est strict, à `low` s'il est petit, à `xhigh` seulement sur un sujet accordé
+(`CLAUDE.md`, « Orchestration », barème d'effort). Il fait le TDD
 de cette étape, le cycle 3.2 à 3.5, la doc descriptive et le commit — jamais le push, que la
 session PR fait après chaque remise, derrière la ligne « validation » quand le delta la demande
 (3.2). Arrêté sur une `[C]` ou sur une question dont dépend tout le bloc, il est **repris par

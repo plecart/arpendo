@@ -22,6 +22,10 @@ la PR, l'issue, la base, renvoie à ce fichier et porte le premier réveil ci-de
 motif, sans contournement — un cas, le 2026-12-29, motif « Undermining Oversight », quand le
 sous-agent remplaçait la session alors prescrite.
 
+**Son effort se fixe au lancement, pour toutes ses passes** : `high` si la PR touche du code de niveau
+strict, même à un bloc à venir, sinon `medium`, ou `low` pour un petit sujet (`CLAUDE.md`,
+« Orchestration », barème d'effort).
+
 **Un seul `relecteur` pour la PR** : les passes suivantes et la relance lui reviennent par
 `SendMessage`, contexte intact. Un neuf seulement s'il n'est plus joignable — worktree retiré, relais
 de la session PR — ; il reçoit alors la plage depuis `<base>` et les constats déjà traités. Tué par un

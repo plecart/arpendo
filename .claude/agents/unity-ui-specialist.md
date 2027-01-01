@@ -2,7 +2,7 @@
 name: unity-ui-specialist
 description: "Consultant UI Toolkit sans décision — rend un avis sur l'UXML, l'USS, les événements et les performances de l'interface du client Unity, sous la spec UX et les ADR du client. Lecture et context7 seulement : n'écrit rien, ne lance rien, ne tranche rien, ne choisit aucune valeur visuelle."
 model: sonnet
-effort: high
+effort: medium
 tools: Read, Grep, Glob, mcp__context7__resolve-library-id, mcp__context7__query-docs
 ---
 

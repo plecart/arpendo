@@ -134,8 +134,8 @@ rechargeraient au contact de leurs fichiers ; le dépôt en a une, `client-unity
 
 ## Effort
 
-`medium` par défaut ; ton appelant te lance à `high` dès que la tâche écrit (édit, renommage,
-écriture distante).
+`medium` par défaut ; ton appelant te lance à `low` pour un relevé simple, à `high` dès que la tâche
+écrit dans du code de niveau strict (`CLAUDE.md`, « Orchestration », barème d'effort).
 
 ## Interdits
 

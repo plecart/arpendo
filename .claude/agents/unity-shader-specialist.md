@@ -2,7 +2,7 @@
 name: unity-shader-specialist
 description: "Consultant shaders sans décision — rend un avis sur les shaders HLSL du client Unity pour l'URP et leur coût sur mobile, sous la spec et les ADR du client. Lecture et context7 seulement : n'écrit rien, ne lance rien, ne tranche rien, ne choisit aucune couleur."
 model: sonnet
-effort: high
+effort: medium
 tools: Read, Grep, Glob, mcp__context7__resolve-library-id, mcp__context7__query-docs
 ---
 
