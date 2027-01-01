@@ -19,9 +19,9 @@
 #   après un retour arrière. Absent, c'est le premier déploiement ; présent, il est lu ligne à
 #   ligne, jamais sourcé : une ligne `ARPENDO_MIGRE=` absente, en double ou autre chose qu'un tag,
 #   sortie 1 avant `git`.
-# - Avec un candidat de `deploiement.env` : pull, la base démarrée si elle manque, puis la
-#   migration éphémère — sans recréer aucun conteneur existant —, et le tag devient le plus haut
-#   tag migré. Un tag plus ancien que le plus haut tag migré, nombre par nombre, est un retour
+# - Avec un candidat de `deploiement.env` : pull, un refus si une base neuve naîtrait sur l'archive
+#   d'une autre, la base démarrée si elle manque, puis la migration éphémère — sans recréer aucun
+#   conteneur existant —, et le tag devient le plus haut tag migré. Un tag plus ancien que le plus haut tag migré, nombre par nombre, est un retour
 #   arrière : ni base ni migration, sans migration descendante (ADR `backend-04`, « Décision »,
 #   3). Jusque-là, un échec ou une interruption remet le clone sur son commit, supprime les
 #   candidats et laisse `deploiement.env` et `migration.env` intacts, sans `up` de la pile. Sinon
@@ -159,6 +159,13 @@ printf '%s\n' \
 
 dire "$TAG : téléchargement des images"
 compose "$CANDIDAT" pull
+# Une base neuve repart à la timeline 1 : archivant dans le répertoire d'une autre, elle y écraserait
+# sans erreur les sauvegardes de même nom (joué le 31 décembre 2026, WAL-G v3.0.10). Sans base en
+# place, l'archive doit donc être vide ; une archive illisible vaut un refus. L'image `postgres` lit
+# les deux : le volume de données et la Storage Box.
+compose "$CANDIDAT" run --rm --no-deps --entrypoint sh postgres -ec \
+    '[ -s "$PGDATA/PG_VERSION" ] || { archives=$(wal-g backup-list); case $archives in *base_*) exit 1 ;; esac; }' ||
+    echouer "aucune base en place, et l'archive porte des sauvegardes ou ne se lit pas : infra/README.md, « Restaurer la base » — ou un répertoire neuf à WALG_SSH_PREFIX s'il n'y a rien à garder"
 # La migration ne redémarre rien : `--no-recreate` ne démarre la base que si son conteneur
 # n'existe pas (premier déploiement) et laisse tel quel celui qui tourne, même si `POSTGRES_IMAGE`
 # a changé ; `--no-deps` empêche `run` de démarrer — donc de recréer — les dépendances de l'`api`.

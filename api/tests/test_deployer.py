@@ -26,6 +26,7 @@ s'écrive en constantes.
 """
 
 import json
+import os
 import re
 import subprocess
 from collections.abc import Callable
@@ -101,6 +102,16 @@ COURANT = f"git -C {DEPOT} rev-parse HEAD"
 FETCH = f"git -C {DEPOT} fetch --force --tags origin"
 COMPOSE = f"docker compose -f {DEPOT}/infra/compose.prod.yml --env-file {SECRETS}"
 PULL = f"{COMPOSE} --env-file {CANDIDAT} pull"
+GARDE_ARCHIVES = (
+    '[ -s "$PGDATA/PG_VERSION" ] || { archives=$(wal-g backup-list);'
+    " case $archives in *base_*) exit 1 ;; esac; }"
+)
+"""Ce que la garde des archives joue dans l'image `postgres` : sortie 1 quand aucune base n'est en
+place et que l'archive porte une sauvegarde, ou ne se lit pas."""
+GARDE = (
+    f"{COMPOSE} --env-file {CANDIDAT} run --rm --no-deps --entrypoint sh postgres"
+    f" -ec {GARDE_ARCHIVES}"
+)
 BASE = f"{COMPOSE} --env-file {CANDIDAT} up --wait --wait-timeout 300 --no-recreate postgres"
 MIGRATION = f"{COMPOSE} --env-file {CANDIDAT} run --rm --no-deps api alembic upgrade head"
 UP = f"{COMPOSE} --env-file {DEPLOIEMENT} up --wait --wait-timeout 300"
@@ -124,16 +135,18 @@ EXISTE, EXTRAIT = _extraction(TAG)
 
 def _deploiement_de(tag: str, *, migre: bool = True, caddy_recree: bool = False) -> list[str]:
     """L'ordre du déploiement de `tag` : les droits du `.env`, le commit retenu, le tag, puis pull →
-    la base démarrée sans être recréée → migration sans dépendances → le `Caddyfile` que voit le
-    conteneur relu → up → le déployeur du tag réinstallé, à l'emplacement où l'amorçage l'a posé →
-    les vieilles images retirées. Sans `migre`, ni la base ni la migration : le retour arrière. Avec
-    `caddy_recree`, `caddy` seul est recréé après la relecture, sans attendre sa santé."""
+    la garde des archives → la base démarrée sans être recréée → migration sans dépendances → le
+    `Caddyfile` que voit le conteneur relu → up → le déployeur du tag réinstallé, à l'emplacement
+    où l'amorçage l'a posé → les vieilles images retirées. Sans `migre`, ni la base ni la
+    migration : le retour arrière. Avec `caddy_recree`, `caddy` seul est recréé après la relecture,
+    sans attendre sa santé."""
     return [
         STAT,
         COURANT,
         FETCH,
         *_extraction(tag),
         PULL,
+        GARDE,
         *([BASE, MIGRATION] if migre else []),
         LIT_CADDYFILE,
         *([RECREE_CADDY] if caddy_recree else []),
@@ -244,18 +257,21 @@ APRES = _migre(TAG)
             {"ECHEC": PULL}, [*NOMINAL[:6], REMIS], ANCIEN, ANCIEN_MIGRE, id="pull-en-echec"
         ),
         pytest.param(
-            {"ECHEC": BASE}, [*NOMINAL[:7], REMIS], ANCIEN, ANCIEN_MIGRE, id="base-en-echec"
+            {"ECHEC": GARDE}, [*NOMINAL[:7], REMIS], ANCIEN, ANCIEN_MIGRE, id="archives-sans-base"
+        ),
+        pytest.param(
+            {"ECHEC": BASE}, [*NOMINAL[:8], REMIS], ANCIEN, ANCIEN_MIGRE, id="base-en-echec"
         ),
         pytest.param(
             {"ECHEC": MIGRATION},
-            [*NOMINAL[:8], REMIS],
+            [*NOMINAL[:9], REMIS],
             ANCIEN,
             ANCIEN_MIGRE,
             id="migration-en-echec",
         ),
         pytest.param(
             {"INTERROMPRE": MIGRATION},
-            [*NOMINAL[:8], REMIS],
+            [*NOMINAL[:9], REMIS],
             ANCIEN,
             ANCIEN_MIGRE,
             id="interrompu-en-migration",
@@ -292,6 +308,48 @@ def test_un_deploiement_migre_avant_de_redemarrer_et_ne_laisse_rien_d_un_echec_a
     assert (tmp_path / MIGRE).read_text(encoding="utf-8") == migration
     survivants = [c for c in (CANDIDAT, f"{MIGRE}.candidat") if (tmp_path / c).exists()]
     assert not survivants, f"candidats qui survivent au déploiement : {survivants}"
+
+
+@pytest.mark.parametrize(
+    ("base", "wal_g", "sortie"),
+    [
+        pytest.param("17", "echo base_000000010000000000000002", 0, id="base-en-place"),
+        pytest.param(None, "true", 0, id="premier-deploiement"),
+        pytest.param(None, "echo base_000000010000000000000002", 1, id="base-a-restaurer"),
+        pytest.param("", "echo base_000000010000000000000002", 1, id="base-tronquee"),
+        pytest.param(None, "exit 1", 1, id="archive-injoignable"),
+    ],
+)
+def test_une_base_neuve_ne_nait_jamais_sur_l_archive_d_une_autre(
+    tmp_path: Path, base: str | None, wal_g: str, sortie: int
+) -> None:
+    """Une base neuve repart à la timeline 1 : elle écraserait sans erreur les sauvegardes de même
+    nom (#48). Le script de la garde est joué tel que `docker` le reçoit ; `wal-g backup-list` sort
+    en 0 sans rien rendre sur une archive vide, en 1 sur une archive injoignable (v3.0.10).
+    """
+    poser_faux(tmp_path, {"wal-g": f"#!/bin/sh\n{wal_g}\n"})
+    if base is not None:
+        (tmp_path / "PG_VERSION").write_text(base, encoding="utf-8")
+
+    fini = subprocess.run(
+        ["sh", "-ec", GARDE_ARCHIVES],
+        env={
+            **os.environ,
+            "PGDATA": tmp_path.as_posix(),
+            "PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}",
+        },
+        check=False,
+    )
+
+    assert fini.returncode == sortie
+
+
+def test_une_base_a_restaurer_arrete_le_deploiement_et_dit_quoi_faire(tmp_path: Path) -> None:
+    """Le refus renvoie à la restauration : c'est un jour de sinistre qu'il se lit."""
+    fini, _ = _deployer(tmp_path, TAG, environnement={"ECHEC": GARDE}, migration=None)
+
+    assert fini.returncode == 1
+    assert "Restaurer la base" in fini.stderr
 
 
 def test_des_images_qui_ne_se_retirent_pas_laissent_le_deploiement_reussi(tmp_path: Path) -> None:
