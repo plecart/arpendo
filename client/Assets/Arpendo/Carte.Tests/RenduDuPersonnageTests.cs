@@ -21,8 +21,8 @@ namespace Arpendo.Carte.Tests
         const string Papier = "#FDFBF6", Encre = "#1A1D18";
         const float Hauteur = 83f, Rayon = Hauteur / 1.7f / 2f, Lisere = 0.03f * Hauteur;
 
-        // Le centre du corps : à un quart plus une demie de sa hauteur au-dessus du sol.
-        static readonly Vector2 Milieu = new Vector2(0f, 0.75f * Hauteur);
+        // Le centre du corps : à 0,09 plus une demie de sa hauteur au-dessus du sol.
+        static readonly Vector2 Milieu = new Vector2(0f, 0.59f * Hauteur);
 
         CameraDeCarte _camera;
         Personnage _personnage;
@@ -92,7 +92,7 @@ namespace Arpendo.Carte.Tests
             Attendre(Pixel(Milieu), couleur, "le corps");
             Attendre(Pixel(Milieu + new Vector2(18f, 0f)), Color.Lerp(couleur, Hexadecimale(Encre), 0.3f), "le flanc", tolerance: 1);
             Attendre(Pixel(Milieu + new Vector2(-10f, 5f)), Hexadecimale(Papier), "le reflet");
-            Attendre(Pixel(Vector2.zero), Color.Lerp(Oeil.backgroundColor, Hexadecimale(Encre), 0.18f), "le disque de contact", tolerance: 1);
+            Attendre(Pixel(new Vector2(0f, -8f)), Color.Lerp(Oeil.backgroundColor, Hexadecimale(Encre), 0.18f), "le disque de contact", tolerance: 1);
         }
 
         // Un toit entre lui et la caméra, qui le cacherait s'il se dessinait à sa profondeur.

@@ -1000,7 +1000,7 @@ Le rendu SVG de référence est dans `03-identite-visuelle.md` §1.6.
 
 **Silhouette.** Une **capsule verticale posée sur sa pointe arrondie**, proportions **1 : 1,7**
 (largeur : hauteur). Aucun membre, aucun visage, aucune articulation — **rien à animer, donc rien
-qui puisse mal s'animer**. Elle **flotte** à 0,25 fois sa hauteur au-dessus du sol, **immobile au
+qui puisse mal s'animer**. Elle **flotte** à 0,09 fois sa hauteur au-dessus du sol, **immobile au
 repos** : une animation continue imposerait le rendu continu, qui ajoute 70 % à la consommation de
 l'écran de jeu, pour 10 % admis (essai 3). Le flottement remplace la marche : c'est ce qui
 permet de suivre les coordonnées GPS sans jamais avoir à poser un pied. Elle est **penchée vers
@@ -1017,7 +1017,7 @@ qu'on voit à l'écran.
 | Contour | **deux coques inversées intégrées** — *backface hull* : copies agrandies de la mesh, normales inversées. La première donne un **liseré `#1A1D18`**, de 3 % de la hauteur ; la seconde, plus grande, un **contour `#FDFBF6`** autour du premier, presque deux fois plus large. Les mêmes dans les deux modes |
 | Ombre portée | **aucune** |
 | Taille | ≈ 83 dp de haut à l'écran, à l'inclinaison de la carte |
-| Disque de contact | ellipse aplatie `#1A1D18` à **18 %**, **sans flou**, ⌀ 20 px à l'écran |
+| Disque de contact | un disque posé au sol, vu à l'angle de la caméra, donc presque rond, en partie caché par le corps ; `#1A1D18` à **18 %**, **sans flou**, 36 dp de large |
 
 Le contour par *backface hull* est indépendant de l'éclairage de la scène : c'est ce qui donne le
 trait dessiné de la direction, et c'est ce qui rend le marqueur lisible sur n'importe quel fond.

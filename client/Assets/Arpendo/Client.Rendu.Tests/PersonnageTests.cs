@@ -11,8 +11,8 @@ namespace Arpendo.Client.Rendu.Tests
     /// <summary>Le personnage sur la vue de la carte (spec UX §3.4.1) : sa place, sa taille à l'écran, sa couleur.</summary>
     public class PersonnageTests : TestsDeRendu
     {
-        // Du sol à son sommet, en dp : 83 de haut, un quart de sa hauteur au-dessus du sol.
-        const float Sommet = 83 * 1.25f;
+        // Du sol à son sommet, en dp : 83 de haut, 0,09 fois sa hauteur au-dessus du sol.
+        const float Sommet = 83 * 1.09f;
 
         GameObject _scene;
         Camera _oeil;

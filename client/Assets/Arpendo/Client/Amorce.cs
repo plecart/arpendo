@@ -32,7 +32,9 @@ namespace Arpendo.Client
         // lit, et un bâtiment masque moins de rue que sous un angle rasant.
         static readonly PointDeCarte PointDeDepart = new PointDeCarte(48.86745, 2.36350);
         const double ZoomDeDepart = 16;
-        const double Inclinaison = 60;
+
+        /// <summary>L'inclinaison de la caméra du jeu, en degrés depuis l'horizontale.</summary>
+        public const double Inclinaison = 60;
 
         Calques _calques;
         PiloteDeLAccueil _accueil;

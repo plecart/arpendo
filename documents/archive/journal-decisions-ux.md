@@ -1302,3 +1302,19 @@ quatrième shader restait nécessaire.
 
 **§§ répercutés :** `01-cadrage.md` §13.1 et §18.27 ; `02-specification-ux.md` §3.4.1 ; `03-identite-visuelle.md` §1.6 ;
 ADR `client-02`, « Décision », point 4.7.
+
+## 18.33 Amendement du §3.4.1 du 1er janvier 2027 — l'ombre et la hauteur du personnage
+
+**Le constat.** La spec voulait le personnage à un quart de sa hauteur au-dessus du sol, sur une ellipse aplatie. Vu sur
+le téléphone, le mainteneur a relevé que l'ombre ne suivait pas l'angle de la caméra : à 60° au-dessus de l'horizon, un
+disque posé au sol paraît presque rond.
+
+| Décision | Motif |
+|---|---|
+| Le personnage est à 0,09 fois sa hauteur au-dessus du sol | On voit où il se tient, comme sur la maquette |
+| Son ombre est un disque posé au sol, de 36 dp, vu à l'angle de la caméra | Elle suit le sol de la carte ; le corps en cache une partie |
+
+**Options écartées.** La spec à la lettre : l'ellipse aplatie suppose une vue au ras du sol. La maquette : même défaut.
+L'essai de #247, à un quart de hauteur sur un disque au bon angle : l'ombre se lit comme une tache à part.
+
+**§§ répercutés :** `02-specification-ux.md` §3.4.1 ; `03-identite-visuelle.md` §1.6.

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Arpendo.Client;
 using Arpendo.Client.Carte;
 using NUnit.Framework;
 using UnityEditor;
@@ -51,6 +52,18 @@ namespace Arpendo.Editeur.Tests
             Assert.That(volumes[2], Is.Positive, "le corps se montre de l'extérieur");
             Assert.That(-volumes[1], Is.GreaterThan(volumes[2]), "le liseré, retourné, dépasse du corps");
             Assert.That(volumes[0], Is.LessThan(volumes[1]), "le contour, retourné, dépasse du liseré");
+        }
+
+        // Un disque posé au sol, tel que le montre la caméra du jeu : 36 dp de large, moins haut du sinus de son inclinaison.
+        [Test]
+        public void Le_disque_de_contact_est_au_sol_a_l_angle_de_la_camera()
+        {
+            var sommets = Maillage.vertices;
+            var disque = Formes().First().SelectMany(triangle => new[] { triangle.A, triangle.B, triangle.C }).Select(rang => sommets[rang]).ToArray();
+
+            Assert.That(disque.Max(sommet => sommet.x), Is.EqualTo(18f).Within(1e-3f));
+            Assert.That(disque.Max(sommet => sommet.y), Is.EqualTo(18f * Mathf.Sin((float)Amorce.Inclinaison * Mathf.Deg2Rad)).Within(1e-3f));
+            Assert.That(disque.Min(sommet => sommet.y), Is.EqualTo(-disque.Max(sommet => sommet.y)).Within(1e-3f));
         }
 
         [Test]
