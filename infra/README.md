@@ -188,7 +188,8 @@ pourrait rogner la fenêtre, et ce qui le tient :
 | un marqueur daté du futur (horloge reculée, fichier touché à la main) | l'attente est bornée à 24 h |
 | un marqueur absent, ou dont la date ou l'heure ne se lisent pas | sauvegarde tout de suite : une de trop plutôt qu'une de moins |
 | une sauvegarde en échec | la rétention ne suit qu'une sauvegarde réussie : rien n'est effacé, et le `worker` alerte à 26 h |
-| l'ordre des sauvegardes par timeline après une restauration ou une montée majeure | **non tenu** : `retain` range par timeline et segment de WAL, que la timeline remise à zéro peut désordonner (doc de WAL-G, `--use-sentinel-time`) — à trancher avec l'exercice de restauration, #48 |
+| une restauration, qui recule le numéro de segment | la base restaurée prend une timeline plus haute, et `retain` range par timeline d'abord (« Restaurer la base ») |
+| une base neuve — reconstruction sans restauration, montée majeure —, qui repart à la timeline 1 | **rien dans le code** : elle archive dans un répertoire neuf, jamais dans celui d'une autre (« Restaurer la base ») |
 
 `api/tests/test_compose_prod.py` joue la boucle avec un faux `wal-g` et une horloge arrêtée, un cas
 par état du marqueur au démarrage ; la commande de rétention y est épinglée au mot près.
@@ -224,7 +225,7 @@ valeur de poste.
 
 **Ce que ces tests ne prouvent pas** (décision 7 de #153) : aucune sauvegarde réelle, ni Storage Box
 simulée, ni restauration. L'archivage réel est relevé sur la machine (« Ce qui se vérifie sur la
-machine »). Revient à **#48** : l'exercice de restauration, qui lit le marqueur et les sauvegardes.
+machine »), et la restauration se joue à la main (« Restaurer la base »).
 
 ### La clé d'hôte de la Storage Box — que WAL-G ne vérifie pas
 
@@ -248,9 +249,11 @@ Ce qui tient quand même, face à un tiers placé entre la VM et la Storage Box 
 
 Ce qui reste exposé : il peut **accepter puis jeter** les archives — raisonné, non éprouvé.
 `wal-push` et `backup-push` réussiraient, `pg_stat_archiver` ne compterait aucun échec et le
-`worker` n'alerterait pas : seule une restauration le verrait, l'exercice de #48. Il pourrait
+`worker` n'alerterait pas : seule une restauration le verrait. Il pourrait
 aussi resservir, à une restauration, une archive authentique mais ancienne ; que WAL-G le détecte
-n'est pas vérifié. Le mainteneur accepte ce risque jusqu'à #48 (#47, décision 16).
+n'est pas vérifié. L'exercice du 1er janvier 2027 a relu toutes les archives qu'il a demandées, et aucune
+version de WAL-G ne sait vérifier la clé, v3.0.11 et `master` compris (lus le 31 décembre 2026). Le
+mainteneur garde donc ce risque jusqu'au prochain exercice (#48, décision 9).
 
 **Une vérification à la main, avant la première archive d'une VM neuve** : sur la VM, après l'amorçage
 et avant le premier déploiement, par « Accès d'administration ». Depuis la VM, parce que c'est
@@ -415,9 +418,9 @@ est une anomalie, pas un retour arrière : le script sort en 1 avant `git`, sans
 le lit ligne à ligne, jamais en le sourçant.
 
 **Limite connue : une base en avance sans `migration.env`.** Sur une VM reconstruite dont la base
-est restaurée (#48), `migration.env` manque alors que la base porte le schéma du dernier tag
+est restaurée, `migration.env` manque alors que la base porte le schéma du dernier tag
 migré : le script prend le déploiement pour le premier et migre — un tag plus ancien que la base
-échouerait à la migration. La restauration redéploie donc d'abord le dernier tag migré, qui écrit
+échouerait à la migration. « Reconstruire la VM » déploie donc d'abord le dernier tag migré, qui écrit
 `migration.env`.
 
 Ce qu'un échec laisse :
@@ -611,8 +614,10 @@ par `sshd -t` avant le rechargement : un refus ne met rien en place et sort en 1
 
 **Ensuite**, le script le rappelle en finissant : ouvrir une session de l'administrateur dans un
 second terminal et y passer `sudo -v` avant de fermer celle de root, qui ne se connecte plus ;
-redémarrer si `/var/run/reboot-required` existe ; retirer la règle du 22 ; poser le tag `vX.Y.Z`,
-ou relancer le workflow `deploy` sur le dernier : le premier déploiement crée la base et la pile.
+redémarrer si `/var/run/reboot-required` existe ; **restaurer la base, si des archives existent**
+(« Reconstruire la VM », étape 4) ; retirer la règle du 22 ; poser le tag `vX.Y.Z`,
+ou relancer le workflow `deploy` sur le dernier : le premier déploiement crée la pile, et la base si son
+volume est vide.
 
 **Ce qu'il ne fait pas** : ni la base ni la pile (le premier déploiement) ; ni le `.env` ni la clé
 de la Storage Box (le porteur) ; ni le pare-feu (la console Hetzner) ; aucun `fail2ban` (cadrage
@@ -763,6 +768,167 @@ RETURNING id, pseudo, status;
 Limite acceptée : un joueur qui supprime son compte fermé peut en recréer un avec le même compte
 Google (ADR `backend-12`, « Menaces, à la mesure d'un jeu entre amis »).
 
+## Restaurer la base
+
+WAL-G restaure la base à la minute près, sur 6 à 7 jours (« La rétention »). On restaure **toujours à
+côté** : un volume neuf, une instance temporaire, la base en service intacte jusqu'à l'échange de
+l'étape 5. Deux cas :
+
+- **Un accident dans les données**, la VM en marche : les étapes 1 à 6, à l'heure qui précède
+  l'accident.
+- **La VM perdue ou reconstruite** : « Reconstruire la VM », qui renvoie aux étapes 1 à 3.
+
+**Ce qu'une restauration à une heure donnée perd**, tout ce qui a été écrit après elle :
+
+- les comptes, captures et parties nés depuis ;
+- les sessions ouvertes depuis : leurs joueurs se reconnectent (ADR `backend-09`, « Conséquences ») ;
+- les suppressions de compte faites depuis : ces comptes **reviennent**. L'étape 4 les supprime à
+  nouveau, avant la remise en service (cadrage §12.2).
+
+Une restauration au dernier point archivé, après la perte de la VM, rejoue ces suppressions : il ne peut
+manquer que la dernière minute (`archive_timeout=60`).
+
+**Avant de commencer** : « Accès d'administration », aucun run de `deploy` en cours, et un shell root
+(`sudo -i`) sur la VM. Tout ce que la restauration crée porte le préfixe `arpendo-restauration`.
+
+1. **Les réglages.** `HEURE` est l'instant visé, avec son fuseau ; vide, on va au dernier point archivé.
+   Seules les variables de WAL-G entrent dans les conteneurs.
+
+   ```
+   cd /opt/arpendo
+   HEURE='2027-01-01 10:07:16+00'
+   IMAGE_PG=$(sed -n 's/^POSTGRES_IMAGE=//p' deploiement.env)
+   IMAGE_API=$(sed -n 's/^ARPENDO_IMAGE=//p' deploiement.env)
+   DONNEES=arpendo-restauration-data
+   compose() { docker compose -f /opt/arpendo/depot/infra/compose.prod.yml --env-file /opt/arpendo/.env --env-file /opt/arpendo/deploiement.env "$@"; }
+   ```
+
+2. **La sauvegarde**, extraite dans le volume, puis le signal de restauration. `backup-list` d'abord :
+   `backup-fetch` prend une sauvegarde **finie avant** `HEURE` — `LATEST` si c'est le cas, son nom
+   sinon.
+
+   ```
+   CLE=$(sed -n 's/^SSH_PRIVATE_KEY_HOST_PATH=//p' .env)
+   (umask 077; grep -E '^(WALG_|SSH_)' .env > /run/arpendo-restauration.env)
+   WALG=(--user 999:999 --network arpendo-restauration --env-file /run/arpendo-restauration.env
+         -e SSH_PRIVATE_KEY_PATH=/run/secrets/walg-ssh-key -e WALG_LIBSODIUM_KEY_TRANSFORM=hex
+         -v "$CLE":/run/secrets/walg-ssh-key:ro -v "$DONNEES":/var/lib/postgresql/data)
+   docker network create arpendo-restauration
+   docker volume create "$DONNEES"
+   docker run --rm "${WALG[@]}" --entrypoint wal-g "$IMAGE_PG" backup-list
+   docker run --rm --memory 384m "${WALG[@]}" --entrypoint wal-g "$IMAGE_PG" backup-fetch /var/lib/postgresql/data LATEST
+   docker run --rm "${WALG[@]}" --entrypoint touch "$IMAGE_PG" /var/lib/postgresql/data/recovery.signal
+   ```
+
+3. **L'instance temporaire**, qui rejoue les WAL jusqu'à `HEURE`, puis s'ouvre :
+
+   ```
+   docker run -d --name arpendo-restauration-db --memory 256m "${WALG[@]}" "$IMAGE_PG" postgres \
+     -c archive_mode=on -c archive_command= -c log_error_verbosity=terse \
+     -c 'restore_command=wal-g wal-fetch %f %p' \
+     ${HEURE:+-c "recovery_target_time=$HEURE" -c recovery_target_action=promote}
+   docker logs arpendo-restauration-db 2>&1 | grep -E 'recovery (stopping|ended)|last completed|new timeline|PANIC'
+   restauree() { docker exec arpendo-restauration-db psql -U arpendo -d arpendo -qtAc "$1"; }
+   restauree 'SELECT pg_is_in_recovery()'
+   ```
+
+   Elle est prête quand la dernière commande rend `f`. `recovery stopping before commit …` et
+   `last completed transaction …` encadrent l'heure visée ; la seconde manque si rien n'a été écrit entre
+   la sauvegarde et `HEURE`. Une instance qui s'arrête sur `recovery ended before configured recovery
+   target was reached` a reçu une `HEURE` postérieure au dernier WAL archivé.
+
+   **`archive_command` vide, et non `archive_mode=off`** : l'instance n'envoie rien, mais garde ses WAL
+   et l'historique de sa nouvelle timeline, que la pile archive après l'échange (doc PostgreSQL 17,
+   « archive_command »). Avec `archive_mode=off`, ils manqueraient à l'archive.
+
+4. **Comparer, puis supprimer à nouveau.** Les comptes présents dans la copie et absents de la base en
+   service ont été supprimés après `HEURE` ; l'inverse est ce que la restauration perd.
+
+   ```
+   restauree 'SELECT id FROM account ORDER BY id' > /root/restauree
+   compose exec -T postgres psql -U arpendo -d arpendo -qtAc 'SELECT id FROM account ORDER BY id' > /root/courante
+   comm -23 /root/restauree /root/courante    # supprimés depuis : à supprimer à nouveau
+   comm -13 /root/restauree /root/courante    # nés depuis : perdus
+   ```
+
+   La suppression passe par `delete_account`, le service des deux chemins de l'`api` (ADR `backend-10`) :
+
+   ```
+   docker run --rm -i --network arpendo-restauration --memory 256m --read-only --tmpfs /tmp \
+     --env-file .env -e ARPENDO_VERSION=restauration "$IMAGE_API" \
+     sh -c 'export DATABASE_URL="postgresql+asyncpg://arpendo:$POSTGRES_PASSWORD@arpendo-restauration-db:5432/arpendo"; exec python - "$@"' \
+     sh $(comm -23 /root/restauree /root/courante) <<'EOF_PY'
+   import asyncio, sys, uuid
+   from datetime import UTC, datetime
+   from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+   from arpendo_api.core.settings import Settings
+   from arpendo_api.domains.compte.suppression import delete_account
+
+   async def main() -> None:
+       engine = create_async_engine(Settings().database_url.get_secret_value())
+       for account_id in map(uuid.UUID, sys.argv[1:]):
+           async with AsyncSession(engine) as session, session.begin():
+               await delete_account(session, account_id, datetime.now(UTC))
+           print("supprimé", account_id)
+       await engine.dispose()
+
+   asyncio.run(main())
+   EOF_PY
+   ```
+
+   Rejouer la comparaison : la première liste est vide. Si la base en service ne répond plus, elle ne
+   dit pas qui a été supprimé ; la restaurer elle aussi, au dernier point archivé, donne `courante`.
+
+5. **Échanger**, une fois la copie vérifiée. La base en service part dans `arpendo-restauration-avant`,
+   le marqueur de `pg-backup` est effacé — sans quoi la première sauvegarde de la base restaurée
+   attendrait jusqu'à 24 h.
+
+   ```
+   docker stop -t 60 arpendo-restauration-db
+   docker inspect -f '{{.State.ExitCode}}' arpendo-restauration-db    # 0, sinon ne pas continuer
+   compose stop
+   docker run --rm --user 0:0 --entrypoint sh -v arpendo_postgres-data:/base -v arpendo-restauration-data:/restauree:ro \
+     -v arpendo-restauration-avant:/avant -v arpendo_backup-marker:/marqueur "$IMAGE_PG" -ec '
+       cp -a /base/. /avant/
+       find /base -mindepth 1 -delete
+       cp -a /restauree/. /base/
+       rm -f /marqueur/marqueur'
+   docker rm arpendo-restauration-db
+   compose up -d --wait
+   ```
+
+   **Revenir en arrière** : `compose stop`, puis la même copie, d'`arpendo-restauration-avant` vers
+   `arpendo_postgres-data`. Non joué. Ce que la base restaurée aurait archivé entre-temps resterait dans
+   l'archive, sur sa propre timeline.
+
+6. **Vérifier, puis nettoyer.** `https://api.arpendo.fr/health` rend 200 ; la sauvegarde de base est
+   partie, sur la nouvelle timeline — son nom commence par `base_0000000N` — ; aucun échec d'archivage :
+
+   ```
+   compose exec -T pg-backup wal-g backup-list
+   compose exec -T postgres psql -U arpendo -d arpendo -tAc 'SELECT last_archived_wal, archived_count, failed_count FROM pg_stat_archiver'
+   ```
+
+   Les copies portent les données personnelles de la production : elles ne survivent pas à
+   l'intervention. Puis refermer le 22.
+
+   ```
+   docker volume rm arpendo-restauration-data arpendo-restauration-avant
+   docker network rm arpendo-restauration
+   rm -f /run/arpendo-restauration.env /root/restauree /root/courante
+   ```
+
+**La rétention reste juste.** Une base restaurée prend une timeline plus haute que toutes celles de son
+archive, et `delete retain` range par timeline, puis par segment : ses sauvegardes sont les dernières,
+même quand leur numéro de segment recule. Joué : `base_0000000200…0E`, prise après
+`base_0000000100…11`, est celle que `delete retain FULL 1`, à blanc, garde. `--use-sentinel-time` ne
+sert donc pas.
+
+**Une base neuve n'archive jamais dans le répertoire d'une autre.** Elle repart à la timeline 1 et au
+segment 1 : ses WAL et sa première sauvegarde portent les noms des anciens, que WAL-G **écrase sans
+erreur** ; puis la rétention range ses sauvegardes avant celles de l'ancienne (joué sur le poste le
+31 décembre 2026, avec les images de `v0.1.1`).
+
 ## Répéter une migration sur la dernière sauvegarde
 
 Il n'y a pas de préproduction (ADR `backend-04`) : une migration se répète d'abord sur la dernière
@@ -770,7 +936,7 @@ sauvegarde, restaurée par `wal-g backup-fetch` dans un conteneur temporaire de 
 ensuite (cadrage §13.11 ; ADR `backend-04`, « Décision », 4). On répète la migration du **commit
 candidat**, avant de poser le tag qui la déploierait : son image,
 `ghcr.io/plecart/arpendo-api:<empreinte du commit>`, existe dès que la CI l'a publiée depuis
-`main` (« Le déploiement par la CI »). Ce n'est pas l'exercice de restauration de #48 : on ne vise
+`main` (« Le déploiement par la CI »). Ce n'est pas « Restaurer la base » : on ne vise
 aucune heure et on ne compare rien, on demande si la migration passe sur les données du jour.
 
 **Les gardes.** Sur la VM, par « Accès d'administration », dans un shell root (`sudo -i`). Tout
@@ -791,11 +957,12 @@ ce que la répétition crée porte le préfixe `arpendo-repetition` et disparaî
   (« Dimensionnement », en tête de `compose.prod.yml`) : 384 Mo à `backup-fetch`, soit 1 920 Mo ; puis
   256 Mo à l'instance temporaire et 256 à la migration, qui tournent ensemble, soit 2 048 Mo sur les
   3 815 de la CX23. Lire `free -m` avant chaque étape, répéter à une heure creuse, jamais pendant un
-  déploiement. Non mesuré ;
+  déploiement. Relevé le 1er janvier 2027, base presque vide : 876 Mo utilisés sur l'hôte après la
+  migration ;
 - de la place : un second exemplaire de la base doit tenir sur le disque (`df -h /`).
 
-**Les commandes** — non vérifiées : aucune n'a encore tourné. Elles tournent pour la première fois
-à l'exercice de #48, qui les corrige ici. Elles sont écrites pour `bash`,
+**Les commandes**, jouées telles quelles le 1er janvier 2027 : 28 s en tout, nettoyage compris, sur une
+base presque vide et un candidat sans migration neuve. Elles sont écrites pour `bash`,
 le shell de `sudo -i`. `docker run --env-file` lit chaque ligne telle quelle — un `#` hors début
 de ligne appartient à la valeur (doc Docker, `docker container run`, « Set environment
 variables », lue le 22 décembre 2026) : le `.env` du serveur s'écrit sans commentaire en fin de
@@ -808,9 +975,12 @@ IMAGE_API=ghcr.io/plecart/arpendo-api:<empreinte du commit candidat>
 CLE=$(sed -n 's/^SSH_PRIVATE_KEY_HOST_PATH=//p' .env)
 WALG=(--env-file .env -e SSH_PRIVATE_KEY_PATH=/run/secrets/walg-ssh-key
       -e WALG_LIBSODIUM_KEY_TRANSFORM=hex -v "$CLE":/run/secrets/walg-ssh-key:ro)
+docker pull "$IMAGE_API"
 docker network create arpendo-repetition
 docker volume create arpendo-repetition-data
 ```
+
+L'image du candidat se tire d'avance : tirée par l'étape 3, son téléchargement entrerait dans la durée.
 
 1. **La dernière sauvegarde**, extraite dans le volume par l'image `postgres` en place, avec
    l'environnement de WAL-G du `.env` et la clé de la Storage Box en lecture seule, puis le signal
@@ -884,7 +1054,7 @@ docker volume create arpendo-repetition-data
 
 **Ce qu'elle ne prouve pas.**
 
-- **La restauration** : à une heure donnée, comparée à la production — l'exercice de #48.
+- **La restauration** à une heure donnée, comparée à la production : « Restaurer la base ».
 - **Que le rejeu est allé jusqu'au dernier WAL archivé** : `wal-fetch` sort en 74 sur un WAL
   absent, mais en 1 sur toute autre erreur, qui finit aussi le rejeu au lieu d'arrêter PostgreSQL
   (doc WAL-G, « wal-fetch ») — une coupure réseau l'arrête en avance, sans échec. La ligne
@@ -979,8 +1149,9 @@ base locale.
 
 Le code ne crée aucune ressource : le porteur fait ces gestes. **Une reconstruction efface le disque** :
 la base, les certificats, le `.env`, la clé de la Storage Box, la clé publique de déploiement. Les
-données des joueurs ne reviennent que par une restauration depuis la Storage Box, l'exercice de #48.
-L'IPv4 est gardée (relevé le 31 décembre 2026), et le DNS ne change donc pas.
+données des joueurs ne reviennent que par l'étape 4, **avant le premier déploiement** : la base
+restaurée attend alors le déploiement dans son volume, et reprend son archive là où elle s'arrêtait.
+L'IPv4 est gardée, et le DNS ne change donc pas.
 
 1. **Sauver ce que le disque emporte**, aucun run de `deploy` en cours ni en attente. Sur la VM, par
    « Accès d'administration », tant qu'elle répond :
@@ -989,21 +1160,23 @@ L'IPv4 est gardée (relevé le 31 décembre 2026), et le DNS ne change donc pas.
    - la clé publique de déploiement, dans un fichier `deploiement.pub` du poste : les deux derniers
      champs, type et clé, que rend
      `sudo awk '{print $(NF-1), $NF}' /home/deploiement/.ssh/authorized_keys` ;
-   - les réglages non secrets du `.env` qui s'écartent de sa table (« Le `.env` du serveur »), et le
-     répertoire des archives : `sudo grep '^WALG_SSH_PREFIX=' /opt/arpendo/.env` ;
-   - en dernier, la fin de la base : `compose stop caddy api worker` (forme complète :
-     `documents/setup/rotation-des-secrets.md`, « Avant de commencer »), puis plus d'une minute, le
-     temps qu'`archive_timeout` fasse partir le dernier WAL, que `pg_stat_archiver` montre archivé ; puis
-     `compose stop`. Non joué.
-
-   Les secrets se reprennent là où ils vivent, jamais régénérés : dans KeePass, `POSTGRES_PASSWORD`,
-   `AUTH_ACCESS_TOKEN_KEY`, `WALG_LIBSODIUM_KEY`, la clé privée de la Storage Box, `MAPBOX_TOKENS_SECRET`
-   et `SENTRY_DSN`.
+   - le `.env` et la clé de la Storage Box, **refaits sur le poste depuis KeePass, puis comparés à ceux de
+     la VM avant d'effacer**, variable par variable, sans afficher une valeur. Les réglages sans secret se
+     recopient de la VM. Deux pièges rencontrés : le `=` final d'`AUTH_ACCESS_TOKEN_KEY`, qu'un
+     double-clic ne sélectionne pas, et le saut de ligne final de la clé SSH, sans lequel elle ne se lit
+     pas. Les secrets : `POSTGRES_PASSWORD`, `AUTH_ACCESS_TOKEN_KEY`, `WALG_LIBSODIUM_KEY`, la clé privée
+     de la Storage Box, `MAPBOX_TOKENS_SECRET` et `SENTRY_DSN`, jamais régénérés ;
+   - en dernier, la fin de la base : `compose stop caddy api worker` (`compose` : « Restaurer la base »,
+     étape 1), attendre que `last_archived_wal` de `pg_stat_archiver` atteigne
+     `SELECT pg_walfile_name(pg_current_wal_lsn())` — une minute au plus —, puis **prouver la
+     sauvegarde** : « Restaurer la base », étapes 1 à 3, `HEURE` vide, et les mêmes comptes de lignes
+     des deux côtés. Différents, on n'efface rien.
 
    **Disque déjà perdu** : une paire de déploiement neuve, dont la privée se pose dans `DEPLOY_SSH_KEY`
-   avant l'étape 4 (`documents/setup/rotation-des-secrets.md`) ; le plus haut tag de
+   avant l'étape 5 (`documents/setup/rotation-des-secrets.md`) ; le plus haut tag de
    `gh run list --workflow deploy.yml --limit 100`, runs en échec compris, qui ont pu migrer ; le répertoire des archives, lu sur la Storage Box ; le reste,
-   dans la table du `.env`.
+   dans la table du `.env`. L'ancienne VM ne doit plus jamais démarrer : deux bases écriraient dans la
+   même archive.
 2. **Reconstruire**, dans la console Hetzner : Ubuntu **24.04**, la version relue avant de valider —
    une reconstruction est déjà partie par erreur en 22.04. Les clés que root reçoit : « Accès
    d'administration », « Après une reconstruction ».
@@ -1011,32 +1184,50 @@ L'IPv4 est gardée (relevé le 31 décembre 2026), et le DNS ne change donc pas.
    - en root sur la VM, ce que « L'amorçage d'une VM neuve » demande de préparer : `/opt/arpendo`, à
      créer, et son `.env` ; la clé de la Storage Box, au chemin de `SSH_PRIVATE_KEY_HOST_PATH` ;
      `deploiement.pub`, copié avec `amorcage.sh` ;
-   - dans ce `.env`, **un répertoire neuf, daté, à `WALG_SSH_PREFIX`, jamais l'ancien** : la base que crée
-     l'étape 4 y archive aussitôt. Dans l'ancien, ses sauvegardes passeraient pour les plus vieilles
-     — WAL-G v3.0.10 range par timeline, puis par segment (`delete.go`, `timelineAndSegmentNoLess`) —,
-     et la rétention les effacerait sans alerte, le marqueur étant déjà daté (raisonné sur la source,
-     non joué ; #48) ;
+   - dans ce `.env`, `WALG_SSH_PREFIX` garde **le même répertoire** quand l'étape 4 restaure. **Rien à
+     restaurer : un répertoire neuf, daté**, jamais l'ancien (« Restaurer la base », fin) ;
    - `amorcage.sh`, puis les deux premiers points de la suite qu'il affiche — la session de
      l'administrateur, le redémarrage s'il le faut ;
    - par l'administrateur, la clé d'hôte de la Storage Box vérifiée (« La clé d'hôte de la Storage
      Box ») ;
    - le secret `DEPLOY_KNOWN_HOSTS`, lu sur l'hôte (`documents/setup/rotation-des-secrets.md`) : la
-     clé d'hôte de la VM a changé ;
-   - refermer le 22, avant tout `deploy`.
-4. **Déployer le plus haut tag migré** (étape 1), qui crée une base vide et la pile, et écrit
-   `migration.env` : `gh workflow run deploy.yml --ref <tag>`. Après un retour arrière, redéployer
-   ensuite le tag qui était en service.
-5. **Restaurer**, si la base portait des données : depuis l'ancien répertoire, le 22 rouvert, puis
-   refermé avant tout autre `deploy`. Le geste n'est pas écrit, et sa place après l'étape 4 n'est pas
-   éprouvée : c'est l'exercice de #48.
-6. **Effacer l'ancien répertoire des archives**, à la main : dès la restauration vérifiée et une première
-   sauvegarde faite dans le neuf, aussitôt s'il n'y avait rien à restaurer. Aucune rétention n'y passe
-   plus, et ses archives ont déjà jusqu'à 7 jours (cadrage §12.3).
-7. **Vérifier** : « Ce qui se vérifie sur la machine ».
+     clé d'hôte de la VM a changé.
+4. **Restaurer, avant tout déploiement**, dans le volume que la pile prendra. « Restaurer la base »,
+   étapes 1 à 3, avec trois réglages — `deploiement.env` n'existe pas encore :
+
+   ```
+   HEURE=
+   IMAGE_PG=ghcr.io/plecart/arpendo-postgres:<plus haut tag migré>
+   DONNEES=arpendo_postgres-data
+   ```
+
+   et le volume créé avec les étiquettes de Compose, qui le reconnaît alors pour sien :
+
+   ```
+   docker volume create --label com.docker.compose.project=arpendo --label com.docker.compose.volume=postgres-data "$DONNEES"
+   ```
+
+   Les comptes de lignes relus égaux à ceux de l'étape 1, l'instance s'arrête et se retire :
+
+   ```
+   docker stop -t 60 arpendo-restauration-db && docker rm arpendo-restauration-db
+   docker network rm arpendo-restauration
+   rm -f /run/arpendo-restauration.env
+   ```
+5. **Déployer le plus haut tag migré** (étape 1), qui trouve la base en place, écrit `migration.env` et
+   lève la pile : `gh workflow run deploy.yml --ref <tag>`. Après un retour arrière, redéployer
+   ensuite le tag qui était en service. Le marqueur de `pg-backup` a disparu avec le disque : une
+   sauvegarde de base part aussitôt.
+6. **Vérifier** : « Ce qui se vérifie sur la machine », et l'étape 6 de « Restaurer la base ». Refermer le
+   22, et effacer du poste les secrets de l'étape 1.
+
+**Sans restauration**, l'ancien répertoire des archives s'efface à la main dès la première sauvegarde faite
+dans le neuf : aucune rétention n'y passe plus, et ses archives ont déjà jusqu'à 7 jours (cadrage §12.3).
 
 De l'amorçage à la pile saine (#47, décision 14) : 67 s, puis 80 s de premier déploiement (31 décembre
-2026), gestes de console et restauration non compris. Le cadrage §13.11 vise moins d'une heure pour la
-machine entière.
+2026), gestes de console et restauration non compris. L'ordre ci-dessus, restauration avant déploiement, a
+été répété sur le poste le 31 décembre 2026 avec les images de `v0.1.1` ; **non joué** sur la VM. Le cadrage
+§13.11 vise moins d'une heure pour la machine entière.
 
 ### Ce qui vit hors de la VM
 
