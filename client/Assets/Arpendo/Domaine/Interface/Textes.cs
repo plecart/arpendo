@@ -325,7 +325,7 @@ namespace Arpendo.Domaine.Interface
             { "scorePoints", "{0}\u00A0pts" },
 
             // Le même score, dit par le lecteur d'écran, « 124 hexagones, 12 400 points » (spec UX §7.1), accordé comme
-            // les unités du temps. `scoreLuInconnu` est une hypothèse, à valider à l'arrêt visuel (issue #214, décision 19).
+            // les unités du temps. `scoreLuInconnu` n'est pas dans la spec (issue #214, décision 19).
             { "scoreLu", "{0}, {1}" },
             { "scoreLuTuile", "{0} hexagone" },
             { "scoreLuTuiles", "{0} hexagones" },
