@@ -38,7 +38,7 @@ namespace Arpendo.Client.Interface
             RegisterCallback<PointerDownEvent>(_ =>
             {
                 if (_aRemplacer != null)
-                    AccorderLeClavier();
+                    FinirLAccord();
             }, TrickleDown.TrickleDown);
         }
 
