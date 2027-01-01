@@ -1175,7 +1175,7 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   `session_remplacee`, banni pour `compte_banni`, générique pour toute autre, connue ou non ;
 - `EchangeAuthentifie`, une requête à jeton : le jeton du relais, puis la requête ; sur un 401, un
   jeton forcé et la requête rejouée une seule fois ; sur un second 401, la session perdue, de la
-  raison de ce 401 si c'en est une, `session_inconnue` sinon, comme `:capture` ; sans jeton, la
+  raison de ce 401 si c'en est une, `session_fermee` sinon, comme `:capture` ; sans jeton, la
   réponse du relais, sans requête ;
 - `LectureDeLaConnexion`, ce que l'écran Connexion fait de la réponse de `SeConnecter`, une
   `IssueDeConnexion` : une panne y arrive en `Echec(code)`, le code étant celui du serveur, le nom d'une
