@@ -45,7 +45,8 @@ Toutes tes commandes s'exécutent dans ce worktree, la commande de test comprise
 `.claude/pipeline.config.md`, jamais un appel direct au lanceur, c'est elle qui porte
 l'environnement. Si une pile touchée n'y est pas installée, lance d'abord sa commande `install`.
 `.env` absent : exporte, dans la commande même, les valeurs factices que pose le job `ci` et la
-`DATABASE_URL` de `.env.example`, sans lire ni copier le vrai (`pr-paralleles` étape 3, geste 1).
+`DATABASE_URL` de la base locale, sans lire ni copier le vrai
+(`.claude/skills/pr-paralleles/SKILL.md`, étape 3, « Provisionner son worktree », geste 1).
 Tu n'écris aucun fichier du dépôt hors d'une mutation restaurée : un fichier de travail va
 dans ton scratchpad. Tu n'as pas de `Write`, et le garde d'isolation refuse un
 heredoc : tu l'écris par un script Python (`python -c`).

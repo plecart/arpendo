@@ -28,8 +28,8 @@ vérif de fumée n'est pas à toi.
   delta la concerne, et les portes du poste si le commit touche `client/` hors du domaine ou ses
   réglages — « test unity », `just garde-reglages` (`cycle-pr` 3.2, « Les portes du poste », et
   3.4) ; rouge → pas de commit. `.env` absent du worktree : exporte, dans la commande même, les
-  valeurs factices que pose le job `ci` et la `DATABASE_URL` de `.env.example`, sans lire ni copier le
-  vrai (`pr-paralleles` étape 3, geste 1).
+  valeurs factices que pose le job `ci` et la `DATABASE_URL` de la base locale, sans lire ni copier le
+  vrai (`.claude/skills/pr-paralleles/SKILL.md`, étape 3, « Provisionner son worktree », geste 1).
 - **Le prompt de relecture** de `.claude/rules/cleanup-verbatim.md` avant chaque commit.
 - **Commit seulement vert.** Titre seul, conventional commit (`.claude/rules/taille-pr.md`).
 - **Commande de fond bornée** — toute commande susceptible de dépasser ~2 min part en arrière-plan
@@ -99,8 +99,8 @@ d'issues en cours de cycle ») —, ce qui reste du bloc s'il en reste.
 
 ## Effort
 
-`medium` par défaut ; la session PR te lance à `low` pour un petit sujet, à `high` sur du code de niveau
-strict, à `xhigh` seulement sur un sujet que le mainteneur a accordé (`CLAUDE.md`, « Orchestration »,
+`medium` par défaut ; la session PR te lance à `low` pour un petit sujet non strict, à `high` sur du
+code de niveau strict, à `xhigh` seulement sur un sujet que le mainteneur a accordé (`CLAUDE.md`, « Orchestration »,
 barème d'effort).
 
 ## Interdits

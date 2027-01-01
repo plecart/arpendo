@@ -246,9 +246,13 @@ jouer cinq gestes, dans l'ordre :
    `.gitignore` et le fichier de commandes, pas de mémoire. Un refus du garde de permissions n'est
    jamais contourné par une copie d'un modèle. Pour le `.env`, exporter, dans la commande même qui
    lance les tests, les valeurs **factices** que pose l'étape `Tests` du job `ci`
-   (`.github/workflows/ci.yml`), sans lire ni copier le vrai fichier — sauf `DATABASE_URL`, prise dans
-   `.env.example` : celle de la CI porte les identifiants de son propre conteneur, que la base locale
-   refuse (éprouvé le 2027-01-01). Tout autre refus se signale au lead (« bloquant : … »).
+   (`.github/workflows/ci.yml`), sans lire ni copier le vrai fichier — **toutes** : `just`
+   charge lui-même le `.env` d'un dossier parent, et une variable oubliée y prendrait sa vraie valeur
+   (mesuré le 2027-01-01, just 1.58.0). Deux exceptions : `DATABASE_URL`, qui prend les identifiants et la base du
+   service `postgres` d'`infra/docker-compose.yml`, même hôte et même port que celle de la CI, dont la
+   base locale refuse les identifiants (éprouvé le 2027-01-01) ; `ANDROID_HOME` et `JAVA_HOME`, que
+   cette étape ne pose pas et qui gardent leur valeur du poste, un chemin et non un secret. Tout autre
+   refus se signale au lead (« bloquant : … »).
 2. **Recréer les artefacts d'outillage par l'outil qui les gère.** Pour une issue qui touche
    `client/` : `just install-client`, l'import Unity en batch qui crée la `Library/` du worktree
    (ADR `client-08`, « Conséquences »). Sous le repli B de l'ADR `client-01`, `just install-sdk`
