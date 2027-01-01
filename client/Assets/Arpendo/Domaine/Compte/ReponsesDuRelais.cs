@@ -106,8 +106,9 @@ namespace Arpendo.Domaine.Compte
         public string Pseudo { get; }
 
         /// <summary>
-        /// L'adresse du compte Google, pour les Paramètres (story 31) ; jamais envoyée au serveur, et
-        /// <c>null</c> si Credential Manager ne l'a pas donnée.
+        /// L'adresse du compte Google, pour les Paramètres (story 31) ; <c>null</c> si Credential Manager ne
+        /// l'a pas donnée. Le C# ne l'envoie à aucun serveur ; le jeton de Google la porte jusqu'à l'api, qui
+        /// ne la garde pas (issue #155, décision 16).
         /// </summary>
         public string Adresse { get; }
     }

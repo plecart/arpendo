@@ -14,22 +14,26 @@ namespace Arpendo.Domaine.Demarrage
     {
         readonly IPartieDuJoueur partie;
         readonly Reprises reprises;
+        readonly Func<string> pseudo;
         readonly Action<PartieActive> trouvee;
 
         /// <summary>Une étape de partie active.</summary>
         /// <param name="partie">La partie du joueur.</param>
         /// <param name="reprises">Les reprises du processus : le réseau absent s'y voit.</param>
+        /// <param name="pseudo">Le pseudo du joueur, que l'étape met dans son arrêt sur l'Accueil : lu quand elle
+        /// s'arrête, car un autre compte a pu se connecter depuis le déroulé précédent.</param>
         /// <param name="trouvee">Reçoit la partie active, avant l'étape suivante ; jamais <c>null</c>.</param>
-        public EtapeDePartieActive(IPartieDuJoueur partie, Reprises reprises, Action<PartieActive> trouvee)
+        public EtapeDePartieActive(IPartieDuJoueur partie, Reprises reprises, Func<string> pseudo, Action<PartieActive> trouvee)
         {
             this.partie = partie;
             this.reprises = reprises;
+            this.pseudo = pseudo;
             this.trouvee = trouvee;
         }
 
         /// <inheritdoc/>
         /// <returns><c>null</c> si le joueur a une partie active ; l'arrêt sur l'Accueil, avec la lecture de
-        /// l'avertissement, s'il n'en a pas ; sinon, l'arrêt d'une route à jeton non lue, reprise faute de
+        /// l'avertissement et le pseudo, s'il n'en a pas ; sinon, l'arrêt d'une route à jeton non lue, reprise faute de
         /// réseau comprise (<see cref="EchecDEtape"/>).</returns>
         public async Task<ArretDuDemarrage> Executer()
         {
@@ -39,7 +43,7 @@ namespace Arpendo.Domaine.Demarrage
                 trouvee(lue.Partie);
                 return null;
             }
-            return lue.Lue ? ArretDuDemarrage.Accueil(lue.AvertissementLu) : EchecDEtape.Arret(lue.Issue);
+            return lue.Lue ? ArretDuDemarrage.Accueil(lue.AvertissementLu, pseudo()) : EchecDEtape.Arret(lue.Issue);
         }
     }
 }

@@ -64,7 +64,7 @@ namespace Arpendo.Domaine.Tests.Demarrage
                 attentes.Add(delai.TotalSeconds);
                 return Task.CompletedTask;
             });
-            var executee = new EtapeDePartieActive(partie, reprises, trouvees.Add).Executer();
+            var executee = new EtapeDePartieActive(partie, reprises, () => "Alex", trouvees.Add).Executer();
             Assert.That(executee.IsCompleted, Is.True);
             Assert.That(partie.Restantes, Is.Empty);
             return executee.Result;
@@ -83,13 +83,14 @@ namespace Arpendo.Domaine.Tests.Demarrage
 
         [TestCase(false)]
         [TestCase(true)]
-        public void Sans_partie_active_l_arret_est_l_accueil_et_dit_si_l_avertissement_est_lu(bool avertissementLu)
+        public void Sans_partie_active_l_arret_est_l_accueil_et_dit_le_pseudo_et_si_l_avertissement_est_lu(bool avertissementLu)
         {
             var arret = Executer(Lue(null, avertissementLu));
 
             EtapeDuPseudoTests.Verifier(arret, EcranDeDemarrage.Accueil, null, false);
             Assert.That(arret.AvertissementLu, Is.EqualTo(avertissementLu));
             Assert.That(trouvees, Is.Empty);
+            Assert.That(arret.Pseudo, Is.EqualTo("Alex"));
         }
 
         // Ne jamais router vers le Menu par défaut (spec UX §2.1) : sans lecture, rien ne dit que la partie

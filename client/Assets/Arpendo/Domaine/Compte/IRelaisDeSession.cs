@@ -34,7 +34,8 @@ namespace Arpendo.Domaine.Compte
 
         /// <summary>La suppression du compte (ADR backend-10), puis la même chose que la
         /// déconnexion.</summary>
-        /// <returns><see cref="Fait"/> ou <see cref="Echec"/>.</returns>
+        /// <returns><see cref="Fait"/> ou <see cref="Echec"/> ; <see cref="LectureDeLaSuppression"/> dit où
+        /// chacun mène.</returns>
         Task<ReponseDuRelais> SupprimerCompte();
     }
 }
