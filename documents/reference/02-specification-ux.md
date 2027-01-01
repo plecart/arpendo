@@ -951,7 +951,7 @@ la moitié d'une tuile de taille moyenne — du centre au milieu d'un côté —
 | État | Rendu | Origine |
 |---|---|---|
 | **Normal** | Remplissage opaque et bord, tels que ci-dessus | §7.2 |
-| **Hors ligne** | **Rendu normal**, opacité pleine. La coupure se dit par le bandeau (§2.4, priorités 6 et 7) et le cadre figé (§7.1) | §10 |
+| **Hors ligne** | **Rendu normal**, opacité pleine. La coupure se dit par le bandeau (§2.4, priorités 6 et 7) et le score figé (§7.1) | §10 |
 | **Carte masquée** | La couche n'existe pas — la carte n'est pas instanciée. Voir §12.2 | §9.3 |
 
 La couche reste **opaque dans tous les états** : ni opacité réduite, ni désaturation. L'une comme
@@ -1551,7 +1551,7 @@ déplace de moins de trois points).
 
 **États du cadre.** Normal : ci-dessus. Chargement (première entrée, score non encore reçu) :
 « — », « — pts », **jamais 0** — un zéro affiché est une information fausse. Erreur / hors ligne :
-les valeurs restent affichées, figées, et le bandeau porte l'explication ; le cadre ne devient
+les valeurs restent affichées, le score figé, le temps restant qui continue, et le bandeau porte l'explication ; le cadre ne devient
 jamais gris, il n'y a rien de faux dedans, juste du périmé. Vide, désactivé : sans objet.
 
 ### 7.2 Contrôles flottants sur la carte
@@ -1941,7 +1941,7 @@ pseudo (§4.1), sans fond ni icône. *« Cette partie est terminée. »*, au mê
 | Vide | Partie neuve, aucune tuile et aucune entrée : état normal. Le vide n'appelle aucun message ici |
 | Erreur de chargement | Dernières données conservées + bandeau. **Ne jamais vider la couche** |
 | Hors ligne | Bandeau 6 ou 7, carte navigable, capture selon la phase (§10.1) |
-| Session perdue | Bandeau 4, carte et cadre figés comme hors ligne, capture arrêtée (§2.4) |
+| Session perdue | Bandeau 4, carte et score figés comme hors ligne, le temps restant continue, capture arrêtée (§2.4) |
 | Localisation refusée | Carte **non instanciée**, fond `surface-dim`, bandeau bloquant, **bouton « Partie » actionnable** — le seul chemin vers les Permissions (§12.2) |
 | Désactivé | Sans objet — un écran de jeu n'est jamais désactivé, il est expliqué |
 
@@ -2265,7 +2265,7 @@ pousserait le joueur à garder l'app ouverte, vidant sa batterie pour rien.
   que l'écran ait une identité, assez peu pour qu'on ne le confonde pas avec une carte.
 - Le **bandeau bloquant** (priorité 1, 2 ou 3), centré verticalement plutôt que collé en haut :
   c'est le seul contenu de l'écran, le mettre en haut laisserait un grand vide sous lui.
-- Le **cadre reste affiché**, avec ses valeurs figées, sans attribution Mapbox : il n'y a pas de carte. Il
+- Le **cadre reste affiché**, le score figé, le temps restant qui continue, sans attribution Mapbox : il n'y a pas de carte. Il
   est inerte (§7.1), il ne porte donc aucun chemin de sortie.
 - **Le bouton « Partie » reste présent et actionnable**, et c'est lui qui porte la
   garantie de cohérence du §15 : il ouvre la feuille, dont la bande porte l'icône
