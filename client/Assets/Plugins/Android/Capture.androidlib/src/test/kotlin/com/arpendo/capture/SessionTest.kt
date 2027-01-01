@@ -120,8 +120,8 @@ class SessionTest {
                 Ligne("401 session_inconnue", perdue("session_inconnue"), null, refus(401, "session_inconnue")),
                 Ligne("401 session_expiree", perdue("session_expiree"), null, refus(401, "session_expiree")),
                 Ligne("401 session_fermee", perdue("session_fermee"), null, refus(401, "session_fermee")),
-                Ligne("401 sans code", perdue("session_inconnue"), null, ReponseScriptee(401)),
-                Ligne("401 au code inconnu", perdue("session_inconnue"), null, refus(401, "jeton_invalide")),
+                Ligne("401 sans code", perdue("session_fermee"), null, ReponseScriptee(401)),
+                Ligne("401 au code inconnu", perdue("session_fermee"), null, refus(401, "jeton_invalide")),
                 Ligne("403 compte_banni", perdue("compte_banni"), null, refus(403, "compte_banni")),
                 Ligne("403 autre", reseau(Issue.Interdit), 1_000, refus(403, "pseudo_requis")),
                 // Retry-After l'emporte sur l'espacement, qui donnerait 1 s.
@@ -439,10 +439,10 @@ class SessionTest {
 
     // Une raison qu'aucune version ne donne : un fichier d'une autre version, ou abîmé.
     @Test
-    fun une_perte_notee_hors_des_raisons_connues_se_rend_en_session_inconnue() {
+    fun une_perte_notee_hors_des_raisons_connues_se_rend_en_session_fermee() {
         magasin(dossier.root).perdre("raison_d_une_autre_version")
 
-        assertEquals("SessionPerdue(session_inconnue) +0", appel(session(dossier.root), T0))
+        assertEquals("SessionPerdue(session_fermee) +0", appel(session(dossier.root), T0))
     }
 
     @Test
@@ -576,6 +576,8 @@ class SessionTest {
             Triple("401 puis 204", supprimer(rafraichi, refus(401, "jeton_invalide"), frais, ReponseScriptee(204)), "Fait | [$refresh, DELETE /v1/compte Bearer acces, $refresh, DELETE /v1/compte Bearer frais] | aucune session, perte null"),
             Triple("401 deux fois", supprimer(rafraichi, refus(401, "jeton_invalide"), frais, refus(401, "jeton_invalide")), "Echec(jeton_invalide) | [$refresh, DELETE /v1/compte Bearer acces, $refresh, DELETE /v1/compte Bearer frais] | $GARDEE"),
             Triple("401, puis la session perdue", supprimer(rafraichi, refus(401, "jeton_invalide"), refus(401, "session_inconnue")), "Echec(session_inconnue) | [$refresh, DELETE /v1/compte Bearer acces, $refresh] | aucune session, perte session_inconnue"),
+            // Jamais session_inconnue, que l'application lirait comme un compte supprimé (issue #191, décision 3).
+            Triple("401, puis un refus inconnu", supprimer(rafraichi, refus(401, "jeton_invalide"), refus(401, "refus_a_venir")), "Echec(session_fermee) | [$refresh, DELETE /v1/compte Bearer acces, $refresh] | aucune session, perte session_fermee"),
             // Un compte banni ne se supprime pas depuis l'app ; la session reste à son rafraîchissement.
             Triple("403 compte_banni", supprimer(rafraichi, refus(403, "compte_banni")), "Echec(compte_banni) | [$refresh, DELETE /v1/compte Bearer acces] | $GARDEE"),
             Triple("500", supprimer(rafraichi, ReponseScriptee(500)), "Echec(ErreurServeur) | [$refresh, DELETE /v1/compte Bearer acces] | $GARDEE"),
