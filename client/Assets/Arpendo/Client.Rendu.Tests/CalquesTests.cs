@@ -72,6 +72,11 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(suiveur.worldBound, Is.EqualTo(new Rect(0f, 40f, 360f, 460f)));
             Assert.That(autre.worldBound, Is.EqualTo(new Rect(0f, 40f, 360f, 736f)));
 
+            champ.Blur();
+            Reglages.HauteurDuClavier = 200f;
+            yield return SuiviDuClavier();
+            Assert.That(suiveur.worldBound, Is.EqualTo(new Rect(0f, 40f, 360f, 560f)), "il se ferme, le focus déjà parti");
+
             Reglages.HauteurDuClavier = 0f;
             yield return SuiviDuClavier();
             Assert.That(suiveur.worldBound, Is.EqualTo(new Rect(0f, 40f, 360f, 736f)));
