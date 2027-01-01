@@ -69,13 +69,14 @@ namespace Arpendo.Client.Tests.Compte
             Assert.That(faux.Deconnexions, Is.Zero);
         }
 
-        // Le serveur ne connaît plus la session : le compte n'existe plus, et la session, l'adresse et l'état de
-        // Credential Manager quittent le téléphone (#191, décision 3).
-        [TestCase(true)]
-        [TestCase(false)]
-        public void Une_suppression_que_le_serveur_dit_deja_faite_efface_l_adresse_et_deconnecte(bool deconnexionFaite)
+        // Ce qui reste de la session, l'adresse et l'état de Credential Manager quittent le téléphone (#191,
+        // décisions 3 et 16). Les codes sont à LectureDeLaSuppression.SessionMorte, et à ses tests.
+        [TestCase("session_inconnue", true)]
+        [TestCase("session_inconnue", false)]
+        [TestCase("session_remplacee", true)]
+        public void Une_suppression_sur_une_session_morte_efface_l_adresse_et_deconnecte(string code, bool deconnexionFaite)
         {
-            var echec = new Echec("session_inconnue");
+            var echec = new Echec(code);
             faux.Reponse = echec;
             faux.Deconnexion = deconnexionFaite ? new Fait() : (ReponseDuRelais)new Echec("interne");
 
