@@ -225,7 +225,8 @@ déploiement par la CI ». Chacun se pose par `gh secret set <nom> --repo plecar
 la valeur sur l'entrée standard — d'un fichier redirigé, ou collée à l'invite —, jamais en argument
 de la ligne de commande.
 
-**Une rotation se vérifie en redéployant le tag en place** — celui que rend
+**Une rotation se vérifie — jamais sur une VM reconstruite dont la base n'est pas restaurée
+(`infra/README.md`, « Reconstruire la VM ») — en redéployant le tag en place** — celui que rend
 `https://api.arpendo.fr/version` — par `gh workflow run deploy.yml --ref <ce tag>` : le run passe
 par les trois secrets, et ne change rien à la pile (`arpendo-deployer` ne recrée que ce qui a
 changé). Aucune rotation pendant un déploiement en cours.
@@ -252,8 +253,7 @@ qui ne lance que `arpendo-deployer` avec la commande du client pour seul argumen
    Puis `sudo cat` du fichier : une seule ligne, le préfixe intact ; et
    `sudo stat -c '%U %a' /home/deploiement/.ssh/authorized_keys` rend `deploiement 600`.
 3. `gh secret set DEPLOY_SSH_KEY --repo plecart/arpendo < <nouveau chemin>`.
-4. Vérifier par un redéploiement du tag en place — jamais sur une VM reconstruite dont la base n'est pas
-   restaurée (`infra/README.md`, « Reconstruire la VM ») —, puis effacer la clé privée du poste.
+4. Vérifier par un redéploiement du tag en place, puis effacer la clé privée du poste.
 
 **Impact.** Aucun pour les joueurs. Entre les étapes 2 et 3, un déploiement échoue à la connexion,
 avant tout effet sur l'hôte. Une clé qui fuit ne permet que de redéployer un tag déjà promu — un
@@ -296,8 +296,7 @@ clés d'hôte — et à toute régénération des clés d'hôte.
    de mot de passe (`infra/README.md`, « Accès d'administration »).
 2. Écrire la ligne : `api.arpendo.fr`, une espace, puis le contenu du fichier — le nom en clair,
    jamais haché —, et la poser : `gh secret set DEPLOY_KNOWN_HOSTS --repo plecart/arpendo`.
-3. Vérifier par un redéploiement du tag en place — pendant une reconstruction, seulement une fois la base
-   restaurée (`infra/README.md`, « Reconstruire la VM »).
+3. Vérifier par un redéploiement du tag en place, une fois la base restaurée.
 
 **Impact.** Aucun pour les joueurs. Une ligne périmée fait échouer le déploiement à la connexion
 (« Host key verification failed »), avant tout effet sur l'hôte ; la règle du pare-feu est retirée

@@ -815,7 +815,8 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
    Seules les variables de WAL-G entrent dans les conteneurs. La dernière commande ne rend rien : un volume
    `arpendo-restauration-avant` déjà là est l'ancienne base d'une restauration précédente, à finir d'abord par son
    étape 6 — **sauf si c'est cet essai-ci, repris dans un shell neuf** après une coupure : ne rien retirer,
-   redéfinir les fonctions des étapes 3 à 5, et reprendre à celle qui n'a pas affiché son message. Variables et
+   rendre aux variables les valeurs de cet essai (`HEURE`, `SAUVEGARDE`, `DONNEES`, `IMAGE_PG`), redéfinir `CLE`,
+   `WALG` et les fonctions des étapes 2 à 5, puis reprendre à celle qui n'a pas affiché son message. Variables et
    fonctions ne vivent que dans le shell : jouer le tout dans `tmux`, s'il est sur la VM, évite ce cas.
 
    ```
@@ -832,7 +833,8 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
 2. **La sauvegarde.** La pile en marche, `compose stop pg-backup` d'abord : sa rétention pourrait effacer la
    sauvegarde dont on part. Il ne repart qu'à la réouverture. Puis la liste : il en faut une **finie avant** `HEURE`, et `SAUVEGARDE` prend son nom
    si la dernière ne l'est pas. Une `HEURE` antérieure à une rotation de `WALG_LIBSODIUM_KEY` demande l'ancienne clé
-   (`documents/setup/rotation-des-secrets.md`).
+   (`documents/setup/rotation-des-secrets.md`), posée dans `/run/arpendo-restauration.env` une fois ce fichier
+   écrit, jamais dans `/opt/arpendo/.env`, où la pile chiffrerait ses archives avec elle.
 
    ```
    CLE=$(sed -n 's/^SSH_PRIVATE_KEY_HOST_PATH=//p' .env)
@@ -976,15 +978,16 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
    `journalctl CONTAINER_NAME=arpendo-api-1 --since '<AAAA-MM-JJ HH:MM:SS> UTC' | grep -E 'DELETE /v1/compte|suppression-web'`.
 
    Le bloc suivant se copie depuis la page rendue par GitHub : dans le fichier brut, `EOF_PY` est indenté, et le
-   shell attendrait sans fin. La suppression passe par `delete_account`, le service des deux chemins de l'`api` (ADR `backend-10`) ;
-   puis viennent les comptes à fermer, ceux à rouvrir et les sessions à révoquer. En
-   dernier, le journal des parties saute dix millions de numéros : la copie réattribuerait sinon ceux d'après
-   `HEURE`, et un téléphone resté à l'un d'eux garderait à l'écran des captures annulées. Liste vide ou non, ce
-   bloc se joue toujours :
+   shell attendrait sans fin. D'abord, le journal des parties saute dix millions de numéros : la copie
+   réattribuerait sinon ceux d'après `HEURE`, et un téléphone resté à l'un d'eux garderait à l'écran des captures
+   annulées. La suppression passe par `delete_account`, le service des deux chemins de l'`api` (ADR `backend-10`) ;
+   puis viennent les comptes à fermer, ceux à rouvrir et les sessions à révoquer. Listes vides ou non, ce bloc se
+   joue toujours :
 
    ```
    (
      cd /root/restauration && LISTE=$(cat a-supprimer) &&
+     restauree "SELECT setval('journal_seq', last_value + 10000000) FROM journal_seq" &&
      docker run --rm -i --network arpendo-restauration --memory 256m --read-only --tmpfs /tmp \
        --env-file /opt/arpendo/.env -e ARPENDO_VERSION=restauration "$IMAGE_API" \
        sh -c 'export DATABASE_URL="postgresql+asyncpg://arpendo:$POSTGRES_PASSWORD@arpendo-restauration-db:5432/arpendo"; exec python - "$@"' \
@@ -1008,7 +1011,6 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
      restauree "UPDATE account SET status = 'banned' WHERE id = ANY ('{$(paste -sd, a-fermer)}') RETURNING id" &&
      restauree "UPDATE account SET status = 'active' WHERE id = ANY ('{$(paste -sd, a-rouvrir)}') RETURNING id" &&
      restauree "UPDATE auth_session SET revoked_at = now(), revoked_reason = 'logout' WHERE id = ANY ('{$(paste -sd, a-revoquer)}') RETURNING id" &&
-     restauree "SELECT setval('journal_seq', last_value + 10000000) FROM journal_seq" &&
      echo "retraits rejoués"
    )
    ```
@@ -1395,7 +1397,7 @@ L'IPv4 est gardée, et le DNS ne change donc pas.
      de la Storage Box, `MAPBOX_TOKENS_SECRET` et `SENTRY_DSN`, jamais régénérés ;
    - en dernier, la fin de la base : `compose stop caddy api worker` (`compose` : « Restaurer la base »,
      étape 1) ; lire **une fois** `SELECT pg_walfile_name(pg_switch_wal() - 1)`, qui ferme le dernier WAL et
-     le nomme, et attendre que `last_archived_wal` de `pg_stat_archiver` rende ce nom ; puis **prouver la
+     le nomme, et attendre que `last_archived_wal` de `pg_stat_archiver` rende ce nom ou un plus récent ; puis **prouver la
      sauvegarde** : « Restaurer la base », étapes 1 à 3, `HEURE` vide, et les mêmes lignes dans chaque
      table, des deux côtés, par la requête ci-dessous. Différentes, on n'efface rien. Identiques, `compose stop`, et
      la copie de la preuve se retire (« Recommencer, ou abandonner », son bloc seul) : la pile reste arrêtée.
@@ -1449,8 +1451,11 @@ L'IPv4 est gardée, et le DNS ne change donc pas.
    table. Alors seulement, l'instance s'arrête et se retire :
 
    ```
-   restauree "SELECT setval('journal_seq', last_value + 10000000) FROM journal_seq" &&
-     docker stop -t 60 arpendo-restauration-db &&
+   restauree "SELECT setval('journal_seq', last_value + 10000000) FROM journal_seq"
+   ```
+
+   ```
+   docker stop -t 60 arpendo-restauration-db &&
      [ "$(docker inspect -f '{{.State.ExitCode}}' arpendo-restauration-db)" = 0 ] &&
      docker rm arpendo-restauration-db &&
      docker network rm arpendo-restauration &&
@@ -1458,7 +1463,9 @@ L'IPv4 est gardée, et le DNS ne change donc pas.
    ```
 
    Sans « prêt à déployer », pas d'étape 5 : deux serveurs s'ouvriraient sur le même volume, et rien ne les en
-   empêcherait. Le saut du journal est celui de l'étape 4 de « Restaurer la base ».
+   empêcherait. Arrêtée avec un autre code que 0, la copie se relance (`docker start arpendo-restauration-db`),
+   puis le bloc se rejoue ; déjà retirée, il n'en reste que les deux dernières lignes. Le saut du journal est celui
+   de l'étape 4 de « Restaurer la base ».
 5. **Déployer le plus haut tag migré** (étape 1), qui trouve la base en place, écrit `migration.env` et
    lève la pile : `gh workflow run deploy.yml --ref <tag>`. La règle du 22 peut rester ouverte pendant ce
    run, à condition de ne pas toucher au pare-feu tant qu'il tourne (joué trois fois le 1er janvier 2027).
