@@ -27,8 +27,8 @@ namespace Arpendo.Client.Partie
     /// </para>
     /// <para>
     /// <see cref="TextInputBaseField{T}"/> n'a aucun crochet caractère par caractère (doc 6000.3, lue
-    /// le 15 décembre 2026) : le filtre réécrit la valeur après chaque changement. La saisie est en
-    /// <c>type-mono</c> (<c>Champs.uss</c>).
+    /// le 15 décembre 2026) : le filtre passe sur la valeur entière
+    /// (<see cref="SaisieFiltree"/>). La saisie est en <c>type-mono</c> (<c>Champs.uss</c>).
     /// </para>
     /// </remarks>
     public sealed class ChampDuCode : ChampDeSaisie
@@ -58,10 +58,6 @@ namespace Arpendo.Client.Partie
         readonly VisualElement[] _traits = Enumerable.Range(0, CodeDePartie.Longueur).Select(_ => new Bloc("champ__trait")).ToArray();
         float _avancee;
 
-        // La sélection reposée à la mise à jour suivante du panneau : un changement plus récent
-        // l'annule, pour ne pas ramener le curseur à une place périmée.
-        IVisualElementScheduledItem _selectionReportee;
-
         /// <summary>Le champ, vide et sans message : son aide ne se lit qu'au lecteur d'écran (spec UX §5.2).</summary>
         /// <param name="textes">La table des textes.</param>
         public ChampDuCode(IReadOnlyDictionary<string, string> textes)
@@ -73,7 +69,7 @@ namespace Arpendo.Client.Partie
             _texte = entree.Q<TextElement>();
             Saisie.Insert(Saisie.IndexOf(entree), new Bloc(ClasseUss + "__traits", _traits));
             Saisie.Insert(Saisie.IndexOf(entree), _etalon);
-            Saisie.RegisterValueChangedCallback(SurLeChangement);
+            Saisie.RegisterValueChangedCallback(_ => SurLeChangement());
 
             _coller = Bouton.AIcone(Icone.Coller, textes["codeColler"]);
             _coller.AddToClassList(ClasseUss + "__coller");
@@ -110,7 +106,6 @@ namespace Arpendo.Client.Partie
             {
                 if (value == Saisie.value)
                     return;
-                _selectionReportee?.Pause();
                 Remplacer(value);
                 Saisie.SelectRange(value.Length, value.Length);
                 MontrerLesTraits();
@@ -160,25 +155,15 @@ namespace Arpendo.Client.Partie
             return Mathf.Clamp(retenusAvant - inseres, 0, precedent.Length);
         }
 
-        // Le curseur est lu dans le rappel de changement, avant la réécriture. Sur le téléphone, le
-        // clavier logiciel replaçait le curseur en fin de texte après la réécriture (banc, 18
-        // décembre 2026) : la sélection se repose aussi à la mise à jour suivante du panneau. Le code filtré ne
-        // s'écrit pas au clavier (Remplacer) : le filtre se rejoue chaque fois que le clavier remet son texte.
-        void SurLeChangement(ChangeEvent<string> changement)
+        /// <inheritdoc/>
+        protected override (string Texte, int Curseur) Filtrer(string saisie, int curseur)
         {
-            _selectionReportee?.Pause();
-            var saisie = changement.newValue;
-            var code = CodeDePartie.Saisir(changement.previousValue ?? string.Empty, saisie);
-            if (code != saisie)
-            {
-                var curseur = code == CodeDePartie.Normaliser(saisie)
-                    ? CurseurApresNormalisation(saisie, Saisie.cursorIndex)
-                    : CurseurApresRefus(saisie, Saisie.cursorIndex, code);
-                Saisie.SetValueWithoutNotify(code);
-                Saisie.SelectRange(curseur, curseur);
-                _selectionReportee = Saisie.schedule.Execute(() => Saisie.SelectRange(curseur, curseur));
-            }
+            var code = CodeDePartie.Saisir(Code, saisie);
+            return (code, code == CodeDePartie.Normaliser(saisie) ? CurseurApresNormalisation(saisie, curseur) : CurseurApresRefus(saisie, curseur, code));
+        }
 
+        void SurLeChangement()
+        {
             MontrerLesTraits();
             Frappe?.Invoke();
         }

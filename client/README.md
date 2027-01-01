@@ -368,13 +368,15 @@ une telle densité ; un état de plus est une ligne de sa table `Etats`.
 
 Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code, sur l'Accueil (§5.2) :
 
-- `ChampDeSaisie`, leur base : un `TextField` sans autocorrection, son clavier logiciel et sa longueur
+- `ChampDeSaisie`, leur base : une `SaisieFiltree` sans autocorrection, son clavier logiciel et sa longueur
   maximale, `hideMobileInput` vrai, la valeur retenue au banc (#158, décision 7), puis une `LigneDeMessage`. Il expose
   la saisie, le message, et `AjouterA`, qui donne à la saisie et à ce qui la suit leurs nœuds dans la
   hiérarchie d'accessibilité de l'écran. Son contour, un élément derrière le texte que chaque champ dessine, dit le
   focus et le refus sans rien déplacer. Un texte que l'application remet dans la saisie passe par `Remplacer`, qui
   l'écrit aussi au lecteur d'écran et au clavier logiciel : ouvert, celui-ci remet le sien dans la saisie toutes les
-  100 ms ;
+  100 ms. `SaisieFiltree` est un `TextField` qui filtre ce relevé sans l'écrire au clavier, ce que ferait celui d'Unity :
+  l'écriture remplace tout son texte, et perd une lettre tapée depuis. Quand le texte retenu n'a pas la longueur de celui du
+  clavier — caractère écarté, refus, coupe —, il s'y écrit 500 ms après la dernière frappe ;
 - `Compte/ChampDuPseudo`, sous `Assets/Arpendo/Client/` : clavier `Default`, 16 caractères, le
   pseudo en `type-hero` sur un trait de 3 dp, à 24 % de la largeur de l'écran, plus petit dès qu'il ne tient plus sur sa ligne, mesuré.
   L'icône de l'état, ou l'`Indicateur` d'une vérification, est au bout de la ligne.
@@ -390,8 +392,8 @@ Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code,
   `EntreeEnPartie.Coller` y cherche le code. Clavier `ASCIICapable`, `CodeDePartie.Saisir` à chaque
   changement — `Normaliser`, qui coupe à 6 caractères, sauf qu'un code complet refuse la frappe qui
   l'allongerait au lieu de perdre son dernier caractère ; la saisie brute n'est pas bornée, pour
-  qu'un collage « K7M P2Q » garde son dernier caractère —, curseur recalé sur les caractères gardés,
-  reposé aussi à la mise à jour suivante du panneau. Il signale la frappe, filtrée ; `EntreeEnPartie` lui
+  qu'un collage « K7M P2Q » garde son dernier caractère —, curseur recalé sur les caractères gardés ;
+  une simple mise en majuscules n'y touche pas. Il signale la frappe, filtrée ; `EntreeEnPartie` lui
   donne son message. Vide, il n'en a pas : son aide ne se lit qu'au lecteur d'écran.
 
 Dans une build de release, la bibliothèque de saisie d'Android que livre Unity (GameTextInput, étiquette

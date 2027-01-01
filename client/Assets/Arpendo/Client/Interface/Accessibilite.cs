@@ -31,8 +31,7 @@ namespace Arpendo.Client.Interface
             var noeud = Ajouter(hierarchie, champ, AccessibilityRole.TextField, () => libelle);
             noeud.hint = indication;
 
-            // La valeur affichée, et non celle du changement : un champ réécrit la frappe, ou se vide, sans en
-            // lever un (SetValueWithoutNotify).
+            // Un champ se remplit ou se vide aussi sans lever de changement (SetValueWithoutNotify) : sa géométrie le dit.
             void SuivreLaValeur() => noeud.value = champ.value;
 
             SuivreLaValeur();

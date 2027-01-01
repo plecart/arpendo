@@ -37,26 +37,17 @@ namespace Arpendo.Client.Interface
 
             // hideMobileInput vrai : la valeur retenue au banc, les sept seuils tenus (issue #158,
             // décision 7 ; mesure du 18 décembre 2026, PR #181).
-            Saisie = new TextField { keyboardType = clavier, autoCorrection = false, maxLength = longueurMaximale, hideMobileInput = true };
+            Saisie = new SaisieFiltree(Filtrer) { keyboardType = clavier, autoCorrection = false, maxLength = longueurMaximale, hideMobileInput = true };
             Saisie.AddToClassList(ClasseUss + "__saisie");
             Saisie.Insert(0, contour);
             Add(Saisie);
             Add(LigneDuMessage);
-
-            EcrireAuClavier = saisie =>
-            {
-                if (Saisie.touchScreenKeyboard is TouchScreenKeyboard ouvert)
-                    ouvert.text = saisie;
-            };
         }
 
         /// <summary>
         /// La saisie : sa valeur, ses événements et son focus.
         /// </summary>
-        public TextField Saisie { get; }
-
-        /// <summary>Remplace le texte du clavier logiciel, s'il est ouvert ; un test, qui n'en a pas, met le sien.</summary>
-        public Action<string> EcrireAuClavier { get; set; }
+        public SaisieFiltree Saisie { get; }
 
         /// <summary>Le message affiché sous la saisie.</summary>
         public string Message => LigneDuMessage.Message;
@@ -86,6 +77,9 @@ namespace Arpendo.Client.Interface
             _suivreLaSaisie += () => noeud.value = Saisie.value;
         }
 
+        /// <summary>Le filtre de la frappe : le texte retenu de la saisie brute, et la place du curseur ; par défaut, les siens.</summary>
+        protected virtual (string Texte, int Curseur) Filtrer(string saisie, int curseur) => (saisie, curseur);
+
         /// <summary>
         /// Remplace la saisie par un texte que l'application décide, sans lever de changement. Le lecteur d'écran et le
         /// clavier logiciel le reçoivent aussi : celui-ci, ouvert, remet son propre texte dans la saisie toutes les 100 ms (sources d'Unity
@@ -94,7 +88,7 @@ namespace Arpendo.Client.Interface
         protected void Remplacer(string saisie)
         {
             Saisie.SetValueWithoutNotify(saisie);
-            EcrireAuClavier(saisie);
+            Saisie.AccorderLeClavier();
             _suivreLaSaisie?.Invoke();
         }
     }
