@@ -519,6 +519,10 @@ def test_un_amorcage_prepare_l_hote_dans_l_ordre_et_finit_par_durcir_ssh(tmp_pat
         "arpendo-deployer",
     ], "un candidat de sudoers est resté"
     assert "tag" in fini.stdout and "22" in fini.stdout, f"la suite n'est pas dite : {fini.stdout}"
+    suite = fini.stdout[fini.stdout.index("La suite") :]
+    assert suite.index("restaurer la base") < suite.index("poser le tag"), (
+        f"déployée d'abord, une base neuve écraserait les archives : {suite}"
+    )
 
 
 @pytest.mark.parametrize(("chemin", "contenu"), [pytest.param(*e, id=e[0]) for e in ECRITS.items()])
