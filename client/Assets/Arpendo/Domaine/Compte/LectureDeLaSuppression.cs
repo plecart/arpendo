@@ -47,7 +47,7 @@ namespace Arpendo.Domaine.Compte
         /// point 6).
         /// </summary>
         /// <param name="reponse">La réponse du relais, ou <c>null</c>.</param>
-        /// <returns>Faux pour toute autre réponse, et pour un compte banni, dont la session est gardée.</returns>
+        /// <returns>Faux pour toute autre réponse, et pour un compte banni, dont rien n'est nettoyé.</returns>
         public static bool SessionMorte(ReponseDuRelais reponse) =>
             reponse is Fait || reponse is Echec echec && echec.Code != NomsDuPont.Raisons.CompteBanni
                 && (echec.Code == NomsDuPont.Codes.AucuneSession || NomsDuPont.Raisons.Toutes.Contains(echec.Code));
