@@ -147,8 +147,9 @@ namespace Arpendo.Client.Partie
             var parties = _partieDuScore.layout.width - _nombres.layout.width + duScore + _partieDuTemps.layout.width - _tempsRestant.layout.width + duTemps;
             _empile = layout.width - parties < CarteEntreLesParties;
             EnableInClassList("cadre-du-haut--empile", _empile);
-            // Empilés, l'hexagone reste en face du nombre de tuiles.
-            _hexagone.style.top = _empile ? (_tuiles.HauteurDeLigne - _hexagone.layout.height) / 2f : 0f;
+            // Empilés, l'hexagone reste en face du nombre de tuiles. Sa hauteur mise en page ne servirait pas : arrondie au
+            // pixel selon sa place, elle changerait avec celle qu'elle donne.
+            _hexagone.style.top = _empile ? (_tuiles.HauteurDeLigne - _hexagone.layout.width * Hexagone.Hauteur) / 2f : 0f;
             _contour.MarkDirtyRepaint();
         }
 
