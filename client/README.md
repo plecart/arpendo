@@ -283,8 +283,8 @@ la repose chaque fois que le lecteur s'allume. Le calque qui s'offre peut nommer
 qu'il est le plus haut, le focus lui revient dès que plus rien ne l'a, sans quoi le retour Android se
 perdrait. `ZoneSure` : le cadre de tout ce qui se lit ou se touche
 (§2.3), dans chaque vue ; les fonds et le voile restent dehors, bord à bord. Sur un écran qui peut porter une saisie,
-`new ZoneSure(suitLeClavier: true)` garde aussi son contenu au-dessus du clavier logiciel, dont la
-hauteur se relit à chaque image ; il porte la classe `zone-sure--clavier` tant que le clavier est ouvert.
+`new ZoneSure(suitLeClavier: true)` garde aussi son contenu au-dessus du clavier logiciel qui sert l'un de
+ses champs, dont la hauteur se relit à chaque image ; il porte la classe `zone-sure--clavier` tant que le clavier est ouvert.
 `enHaut: false` ôte la marge du haut, pour un parent qui n'y touche pas ; `enBas: false`, celle du bas, pour un
 contenu dont la place la compte déjà. `horsDesCoins: true` garde ce qui est posé au bas de l'écran, à 16 dp
 au moins de ses côtés, à 30 dp au moins du bord et à 8 dp de l'arc des coins (§2.3), même barre du système masquée ; un rayon
@@ -368,8 +368,8 @@ changer, feuille ouverte. Le glissement de la bande, un appui au-dessus de la fe
 pas : ils lèvent `FermetureDemandee`, et qui la tient appelle `Fermer` ou non. `Annulable` à faux coupe les trois, et la
 bande ne bouge plus. Fermée ou rendue non annulable sous le doigt, elle abandonne le glissement en cours ; fermée, elle annule
 aussi le geste des doigts posés (`DoigtsPoses`) ; rouverte, son corps repart du haut. `GlissementDeFermeture` porte le geste et
-son seuil, que la spec ne fixe pas : un tiers de la hauteur, ou un geste vif. Elle ne suit pas le clavier : elle n'a pas de
-champ, et celui d'une boîte ouverte au-dessus d'elle la déplacerait.
+son seuil, que la spec ne fixe pas : un tiers de la hauteur, ou un geste vif. Elle suit le clavier d'un champ de son corps
+(§2.3), pas celui d'une boîte ouverte au-dessus d'elle.
 
 `EcranDeMarque` (`Marque.uss`) : la page verte de la spec UX §2.1, §4 et §11.2, base de
 `Demarrage/EcranDAttente`, attente puis échec, de `Compte/EcranDeConnexion` et de

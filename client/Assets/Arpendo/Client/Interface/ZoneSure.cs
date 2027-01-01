@@ -10,11 +10,10 @@ namespace Arpendo.Client.Interface
     /// </summary>
     /// <remarks>
     /// Le clavier logiciel ne redimensionne pas la fenêtre et Unity ne signale pas sa hauteur : la zone qui
-    /// le suit la relit à chaque image, par JNI. Seules la page sur le signe (<see cref="EcranDuSigne"/>) et la boîte
-    /// modale qui a un mot à écrire, qui peuvent porter une saisie, le demandent : le bandeau reste en place d'un écran à
-    /// l'autre, la feuille sous la boîte qu'elle ouvre, et une boîte sans champ, qui ferme le clavier en s'ouvrant,
-    /// descendrait avec lui.
-    /// Clavier ouvert, elle porte la classe <c>zone-sure--clavier</c>, pour la feuille de style de l'écran.
+    /// le suit la relit à chaque image, par JNI. Seules la page sur le signe (<see cref="EcranDuSigne"/>), la
+    /// feuille et la boîte modale qui a un mot à écrire, qui peuvent porter une saisie, le demandent : le bandeau reste en
+    /// place d'un écran à l'autre, et une boîte sans champ, qui ferme le clavier en s'ouvrant, descendrait avec lui. Le
+    /// clavier d'une vue au-dessus d'elle ne la déplace pas. Le sien ouvert, elle porte la classe <c>zone-sure--clavier</c>, pour la feuille de style de l'écran.
     /// </remarks>
     public sealed class ZoneSure : VisualElement
     {
@@ -31,9 +30,12 @@ namespace Arpendo.Client.Interface
         readonly bool _enBas;
         readonly bool _horsDesCoins;
         float _clavier;
+        // Le clavier s'est ouvert pour un champ d'ici ; il l'est jusqu'à sa fermeture, le focus parti avant lui.
+        bool _leSien;
 
         /// <summary>Un cadre vide.</summary>
-        /// <param name="suitLeClavier">Vrai pour garder le contenu au-dessus du clavier logiciel.</param>
+        /// <param name="suitLeClavier">Vrai pour garder le contenu au-dessus du clavier logiciel qui sert l'un de ses champs :
+        /// celui d'une vue au-dessus ne le déplace pas.</param>
         /// <param name="enHaut">Faux pour un parent qui ne touche pas le haut de l'écran : pas de marge en
         /// haut.</param>
         /// <param name="enBas">Faux pour un contenu dont la place compte déjà la marge du bas : pas de marge en
@@ -94,6 +96,9 @@ namespace Arpendo.Client.Interface
         void SuivreLeClavier()
         {
             var clavier = Systeme.Courant.HauteurDuClavier;
+            _leSien = clavier > 0f && (_leSien || (focusController?.focusedElement is VisualElement champ && Contains(champ)));
+            if (!_leSien)
+                clavier = 0f;
             if (clavier == _clavier)
                 return;
             _clavier = clavier;

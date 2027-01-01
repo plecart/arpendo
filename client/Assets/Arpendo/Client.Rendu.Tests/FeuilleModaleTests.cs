@@ -329,9 +329,23 @@ namespace Arpendo.Client.Rendu.Tests
             }
         }
 
+        // Spec UX §2.3.
+        [UnityTest]
+        public IEnumerator Le_clavier_de_son_champ_remonte_son_contenu()
+        {
+            var champ = new TextField();
+            _bouton.parent.Add(champ);
+            _feuille.Ouvrir(Calques);
+            yield return FinDeTransition();
+            champ.Focus();
+            Reglages.HauteurDuClavier = 200f;
+            yield return SuiviDuClavier();
+            Assert.That(champ.worldBound.yMax, Is.LessThanOrEqualTo(600f + Pixel));
+        }
+
         // Une encoche de 40 px en haut, une barre des trois boutons de 48 px en bas ; le clavier est celui d'une boîte au-dessus.
         [UnityTest]
-        public IEnumerator Son_contenu_reste_au_dessus_de_la_barre_du_systeme_et_le_clavier_ne_la_deplace_pas()
+        public IEnumerator Son_contenu_reste_au_dessus_de_la_barre_du_systeme_et_le_clavier_d_une_boite_ne_la_deplace_pas()
         {
             _feuille.Ouvrir(Calques);
             yield return FinDeTransition();

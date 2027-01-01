@@ -13,8 +13,8 @@ namespace Arpendo.Client.Interface
     /// <remarks>
     /// Le glissement de la bande, un appui au-dessus de la feuille et le retour Android demandent sa fermeture à qui la
     /// tient (<see cref="FermetureDemandee"/>), qui la ferme ou non. Ouverte, elle est offerte au lecteur d'écran et garde
-    /// le focus, sans lequel elle n'entendrait pas le retour (<see cref="Calques.Offrir"/>). Elle ne suit pas le clavier :
-    /// elle n'a pas de champ, et celui d'une boîte ouverte au-dessus d'elle la déplacerait.
+    /// le focus, sans lequel elle n'entendrait pas le retour (<see cref="Calques.Offrir"/>). Elle suit le clavier
+    /// d'un champ de son corps (spec UX §2.3), pas celui d'une boîte ouverte au-dessus d'elle (<see cref="ZoneSure"/>).
     /// </remarks>
     public sealed class FeuilleModale : VisualElement
     {
@@ -53,7 +53,7 @@ namespace Arpendo.Client.Interface
             _defilement.verticalScroller.valueChanged += _ => RelireLesCadres();
             // Un corps qui change de hauteur déplace aussi la bande.
             _defilement.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => RelireLesCadres());
-            var zone = new ZoneSure(enHaut: false, horsDesCoins: true);
+            var zone = new ZoneSure(suitLeClavier: true, enHaut: false, horsDesCoins: true);
             zone.AddToClassList("feuille__fond");
             zone.Add(_defilement);
             _panneau.AddToClassList("feuille__panneau");

@@ -437,6 +437,23 @@ namespace Arpendo.Client.Tests.Demarrage
             Assert.That(Accroche(), Is.EqualTo("prends du terrain"));
         }
 
+        // Une réponse tardive de l'Accueil a pu relancer la séquence pendant la suppression.
+        [Test]
+        public void Un_deroule_en_cours_n_efface_pas_l_ecran_ou_menent_les_Parametres()
+        {
+            _serveur.Statut = 0;
+            _pilote.Derouler();
+            _pilote.Montrer(ArretDuDemarrage.CompteSupprime);
+            Assert.That(Accroche(), Is.EqualTo("Ton compte a été supprimé."));
+
+            _serveur.Statut = 200;
+            _espacement.SetResult(true);
+            Assert.That((Ecrans(), Accroche()), Is.EqualTo(("EcranDeConnexion", "Ton compte a été supprimé.")));
+
+            _pilote.Derouler();
+            Assert.That(Accroche(), Is.EqualTo("prends du terrain"), "la séquence peut repartir");
+        }
+
         static readonly TestCaseData[] Suppressions =
         {
             new TestCaseData(new Echec("session_remplacee"), AutreTelephone, 0, 0).SetName("Suppression, session remplacée"),
