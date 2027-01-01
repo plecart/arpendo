@@ -77,6 +77,13 @@ namespace Arpendo.Client.Rendu.Tests
                     calques.Q<CadreDuHaut>().Afficher(CadreDEssai.Partie(DateTimeOffset.UnixEpoch));
                 },
                 ["modale, compte banni"] = (calques, textes) => new Modale(null, textes["compteBanniMessage"], Bouton.DAction(textes["compteBanniActionFermer"])).Ouvrir(calques),
+                ["modale, suppression"] = (calques, textes) => Suppression(calques, textes),
+                ["modale, suppression, échec"] = (calques, textes) => Suppression(calques, textes).Echec = textes["attenteServeurInjoignable"],
+                ["modale, suppression, clavier ouvert"] = (calques, textes) =>
+                {
+                    ((FauxSysteme)Systeme.Courant).HauteurDuClavier = PanneauDeRendu.Clavier;
+                    Suppression(calques, textes).Q<TextField>().Focus();
+                },
                 ["curseur de durée"] = (calques, textes) => calques[Calque.Ecran].Add(new CurseurDeDuree(textes) { style = { marginLeft = 16f, marginRight = 16f } }),
                 ["accueil"] = (calques, textes) => Accueil(calques, textes),
                 ["accueil, clavier ouvert"] = (calques, textes) => AuClavier(Accueil(calques, textes)),
@@ -230,6 +237,15 @@ namespace Arpendo.Client.Rendu.Tests
         {
             ((FauxSysteme)Systeme.Courant).HauteurDuClavier = PanneauDeRendu.Clavier;
             ecran.Afficher(message, icone, peutContinuer: true);
+        }
+
+        static Modale Suppression(Calques calques, IReadOnlyDictionary<string, string> textes)
+        {
+            var modale = new Modale(textes["supprimerTitre"], textes["supprimerCorps"], Bouton.DAction(textes["supprimerAction"]), Bouton.Texte(textes["annuler"]),
+                new[] { textes["supprimerPseudo"], textes["supprimerCouleur"], textes["supprimerHexagones"], textes["supprimerReattribution"] },
+                (textes["supprimerConsigne"], textes["supprimerMot"]));
+            modale.Ouvrir(calques);
+            return modale;
         }
 
         static EcranDeLaCouleur Couleur(Calques calques, IReadOnlyDictionary<string, string> textes)

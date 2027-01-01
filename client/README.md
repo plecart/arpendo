@@ -347,9 +347,15 @@ plus est une constante, ajoutée à `Icone.Glyphes`, que l'atlas de la police po
 l'écran donne toutes les conditions vraies et leurs textes, et qui montre celle que `Bandeau.Resoudre`
 retient. Sur une page qui a un titre en haut, il se pose sous sa ligne (`LigneAuDessus`), à toute échelle de police.
 Une action seule est à côté du message, et descend dessous dès qu'un mot, de l'un ou de l'autre, s'y
-couperait, mesuré sur les textes (§2.4) ; plus haut que la zone sûre, il s'y arrête et défile. Puis la boîte modale, un titre s'il en faut un, un corps, une action et son annulation.
-Celle-ci se désigne au constructeur : elle est sous l'action, à `space-3`, et le retour Android l'appuie ;
-sans elle, il ne ferme rien. `Modale.EnCours` montre l'indicateur dans l'action et tait le reste.
+couperait, mesuré sur les textes (§2.4) ; plus haut que la zone sûre, il s'y arrête et défile. Puis la boîte modale
+(§2.6), qui reçoit tous ses textes : un titre s'il en faut un, un corps, des conséquences à puce et un mot à écrire
+s'il y en a, une action et son annulation. Celle-ci se désigne au constructeur : elle est sous l'action, à `space-12`,
+et le retour Android l'appuie ; sans elle, il ne ferme rien. `saisieRequise` ajoute la
+consigne, le mot en gras, et `ChampDuMot` : l'action attend que `MotAConfirmer` (« Le domaine ») y reconnaisse le mot, et la
+boîte se centre au-dessus du clavier, le champ et les boutons en vue. Trop haute, tout son contenu défile. `Modale.EnCours`
+montre l'indicateur dans l'action et tait le reste. `Modale.Echec` s'écrit dans l'écart des deux boutons, qui ne grandit que
+si le message n'y tient pas, et s'annonce ; la frappe et le nouvel envoi l'effacent. Chaque ouverture repart d'un champ vide,
+sans échec, du haut.
 `OuvertureAnimee` porte leur entrée et leur sortie, en `motion-base`, et celles de la feuille et de
 « Recentrer ». Deux choses restent à l'écran : la disparition seule du bandeau
 (`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son « Réessayer ».
@@ -433,7 +439,8 @@ sans fin : mesurer autre chose, ou ne changer qu'au-delà de 1 dp. `MiseEnPageSt
 une telle densité ; un état de plus est une ligne de sa table `Etats`, ou d'`EtatsDuJeu` pour l'écran Jeu, dont il vérifie
 aussi qu'une relecture du système ne déplace rien.
 
-Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code, sur l'Accueil (§5.2) :
+Les champs de saisie, celui du choix du pseudo (spec UX §4.1), celui du code, sur l'Accueil (§5.2), et celui du mot
+d'une confirmation (§2.6), `ChampDuMot`, un rectangle en `type-body` dans la boîte modale :
 
 - `ChampDeSaisie`, leur base : une `SaisieFiltree` sans autocorrection, son clavier logiciel et sa longueur
   maximale, `hideMobileInput` vrai, la valeur retenue au banc (#158, décision 7), puis une `LigneDeMessage`. Il expose
@@ -568,7 +575,8 @@ celui de Roboto aurait porté chaque asset au-delà de `garde-taille`.
 
 Chacun porte aussi l'interligne de la spec UX §1.2, qu'USS n'a pas, en part de la taille. Un autre rapport est
 une variante, une ligne de `PolicesDInterface.Variantes` : `Lato-Bold-headline.asset` a les tables de
-`Lato-Bold.asset` et son interligne à elle, sans copier ni l'atlas ni le matériau, qu'elle désigne. Un seul
+`Lato-Bold.asset` et son interligne à elle, sans copier ni l'atlas ni le matériau, qu'elle désigne.
+`Lato-Regular.asset` désigne `Lato-Bold.asset` pour sa graisse 700 : un `<b>` dans un texte en `type-body` prend la vraie graisse. Un seul
 rapport sert les deux paliers d'un jeton quand la hauteur de ligne, qu'UI Toolkit arrondit au pixel supérieur,
 tombe juste à chacun, à 100 % comme à 200 % ; `type-display`, `type-timer` et `type-label` en
 demandent deux, et leur règle sous `.grand-palier` désigne le second. `Lato-Bold-hero` et `Roboto-Medium-nom`
