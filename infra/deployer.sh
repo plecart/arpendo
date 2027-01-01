@@ -164,8 +164,8 @@ compose "$CANDIDAT" pull
 # place, l'archive doit donc être vide ; une archive illisible vaut un refus. L'image `postgres` lit
 # les deux : le volume de données et la Storage Box.
 compose "$CANDIDAT" run --rm --no-deps --entrypoint sh postgres -ec \
-    '[ -s "$PGDATA/PG_VERSION" ] || { archives=$(wal-g backup-list); case $archives in *base_*) exit 1 ;; esac; }' ||
-    echouer "aucune base en place, et l'archive porte des sauvegardes ou ne se lit pas : infra/README.md, « Restaurer la base » — ou un répertoire neuf à WALG_SSH_PREFIX s'il n'y a rien à garder"
+    '[ -s "$PGDATA/PG_VERSION" ] || { echo "aucune base en place, archive :" >&2; archives=$(wal-g backup-list); case $archives in *base_*) echo "$archives" >&2; exit 1 ;; esac; }' ||
+    echouer "la garde des archives a refusé ou échoué, son message est ci-dessus. Sans base en place, avec des sauvegardes : restaurer d'abord (infra/README.md, « Restaurer la base » et « Reconstruire la VM ») — ou un répertoire neuf à WALG_SSH_PREFIX s'il n'y a rien à garder"
 # La migration ne redémarre rien : `--no-recreate` ne démarre la base que si son conteneur
 # n'existe pas (premier déploiement) et laisse tel quel celui qui tourne, même si `POSTGRES_IMAGE`
 # a changé ; `--no-deps` empêche `run` de démarrer — donc de recréer — les dépendances de l'`api`.
