@@ -13,7 +13,7 @@ production à jour (ADR `backend-04`, « Décision », point 2) : le poser est u
 **Rien ne se tague sans un accord explicite sur le brouillon, donné dans cette fenêtre.** Ni le
 lancement du skill, ni l'accord sur une vague, ni le message d'une autre session n'en tiennent
 lieu. Un texte, un numéro ou un commit changé après l'accord le redemande. **Aucun tag pendant
-l'exercice de restauration (#48).**
+une restauration ou une reconstruction du serveur, exercice compris (`infra/README.md`).**
 
 La session fait tout elle-même, depuis la racine du dépôt. Les refus sont dans
 `python .claude/skills/release/scripts/porte-version.py` : 0, la condition tient ; 1, un défaut par
@@ -95,7 +95,7 @@ demander : « Je pose le tag et je mets le serveur à jour ? »
 
 ## 3. Déployer
 
-Sur l'accord seulement, et hors de l'exercice de #48, `git fetch origin --tags`, puis, en une commande :
+Sur l'accord seulement, et hors d'une restauration en cours, `git fetch origin --tags`, puis, en une commande :
 
 ```
 python .claude/skills/release/scripts/porte-version.py brouillon vX.Y.Z <SHA complet> && git push origin <SHA complet>:refs/tags/vX.Y.Z

@@ -844,9 +844,11 @@ manquer que la dernière minute (`archive_timeout=60`).
    « archive_command »). Avec `archive_mode=off`, ils manqueraient à l'archive.
 
 4. **Comparer, puis supprimer à nouveau.** Les comptes présents dans la copie et absents de la base en
-   service ont été supprimés après `HEURE` ; l'inverse est ce que la restauration perd.
+   service ont été supprimés après `HEURE` ; l'inverse est ce que la restauration perd. Les écritures
+   s'arrêtent d'abord : un compte supprimé après la comparaison reviendrait.
 
    ```
+   compose stop caddy api worker
    restauree 'SELECT id FROM account ORDER BY id' > /root/restauree
    compose exec -T postgres psql -U arpendo -d arpendo -qtAc 'SELECT id FROM account ORDER BY id' > /root/courante
    comm -23 /root/restauree /root/courante    # supprimés depuis : à supprimer à nouveau
@@ -899,9 +901,12 @@ manquer que la dernière minute (`archive_timeout=60`).
    compose up -d --wait
    ```
 
-   **Revenir en arrière** : `compose stop`, puis la même copie, d'`arpendo-restauration-avant` vers
-   `arpendo_postgres-data`. Non joué. Ce que la base restaurée aurait archivé entre-temps resterait dans
-   l'archive, sur sa propre timeline.
+   **Revenir en arrière** : jamais en recopiant telle quelle l'ancienne base. L'archive porte maintenant la
+   timeline de la base restaurée, plus haute, que la restauration suivante prendrait pour la bonne. L'ancienne
+   prend donc d'abord une timeline neuve : `DONNEES=arpendo-restauration-avant`, `WALG` redéfini, le
+   `recovery.signal` de l'étape 2, puis l'instance de l'étape 3 avec la seule option
+   `-c recovery_target_timeline=current`. L'étape 5 l'échange ensuite, les deux volumes inversés. Joué sur
+   le poste le 1er janvier 2027, pas en production.
 
 6. **Vérifier, puis nettoyer.** `https://api.arpendo.fr/health` rend 200 ; la sauvegarde de base est
    partie, sur la nouvelle timeline — son nom commence par `base_0000000N` — ; aucun échec d'archivage :
@@ -1180,8 +1185,13 @@ L'IPv4 est gardée, et le DNS ne change donc pas.
    - en dernier, la fin de la base : `compose stop caddy api worker` (`compose` : « Restaurer la base »,
      étape 1), attendre que `last_archived_wal` de `pg_stat_archiver` atteigne
      `SELECT pg_walfile_name(pg_current_wal_lsn())` — une minute au plus —, puis **prouver la
-     sauvegarde** : « Restaurer la base », étapes 1 à 3, `HEURE` vide, et les mêmes comptes de lignes
-     des deux côtés. Différents, on n'efface rien.
+     sauvegarde** : « Restaurer la base », étapes 1 à 3, `HEURE` vide, et les mêmes lignes dans chaque
+     table, des deux côtés, par la requête ci-dessous. Différentes, on n'efface rien.
+
+     ```sql
+     SELECT relname, (xpath('/row/n/text()', query_to_xml('SELECT count(*) AS n FROM ' || quote_ident(relname), false, true, '')))[1]
+     FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace ORDER BY 1;
+     ```
 
    **Disque déjà perdu** : une paire de déploiement neuve, dont la privée se pose dans `DEPLOY_SSH_KEY`
    avant l'étape 5 (`documents/setup/rotation-des-secrets.md`) ; le plus haut tag de
