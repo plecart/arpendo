@@ -315,7 +315,7 @@ signal**, et c'est ce qui rend l'icône reconnaissable dans un tiroir rempli.
 **Silhouette.** Une **capsule verticale posée sur sa pointe arrondie**, proportions 1 : 1,7
 (largeur : hauteur) — la forme de galet dressé que tu as décrite comme un « tic-tac ». Aucun
 membre, aucun visage, aucune articulation : rien à animer, donc rien qui puisse mal s'animer. Elle
-**flotte** à 0,25 fois sa hauteur au-dessus du sol, **immobile au repos** : une animation continue
+**flotte** à 0,09 fois sa hauteur au-dessus du sol, **immobile au repos** : une animation continue
 imposerait le rendu continu, qui ajoute 70 % à la consommation de l'écran de jeu, pour 10 % admis
 (essai 3). Le flottement remplace la marche ; c'est ce qui permet de suivre le GPS sans jamais
 poser un pied. Elle est **penchée vers l'arrière, toujours face à la caméra** : vue d'en haut, à
@@ -339,7 +339,7 @@ que soit la tuile.
 | Corps | couleur du joueur ; flanc droit assombri, reflet `#FDFBF6` en haut à gauche |
 | Premier liseré | `#1A1D18`, 3 % de la hauteur, continu |
 | Contour | `#FDFBF6`, presque deux fois plus large, continu |
-| Disque de contact au sol | `#1A1D18` à 18 %, ellipse aplatie, **sans flou** |
+| Disque de contact | `#1A1D18` à 18 %, posé au sol et vu à l'angle de la caméra, donc presque rond, **sans flou** |
 
 **Jamais de socle** : c'est un personnage qui se promène, pas un pion qu'on pose.
 
@@ -369,7 +369,7 @@ prévoir maintenant coûte une face ; le rétrofitter coûterait le modèle enti
     </clipPath>
   </defs>
   <path d="M60 6 L104 31 L104 81 L60 106 L16 81 L16 31 Z" fill="#3B6DF4" opacity="0.9"/>
-  <ellipse cx="60" cy="116" rx="19" ry="4.5" fill="#1A1D18" opacity="0.18"/>
+  <ellipse cx="60" cy="114" rx="19" ry="16.5" fill="#1A1D18" opacity="0.18"/>
   <rect x="36" y="18" width="48" height="88" rx="24" fill="none" stroke="#FDFBF6" stroke-width="14"/>
   <g clip-path="url(#relCaps)">
     <rect x="36" y="18" width="48" height="88" fill="#3B6DF4"/>

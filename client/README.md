@@ -131,8 +131,8 @@ l'ordre des triangles — le disque de contact, le contour crème, le liseré so
 transparents, après toutes celles de `ProductionDeLaCarte` : le personnage passe devant les tuiles et les immeubles.
 
 Son maillage, son matériau et son prefab, avec le nœud `socket_top` où s'accrochera un accessoire, sont produits sous
-`Assets/Personnage/` par un script d'éditeur, qui porte toutes ses mesures, en dp : sa hauteur au-dessus du sol et
-l'aplatissement de son disque s'y changent en une ligne. Un passage garde les GUID ; sans changement du script, il
+`Assets/Personnage/` par un script d'éditeur, qui porte toutes ses mesures, en dp : sa hauteur au-dessus du sol s'y
+change en une ligne, et son disque suit l'inclinaison de la caméra, `Amorce.Inclinaison`. Un passage garde les GUID ; sans changement du script, il
 n'écrit rien de neuf.
 
 ```

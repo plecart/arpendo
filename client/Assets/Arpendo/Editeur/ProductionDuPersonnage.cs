@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Arpendo.Client;
 using Arpendo.Client.Carte;
 using UnityEditor;
 using UnityEngine;
@@ -28,9 +29,11 @@ namespace Arpendo.Editeur
         const float RayonDuSommet = 3f;
         const float Lisere = 0.03f * Hauteur;
         const float Contour = 1.8f * Lisere;
-        const float Vol = 0.25f * Hauteur;
-        const float RayonDuDisque = 10f;
-        const float AplatissementDuDisque = 4.5f / 19f;
+        const float Vol = 0.09f * Hauteur;
+        const float RayonDuDisque = 18f;
+
+        // Un disque posé au sol, vu sous l'angle de la caméra.
+        static readonly float AplatissementDuDisque = Mathf.Sin((float)Amorce.Inclinaison * Mathf.Deg2Rad);
         const float DebutDuFlanc = 13f / 24f * Rayon;
         const float AxeDuReflet = -10f / 24f * Rayon;
         const float LargeurDuReflet = 5f / 24f * Rayon;
