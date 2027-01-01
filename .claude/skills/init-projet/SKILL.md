@@ -76,6 +76,10 @@ Déterminer le chemin du dépôt `boilerplate` (le demander si nécessaire). On 
 - Lire `git remote -v`. Si un remote GitHub existe, le proposer comme dépôt cible (`owner/repo`).
 - Sinon, demander public ou privé, puis créer le dépôt et son remote `origin` :
   `ecriture-relue.py depot create <owner>/<repo> --private|--public` (« Délégation »).
+- Proposer la suppression automatique des branches mergées, sur laquelle compte le nettoyage de
+  `pr-paralleles` : à son accord, `gh api -X PATCH repos/{owner}/{repo} -F
+  delete_branch_on_merge=true`, puis relire le champ par `gh api repos/{owner}/{repo} --jq
+  .delete_branch_on_merge`. Sur un dépôt déjà peuplé, dire qu'elle vaut pour toutes ses PR.
 - Brancher trunk-based sur `main`.
 
 ### 3. Profil du projet — détecter, puis faire confirmer
@@ -112,7 +116,15 @@ avec le ou les chemins en regard.
 
 Les **zones sensibles** alimentent les points d'arrêt humains de `.claude/rules/contraintes.md`
 — par défaut, les seuls écrans à valider visuellement ; n'en ajouter que sur demande
-explicite de l'utilisateur.
+explicite de l'utilisateur. Une zone ajoutée peut déclarer sa **cadence** : une fois par PR, comme
+un écran, ou « commit sensible » — un arrêt par décision d'accès, de secret ou de donnée
+(« L'arrêt de commit sensible ») —, faite pour ce qui se juge dans le diff, comme une
+authentification. Le skill n'en propose aucune d'office.
+
+Les **niveaux d'exigence des tests** disent, dossier par dossier, où la relecture par bloc et les
+mutations se paient (`cycle-pr` 4.2). Proposer `strict` pour le domaine et les frontières de
+confiance, `léger` ou `aucun test exigé` pour l'outillage et les prototypes ; sans réponse, tout est
+strict. Les **portes du poste** couvrent le code que la CI ne peut pas exécuter ; `n/a` sinon.
 
 Les **sources de vérité** sont les documents de référence du projet (cadrage, spec, ADR…),
 classés par **rang de normativité** — en cas de contradiction, le rang le plus haut l'emporte. Les
@@ -187,11 +199,11 @@ Toute référence croisée cite un **§ ou un titre de section**, jamais un num�
 Lues par `cycle-pr`, `execution-qa` et la génération de CI. `n/a` = étape absente du projet.
 - install      : <cmd>
 - test         : <cmd>                  # suite complète
-- test ciblé   : <cmd> <chemin|motif>   # une seule cible, pour la boucle TDD
+- test ciblé   : <cmd> <chemin|motif>   # une seule cible, pour la boucle TDD ; plusieurs piles → un libellé unique par pile (`test ciblé api`), que lit `mutation.py`
 - test brut    : n/a                    # sortie du lanceur sans résumeur, si le poste en a un (cycle-pr 3.2)
 - validation   : `claude plugin validate . --strict`   # avant chaque push d'un delta sur `.claude/` ou `CLAUDE.md` (cycle-pr 3.2)
 - relecture    : `/code-review medium <n> --include-nits --include-pre-existing`   # commande intégrée ; `relecteur` (cycle-pr/references/passe-relecture.md, « Réveil »)
-- restrictions : `python .claude/skills/cycle-pr/scripts/restrictions-du-delta.py <début>`   # même session, même référence
+- restrictions : `python .claude/skills/cycle-pr/scripts/restrictions-du-delta.py <début>`   # même rôle, même référence
 - sécurité     : `/security-review`     # commande intégrée ; seulement si le diff touche une zone sensible ou une surface exposée
 - lint         : <cmd>
 - format       : <cmd>                  # écrit
@@ -203,6 +215,14 @@ Lues par `cycle-pr`, `execution-qa` et la génération de CI. `n/a` = étape abs
 
 ## Qualité
 - seuil de couverture : <ex. 80 % | aucun>
+- niveaux d'exigence des tests, par dossier — chacun une exigence minimale : **strict**, TDD, tables
+  de cas, passe de relecture par bloc et mutations du `relecteur` (`cycle-pr` 4.2) ; **léger**, TDD
+  sur un cas nominal et un cas d'échec, sans mutation ; **aucun test exigé**, vérifié à l'arrêt
+  visuel. Un fichier relève de la ligne la plus précise qui le couvre ; un dossier sans ligne est
+  strict :
+  - <chemin/> : <strict | léger | aucun test exigé>
+- portes du poste : <n/a | par porte : sa commande, et les chemins qui l'appellent — le code que la CI ne voit pas : éditeur, licence, appareil — cycle-pr 3.2>
+- pièges du poste, lus par les rôles : <n/a | ex. sortie Python en cp1252 sous Windows, hook RTK qui réécrit les commandes>
 - règles sensibles à la plateforme : <n/a si poste et CI ont le même OS | liste, et où chacune est vérifiée — cycle-pr 3.2>
 - gates bloquants en CI : <ex. audit, lint, format:check, typecheck, test>
 - services requis en CI : <ex. postgres:16, redis:7 | aucun>
@@ -211,7 +231,7 @@ Lues par `cycle-pr`, `execution-qa` et la génération de CI. `n/a` = étape abs
 - domaines (nom métier → chemin) — servent aussi de thèmes/milestones à `triage` :
   - <Domaine A> : <chemin/>
   - <Domaine B> : <chemin/>
-- zones sensibles (arrêt humain — cadence dans `.claude/rules/contraintes.md`) : <défaut : écrans à valider visuellement>
+- zones sensibles (arrêt humain — cadence dans `.claude/rules/contraintes.md`) : <défaut : écrans à valider visuellement ; toute autre zone : <zone> — <une fois par PR | commit sensible>>
 - hors périmètre : <ce que le projet ne couvre pas / ne doit pas toucher>
 - surfaces exposées — ce que la QA a le droit de vérifier ; ne lister que ce qui existe :
   <ex. API HTTP, interface web, CLI, persistance, traitements asynchrones, fichiers produits,
@@ -243,9 +263,13 @@ Lues par `cycle-pr`, `execution-qa` et la génération de CI. `n/a` = étape abs
 avant la sortie du draft si elles dévient. Toute PR qui n'est pas l'œuvre d'un bot porte :
 - **assignee** : son auteur ;
 - **un** label de catégorie : celui de l'issue qu'elle ferme ; sans issue, dérivé du type
-  conventional commit — `feat` / `chore` / `refactor` / `ci` → `enhancement`, `fix` → `bug`,
+  conventional commit — `feat` / `chore` / `refactor` / `ci` / `test` → `enhancement`, `fix` → `bug`,
   `docs` → `documentation` ;
 - **le milestone** du domaine de ses fichiers (section « Périmètre »).
+
+Une PR de lot qui ne ferme pas son issue tire sa catégorie de son titre, comme une PR sans issue.
+L'issue fermée porte elle aussi une catégorie et un thème. `porte-merge.py fiche <PR>` le vérifie
+avant le merge (`cycle-pr` Étape 7), sauf l'accord du thème avec les fichiers, qui se juge.
 
 ## Skills du projet
 - <liste retenue>
@@ -275,6 +299,10 @@ du projet — et `skills/` sous `.claude/skills/` (étape 8) :
 refuser la copie entière — le mettre de côté, copier, puis le fusionner à la main. Après la
 fusion, `copie` ne repasse plus : il refuserait sur ce fichier.
 
+**Montrer les accords permanents** — après la copie, afficher à l'utilisateur la section « Accords
+permanents » de `.claude/rules/contraintes.md` : ce que la pipeline fera ensuite sans redemander.
+Retirer de la section ce qu'il refuse ; ce qui reste vaut son accord.
+
 `CLAUDE.md` est copié **tel quel** ici : son placeholder `{{CHEMIN_JOURNAL_OBSERVATIONS}}` se
 remplit à l'étape 9.
 
@@ -293,6 +321,10 @@ encore, le `ci.yml` et le `dependabot.yml` attendent sa première PR de code (é
 - Remplir `{{SETUP_STEPS}}` avec l'action de mise en place officielle de l'écosystème, qui
   provisionne la version du **runtime** épinglée dans « runtime + version » (`actions/setup-node`,
   `astral-sh/setup-uv`, `actions/setup-go`, `actions/setup-java`…).
+- **Une CI rapide dès le départ** : si le lanceur de tests sait paralléliser, un processus par
+  processeur du runner (mesuré sur un projet : 304 → 152 s) ; les dépendances que télécharge l'outil de
+  build restent en cache d'un run à l'autre, une clé par job, calculée après la fusion du trunk
+  (mesuré : 129 → 72 s).
 - Remplir `{{SERVICES}}` depuis « services requis en CI », ou retirer le bloc s'il n'y en a pas.
 - Au-dessus de l'étape `Audit`, écrire en commentaire le seuil de blocage et sa raison.
 - **Épingler chaque `uses:` par empreinte de commit** — ceux du modèle (`{{ACTION_SHA}} #
@@ -539,6 +571,7 @@ jusqu'à la première PR de code, qui les coche (étape 11).
 - [ ] `CLAUDE.md` + `.claude/rules/` + `.claude/agents/` + `settings.json` + `CONTRIBUTING.md`
       copiés (`copie`)
 - [ ] `CLAUDE.md` finalisé (étape 9) : sans `{{CHEMIN_JOURNAL_OBSERVATIONS}}` résiduel
+- [ ] « Accords permanents » de `contraintes.md` montrés à l'utilisateur, ceux qu'il refuse retirés
 - [ ] section « Sources de vérité » renseignée (au minimum : les issues ouvertes)
 - [ ] `ci.yml` généré depuis les commandes réelles, sans champ `{{PLACEHOLDER}}` ni étape `n/a` (les expressions GitHub `${{ … }}` restent)
 - [ ] chaque `uses:` du `ci.yml` épinglé par empreinte + `# <étiquette la plus précise>` ; `permissions: contents: read` en tête
