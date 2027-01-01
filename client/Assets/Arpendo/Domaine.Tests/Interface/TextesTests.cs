@@ -165,7 +165,7 @@ namespace Arpendo.Domaine.Tests.Interface
         [TestCase("supprimerReattribution", "Ton pseudo ne sera jamais réattribué.")]
         [TestCase("supprimerConsigne", "Écris {0} pour confirmer")]
         [TestCase("supprimerMot", "supprimer")]
-        [TestCase("supprimerAction", "Supprimer définitivement")]
+        [TestCase("supprimerAction", "Supprimer définitive\u00ADment")]
         [TestCase("annuler", "Annuler")]
         [TestCase("confirmationPasDeReseau", "Pas de réseau.")]
         [TestCase("compteSupprime", "Ton compte a été supprimé.")]
