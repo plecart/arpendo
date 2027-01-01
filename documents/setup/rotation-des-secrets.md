@@ -80,7 +80,7 @@ est laissé intact au démarrage (doc de l'image `postgres`, « Environment Vari
 **Impact.** Entre les étapes 2 et 4, toute nouvelle connexion de l'api, du worker ou de
 `pg-backup` est refusée : hors du socket local, l'image exige le mot de passe (même « Note 1 »).
 Puis la base et l'api redémarrent. L'archivage WAL-G n'en dépend pas. Une restauration à un instant
-antérieur à la rotation (#48) ramène l'ancien mot de passe, qui vit dans la base sauvegardée : y
+antérieur à la rotation (`infra/README.md`, « Restaurer la base ») ramène l'ancien mot de passe, qui vit dans la base sauvegardée : y
 rejouer l'étape 2 avant de relancer l'api.
 
 ## `WALG_LIBSODIUM_KEY` — la clé de chiffrement des archives
