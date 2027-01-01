@@ -946,7 +946,7 @@ et pour le RGPD (droit à l'effacement, art. 17).
 | **Statistiques dérivées, agrégées et anonymes** | **Indéfiniment** — aucun identifiant de compte, aucune donnée de localisation |
 | Statistiques **nominatives** (rattachées à un `account_id`) | Suivent le sort du compte : purge à la suppression |
 | Toutes données du compte | **Effacement immédiat** à la suppression de compte, sans délai de 30 jours ; survivent l'empreinte du pseudo, les journaux du serveur 30 jours et les archives WAL-G (ligne suivante, §12.2) |
-| **Archives WAL-G de la base** | **7 jours**, chiffrées (ADR `backend-03`), prolongés par les instantanés automatiques de la Storage Box, qui les doublent : leur cadence reste à fixer, et la durée totale avec elle. Elles contiennent les traces brutes et les données d'un compte supprimé jusqu'à leur expiration |
+| **Archives WAL-G de la base** | **7 jours**, chiffrées (ADR `backend-03`), prolongés par les instantanés automatiques de la Storage Box, qui les doublent : un par jour, sept gardés. **14 jours au plus** en tout. Elles contiennent les traces brutes et les données d'un compte supprimé jusqu'à leur expiration |
 
 **Les statistiques n'ont pas besoin des traces GPS brutes.** Les événements de capture contiennent
 tuile, joueur et horodatage — soit tout ce qu'il faut pour calculer distance parcourue, rythme,
@@ -2190,6 +2190,17 @@ de Hetzner : sans joueur, une dépense au-delà de la capacité prévue n'a aucu
 
 Raisonnement : `documents/archive/decision-alertes-de-cout.md`. Répercuté aux §13.10, §13.11 et §16, dans
 `04-chiffrage.md` (§1, §3, §4 et §5) et dans les ADR `backend-05` et `backend-07`.
+
+### 18.27 Révision du 1er janvier 2027, la durée totale des sauvegardes
+
+L'exercice de restauration a été joué en production (#48). Le mainteneur avait fixé la cadence des
+instantanés de la Storage Box le 11 décembre 2026 ; ils ont été activés ce jour-là.
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §12.3 : la cadence des instantanés « reste à fixer, et la durée totale avec elle » | **Un par jour, sept gardés : 14 jours au plus**, ce que dit déjà la politique de confidentialité |
+
+Répercuté au §12.3.
 
 ---
 
