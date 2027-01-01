@@ -73,12 +73,21 @@ namespace Arpendo.Carte.Tests
                 var (largeur, hauteur) = (Etendue(Vector2.right), Etendue(Vector2.up));
                 Assert.That(hauteur / largeur, Is.EqualTo(1.7f).Within(0.05f), angle);
                 Assert.That(hauteur, Is.EqualTo(Hauteur).Within(1f), angle);
-                foreach (var (point, normale) in Bord())
-                {
-                    Attendre(Pixel(point + normale * Lisere / 2f), Hexadecimale(Encre), $"le liseré, {angle}, en {point}", tolerance: 1);
-                    Attendre(Pixel(point + normale * (Lisere + 0.9f * Lisere)), Hexadecimale(Papier), $"le contour, {angle}, en {point}", tolerance: 1);
-                }
+                VerifierLesLiseres(angle);
             }
+        }
+
+        // Le corps s'y confond avec le sol : les deux liserés seuls l'en détachent.
+        [UnityTest]
+        public IEnumerator Sur_une_tuile_de_sa_propre_couleur_ses_deux_liseres_le_detachent([NUnit.Framework.Range(1, 10)] int colorId, [Values] bool sombre)
+        {
+            yield return Ouvrir(colorId, sombre);
+            Oeil.backgroundColor = Hexadecimale(PaletteDesJoueurs.Hexadecimale(colorId));
+
+            yield return Regarder();
+
+            Attendre(Pixel(Milieu), Oeil.backgroundColor, "le corps, de la couleur du sol");
+            VerifierLesLiseres($"couleur {colorId}");
         }
 
         [UnityTest]
@@ -113,6 +122,15 @@ namespace Arpendo.Carte.Tests
         {
             var (colonne, ligne) = ((PanneauDeRendu.Largeur / 2f + place.x) * PixelsParDp, (PanneauDeRendu.Hauteur / 2f + place.y) * PixelsParDp);
             return _vue[(int)ligne * PanneauDeRendu.Largeur * PixelsParDp + (int)colonne];
+        }
+
+        void VerifierLesLiseres(string cas)
+        {
+            foreach (var (point, normale) in Bord())
+            {
+                Attendre(Pixel(point + normale * Lisere / 2f), Hexadecimale(Encre), $"le liseré, {cas}, en {point}", tolerance: 1);
+                Attendre(Pixel(point + normale * (Lisere + 0.9f * Lisere)), Hexadecimale(Papier), $"le contour, {cas}, en {point}", tolerance: 1);
+            }
         }
 
         // La longueur du corps au travers de son centre, jusqu'au liseré, à un pixel près.
