@@ -977,6 +977,14 @@ def test_pg_backup_joint_postgres_avec_ses_identifiants_et_le_meme_wal_g() -> No
     )
 
 
+def test_un_wal_deja_archive_ne_s_ecrase_jamais() -> None:
+    """Un volume de données perdu sous `postgres` en marche : il redémarre seul sur une base vide,
+    dont les WAL peuvent porter les noms des anciens. Sans ce réglage, WAL-G v3.0.10 les remplace
+    sans erreur ; avec lui, l'archivage échoue, et le `worker` alerte.
+    """
+    assert _reglage_de_wal_g("postgres").get("WALG_PREVENT_WAL_OVERWRITE") == "true"
+
+
 @pytest.mark.parametrize("nom", ["postgres", "pg-backup"])
 def test_la_cle_ssh_de_wal_g_est_montee_en_lecture_seule(nom: str) -> None:
     """La clé de la Storage Box vient de l'hôte, en lecture seule, là où WAL-G la cherche."""

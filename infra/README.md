@@ -213,6 +213,7 @@ Une base où `archive_mode` vaut `off` ne déclenche rien.
 | `SSH_PRIVATE_KEY_HOST_PATH` | le chemin de la clé sur l'hôte, montée en lecture seule dans les deux services | oui |
 | `WALG_LIBSODIUM_KEY` | la clé de chiffrement côté client, 32 octets en hexadécimal | oui |
 | `WALG_LIBSODIUM_KEY_TRANSFORM` | `hex` | non — fixé par le compose |
+| `WALG_PREVENT_WAL_OVERWRITE` | `true` : un WAL déjà archivé n'est jamais remplacé par un autre contenu, l'archivage échoue à sa place (« Restaurer la base », fin) | non — fixé par le compose |
 | `POSTGRES_PASSWORD` | le mot de passe de la base, sans caractère réservé d'URL | oui |
 | `POSTGRES_IMAGE` | la référence de l'image publiée | non — `deploiement.env`, écrit à chaque déploiement (« Le déploiement, côté serveur ») |
 
@@ -1154,9 +1155,16 @@ sert donc pas.
 segment 1 : ses WAL et sa première sauvegarde portent les noms des anciens, que WAL-G **écrase sans
 erreur** ; puis la rétention range ses sauvegardes avant celles de l'ancienne (joué sur le poste le
 31 décembre 2026, avec les images de `v0.1.1`). `arpendo-deployer` refuse donc de déployer quand aucune base
-n'est en place et que l'archive porte une sauvegarde, ou ne se lit pas (« Le déploiement, côté serveur »). Trois limites :
-un `compose up` tapé à la main et le redémarrage automatique de `postgres` sur un volume vidé n'ont pas cette
-garde ; le serveur ne l'a qu'une fois déployé un tag qui la porte.
+n'est en place et que l'archive porte une sauvegarde, ou ne se lit pas (« Le déploiement, côté serveur »).
+
+Un `compose up` tapé à la main, ou le redémarrage automatique de `postgres` sur un volume vidé, échappent à
+cette garde. `WALG_PREVENT_WAL_OVERWRITE` les rattrape : le premier WAL de la base vide diffère de l'ancien, son
+archivage échoue, et le `worker` alerte. Joué sur le poste le 1er janvier 2027, volume vidé sous `postgres` en
+marche : les WAL archivés sont intacts, et la sauvegarde de la base vide, qui attend cet archivage, ne se
+termine pas — ni marqueur, ni rétention. Un arrêt brutal, un WAL renvoyé à l'identique et deux restaurations de
+suite archivent, eux, sans échec. Deux limites : les fichiers d'une ancienne sauvegarde de base **du même nom**
+peuvent encore être remplacés, et une base dont l'archive a dépassé la timeline 1 ne croise aucun nom — ses WAL
+passent, à côté des anciens. Le serveur n'a la garde et le réglage qu'une fois déployé un tag qui les porte.
 
 ## Répéter une migration sur la dernière sauvegarde
 
@@ -1180,7 +1188,7 @@ ce que la répétition crée porte le préfixe `arpendo-repetition` et disparaî
   un archivage doit se garder (doc PostgreSQL 17, §25.3.1 : « sending the output of two different
   servers to the same archive directory ») ; et `wal-push` ne vérifie l'existence d'un fichier de
   même nom que si `WALG_PREVENT_WAL_OVERWRITE` est posé (doc WAL-G, `docs/PostgreSQL.md`,
-  v3.0.10). La production pose `archive_mode=on` sur sa ligne de commande, pas dans ses données :
+  v3.0.10), ce que fait le compose, pas ces conteneurs. La production pose `archive_mode=on` sur sa ligne de commande, pas dans ses données :
   le `off` explicite garde contre un `ALTER SYSTEM` futur, que la restauration ramènerait ;
 - des limites sur les trois conteneurs qui travaillent, en plus des 1 536 Mo de la pile
   (« Dimensionnement », en tête de `compose.prod.yml`) : 384 Mo à `backup-fetch`, soit 1 920 Mo ; puis

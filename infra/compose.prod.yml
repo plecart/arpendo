@@ -97,6 +97,10 @@ x-walg: &walg
   # Sans elle, une archive est illisible : la clé vit aussi hors de la machine (ADR `backend-03`).
   WALG_LIBSODIUM_KEY: ${WALG_LIBSODIUM_KEY:?WALG_LIBSODIUM_KEY est requis}
   WALG_LIBSODIUM_KEY_TRANSFORM: hex
+  # Un WAL déjà archivé sous ce nom n'est jamais remplacé par un autre contenu : `wal-push` échoue, et
+  # l'archivage avec lui. Sans cela, une base neuve née sur l'archive d'une autre en écrase les WAL sans
+  # erreur. Renvoyer le même contenu reste un succès (source v3.0.10, `checkWALOverwrite`).
+  WALG_PREVENT_WAL_OVERWRITE: "true"
 
 # La clé SSH de la Storage Box : un fichier de l'hôte, monté en lecture seule là où
 # `SSH_PRIVATE_KEY_PATH` la désigne. Syntaxe longue : lisible champ par champ, par Compose comme
