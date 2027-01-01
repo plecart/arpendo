@@ -613,7 +613,9 @@ Chaque sudoers est validé par `visudo -cf` avant d'être mis en place, et la co
 par `sshd -t` avant le rechargement : un refus ne met rien en place et sort en 1.
 
 **Ensuite**, le script le rappelle en finissant : ouvrir une session de l'administrateur dans un
-second terminal et y passer `sudo -v` avant de fermer celle de root, qui ne se connecte plus ;
+second terminal et y passer `sudo true` avant de fermer celle de root, qui ne se connecte plus —
+`sudo -v` exige un mot de passe dès qu'une règle du compte en demande un, celle du groupe `sudo` ici
+(constaté le 1er janvier 2027) ;
 redémarrer si `/var/run/reboot-required` existe ; **restaurer la base, si des archives existent**
 (« Reconstruire la VM », étape 4) ; retirer la règle du 22 ; poser le tag `vX.Y.Z`,
 ou relancer le workflow `deploy` sur le dernier : le premier déploiement crée la pile, et la base si son
@@ -918,6 +920,15 @@ manquer que la dernière minute (`archive_timeout=60`).
    rm -f /run/arpendo-restauration.env /root/restauree /root/courante
    ```
 
+**Joué le 1er janvier 2027** en production, base presque vide : 16 s de l'extraction à l'instance ouverte,
+arrêtée juste avant la première transaction postérieure à `HEURE` ; 23 s de l'arrêt de la pile à la pile
+saine, à l'étape 5. Un compte supprimé après `HEURE` est revenu, puis a été supprimé à nouveau ; un compte et
+une session nés après ont disparu. Le `worker` émet une alerte `sauvegarde-trop-ancienne` si son premier
+tour précède la sauvegarde : elle se résout à la main.
+
+**Prochain exercice** : la semaine qui précède la publication publique, au plus tard le 30 juin 2027 (#48,
+décision 8).
+
 **La rétention reste juste.** Une base restaurée prend une timeline plus haute que toutes celles de son
 archive, et `delete retain` range par timeline, puis par segment : ses sauvegardes sont les dernières,
 même quand leur numéro de segment recule. Joué : `base_0000000200…0E`, prise après
@@ -1201,7 +1212,8 @@ L'IPv4 est gardée, et le DNS ne change donc pas.
    DONNEES=arpendo_postgres-data
    ```
 
-   et le volume créé avec les étiquettes de Compose, qui le reconnaît alors pour sien :
+   — les deux lectures de `deploiement.env` y échouent, sans effet — et le volume créé avant l'étape 2,
+   avec les étiquettes de Compose, qui le reconnaît alors pour sien :
 
    ```
    docker volume create --label com.docker.compose.project=arpendo --label com.docker.compose.volume=postgres-data "$DONNEES"
@@ -1224,10 +1236,20 @@ L'IPv4 est gardée, et le DNS ne change donc pas.
 **Sans restauration**, l'ancien répertoire des archives s'efface à la main dès la première sauvegarde faite
 dans le neuf : aucune rétention n'y passe plus, et ses archives ont déjà jusqu'à 7 jours (cadrage §12.3).
 
-De l'amorçage à la pile saine (#47, décision 14) : 67 s, puis 80 s de premier déploiement (31 décembre
-2026), gestes de console et restauration non compris. L'ordre ci-dessus, restauration avant déploiement, a
-été répété sur le poste le 31 décembre 2026 avec les images de `v0.1.1` ; **non joué** sur la VM. Le cadrage
-§13.11 vise moins d'une heure pour la machine entière.
+**Joué le 1er janvier 2027**, de bout en bout, base presque vide. Le cadrage §13.11 vise moins d'une heure
+pour la machine entière :
+
+| Geste | Durée |
+|---|---|
+| preuve de la sauvegarde, écritures arrêtées | 23 s |
+| « Rebuild », jusqu'à la première connexion SSH | un peu plus d'une minute |
+| `amorcage.sh` | 63 s |
+| restauration, image tirée comprise | 27 s |
+| déploiement, du run à la pile saine | 52 s |
+| **de l'arrêt des écritures au site de nouveau servi** | **moins de 6 minutes** |
+
+La reprise des secrets depuis KeePass, faite avant, n'y est pas comptée. La base restaurée était identique :
+mêmes comptes de lignes sur les 15 tables, mêmes comptes de joueur.
 
 ### Ce qui vit hors de la VM
 
@@ -1312,7 +1334,9 @@ en erreur sans les autres.
 
 ## Ce qui se vérifie sur la machine — et que rien ici ne prouve
 
-À rejouer après une reconstruction. Les relevés sont du 31 décembre 2026, sur la CX23 :
+À rejouer après une reconstruction. Les relevés sont du 31 décembre 2026, sur la CX23, sauf date
+contraire ; TLS, pages, archivage, SSH, `unattended-upgrades` et `journald` ont été relevés de nouveau sur la
+VM reconstruite le 1er janvier 2027 :
 
 - **TLS** : un certificat public émis par Let's Encrypt pour `API_DOMAIN` et pour `SITE_DOMAIN`, et
   l'enregistrement CAA en place (« Le DNS, chez Scaleway »). *Relevé : les deux certificats.* **Non
@@ -1326,8 +1350,9 @@ en erreur sans les autres.
   compteurs vivent dans la mémoire de l'`api`, sans rien à inspecter : cela se constate à deux
   clients d'adresses publiques distinctes, dont la rafale de l'un, refusée en 429, ne refuse pas
   l'autre. *Relevé : sur 640 requêtes d'une même adresse, 600 réponses 200, puis 429 ; l'`api`
-  journalise l'adresse réelle de chaque visiteur.* **Non vérifié** : qu'une autre adresse passe
-  pendant ce temps.
+  journalise l'adresse réelle de chaque visiteur ; à 11:40:10 UTC, un contrôle de Sentry était servi en
+  200 pendant que l'adresse du poste recevait 429.* Sous cette rafale, 640 requêtes en moins de 5 s,
+  `/health` a rendu 3 fois 503.
 - **Archivage réel** : `pg_stat_archiver` compte des WAL archivés et aucun échec, et
   `wal-g backup-list`, joué dans `pg-backup`, liste la première sauvegarde de base — la clé de la
   Storage Box lisible par l'uid 999, le préfixe, l'utilisateur et la clé libsodium du `.env`
@@ -1338,20 +1363,21 @@ en erreur sans les autres.
   « Conséquences »). Pics, du premier déploiement à une heure plus tard, première sauvegarde comprise,
   base presque vide et sans joueur : `pg-backup` 30 Mo sur 320, `postgres` 186 sur 640, `api` 100 sur
   320, `worker` 78 sur 160, `caddy` 23 sur 96 ; aucun arrêt faute de mémoire. Disque : 3 149 Mo utilisés
-  sur 18 881, dont 1,012 Go d'images.* **Non vérifié** : le pic de l'hôte pendant un déploiement sur une
-  pile en service, où la migration éphémère s'ajoute ; la place que prend chaque tag, à relever au
-  suivant.
+  sur 18 881, dont 1,012 Go d'images. Pendant un déploiement sur la pile en service, migration
+  éphémère comprise (1er janvier 2027, relevé chaque seconde) : 882 Mo au plus, contre 801 au repos.
+  `v0.1.1` a ajouté 0,2 Go d'images à celles de `v0.1.0`.* **Non vérifié** : le premier retrait des images de
+  plus de 14 jours, au plus tôt au déploiement qui suit le 15 janvier 2027 (#39).
 - **SSH** : par clé seule, root interdit. *Relevé.*
 - **`unattended-upgrades` actif** : `apt-config dump | grep Periodic` rend `Update-Package-Lists`
   et `Unattended-Upgrade` à `"1"`, le fichier que pose l'amorçage. *Relevé.*
 - **Les journaux effacés avant 30 jours** (« Les journaux ») : `sudo docker info --format
   '{{.LoggingDriver}}'` rend `journald` ; `systemd-analyze cat-config systemd/journald.conf` montre
   les réglages de `zz-arpendo.conf` en dernier. *Relevé : `journald` pour les cinq conteneurs,
-  `zz-arpendo.conf` lu en dernier.* **Non vérifié** : le lendemain, `sudo ls -l /var/log/journal/*/` et
-  `sudo journalctl --header` montrent un fichier de plus qu'à l'amorçage — la rotation quotidienne —,
-  et `/var/log/syslog` ne reçoit plus que les messages du noyau.
-- **Un `Caddyfile` changé par un tag** s'applique (« Le déploiement, côté serveur »). **Non vérifié**
-  en production.
+  `zz-arpendo.conf` lu en dernier. Le lendemain, `sudo journalctl --header` montre un fichier fermé
+  24 h, à la seconde près, après le précédent.* **Non vérifié** : l'effacement à 28 jours, à partir du
+  30 janvier 2027 (#39) ; que `/var/log/syslog` ne reçoit plus que les messages du noyau.
+- **Un `Caddyfile` changé par un tag** s'applique (« Le déploiement, côté serveur »). *Relevé : celui de
+  `v0.1.1`, appliqué par son déploiement (run 52955824263, 64 s).*
 - **Le moniteur d'uptime Sentry**, sur `https://api.arpendo.fr/health`, vert dès le premier
   déploiement.
 

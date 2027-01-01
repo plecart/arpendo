@@ -235,7 +235,7 @@ sshd -t || {
 systemctl try-reload-or-restart ssh
 
 dire "hôte prêt. La suite :"
-echo "  1. dans un second terminal : ssh $ADMIN@<hôte>, puis sudo -v — root ne se connecte plus ;"
+echo "  1. dans un second terminal : ssh $ADMIN@<hôte>, puis sudo true — root ne se connecte plus ;"
 echo "  2. si /var/run/reboot-required existe : sudo reboot ;"
 echo "  3. si des archives existent, restaurer la base avant tout déploiement (infra/README.md,"
 echo "     « Reconstruire la VM ») : une base neuve les écraserait ;"
