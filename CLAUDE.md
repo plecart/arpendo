@@ -163,12 +163,12 @@ pas choisi par tâche, il est choisi par rôle** au moment de créer l'équipier
 
 | Rôle | Modèle | Confier |
 |---|---|---|
-| `developpeur` | Opus, effort `high` | l'implémentation TDD d'un bloc borné et sa doc descriptive, la correction de tests rouges |
-| `relecteur` | Opus, effort `high` | le protocole de relecture à contexte vierge d'un diff (`cycle-pr` 4.2), commandes intégrées comprises, dans son propre worktree — **un seul par PR**, repris par message |
-| `executant` | Sonnet, effort `high` | codage et commit d'une tranche entièrement spécifiée, cartographie du code, passes mécaniques, mise en place d'`init-projet` |
+| `developpeur` | Opus, effort `medium` | l'implémentation TDD d'un bloc borné et sa doc descriptive, la correction de tests rouges |
+| `relecteur` | Opus, effort `medium` | le protocole de relecture à contexte vierge d'un diff (`cycle-pr` 4.2), commandes intégrées comprises, dans son propre worktree — **un seul par PR**, repris par message |
+| `executant` | Sonnet, effort `medium` | codage et commit d'une tranche entièrement spécifiée, cartographie du code, passes mécaniques, mise en place d'`init-projet` |
 | `releveur` | Haiku, effort `medium` | relevés sans décision : tests, lint, format, croisements, édits verbatim, écritures distantes verbatim |
 | `verificateur` | Opus, effort `medium` | la vérification d'avant-go d'une PR (`cycle-pr` Étape 7), **éphémère, un par (PR, go)**, sans worktree et sans lancer de commande du projet |
-| `unity-specialist`, `unity-ui-specialist`, `unity-shader-specialist` | Sonnet, effort `high` | un avis sans décision sur le code Unity, l'interface UI Toolkit ou les shaders, en lecture et context7 seulement ; la session tranche, puis porte l'avis au brief du `developpeur`, qui n'a pas l'outil `Agent` (ADR `client-08`, « Décision », point 9) |
+| `unity-specialist`, `unity-ui-specialist`, `unity-shader-specialist` | Sonnet, effort `medium` | un avis sans décision sur le code Unity, l'interface UI Toolkit ou les shaders, en lecture et context7 seulement ; la session tranche, puis porte l'avis au brief du `developpeur`, qui n'a pas l'outil `Agent` (ADR `client-08`, « Décision », point 9) |
 
 **Trois axes par rôle, chacun dans son frontmatter.** Le **mandat** — ce que le rôle peut
 trancher — choisit le modèle : **ce qui rend un rôle éligible à un modèle moins cher qu'Opus, c'est un
@@ -187,8 +187,11 @@ travail. L'effort d'une session PR se fixe à son démarrage — le brief de `st
 l'arrêt du briefing vaut pour ses équipiers, celui d'une session d'issue ou de lot se donne avant qu'elle
 démarre, au go du lot ou du découpage, où le lead et la coordinatrice reçoivent aussi le leur.
 
-**Le barème d'effort : `high` au plus, `xhigh` sur accord.** Il vaut pour les sessions et pour les
-équipiers. `xhigh` coûte trop cher pour un usage courant, du code de niveau strict compris : il se
+**Le barème d'effort : `high` au plus, `xhigh` sur accord.** Une session tourne à `high` par défaut.
+Un équipier part à `medium`, celui de son frontmatter ; son appelant écrit `effort` au lancement pour
+les deux autres cas : `low` pour un petit sujet — relevé simple, retouche, doc ou config seule —,
+`high` dès que son travail touche du code de niveau strict (`.claude/pipeline.config.md`, « Qualité »),
+petit ou non. Le `verificateur` reste à `medium`. `xhigh` coûte trop cher pour un usage courant, du code de niveau strict compris : il se
 réserve à un sujet particulier — sécurité ou authentification, concurrence, migration ou perte de
 données possible —, proposé avec sa raison au briefing, au lot ou au découpage, et le mainteneur
 l'accorde pour ce sujet seul. `max` n'est pas au barème. La coordinatrice et le lead tournent à

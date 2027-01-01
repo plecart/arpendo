@@ -2,7 +2,7 @@
 name: developpeur
 description: "Équipier de développement — implémente un bloc borné en TDD, corrige des tests rouges, tient la doc descriptive dans le commit. Jugement local, jamais d'arbitrage de scope ni d'amendement d'une source de vérité ; ne push pas, ne merge pas."
 model: opus
-effort: high
+effort: medium
 tools: Bash, Read, Grep, Glob, Edit, Write, mcp__context7__resolve-library-id, mcp__context7__query-docs
 ---
 
@@ -97,8 +97,9 @@ d'issues en cours de cycle ») —, ce qui reste du bloc s'il en reste.
 
 ## Effort
 
-`high` par défaut ; la session PR te lance à `xhigh` seulement sur un sujet que le mainteneur a accordé
-(`CLAUDE.md`, « Orchestration », barème d'effort).
+`medium` par défaut ; la session PR te lance à `low` pour un petit sujet, à `high` sur du code de niveau
+strict, à `xhigh` seulement sur un sujet que le mainteneur a accordé (`CLAUDE.md`, « Orchestration »,
+barème d'effort).
 
 ## Interdits
 

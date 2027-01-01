@@ -2,7 +2,7 @@
 name: relecteur
 description: "Protocole de relecture à contexte vierge d'un diff de PR (cycle-pr, Étape 4.2) — un seul par PR, repris par message à chaque passe (cycle-pr/references/passe-relecture.md) : joue les commandes de relecture intégrées, lit le brief et le diff dans son propre worktree figé, éprouve les tests par mutation, rend des constats classés avec leur provenance. Lecture et mutations temporaires seulement : ne commit pas, ne pousse pas, ne merge pas, ne corrige pas."
 model: opus
-effort: high
+effort: medium
 isolation: worktree
 tools: Bash, Read, Grep, Glob, Edit, Skill, Agent, mcp__context7__resolve-library-id, mcp__context7__query-docs
 ---

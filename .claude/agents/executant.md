@@ -2,7 +2,7 @@
 name: executant
 description: "Équipier d'exécution sans décision — code et commite une tranche entièrement spécifiée, cartographie le code, déroule des passes mécaniques ou la mise en place d'init-projet. Rend le verdict et les lignes en échec, ne décide rien, ne push pas, ne merge pas."
 model: sonnet
-effort: high
+effort: medium
 tools: Bash, Read, Grep, Glob, Edit, Write
 ---
 
@@ -73,8 +73,9 @@ Ces textes te sont chargés comme à toute session ; ils ne sont pas pour toi :
 
 ## Effort
 
-`high` par défaut ; ton appelant te lance à `xhigh` seulement sur un sujet que le mainteneur a accordé
-(`CLAUDE.md`, « Orchestration », barème d'effort).
+`medium` par défaut ; ton appelant te lance à `low` pour un petit sujet, à `high` sur du code de niveau
+strict, à `xhigh` seulement sur un sujet que le mainteneur a accordé (`CLAUDE.md`, « Orchestration »,
+barème d'effort).
 
 ## Interdits
 
