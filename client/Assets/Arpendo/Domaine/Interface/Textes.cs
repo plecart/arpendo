@@ -331,14 +331,15 @@ namespace Arpendo.Domaine.Interface
             { "parametresVersion", "Version {0}" },
 
             // Cité — spec UX §8.3, ne pas modifier. La confirmation de la suppression du compte : son titre, son
-            // corps, ses quatre conséquences, et son action.
+            // corps, ses quatre conséquences, et son action, qui porte un trait d'union conditionnel : à 200 %, sur un
+            // écran large, son dernier mot ne tient pas sur une ligne du bouton.
             { "supprimerTitre", "Supprimer ton compte\u00A0?" },
             { "supprimerCorps", "Ton compte est effacé immédiatement." },
             { "supprimerPseudo", "Ton pseudo devient «\u00A0Joueur supprimé\u00A0» dans les classements." },
             { "supprimerCouleur", "Ta couleur est libérée." },
             { "supprimerHexagones", "Tes hexagones redeviennent libres." },
             { "supprimerReattribution", "Ton pseudo ne sera jamais réattribué." },
-            { "supprimerAction", "Supprimer définitivement" },
+            { "supprimerAction", "Supprimer définitive\u00ADment" },
 
             // Cité — spec UX §8.3, ne pas modifier. Consigne du champ de cette confirmation : {0}, le mot à écrire,
             // en gras dans la spec ; puis ce mot, que compare `MotAConfirmer`.

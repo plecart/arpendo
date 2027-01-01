@@ -83,6 +83,16 @@ namespace Arpendo.Editeur
                 Ecrire(Dossier + police + ".asset", Fabriquer(police, interligne, caracteres, largeur, hauteur));
             foreach (var (police, jeton, interligne) in Variantes)
                 EcrireLaVariante(police, $"{police}-{jeton}", interligne);
+            DonnerSonGras("Lato-Regular", "Lato-Bold");
+        }
+
+        // Un <b> dans un texte en type-body se dessine dans la vraie graisse, sans quoi TextCore épaissit la maigre.
+        static void DonnerSonGras(string police, string gras)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<FontAsset>(Dossier + police + ".asset");
+            asset.fontWeightTable[(int)TextFontWeight.Bold / 100].regularTypeface = AssetDatabase.LoadAssetAtPath<FontAsset>(Dossier + gras + ".asset");
+            EditorUtility.SetDirty(asset);
+            AssetDatabase.SaveAssetIfDirty(asset);
         }
 
         static FontAsset Fabriquer(string police, float interligne, string caracteres, int largeur, int hauteur)

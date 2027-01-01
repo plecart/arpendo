@@ -1,9 +1,9 @@
 /*
- * Les champs de saisie (ChampDeSaisie, ChampDuPseudo, ChampDuCode) : spec UX §1.7, §1.9, §4.1 et §5.2 ; et la ligne de
- * message, sous un champ ou une action (LigneDeMessage). Ce qui est commun aux champs, puis chacun. Chaque valeur est
- * une variable de Jetons/, hors l'interlettrage, l'épaisseur des traits, la ligne du pseudo et la place de son icône, la
- * hauteur d'icône ôtée à la ligne d'un message, et les marges et le trait que le thème par défaut donne à la saisie, remis
- * à zéro ; ce qu'USS ne porte pas est dit en commentaire.
+ * Les champs de saisie (ChampDeSaisie, ChampDuPseudo, ChampDuCode, ChampDuMot) : spec UX §1.7, §1.9, §2.6, §4.1 et
+ * §5.2 ; et la ligne de message, sous un champ ou une action (LigneDeMessage). Ce qui est commun aux champs, puis chacun.
+ * Chaque valeur est une variable de Jetons/, hors l'interlettrage, l'épaisseur des traits, la ligne du pseudo et la place
+ * de son icône, la hauteur du champ du mot, la hauteur d'icône ôtée à la ligne d'un message, et les marges et le trait que
+ * le thème par défaut donne à la saisie, remis à zéro ; ce qu'USS ne porte pas est dit en commentaire.
  */
 .champ__saisie {
     margin: 0;
@@ -189,6 +189,33 @@
 
 .champ__cadenas {
     color: var(--on-surface-muted);
+}
+
+/* Le mot à écrire d'une confirmation (§2.6) : 60 dp aux deux paliers, hauteur minimale, pour que le texte à 200 % ne soit
+ * pas tronqué. */
+.champ--mot {
+    flex-shrink: 0;
+}
+
+.champ--mot .champ__contour {
+    border-width: 2px;
+    border-color: var(--stroke);
+}
+
+.champ--mot > .champ__saisie:focus > .champ__contour {
+    border-color: var(--accent);
+}
+
+/* Pendant l'envoi, le mot reste lisible : sans l'opacité du thème d'Unity. */
+.champ--mot > .champ__saisie:disabled {
+    opacity: 1;
+}
+
+.champ--mot .unity-base-text-field__input {
+    --taille-du-texte: var(--type-body-size);
+    min-height: 60px;
+    padding: var(--space-1) var(--space-4);
+    -unity-text-align: middle-left;
 }
 
 /* L'icône se centre sur la première ligne du message (Texte). */
