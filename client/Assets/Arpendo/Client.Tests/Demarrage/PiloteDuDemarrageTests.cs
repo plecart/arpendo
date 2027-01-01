@@ -53,10 +53,13 @@ namespace Arpendo.Client.Tests.Demarrage
         bool _reseauPresent;
         int _fins;
         List<string> _annonces;
+        FauxSysteme _systeme;
 
         [SetUp]
         public void Preparer()
         {
+            _systeme = new FauxSysteme();
+            _systeme.Appliquer();
             _relais = new FauxRelais { Reponse = new AucuneSession() };
             _serveur = new FausseTentative { Corps = @"{""id"":""compte-1"",""pseudo"":""Alex""}", Routes = { [LireLaPartie] = (200, EnPartie) } };
             _espacement = new TaskCompletionSource<bool>();
@@ -78,7 +81,11 @@ namespace Arpendo.Client.Tests.Demarrage
         }
 
         [TearDown]
-        public void Ranger() => _panneau.Dispose();
+        public void Ranger()
+        {
+            _panneau.Dispose();
+            _systeme.Dispose();
+        }
 
         static readonly TestCaseData[] Arrets =
         {
@@ -99,6 +106,7 @@ namespace Arpendo.Client.Tests.Demarrage
             _pilote.Derouler();
             Assert.That((Ecrans(), LeBandeau()), Is.EqualTo((ecrans, bandeau)));
             Assert.That((_fins, _calques[Calque.Bandeau].childCount), Is.EqualTo(ecrans == "" ? (1, 0) : (0, 1)));
+            Assert.That(_systeme.Barres.Last().Visibles, Is.EqualTo(ecrans != ""), "les barres du système, masquées sur l'écran Jeu seul");
         }
 
         [Test]
@@ -224,20 +232,22 @@ namespace Arpendo.Client.Tests.Demarrage
         {
             ArriverSurLAccueil();
             Assert.That((Ecrans(), LeBandeau(), _fins), Is.EqualTo(("EcranDAccueil", (string)null, 0)));
-            Assert.That(Lus(), Does.Contain(Textes.Fr["accueilOu"]));
+            Assert.That(Lus(), Does.Contain(Textes.Fr["rejoindreTitre"]));
 
-            Toucher("Créer une partie");
-            Assert.That(Ecrans(), Is.EqualTo("EcranDAccueil, FeuilleModale"));
-            Assert.That(Lus(), Is.EqualTo(new[] { "Joue prudemment", Textes.Fr["avertissementCorps"], "Lire les conditions d'utilisation", "J'ai compris" }));
-
-            Toucher("J'ai compris");
+            Toucher("Créer la partie");
+            Assert.That(Ecrans(), Is.EqualTo("EcranDeLaCouleur"));
             Assert.That(Lus().First(), Is.EqualTo("Choisis ta couleur"));
-            Assert.That(Le("Entrer dans la partie").Actif, Is.False);
+            Assert.That(Le("Suivant").Actif, Is.False);
 
             ToucherLaCouleur(3);
+            Toucher("Suivant");
+            Assert.That(Ecrans(), Is.EqualTo("EcranLeveLaTete"));
+            // Le message au-dessus de « Jouer » a son nœud, vide et muet.
+            Assert.That(Lus().Where(libelle => libelle.Length > 0), Is.EqualTo(new[] { "Lève la tête", "Jamais au volant", "Jamais dans un lieu privé", "Jouer", "Conditions d'utilisation" }));
+
             _serveur.Routes[CreerLaPartie] = (201, Partie);
             _serveur.Routes[LireLaPartie] = (200, EnPartie);
-            Toucher("Entrer dans la partie");
+            Toucher("Jouer");
             Assert.That((Ecrans(), _fins), Is.EqualTo(("", 1)));
             Assert.That(_serveur.Envoyes, Is.EqualTo(new[] { "PUT {}", @"POST {""duration_seconds"":86400,""color_id"":3}" }));
             Assert.That(AssistiveSupport.activeHierarchy, Is.Null);
@@ -260,12 +270,10 @@ namespace Arpendo.Client.Tests.Demarrage
         public void Une_reponse_perdue_a_l_entree_d_un_joueur_inscrit_mene_a_la_carte_sans_message(int statut)
         {
             ArriverSurLAccueil();
-            Toucher("Créer une partie");
-            Toucher("J'ai compris");
-            ToucherLaCouleur(3);
+            AllerALeveLaTete();
             _serveur.Routes[CreerLaPartie] = (statut, "");
             _serveur.Routes[LireLaPartie] = (200, EnPartie);
-            Toucher("Entrer dans la partie");
+            Toucher("Jouer");
             Assert.That((Ecrans(), _fins, string.Join(", ", _annonces)), Is.EqualTo(("", 1, "")));
         }
 
@@ -280,25 +288,25 @@ namespace Arpendo.Client.Tests.Demarrage
         }
 
         [Test]
-        public void La_mise_a_jour_passe_par_dessus_l_Accueil_et_sa_feuille([Values] bool feuille)
+        public void La_mise_a_jour_passe_par_dessus_l_Accueil_et_Leve_la_tete([Values] bool leveLaTete)
         {
             ArriverSurLAccueil();
-            if (feuille)
-                Toucher("Créer une partie");
+            if (leveLaTete)
+                AllerALeveLaTete();
             _serveur.Statut = 426;
             _serveur.Routes.Clear();
-            Toucher(feuille ? "J'ai compris" : "Créer une partie");
-            Assert.That(Ecrans(), Does.EndWith("EcranDeMiseAJour").And.Not.Contains("FeuilleModale"));
+            Toucher(leveLaTete ? "Jouer" : "Créer la partie");
+            Assert.That(Ecrans(), Does.EndWith("EcranDeMiseAJour").And.Not.Contains("EcranLeveLaTete"));
             Assert.That(Lus(), Does.Contain(Textes.Fr["miseAJourAction"]));
         }
 
         [Test]
-        public void Une_session_perdue_sur_la_feuille_mene_a_Connexion()
+        public void Une_session_perdue_sur_Leve_la_tete_mene_a_Connexion()
         {
             ArriverSurLAccueil();
-            Toucher("Créer une partie");
+            AllerALeveLaTete();
             _relais.Reponse = new SessionPerdue("session_remplacee");
-            Toucher("J'ai compris");
+            Toucher("Jouer");
             Assert.That((Ecrans(), LeBandeau()), Is.EqualTo(("EcranDeConnexion", AutreTelephone)));
         }
 
@@ -316,10 +324,12 @@ namespace Arpendo.Client.Tests.Demarrage
             _relais.Reponse = new Jeton("jeton", 1);
             _pilote.Derouler();
             Assert.That(Ecrans(), Is.Empty);
+            Assert.That(_systeme.Barres.Last().Visibles, Is.False);
 
             _serveur.Statut = 426;
             _client.Obtenir("https://api.example/v1/compte");
             Assert.That(Ecrans(), Is.EqualTo("EcranDeMiseAJour"));
+            Assert.That(_systeme.Barres.Last().Visibles, Is.True, "en sortant de l'écran Jeu");
             Assert.That(Lus(), Does.Contain(Textes.Fr["miseAJourAction"]));
         }
 
@@ -396,6 +406,14 @@ namespace Arpendo.Client.Tests.Demarrage
         bool Affiche(string libelle) => Le(libelle).style.display != DisplayStyle.None;
 
         void Toucher(string libelle) => Le(libelle).Appuyer();
+
+        // De l'Accueil à « Lève la tête », d'une partie à créer.
+        void AllerALeveLaTete()
+        {
+            Toucher("Créer la partie");
+            ToucherLaCouleur(3);
+            Toucher("Suivant");
+        }
 
         void ToucherLaCouleur(int colorId)
         {

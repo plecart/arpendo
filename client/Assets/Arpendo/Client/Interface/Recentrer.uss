@@ -29,11 +29,7 @@
     background-color: var(--accent);
 }
 
-.bouton--flottant > .bouton__libelle {
-    display: none;
-}
-
-.bouton__icone {
+.bouton--flottant > .bouton__icone {
     color: var(--accent);
 }
 

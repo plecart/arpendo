@@ -86,6 +86,14 @@ namespace Arpendo.Editeur.Tests
             Assert.That(PlayerSettings.Android.optimizedFramePacing, Is.False);
         }
 
+        // Lu dans classes.jar et libunity.so d'Unity 6000.3.30f1 le 31 décembre 2026 : hors plein écran, la page s'arrête
+        // au-dessus de la barre de navigation, et la barre d'état reste masquée.
+        [Test]
+        public void Le_rendu_va_bord_a_bord_sous_les_barres_du_systeme_et_l_encoche()
+        {
+            Assert.That((PlayerSettings.Android.startInFullscreen, PlayerSettings.Android.renderOutsideSafeArea), Is.EqualTo((true, true)));
+        }
+
         // Le clair vers l'api du poste, en build de développement seulement (PR #184, auto-challenge,
         // point 3).
         [Test]

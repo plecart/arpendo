@@ -51,12 +51,17 @@ namespace Arpendo.Client.Interface
     /// Le panneau n'envoie le retour Android qu'à l'élément qui a le focus : le calque qui se lit garde le
     /// sien sur son porteur, s'il en a un. Un bouton qui se désactive, un toucher à côté ou une boîte qui se
     /// ferme au-dessus le lui rendent.
+    ///
+    /// Les barres du système sont visibles sur une <see cref="Page"/>, et masquées sans elle, sur l'écran Jeu : c'est ici
+    /// seulement que cela se décide, à chaque offre et à chaque relecture du système, qui peut l'oublier.
     /// </remarks>
     public sealed class Calques : VisualElement
     {
         readonly Dictionary<Calque, VisualElement> _plans = new Dictionary<Calque, VisualElement>();
         readonly SortedDictionary<Calque, (AccessibilityHierarchy Hierarchie, Focusable Porteur)> _offertes =
             new SortedDictionary<Calque, (AccessibilityHierarchy, Focusable)>();
+
+        bool _barresVisibles;
 
         /// <summary>La pile, tous ses calques vides.</summary>
         public Calques()
@@ -71,6 +76,7 @@ namespace Arpendo.Client.Interface
                 Add(plan);
             }
             Apparence.Suivre(this);
+            Systeme.Suivre(this, PoserLesBarres);
             RegisterCallback<FocusOutEvent>(perte =>
             {
                 if (perte.relatedTarget == null)
@@ -91,7 +97,8 @@ namespace Arpendo.Client.Interface
 
         /// <summary>
         /// Offre au lecteur d'écran ce que montre un calque, affiché. Il ne lit que le plus haut de ceux qui
-        /// offrent : une boîte modale remplace l'écran, qui revient quand elle se retire.
+        /// offrent : une boîte modale remplace l'écran, qui revient quand elle se retire. Les barres du système suivent ce
+        /// que les calques portent alors.
         /// </summary>
         /// <param name="calque">Le calque.</param>
         /// <param name="hierarchie">Sa hiérarchie, à la place de la précédente ; <c>null</c> la retire.</param>
@@ -107,6 +114,20 @@ namespace Arpendo.Client.Interface
             Poser();
             if (Dessus.Hierarchie != precedente)
                 Dessus.Porteur?.Focus();
+            PoserLesBarres();
+        }
+
+        // Selon la page du plus haut calque qui en porte une.
+        void PoserLesBarres()
+        {
+            var page = Children().SelectMany(plan => plan.Children()).OfType<Page>().LastOrDefault();
+            var visibles = page != null;
+            Systeme.Courant.PoserLesBarres(visibles, visibles && page.HautPale, visibles && page.BasPale);
+            if (visibles == _barresVisibles)
+                return;
+            _barresVisibles = visibles;
+            // La zone sûre vient de changer.
+            Systeme.Relire();
         }
 
         void SurLeLecteurDEcran(bool allume)

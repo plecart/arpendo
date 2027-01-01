@@ -10,7 +10,9 @@ feuille de style charge et peint (#249) : ses adresses, ses polices, ses jetons 
 JavaScript dans le dépôt (#155, décision 11).
 """
 
+import json
 import re
+from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin
@@ -29,6 +31,12 @@ CGU = SITE / "cgu.html"
 
 pour_chaque_page = pytest.mark.parametrize(
     "page", sorted(SITE.glob("*.html")), ids=lambda page: page.name
+)
+
+OUTILS_DES_FORMES = RACINE / "client/Assets/Arpendo/Client/Interface/Formes/Outils~"
+
+MOIS = (
+    "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
 )
 
 SPEC_UX = RACINE / "documents" / "reference" / "02-specification-ux.md"
@@ -304,6 +312,17 @@ def test_les_conditions_portent_leurs_liens_et_eux_seuls() -> None:
         "/confidentialite",
         contact,
         "/suppression-du-compte",
+    ]
+
+
+def test_les_conditions_citent_la_source_de_la_carte_des_couleurs() -> None:
+    """La Licence Ouverte 2.0 exige la source et la date des données (#251, décision 14) : celle de
+    l'extrait versionné. Hors des sections : ce n'est pas une condition."""
+    extrait = json.loads(_texte(OUTILS_DES_FORMES / "bd-topo" / "extrait.json"))
+    donnees = date.fromisoformat(extrait["donnees_du"])
+    assert _elements(CGU, "footer") == [
+        "La carte de la page des couleurs est dessinée d'après la BD TOPO® de l'IGN, données de "
+        f"{MOIS[donnees.month - 1]} {donnees.year}, sous Licence Ouverte 2.0."
     ]
 
 

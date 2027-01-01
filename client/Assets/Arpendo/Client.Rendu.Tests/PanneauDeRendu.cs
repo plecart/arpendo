@@ -40,9 +40,10 @@ namespace Arpendo.Client.Rendu.Tests
 
         public VisualElement Racine { get; }
 
-        /// <summary>Change la taille de l'écran ; la mise en page suivante la suit.</summary>
-        public void Redimensionner(Vector2Int taille)
+        /// <summary>Change la taille de l'écran, en pixels ; la mise en page suivante la suit.</summary>
+        public void Redimensionner(Vector2Int taille, float pixelsParDp)
         {
+            _reglages.scale = pixelsParDp;
             Texture.Release();
             (Texture.width, Texture.height) = (taille.x, taille.y);
         }

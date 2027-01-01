@@ -1,3 +1,5 @@
+using System;
+using Arpendo.Domaine.Interface;
 using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Interface
@@ -39,8 +41,20 @@ namespace Arpendo.Client.Interface
         /// <summary><c>Lock</c>, un cadenas.</summary>
         public const string Cadenas = "\uE2FA";
 
+        /// <summary><c>ArrowRight</c>, une flèche vers la droite.</summary>
+        public const string Fleche = "\uE06C";
+
+        /// <summary><c>ClipboardText</c>, un presse-papiers.</summary>
+        public const string Coller = "\uE198";
+
+        /// <summary><c>SteeringWheel</c>, un volant.</summary>
+        public const string Volant = "\uE9AC";
+
+        /// <summary><c>HouseLine</c>, une maison.</summary>
+        public const string Maison = "\uE2C4";
+
         /// <summary>Tous les glyphes ci-dessus, ceux que l'atlas de Phosphor porte.</summary>
-        public const string Glyphes = Info + Avertissement + Bloquant + Valide + Invalide + Coche + Recentrer + Cadenas;
+        public const string Glyphes = Info + Avertissement + Bloquant + Valide + Invalide + Coche + Recentrer + Cadenas + Fleche + Coller + Volant + Maison;
 
         /// <summary>Une icône, sans dessin tant que <see cref="Montrer"/> n'en donne pas.</summary>
         public Icone()
@@ -60,6 +74,20 @@ namespace Arpendo.Client.Interface
             AddToClassList("icone");
             if (couleur != null)
                 AddToClassList(couleur);
+        }
+
+        /// <summary>Montre l'icône d'un message, à sa couleur, ou retire l'icône de la mise en page.</summary>
+        public void Montrer(IconeDeMessage icone)
+        {
+            var (glyphe, couleur) = icone switch
+            {
+                IconeDeMessage.Aucune => (null, null),
+                IconeDeMessage.Valide => (Valide, "icone--valide"),
+                IconeDeMessage.Erreur => (Invalide, "icone--erreur"),
+                IconeDeMessage.Avertissement => (Avertissement, "icone--avertissement"),
+                _ => throw new ArgumentOutOfRangeException(nameof(icone), icone, null),
+            };
+            Montrer(glyphe, couleur);
         }
     }
 }

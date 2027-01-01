@@ -201,7 +201,7 @@ ouverte quand le mode (`AndroidApplication.onConfigurationChanged`) ou l'échell
 Les animations se lisent par JNI (`animator_duration_scale`), et rien ne signale leur changement. La
 hauteur du clavier logiciel aussi (`ClavierDAndroid`) : `TouchScreenKeyboard.area` est nul sur Android. Et le
 plus grand rayon des coins de l'écran (`CoinsDAndroid`), à partir d'Android 12 ; `null` si le système ne le
-donne pas.
+donne pas. L'interface n'y règle qu'une chose, ses barres (`Page`, plus bas).
 Un test y met le sien (`FauxSysteme`), à chaud.
 
 `Apparence` en tire deux classes, sur la racine de l'interface : `sombre`, que `Jetons/Sombre.uss`
@@ -218,13 +218,31 @@ la sienne (`Calques.Offrir`), celle du calque le plus haut l'emporte — la moda
 la repose chaque fois que le lecteur s'allume. Le calque qui s'offre peut nommer un porteur du focus : tant
 qu'il est le plus haut, le focus lui revient dès que plus rien ne l'a, sans quoi le retour Android se
 perdrait. `ZoneSure` : le cadre de tout ce qui se lit ou se touche
-(§2.3), dans chaque vue ; les fonds et le voile restent dehors, bord à bord. Sur un écran de saisie,
+(§2.3), dans chaque vue ; les fonds et le voile restent dehors, bord à bord. Sur un écran qui peut porter une saisie,
 `new ZoneSure(suitLeClavier: true)` garde aussi son contenu au-dessus du clavier logiciel, dont la
 hauteur se relit à chaque image ; il porte la classe `zone-sure--clavier` tant que le clavier est ouvert.
 `enHaut: false` ôte la marge du haut, pour un parent qui n'y touche pas ; `enBas: false`, celle du bas, pour un
 contenu dont la place la compte déjà. `horsDesCoins: true` garde ce qui est posé au bas de l'écran, à 16 dp
 au moins de ses côtés, à 30 dp au moins du bord et à 8 dp de l'arc des coins (§2.3), même barre du système masquée ; un rayon
 inconnu compte 48 dp.
+
+`Page` : la base des pages qui couvrent la carte — l'attente, la Connexion, le pseudo, l'Accueil, les couleurs, « Lève la
+tête », la mise à jour. Les barres du système, d'état et de navigation, y sont visibles, et masquées sur l'écran Jeu.
+`Calques` seul en décide, sur ce que portent ses calques, chaque fois qu'une vue s'offre et à chaque relecture du système :
+une page de plus hérite de `Page`, et n'a rien à demander. Chaque barre prend sa teinte de ce que la page met
+dessous. L'heure et les icônes de la barre d'état sont claires, foncées là où `Page.HautPale` : le ciel de « Lève la tête »,
+de jour (spec UX §6). Les boutons de la barre de navigation sont clairs, foncés là où `Page.BasPale` : les pages sur le
+signe, de jour.
+
+`ISysteme.PoserLesBarres` les pose par JNI (`FenetreDAndroid`), sur le fil d'interface d'Android : `WindowInsetsController`
+depuis l'API 30, les drapeaux de la vue racine avant. `Screen.fullScreen` n'y suffit pas : à faux, Unity 6000.3 garde la
+barre d'état masquée quand le rendu passe sous l'encoche, et arrête la page au-dessus de la barre de navigation. L'application
+démarre donc en plein écran (`Reglages`), et les barres se posent par-dessus des fonds bord à bord. Unity les masque chaque fois
+que la fenêtre reprend le focus ; la relecture qui suit les remet.
+
+`Screen.safeArea` ne compte que les encoches : `ISysteme.ZoneSure` en retire aussi ce que couvrent les barres, dès qu'elles
+sont demandées, et `Calques` fait relire l'interface quand elles paraissent ou se masquent. `ZoneSure` écarte donc le contenu,
+jamais les fonds.
 
 `FondDeLaCamera` : la caméra principale s'efface sur `surface-dim`, unie, et suit le mode à chaud. C'est
 ce qu'on voit avant la carte, et derrière elle. Le C# ne lit une variable
@@ -233,20 +251,28 @@ que sur l'élément qu'une règle USS vise : `Calques.uss` y reprend le jeton, s
 `Texte` et `Bouton` (`Typographie.uss`, `Boutons.uss`) : tout texte affiché, à son style et à l'échelle
 de police du système, et les boutons : celui d'action (58 / 64 dp, accent), le secondaire (48 dp, contour
 et libellé en accent), le bouton texte (48 dp), le lien, son pendant en petit, celui de
-Google (`Connexion.uss`), et le flottant, un rond de 56 dp sur la carte (`Recentrer.uss`), à icône seule, que
-son libellé nomme au lecteur d'écran. Un texte se replie, un bouton grandit avec lui. Désactivé (§1.9), un
+Google (`Connexion.uss`), et trois à icône seule, que leur libellé nomme au lecteur d'écran : la flèche (84 × 60 /
+90 × 66 dp, accent), le geste de convention sans fond (48 dp), et le flottant, un rond de 56 dp sur la carte
+(`Recentrer.uss`). Un texte se replie, un bouton grandit avec lui. Désactivé (§1.9), un
 bouton prend des couleurs en retrait, sans l'opacité du thème d'Unity ; celui de Google garde les siennes, à
-38 % d'opacité. Sous la classe `page-verte`, celle d'un fond vert bord à bord, le texte est en `on-frame` et le
-bouton d'action s'inverse le jour (§1.9).
-`Pointe` dessine au `Painter2D` la surface de l'action et du secondaire, en pointe des deux côtés (§1.3) : son
-fond, son contour et l'avancée de ses pointes lui viennent de l'USS, et l'avancée ne change pas quand le bouton
-grandit. Un bouton en porte deux, son état pressé sur son état normal : l'appui ne change que l'opacité du
+38 % d'opacité. Sous la classe `page-verte`, celle d'un fond vert bord à bord, le texte est en `on-frame`, le
+bouton d'action s'inverse le jour (§1.9), un lien est souligné et le glyphe d'un avertissement a sa couleur (§1.5).
+`Pointe` dessine au `Painter2D` la surface de l'action, du secondaire et de la flèche, en pointe des deux côtés
+(§1.3) : son fond, son contour et l'avancée de ses pointes lui viennent de l'USS, et l'avancée ne change pas quand le
+bouton grandit. `--pointe-gauche` dit son bord gauche : 1, une pointe ; 0, un bord droit ; -1, une entaille où une autre
+pointe s'emboîte. Un bouton en porte deux, son état pressé sur son état normal : l'appui ne change que l'opacité du
 premier, rien ne se redessine. La cible tactile reste le rectangle.
 `Texte.CentrerSurLaPremiereLigne` tient une icône au milieu de la première ligne du texte
 qu'il accompagne, à toute échelle de police ; `Texte.AmenerEnVue` fait défiler jusqu'au
 message qui paraît, ou jusqu'à ce qui se lit avec lui.
-`Bouton.EnCours` y remplace le libellé par un `Indicateur` (§13.2), qui tourne même animations coupées.
-`ActionEtMessage` pose sous un bouton le message de son échec (§13.3), et l'amène en vue s'il paraît hors d'elle.
+`Bouton.EnCours` y remplace le libellé ou l'icône par un `Indicateur` (§13.2), qui tourne même animations coupées.
+`LigneDeMessage` est le message sous un champ ou une action (§1.9), en `type-label`, derrière l'icône de son état, ou
+une phrase à icône que la page place, en `type-body` ; vide, elle ne prend aucune place.
+`Hexagone` porte la géométrie de l'hexagone, en fonctions pures : ses sommets, ce qu'il contient, ce qu'une droite en
+coupe.
+`DoubleAppui.Ignorer` rend une page, ou un contenu, sourde aux doigts les 500 ms qui suivent son apparition : le second
+appui d'un double appui ne prend pas le bouton qui vient d'en remplacer un autre à la même place. Le lecteur d'écran
+n'attend pas.
 
 `Icone` : un dessin de Phosphor à 24 dp (§1.8), sa couleur à la feuille de qui le porte. Une icône de
 plus est une constante, ajoutée à `Icone.Glyphes`, que l'atlas de la police porte (« `Polices/` »).
@@ -268,7 +294,7 @@ de la spec UX §2.5, ancrée en bas à 55 % de l'écran, quel que soit son conte
 sa hiérarchie du lecteur d'écran : un par étape, gardé d'une ouverture à l'autre. `Montrer` remplace l'un par
 l'autre sans fermer. Le glissement de la poignée, le voile et le retour Android ne la ferment pas : ils lèvent
 `FermetureDemandee`, et qui la tient appelle `Fermer` ou non. `Annulable` à faux coupe les trois, et la
-poignée ne bouge plus ; une étape que le joueur ne ferme jamais n'en montre pas (`ContenuDeFeuille`). Fermée, sur un autre contenu ou rendue non annulable sous le doigt, elle abandonne le
+poignée ne bouge plus. Fermée, sur un autre contenu ou rendue non annulable sous le doigt, elle abandonne le
 glissement en cours ; rouverte ou sur un autre contenu, son corps repart du haut. `GlissementDeFermeture`
 porte le geste et son seuil, que la spec ne fixe pas : un tiers de la hauteur, ou un geste vif. Le clavier ne la fait pas grandir : il prend sa place sur le corps.
 
@@ -288,15 +314,15 @@ de l'accroche, avec son glyphe.
 - `Forme` : une forme en maillage déjà triangulé, d'une teinte, que l'USS lui donne avec son fichier et son
   opacité. Elle se pose sur le carré du signe et en déborde ; elle ne se redessine que si sa taille, son fichier
   ou sa teinte change, et refuse un fichier mal formé.
-- `SigneDePres` : le signe vu de tout près (§4), fond du pseudo, et fait pour l'Accueil et la couleur, qui ne l'ont pas encore, à la même place :
+- `SigneDePres` : le signe vu de tout près (§4), fond du pseudo, de l'Accueil et de la couleur, à la même place :
   l'œuf et l'hexagone au `Painter2D`, l'anneau par la `Forme` de la trame. Il descend de ce qu'il lui manque pour porter la plus
   haute des têtes de ces trois pages, qu'il compose, invisibles, dans la zone sûre, et mesure ligne à ligne
-  (`Texte.Lignes`) ; à 100 %, sous une barre d'état de 24 dp, il ne lui manque rien. `PoserDessous` fait suivre ce qui est sous lui. La classe
-  `tete` place un titre où il l'a mesuré ;
+  (`Texte.Lignes`) ; à 100 %, sous une barre d'état de 24 dp, il ne lui manque rien. `PoserDessous` fait suivre ce qui est sous lui, et
+  `PoserDansLOeuf` pose un dessin sur son œuf, sous sa trame. La classe `tete` place un titre où il l'a mesuré ;
+- `EcranDuSigne` : la page posée sur lui, base du pseudo, de l'Accueil et de la couleur. Sa tête est sur l'hexagone ; ce qui
+  défile, dessous, s'arrête au-dessus du clavier, ou à la marge du bas du dessin, 34 dp ou 5 % de la hauteur, hors des coins ;
 - `Logotype` : le nom sur toute la largeur qu'on lui donne, du trait de sa première lettre à celui de sa
   dernière, d'après les métriques de la police.
-
-`BlocDeMarque` : le signe, le logotype et l'accroche de l'Accueil, dans l'ancien dessin.
 
 `Compte/EcranDeConnexion` (`Connexion.uss`) : l'écran Connexion de la spec UX §4, une vue sans logique —
 `Afficher` lui donne son état, elle lève `ConnexionDemandee`, et `PiloteDeConnexion` la mène. Sous l'action, la
@@ -312,44 +338,61 @@ défile, « Continuer » compris, et un message qui change ramène en haut. Touc
 laisse le focus au champ : le clavier, en se fermant, ôterait le bouton de sous le doigt, et Unity
 perdrait l'appui.
 
-`Partie/EcranDAccueil` (`Accueil.uss`) : l'Accueil (§5), une vue sans logique, que `PiloteDeLAccueil` mène : le
-bloc de marque, « Rejoindre une partie », « ou », « Créer une partie », dans une colonne qui tient sans défiler à
-360 × 800, barres du système comprises. Le clavier la raccourcit : tant que le champ a le focus, chaque mise en
-page amène « Rejoindre une partie » en haut, le bloc de marque hors de l'écran, et rien n'y change de place ;
-fermé, la colonne revient en `motion-base`. Toucher la colonne ailleurs que le champ lui laisse le focus, pour
-la raison de « Continuer », et pour que « Créer une partie » s'atteigne en défilant.
+`Partie/EcranDAccueil` (`Accueil.uss`) : l'Accueil (§5), une vue sans logique, que `PiloteDeLAccueil` mène, sur
+`SigneDePres` : le nom et l'accroche sur l'hexagone, « Rejoindre une partie » puis « Créer ta partie » collés en bas,
+chacun avec son message. 48 dp restent libres en haut à droite pour l'icône Paramètres (#191). Le clavier passe devant
+les blocs, qui gardent leur place dans la colonne : tant que la saisie a le focus, elle défile de ce qu'il faut pour que
+« Rejoindre une partie » reste au-dessus de lui, chaque fois que la place visible ou la hauteur de ce bloc change, ou qu'il bouge sans que le joueur ait défilé ; trop haut
+pour la place qui reste, à 200 %, il s'y montre à partir du champ, sa flèche avec lui. Fermé, tout revient en `motion-base`. Toucher la colonne ailleurs que la
+saisie lui laisse le focus, pour la raison de « Continuer », et pour que « Créer ta partie » s'atteigne en défilant.
 
-`Partie/FeuilleDuParcours` : la feuille par-dessus l'Accueil, une vue sans logique elle aussi —
-l'avertissement (§6), que rien ne ferme que « J'ai compris », puis la couleur (§5.3), sans se refermer entre les
-deux. Le message sous « Entrer dans la partie » prend sa place au corps, qui défile pour garder la grille en vue.
+`Partie/EcranDeLaCouleur` (`Couleurs.uss`) : la page des couleurs (§5.3), une vue sans logique elle aussi, sur
+`SigneDePres` : `MorceauDeCarte` entre l'anneau et l'œuf, `GrilleDesCouleurs`, et « Suivant » ou « Jouer » en bas. Les
+couleurs sont au milieu de la place qui va de l'œuf au bouton. Le message, ⚠, paraît sous elles ou au-dessus du bouton, et se
+prend sur le vide du bas : elles ne bougent que s'il n'y tient pas. À 200 %, tout défile, bouton compris.
+
+`Partie/EcranLeveLaTete` (`Leve.uss`) : « Lève la tête » (§6), une page verte sans relief. `Horizon`, son image, prend la
+place que le texte laisse, du haut de l'écran à 3 % de la hauteur au-dessus du titre, un quart de l'écran au moins : au-delà, le
+texte défile sous elle. Le titre est en `type-hero`, plus petit s'il ne tient pas, coupé après son premier mot. La place du
+message, entre les règles et « Jouer », est gardée tant qu'il ne paraît pas : le titre ne bouge à aucune échelle de police.
 
 `Arpendo.Client.Rendu.Tests` vérifie chaque écran en `fr-XA`, la police du système à 200 %, dans les deux
 modes à 360 × 800, et en clair à 461 × 1024 : tout texte entier, rien hors de son parent, aucun
 recouvrement, et chaque bouton atteignable, en défilant s'il le faut. Un écran de plus est une ligne de la table `Ecrans` de
 `LocaleAllongeeTests`.
 
+À une densité où un dp n'est pas un nombre entier de pixels, UI Toolkit arrondit la largeur et la hauteur d'un élément selon sa
+place. Un `GeometryChangedEvent` qui pose une place d'après la mesure de ce qu'il déplace peut donc le faire à chaque image,
+sans fin : mesurer autre chose, ou ne changer qu'au-delà de 1 dp. `MiseEnPageStableTests` met en page chaque état des pages à
+une telle densité ; un état de plus est une ligne de sa table `Etats`.
+
 Les champs de saisie, celui du choix du pseudo (spec UX §4.1) et celui du code, sur l'Accueil (§5.2) :
 
 - `ChampDeSaisie`, leur base : un `TextField` sans autocorrection, son clavier logiciel et sa longueur
-  maximale, `hideMobileInput` vrai, la valeur retenue au banc (#158, décision 7), puis une ligne sous
-  lui qui porte le message. Il expose la saisie, le message, et `AjouterA`, qui donne à la saisie et à ce qui est sous elle leurs nœuds dans la
-  hiérarchie d'accessibilité de l'écran. `AfficherLeMessage` pose d'un coup le message et l'icône de l'état,
-  celle d'`IconeDeMessage`, devant lui ou au bout de la saisie ; ✕ colore aussi le trait de la
-  saisie. Ce trait, un élément à part, ne déplace rien. `EnCours`
-  montre un `Indicateur` au bout de la saisie, dans une place toujours gardée : le texte ne bouge pas.
-  Un message vide garde sa ligne. Un texte que l'application remet dans la saisie passe par `Remplacer`, qui
-  l'écrit aussi au clavier logiciel : ouvert, celui-ci remet le sien dans la saisie toutes les 100 ms ;
+  maximale, `hideMobileInput` vrai, la valeur retenue au banc (#158, décision 7), puis une `LigneDeMessage`. Il expose
+  la saisie, le message, et `AjouterA`, qui donne à la saisie et à ce qui la suit leurs nœuds dans la
+  hiérarchie d'accessibilité de l'écran. Son contour, un élément derrière le texte que chaque champ dessine, dit le
+  focus et le refus sans rien déplacer. Un texte que l'application remet dans la saisie passe par `Remplacer`, qui
+  l'écrit aussi au lecteur d'écran et au clavier logiciel : ouvert, celui-ci remet le sien dans la saisie toutes les
+  100 ms ;
 - `Compte/ChampDuPseudo`, sous `Assets/Arpendo/Client/` : clavier `Default`, 16 caractères, le
   pseudo en `type-hero` sur un trait de 3 dp, à 24 % de la largeur de l'écran, plus petit dès qu'il ne tient plus sur sa ligne, mesuré.
+  L'icône de l'état, ou l'`Indicateur` d'une vérification, est au bout de la ligne.
   À côté de ✓, « Définitif » et son cadenas prennent la place du message. Il ne juge rien : il signale la frappe et la validation — touche d'action,
   soumission de navigation, perte du focus —, et `ChoixDuPseudo` (« Le domaine ») lui donne son
   message ;
-- `Partie/ChampDuCode`, à côté : clavier `ASCIICapable`, `CodeDePartie.Saisir` à chaque
+- `Partie/ChampDuCode`, avec sa flèche, son icône « coller » et leur message : un seul champ en pointe (`Pointe`), où
+  six traits tiennent la place des lettres à venir. La flèche s'y emboîte à 4 dp ; la saisie et « Coller » s'arrêtent à
+  8 dp de sa cible. Dès que le code, entier, n'a plus sa place à côté de « Coller », mesuré, la flèche passe dessous ;
+  elle ne remonte que s'il a 1 dp de plus.
+  S'il ne l'a toujours pas, à 200 % sur un petit écran, il rapetisse de ce qu'il faut (`MesureDeTexte.Ajuster`).
+  « Coller » lève `CollerDemande` : `PiloteDeLAccueil` lit le presse-papiers (`GUIUtility.systemCopyBuffer`), et
+  `EntreeEnPartie.Coller` y cherche le code. Clavier `ASCIICapable`, `CodeDePartie.Saisir` à chaque
   changement — `Normaliser`, qui coupe à 6 caractères, sauf qu'un code complet refuse la frappe qui
   l'allongerait au lieu de perdre son dernier caractère ; la saisie brute n'est pas bornée, pour
   qu'un collage « K7M P2Q » garde son dernier caractère —, curseur recalé sur les caractères gardés,
   reposé aussi à la mise à jour suivante du panneau. Il signale la frappe, filtrée ; `EntreeEnPartie` lui
-  donne son message.
+  donne son message. Vide, il n'en a pas : son aide ne se lit qu'au lecteur d'écran.
 
 Dans une build de release, la bibliothèque de saisie d'Android que livre Unity (GameTextInput, étiquette
 `gti.InputConnection`) peut écrire au journal d'Android, en niveau D, le texte d'un champ. Mesuré sur
@@ -361,19 +404,27 @@ rapport de bug. Aucun réglage du client ne le coupe sans la réduction du code 
 `Champs.uss` porte leurs styles, chaque valeur en variable de `Jetons/` hors les mesures que son en-tête nomme. La saisie du code est en `type-mono` : Roboto
 Mono, interlettrée de 0,30 em.
 
-Les trois autres composants de l'entrée en partie, sous `Partie/`. Chacun affiche l'état qu'on lui donne et
+Les autres composants de l'entrée en partie, sous `Partie/`. Chacun affiche l'état qu'on lui donne et
 n'en change pas de lui-même : il lève le geste du joueur, et qui le tient répond.
 
-- `CurseurDeDuree` (`Curseur.uss`, §5.1) : les huit crans, la durée choisie en clair. Toute la ligne du rail
+- `CurseurDeDuree` (`Curseur.uss`, §5.1) : le titre « Créer ta partie », la durée choisie au bout de sa ligne, et les
+  huit crans, en points sur le rail, la partie parcourue en accent, sous une poignée hexagonale. Toute la ligne du rail
   se saisit ; `CranLePlusProche` aimante l'appui comme le glissement. Un `ScrollView` reprend le doigt que
   capture l'un de ses éléments : le curseur arrête l'événement avant lui. Flèches au clavier, un seul nœud
   `AccessibilityRole.Slider` au lecteur d'écran, qui lit la durée en toutes lettres et l'incrémente ;
-- `GrilleDesCouleurs` (`Couleurs.uss`, §5.3) : les dix `PastilleDeCouleur`, 5 × 2, et le message sous elles,
-  amené en vue quand il paraît. En lecture, l'indicateur les remplace après 600 ms, aussitôt si c'est
-  « Réessayer » qui relit ; en échec, le message et « Réessayer ». Le cadre garde sa hauteur. La coche prend
-  celui des deux jetons, `surface` ou `on-surface`, qui se lit sur la couleur ;
-- `ApercuDeLaCouleur` (`Couleurs.uss`, §5.3) : trois hexagones jointifs dessinés au `Painter2D`, d'un seul
-  tour, sans arête entre eux (§3.3) ; en `outline` sans couleur choisie. Un décor pour le lecteur d'écran.
+- `GrilleDesCouleurs` (`Couleurs.uss`, §5.3) : les dix `PastilleDeCouleur`, en quinconce, cinq et cinq ; `Places` en donne
+  la taille et l'écart d'après la largeur de l'écran. En lecture, l'indicateur les remplace après 600 ms, aussitôt si
+  c'est « Réessayer » qui relit ; en échec, le message et « Réessayer ». Elle garde sa hauteur ;
+- `PastilleDeCouleur` : un hexagone au `Painter2D`, dont la cible est l'hexagone et non son rectangle (§1.4). Prise, son
+  dessin rayé remplace le plein en `motion-fast`. La coche est crème, ou à l'encre sur les quatre couleurs les plus claires
+  (§1.5) ;
+- `MorceauDeCarte` (`Couleurs.uss`, §5.3) : un quartier de Paris entre l'anneau et l'œuf du signe vu de près. Il remplit
+  le carré du signe, comme une `Forme`, et son fichier donne, couche par couche, ce qui s'y dessine. `Teinte` donne à chaque
+  surface sa couleur sur la carte du jeu, `CouleursDuFond` ou `CouleursDesTuiles`, dans le mode du système ; sans couleur
+  choisie, les trois tuiles sont libres ;
+- `Horizon` (`Leve.uss`, §6) : le soleil, trois collines et un village au `Painter2D`, au tracé de
+  `documents/audit-visuel/directions/g/etats/leve.js`, que `HorizonTests` compare nombre par nombre. Il se rogne sans se
+  déformer, le fond centré, le village au bas, et ne se redessine que si sa taille ou le mode change.
 
 Les couleurs des joueurs viennent de `PaletteDesJoueurs`, par `CouleurDuJoueur`, jamais d'une feuille de style.
 
@@ -384,13 +435,14 @@ Quatre outils, réutilisables par les vues :
   lecteur d'écran l'active. UI Toolkit n'a pas de pont vers TalkBack : la hiérarchie se construit à
   la main (ADR `client-05`, « Contexte »), par le module intégré `com.unity.modules.accessibility`
   du manifeste. `Accessibilite.AjouterLeTexte` et `Bouton.AjouterA` donnent le leur à un texte et à
-  un bouton, `Accessibilite.Ajouter` à un élément d'un autre rôle ; celui d'un élément masqué est inactif,
-  et le lecteur d'écran passe outre. `Accessibilite.Annoncer` lui fait lire un texte apparu, sans déplacer son focus ;
+  un bouton, `Accessibilite.Ajouter` à un élément d'un autre rôle ; celui d'un élément masqué ou sans texte est
+  inactif, et le lecteur d'écran passe outre. `Accessibilite.Annoncer` lui fait lire un texte apparu, sans déplacer son focus ;
 - `EchelleDePolice.Suivre` : la taille que l'USS donne à un texte, multipliée par l'échelle de police
   de `Systeme`, à chaud. UI Toolkit ne suit pas celle d'Android, que la spec UX §1.2 veut suivie
   jusqu'à 200 %. La règle USS donne cette taille en `--taille-du-texte`, sans unité, que lit le C# : la
   taille posée suit aussi un changement de palier ou de classe. Un `font-size` pris à un jeton de taille n'aurait aucun effet ;
-- `MesureDeTexte` : la taille d'un contenu sur une seule ligne, et les métriques de ses lettres dans une police ;
+- `MesureDeTexte` : la taille d'un contenu sur une seule ligne, le plus grand corps où ses lignes tiennent dans une
+  largeur, et les métriques de ses lettres dans une police ;
 - `Ecran` : le passage des unités du panneau aux pixels de l'écran.
 
 `Jetons/` : les jetons de la spec UX §1 en variables USS (ADR `client-07`, « Jetons d'interface »),
@@ -405,19 +457,20 @@ l'interligne, une graisse autre que `bold`, l'ombre d'une élévation, les chiff
 en commentaire, au jeton. `letter-spacing` s'y écrit en px mais se compte en centièmes de cadratin :
 `2px` vaut 0,02 em (mesuré par `EcransDeMarqueTests`, 6000.3.30f1).
 
-`Images/signe-arpendo.svg` : le signe, copie de `documents/assets/signe-arpendo.svg` (ADR
-`client-07`, « Signe »). L'importeur SVG intégré à l'éditeur en fait une image vectorielle d'UI
-Toolkit sans paquet ajouté : son `.meta` porte `svgType: 3`, la valeur de `SVGType.VectorImage`.
-`signe-arpendo-blanc.svg` est le même dessin en blanc : le mode sombre le teinte de son accent, une
-teinte d'UI Toolkit multipliant la couleur du dessin.
-
-`Formes/` : le relief de la page verte, une forme par teinte, et la trame du signe vu de près (§4).
-`Formes/Outils~/preparer_formes.py`, que l'éditeur ignore, les tire des tracés de
-`documents/audit-visuel` et en dit le format ; il les refait à l'octet près. Depuis la racine :
+`Formes/` : le relief de la page verte, une forme par teinte, la trame du signe vu de près (§4), et le quartier du
+morceau de carte (§5.3). Les scripts de `Formes/Outils~/`, que l'éditeur ignore, les écrivent, au format que dit
+`formes.py` ; ils les refont à l'octet près. `preparer_formes.py` tire les trois premières des tracés de
+`documents/audit-visuel`, `preparer_quartier.py` le quartier d'un extrait versionné de la BD TOPO® de l'IGN,
+`bd-topo/extrait.json`. Depuis la racine :
 
 ```
 uv run "client/Assets/Arpendo/Client/Interface/Formes/Outils~/preparer_formes.py"
+uv run "client/Assets/Arpendo/Client/Interface/Formes/Outils~/preparer_quartier.py"
 ```
+
+Avec `--telecharger`, le second refait d'abord l'extrait depuis le service de l'IGN. La licence exige de citer la source
+et la date des données : `bd-topo/LICENCE.md` et le pied des conditions d'utilisation (`infra/site/cgu.html`) les
+portent, et `api/tests/test_site.py` compare ces dernières à l'extrait.
 
 `Polices/` : Lato en `Regular` et `Bold`, soit 400 et 700, pour tout le texte — les fichiers de
 `documents/audit-visuel/directions/d/polices/`, sans changement : la licence réserve le nom à la police
@@ -449,7 +502,7 @@ une variante, une ligne de `PolicesDInterface.Variantes` : `Lato-Bold-headline.a
 rapport sert les deux paliers d'un jeton quand la hauteur de ligne, qu'UI Toolkit arrondit au pixel supérieur,
 tombe juste à chacun, à 100 % comme à 200 % ; `type-display` et `type-label` en demandent deux, et
 `.grand-palier .type-display`, comme `.grand-palier .type-label`, désigne le second. `Lato-Bold-hero` et `Roboto-Medium-nom`
-servent le pseudo saisi et le nom en tête de l'Accueil, dont la spec ne dit pas l'interligne : c'est celui du dessin validé.
+servent `type-hero` et le nom en tête de l'Accueil, dont la spec ne dit pas l'interligne : c'est celui du dessin validé.
 
 `Typographie.uss` porte les styles de texte : une classe par jeton de la spec UX §1.2 et par graisse, sa
 taille et son `FontAsset`. Un jeton y entre avec le premier texte qui l'emploie.
@@ -466,9 +519,10 @@ par `just test-client`, donc en CI :
   comprises, et chacune a la sienne — `MapMs`, `CameraMs` et la profondeur d'appui n'animent pas
   l'interface et restent en C# ;
 - aucun `.uxml` sous `Assets/` ne porte un attribut `text`, `label` ou `tooltip` non vide : les textes
-  viennent de `Textes` (ADR `client-07`, « Les 9 textes ») ;
-- la copie du signe est identique, octet pour octet, à l'original de `documents/assets/`, et le signe
-  blanc, à la couleur près.
+  viennent de `Textes` (ADR `client-07`, « Les 9 textes »).
+
+Le tracé du signe que porte `Signe` est comparé, nombre par nombre, à `documents/assets/signe-arpendo.svg` par
+`FormeTests`, dans l'éditeur (`just test-unity`).
 
 ## Réglages du projet
 
@@ -497,6 +551,9 @@ niveau, et la température de couleur.
 Le frame pacing optimisé d'Android est coupé : en OpenGL ES, il vise 20, 30 ou 60 images par seconde (doc
 d'Unity, « OnDemandRendering »), et il figeait l'application près d'une seconde au réveil d'un rendu au repos
 (« La carte » ; mesuré sur le téléphone le 27 décembre 2026).
+
+L'application démarre en plein écran et rend sous l'encoche : c'est ce qui met les fonds bord à bord, sous les barres du système
+que chaque page montre (« L'interface », `Page`).
 
 Les entrées passent par l'Input System seul, « Input System Package (New) » : le paquet propose sinon à
 chaque ouverture de l'éditeur d'activer ses entrées, en gardant celles de l'Input Manager. Le manifeste le
@@ -727,7 +784,9 @@ disponibilité, l'enregistrement.
 glyphes confondables (spec UX §1.7) —, sa longueur, 6, et la normalisation d'une saisie, que le
 champ applique à la frappe : majuscules, tout caractère hors de l'alphabet ignoré sans message
 (`Filtrer`), coupe à 6 (`Normaliser`) ; `Saisir` y ajoute qu'un code complet refuse la frappe qui
-l'allongerait. La table `contrats/code-partie.json` épingle l'alphabet, la longueur et les cas,
+l'allongerait. `Trouver` lit un texte collé, sans le filtrer : le code qu'est le texte entier, blancs et
+tirets ôtés, ou son premier mot qui en est un en majuscules, celui du message de partage (§7.4). La table
+`contrats/code-partie.json` épingle l'alphabet, la longueur et les cas de `Normaliser`,
 pour le client comme pour le serveur, qui génère les codes. `DureeDePartie` est la table des huit durées
 et de leur verrou de vol, en secondes, dans l'ordre du sélecteur, 24 h présélectionnée (spec UX §5.1) ;
 `contrats/durees-partie.json` en épingle les paires. `PaletteDesJoueurs` est celle des dix couleurs, de
@@ -736,24 +795,32 @@ active, vérifier un code, créer, rejoindre, dater la lecture de l'avertissemen
 issue, son code dans `Echange.Raison` ; une réponse qui ne se lit pas ne dit jamais « aucune partie »
 (`ReponseDeMaPartie.Lue`). La partie active se lit avec les reprises au démarrage, qui attend le
 réseau ; une lecture que lance un geste du joueur n'a qu'une tentative, et échoue aussitôt hors
-ligne. `EncartDeLaDuree` compose l'encart du bloc « Créer une partie » : la fin de la partie dans le
-fuseau donné, changement d'heure compris, et son verrou de vol ; les mois viennent des textes, pas de
-la culture du système.
+ligne. `LigneDeFin` compose la fin de la partie, au bloc « Créer ta partie », dans le fuseau donné, changement
+d'heure compris : « aujourd'hui », « demain » ou la date, comparés en jours du calendrier ; les mois viennent
+des textes, pas de la culture du système.
 
-`EntreeEnPartie` est la logique de l'Accueil et de sa feuille (spec UX §5 à §6), sans vue ;
-`Partie/PiloteDeLAccueil` la mène (« Le démarrage »). Elle reçoit
-les gestes et le retour au premier plan ; elle rend la durée, le code, la feuille — fermée,
-avertissement ou couleur —, la grille des couleurs, l'action en cours, un message par emplacement, l'icône
-de celui du champ — ✕ sur un refus, ⚠ hors ligne — et les boutons actifs. Une seule action à la fois :
-pendant elle, tout geste est sans effet, sauf fermer la
-feuille quand la grille se relit. « Créer une partie » lit la partie active, « Rejoindre » vérifie le
-code, et chacun ouvre la feuille ; rien n'est créé ni rejoint avant « Entrer dans la partie ». Une entrée
-sans réponse exploitable fait relire la partie active avant tout message : le joueur a pu être inscrit.
-Un « déjà dans une partie » reçu à l'entrée la fait relire aussi ; reçu à la vérification du code, seulement
-tant qu'un tel envoi reste sans réponse. Un joueur qui a
-une partie, une session perdue, un compte banni ou une mise à jour requise rendent la main à la séquence
-de démarrage. La grille d'une partie à rejoindre se relit au premier plan et après une couleur prise
-entre-temps, qui n'est plus choisie.
+`EntreeEnPartie` est la logique du parcours d'entrée en partie (spec UX §5 à §6), sans vue ;
+`Partie/PiloteDeLAccueil` la mène (« Le démarrage »). Elle reçoit les gestes et le retour au premier plan ; elle
+rend la page — l'Accueil, la couleur ou « Lève la tête » —, la durée, le code, la grille des couleurs, l'action en
+cours, les boutons actifs, si le bouton de la couleur dit « Suivant » ou « Jouer », et un message à la fois, à sa
+place : sous « Rejoindre une partie » ou « Créer ta partie », sous la grille, ou au-dessus de « Jouer ». Un refus
+du code porte ✕ et met le champ en `danger` ; une panne à l'Accueil porte ⚠ et ne refuse rien.
+
+- **Les pages.** « Créer la partie » lit la partie active, « Rejoindre » vérifie le code, et chacun ouvre la page
+  des couleurs ; « Coller » remplace le code par celui du presse-papiers, s'il en porte un. « Suivant » mène à
+  « Lève la tête » sans rien envoyer. « Jouer », sur l'une ou l'autre page, crée la partie ou la rejoint.
+- **L'avertissement** est accepté dès que « Jouer » est touché sur sa page. Sa date et l'entrée partent sans
+  s'attendre ; chaque nouvel appui la renvoie, et son échec ne se voit pas. L'avertissement accepté, la page des
+  couleurs dit « Jouer », qui renvoie la date lui aussi tant qu'aucun envoi n'a abouti.
+- **Une seule action à la fois** : pendant elle, tout geste est sans effet, sauf le retour quand la grille se
+  relit. Le retour ramène de « Lève la tête » aux couleurs, puis à l'Accueil.
+- **Les couleurs** d'une partie à rejoindre se relisent à l'ouverture de leur page, au retour de « Lève la tête »,
+  au premier plan sur leur page seulement, et après une couleur prise entre-temps, qui n'est plus choisie et y
+  ramène. Tout refus du code ramène à l'Accueil, le code gardé.
+- **Une entrée sans réponse exploitable** fait relire la partie active avant tout message : le joueur a pu être
+  inscrit. Un « déjà dans une partie » reçu à l'entrée la fait relire aussi ; reçu à la vérification du code,
+  seulement tant qu'un tel envoi reste sans réponse. Un joueur qui a une partie, une session perdue, un compte
+  banni ou une mise à jour requise rendent la main à la séquence de démarrage.
 
 `Reseau/` porte `ClassificationDesEchanges`, la règle des échanges HTTP (ADR `backend-11`) :
 d'une réponse — statut, `Retry-After`, octets du corps — ou d'une panne — délai dépassé ou non,
@@ -779,7 +846,7 @@ elle.
 
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles de l'écran du choix
-du pseudo, de l'Accueil et de sa feuille (spec UX §4.1 et §5 à §6), dont six à paramètres, des noms
+du pseudo et du parcours d'entrée en partie (spec UX §4.1 et §5 à §6), dont six à paramètres, des noms
 des dix couleurs (§3.1), des bandeaux de priorité 4 et 5, de l'écran Connexion et de la modale du
 compte banni (spec UX §2.4 et §4), de l'attribution Mapbox (§7.0) et de « Recentrer » (§7.2) ;
 `Mouvement`, les durées en millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ;
@@ -1070,7 +1137,7 @@ la carte directement.
 
 - `Demarrage/PiloteDuDemarrage` déroule la séquence sous l'écran d'attente et montre l'écran de son
   arrêt : l'échec et « Réessayer », Connexion, le choix du pseudo, l'Accueil, ou la mise à jour, qui s'ouvre
-  aussi à tout moment sur une 426, par-dessus une feuille ouverte. Séquence finie, il retire ses écrans,
+  aussi à tout moment sur une 426, par-dessus l'écran affiché. Séquence finie, il retire ses écrans,
   et `Amorce` lance le pilote
   du jeton de carte. Le réseau absent pendant l'attente est le bandeau de priorité 6.
 - `Compte/PiloteDeConnexion` mène l'écran Connexion (spec UX §4) :
@@ -1099,12 +1166,14 @@ la carte directement.
   ligne, l'envoi compris, le bandeau de priorité 6 vient du réseau qu'il lit lui-même, l'écran ne
   lançant aucune requête. Le compte ayant son pseudo, la séquence se redéroule depuis la première
   étape.
-- `Partie/PiloteDeLAccueil` mène l'Accueil et sa feuille (spec UX §5 à §6) : une `EntreeEnPartie` et une
-  `FeuilleDuParcours` neuves par arrivée. Il lui donne la frappe, les gestes et le retour au premier plan
-  (`OnApplicationPause`, que lui passe `Amorce`, et non le focus, que le clavier prend aussi), recompose l'encart chaque seconde, à l'heure et au
-  fuseau du téléphone, et annonce chaque échec au lecteur d'écran. Un échec s'y dit sous son action, jamais dans
-  un bandeau. « Créer une partie », la feuille qui s'ouvre et le départ ferment le clavier. Le joueur entré en
-  partie, la feuille est retirée et la séquence se redéroule : elle trouve sa partie et mène à la carte.
+- `Partie/PiloteDeLAccueil` mène le parcours d'entrée en partie (spec UX §5 à §6) : une `EntreeEnPartie` neuve par
+  arrivée, et ses trois pages, l'Accueil, la couleur et « Lève la tête », qu'il met l'une à la place de l'autre dans le calque
+  de l'écran, d'un coup, chacune avec sa hiérarchie du lecteur d'écran. Hors de l'Accueil, la page garde le focus et le
+  retour Android ramène à la précédente. Une page qui paraît ignore un double appui parti sur la précédente. Il donne à `EntreeEnPartie` la frappe, les gestes et le retour au premier plan
+  (`OnApplicationPause`, que lui passe `Amorce`, et non le focus, que le clavier prend aussi), recompose la ligne de fin chaque seconde, à l'heure et au
+  fuseau du téléphone, et annonce chaque échec au lecteur d'écran. Un échec s'y dit près de son action, jamais dans
+  un bandeau. « Créer la partie », toute page qui remplace l'Accueil et le départ ferment le clavier. Le joueur entré en
+  partie, la séquence se redéroule : elle trouve sa partie et mène à la carte.
 
 `Carte/PiloteDuJetonDeCarte` donne l'heure à `JetonDeCarte` à chaque image et ouvre la carte au premier
 jeton, une seule fois. D'ici là, l'écran est le fond uni de la caméra (`FondDeLaCamera`, « L'interface »),

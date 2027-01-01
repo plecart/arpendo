@@ -18,6 +18,8 @@ namespace Arpendo.Client.Interface
         readonly AndroidJavaObject _vueRacine;
         readonly AndroidJavaObject _cadreVisible;
         readonly int _typeDuClavier;
+        float _couvert;
+        float _hauteur;
 
         /// <summary>Le clavier de l'activité courante. Sur Android seulement.</summary>
         public ClavierDAndroid()
@@ -44,12 +46,14 @@ namespace Arpendo.Client.Interface
         }
 
         // Le cadre visible s'arrête aussi au-dessus de la barre de navigation : elle seule n'est pas un
-        // clavier.
+        // clavier. Son épaisseur coûte une dizaine d'appels : elle ne se relit que si le cadre a changé.
         float ParLeCadreVisible()
         {
             _vueRacine.Call("getWindowVisibleDisplayFrame", _cadreVisible);
             var couvert = Screen.height - _cadreVisible.Get<int>("bottom");
-            return couvert > Screen.safeArea.yMin ? couvert : 0f;
+            if (couvert != _couvert)
+                (_couvert, _hauteur) = (couvert, couvert > Systeme.Courant.ZoneSure.yMin ? couvert : 0f);
+            return _hauteur;
         }
     }
 }

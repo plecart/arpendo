@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Arpendo.Client.Interface;
 using UnityEngine;
 
@@ -26,6 +27,11 @@ namespace Arpendo.Client.Rendu.Tests
         public float HauteurDuClavier { get; set; }
 
         public float? RayonDesCoins { get; set; }
+
+        /// <summary>Ce que l'interface a demandé des barres du système, dans l'ordre ; la dernière demande est leur état.</summary>
+        public List<(bool Visibles, bool HeureFoncee, bool BoutonsFonces)> Barres { get; } = new List<(bool, bool, bool)>();
+
+        public void PoserLesBarres(bool visibles, bool heureFoncee, bool boutonsFonces) => Barres.Add((visibles, heureFoncee, boutonsFonces));
 
         /// <summary>Fait lire à l'interface les réglages du moment.</summary>
         public void Appliquer() => Systeme.Courant = this;

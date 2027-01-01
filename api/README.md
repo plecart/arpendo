@@ -758,7 +758,7 @@ dépôt jetable piégé le fait rougir.
 
 Lire sa partie active, en créer une, vérifier un code, rejoindre et quitter ; lire le résultat d'une
 partie finie et le marquer vu (`domains/partie/routes.py`) ; dater la lecture de l'avertissement
-« Joue prudemment » (`domains/compte/routes.py`). Toutes sont des routes de jeu : un jeton d'accès,
+« Lève la tête » (`domains/compte/routes.py`). Toutes sont des routes de jeu : un jeton d'accès,
 et `403 pseudo_requis` sans pseudo.
 
 ```

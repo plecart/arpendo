@@ -4,16 +4,17 @@ using System.Linq;
 using System.Threading.Tasks;
 using Arpendo.Domaine.Compte;
 using Arpendo.Domaine.Interface;
+using Arpendo.Domaine.Reseau;
 
 namespace Arpendo.Domaine.Partie
 {
-    /// <summary>L'action en cours sur l'Accueil ou dans sa feuille : une seule à la fois.</summary>
+    /// <summary>L'action en cours dans le parcours d'entrée en partie : une seule à la fois.</summary>
     public enum ActionDeLAccueil
     {
         /// <summary>Aucune : les gestes ont leur effet.</summary>
         Aucune,
 
-        /// <summary>« Créer une partie » : le serveur dit si le joueur a déjà une partie ; rien n'est créé.</summary>
+        /// <summary>« Créer la partie » : le serveur dit si le joueur a déjà une partie ; rien n'est créé.</summary>
         Creation,
 
         /// <summary>« Rejoindre » : le code se vérifie.</summary>
@@ -22,24 +23,24 @@ namespace Arpendo.Domaine.Partie
         /// <summary>La grille se relit ; <see cref="EntreeEnPartie.Grille"/> le dit aussi.</summary>
         LectureDesCouleurs,
 
-        /// <summary>« Entrer dans la partie » : la partie se crée ou se rejoint.</summary>
+        /// <summary>« Jouer » : la partie se crée ou se rejoint.</summary>
         Entree,
     }
 
-    /// <summary>La feuille modale du parcours d'entrée en partie (spec UX §5.3 et §6).</summary>
-    public enum FeuilleDEntree
+    /// <summary>La page affichée du parcours d'entrée en partie (spec UX §5 à §6).</summary>
+    public enum PageDEntree
     {
-        /// <summary>Fermée : l'Accueil seul.</summary>
-        Fermee,
-
-        /// <summary>L'avertissement « Joue prudemment ».</summary>
-        Avertissement,
+        /// <summary>L'Accueil : créer, ou rejoindre par un code.</summary>
+        Accueil,
 
         /// <summary>Le choix de la couleur.</summary>
         Couleur,
+
+        /// <summary>L'avertissement « Lève la tête ».</summary>
+        LeveLaTete,
     }
 
-    /// <summary>L'état de la grille des couleurs (spec UX §5.3, « États d'une pastille »).</summary>
+    /// <summary>L'état de la grille des couleurs (spec UX §5.3, « États d'une couleur »).</summary>
     public enum EtatDeLaGrille
     {
         /// <summary>Les couleurs prises sont connues.</summary>
@@ -54,13 +55,14 @@ namespace Arpendo.Domaine.Partie
     }
 
     /// <summary>
-    /// La logique de l'Accueil et de sa feuille (spec UX §5 à §6) : créer une partie ou en rejoindre une par
-    /// son code, lire l'avertissement une fois, choisir sa couleur, entrer. La vue lui donne les gestes et
-    /// affiche ses sorties à chaque <see cref="Change"/>. Une instance par arrivée sur l'Accueil.
+    /// La logique du parcours d'entrée en partie (spec UX §5 à §6) : créer une partie ou en rejoindre une par
+    /// son code, choisir sa couleur, accepter une fois l'avertissement « Lève la tête », entrer. La vue lui
+    /// donne les gestes et affiche ses sorties à chaque <see cref="Change"/>. Une instance par arrivée sur
+    /// l'Accueil.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Un geste est sans effet pendant une action, frappe du code comprise ; seule la fermeture de la feuille
+    /// Un geste est sans effet pendant une action, frappe du code comprise ; seul <see cref="Revenir"/>
     /// interrompt une lecture des couleurs, dont la réponse est alors périmée. Un geste qui a un effet efface
     /// le message du précédent.
     /// </para>
@@ -71,7 +73,8 @@ namespace Arpendo.Domaine.Partie
     /// </para>
     /// <para>
     /// Une exception d'un appel laisse l'écran comme un serveur injoignable, et remonte par la tâche du geste
-    /// qui l'a lancé : à la vue de la journaliser.
+    /// qui l'a lancé : à la vue de la journaliser. Celle de la date de l'avertissement remonte de même, sans
+    /// rien changer à l'écran.
     /// </para>
     /// </remarks>
     public sealed class EntreeEnPartie
@@ -79,25 +82,21 @@ namespace Arpendo.Domaine.Partie
         const string DejaDansUnePartie = "deja_dans_une_partie";
         const string CouleurPrise = "couleur_prise";
         const string ServeurInjoignable = "attenteServeurInjoignable";
-        const string CodeHorsLigne = "codeHorsLigne";
 
         // Où s'affiche le message : il n'y en a qu'un.
         enum Lieu
         {
             Aucun,
-            SousLeChamp,
             SousRejoindre,
             SousCreer,
             SousLaGrille,
-            SousEntrer,
+            SurJouer,
         }
 
         readonly IPartieDuJoueur partie;
         readonly IReadOnlyDictionary<string, string> textes;
 
-        bool avertissementLu;
-
-        // La feuille ouverte vient de « Rejoindre », et non de « Créer une partie ».
+        // Le parcours vient de « Rejoindre », et non de « Créer la partie ».
         bool parLeCode;
         bool grilleEnErreur;
 
@@ -109,20 +108,23 @@ namespace Arpendo.Domaine.Partie
         // prouve pas : l'envoi peut encore aboutir.
         bool envoiSansReponse;
 
-        // Avance à la fermeture de la feuille et à la fin : une réponse demandée à une autre version est périmée.
+        // Avance au retour à l'Accueil et à la fin : une réponse demandée à une autre version est périmée.
         int version;
+
+        // La date de l'acceptation est sur le compte : le serveur l'a dit, ou son envoi a abouti.
+        bool dateInscrite;
 
         bool fini;
 
         /// <summary>L'Accueil, la durée présélectionnée et le champ du code vide.</summary>
         /// <param name="partie">La partie du joueur.</param>
         /// <param name="textes">La table des textes.</param>
-        /// <param name="avertissementLu">Vrai si le compte a déjà lu l'avertissement.</param>
-        public EntreeEnPartie(IPartieDuJoueur partie, IReadOnlyDictionary<string, string> textes, bool avertissementLu)
+        /// <param name="avertissementAccepte">Vrai si le compte a déjà accepté l'avertissement.</param>
+        public EntreeEnPartie(IPartieDuJoueur partie, IReadOnlyDictionary<string, string> textes, bool avertissementAccepte)
         {
             this.partie = partie;
             this.textes = textes;
-            this.avertissementLu = avertissementLu;
+            AvertissementAccepte = dateInscrite = avertissementAccepte;
         }
 
         /// <summary>La durée choisie, 24 h au départ.</summary>
@@ -134,8 +136,12 @@ namespace Arpendo.Domaine.Partie
         /// <summary>L'action en cours : son bouton passe en indicateur.</summary>
         public ActionDeLAccueil ActionEnCours { get; private set; }
 
-        /// <summary>La feuille.</summary>
-        public FeuilleDEntree Feuille { get; private set; }
+        /// <summary>La page affichée.</summary>
+        public PageDEntree Page { get; private set; }
+
+        /// <summary>L'avertissement est accepté : le bouton de la couleur dit « Jouer » ; il dit « Suivant »
+        /// sinon.</summary>
+        public bool AvertissementAccepte { get; private set; }
 
         /// <summary>Les <c>color_id</c> pris, les derniers connus ; aucun pour une partie à créer.</summary>
         public IReadOnlyList<int> CouleursPrises { get; private set; } = Array.Empty<int>();
@@ -149,44 +155,44 @@ namespace Arpendo.Domaine.Partie
             : grilleEnErreur ? EtatDeLaGrille.Erreur
             : EtatDeLaGrille.Prete;
 
-        /// <summary>Le message sous le champ du code : un refus, ou l'aide d'un champ vide ; vide sinon.</summary>
-        public string MessageDuCode => Code.Length == 0 ? textes["codeAide"] : Message(Lieu.SousLeChamp);
-
-        /// <summary>L'icône devant <see cref="MessageDuCode"/> : ✕ sur un refus du code, ⚠ hors ligne, où rien n'est
-        /// refusé, aucune sinon.</summary>
-        public IconeDeMessage IconeDuCode =>
-            lieu != Lieu.SousLeChamp ? IconeDeMessage.Aucune
-            : cle == CodeHorsLigne ? IconeDeMessage.Avertissement
-            : IconeDeMessage.Erreur;
-
-        /// <summary>Le message sous « Rejoindre », ou une chaîne vide.</summary>
+        /// <summary>Le message sous « Rejoindre une partie », ou une chaîne vide.</summary>
         public string MessageDeRejoindre => Message(Lieu.SousRejoindre);
 
-        /// <summary>Le message sous « Créer une partie », ou une chaîne vide.</summary>
+        /// <summary>L'icône devant <see cref="MessageDeRejoindre"/>, aucune s'il est vide : ✕ sur un refus du code, ⚠ sur une
+        /// panne, où rien n'est refusé.</summary>
+        public IconeDeMessage IconeDeRejoindre { get; private set; }
+
+        /// <summary>Le message sous « Créer ta partie », ou une chaîne vide.</summary>
         public string MessageDeCreer => Message(Lieu.SousCreer);
 
         /// <summary>Le message de la grille, ou une chaîne vide : l'échec de sa lecture tant qu'elle est en
         /// erreur, ou la couleur choisie qui vient d'être prise.</summary>
         public string MessageDeLaGrille => Grille == EtatDeLaGrille.Erreur ? textes["couleursErreur"] : Message(Lieu.SousLaGrille);
 
-        /// <summary>Le message sous « Entrer dans la partie », ou une chaîne vide.</summary>
-        public string MessageDEntrer => Message(Lieu.SousEntrer);
+        /// <summary>Le message au-dessus de « Jouer », sur la page affichée, ou une chaîne vide.</summary>
+        public string MessageDeJouer => Message(Lieu.SurJouer);
 
-        /// <summary>« Créer une partie » est actif.</summary>
+        /// <summary>« Créer la partie » est actif.</summary>
         public bool PeutCreer => AccueilLibre;
 
         /// <summary>« Rejoindre » est actif : le code est complet.</summary>
         public bool PeutRejoindre => AccueilLibre && Code.Length == CodeDePartie.Longueur;
 
-        /// <summary>« Entrer dans la partie » est actif : une couleur est choisie.</summary>
-        public bool PeutEntrer => CouleurLibre && CouleurChoisie != null;
+        /// <summary>« Suivant » est actif : une couleur est choisie, et l'avertissement reste à accepter.</summary>
+        public bool PeutContinuer => CouleurLibre && CouleurChoisie != null && !AvertissementAccepte;
+
+        /// <summary>« Jouer » est actif : sur la page des couleurs, une couleur choisie et l'avertissement déjà
+        /// accepté ; sur « Lève la tête », toujours, hors d'une entrée.</summary>
+        public bool PeutJouer =>
+            Page == PageDEntree.LeveLaTete ? ActionEnCours == ActionDeLAccueil.Aucune
+            : CouleurLibre && CouleurChoisie != null && AvertissementAccepte;
 
         /// <summary>« Réessayer » est offert, à la place de la grille.</summary>
         public bool PeutReessayer => CouleurLibre && grilleEnErreur;
 
-        /// <summary>La feuille peut se fermer : jamais l'avertissement, qui n'a que « J'ai compris » (spec UX
-        /// §6), ni pendant l'entrée.</summary>
-        public bool PeutFermer => Feuille == FeuilleDEntree.Couleur && ActionEnCours != ActionDeLAccueil.Entree;
+        /// <summary>Le retour a un effet : hors de l'Accueil, et jamais pendant l'entrée, qui peut être en train
+        /// d'inscrire le joueur.</summary>
+        public bool PeutRevenir => Page != PageDEntree.Accueil && ActionEnCours != ActionDeLAccueil.Entree;
 
         /// <summary>Signalé après chaque changement d'une sortie.</summary>
         public event Action Change;
@@ -198,12 +204,12 @@ namespace Arpendo.Domaine.Partie
         /// </summary>
         public event Action SequenceAReprendre;
 
-        bool AccueilLibre => !fini && Feuille == FeuilleDEntree.Fermee && ActionEnCours == ActionDeLAccueil.Aucune;
+        bool AccueilLibre => !fini && Page == PageDEntree.Accueil && ActionEnCours == ActionDeLAccueil.Aucune;
 
-        // La fin ferme la feuille.
-        bool CouleurLibre => Feuille == FeuilleDEntree.Couleur && ActionEnCours == ActionDeLAccueil.Aucune;
+        // La fin ramène à l'Accueil.
+        bool CouleurLibre => Page == PageDEntree.Couleur && ActionEnCours == ActionDeLAccueil.Aucune;
 
-        /// <summary>Une pastille est tappable : la grille est prête, et sa couleur n'est pas prise.</summary>
+        /// <summary>Une couleur est tappable : la grille est prête, et elle n'est pas prise.</summary>
         /// <param name="colorId">Un <c>color_id</c>.</param>
         /// <returns>Vrai aussi pour la couleur déjà choisie.</returns>
         public bool PeutChoisir(int colorId) =>
@@ -232,29 +238,27 @@ namespace Arpendo.Domaine.Partie
             Change?.Invoke();
         }
 
-        /// <summary>« Créer une partie » : ouvre la feuille si le joueur n'a pas de partie active.</summary>
+        /// <summary>« Coller » : le code que porte le texte remplace la saisie ; sans code, rien ne change. Rien ne
+        /// part tout seul.</summary>
+        /// <param name="texte">Le texte du presse-papiers, où cherche <see cref="CodeDePartie.Trouver"/>.</param>
+        public void Coller(string texte)
+        {
+            if (!AccueilLibre || !(CodeDePartie.Trouver(texte) is string code))
+                return;
+            Code = code;
+            Effacer();
+            Change?.Invoke();
+        }
+
+        /// <summary>« Créer la partie » : ouvre la page des couleurs si le joueur n'a pas de partie active.</summary>
         /// <returns>La lecture lancée, une tâche terminée si <see cref="PeutCreer"/> est faux.</returns>
         public Task Creer() => Geste(PeutCreer, ActionDeLAccueil.Creation, PreparerLaCreation);
 
-        /// <summary>« Rejoindre » : vérifie le code, et ouvre la feuille s'il se rejoint.</summary>
+        /// <summary>« Rejoindre » : vérifie le code, et ouvre la page des couleurs s'il se rejoint.</summary>
         /// <returns>La vérification lancée, une tâche terminée si <see cref="PeutRejoindre"/> est faux.</returns>
         public Task Rejoindre() => Geste(PeutRejoindre, ActionDeLAccueil.Verification, LireLesCouleurs);
 
-        /// <summary>« J'ai compris » : passe à la couleur, sans attendre l'envoi de la lecture, dont l'échec ne
-        /// se voit pas. Sans effet hors de l'avertissement.</summary>
-        /// <returns>L'envoi de la lecture.</returns>
-        public async Task Comprendre()
-        {
-            if (Feuille != FeuilleDEntree.Avertissement)
-                return;
-            avertissementLu = true;
-            Feuille = FeuilleDEntree.Couleur;
-            Change?.Invoke();
-            if ((await partie.DaterLAvertissement()).EstALaSequence)
-                Finir();
-        }
-
-        /// <summary>Le toucher d'une pastille. Sans effet si <see cref="PeutChoisir"/> est faux.</summary>
+        /// <summary>Le toucher d'une couleur. Sans effet si <see cref="PeutChoisir"/> est faux.</summary>
         /// <param name="colorId">Son <c>color_id</c>.</param>
         public void ChoisirLaCouleur(int colorId)
         {
@@ -270,31 +274,74 @@ namespace Arpendo.Domaine.Partie
         public Task Reessayer() => Geste(PeutReessayer, ActionDeLAccueil.LectureDesCouleurs, LireLesCouleurs);
 
         /// <summary>
-        /// Le retour de l'application au premier plan : relit les couleurs d'une partie à rejoindre, la feuille
-        /// au choix de la couleur. Sans effet sinon. Ce n'est pas un geste du joueur : le message reste.
+        /// Le retour de l'application au premier plan : relit les couleurs d'une partie à rejoindre, sur leur
+        /// page seulement. Sans effet sinon. Ce n'est pas un geste du joueur : le message reste.
         /// </summary>
         /// <returns>La lecture lancée, une tâche terminée sinon.</returns>
         public Task RevenirAuPremierPlan() =>
             CouleurLibre && parLeCode ? Mener(ActionDeLAccueil.LectureDesCouleurs, LireLesCouleurs) : Task.CompletedTask;
 
-        /// <summary>« Entrer dans la partie » : la crée, ou la rejoint, en un seul envoi.</summary>
-        /// <returns>L'entrée lancée, une tâche terminée si <see cref="PeutEntrer"/> est faux.</returns>
-        public Task Entrer() => Geste(PeutEntrer, ActionDeLAccueil.Entree, Participer);
-
-        /// <summary>Glissement, voile ou retour Android : ferme la feuille et oublie la couleur, sans rien
-        /// envoyer. Sans effet si <see cref="PeutFermer"/> est faux.</summary>
-        public void Fermer()
+        /// <summary>« Suivant » : mène à « Lève la tête », sans rien envoyer ni accepter. Sans effet si
+        /// <see cref="PeutContinuer"/> est faux.</summary>
+        public void Suivant()
         {
-            if (!PeutFermer)
+            if (!PeutContinuer)
                 return;
-            version++;
-            FermerLaFeuille();
+            Page = PageDEntree.LeveLaTete;
+            Effacer();
             Change?.Invoke();
+        }
+
+        /// <summary>
+        /// « Jouer » : crée la partie, ou la rejoint, en un seul envoi. Sur « Lève la tête », il accepte aussi
+        /// l'avertissement, et en envoie la date à chaque appui, le serveur gardant la première ; sur les couleurs, il
+        /// la renvoie tant qu'aucun envoi n'a abouti. Elle et l'entrée partent sans s'attendre, et l'échec de la date
+        /// ne se voit pas.
+        /// </summary>
+        /// <returns>L'entrée lancée, et l'envoi de la date ; une tâche terminée si <see cref="PeutJouer"/> est
+        /// faux.</returns>
+        public Task Jouer()
+        {
+            if (!PeutJouer || (Page == PageDEntree.Couleur && dateInscrite))
+                return Entrer();
+            AvertissementAccepte = true;
+            var date = DaterLAvertissement();
+            // Une date qui rend la main aussitôt à la séquence laisse PeutJouer faux : rien d'autre ne part.
+            return Task.WhenAll(Entrer(), date);
+        }
+
+        /// <summary>
+        /// Le retour Android : de « Lève la tête » aux couleurs, qui se relisent si la partie se rejoint par son
+        /// code ; des couleurs à l'Accueil, la couleur oubliée et une lecture en cours périmée. Sans effet si
+        /// <see cref="PeutRevenir"/> est faux.
+        /// </summary>
+        /// <returns>La lecture lancée, une tâche terminée sinon.</returns>
+        public Task Revenir()
+        {
+            if (!PeutRevenir)
+                return Task.CompletedTask;
+            if (Page == PageDEntree.LeveLaTete)
+            {
+                Page = PageDEntree.Couleur;
+                Effacer();
+                if (parLeCode)
+                    return Mener(ActionDeLAccueil.LectureDesCouleurs, LireLesCouleurs);
+            }
+            else
+            {
+                version++;
+                RevenirALAccueil();
+            }
+            Change?.Invoke();
+            return Task.CompletedTask;
         }
 
         string Message(Lieu demande) => lieu == demande ? textes[cle] : "";
 
-        void Effacer() => (lieu, cle) = (Lieu.Aucun, null);
+        // Seul un message sous « Rejoindre » choisit son icône.
+        void Dire(Lieu ou, string texte, IconeDeMessage icone = IconeDeMessage.Aucune) => (lieu, cle, IconeDeRejoindre) = (ou, texte, icone);
+
+        void Effacer() => Dire(Lieu.Aucun, null);
 
         Task Geste(bool permis, ActionDeLAccueil action, Func<Task> derouler)
         {
@@ -326,12 +373,12 @@ namespace Arpendo.Domaine.Partie
             if (lue == null)
                 return;
             if (lue.Lue)
-                OuvrirLaFeuille(parUnCode: false, Array.Empty<int>());
+                OuvrirLesCouleurs(parUnCode: false, Array.Empty<int>());
             else
                 Echouer(lue.Issue);
         }
 
-        // Les couleurs prises de la partie du code : elles ouvrent la feuille, ou remplacent celles de la grille.
+        // Les couleurs prises de la partie du code : elles ouvrent la page, ou remplacent celles de la grille.
         async Task LireLesCouleurs()
         {
             var reponse = await Attendre(partie.VerifierLeCode(Code), rendue => rendue.Issue);
@@ -339,8 +386,8 @@ namespace Arpendo.Domaine.Partie
                 return;
             if (reponse.CouleursPrises != null)
             {
-                if (Feuille == FeuilleDEntree.Fermee)
-                    OuvrirLaFeuille(parUnCode: true, reponse.CouleursPrises);
+                if (Page == PageDEntree.Accueil)
+                    OuvrirLesCouleurs(parUnCode: true, reponse.CouleursPrises);
                 else
                     MontrerLesCouleurs(reponse.CouleursPrises);
                 return;
@@ -357,6 +404,16 @@ namespace Arpendo.Domaine.Partie
                 Refuser(refus);
             else
                 Echouer(issue);
+        }
+
+        Task Entrer() => Geste(PeutJouer, ActionDeLAccueil.Entree, Participer);
+
+        async Task DaterLAvertissement()
+        {
+            var issue = await partie.DaterLAvertissement();
+            dateInscrite |= issue.Echange?.Issue == IssueDEchange.Succes;
+            if (issue.EstALaSequence)
+                Finir();
         }
 
         async Task Participer()
@@ -384,6 +441,7 @@ namespace Arpendo.Domaine.Partie
             var raison = reponse.Issue.Echange?.Raison;
             if (parLeCode && raison == CouleurPrise)
             {
+                Page = PageDEntree.Couleur;
                 Retenir(CouleursPrises.Append(CouleurChoisie.Value).ToArray());
                 Passer(ActionDeLAccueil.LectureDesCouleurs);
                 await LireLesCouleurs();
@@ -407,7 +465,8 @@ namespace Arpendo.Domaine.Partie
             var lue = await Attendre(partie.MaPartie(avecReprises: false), rendue => rendue.Issue);
             if (lue == null)
                 return null;
-            avertissementLu |= lue.AvertissementLu;
+            AvertissementAccepte |= lue.AvertissementLu;
+            dateInscrite |= lue.AvertissementLu;
             if (lue.Partie == null)
                 return lue;
             Finir();
@@ -443,10 +502,10 @@ namespace Arpendo.Domaine.Partie
             Change?.Invoke();
         }
 
-        void OuvrirLaFeuille(bool parUnCode, IReadOnlyList<int> prises)
+        void OuvrirLesCouleurs(bool parUnCode, IReadOnlyList<int> prises)
         {
             parLeCode = parUnCode;
-            Feuille = avertissementLu ? FeuilleDEntree.Couleur : FeuilleDEntree.Avertissement;
+            Page = PageDEntree.Couleur;
             MontrerLesCouleurs(prises);
         }
 
@@ -464,14 +523,14 @@ namespace Arpendo.Domaine.Partie
             if (!(CouleurChoisie is int choisie) || !prises.Contains(choisie))
                 return;
             CouleurChoisie = null;
-            (lieu, cle) = (Lieu.SousLaGrille, "couleurVientDEtrePrise");
+            Dire(Lieu.SousLaGrille, "couleurVientDEtrePrise");
         }
 
-        // Un refus du code : la feuille se ferme, et la phrase se lit sous le champ.
+        // Un refus du code ramène à l'Accueil, où la phrase se lit sous le champ.
         void Refuser(string refus)
         {
-            FermerLaFeuille();
-            (lieu, cle) = (Lieu.SousLeChamp, refus);
+            RevenirALAccueil();
+            Dire(Lieu.SousRejoindre, refus, IconeDeMessage.Erreur);
             Change?.Invoke();
         }
 
@@ -483,13 +542,13 @@ namespace Arpendo.Domaine.Partie
             switch (ActionEnCours)
             {
                 case ActionDeLAccueil.Creation:
-                    (lieu, cle) = (Lieu.SousCreer, horsLigne ? "creerHorsLigne" : ServeurInjoignable);
+                    Dire(Lieu.SousCreer, horsLigne ? "creerHorsLigne" : ServeurInjoignable);
                     break;
                 case ActionDeLAccueil.Verification:
-                    (lieu, cle) = horsLigne ? (Lieu.SousLeChamp, CodeHorsLigne) : (Lieu.SousRejoindre, ServeurInjoignable);
+                    Dire(Lieu.SousRejoindre, horsLigne ? "codeHorsLigne" : ServeurInjoignable, IconeDeMessage.Avertissement);
                     break;
                 case ActionDeLAccueil.Entree:
-                    (lieu, cle) = (Lieu.SousEntrer, ServeurInjoignable);
+                    Dire(Lieu.SurJouer, ServeurInjoignable);
                     break;
                 default:
                     grilleEnErreur = true;
@@ -498,9 +557,9 @@ namespace Arpendo.Domaine.Partie
             Passer(ActionDeLAccueil.Aucune);
         }
 
-        void FermerLaFeuille()
+        void RevenirALAccueil()
         {
-            Feuille = FeuilleDEntree.Fermee;
+            Page = PageDEntree.Accueil;
             ActionEnCours = ActionDeLAccueil.Aucune;
             CouleurChoisie = null;
             grilleEnErreur = false;
@@ -513,7 +572,7 @@ namespace Arpendo.Domaine.Partie
                 return;
             fini = true;
             version++;
-            FermerLaFeuille();
+            RevenirALAccueil();
             Change?.Invoke();
             SequenceAReprendre?.Invoke();
         }

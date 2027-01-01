@@ -149,7 +149,7 @@ async def read_active_game(
     request: Request, session: Session, account: PlayerAccount
 ) -> ActiveGameView:
     """La partie active du joueur — ``null`` s'il n'en a pas —, si son compte a déjà lu
-    l'avertissement « Joue prudemment », et la partie finie dont il lui reste le résultat à voir."""
+    l'avertissement « Lève la tête », et la partie finie dont il lui reste le résultat à voir."""
     now = request.app.state.clock()
     game = await active_game(session, account.id, now)
     return ActiveGameView(

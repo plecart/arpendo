@@ -57,7 +57,8 @@ path matcher de Caddy est exact sans joker (doc Caddy « Request matchers », lu
 2026) : le reste de l'api ne s'atteint que par `API_DOMAIN`.
 
 `infra/site/` porte les pages — politique de confidentialité, suppression du compte (#155),
-conditions d'utilisation (#223) —, sans étape de construction. Ses polices et ses images sont
+conditions d'utilisation (#223), dont le pied cite la source de la carte de la page des couleurs et la date de ses
+données (`client/README.md`, « L'interface ») —, sans étape de construction. Ses polices et ses images sont
 commitées : « Refaire les polices et le signe » dit d'où elles viennent.
 
 - **Les chemins sont sans extension** : `try_files` rend `suppression-du-compte.html` à

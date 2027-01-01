@@ -33,19 +33,20 @@ namespace Arpendo.Client.Compte
         // sa mesure, puis --space-2 et l'icône de 24 dp.
         const float AuBout = 35f;
 
-        readonly Icone _cadenas = new Icone();
+        readonly Icone _icone = new Icone();
+        readonly Indicateur _indicateur = new Indicateur();
         readonly string _definitif;
         readonly TextElement _texte;
         float _corps;
 
-        /// <summary>Le champ, vide, avec son message d'aide.</summary>
+        /// <summary>Le champ, vide et sans message : la page affiche l'aide (<see cref="Afficher"/>).</summary>
         /// <param name="textes">La table des textes.</param>
         public ChampDuPseudo(IReadOnlyDictionary<string, string> textes)
-            : base(textes["pseudoTitre"], textes["pseudoAide"], TouchScreenKeyboardType.Default, Pseudo.LongueurMaximale, Texte.Etiquette, iconeAuBout: true)
+            : base(textes["pseudoTitre"], textes["pseudoAide"], TouchScreenKeyboardType.Default, new Bloc(ClasseUss + "__contour"), Pseudo.LongueurMaximale)
         {
             AddToClassList(ClasseUss + "--pseudo");
             _definitif = textes["pseudoDefinitif"];
-            PoserDevantLeMessage(_cadenas);
+            Saisie.Add(_icone);
             _texte = Saisie.Q(className: TextField.inputUssClassName).Q<TextElement>();
             Saisie.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
 
@@ -75,14 +76,33 @@ namespace Arpendo.Client.Compte
         }
 
         /// <summary>
+        /// Vrai le temps d'une vérification : un <see cref="Indicateur"/> au bout de la ligne, à la place de l'icône.
+        /// </summary>
+        public bool EnCours
+        {
+            get => _indicateur.parent != null;
+            set
+            {
+                if (value)
+                    Saisie.Add(_indicateur);
+                else
+                    _indicateur.RemoveFromHierarchy();
+            }
+        }
+
+        /// <summary>
         /// Affiche un état du champ. À côté de ✓, la coche suffit : « Définitif », précédé de son cadenas, prend la
         /// place du message, que le lecteur d'écran seul annonce.
         /// </summary>
         public void Afficher(string message, IconeDeMessage icone)
         {
-            var disponible = icone == IconeDeMessage.Valide;
-            AfficherLeMessage(disponible ? _definitif : message, icone);
-            _cadenas.Montrer(disponible ? Icone.Cadenas : null, ClasseUss + "__cadenas");
+            _icone.Montrer(icone);
+            EnableInClassList(ClasseUss + "--erreur", icone == IconeDeMessage.Erreur);
+            EnableInClassList(ClasseUss + "--avertissement", icone == IconeDeMessage.Avertissement);
+            if (icone == IconeDeMessage.Valide)
+                LigneDuMessage.Afficher(_definitif, Icone.Cadenas, ClasseUss + "__cadenas");
+            else
+                LigneDuMessage.Afficher(message);
         }
 
         /// <summary>Donne au pseudo et à sa ligne la taille qui va à la largeur de l'écran.</summary>
@@ -107,22 +127,12 @@ namespace Arpendo.Client.Compte
             Saisie.schedule.Execute(CurseurEnFin);
         }
 
-        // Du plus grand au premier corps où il tient : le résultat ne dépend pas de la taille précédente. La largeur
-        // n'est pas tout à fait proportionnelle au corps (3 % de plus à 36 dp qu'à 86, 6000.3.30f1) : elle se remesure.
         void Ajuster()
         {
             var place = Saisie.contentRect.width - AuBout;
             if (!(place > 0f && _corps > 0f))
                 return;
-            float Largeur(float corps)
-            {
-                _texte.style.fontSize = corps;
-                return _texte.MesurerSurUneLigne(Saisie.value).x;
-            }
-
-            var (corps, largeur) = (_corps, Largeur(_corps));
-            while (largeur > place)
-                largeur = Largeur(corps *= place / largeur);
+            _texte.Ajuster(_corps, place, Saisie.value);
             PreparerLeCurseur();
         }
 

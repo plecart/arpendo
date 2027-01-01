@@ -158,6 +158,12 @@ h1:focus {
   font-size: 0.88em;
 }
 
+footer {
+  margin-top: var(--space-12);
+  color: var(--on-surface-muted);
+  font-size: 0.88em;
+}
+
 h2 {
   position: relative;
   margin: var(--space-12) 0 var(--space-3);

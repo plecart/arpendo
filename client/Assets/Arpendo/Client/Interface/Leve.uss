@@ -1,0 +1,80 @@
+/*
+ * « Lève la tête » (EcranLeveLaTete) et son image (Horizon) : spec UX §6. La page verte, son texte, son bouton et son lien
+ * sont dans Boutons.uss. Les hauteurs en parts de l'écran sont posées en C#.
+ */
+
+/* L'image prend la place que le texte laisse, et garde le quart de l'écran où le soleil et le village se voient. */
+.horizon {
+    flex-grow: 1;
+    flex-shrink: 0;
+    flex-basis: 0;
+    min-height: 25.5%;
+    background-color: var(--on-frame-muted);
+    --horizon-soleil: #FDFBF6;
+    --horizon-page: var(--page);
+    --horizon-brume: var(--on-frame-muted);
+}
+
+.sombre .horizon {
+    background-color: var(--surface-dim);
+    --horizon-soleil: var(--accent);
+    --horizon-fenetres: var(--accent);
+}
+
+/* La hauteur de son texte, moins ce que l'image garde. */
+.leve__zone {
+    flex-grow: 0;
+    flex-shrink: 1;
+}
+
+.leve__colonne {
+    padding: 0 var(--space-5);
+}
+
+/*
+ * L'interlettrage du dessin validé (documents/audit-visuel/directions/g/style.css, .alerte .nom), et son interligne de
+ * 0,98 em : 0,07 de moins que celui du FontAsset, entre les deux lignes. Les deux se comptent en centièmes de cadratin, malgré
+ * leur unité (mesuré par EcranLeveLaTeteTests, 6000.3.30f1).
+ */
+.leve__titre {
+    flex-shrink: 0;
+    letter-spacing: -2px;
+    -unity-paragraph-spacing: -7px;
+    white-space: nowrap;
+}
+
+.leve__regles,
+.leve__ecart {
+    flex-shrink: 0;
+}
+
+/* La hauteur d'une règle d'une ligne au dessin validé ; une plus grande n'a pas de vide en plus. */
+.leve__regle {
+    min-height: 44px;
+    justify-content: center;
+}
+
+.leve__icone {
+    color: var(--on-frame);
+}
+
+.leve__ecart {
+    justify-content: flex-end;
+    padding-bottom: var(--space-1);
+}
+
+.leve__place-du-message {
+    visibility: hidden;
+}
+
+.leve__message {
+    position: absolute;
+    right: 0;
+    bottom: var(--space-1);
+    left: 0;
+}
+
+.leve__lien {
+    align-self: center;
+    margin-top: var(--space-2);
+}

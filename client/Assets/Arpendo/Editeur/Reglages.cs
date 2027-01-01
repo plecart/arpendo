@@ -69,6 +69,11 @@ namespace Arpendo.Editeur
             // En OpenGL ES, il vise 20, 30 ou 60 images par seconde (doc Unity, « OnDemandRendering ») : il figeait
             // l'application au réveil d'un rendu à une image par seconde (RythmeDuRendu).
             PlayerSettings.Android.optimizedFramePacing = false;
+            // Le rendu bord à bord. Les barres du système se montrent par-dessus, page par page (Calques) : démarré hors plein
+            // écran, Unity laisserait la barre d'état masquée et arrêterait la page au-dessus de la barre de navigation
+            // (FenetreDAndroid).
+            PlayerSettings.Android.startInFullscreen = true;
+            PlayerSettings.Android.renderOutsideSafeArea = true;
             // Le clair vers l'api du poste, pour UnityWebRequest et en build de développement
             // seulement ; celui de :capture passe par le manifeste (ConfigurationDeBuild).
             PlayerSettings.insecureHttpOption = InsecureHttpOption.DevelopmentOnly;

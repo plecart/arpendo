@@ -1,6 +1,8 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Arpendo.Client.Compte;
 using Arpendo.Client.Interface;
 using Arpendo.Client.Partie;
 using Arpendo.Domaine.Interface;
@@ -13,95 +15,146 @@ using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Rendu.Tests
 {
-    /// <summary>L'Accueil, mis en page, au repos et clavier ouvert (spec UX §5).</summary>
+    /// <summary>L'Accueil, mis en page aux trois tailles d'écran du projet, au repos et clavier ouvert (spec UX §5).</summary>
     public class EcranDAccueilTests : TestsDeRendu
     {
-        // Une barre d'état de 36 dp, une barre de gestes de 24 dp.
-        static readonly Rect EntreLesBarres = new Rect(0f, 24f, PanneauDeRendu.Largeur, PanneauDeRendu.Hauteur - 60f);
-
         EcranDAccueil _ecran;
 
         [SetUp]
         public void Poser()
         {
-            _ecran = new EcranDAccueil(Textes.Fr) { Encart = string.Format(Textes.Fr["creerEncart"], 14, "septembre", 18, "42", 5) };
+            _ecran = new EcranDAccueil(Textes.Fr) { Fin = "fin le 14 septembre, 18 h 42" };
             Afficher();
             Calques[Calque.Ecran].Add(_ecran);
         }
 
         TextField Saisie => _ecran.Champ.Saisie;
 
-        Bouton Rejoindre => _ecran.Query<Bouton>().AtIndex(0);
+        Bouton Coller => _ecran.Q<Bouton>(className: "champ__coller");
 
-        Bouton Creer => _ecran.Query<Bouton>().AtIndex(1);
+        Bouton Rejoindre => _ecran.Champ.Fleche;
+
+        Bouton Creer => _ecran.Q(className: "accueil__ligne").Q<Bouton>();
 
         ScrollView Defilement => _ecran.Q<ScrollView>();
 
-        Rect Marque => _ecran.Q<BlocDeMarque>().worldBound;
+        Rect Fenetre => Defilement.contentViewport.worldBound;
 
+        Rect Signe => _ecran.Q(className: "signe-de-pres__carre").worldBound;
+
+        Texte[] Tete => _ecran.Query(className: "tete--marque").Last().Query<Texte>().ToList().ToArray();
+
+        // Les écarts sont ceux de §1.1 ; la marge du bas, celle du dessin validé.
         [UnityTest]
-        public IEnumerator Au_repos_tout_tient_sans_defiler_dans_l_ordre_de_la_spec_et_creer_en_bas([Values(24f, 48f)] float barre)
+        public IEnumerator Au_repos_les_deux_blocs_sont_colles_en_bas_rejoindre_au_dessus([ValueSource(nameof(Tailles))] Vector2Int taille)
         {
-            // Les bornes de §2.2, en haut comme en bas.
-            yield return Regler(systeme => systeme.ZoneSure = new Rect(0f, barre, PanneauDeRendu.Largeur, PanneauDeRendu.Hauteur - 2f * barre));
-            yield return FinDeTransition();
-            Assert.That(Defilement.verticalScroller.highValue, Is.LessThanOrEqualTo(0f));
-            var hauts = new[] { Marque, Saisie.worldBound, Rejoindre.worldBound, _ecran.Q(className: "accueil__ou").worldBound, _ecran.Q<CurseurDeDuree>().worldBound, Creer.worldBound };
-            Assert.That(hauts.Select(cadre => cadre.y), Is.Ordered);
-            Assert.That(Marque.yMin, Is.GreaterThanOrEqualTo(barre + 8f));
-            Assert.That(Creer.worldBound, Is.EqualTo(new Rect(16f, 800f - barre - 16f - 58f, 328f, 58f)));
-            Assert.That((Rejoindre.worldBound.size, Saisie.worldBound.size), Is.EqualTo((new Vector2(328f, 58f), new Vector2(328f, 56f))));
+            yield return Montrer(taille);
+            var fleche = taille.x == 360 ? new Vector2(84f, 60f) : new Vector2(90f, 66f);
+            Assert.That(Defilement.verticalScroller.highValue, Is.LessThanOrEqualTo(Pixel), "tout tient");
+            Assert.That((Rejoindre.layout.size, Creer.layout.size), Is.EqualTo((fleche, fleche)));
+            Assert.That(taille.y - Creer.worldBound.yMax, Is.EqualTo(Mathf.Max(34f, 0.05f * taille.y)).Within(Pixel));
+            Assert.That((Rejoindre.worldBound.xMax, Creer.worldBound.xMax, Saisie.worldBound.x), Is.EqualTo((taille.x - 20f, taille.x - 20f, 20f)));
+
+            var (titres, curseur, fin) = (_ecran.Query<Texte>(className: "type-headline").ToList(), _ecran.Q(className: "curseur__ligne").worldBound, _ecran.Q(className: "accueil__fin").worldBound);
+            Assert.That(titres.Select(titre => titre.text), Is.EqualTo(new[] { "Rejoindre une partie", "Créer ta partie" }));
+            Assert.That(Saisie.worldBound.y - titres[0].worldBound.yMax, Is.EqualTo(12f).Within(Pixel));
+            Assert.That(_ecran.Q(className: "curseur__entete").worldBound.y - Saisie.worldBound.yMax, Is.EqualTo(24f).Within(Pixel));
+            Assert.That(Creer.worldBound.y - curseur.yMax, Is.EqualTo(8f).Within(Pixel));
+            Assert.That(Creer.worldBound.x - fin.xMax, Is.EqualTo(16f).Within(Pixel));
+            // La spec arrondit au centième de la hauteur.
+            Assert.That(titres[0].worldBound.y, Is.GreaterThan(0.59f * taille.y), "sous l'œuf du signe");
         }
 
-        // Une frappe n'y touche pas : ni le premier caractère, qui retire l'aide, ni un code complet.
+        // Le nom à l'écart de l'icône Paramètres à venir, 48 dp en haut à droite (décision 10 de #251).
         [UnityTest]
-        public IEnumerator La_frappe_ne_deplace_rien()
+        public IEnumerator Le_nom_et_l_accroche_laissent_la_place_des_parametres([ValueSource(nameof(Tailles))] Vector2Int taille, [Values(1f, 1.3f, 2f)] float echelle)
         {
-            yield return MiseEnPage();
-            var places = (Saisie.worldBound, Rejoindre.worldBound);
-            foreach (var code in new[] { "K", "K7MP2Q" })
+            yield return Montrer(taille, echelle);
+            Assert.That(Tete.Select(texte => texte.text), Is.EqualTo(new[] { "Arpendo", "prends du terrain" }));
+            Assert.That(Tete[0].worldBound.min, Is.EqualTo(new Vector2(20f, BarreDEtat + 8f)));
+            Assert.That(Tete.Select(texte => texte.worldBound.xMax), Is.All.LessThanOrEqualTo(taille.x - 20f - 48f));
+        }
+
+        // D'une page à l'autre, le signe ne bouge pas (spec UX §4) ; ni avec un message, ni avec le clavier (§5).
+        [UnityTest]
+        public IEnumerator Le_signe_est_a_la_place_de_celui_du_pseudo_et_n_en_bouge_pas([ValueSource(nameof(Tailles))] Vector2Int taille, [Values(1f, 2f)] float echelle)
+        {
+            Calques[Calque.Ecran].Add(new EcranDuPseudo(Textes.Fr));
+            yield return Montrer(taille, echelle);
+            var (signe, tete) = (Signe, Tete.Select(texte => texte.worldBound).ToArray());
+            Assert.That(Calques.Query(className: "signe-de-pres__carre").Last().worldBound, Is.EqualTo(signe));
+            Calques.Q<EcranDuPseudo>().RemoveFromHierarchy();
+
+            Afficher(Textes.Fr["codeHorsLigne"], IconeDeMessage.Avertissement);
+            foreach (var clavier in new[] { false, true })
             {
-                Saisie.value = code;
-                Afficher(peutRejoindre: code.Length == 6);
-                yield return MiseEnPage();
-                Assert.That((Saisie.worldBound, Rejoindre.worldBound), Is.EqualTo(places), code);
+                yield return Montrer(taille, echelle, clavier);
+                Assert.That(Signe, Is.EqualTo(signe));
+                Assert.That(Tete.Select(texte => texte.worldBound), Is.EqualTo(tete));
             }
         }
 
         [UnityTest]
-        public IEnumerator Clavier_ouvert_le_champ_son_message_et_rejoindre_se_voient_ensemble_et_la_marque_sort(
-            [Values(1f, 2f)] float police, [Values("codeAide", "codePartieComplete", "codeHorsLigne")] string message)
+        public IEnumerator Un_message_se_pose_sous_son_bloc_et_fait_monter_ce_qui_est_au_dessus([ValueSource(nameof(Tailles))] Vector2Int taille)
         {
-            Afficher(Textes.Fr[message], message == "codeAide" ? IconeDeMessage.Aucune : IconeDeMessage.Erreur);
-            yield return OuvrirLeClavier(police);
-            foreach (var element in new[] { Saisie, _ecran.Q(className: "champ__message"), Rejoindre })
-                VerifierVisible(element);
-            Assert.That(Marque.yMax, Is.LessThanOrEqualTo(36f + 0.5f));
+            yield return Montrer(taille);
+            var (saisie, creer) = (Saisie.worldBound.y, Creer.worldBound.y);
+            var ligne = 8f + (taille.x == 360 ? 18f : 20f);
+
+            Afficher("Refus", IconeDeMessage.Erreur);
+            yield return MiseEnPage();
+            var message = Message(0).worldBound;
+            Assert.That((message.y - Saisie.worldBound.yMax, message.x), Is.EqualTo((8f, 20f)));
+            Assert.That((saisie - Saisie.worldBound.y, Creer.worldBound.y), Is.EqualTo((ligne, creer)));
+
+            Afficher(messageDeCreer: "Panne");
+            yield return MiseEnPage();
+            Assert.That((Message(1).worldBound.y - Creer.worldBound.yMax, Message(1).worldBound.x), Is.EqualTo((8f, 20f)));
+            Assert.That((creer - Creer.worldBound.y, saisie - Saisie.worldBound.y), Is.EqualTo((ligne, ligne)));
+            Assert.That(Message(1).Q<Icone>().text, Is.EqualTo(Icone.Avertissement));
         }
 
-        // Un écran plus haut laisse plus de place au-dessus du clavier : la marque sort quand même.
+        // Le champ, sa flèche et « Coller » : 48 dp au moins, à 8 dp l'une de l'autre, jamais sous l'arc d'un coin (spec UX §1.4, §2.3).
         [UnityTest]
-        public IEnumerator Un_clavier_bas_ne_laisse_pas_la_marque_a_demi_sortie()
+        public IEnumerator Chaque_cible_fait_48_dp_et_aucune_n_est_a_moins_de_8_dp([ValueSource(nameof(Tailles))] Vector2Int taille, [Values(1f, 1.5f, 2f)] float echelle)
         {
-            Saisie.value = "K7M";
-            Afficher();
-            yield return OuvrirLeClavier(clavier: 180f);
-            Assert.That(Marque.yMax, Is.LessThanOrEqualTo(36f + 0.5f));
+            yield return Montrer(taille, echelle);
+            var cibles = new VisualElement[] { Saisie, Coller, Rejoindre, _ecran.Q(className: "curseur__ligne"), Creer }.Select(element => element.worldBound).ToArray();
+            Assert.That(cibles.Select(cible => Mathf.Min(cible.width, cible.height)), Is.All.GreaterThanOrEqualTo(48f));
+            for (var rang = 1; rang < cibles.Length; rang++)
+                foreach (var autre in cibles.Take(rang).Where(cible => cible != cibles[0] || rang != 1))
+                    Assert.That(Mathf.Max(cibles[rang].x - autre.xMax, cibles[rang].y - autre.yMax), Is.GreaterThanOrEqualTo(8f - 0.01f), $"{autre} et {cibles[rang]}");
+            Assert.That(Saisie.worldBound.Contains(Coller.worldBound.min), Is.True, "« Coller » est dans le champ");
         }
 
-        // « Créer une partie » reste sous « Rejoindre », là où il était, et s'atteint en défilant. À 150 %, il est
-        // sous le clavier.
+        // Le bloc « Rejoindre » monte au-dessus du clavier, « Créer » reste dessous, dans le défilement (spec UX §5).
+        [UnityTest]
+        public IEnumerator Clavier_ouvert_le_champ_et_sa_fleche_se_voient_ensemble_au_dessus_de_lui([ValueSource(nameof(Tailles))] Vector2Int taille, [Values(1f, 1.5f, 2f)] float echelle, [Values] bool message)
+        {
+            if (message)
+                Afficher(Textes.Fr["codePartieComplete"], IconeDeMessage.Erreur);
+            yield return Montrer(taille, echelle, clavier: true);
+            Assert.That(Fenetre.yMax, Is.EqualTo(taille.y - Clavier(taille)).Within(Pixel));
+            VerifierVisible(Saisie);
+            VerifierVisible(Rejoindre);
+            Assert.That(Creer.worldBound.yMin, Is.GreaterThan(Fenetre.yMax));
+            if (echelle == 1f)
+            {
+                var bas = message ? Message(0).worldBound.yMax : Saisie.worldBound.yMax;
+                Assert.That(Fenetre.yMax - bas, Is.EqualTo(24f).Within(Pixel), "à space-6 du clavier");
+                VerifierVisible(_ecran.Q<Texte>(className: "type-headline"));
+            }
+        }
+
         [UnityTest]
         public IEnumerator Clavier_ouvert_creer_garde_sa_place_dans_la_colonne_et_le_joueur_y_defile_sans_etre_ramene()
         {
-            yield return Regler(systeme => (systeme.EchelleDePolice, systeme.ZoneSure) = (1.5f, EntreLesBarres));
-            yield return FinDeTransition();
+            yield return Montrer(Tailles[0]);
             var ecart = Creer.worldBound.y - Rejoindre.worldBound.y;
-            yield return OuvrirLeClavier(police: 1.5f);
-            Assert.That(Creer.worldBound.y - Rejoindre.worldBound.y, Is.EqualTo(ecart));
-            Assert.That(Creer.worldBound.yMax, Is.GreaterThan(HautDuClavier));
+            yield return Montrer(Tailles[0], clavier: true);
+            Assert.That(Creer.worldBound.y - Rejoindre.worldBound.y, Is.EqualTo(ecart).Within(Pixel));
 
-            var depart = _ecran.Q(className: "accueil__ou").worldBound.center;
+            var depart = _ecran.Q<Texte>(className: "type-headline").worldBound.center;
             Doigt.Glisser(Calques.panel, depart, depart + 30f * Vector2.down, depart + 200f * Vector2.down);
             yield return null;
             Doigt.Lever(Calques.panel, depart + 200f * Vector2.down);
@@ -110,51 +163,88 @@ namespace Arpendo.Client.Rendu.Tests
             VerifierVisible(Creer);
         }
 
+        // Le bloc du champ monte sans changer de taille : la vue reste où le joueur l'a menée, ou suit un échec plus bas.
+        [UnityTest]
+        public IEnumerator Clavier_ouvert_ce_qui_grandit_dans_creer_ne_ramene_pas_la_vue_au_champ(
+            [ValueSource(nameof(Tailles))] Vector2Int taille, [Values(1f, 1.3f, 1.5f, 2f)] float echelle, [Values("durée", "fin", "échec")] string change, [Values(1f, DensiteFractionnaire)] float densite)
+        {
+            PixelsParDp = densite;
+            yield return Montrer(taille, echelle, clavier: true);
+            Defilement.ScrollTo(_ecran.Q(className: "curseur__ligne"));
+            yield return MiseEnPage();
+            var vue = Defilement.scrollOffset.y;
+            if (change == "fin")
+                _ecran.Fin = "fin le mercredi 14 septembre à 18 h 42, heure de Paris";
+            else
+                Afficher(messageDeCreer: change == "échec" ? Textes.Fr["creerHorsLigne"] : "", duree: change == "durée" ? 604800 : null);
+            yield return MiseEnPage();
+            yield return MiseEnPage();
+            Assert.That(AuChamp, Is.True, "le clavier reste ouvert");
+            Assert.That(Defilement.scrollOffset.y, Is.GreaterThanOrEqualTo(vue - Pixel));
+        }
+
+        // La première lettre efface l'échec de « Créer » : la colonne, collée en bas, redescend sous le clavier.
+        [UnityTest]
+        public IEnumerator Clavier_ouvert_un_echec_qui_s_efface_laisse_le_champ_et_sa_fleche_en_vue(
+            [ValueSource(nameof(Tailles))] Vector2Int taille, [Values(1f, 1.3f, 1.5f, 2f)] float echelle, [Values(1f, DensiteFractionnaire)] float densite)
+        {
+            PixelsParDp = densite;
+            Afficher(messageDeCreer: Textes.Fr["creerHorsLigne"]);
+            yield return Montrer(taille, echelle, clavier: true);
+            Afficher();
+            yield return MiseEnPage();
+            yield return MiseEnPage();
+            Assert.That(AuChamp, Is.True, "le clavier reste ouvert");
+            VerifierVisible(Saisie);
+            VerifierVisible(Rejoindre);
+        }
+
         // Le focus perdu fermerait le clavier, et le bouton descendrait de sous le doigt.
         [UnityTest]
-        public IEnumerator Toucher_une_action_clavier_ouvert_garde_le_focus_au_champ_et_l_appui()
+        public IEnumerator Toucher_une_action_garde_le_focus_ou_il_est_et_l_appui([Values] bool clavier)
         {
             var appuis = new List<string>();
+            _ecran.Champ.CollerDemande += () => appuis.Add("coller");
             _ecran.RejoindreDemande += () => appuis.Add("rejoindre");
             _ecran.CreerDemande += () => appuis.Add("creer");
             Afficher(peutRejoindre: true);
-            yield return OuvrirLeClavier();
-            foreach (var bouton in new[] { Rejoindre, Creer })
+            yield return Montrer(Tailles[0], clavier: clavier);
+            foreach (var bouton in new[] { Coller, Rejoindre, Creer })
             {
                 Defilement.ScrollTo(bouton);
                 yield return MiseEnPage();
                 Doigt.Poser(Calques.panel, bouton.worldBound.center);
-                Assert.That(AuChamp, Is.True);
+                Assert.That(AuChamp, Is.EqualTo(clavier));
                 Doigt.Lever(Calques.panel, bouton.worldBound.center);
             }
-            Assert.That(appuis, Is.EqualTo(new[] { "rejoindre", "creer" }));
+            Assert.That(appuis, Is.EqualTo(new[] { "coller", "rejoindre", "creer" }));
         }
 
+        // Le clavier pousse les blocs, puis les laisse revenir : jamais un recul, jamais un saut.
         [UnityTest]
-        public IEnumerator Le_clavier_ferme_la_colonne_revient_au_repos_sans_saut()
+        public IEnumerator Le_clavier_qui_s_ouvre_ou_se_ferme_deplace_les_blocs_sans_saut()
         {
-            yield return Regler(systeme => systeme.ZoneSure = EntreLesBarres);
-            yield return FinDeTransition();
+            yield return Montrer(Tailles[0]);
             var repos = Rejoindre.worldBound;
-            yield return OuvrirLeClavier();
+            Saisie.Focus();
+            var places = new List<float>();
+            yield return Suivre(PanneauDeRendu.Clavier, places);
             var ouvert = Rejoindre.worldBound.y;
-            Assert.That(repos.y - ouvert, Is.GreaterThan(100f));
+            Assert.That(repos.y - ouvert, Is.GreaterThan(60f));
+            Assert.That(places, Is.Ordered.Descending);
+            Assert.That(places.Count(place => place > ouvert + 1f && place < repos.y - 1f), Is.GreaterThan(2), "des places entre les deux");
 
-            Reglages.HauteurDuClavier = 0f;
-            var places = new List<float> { ouvert };
-            for (var fin = Time.realtimeSinceStartup + 0.5f; Time.realtimeSinceStartup < fin;)
-            {
-                yield return null;
-                places.Add(Rejoindre.worldBound.y);
-            }
+            Saisie.Blur();
+            places.Clear();
+            yield return Suivre(0f, places);
             Assert.That(Rejoindre.worldBound, Is.EqualTo(repos));
             Assert.That(places, Is.Ordered);
-            Assert.That(places.Count(place => place > ouvert + 1f && place < repos.y - 1f), Is.GreaterThan(2), "des places entre les deux");
+            Assert.That(places.Count(place => place > ouvert + 1f && place < repos.y - 1f), Is.GreaterThan(1), "des places entre les deux");
         }
 
-        // Le défilement ne suit que le champ : un clavier d'ailleurs, ou une mise en page au repos, n'y touche pas.
+        // Le défilement ne suit que la saisie : un clavier d'ailleurs, ou une mise en page au repos, n'y touche pas.
         [UnityTest]
-        public IEnumerator Sans_le_focus_au_champ_rien_ne_defile()
+        public IEnumerator Sans_le_focus_a_la_saisie_rien_ne_defile()
         {
             Reglages.HauteurDuClavier = PanneauDeRendu.Clavier;
             yield return SuiviDuClavier();
@@ -162,15 +252,29 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Defilement.scrollOffset.y, Is.Zero);
         }
 
+        // À 200 %, tout défile sous le signe descendu (spec UX §4).
+        [UnityTest]
+        public IEnumerator A_200_pour_cent_la_colonne_part_du_haut_et_chaque_fleche_s_atteint([ValueSource(nameof(Tailles))] Vector2Int taille)
+        {
+            yield return Montrer(taille, 2f);
+            Assert.That(Fenetre.y, Is.EqualTo(0.34f * taille.y + Signe.y - Interface.Signe.Carre(new Vector2(0.42f * taille.x, -0.12f * taille.y), 62f * 0.022f * taille.y).y).Within(Pixel));
+            Assert.That(_ecran.Q<Texte>(className: "type-headline").worldBound.y, Is.GreaterThanOrEqualTo(Fenetre.y - Pixel));
+            foreach (var bouton in new[] { Rejoindre, Creer })
+            {
+                Defilement.ScrollTo(bouton);
+                yield return MiseEnPage();
+                VerifierVisible(bouton);
+            }
+        }
+
         [UnityTest]
         public IEnumerator Un_echec_de_creer_vient_en_vue()
         {
-            yield return Regler(systeme => (systeme.EchelleDePolice, systeme.ZoneSure) = (2f, EntreLesBarres));
-            yield return FinDeTransition();
+            yield return Montrer(Tailles[0], 2f);
             Afficher(messageDeCreer: Textes.Fr["creerHorsLigne"]);
             yield return MiseEnPage();
             yield return MiseEnPage();
-            VerifierVisible(_ecran.Query(className: "action__message").AtIndex(1));
+            VerifierVisible(Message(1));
         }
 
         [UnityTest]
@@ -183,32 +287,43 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Lus(hierarchie), Is.EqualTo(new[]
             {
                 "Arpendo", "prends du terrain",
-                "Rejoindre une partie", "Rejoindre une partie", Textes.Fr["codeAide"], "Rejoindre",
-                "ou",
-                "Créer une partie", "Durée de la partie", _ecran.Encart, "Créer une partie", "Échec",
-            }));
+                "Rejoindre une partie", "Rejoindre une partie", "Coller", "Rejoindre",
+                "Créer ta partie", "Durée de la partie", _ecran.Fin, "Créer la partie", "Échec",
+            }), "ni les traits, ni les icônes, ni la durée affichée, que le curseur dit en toutes lettres");
+
+            // Vide, le champ n'affiche rien : son indication le dit (décision 8 de #251). Son message se lit dès qu'il paraît.
+            Assert.That(hierarchie.rootNodes.Single(noeud => noeud.role == AccessibilityRole.TextField).hint, Is.EqualTo("Saisis le code à 6 caractères."));
+            Afficher("Refus", IconeDeMessage.Erreur);
+            yield return MiseEnPage();
+            Assert.That(Lus(hierarchie), Does.Contain("Refus"));
         }
 
         bool AuChamp => Calques.panel.focusController.focusedElement == Saisie;
 
-        static float HautDuClavier => PanneauDeRendu.Hauteur - PanneauDeRendu.Clavier;
+        LigneDeMessage Message(int bloc) => _ecran.Query<LigneDeMessage>().AtIndex(bloc);
 
-        void Afficher(string messageDuCode = null, IconeDeMessage icone = IconeDeMessage.Aucune, bool peutRejoindre = false, string messageDeCreer = "") =>
-            _ecran.Afficher(DureeDePartie.Preselection, messageDuCode ?? (Saisie.value.Length == 0 ? Textes.Fr["codeAide"] : ""), icone, peutRejoindre, messageDeCreer: messageDeCreer);
+        void Afficher(string messageDeRejoindre = "", IconeDeMessage icone = IconeDeMessage.Aucune, bool peutRejoindre = false, string messageDeCreer = "", int? duree = null) =>
+            _ecran.Afficher(DureeDePartie.Toutes.SingleOrDefault(une => une.Secondes == duree) ?? DureeDePartie.Preselection, messageDeRejoindre, icone, peutRejoindre, messageDeCreer: messageDeCreer);
 
-        IEnumerator OuvrirLeClavier(float police = 1f, float clavier = PanneauDeRendu.Clavier)
+        // Clavier ouvert, le champ a le focus.
+        protected override IEnumerator Montrer(Vector2Int taille, float echelle = 1f, bool clavier = false)
         {
-            yield return Regler(systeme => (systeme.EchelleDePolice, systeme.ZoneSure, systeme.HauteurDuClavier) = (police, EntreLesBarres, clavier));
-            Saisie.Focus();
+            yield return base.Montrer(taille, echelle, clavier);
+            if (clavier)
+                Saisie.Focus();
             yield return FinDeTransition();
             yield return MiseEnPage();
         }
 
-        // Entre la barre d'état et la barre de gestes, ou le clavier.
-        void VerifierVisible(VisualElement element)
+        // La place de la flèche, image par image, pendant que le clavier va à sa hauteur.
+        IEnumerator Suivre(float clavier, List<float> places)
         {
-            var (cadre, haut, bas) = (element.worldBound, 36f, PanneauDeRendu.Hauteur - Mathf.Max(24f, Reglages.HauteurDuClavier));
-            Assert.That(cadre.yMin >= haut - 0.5f && cadre.yMax <= bas + 0.5f, Is.True, $"{element}, {cadre}, sort de {haut} à {bas}");
+            Reglages.HauteurDuClavier = clavier;
+            for (var fin = Time.realtimeSinceStartup + 0.5f; Time.realtimeSinceStartup < fin;)
+            {
+                yield return null;
+                places.Add(Rejoindre.worldBound.y);
+            }
         }
     }
 }

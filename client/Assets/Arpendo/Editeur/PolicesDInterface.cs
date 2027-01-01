@@ -50,7 +50,7 @@ namespace Arpendo.Editeur
             ("Lato-Bold", 24f / 17f, Francais, 512, 1024), // type-body
             ("Roboto-Medium", 24f / 17f, Francais, 512, 1024), // le bouton Google, à la taille de type-body, et le logotype
             ("RobotoMono-Medium", 30f / 24f, CodeDePartie.Alphabet, 512, 256), // type-mono (§1.7)
-            ("Phosphor", 1f, Icone.Glyphes, 256, 256), // un dessin de 24 dp dans un carré de 24 dp (§1.8)
+            ("Phosphor", 1f, Icone.Glyphes, 512, 256), // un dessin de 24 dp dans un carré de 24 dp (§1.8)
         };
 
         /// <summary>

@@ -1,6 +1,7 @@
 using Arpendo.Client.Partie;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
+using UnityEngine.Accessibility;
 
 namespace Arpendo.Client.Tests.Partie
 {
@@ -39,6 +40,19 @@ namespace Arpendo.Client.Tests.Partie
             }
         }
 
+        // Collé, le code ne se dit que par la valeur du champ : aucune frappe ne l'a changée.
+        [Test]
+        public void Un_code_remis_se_lit_aussitot_au_lecteur_d_ecran()
+        {
+            var (champ, hierarchie) = (new ChampDuCode(Textes.Fr), new AccessibilityHierarchy());
+            champ.AjouterA(hierarchie);
+            using (new PanneauDeTest(champ))
+            {
+                champ.Code = "K7MP2Q";
+                Assert.That(hierarchie.rootNodes[0].value, Is.EqualTo("K7MP2Q"));
+            }
+        }
+
         // La valeur retenue au banc (issue #158, décision 7), que les écrans reprennent avec le champ.
         [Test]
         public void Le_champ_masque_la_barre_de_saisie_native()
@@ -63,7 +77,7 @@ namespace Arpendo.Client.Tests.Partie
                 champ.Saisie.value = "B0";
 
                 Assert.That(champ.Saisie.value, Is.Empty);
-                Assert.That(champ.Message, Is.EqualTo(Textes.Fr["codeAide"]));
+                Assert.That(champ.Message, Is.Empty);
             }
         }
 

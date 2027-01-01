@@ -57,7 +57,7 @@ namespace Arpendo.Domaine.Partie
         /// <summary>Une réponse lue.</summary>
         /// <param name="issue">L'issue de l'échange authentifié.</param>
         /// <param name="partie">La partie active, ou <c>null</c> : le joueur n'en a pas.</param>
-        /// <param name="avertissementLu">Vrai si le joueur a lu l'avertissement « Joue prudemment ».</param>
+        /// <param name="avertissementLu">Vrai si le joueur a lu l'avertissement « Lève la tête ».</param>
         public ReponseDeMaPartie(IssueAuthentifiee issue, PartieActive partie, bool avertissementLu)
             : this(issue)
         {
@@ -78,7 +78,7 @@ namespace Arpendo.Domaine.Partie
         /// <summary>La partie active ; <c>null</c> si le joueur n'en a pas, ou sans lecture.</summary>
         public PartieActive Partie { get; }
 
-        /// <summary>Vrai si le joueur a lu l'avertissement « Joue prudemment » ; faux sans lecture.</summary>
+        /// <summary>Vrai si le joueur a lu l'avertissement « Lève la tête » ; faux sans lecture.</summary>
         public bool AvertissementLu { get; }
     }
 
@@ -166,7 +166,7 @@ namespace Arpendo.Domaine.Partie
         Task<ReponseDeParticipation> Rejoindre(string code, int colorId);
 
         /// <summary>
-        /// Date la lecture de l'avertissement « Joue prudemment », <c>PUT /v1/compte/avertissement</c>,
+        /// Date la lecture de l'avertissement « Lève la tête », <c>PUT /v1/compte/avertissement</c>,
         /// sans reprise : le serveur garde la première date.
         /// </summary>
         /// <returns>L'issue.</returns>

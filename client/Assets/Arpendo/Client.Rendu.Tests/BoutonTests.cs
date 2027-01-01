@@ -4,6 +4,7 @@ using System.Linq;
 using Arpendo.Client.Interface;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Accessibility;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
@@ -41,6 +42,45 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That((Couche(bouton).resolvedStyle.opacity, Couleur(Couche(bouton), Fond)), Is.EqualTo(sombre ? (1f, "D2F8C8") : (0.1f, "123D1E")));
         }
 
+        // Son nom ne se lit qu'au lecteur d'écran (spec UX §1.8, §1.9).
+        [UnityTest]
+        public IEnumerator Le_bouton_fleche_a_la_taille_de_son_palier_a_toute_echelle_et_son_icone_seule([Values(360, 461)] int largeur, [Values(1f, 2f)] float echelle)
+        {
+            var bouton = Poser(Bouton.Fleche("Rejoindre"));
+            var hierarchie = new AccessibilityHierarchy();
+            bouton.AjouterA(hierarchie);
+            Redimensionner(new Vector2Int(largeur, 800));
+            yield return Regler(systeme => systeme.EchelleDePolice = echelle);
+            Assert.That(bouton.layout.size, Is.EqualTo(largeur == 360 ? new Vector2(84f, 60f) : new Vector2(90f, 66f)));
+            var icone = bouton.Q<Icone>();
+            Assert.That((icone.text, Couleur(icone), Couleur(Surface(bouton), Fond)), Is.EqualTo((Icone.Fleche, "FDFBF6", "123D1E")));
+            Assert.That((icone.worldBound.center, icone.layout.size), Is.EqualTo((bouton.worldBound.center, new Vector2(24f, 24f))));
+            Assert.That((bouton.Q<Texte>().worldBound.height, Lus(hierarchie).Single()), Is.EqualTo((0f, "Rejoindre")));
+        }
+
+        [UnityTest]
+        public IEnumerator Eteinte_la_fleche_se_lit_en_retrait_et_en_cours_son_indicateur_la_remplace()
+        {
+            var bouton = Poser(Bouton.Fleche("Rejoindre"));
+            var icone = bouton.Q<Icone>();
+            bouton.Actif = false;
+            yield return MiseEnPage();
+            Assert.That((Couleur(Surface(bouton), Fond), Couleur(icone)), Is.EqualTo(("E3E8DD", "5C6157")));
+
+            bouton.EnCours = true;
+            yield return MiseEnPage();
+            Assert.That((Couleur(Surface(bouton), Fond), Couleur(bouton.Q<Indicateur>())), Is.EqualTo(("123D1E", "FDFBF6")));
+            Assert.That((icone.resolvedStyle.visibility, bouton.layout.size), Is.EqualTo((Visibility.Hidden, new Vector2(84f, 60f))));
+        }
+
+        [UnityTest]
+        public IEnumerator Un_bouton_a_icone_seule_garde_une_cible_de_48_dp()
+        {
+            var bouton = Poser(Bouton.AIcone(Icone.Coller, "Coller"));
+            yield return Regler(systeme => systeme.EchelleDePolice = 2f);
+            Assert.That((bouton.layout.size, Couleur(bouton.Q<Icone>()), bouton.Q<Icone>().worldBound.center), Is.EqualTo((new Vector2(48f, 48f), "5C6157", bouton.worldBound.center)));
+        }
+
         [UnityTest]
         public IEnumerator Le_bouton_flottant_est_un_rond_de_56_dp_a_icone_seule_a_toute_echelle([Values(1f, 2f)] float echelle)
         {
@@ -62,7 +102,11 @@ namespace Arpendo.Client.Rendu.Tests
         public IEnumerator Presse_il_retrecit_a_0_98_et_prend_son_etat_presse()
         {
             var action = Poser(Bouton.DAction("Action"));
-            var sansAccent = new[] { Poser(Bouton.Secondaire("Secondaire")), Poser(Bouton.Texte("Texte")), Poser(Bouton.Google("Google")), Poser(Bouton.Flottant(Icone.Recentrer, "Flottant")) };
+            var sansAccent = new[]
+            {
+                Poser(Bouton.Secondaire("Secondaire")), Poser(Bouton.Texte("Texte")), Poser(Bouton.Google("Google")), Poser(Bouton.Flottant(Icone.Recentrer, "Flottant")),
+                Poser(Bouton.AIcone(Icone.Coller, "Coller")),
+            };
             yield return Regler(systeme => systeme.EchelleDesAnimations = 0f);
             foreach (var bouton in sansAccent.Append(action))
                 bouton.Appuyer();

@@ -298,7 +298,7 @@ async def check_pseudo_availability(
 
 @router.put("/compte/avertissement", status_code=status.HTTP_204_NO_CONTENT)
 async def read_safety_warning(request: Request, session: Session, account: PlayerAccount) -> None:
-    """Le joueur a lu l'avertissement « Joue prudemment » : la première date reste."""
+    """Le joueur a lu l'avertissement « Lève la tête » : la première date reste."""
     try:
         await mark_safety_warning_read(session, account.id, request.app.state.clock())
     except SessionRefused as refused:

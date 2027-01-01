@@ -42,15 +42,24 @@ namespace Arpendo.Client.Interface
             _carre.RegisterCallback<CustomStyleResolvedEvent>(resolu => Teinter(resolu.customStyle));
             Add(_carre);
 
-            var marque = new Bloc("tete", new Texte(Texte.Nom, textes["marqueNom"]), new Texte(Texte.Corps, textes["marqueAccroche"]));
-            marque.AddToClassList("tete--marque");
-            _tetes = new Bloc("signe-de-pres__tetes", marque, new Bloc("tete", new Texte(Texte.Titre, textes["pseudoTitre"])), new Bloc("tete", new Texte(Texte.Titre, textes["couleurTitre"])));
+            _tetes = new Bloc("signe-de-pres__tetes", TeteDeLaMarque(textes), new Bloc("tete", new Texte(Texte.Titre, textes["pseudoTitre"])), new Bloc("tete", new Texte(Texte.Titre, textes["couleurTitre"])));
             var zone = new ZoneSure();
             zone.Add(_tetes);
             Add(zone);
             foreach (var element in _tetes.Query<Texte>().ToList().Concat(new VisualElement[] { this, _tetes }))
                 element.RegisterCallback<GeometryChangedEvent>(_ => Placer());
         }
+
+        /// <summary>La tête de l'Accueil : le nom, puis l'accroche.</summary>
+        public static VisualElement TeteDeLaMarque(IReadOnlyDictionary<string, string> textes)
+        {
+            var tete = new Bloc("tete", new Texte(Texte.Nom, textes["marqueNom"]), new Texte(Texte.Corps, textes["marqueAccroche"]));
+            tete.AddToClassList("tete--marque");
+            return tete;
+        }
+
+        /// <summary>Pose un dessin dans le carré du signe, sur son œuf et sous sa trame ; il le remplit.</summary>
+        public void PoserDansLOeuf(VisualElement dessin) => _carre.Insert(0, dessin);
 
         /// <summary>
         /// Garde le haut d'un élément, posé au haut de la page, à une part de la hauteur de l'écran, plus la descente

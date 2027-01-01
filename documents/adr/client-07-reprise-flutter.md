@@ -22,6 +22,11 @@ Phosphor, sous la même licence que Roboto et par le même chemin (spec UX §1.2
 allongé reste vérifié à 360 × 800, la taille la plus contrainte ; la spec UX §0 y ajoute deux tailles à
 regarder. La décision ne change pas.
 
+**Corrigé le** 31 décembre 2026 : la forme du signe (« Décision », table). Il était importé en
+`VectorImage` ; `Signe.cs` et `SigneDePres.cs` le dessinent au `Painter2D`, au même tracé (#250), et
+l'Accueil a perdu la dernière image importée (#251). Un test compare les points au fichier. Le signe
+reste celui de `documents/assets/signe-arpendo.svg` : la décision ne change pas.
+
 ## Contexte
 
 - **Le socle Flutter** (`app/`) sera retiré par un autre chantier. La cartographie du 6 décembre
@@ -81,7 +86,7 @@ C#. Ses cas de test, eux, sont des décisions vérifiées.
 | **Démarrage et version** | Machine d'état du domaine (attente, injoignable, mise à jour requise) ; un seul seuil, la réponse 426 | les 14 et 4 cas, moins ceux de la mise à jour recommandée, sortie du MVP |
 | **Bandeau** | Priorités du domaine (spec UX §2.4) | les 10 cas |
 | **Connectivité, lien vers le Store** | Réécrits contre Unity et le plugin, sans reprise de cas | leur intention, en liste de contrôle |
-| **Signe** | `documents/assets/signe-arpendo.svg`, importé en `VectorImage` | — |
+| **Signe** | Le tracé de `documents/assets/signe-arpendo.svg`, dessiné au `Painter2D` | — |
 | **Tests de rendu et de thème** (71) | Non repris : remplacés par les tests EditMode de l'UXML et par la validation visuelle | — |
 
 **Le moment.** La reprise est un PR du client, **avant** le retrait d'`app/`. Le chantier de retrait

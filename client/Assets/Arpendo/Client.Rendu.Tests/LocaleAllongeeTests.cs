@@ -68,20 +68,21 @@ namespace Arpendo.Client.Rendu.Tests
                 },
                 ["modale, compte banni"] = (calques, textes) => new Modale(null, textes["compteBanniMessage"], Bouton.DAction(textes["compteBanniActionFermer"])).Ouvrir(calques),
                 ["curseur de durée"] = (calques, textes) => calques[Calque.Ecran].Add(new CurseurDeDuree(textes) { style = { marginLeft = 16f, marginRight = 16f } }),
-                ["accueil"] = (calques, textes) => Accueil(calques, textes, textes["codeAide"]),
-                ["accueil, clavier ouvert"] = (calques, textes) => AuClavier(Accueil(calques, textes, textes["codeAide"])),
+                ["accueil"] = (calques, textes) => Accueil(calques, textes),
+                ["accueil, clavier ouvert"] = (calques, textes) => AuClavier(Accueil(calques, textes)),
                 ["accueil, code refusé"] = (calques, textes) => Accueil(calques, textes, textes["codePartieComplete"], IconeDeMessage.Erreur),
                 ["accueil, code refusé, clavier ouvert"] = (calques, textes) => AuClavier(Accueil(calques, textes, textes["codePartieComplete"], IconeDeMessage.Erreur)),
                 ["accueil, code non vérifié"] = (calques, textes) => Accueil(calques, textes, textes["codeHorsLigne"], IconeDeMessage.Avertissement),
-                ["accueil, rejoindre injoignable"] = (calques, textes) => Accueil(calques, textes, "", messageDeRejoindre: textes["attenteServeurInjoignable"]),
-                ["accueil, créer injoignable"] = (calques, textes) => Accueil(calques, textes, "", messageDeCreer: textes["attenteServeurInjoignable"]),
-                ["accueil, créer hors ligne"] = (calques, textes) => Accueil(calques, textes, "", messageDeCreer: textes["creerHorsLigne"]),
-                ["feuille, avertissement"] = (calques, textes) => new FeuilleDuParcours(textes, "").Montrer(calques, FeuilleDEntree.Avertissement, annulable: false),
-                ["feuille, couleur"] = (calques, textes) => Couleur(calques, textes).AfficherLaCouleur(EtatDeLaGrille.Prete, new[] { 3 }, 7, peutEntrer: true),
-                ["feuille, couleur prise"] = (calques, textes) => Couleur(calques, textes).AfficherLaCouleur(EtatDeLaGrille.Prete, new[] { 3 }, null, textes["couleurVientDEtrePrise"]),
-                ["feuille, couleurs en échec"] = (calques, textes) => Couleur(calques, textes).AfficherLaCouleur(EtatDeLaGrille.Erreur, new int[0], null, textes["couleursErreur"]),
-                ["feuille, entrée injoignable"] = (calques, textes) =>
-                    Couleur(calques, textes).AfficherLaCouleur(EtatDeLaGrille.Prete, new[] { 3 }, 7, peutEntrer: true, messageDEntrer: textes["attenteServeurInjoignable"]),
+                ["accueil, rejoindre injoignable"] = (calques, textes) => Accueil(calques, textes, textes["attenteServeurInjoignable"], IconeDeMessage.Avertissement),
+                ["accueil, créer injoignable"] = (calques, textes) => Accueil(calques, textes, messageDeCreer: textes["attenteServeurInjoignable"]),
+                ["accueil, créer hors ligne"] = (calques, textes) => Accueil(calques, textes, messageDeCreer: textes["creerHorsLigne"]),
+                ["couleur"] = (calques, textes) => Couleur(calques, textes).Afficher(EtatDeLaGrille.Prete, new[] { 3 }, 7, actif: true),
+                ["couleur, prise entre-temps"] = (calques, textes) => Couleur(calques, textes).Afficher(EtatDeLaGrille.Prete, new[] { 3 }, null, textes["couleurVientDEtrePrise"]),
+                ["couleur, lecture en échec"] = (calques, textes) => Couleur(calques, textes).Afficher(EtatDeLaGrille.Erreur, new int[0], null, textes["couleursErreur"]),
+                ["couleur, entrée injoignable"] = (calques, textes) =>
+                    Couleur(calques, textes).Afficher(EtatDeLaGrille.Prete, new[] { 3 }, 7, jouer: true, actif: true, messageDeJouer: textes["attenteServeurInjoignable"]),
+                ["Lève la tête"] = (calques, textes) => LeveLaTete(calques, textes),
+                ["Lève la tête, entrée injoignable"] = (calques, textes) => LeveLaTete(calques, textes).Afficher(message: textes["attenteServeurInjoignable"]),
             };
 
         // Mesures en unités entières après arrondi au pixel : un demi-pixel n'est pas un débordement.
@@ -150,9 +151,7 @@ namespace Arpendo.Client.Rendu.Tests
             if (texte is Logotype)
                 return;
             Assert.That(lignes.x, Is.LessThanOrEqualTo(place.x + Tolerance), $"{Decrire(texte)} déborde en largeur");
-            // Le logotype a la hauteur de son corps, et non celle de sa ligne (Marque.uss).
-            if (!texte.ClassListContains("bloc-de-marque__logotype"))
-                Assert.That(lignes.y, Is.LessThanOrEqualTo(place.y + Tolerance), $"{Decrire(texte)} déborde en hauteur");
+            Assert.That(lignes.y, Is.LessThanOrEqualTo(place.y + Tolerance), $"{Decrire(texte)} déborde en hauteur");
         }
 
         // Dans chacun de ses parents, jusqu'à l'écran. Ce qui défile sort de sa fenêtre par le bas, à une
@@ -197,12 +196,12 @@ namespace Arpendo.Client.Rendu.Tests
             return ecran;
         }
 
-        // L'encart le plus long : le premier du mois, au plus long de ses noms.
-        static EcranDAccueil Accueil(Calques calques, IReadOnlyDictionary<string, string> textes, string messageDuCode, IconeDeMessage icone = IconeDeMessage.Aucune,
-            string messageDeRejoindre = "", string messageDeCreer = "")
+        // La ligne de fin la plus longue : le premier du mois, au plus long de ses noms.
+        static EcranDAccueil Accueil(Calques calques, IReadOnlyDictionary<string, string> textes, string messageDeRejoindre = "", IconeDeMessage icone = IconeDeMessage.Aucune,
+            string messageDeCreer = "")
         {
-            var ecran = new EcranDAccueil(textes) { Encart = string.Format(textes["creerEncart"], "1er", "septembre", 18, "42", 3) };
-            ecran.Afficher(DureeDePartie.Preselection, messageDuCode, icone, messageDeRejoindre: messageDeRejoindre, messageDeCreer: messageDeCreer);
+            var ecran = new EcranDAccueil(textes) { Fin = string.Format(textes["finLe"], 18, "42", "1er", "septembre") };
+            ecran.Afficher(DureeDePartie.Preselection, messageDeRejoindre, icone, messageDeCreer: messageDeCreer);
             calques[Calque.Ecran].Add(ecran);
             return ecran;
         }
@@ -219,11 +218,18 @@ namespace Arpendo.Client.Rendu.Tests
             ecran.Afficher(message, icone, peutContinuer: true);
         }
 
-        static FeuilleDuParcours Couleur(Calques calques, IReadOnlyDictionary<string, string> textes)
+        static EcranDeLaCouleur Couleur(Calques calques, IReadOnlyDictionary<string, string> textes)
         {
-            var feuille = new FeuilleDuParcours(textes, "");
-            feuille.Montrer(calques, FeuilleDEntree.Couleur, annulable: true);
-            return feuille;
+            var ecran = new EcranDeLaCouleur(textes);
+            calques[Calque.Ecran].Add(ecran);
+            return ecran;
+        }
+
+        static EcranLeveLaTete LeveLaTete(Calques calques, IReadOnlyDictionary<string, string> textes)
+        {
+            var ecran = new EcranLeveLaTete(textes, "");
+            calques[Calque.Ecran].Add(ecran);
+            return ecran;
         }
 
         static EcranDAttente EnEchec(EcranDAttente attente)

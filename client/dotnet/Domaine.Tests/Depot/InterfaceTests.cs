@@ -206,28 +206,6 @@ namespace Arpendo.Domaine.Tests.Depot
             }));
         }
 
-        // ─── Le signe ───────────────────────────────────────────────────────────────────────────
-
-        [Test]
-        public void Le_signe_du_client_est_celui_de_l_identite_octet_pour_octet()
-        {
-            var original = File.ReadAllBytes(Racine.Chemin("documents", "assets", "signe-arpendo.svg"));
-            var copie = DansLInterface("Images", "signe-arpendo.svg");
-
-            Assert.That(original, Is.Not.Empty);
-            Assert.That(File.ReadAllBytes(copie), Is.EqualTo(original));
-        }
-
-        // Le mode sombre teinte un dessin blanc : la teinte d'UI Toolkit multiplie la couleur du dessin.
-        [Test]
-        public void Le_signe_blanc_est_celui_de_l_identite_a_la_couleur_pres()
-        {
-            var original = File.ReadAllText(Racine.Chemin("documents", "assets", "signe-arpendo.svg"));
-
-            Assert.That(original, Does.Contain("#123D1E"));
-            Assert.That(File.ReadAllText(DansLInterface("Images", "signe-arpendo-blanc.svg")), Is.EqualTo(original.Replace("#123D1E", "#FFFFFF")));
-        }
-
         // ─── L'UXML ─────────────────────────────────────────────────────────────────────────────
 
         // Les attributs qui affichent un texte. L'ADR nomme `text` ; le principe est « aucun texte

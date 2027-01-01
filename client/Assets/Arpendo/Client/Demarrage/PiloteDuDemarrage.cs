@@ -34,7 +34,6 @@ namespace Arpendo.Client.Demarrage
         readonly AccessibilityHierarchy _hierarchieDeLAttente;
         readonly AccessibilityHierarchy _hierarchieDeConnexion;
         readonly AccessibilityHierarchy _hierarchieDuPseudo;
-        readonly AccessibilityHierarchy _hierarchieDeLAccueil;
         // Celles de l'écran affiché.
         Func<IReadOnlyDictionary<ConditionDuBandeau, string>> _conditions;
         bool _enCours;
@@ -46,7 +45,7 @@ namespace Arpendo.Client.Demarrage
         /// <param name="client">Le client HTTP du processus : la mise à jour requise s'y voit.</param>
         /// <param name="connexion">Ce qui mène l'écran Connexion.</param>
         /// <param name="pseudo">Ce qui mène l'écran du choix du pseudo.</param>
-        /// <param name="accueil">Ce qui mène l'Accueil et sa feuille.</param>
+        /// <param name="accueil">Ce qui mène les pages du parcours d'entrée en partie, et les pose.</param>
         public PiloteDuDemarrage(Calques calques, IReadOnlyDictionary<string, string> textes, SequenceDeDemarrage sequence, Reprises reprises, ClientHttp client,
             PiloteDeConnexion connexion, PiloteDuPseudo pseudo, PiloteDeLAccueil accueil)
         {
@@ -55,7 +54,6 @@ namespace Arpendo.Client.Demarrage
             _hierarchieDeLAttente = Hierarchie(_attente.AjouterA);
             _hierarchieDeConnexion = Hierarchie(connexion.Ecran.AjouterA);
             _hierarchieDuPseudo = Hierarchie(pseudo.Ecran.AjouterA);
-            _hierarchieDeLAccueil = Hierarchie(accueil.Ecran.AjouterA);
             _conditions = ConditionsDeLAttente;
             calques[Calque.Bandeau].Add(_bandeau);
 
@@ -103,8 +101,8 @@ namespace Arpendo.Client.Demarrage
                     _pseudo.Arriver();
                     break;
                 case EcranDeDemarrage.Accueil:
-                    // Un échec s'y dit sous l'action qui l'a eu, jamais dans un bandeau (spec UX §5).
-                    Montrer(_accueil.Ecran, _hierarchieDeLAccueil, () => Aucune);
+                    // Un échec s'y dit près de l'action qui l'a eu, jamais dans un bandeau (spec UX §5).
+                    Preparer(() => Aucune);
                     _accueil.Arriver(arret.AvertissementLu);
                     break;
             }
@@ -125,10 +123,16 @@ namespace Arpendo.Client.Demarrage
 
         void Montrer(VisualElement ecran, AccessibilityHierarchy hierarchie, Func<IReadOnlyDictionary<ConditionDuBandeau, string>> conditions, VisualElement titre = null)
         {
-            _conditions = conditions;
             _calques[Calque.Ecran].Clear();
             _calques[Calque.Ecran].Add(ecran);
             _calques.Offrir(Calque.Ecran, hierarchie);
+            Preparer(conditions, titre);
+        }
+
+        // Le bandeau de l'écran affiché.
+        void Preparer(Func<IReadOnlyDictionary<ConditionDuBandeau, string>> conditions, VisualElement titre = null)
+        {
+            _conditions = conditions;
             _bandeau.LigneAuDessus = titre;
             ActualiserLeBandeau();
         }

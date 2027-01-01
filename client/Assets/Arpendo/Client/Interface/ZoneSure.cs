@@ -10,10 +10,10 @@ namespace Arpendo.Client.Interface
     /// </summary>
     /// <remarks>
     /// Le clavier logiciel ne redimensionne pas la fenêtre et Unity ne signale pas sa hauteur : la zone qui
-    /// le suit la relit à chaque image, par JNI. Seule la vue qui porte une saisie le demande : le bandeau
-    /// reste en place d'un écran à l'autre, et la boîte modale, qui ferme le clavier en s'ouvrant,
-    /// descendrait avec lui. Clavier ouvert, elle porte la classe <c>zone-sure--clavier</c>, pour la feuille de
-    /// style de l'écran.
+    /// le suit la relit à chaque image, par JNI. Seules la page sur le signe (<see cref="EcranDuSigne"/>) et la
+    /// feuille, qui peuvent porter une saisie, le demandent : le bandeau reste en place d'un écran à l'autre, et la
+    /// boîte modale, qui ferme le clavier en s'ouvrant, descendrait avec lui. Clavier ouvert, elle porte la classe
+    /// <c>zone-sure--clavier</c>, pour la feuille de style de l'écran.
     /// </remarks>
     public sealed class ZoneSure : VisualElement
     {
@@ -52,13 +52,28 @@ namespace Arpendo.Client.Interface
                 schedule.Execute(SuivreLeClavier).Every(ImageMs);
         }
 
+        /// <summary>La marge du bas clavier fermé, qu'il le soit ou non, en unités du panneau ; 0 sans marge en bas.</summary>
+        public float BasAuRepos { get; private set; }
+
         /// <summary>Les marges qui ramènent l'écran à sa zone sûre, en unités du panneau. Fonction pure.</summary>
-        /// <param name="zone">La zone sûre en pixels, origine en bas à gauche (<see cref="Screen.safeArea"/>).</param>
+        /// <param name="zone">La zone sûre en pixels, origine en bas à gauche (<see cref="ISysteme.ZoneSure"/>).</param>
         /// <param name="ecran">La taille de l'écran, en pixels.</param>
         /// <param name="clavier">Ce que le clavier couvre en bas de l'écran, en pixels, 0 s'il est fermé.</param>
         /// <param name="pixelsParUnite">Les pixels par unité du panneau, au-dessus de 0.</param>
         public static (float Haut, float Droite, float Bas, float Gauche) Marges(Rect zone, Vector2 ecran, float clavier, float pixelsParUnite) =>
             ((ecran.y - zone.yMax) / pixelsParUnite, (ecran.x - zone.xMax) / pixelsParUnite, Mathf.Max(zone.yMin, clavier) / pixelsParUnite, zone.xMin / pixelsParUnite);
+
+        /// <summary>
+        /// La zone hors des encoches, privée aussi de ce que couvrent les barres du système : <see cref="Screen.safeArea"/> ne
+        /// compte que les encoches (Unity 6000.3.30f1, <c>ScreenManagerAndroid::GetSafeArea</c>, désassemblé le 31 décembre
+        /// 2026). Fonction pure.
+        /// </summary>
+        /// <param name="horsDesEncoches">La zone hors des encoches, en pixels, origine en bas à gauche.</param>
+        /// <param name="ecran">La taille de l'écran, en pixels.</param>
+        /// <param name="barres">Ce que les barres couvrent à chaque bord, en pixels.</param>
+        public static Rect HorsDesBarres(Rect horsDesEncoches, Vector2 ecran, (int Gauche, int Haut, int Droite, int Bas) barres) => Rect.MinMaxRect(
+            Mathf.Max(horsDesEncoches.xMin, barres.Gauche), Mathf.Max(horsDesEncoches.yMin, barres.Bas),
+            Mathf.Min(horsDesEncoches.xMax, ecran.x - barres.Droite), Mathf.Min(horsDesEncoches.yMax, ecran.y - barres.Haut));
 
         /// <summary>
         /// La marge du bas, en dp, qui garde un contenu à 30 dp du bord et à 8 dp de l'arc des coins (spec UX
@@ -91,12 +106,14 @@ namespace Arpendo.Client.Interface
             if (pixelsParUnite <= 0f)
                 return;
             var systeme = Systeme.Courant;
-            var marges = Marges(systeme.ZoneSure, systeme.TailleDeLEcran, _clavier, pixelsParUnite);
-            var bas = _horsDesCoins
-                ? Mathf.Max(marges.Bas, MargeHorsDesCoins(RetraitLateral, systeme.RayonDesCoins / pixelsParUnite))
-                : marges.Bas;
+            // Sur Android, la zone sûre se lit par JNI : une fois par mise en page.
+            var (zone, ecran) = (systeme.ZoneSure, systeme.TailleDeLEcran);
+            (float Haut, float Droite, float Bas, float Gauche) Avec(float clavier) => Marges(zone, ecran, clavier, pixelsParUnite);
+            var coins = _horsDesCoins ? MargeHorsDesCoins(RetraitLateral, systeme.RayonDesCoins / pixelsParUnite) : 0f;
+            var marges = Avec(_clavier);
+            BasAuRepos = _enBas ? Mathf.Max(Avec(0f).Bas, coins) : 0f;
             (style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft) =
-                (_enHaut ? marges.Haut : 0f, marges.Droite, _enBas ? bas : 0f, marges.Gauche);
+                (_enHaut ? marges.Haut : 0f, marges.Droite, _enBas ? Mathf.Max(marges.Bas, coins) : 0f, marges.Gauche);
         }
     }
 }

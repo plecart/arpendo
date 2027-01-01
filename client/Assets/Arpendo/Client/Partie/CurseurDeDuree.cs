@@ -11,7 +11,7 @@ namespace Arpendo.Client.Partie
 {
     /// <summary>
     /// Le curseur à huit crans de la durée d'une partie (spec UX §5.1) : la durée choisie en clair, au
-    /// bout de son libellé, le rail et ses crans, puis les deux extrémités. Il affiche la durée qu'on lui
+    /// bout de la ligne du titre « Créer ta partie », puis le rail et ses crans. Il affiche la durée qu'on lui
     /// donne et n'en change pas de lui-même.
     /// </summary>
     /// <remarks>
@@ -23,10 +23,13 @@ namespace Arpendo.Client.Partie
         static readonly List<DureeDePartie> Durees = DureeDePartie.Toutes.ToList();
 
         readonly IReadOnlyDictionary<string, string> _textes;
-        readonly Texte _valeur = new Texte(Texte.CorpsGras);
+        readonly Texte _titre;
+        readonly Texte _valeur = new Texte(Texte.Titre);
         readonly VisualElement _ligne = new VisualElement { focusable = true };
         readonly VisualElement _rail;
-        readonly VisualElement _poignee = new Bloc("curseur__poignee");
+        readonly VisualElement _parcouru = new Bloc("curseur__parcouru");
+        // Deux pointes, tournées d'un quart de tour, font un hexagone pointe en haut : la poignée, sur son liseré.
+        readonly VisualElement _poignee = new Bloc("curseur__poignee", new Pointe("curseur__lisere"), new Pointe("curseur__hexagone"));
         readonly VisualElement[] _crans = Durees.Select(_ => new Bloc("curseur__cran")).ToArray();
         DureeDePartie _duree;
         Action _annoncer;
@@ -36,20 +39,19 @@ namespace Arpendo.Client.Partie
         public CurseurDeDuree(IReadOnlyDictionary<string, string> textes)
         {
             _textes = textes;
-            var libelle = new Texte(Texte.Corps, textes["dureeTitre"]);
-            libelle.AddToClassList("curseur__libelle");
+            _titre = new Texte(Texte.Intertitre, textes["creerTitre"]);
             _valeur.AddToClassList("curseur__valeur");
-            Add(new Bloc("curseur__entete", libelle, _valeur));
+            Add(new Bloc("curseur__entete", _titre, _valeur));
 
-            _rail = new Bloc("curseur__rail", _crans);
-            _rail.Add(_poignee);
+            _rail = new Bloc("curseur__rail", _parcouru);
+            foreach (var element in _crans.Append(_poignee))
+                _rail.Add(element);
             for (var rang = 0; rang < _crans.Length; rang++)
                 _crans[rang].style.left = Place(rang);
             _ligne.AddToClassList("curseur__ligne");
+            _ligne.Add(new Bloc("curseur__piste"));
             _ligne.Add(_rail);
             Add(_ligne);
-
-            Add(new Bloc("curseur__bornes", new Texte(Texte.Legende, Affichee(Durees[0])), new Texte(Texte.Legende, Affichee(Durees[^1]))));
 
             _ligne.RegisterCallback<PointerDownEvent>(Prendre);
             _ligne.RegisterCallback<PointerMoveEvent>(Suivre);
@@ -70,9 +72,10 @@ namespace Arpendo.Client.Partie
                 _duree = value;
                 var choisi = Durees.IndexOf(value);
                 for (var rang = 0; rang < _crans.Length; rang++)
-                    _crans[rang].EnableInClassList("curseur__cran--choisi", rang == choisi);
+                    _crans[rang].EnableInClassList("curseur__cran--parcouru", rang < choisi);
                 _poignee.style.left = Place(choisi);
-                _valeur.text = Affichee(value);
+                _parcouru.style.right = Place(Durees.Count - 1 - choisi);
+                _valeur.text = _textes["duree" + value.Secondes];
                 _annoncer?.Invoke();
             }
         }
@@ -86,20 +89,19 @@ namespace Arpendo.Client.Partie
             Mathf.RoundToInt(Mathf.Clamp01(abscisse / longueur) * (crans - 1));
 
         /// <summary>
-        /// Ajoute le curseur à la hiérarchie d'accessibilité de l'écran : un seul nœud, son libellé et la
+        /// Ajoute à la hiérarchie d'accessibilité de l'écran le titre, puis le curseur : un seul nœud, son nom et la
         /// durée en toutes lettres.
         /// </summary>
         public void AjouterA(AccessibilityHierarchy hierarchie)
         {
-            var noeud = Accessibilite.Ajouter(hierarchie, this, AccessibilityRole.Slider, () => _textes["dureeTitre"]);
+            Accessibilite.AjouterLeTexte(hierarchie, _titre);
+            var noeud = Accessibilite.Ajouter(hierarchie, _ligne, AccessibilityRole.Slider, () => _textes["dureeTitre"]);
             noeud.incremented += () => Avancer(1);
             noeud.decremented += () => Avancer(-1);
             void Annoncer() => noeud.value = _textes["dureeParlee" + _duree.Secondes];
             _annoncer += Annoncer;
             Annoncer();
         }
-
-        string Affichee(DureeDePartie duree) => _textes["duree" + duree.Secondes];
 
         static Length Place(int rang) => Length.Percent(100f * rang / (Durees.Count - 1));
 

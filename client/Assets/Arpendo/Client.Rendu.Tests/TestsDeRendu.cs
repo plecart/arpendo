@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Arpendo.Client.Interface;
 using NUnit.Framework;
 using UnityEngine;
@@ -26,6 +27,10 @@ namespace Arpendo.Client.Rendu.Tests
         /// <summary>L'écart entre deux mesures, arrondies au pixel de chaque côté.</summary>
         protected const float Pixel = 1f;
 
+        /// <summary>Une densité où un dp n'est pas un nombre entier de pixels : l'émulateur de 1080 px à 375 dpi (PR #275,
+        /// 31 décembre 2026).</summary>
+        protected const float DensiteFractionnaire = 375f / 160f;
+
         /// <summary>Une barre d'état ordinaire d'Android.</summary>
         protected const float BarreDEtat = 24f;
 
@@ -39,6 +44,9 @@ namespace Arpendo.Client.Rendu.Tests
 
         protected Calques Calques { get; private set; }
 
+        /// <summary>Les pixels d'un dp de l'écran que donne <see cref="Redimensionner"/> : 1, sauf si le test en change.</summary>
+        protected float PixelsParDp { get; set; }
+
         [SetUp]
         public void Ouvrir()
         {
@@ -46,6 +54,7 @@ namespace Arpendo.Client.Rendu.Tests
             _ecransDuPoste = InputSystem.devices.OfType<Touchscreen>().ToArray();
             foreach (var ecran in _ecransDuPoste)
                 InputSystem.RemoveDevice(ecran);
+            PixelsParDp = 1f;
             _panneau = new PanneauDeRendu();
             Reglages = new FauxSysteme();
             Reglages.Appliquer();
@@ -62,11 +71,12 @@ namespace Arpendo.Client.Rendu.Tests
                 InputSystem.AddDevice(ecran);
         }
 
-        /// <summary>Donne à l'écran une autre taille, sûre jusqu'aux bords ; <see cref="Regler"/> la fait lire.</summary>
+        /// <summary>Donne à l'écran une autre taille, en dp, sûre jusqu'aux bords ; <see cref="Regler"/> la fait lire.</summary>
         protected void Redimensionner(Vector2Int taille)
         {
-            _panneau.Redimensionner(taille);
-            (Reglages.TailleDeLEcran, Reglages.ZoneSure) = (taille, new Rect(Vector2.zero, taille));
+            var ecran = Vector2Int.RoundToInt((Vector2)taille * PixelsParDp);
+            _panneau.Redimensionner(ecran, PixelsParDp);
+            (Reglages.TailleDeLEcran, Reglages.ZoneSure) = (ecran, new Rect(Vector2.zero, ecran));
         }
 
         /// <summary>Règle le système, puis laisse la mise en page le suivre.</summary>
@@ -76,6 +86,19 @@ namespace Arpendo.Client.Rendu.Tests
             Reglages.Appliquer();
             yield return MiseEnPage();
         }
+
+        /// <summary>Met en page un écran de cette taille, sous une barre d'état, la police à cette échelle.</summary>
+        protected virtual IEnumerator Montrer(Vector2Int taille, float echelle = 1f, bool clavier = false)
+        {
+            Redimensionner(taille);
+            yield return Regler(systeme => (systeme.EchelleDePolice, systeme.ZoneSure, systeme.HauteurDuClavier) =
+                (echelle, new Rect(0f, 0f, systeme.TailleDeLEcran.x, systeme.TailleDeLEcran.y - BarreDEtat * PixelsParDp), clavier ? Clavier(taille) * PixelsParDp : 0f));
+            yield return MiseEnPage();
+            yield return MiseEnPage();
+        }
+
+        /// <summary>La hauteur du clavier logiciel, à proportion de celle d'un écran de cette taille.</summary>
+        protected static float Clavier(Vector2Int taille) => PanneauDeRendu.Clavier / PanneauDeRendu.Hauteur * taille.y;
 
         // Deux passes : un écran élargi ne prend les tailles de son palier qu'à la mise en page d'après.
         protected static IEnumerator MiseEnPage()
@@ -106,6 +129,23 @@ namespace Arpendo.Client.Rendu.Tests
                 _panneau.Avancer(DureeDUneImage);
                 yield return null;
             }
+        }
+
+        /// <summary>L'application revient d'une autre. Seul le moteur lève l'événement ; ici, sa réflexion.</summary>
+        protected static void RendreLeFocusALApplication() =>
+            ((Action<bool>)typeof(Application).GetField(nameof(Application.focusChanged), BindingFlags.NonPublic | BindingFlags.Static).GetValue(null))?.Invoke(true);
+
+        /// <summary>Attend que ce qui vient de paraître entende les doigts (<c>DoubleAppui</c>).</summary>
+        protected static IEnumerator SurditePassee()
+        {
+            yield return new WaitForSecondsRealtime(0.6f);
+        }
+
+        /// <summary>Vérifie qu'un élément est entier dans la fenêtre du défilement qui le porte.</summary>
+        protected static void VerifierVisible(VisualElement element)
+        {
+            var (cadre, fenetre) = (element.worldBound, element.GetFirstAncestorOfType<ScrollView>().contentViewport.worldBound);
+            Assert.That(cadre.yMin >= fenetre.yMin - Pixel && cadre.yMax <= fenetre.yMax + Pixel, Is.True, $"{element}, {cadre}, sort de {fenetre}");
         }
 
         /// <summary>Les libellés que le lecteur d'écran lit, dans l'ordre.</summary>

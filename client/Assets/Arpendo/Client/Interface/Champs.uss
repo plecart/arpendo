@@ -1,9 +1,9 @@
 /*
- * Les champs de saisie (ChampDeSaisie, ChampDuPseudo, ChampDuCode) : spec UX §1.7, §1.9, §4.1 et §5.2. Ce qui leur
- * est commun, puis chacun. Chaque valeur est une variable de Jetons/, hors la hauteur et le rayon du champ du code,
- * que son nouveau dessin (§1.9) remplacera, l'interlettrage, l'épaisseur des traits, la ligne du pseudo et la place de
- * son icône, et les marges et le trait que le thème par défaut donne à la saisie, remis à zéro ; ce qu'USS ne porte
- * pas est dit en commentaire.
+ * Les champs de saisie (ChampDeSaisie, ChampDuPseudo, ChampDuCode) : spec UX §1.7, §1.9, §4.1 et §5.2 ; et la ligne de
+ * message, sous un champ ou une action (LigneDeMessage). Ce qui est commun aux champs, puis chacun. Chaque valeur est
+ * une variable de Jetons/, hors l'interlettrage, l'épaisseur des traits, la ligne du pseudo et la place de son icône, la
+ * hauteur d'icône ôtée à la ligne d'un message, et les marges et le trait que le thème par défaut donne à la saisie, remis
+ * à zéro ; ce qu'USS ne porte pas est dit en commentaire.
  */
 .champ__saisie {
     margin: 0;
@@ -12,10 +12,13 @@
 .champ__saisie .unity-base-text-field__input {
     /* Le trait est à champ__contour : ni celui d'Unity, ni son bleu au focus et au survol. */
     border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
     color: var(--on-surface);
+    /* Le curseur est noir par défaut, invisible en mode sombre. */
+    --unity-cursor-color: var(--accent);
 }
 
-/* À part, pour que le trait qui s'épaissit ne déplace ni le texte ni la hauteur. */
+/* À part, derrière le texte : ce que l'état y change ne déplace rien. */
 .champ__contour {
     position: absolute;
     top: 0;
@@ -24,44 +27,61 @@
     left: 0;
 }
 
+/* Le champ du code et la flèche emboîtée. Le C# donne à la flèche sa place, à côté ou dessous. */
+.champ--code {
+    --code-avancee: var(--pointe-avancee);
+}
+
+.champ__ligne {
+    flex-direction: row;
+}
+
+.champ__cadre {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.champ--fleche-dessous > .champ__ligne {
+    flex-direction: column;
+}
+
+.champ--fleche-dessous > .champ__ligne > .champ__cadre {
+    flex-basis: auto;
+}
+
+.champ__fleche > .pointe {
+    --pointe-gauche: -1;
+}
+
+/* Rien ne s'y emboîte plus. */
+.champ--fleche-dessous .champ__fleche {
+    align-self: flex-end;
+    margin-top: var(--space-2);
+}
+
+.champ--fleche-dessous .champ__fleche > .pointe {
+    --pointe-gauche: 1;
+}
+
+/* Le contour déborde de la saisie, qui s'arrête avant la cible de la flèche. */
+.champ--code .champ__saisie {
+    overflow: visible;
+}
+
 .champ--code .champ__contour {
-    border-width: 1px;
-    border-radius: 8px;
-    border-color: var(--outline);
+    --pointe-gauche: 0;
+    --pointe-trait: 2;
+    --pointe-fond: var(--surface);
+    --pointe-contour: var(--stroke);
 }
 
-.champ--code > .champ__saisie:focus > .champ__contour {
-    border-width: 2px;
-}
-
-/* Un trait sous la ligne, de la même épaisseur dans tous les états (§1.9). */
-.champ--pseudo .champ__contour {
-    border-bottom-width: 3px;
-    border-color: var(--stroke);
-}
-
-.champ__saisie:focus > .champ__contour {
-    border-color: var(--accent);
+.champ--code .champ__saisie:focus > .champ__contour {
+    --pointe-contour: var(--accent);
 }
 
 /* Après le focus : à égalité, la dernière règle gagne. */
-.champ--erreur > .champ__saisie > .champ__contour {
-    border-color: var(--danger);
-}
-
-/* La vérification en cours (§4.1, §5.2), au bout de la saisie. */
-.champ__saisie > .indicateur {
-    position: absolute;
-    width: var(--space-6);
-    height: var(--space-6);
-}
-
-/* À égale distance du bord et du texte. */
-.champ--code > .champ__saisie > .indicateur {
-    top: 50%;
-    right: var(--space-3);
-    translate: 0 -50%;
-    color: var(--on-surface-muted);
+.champ--code.champ--erreur .champ__saisie > .champ__contour {
+    --pointe-contour: var(--danger);
 }
 
 /*
@@ -69,17 +89,46 @@
  * centièmes de cadratin, donc suit l'échelle de police (mesuré par ChampDeSaisieTests, 6000.3.30f1).
  */
 .champ--code .unity-base-text-field__input {
-    /* Une hauteur minimale, pour que le texte à 200 % ne soit pas tronqué. */
-    min-height: 56px;
-    /* La place de l'indicateur, gardée en permanence : le texte ne bouge pas quand il paraît. */
-    padding-right: var(--space-12);
-    border-radius: 8px;
-    background-color: var(--surface);
-    /* Le curseur est noir par défaut, invisible en mode sombre. */
-    --unity-cursor-color: var(--on-surface);
+    /* La hauteur de la flèche ; minimale, pour que le texte à 200 % ne soit pas tronqué. */
+    min-height: var(--bouton-fleche-hauteur);
+    padding: 0 0 0 var(--space-4);
+}
+
+.champ--code .unity-base-text-field__input,
+.champ__etalon {
     --taille-du-texte: var(--type-mono-size);
     letter-spacing: 30px;
     -unity-font-definition: url("Polices/RobotoMono-Medium.asset");
+}
+
+/* Le texte commence au premier trait. */
+.champ--code .unity-text-element--inner-input-field-component {
+    margin: 0;
+    padding: 0;
+}
+
+/* Six traits, à la place des lettres à venir (§1.7) : le C# les pose, à l'échelle de la police. */
+.champ__traits,
+.champ__etalon {
+    position: absolute;
+    top: 50%;
+    left: var(--space-4);
+}
+
+.champ__etalon {
+    visibility: hidden;
+    white-space: nowrap;
+}
+
+.champ__trait {
+    position: absolute;
+    background-color: var(--stroke);
+}
+
+.champ__coller {
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
 }
 
 /*
@@ -92,11 +141,24 @@
     overflow: hidden;
 }
 
+/* Un trait sous la ligne, de la même épaisseur dans tous les états (§1.9). */
+.champ--pseudo .champ__contour {
+    border-bottom-width: 3px;
+    border-color: var(--stroke);
+}
+
+.champ--pseudo > .champ__saisie:focus > .champ__contour {
+    border-color: var(--accent);
+}
+
+/* Après le focus : à égalité, la dernière règle gagne. */
+.champ--pseudo.champ--erreur > .champ__saisie > .champ__contour {
+    border-color: var(--danger);
+}
+
 .champ--pseudo .unity-base-text-field__input {
     flex: 0 0 500%;
     padding: 0 0 7px 0;
-    background-color: rgba(0, 0, 0, 0);
-    --unity-cursor-color: var(--accent);
     -unity-font-definition: url("Polices/Lato-Bold-hero.asset");
     -unity-text-align: lower-left;
 }
@@ -110,48 +172,60 @@
 }
 
 .champ--pseudo > .champ__saisie > .indicateur {
+    width: var(--space-6);
+    height: var(--space-6);
     color: var(--on-surface);
 }
 
-/* L'icône se centre sur la première ligne du message (Texte). */
-.champ__pied {
-    flex-direction: row;
-    align-items: flex-start;
-    margin-top: var(--space-2);
-}
-
-.champ__pied > .icone {
-    margin-right: var(--space-1);
-}
-
-.champ__icone--valide {
-    color: var(--accent);
-}
-
-.champ__icone--erreur {
-    color: var(--danger);
-}
-
-.champ__icone--avertissement {
-    color: var(--warning);
-}
-
-.champ__message {
-    flex-grow: 1;
-    flex-shrink: 1;
+/* L'aide se lit en retrait, un refus ou une panne non (§4.1). */
+.champ--pseudo .message__texte {
     color: var(--on-surface-muted);
 }
 
-.champ--code.champ--erreur .champ__message {
-    color: var(--danger);
-}
-
-/* L'icône est au bout de la ligne : le message se lit seul (§4.1). */
-.champ--pseudo.champ--erreur .champ__message,
-.champ--pseudo.champ--avertissement .champ__message {
+.champ--pseudo.champ--erreur .message__texte,
+.champ--pseudo.champ--avertissement .message__texte {
     color: var(--on-surface);
 }
 
 .champ__cadenas {
     color: var(--on-surface-muted);
+}
+
+/* L'icône se centre sur la première ligne du message (Texte). */
+.message {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-top: var(--space-2);
+}
+
+.message > .icone {
+    margin-right: var(--space-1);
+    /* Plus haute qu'une ligne, elle la déborde sans la grandir. */
+    margin-bottom: -24px;
+}
+
+/* En type-body : une règle, ou un message qui n'est sous aucun champ. */
+.message--corps {
+    margin-top: 0;
+}
+
+.message--corps > .icone {
+    margin-right: var(--space-3);
+}
+
+.message__texte {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.icone--valide {
+    color: var(--accent);
+}
+
+.icone--erreur {
+    color: var(--danger);
+}
+
+.icone--avertissement {
+    color: var(--warning);
 }
