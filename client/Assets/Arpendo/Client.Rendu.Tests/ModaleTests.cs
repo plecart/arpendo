@@ -221,6 +221,28 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Calques.panel.focusController.focusedElement, Is.SameAs(Saisie(modale)));
         }
 
+        // Dans l'autre ordre, Unity laisserait le clavier ouvert.
+        [UnityTest]
+        public IEnumerator L_envoi_ote_le_focus_au_champ_avant_de_le_desactiver()
+        {
+            var modale = AvecMot();
+            _action.clicked += () => modale.EnCours = true;
+            modale.Ouvrir(Calques);
+            Saisie(modale).value = "supprimer";
+            yield return FinDeTransition();
+            Saisie(modale).Focus();
+            var activeAuDepart = new List<bool>();
+            Saisie(modale).RegisterCallback<FocusOutEvent>(_ => activeAuDepart.Add(Saisie(modale).enabledInHierarchy));
+            Doigt.Toucher(Calques.panel, _action.worldBound.center);
+            Assert.That(activeAuDepart, Is.EqualTo(new[] { true }));
+            yield return MiseEnPage();
+            Assert.That(Saisie(modale).enabledInHierarchy, Is.False);
+
+            modale.EnCours = false;
+            yield return MiseEnPage();
+            Assert.That(Saisie(modale).enabledInHierarchy, Is.True);
+        }
+
         [UnityTest]
         public IEnumerator Sans_champ_elle_ne_suit_pas_le_clavier()
         {

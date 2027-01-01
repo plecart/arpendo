@@ -92,7 +92,9 @@ namespace Arpendo.Client.Interface
                     _champ?.FermerLeClavier();
                 }
                 _action.EnCours = value;
-                _champ?.Saisie.SetEnabled(!value);
+                // Au tour suivant, une fois la perte du focus traitée : désactivée, la saisie est en lecture seule pour Unity, qui
+                // n'en ferme plus le clavier (sources d'Unity 6000.3, TouchScreenTextEditor.HandleEventBubbleUp).
+                _champ?.Saisie.schedule.Execute(() => _champ.Saisie.SetEnabled(!EnCours));
                 if (_annulation != null)
                     _annulation.Actif = !value;
             }
