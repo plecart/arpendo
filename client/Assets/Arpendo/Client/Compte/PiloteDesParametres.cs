@@ -37,12 +37,14 @@ namespace Arpendo.Client.Compte
         /// <param name="textes">La table des textes.</param>
         /// <param name="configuration">La configuration de la build : les adresses des trois pages.</param>
         /// <param name="relais">Le relais de la session, qui garde l'adresse du compte Google.</param>
-        /// <param name="ouvrir">Ouvre une adresse hors de l'application ; par défaut, <see cref="Application.OpenURL"/>.</param>
+        /// <param name="ouvrir">Ouvre une adresse hors de l'application ; par défaut,
+        /// <see cref="Application.OpenURL"/>.</param>
         /// <param name="ouvrirLesReglages">Ouvre les réglages Android de l'application ; par défaut,
         /// <see cref="SortiesDAndroid.OuvrirLesReglages"/>.</param>
         /// <param name="ecrire">Ouvre un e-mail à une adresse, avec un objet, et rend faux sans application pour lui ; par
         /// défaut, <see cref="SortiesDAndroid.Ecrire"/>.</param>
-        /// <param name="annoncer">Fait lire un message au lecteur d'écran ; par défaut, <see cref="Accessibilite.Annoncer"/>.</param>
+        /// <param name="annoncer">Fait lire un message au lecteur d'écran ; par défaut,
+        /// <see cref="Accessibilite.Annoncer"/>.</param>
         public PiloteDesParametres(Calques calques, IReadOnlyDictionary<string, string> textes, Configuration configuration, RelaisAvecAdresse relais,
             Action<string> ouvrir = null, Action ouvrirLesReglages = null, Func<string, string, bool> ecrire = null, Action<string> annoncer = null)
         {
@@ -83,7 +85,8 @@ namespace Arpendo.Client.Compte
             _vue.Afficher();
         }
 
-        /// <summary>Ferme la feuille et sa confirmation : la page dessous n'est plus là. Sans effet sur une feuille fermée.</summary>
+        /// <summary>Ferme la feuille et sa confirmation : la page dessous n'est plus là. Sans effet sur une feuille
+        /// fermée.</summary>
         public void Fermer()
         {
             _confirmation.Fermer();

@@ -17,8 +17,6 @@ namespace Arpendo.Client.Rendu.Tests
     /// <summary>L'icône Paramètres de l'Accueil et la feuille qu'elle ouvre (spec UX §5 et §8), rendues.</summary>
     public class ParametresTests : TestsDeRendu
     {
-        static readonly float[] Echelles = { 1f, 2f };
-
         EcranDAccueil _accueil;
         PiloteDesParametres _pilote;
 
@@ -40,7 +38,7 @@ namespace Arpendo.Client.Rendu.Tests
 
         // À toute échelle : le nom grandit, et l'icône garde sa place.
         [UnityTest]
-        public IEnumerator L_icone_est_en_haut_a_droite_sur_48_dp_a_cote_du_nom([ValueSource(nameof(Tailles))] Vector2Int taille, [ValueSource(nameof(Echelles))] float echelle)
+        public IEnumerator L_icone_est_en_haut_a_droite_sur_48_dp_a_cote_du_nom([ValueSource(nameof(Tailles))] Vector2Int taille, [Values(1f, 2f)] float echelle)
         {
             yield return Montrer(taille, echelle);
             var cadre = IconeDeLAccueil.worldBound;
@@ -123,7 +121,7 @@ namespace Arpendo.Client.Rendu.Tests
 
         // Le message paraît sous sa ligne, et ce qui défile l'amène en vue.
         [UnityTest]
-        public IEnumerator Un_message_paru_se_voit_en_entier([ValueSource(nameof(Tailles))] Vector2Int taille, [ValueSource(nameof(Echelles))] float echelle)
+        public IEnumerator Un_message_paru_se_voit_en_entier([ValueSource(nameof(Tailles))] Vector2Int taille, [Values(1f, 2f)] float echelle)
         {
             _pilote.Ouvrir("Théo");
             yield return Montrer(taille, echelle);

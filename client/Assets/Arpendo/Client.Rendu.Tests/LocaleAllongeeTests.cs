@@ -247,9 +247,7 @@ namespace Arpendo.Client.Rendu.Tests
 
         static Modale Suppression(Calques calques, IReadOnlyDictionary<string, string> textes)
         {
-            var modale = new Modale(textes["supprimerTitre"], textes["supprimerCorps"], Bouton.DAction(textes["supprimerAction"]), Bouton.Texte(textes["annuler"]),
-                new[] { textes["supprimerPseudo"], textes["supprimerCouleur"], textes["supprimerHexagones"], textes["supprimerReattribution"] },
-                (textes["supprimerConsigne"], textes["supprimerMot"]));
+            var modale = ModaleTests.Suppression(textes, Bouton.DAction(textes["supprimerAction"]), Bouton.Texte(textes["annuler"]));
             modale.Ouvrir(calques);
             return modale;
         }

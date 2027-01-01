@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Interface;
@@ -125,7 +126,7 @@ namespace Arpendo.Client.Rendu.Tests
             modale.Echec = Textes.Fr["attenteServeurInjoignable"];
             yield return MiseEnPage();
             yield return MiseEnPage();
-            var echec = modale.Q<LigneDeMessage>(className: "modale__echec");
+            var echec = modale.Q(className: "modale__ecart").Q<LigneDeMessage>();
             var message = echec.Q<Texte>().worldBound;
             Assert.That(echec.Q<Icone>().text, Is.EqualTo(Icone.Avertissement));
             Assert.That(message.yMin - _action.worldBound.yMax, Is.EqualTo(8f).Within(Pixel));
@@ -231,7 +232,8 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Defilement(modale).scrollOffset.y, Is.Zero);
         }
 
-        // Simulée depuis Lato-Regular, la graisse élargirait le mot : 85 dp au lieu de 77 (mesuré le 1er janvier 2027, 6000.3.30f1).
+        // Simulée depuis Lato-Regular, la graisse élargirait le mot : 85 dp au lieu de 77 (mesuré le 1er janvier 2027,
+        // 6000.3.30f1).
         [UnityTest]
         public IEnumerator Le_mot_de_la_consigne_est_en_Lato_gras()
         {
@@ -260,8 +262,12 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(AssistiveSupport.activeHierarchy, Is.SameAs(ecran));
         }
 
-        Modale AvecMot() => new Modale(Textes.Fr["supprimerTitre"], Textes.Fr["supprimerCorps"], _action, _annulation,
-            new[] { "supprimerPseudo", "supprimerCouleur", "supprimerHexagones", "supprimerReattribution" }.Select(cle => Textes.Fr[cle]).ToArray(),
-            (Textes.Fr["supprimerConsigne"], Textes.Fr["supprimerMot"]));
+        Modale AvecMot() => Suppression(Textes.Fr, _action, _annulation);
+
+        /// <summary>La confirmation de la suppression du compte, la boîte qui porte tout ce qu'une boîte peut porter.</summary>
+        internal static Modale Suppression(IReadOnlyDictionary<string, string> textes, Bouton action, Bouton annulation) =>
+            new Modale(textes["supprimerTitre"], textes["supprimerCorps"], action, annulation,
+                new[] { textes["supprimerPseudo"], textes["supprimerCouleur"], textes["supprimerHexagones"], textes["supprimerReattribution"] },
+                (textes["supprimerConsigne"], textes["supprimerMot"]));
     }
 }

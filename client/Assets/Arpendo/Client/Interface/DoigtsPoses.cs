@@ -1,11 +1,24 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Interface
 {
-    /// <summary>Les doigts posés sur une vue qui se ferme.</summary>
+    /// <summary>Les doigts posés sur une vue qui ne répond pas : elle vient de paraître, ou elle se ferme.</summary>
     static class DoigtsPoses
     {
+        /// <summary>
+        /// Tant que <paramref name="sourde"/> rend vrai, un doigt qui se pose sur <paramref name="vue"/> ou sur ce qu'elle
+        /// contient n'y fait rien, et ne lui donne pas le focus.
+        /// </summary>
+        public static void Ignorer(VisualElement vue, Func<bool> sourde) => vue.RegisterCallback<PointerDownEvent>(appui =>
+        {
+            if (!sourde())
+                return;
+            appui.StopImmediatePropagation();
+            vue.focusController.IgnoreEvent(appui);
+        }, TrickleDown.TrickleDown);
+
         /// <summary>
         /// Annule le geste des doigts posés sur <paramref name="vue"/> et sur ce qu'elle contient, comme le système qui
         /// le reprend : en se levant, aucun n'appuiera.

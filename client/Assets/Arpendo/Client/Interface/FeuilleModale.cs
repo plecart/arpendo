@@ -62,12 +62,8 @@ namespace Arpendo.Client.Interface
             Add(_panneau);
 
             RegisterCallback<NavigationCancelEvent>(_ => DemanderLaFermeture());
-            // Fermée, elle ne répond plus, le temps de sa sortie.
-            RegisterCallback<PointerDownEvent>(appui =>
-            {
-                if (!_ouverture.Ouverte)
-                    appui.StopImmediatePropagation();
-            }, TrickleDown.TrickleDown);
+            // Le temps de sa sortie.
+            DoigtsPoses.Ignorer(this, () => !_ouverture.Ouverte);
             _ouverture = new OuvertureAnimee(this);
             _ouverture.Finie += SurLaFin;
         }
