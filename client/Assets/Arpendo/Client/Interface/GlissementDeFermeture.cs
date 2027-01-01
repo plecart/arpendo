@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Interface
 {
     /// <summary>
-    /// Le glissement vers le bas de la poignée d'une feuille : le panneau suit le doigt, puis revient à sa
+    /// Le glissement vers le bas de la bande d'une feuille : le panneau suit le doigt, puis revient à sa
     /// place, sur sa transition. Assez long ou assez vif, il demande la fermeture. Un geste repris par le
     /// système ne demande rien.
     /// </summary>

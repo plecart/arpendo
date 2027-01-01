@@ -151,7 +151,7 @@ namespace Arpendo.Client.Interface
 
         VisualElement Consequence(string consequence)
         {
-            var (puce, texte) = (new Pointe("modale__puce"), new Texte(Texte.Corps, consequence));
+            var (puce, texte) = (new SurfaceHexagonale("modale__puce"), new Texte(Texte.Corps, consequence));
             // Au milieu de la première ligne, à toute échelle de police.
             texte.RegisterCallback<GeometryChangedEvent>(_ => puce.style.top = texte.HauteurDeLigne / 2f);
             Accessibilite.AjouterLeTexte(_hierarchie, texte);

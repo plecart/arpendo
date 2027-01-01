@@ -10,9 +10,10 @@ namespace Arpendo.Client.Interface
     /// </summary>
     /// <remarks>
     /// Le clavier logiciel ne redimensionne pas la fenêtre et Unity ne signale pas sa hauteur : la zone qui
-    /// le suit la relit à chaque image, par JNI. Seuls la page sur le signe (<see cref="EcranDuSigne"/>), la
-    /// feuille et la boîte modale qui a un mot à écrire, qui peuvent porter une saisie, le demandent : le bandeau reste en
-    /// place d'un écran à l'autre, et une boîte sans champ, qui ferme le clavier en s'ouvrant, descendrait avec lui.
+    /// le suit la relit à chaque image, par JNI. Seules la page sur le signe (<see cref="EcranDuSigne"/>) et la boîte
+    /// modale qui a un mot à écrire, qui peuvent porter une saisie, le demandent : le bandeau reste en place d'un écran à
+    /// l'autre, la feuille sous la boîte qu'elle ouvre, et une boîte sans champ, qui ferme le clavier en s'ouvrant,
+    /// descendrait avec lui.
     /// Clavier ouvert, elle porte la classe <c>zone-sure--clavier</c>, pour la feuille de style de l'écran.
     /// </remarks>
     public sealed class ZoneSure : VisualElement

@@ -326,8 +326,8 @@ bouton d'action s'inverse le jour (§1.9), un lien est souligné et le glyphe d'
 bouton grandit. `--pointe-gauche` dit son bord gauche : 1, une pointe ; 0, un bord droit ; -1, une entaille où une autre
 pointe s'emboîte. Un bouton en porte deux, son état pressé sur son état normal : l'appui ne change que l'opacité du
 premier, rien ne se redessine. La cible tactile reste le rectangle.
-`SurfaceHexagonale`, sur la même base (`Polygone`), est l'hexagone d'un joueur, dont la vue donne la couleur, et celui du
-bouton flottant ; lui seul se touche, et non son rectangle.
+`SurfaceHexagonale`, sur la même base (`Polygone`), est l'hexagone d'un joueur, dont la vue donne la couleur, celui du
+bouton flottant et la puce d'une boîte modale ; lui seul se touche, et non son rectangle.
 `Texte.CentrerSurLaPremiereLigne` tient une icône au milieu de la première ligne du texte
 qu'il accompagne, à toute échelle de police ; `Texte.AmenerEnVue` fait défiler jusqu'au
 message qui paraît, ou jusqu'à ce qui se lit avec lui.
@@ -361,14 +361,15 @@ sans échec, du haut ; la fermeture annule le geste des doigts posés (`DoigtsPo
 (`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son « Réessayer ».
 
 `FeuilleModale` (`Feuille.uss`), dans son calque, entre le bandeau et la boîte modale : la feuille unique
-de la spec UX §2.5, ancrée en bas à 55 % de l'écran, quel que soit son contenu. Ce qu'elle montre est un
-`ContenuDeFeuille` — un titre s'il en faut un, un corps qui défile avec lui, une action fixe au bas —, avec
-sa hiérarchie du lecteur d'écran : un par étape, gardé d'une ouverture à l'autre. `Montrer` remplace l'un par
-l'autre sans fermer. Le glissement de la poignée, le voile et le retour Android ne la ferment pas : ils lèvent
-`FermetureDemandee`, et qui la tient appelle `Fermer` ou non. `Annulable` à faux coupe les trois, et la
-poignée ne bouge plus. Fermée, sur un autre contenu ou rendue non annulable sous le doigt, elle abandonne le
-glissement en cours ; rouverte ou sur un autre contenu, son corps repart du haut. `GlissementDeFermeture`
-porte le geste et son seuil, que la spec ne fixe pas : un tiers de la hauteur, ou un geste vif. Le clavier ne la fait pas grandir : il prend sa place sur le corps.
+de la spec UX §2.5, au bas de l'écran. Une bande verte porte son titre, sous les deux coins rentrants que dessine
+`ContourDuCadre` ; dessous, le corps que lui donne qui l'ouvre, d'un bord à l'autre, avec de quoi l'ajouter au lecteur
+d'écran après le titre. Elle a la hauteur de son contenu, jusqu'à 55 % de l'écran ; au-delà, le corps défile. Il peut en
+changer, feuille ouverte. Le glissement de la bande, un appui au-dessus de la feuille et le retour Android ne la ferment
+pas : ils lèvent `FermetureDemandee`, et qui la tient appelle `Fermer` ou non. `Annulable` à faux coupe les trois, et la
+bande ne bouge plus. Fermée ou rendue non annulable sous le doigt, elle abandonne le glissement en cours ; fermée, elle annule
+aussi le geste des doigts posés (`DoigtsPoses`) ; rouverte, son corps repart du haut. `GlissementDeFermeture` porte le geste et
+son seuil, que la spec ne fixe pas : un tiers de la hauteur, ou un geste vif. Elle ne suit pas le clavier : elle n'a pas de
+champ, et celui d'une boîte ouverte au-dessus d'elle la déplacerait.
 
 `EcranDeMarque` (`Marque.uss`) : la page verte de la spec UX §2.1, §4 et §11.2, base de
 `Demarrage/EcranDAttente`, attente puis échec, de `Compte/EcranDeConnexion` et de

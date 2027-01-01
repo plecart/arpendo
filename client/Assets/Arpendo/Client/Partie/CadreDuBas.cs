@@ -21,8 +21,7 @@ namespace Arpendo.Client.Partie
         {
             pickingMode = PickingMode.Ignore;
             AddToClassList("cadre-du-bas");
-            // De droite à gauche, le cadre au-dessous.
-            Add(new ContourDuCadre(taille => new[] { new Vector2(taille.x, 0f), Vector2.zero }));
+            Add(ContourDuCadre.DuBas());
             Systeme.Suivre(this, Dimensionner);
             // La première mise en page donne la taille du panneau.
             RegisterCallback<GeometryChangedEvent>(_ => Dimensionner());
