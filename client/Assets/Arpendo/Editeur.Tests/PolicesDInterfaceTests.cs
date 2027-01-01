@@ -59,10 +59,11 @@ namespace Arpendo.Editeur.Tests
             }
         }
 
+        // Le trait d'union conditionnel (U+00AD) n'est pas un dessin : TextCore montre un « - » là où il coupe le mot.
         [TestCaseSource(nameof(DuTexte))]
         public void Couvre_le_francais_et_tous_les_textes_du_jeu(string police)
         {
-            var caracteres = Francais + string.Concat(Textes.Fr.Values);
+            var caracteres = Francais + string.Concat(Textes.Fr.Values).Replace("\u00AD", "");
             Assert.That(caracteres.Distinct().Where(caractere => !Charger(police).HasCharacter(caractere)), Is.Empty);
         }
 
