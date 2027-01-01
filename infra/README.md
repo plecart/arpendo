@@ -786,9 +786,11 @@ l'étape 5. Trois cas :
   l'étape 1, `compose down` **aussitôt** : `postgres` redémarre seul, et crée en moins de 10 s une base vide
   qui archive sur l'ancienne (redémarrage mesuré le 1er janvier 2027). Puis
   `docker volume rm -f arpendo_postgres-data arpendo_backup-marker` — le marqueur ferait attendre la première
-  sauvegarde —, et « Reconstruire la VM », étapes 4 et 5, avec deux réglages : `SAUVEGARDE`, la dernière
-  d'**avant** la perte, d'après les dates de `backup-list`, et `HEURE`, l'instant qui précède la perte. Si le
-  rejeu s'arrête court, des WAL ont été écrasés : repartir d'un instantané de la Storage Box. Non joué.
+  sauvegarde —, et « Reconstruire la VM », étapes 4 et 5. `HEURE` y reste vide : la dernière minute n'a pas été
+  archivée, et une heure proche de la perte ne s'atteindrait pas. Seul réglage de plus, `SAUVEGARDE` : la
+  dernière d'**avant** la perte, d'après les dates de `backup-list`, si la base vide a eu le temps d'en pousser
+  une. Un écart au contrôle du rejeu, encore là après une reprise, dit que des WAL ont été écrasés ; alors
+  seulement, un instantané de la Storage Box. Non joué.
 
 **Ce qu'une restauration à une heure donnée perd**, tout ce qui a été écrit après elle :
 
@@ -810,7 +812,9 @@ par `&&` jusqu'à un `echo` final, qui ne s'affiche que si tout a réussi. Sans 
 suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée devant un `&&`.
 
 1. **Les réglages.** `HEURE` est l'instant visé, avec son fuseau ; vide, on va au dernier point archivé.
-   Seules les variables de WAL-G entrent dans les conteneurs.
+   Seules les variables de WAL-G entrent dans les conteneurs. La dernière commande ne rend rien : un volume
+   `arpendo-restauration-avant` déjà là est l'ancienne base d'une restauration précédente, à finir d'abord par son
+   étape 6.
 
    ```
    cd /opt/arpendo
@@ -820,6 +824,7 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
    DONNEES=arpendo-restauration-data
    SAUVEGARDE=LATEST
    compose() { docker compose -f /opt/arpendo/depot/infra/compose.prod.yml --env-file /opt/arpendo/.env --env-file /opt/arpendo/deploiement.env "$@"; }
+   docker volume ls -q | grep arpendo-restauration
    ```
 
 2. **La sauvegarde.** La pile en marche, `compose stop pg-backup` d'abord : sa rétention pourrait effacer la
@@ -888,6 +893,10 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
 4. **Comparer, puis retirer à nouveau ce qui l'avait été.** Les écritures s'arrêtent d'abord : un compte
    supprimé après la comparaison reviendrait.
 
+   ```
+   compose stop caddy api worker
+   ```
+
    **Le schéma et le mot de passe.** `compose up` ne migre pas :
 
    ```
@@ -932,10 +941,10 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
    )
    ```
 
-   Puis les écritures s'arrêtent — un compte supprimé après la comparaison reviendrait — et l'on compare :
+   Puis l'on compare :
 
    ```
-   compose stop caddy api worker && lister copie restauree && lister service service && comparer
+   lister copie restauree && lister service service && comparer
    ```
 
    `a-supprimer` : les comptes de la copie que la base en service n'a plus, supprimés depuis `HEURE`.
@@ -1059,8 +1068,8 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
    AVANT=(--user 999:999 --network arpendo-restauration --env-file /run/arpendo-restauration.env
           -e SSH_PRIVATE_KEY_PATH=/run/secrets/walg-ssh-key -e WALG_LIBSODIUM_KEY_TRANSFORM=hex -e PGDATA=/avant/base
           -v "$CLE":/run/secrets/walg-ssh-key:ro -v arpendo-restauration-avant:/avant)
-   docker run --rm "${AVANT[@]}" --entrypoint touch "$IMAGE_PG" /avant/base/recovery.signal
-   docker run -d --name arpendo-restauration-db --memory 256m "${AVANT[@]}" "$IMAGE_PG" postgres \
+   docker run --rm "${AVANT[@]}" --entrypoint touch "$IMAGE_PG" /avant/base/recovery.signal &&
+     docker run -d --name arpendo-restauration-db --memory 256m "${AVANT[@]}" "$IMAGE_PG" postgres \
      -c archive_mode=on -c archive_command= -c log_error_verbosity=terse \
      -c 'restore_command=wal-g wal-fetch %f %p' -c recovery_target_timeline=current
    restauree 'SELECT pg_is_in_recovery()'
@@ -1098,13 +1107,15 @@ oubliée garde les données des joueurs :
 
 ```
 docker rm -f arpendo-restauration-db
-docker volume rm -f arpendo-restauration-data
+docker volume rm -f arpendo-restauration-data arpendo-restauration-avant
 docker network rm arpendo-restauration
 ```
 
-Puis l'étape 1. Pour abandonner : `rm -rf /run/arpendo-restauration.env /root/restauration`, et
-`compose up -d --wait`, qui relève la pile arrêtée. `arpendo-restauration-avant`, s'il existe, est l'ancienne
-base d'une restauration précédente : il ne se retire qu'à son étape 6.
+`arpendo-restauration-avant` n'est alors qu'une copie de la base en service, restée intacte. Puis l'étape 1.
+
+Pour abandonner : `rm -rf /run/arpendo-restauration.env /root/restauration`, et `compose up -d --wait`, qui relève
+la pile — **seulement si la base en service est encore en place**. Volume perdu, la pile reste arrêtée jusqu'à
+une restauration réussie : la relever ferait naître une base vide sur l'archive.
 
 **Joué le 1er janvier 2027** en production, base presque vide, avant que la relecture n'y ajoute les blocs
 gardés, les comptes fermés et les sessions, et le contrôle du rejeu ; joués ensuite sur le poste,
