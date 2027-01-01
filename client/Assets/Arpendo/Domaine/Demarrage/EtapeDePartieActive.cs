@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Arpendo.Domaine.Partie;
 using Arpendo.Domaine.Reseau;
@@ -13,26 +14,30 @@ namespace Arpendo.Domaine.Demarrage
     {
         readonly IPartieDuJoueur partie;
         readonly Reprises reprises;
+        readonly Func<string> pseudo;
 
         /// <summary>Une étape de partie active.</summary>
         /// <param name="partie">La partie du joueur.</param>
         /// <param name="reprises">Les reprises du processus : le réseau absent s'y voit.</param>
-        public EtapeDePartieActive(IPartieDuJoueur partie, Reprises reprises)
+        /// <param name="pseudo">Le pseudo du joueur, que l'étape met dans son arrêt sur l'Accueil : lu quand elle
+        /// s'arrête, car un autre compte a pu se connecter depuis le déroulé précédent.</param>
+        public EtapeDePartieActive(IPartieDuJoueur partie, Reprises reprises, Func<string> pseudo)
         {
             this.partie = partie;
             this.reprises = reprises;
+            this.pseudo = pseudo;
         }
 
         /// <inheritdoc/>
         /// <returns><c>null</c> si le joueur a une partie active ; l'arrêt sur l'Accueil, avec la lecture de
-        /// l'avertissement, s'il n'en a pas ; sinon, l'arrêt d'une route à jeton non lue, reprise faute de
+        /// l'avertissement et le pseudo, s'il n'en a pas ; sinon, l'arrêt d'une route à jeton non lue, reprise faute de
         /// réseau comprise (<see cref="EchecDEtape"/>).</returns>
         public async Task<ArretDuDemarrage> Executer()
         {
             var lue = await reprises.Mener(() => partie.MaPartie(avecReprises: true), rendu => EchecDEtape.AReprendre(rendu.Issue.SansJeton));
             if (lue.Partie != null)
                 return null;
-            return lue.Lue ? ArretDuDemarrage.Accueil(lue.AvertissementLu) : EchecDEtape.Arret(lue.Issue);
+            return lue.Lue ? ArretDuDemarrage.Accueil(lue.AvertissementLu, pseudo()) : EchecDEtape.Arret(lue.Issue);
         }
     }
 }

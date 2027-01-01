@@ -711,8 +711,8 @@ jour requise, à son écran ; le jeton indisponible faute de réseau est repris 
 autre réponse rend le serveur injoignable. `EtapeDuPseudo` lit le compte : un pseudo passe, un compte
 sans pseudo mène à l'écran de son choix, et tout échec est traité comme à l'étape de session
 (`EchecDEtape`). `EtapeDePartieActive` lit la partie active : une partie passe, son absence, dite par
-le serveur, mène à l'Accueil, qui porte la lecture de l'avertissement ; un échec ou une réponse
-illisible, comme à l'étape du pseudo, jamais à l'Accueil (spec UX §2.1).
+le serveur, mène à l'Accueil, qui porte la lecture de l'avertissement et le pseudo que `EtapeDuPseudo`
+a lu ; un échec ou une réponse illisible, comme à l'étape du pseudo, jamais à l'Accueil (spec UX §2.1).
 
 `Carte/` porte `JetonDeCarte`, les règles du jeton Mapbox temporaire de `GET /v1/map-token`
 (`documents/setup/mapbox.md`, §3), gardé en mémoire seulement. Il reçoit l'heure à chaque
@@ -846,9 +846,12 @@ elle.
 
 `Interface/` porte ce que les vues tiennent du domaine (ADR `client-07`) : `Textes`, la table des
 textes par langue — `fr` seule, aux clés de l'ARB du socle Flutter, puis à celles de l'écran du choix
-du pseudo et du parcours d'entrée en partie (spec UX §4.1 et §5 à §6), dont six à paramètres, des noms
+du pseudo et du parcours d'entrée en partie (spec UX §4.1 et §5 à §6), des noms
 des dix couleurs (§3.1), des bandeaux de priorité 4 et 5, de l'écran Connexion et de la modale du
-compte banni (spec UX §2.4 et §4), de l'attribution Mapbox (§7.0) et de « Recentrer » (§7.2) ;
+compte banni (spec UX §2.4 et §4), de l'attribution Mapbox (§7.0), de « Recentrer » (§7.2), des
+Paramètres (§8) et de la suppression du compte (§2.6 et §8.3), dont neuf à paramètres ;
+`MotAConfirmer`, la comparaison du mot écrit dans une confirmation au mot attendu, sans la casse, les
+accents ni les blancs autour (§2.6) ;
 `Mouvement`, les durées en millisecondes, l'échelle et la profondeur d'appui de la spec UX §1.6 ;
 `Bandeau`, les 14 entrées des 13 lignes de la table de la spec UX §2.4 — sévérité, actions,
 disparition seule — et leur résolution : la plus prioritaire des conditions vraies l'emporte, sauf
@@ -1082,6 +1085,9 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
 - `LectureDeLaConnexion`, ce que l'écran Connexion fait de la réponse de `SeConnecter`, une
   `IssueDeConnexion` : une panne y arrive en `Echec(code)`, le code étant celui du serveur, le nom d'une
   `IssueDEchange`, ou un code de `:capture` ou de `Pont` ; un code inconnu est un échec ;
+- `LectureDeLaSuppression`, où mène la réponse de `SupprimerCompte` : un `ArretDuDemarrage`, ou le
+  message à écrire dans la boîte de confirmation, qui reste ouverte. `session_inconnue` vaut
+  suppression faite (`EstFaite`) ;
 - `NomsDuPont`, les chaînes que le C# échange avec Android — classes, méthodes, rappels, codes,
   raisons — et les signatures des méthodes et des rappels, épinglées par `contrats/pont.json`
   (`Depot/PontContratTests.cs`) ; `Methodes.Arguments` vérifie les arguments de chaque appel de la
@@ -1094,7 +1100,9 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   fil d'Unity ; `NumeroDeBuild()`, le `versionCode` que rend `Pont` ; `Vibrer()`. Chaque appel, constructeur
   compris, passe ses arguments par `NomsDuPont.Methodes.Arguments` ;
 - `Compte/RelaisAvecAdresse`, qui garde l'adresse du compte Google dans les `PlayerPrefs` à la
-  session ouverte, et l'efface au `Fait` de la déconnexion et de la suppression (story 31) ;
+  session ouverte, et l'efface une fois la déconnexion ou la suppression faite (story 31) ; après une
+  suppression que le serveur dit déjà faite, `session_inconnue`, il demande aussi une déconnexion, qui
+  efface la session et l'état de Credential Manager ;
 - `Reseau/ClientAuthentifie`, un `GET`, un `PUT` ou un `POST` sur une route à jeton, par
   `EchangeAuthentifie` et le `ClientHttp` du domaine, avec `Authorization: Bearer` — `X-Client-Build`,
   c'est `ClientHttp` qui le pose. Le `GET` rend l'issue, le corps JSON d'un succès et l'avance du

@@ -25,7 +25,7 @@ namespace Arpendo.Domaine.Demarrage
 
         /// <summary>
         /// L'écran Connexion, sans session valide (spec UX §2.1, §4) : avec, selon l'arrêt, le
-        /// bandeau de priorité 4 ou la modale du compte banni.
+        /// bandeau de priorité 4, la modale du compte banni ou « Ton compte a été supprimé. ».
         /// </summary>
         Connexion,
 
@@ -39,16 +39,20 @@ namespace Arpendo.Domaine.Demarrage
 
     /// <summary>
     /// L'arrêt d'une étape de la séquence de démarrage : l'écran où elle mène, ce que le joueur apprend de
-    /// sa session sur l'écran Connexion, et la lecture de l'avertissement sur l'Accueil.
+    /// sa session ou de son compte sur l'écran Connexion, la lecture de l'avertissement et le pseudo sur
+    /// l'Accueil.
     /// </summary>
     public sealed class ArretDuDemarrage
     {
-        ArretDuDemarrage(EcranDeDemarrage ecran, string bandeauDeSessionPerdue = null, bool modaleDuCompteBanni = false, bool avertissementLu = false)
+        ArretDuDemarrage(EcranDeDemarrage ecran, string bandeauDeSessionPerdue = null, bool modaleDuCompteBanni = false, string messageDeConnexion = null,
+            bool avertissementLu = false, string pseudo = null)
         {
             Ecran = ecran;
             BandeauDeSessionPerdue = bandeauDeSessionPerdue;
             ModaleDuCompteBanni = modaleDuCompteBanni;
+            MessageDeConnexion = messageDeConnexion;
             AvertissementLu = avertissementLu;
+            Pseudo = pseudo;
         }
 
         /// <summary>L'arrêt sur l'écran de mise à jour : il ne se quitte pas.</summary>
@@ -62,6 +66,10 @@ namespace Arpendo.Domaine.Demarrage
         /// déconnexion volontaire (ADR backend-11, « Décision », point 7).
         /// </summary>
         public static readonly ArretDuDemarrage Connexion = new ArretDuDemarrage(EcranDeDemarrage.Connexion);
+
+        /// <summary>L'arrêt sur l'écran Connexion, le compte supprimé : « Ton compte a été supprimé. » y prend
+        /// la place de l'accroche (spec UX §8.3).</summary>
+        public static readonly ArretDuDemarrage CompteSupprime = new ArretDuDemarrage(EcranDeDemarrage.Connexion, messageDeConnexion: "compteSupprime");
 
         /// <summary>L'arrêt sur l'écran du choix du pseudo : le compte n'en a pas.</summary>
         public static readonly ArretDuDemarrage ChoixDuPseudo = new ArretDuDemarrage(EcranDeDemarrage.ChoixDuPseudo);
@@ -82,15 +90,25 @@ namespace Arpendo.Domaine.Demarrage
         /// </summary>
         public bool ModaleDuCompteBanni { get; }
 
+        /// <summary>
+        /// La clé, dans <see cref="Textes"/>, du texte qui prend la place de l'accroche sur l'écran Connexion
+        /// après <see cref="CompteSupprime"/> ; <c>null</c> ailleurs : l'accroche.
+        /// </summary>
+        public string MessageDeConnexion { get; }
+
         /// <summary>Sur l'Accueil, vrai si le joueur a lu l'avertissement « Lève la tête » (spec UX §6) ;
         /// faux ailleurs.</summary>
         public bool AvertissementLu { get; }
 
+        /// <summary>Sur l'Accueil, le pseudo du joueur ; <c>null</c> ailleurs.</summary>
+        public string Pseudo { get; }
+
         /// <summary>L'arrêt sur l'Accueil : le serveur a répondu que le joueur n'a pas de partie active.</summary>
         /// <param name="avertissementLu">Vrai si le joueur a lu l'avertissement « Lève la tête ».</param>
+        /// <param name="pseudo">Le pseudo du joueur, que les Paramètres montrent sans le relire.</param>
         /// <returns>L'arrêt sur l'Accueil.</returns>
-        public static ArretDuDemarrage Accueil(bool avertissementLu) =>
-            new ArretDuDemarrage(EcranDeDemarrage.Accueil, avertissementLu: avertissementLu);
+        public static ArretDuDemarrage Accueil(bool avertissementLu, string pseudo) =>
+            new ArretDuDemarrage(EcranDeDemarrage.Accueil, avertissementLu: avertissementLu, pseudo: pseudo);
 
         /// <summary>
         /// L'arrêt sur l'écran Connexion après une session perdue (spec UX §2.4, priorité 4) : la
@@ -140,12 +158,15 @@ namespace Arpendo.Domaine.Demarrage
         /// <param name="partie">La partie du joueur.</param>
         /// <param name="reprises">Les reprises du processus, celles du client.</param>
         /// <returns>La séquence, pas encore déroulée.</returns>
-        public static SequenceDeDemarrage DuJeu(ClientHttp client, string racineApi, IRelaisDeSession relais, ICompteDuJoueur compte, IPartieDuJoueur partie, Reprises reprises) =>
-            new SequenceDeDemarrage(
+        public static SequenceDeDemarrage DuJeu(ClientHttp client, string racineApi, IRelaisDeSession relais, ICompteDuJoueur compte, IPartieDuJoueur partie, Reprises reprises)
+        {
+            var pseudo = new EtapeDuPseudo(compte, reprises);
+            return new SequenceDeDemarrage(
                 new EtapeDeVersion(client, racineApi),
                 new EtapeDeSession(relais, reprises),
-                new EtapeDuPseudo(compte, reprises),
-                new EtapeDePartieActive(partie, reprises));
+                pseudo,
+                new EtapeDePartieActive(partie, reprises, () => pseudo.Pseudo));
+        }
 
         /// <summary>
         /// Déroule la séquence depuis sa première étape : au lancement, puis chaque fois que le joueur

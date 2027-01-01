@@ -23,6 +23,10 @@ namespace Arpendo.Domaine.Demarrage
             this.reprises = reprises;
         }
 
+        /// <summary>Le pseudo du compte à sa dernière lecture ; <c>null</c> avant elle, ou si elle n'en a pas
+        /// rendu.</summary>
+        public string Pseudo { get; private set; }
+
         /// <inheritdoc/>
         /// <returns><c>null</c> si le compte a un pseudo ; l'arrêt sur le choix du pseudo s'il n'en a pas ;
         /// sinon, l'arrêt d'une route à jeton non lue, reprise faute de réseau comprise
@@ -31,7 +35,8 @@ namespace Arpendo.Domaine.Demarrage
         {
             // Le réseau absent et un 429 de l'échange lui-même, ClientHttp les a déjà repris.
             var lu = await reprises.Mener(() => compte.MonCompte(), rendu => EchecDEtape.AReprendre(rendu.Issue.SansJeton));
-            if (lu.Pseudo != null)
+            Pseudo = lu.Pseudo;
+            if (Pseudo != null)
                 return null;
             return lu.Id != null ? ArretDuDemarrage.ChoixDuPseudo : EchecDEtape.Arret(lu.Issue);
         }

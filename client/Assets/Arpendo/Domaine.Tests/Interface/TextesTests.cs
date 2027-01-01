@@ -11,9 +11,10 @@ namespace Arpendo.Domaine.Tests.Interface
     /// La table des textes <c>fr</c>. Ses 9 premières valeurs sont celles d'<c>app_fr.arb</c>,
     /// l'ARB du socle Flutter, recopiées en littéraux (ADR client-07, « Les 9 textes ») : l'ARB est
     /// parti avec le socle, lisible dans l'historique git, et ce fichier reste la trace de chaque
-    /// valeur. Les suivantes sont celles de la spec UX, §2.4, §3.1, §4, §4.1, §5 à §6, §7.0 et §7.2, mot pour
-    /// mot, leurs paramètres à la place des exemples de la spec — sauf <c>pseudoEspace</c>, retenu par le
-    /// mainteneur, ce que la spec ne donne qu'en exemple : les durées parlées, les mois et « 1er », et ce qu'elle
+    /// valeur. Les suivantes sont celles de la spec UX, §2.4, §2.6, §3.1, §4, §4.1, §5 à §6, §7.0, §7.2, §8 et
+    /// §8.3, mot pour mot, leurs paramètres à la place des exemples de la spec — sauf <c>pseudoEspace</c>, retenu par le
+    /// mainteneur, <c>contactAdresse</c>, <c>parametresSansEmail</c> et <c>parametresDeconnexionEchec</c>, par
+    /// l'issue #191 (décisions 2 et 5), ce que la spec ne donne qu'en exemple : les durées parlées, les mois et « 1er », et ce qu'elle
     /// ne montre pas : <c>codeAide</c>, <c>dureeTitre</c> et <c>codeColler</c>. Il tourne par <c>dotnet test</c> et
     /// en EditMode : il s'en tient au sous-ensemble de NUnit 3.5 (ADR client-03, décision 2).
     /// </summary>
@@ -119,6 +120,28 @@ namespace Arpendo.Domaine.Tests.Interface
         [TestCase("attributionOpenStreetMap", "© OpenStreetMap")]
         [TestCase("attributionAmeliorer", "Improve this map")]
         [TestCase("recentrer", "Recentrer")]
+        [TestCase("parametresTitre", "Paramètres")]
+        [TestCase("parametresPermissions", "Permissions")]
+        [TestCase("parametresSignaler", "Signaler un joueur")]
+        [TestCase("contactAdresse", "arpendo.game@gmail.com")]
+        [TestCase("parametresSansEmail", "Écris à {0}.")]
+        [TestCase("parametresSupprimer", "Supprimer mon compte")]
+        [TestCase("parametresSupprimerDepuisLeWeb", "Supprimer mon compte depuis le web")]
+        [TestCase("parametresDeconnexion", "Se déconnecter de Google")]
+        [TestCase("parametresDeconnexionEchec", "La déconnexion a échoué. Réessaie.")]
+        [TestCase("parametresVersion", "Version {0}")]
+        [TestCase("supprimerTitre", "Supprimer ton compte\u00A0?")]
+        [TestCase("supprimerCorps", "Ton compte est effacé immédiatement.")]
+        [TestCase("supprimerPseudo", "Ton pseudo devient «\u00A0Joueur supprimé\u00A0» dans les classements.")]
+        [TestCase("supprimerCouleur", "Ta couleur est libérée.")]
+        [TestCase("supprimerHexagones", "Tes hexagones redeviennent libres.")]
+        [TestCase("supprimerReattribution", "Ton pseudo ne sera jamais réattribué.")]
+        [TestCase("supprimerConsigne", "Écris {0} pour confirmer")]
+        [TestCase("supprimerMot", "supprimer")]
+        [TestCase("supprimerAction", "Supprimer définitivement")]
+        [TestCase("annuler", "Annuler")]
+        [TestCase("confirmationPasDeReseau", "Pas de réseau.")]
+        [TestCase("compteSupprime", "Ton compte a été supprimé.")]
         public void Chaque_cle_porte_son_texte(string cle, string texte)
         {
             Assert.That(Textes.Fr[cle], Is.EqualTo(texte));
@@ -138,9 +161,9 @@ namespace Arpendo.Domaine.Tests.Interface
         // Une clé retirée de la table fait rougir son cas ci-dessus et ce compte ; une clé ajoutée
         // sans son cas ne se voit qu'ici.
         [Test]
-        public void La_table_fr_compte_100_textes()
+        public void La_table_fr_compte_122_textes()
         {
-            Assert.That(Textes.Fr.Count, Is.EqualTo(100));
+            Assert.That(Textes.Fr.Count, Is.EqualTo(122));
         }
 
         // La table est partagée par tout le client : un transtypage ne doit pas suffire à l'écrire.
