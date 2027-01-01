@@ -782,9 +782,13 @@ l'étape 5. Trois cas :
 - **Un accident dans les données**, la VM en marche : les étapes 1 à 6, à l'heure qui précède
   l'accident.
 - **La VM perdue ou reconstruite** : « Reconstruire la VM », qui renvoie aux étapes 1 à 3.
-- **Le volume de la base perdu ou vide, la VM en marche** : il n'y a rien à échanger. `compose down`,
+- **Le volume de la base perdu ou vide, la VM en marche** : il n'y a rien à échanger. Après le bloc de
+  l'étape 1, `compose down` **aussitôt** : `postgres` redémarre seul, et crée en moins de 10 s une base vide
+  qui archive sur l'ancienne (redémarrage mesuré le 1er janvier 2027). Puis
   `docker volume rm -f arpendo_postgres-data arpendo_backup-marker` — le marqueur ferait attendre la première
-  sauvegarde —, puis « Reconstruire la VM », étapes 4 et 5.
+  sauvegarde —, et « Reconstruire la VM », étapes 4 et 5, avec deux réglages : `SAUVEGARDE`, la dernière
+  d'**avant** la perte, d'après les dates de `backup-list`, et `HEURE`, l'instant qui précède la perte. Si le
+  rejeu s'arrête court, des WAL ont été écrasés : repartir d'un instantané de la Storage Box. Non joué.
 
 **Ce qu'une restauration à une heure donnée perd**, tout ce qui a été écrit après elle :
 
@@ -818,7 +822,8 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
    compose() { docker compose -f /opt/arpendo/depot/infra/compose.prod.yml --env-file /opt/arpendo/.env --env-file /opt/arpendo/deploiement.env "$@"; }
    ```
 
-2. **La sauvegarde.** D'abord la liste : il en faut une **finie avant** `HEURE`, et `SAUVEGARDE` prend son nom
+2. **La sauvegarde.** La pile en marche, `compose stop pg-backup` d'abord : sa rétention pourrait effacer la
+   sauvegarde dont on part. Il ne repart qu'à la réouverture. Puis la liste : il en faut une **finie avant** `HEURE`, et `SAUVEGARDE` prend son nom
    si la dernière ne l'est pas. Une `HEURE` antérieure à une rotation de `WALG_LIBSODIUM_KEY` demande l'ancienne clé
    (`documents/setup/rotation-des-secrets.md`).
 
@@ -856,7 +861,8 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
    Elle est prête quand la dernière commande rend `f`. `recovery stopping before commit …` et
    `last completed transaction …` encadrent l'heure visée ; la seconde manque si rien n'a été écrit entre
    la sauvegarde et `HEURE`. Une instance qui s'arrête sur `recovery ended before configured recovery
-   target was reached` a reçu une `HEURE` postérieure au dernier WAL archivé.
+   target was reached` a vu son rejeu coupé — le contrôle ci-dessous le dit —, ou a reçu une `HEURE`
+   postérieure au dernier WAL archivé.
 
    **Puis vérifier que le rejeu n'a pas été coupé.** Une erreur de réseau le finit en avance, sans échec
    (« Ce qu'elle ne prouve pas », plus bas) :
@@ -1027,10 +1033,11 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
 
    ```
    arreter_la_copie && mettre_de_cote && remplacer_par arpendo-restauration-data . &&
-     compose up -d --wait postgres pg-backup worker api
+     compose up -d --wait postgres
    ```
 
-   **Le site reste fermé** : `caddy` n'est pas relancé. Regarder la base d'abord — les comptes, les parties,
+   **Le site reste fermé** : seule la base est relevée, et `pg-backup` n'entame pas l'archive, dont un second
+   essai peut avoir besoin. Regarder la base d'abord — les comptes, les parties,
    ce que l'accident avait touché — par `service '<requête>'`. Puis rouvrir, `compose up -d --wait`, ou revenir en
    arrière.
 
@@ -1059,7 +1066,8 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
    restauree 'SELECT pg_is_in_recovery()'
    ```
 
-   Elle rend `f`. Alors :
+   Elle rend `f`, et le contrôle du rejeu de l'étape 3 ne montre aucune erreur : `selected new timeline ID`
+   dépasse la timeline de la base restaurée. Alors :
 
    ```
    arreter_la_copie && remplacer_par arpendo-restauration-avant base && compose up -d --wait
@@ -1090,12 +1098,13 @@ oubliée garde les données des joueurs :
 
 ```
 docker rm -f arpendo-restauration-db
-docker volume rm -f arpendo-restauration-data arpendo-restauration-avant
+docker volume rm -f arpendo-restauration-data
 docker network rm arpendo-restauration
 ```
 
 Puis l'étape 1. Pour abandonner : `rm -rf /run/arpendo-restauration.env /root/restauration`, et
-`compose up -d --wait`, qui relève la pile que l'étape 4 a arrêtée.
+`compose up -d --wait`, qui relève la pile arrêtée. `arpendo-restauration-avant`, s'il existe, est l'ancienne
+base d'une restauration précédente : il ne se retire qu'à son étape 6.
 
 **Joué le 1er janvier 2027** en production, base presque vide, avant que la relecture n'y ajoute les blocs
 gardés, les comptes fermés et les sessions, et le contrôle du rejeu ; joués ensuite sur le poste,
@@ -1119,8 +1128,9 @@ sert donc pas.
 segment 1 : ses WAL et sa première sauvegarde portent les noms des anciens, que WAL-G **écrase sans
 erreur** ; puis la rétention range ses sauvegardes avant celles de l'ancienne (joué sur le poste le
 31 décembre 2026, avec les images de `v0.1.1`). `arpendo-deployer` refuse donc de déployer quand aucune base
-n'est en place et que l'archive porte une sauvegarde, ou ne se lit pas (« Le déploiement, côté serveur »). Un
-`compose up` tapé à la main n'a pas cette garde.
+n'est en place et que l'archive porte une sauvegarde, ou ne se lit pas (« Le déploiement, côté serveur »). Trois limites :
+un `compose up` tapé à la main et le redémarrage automatique de `postgres` sur un volume vidé n'ont pas cette
+garde ; le serveur ne l'a qu'une fois déployé un tag qui la porte.
 
 ## Répéter une migration sur la dernière sauvegarde
 
