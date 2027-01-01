@@ -69,17 +69,14 @@
     padding-left: var(--space-5);
 }
 
-/* Un hexagone la pointe en haut, de 8 dp de large (Pointe, qui les a sur les côtés, tournée) ; le C# la centre sur la
- * première ligne. L'avancée est le quart de sa hauteur. */
+/* Le C# la centre sur la première ligne. */
 .modale__puce {
-    --pointe-bout: 2.3;
-    --pointe-fond: var(--stroke);
+    --hexagone-fond: var(--stroke);
     position: absolute;
     left: 0;
-    width: 9.2px;
-    height: 8px;
+    width: 8px;
+    height: 9.2px;
     translate: 0 -50%;
-    rotate: 90deg;
 }
 
 .modale__consigne {

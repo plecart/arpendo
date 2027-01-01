@@ -84,6 +84,8 @@ namespace Arpendo.Client.Rendu.Tests
                     ((FauxSysteme)Systeme.Courant).HauteurDuClavier = PanneauDeRendu.Clavier;
                     Suppression(calques, textes).Q<TextField>().Focus();
                 },
+                ["feuille, tient"] = (calques, textes) => Feuille(calques, textes, lignes: 1),
+                ["feuille, défile"] = (calques, textes) => Feuille(calques, textes, lignes: 6),
                 ["curseur de durée"] = (calques, textes) => calques[Calque.Ecran].Add(new CurseurDeDuree(textes) { style = { marginLeft = 16f, marginRight = 16f } }),
                 ["accueil"] = (calques, textes) => Accueil(calques, textes),
                 ["accueil, clavier ouvert"] = (calques, textes) => AuClavier(Accueil(calques, textes)),
@@ -246,6 +248,14 @@ namespace Arpendo.Client.Rendu.Tests
                 (textes["supprimerConsigne"], textes["supprimerMot"]));
             modale.Ouvrir(calques);
             return modale;
+        }
+
+        static void Feuille(Calques calques, IReadOnlyDictionary<string, string> textes, int lignes)
+        {
+            var corps = new VisualElement { style = { flexShrink = 0f, marginLeft = 20f, marginRight = 20f } };
+            for (var ligne = 0; ligne < lignes; ligne++)
+                corps.Add(Bouton.Texte(textes["parametresDeconnexion"]));
+            new FeuilleModale(textes["parametresTitre"], corps, _ => { }).Ouvrir(calques);
         }
 
         static EcranDeLaCouleur Couleur(Calques calques, IReadOnlyDictionary<string, string> textes)
