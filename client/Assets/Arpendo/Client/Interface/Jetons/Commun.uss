@@ -51,6 +51,13 @@
     --bouton-fleche-hauteur: 60px;
 
     /*
+     * §1.5 Le fond d'une action sans retour et ce qui s'y lit, les mêmes dans les deux modes. --danger, lui, est une
+     * couleur de texte, pâle la nuit.
+     */
+    --danger-fill: #B3261E;
+    --on-danger-fill: #FDFBF6;
+
+    /*
      * §1.6 Mouvement d'interface : les valeurs des constantes de Mouvement (Arpendo.Domaine), qu'une
      * garde compare (client/dotnet/Domaine.Tests/Depot/InterfaceTests.cs). motion-map et
      * motion-camera n'animent pas l'interface : elles restent en C#.

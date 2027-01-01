@@ -327,7 +327,7 @@ bouton grandit. `--pointe-gauche` dit son bord gauche : 1, une pointe ; 0, un bo
 pointe s'emboîte. Un bouton en porte deux, son état pressé sur son état normal : l'appui ne change que l'opacité du
 premier, rien ne se redessine. La cible tactile reste le rectangle.
 `SurfaceHexagonale`, sur la même base (`Polygone`), est l'hexagone d'un joueur, dont la vue donne la couleur, celui du
-bouton flottant et la puce d'une boîte modale ; lui seul se touche, et non son rectangle.
+bouton flottant ; lui seul se touche, et non son rectangle.
 `Texte.CentrerSurLaPremiereLigne` tient une icône au milieu de la première ligne du texte
 qu'il accompagne, à toute échelle de police ; `Texte.AmenerEnVue` fait défiler jusqu'au
 message qui paraît, ou jusqu'à ce qui se lit avec lui.
@@ -349,21 +349,21 @@ l'écran donne toutes les conditions vraies et leurs textes, et qui montre celle
 retient. Sur une page qui a un titre en haut, il se pose sous sa ligne (`LigneAuDessus`), à toute échelle de police.
 Une action seule est à côté du message, et descend dessous dès qu'un mot, de l'un ou de l'autre, s'y
 couperait, mesuré sur les textes (§2.4) ; plus haut que la zone sûre, il s'y arrête et défile. Puis la boîte modale
-(§2.6), qui reçoit tous ses textes : un titre s'il en faut un, un corps, des conséquences à puce et un mot à écrire
-s'il y en a, une action et son annulation. Celle-ci se désigne au constructeur : elle est sous l'action, à `space-12`,
-et le retour Android l'appuie ; sans elle, il ne ferme rien. `saisieRequise` ajoute la
-consigne, le mot en gras, et `ChampDuMot` : l'action attend que `MotAConfirmer` (« Le domaine ») y reconnaisse le mot, et la
-boîte se centre au-dessus du clavier, le champ et les boutons en vue. Trop haute, tout son contenu défile. `Modale.EnCours`
-montre l'indicateur dans l'action et tait le reste. `Modale.Echec` s'écrit dans l'écart des deux boutons, qui ne grandit que
-si le message n'y tient pas, et s'annonce ; la frappe et le nouvel envoi l'effacent. Chaque ouverture repart d'un champ vide,
-sans échec, du haut.
+(§2.6), qui reçoit tous ses textes : un titre, un corps et un mot à écrire s'il en faut, une action et son
+annulation. Celle-ci se désigne au constructeur : elle est sous l'action, à `space-8`, et le retour Android l'appuie ;
+sans elle, il ne ferme rien. `saisieRequise` ajoute la consigne, le mot en gras, et `ChampDuMot` : l'action attend que
+`MotAConfirmer` (« Le domaine ») y reconnaisse le mot, puis elle est rouge dans les deux modes (`bouton--destructif`,
+`danger-fill`) ; la boîte se centre au-dessus du clavier, le champ et les boutons en vue. Trop haute, tout son contenu
+défile. `Modale.EnCours` montre l'indicateur dans l'action et tait le reste. `Modale.Echec` s'écrit dans l'écart des deux
+boutons, qui ne grandit que si le message n'y tient pas, et s'annonce ; la frappe et le nouvel envoi l'effacent. Chaque
+ouverture repart d'un champ vide, sans échec, du haut.
 `OuvertureAnimee` porte leur entrée et leur sortie, en `motion-base`, et celles de la feuille et de
 « Recentrer ». Deux choses restent à l'écran : la disparition seule du bandeau
 (`EntreeDuBandeau.DisparitionSeuleMs`), et le délai de son « Réessayer ».
 
 `FeuilleModale` (`Feuille.uss`), dans son calque, entre le bandeau et la boîte modale : la feuille unique
-de la spec UX §2.5, au bas de l'écran. Une bande verte porte son titre, sous les deux coins rentrants que dessine
-`ContourDuCadre` ; dessous, le corps que lui donne qui l'ouvre, d'un bord à l'autre, avec de quoi l'ajouter au lecteur
+de la spec UX §2.5, au bas de l'écran. Une bande verte porte son titre, son bord haut droit d'un côté à l'autre de
+l'écran ; dessous, le corps que lui donne qui l'ouvre, d'un bord à l'autre, avec de quoi l'ajouter au lecteur
 d'écran après le titre. Elle a la hauteur de son contenu, jusqu'à 55 % de l'écran ; au-delà, le corps défile. Il peut en
 changer, feuille ouverte. Le glissement de la bande, un appui au-dessus de la feuille et le retour Android ne la ferment
 pas : ils lèvent `FermetureDemandee`, et qui la tient appelle `Fermer` ou non. `Annulable` à faux coupe les trois, et la

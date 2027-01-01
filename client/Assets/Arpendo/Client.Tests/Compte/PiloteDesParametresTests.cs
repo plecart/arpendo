@@ -160,6 +160,8 @@ namespace Arpendo.Client.Tests.Compte
         public void La_suppression_attend_le_mot_et_Annuler_laisse_la_feuille()
         {
             Toucher(Suppression);
+            Assert.That(_calques.Q<Modale>().Query<Texte>().ToList().Select(texte => texte.text).Where(texte => texte.Length > 0),
+                Is.EqualTo(new[] { "Supprimer ton compte\u00A0?", "Écris <b>supprimer</b> pour confirmer", Textes.Fr["supprimerAction"], Annuler }));
             Toucher(Textes.Fr["supprimerAction"]);
             Assert.That(_relais.Suppressions, Is.Zero);
 

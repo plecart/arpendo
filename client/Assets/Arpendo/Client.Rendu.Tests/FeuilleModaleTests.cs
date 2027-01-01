@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Arpendo.Client.Interface;
 using Arpendo.Domaine.Interface;
 using NUnit.Framework;
@@ -122,7 +123,7 @@ namespace Arpendo.Client.Rendu.Tests
         }
 
         [UnityTest]
-        public IEnumerator Sa_bande_de_56_ou_62_dp_porte_le_titre_entier_sous_les_coins_du_cadre([ValueSource(nameof(Tailles))] Vector2Int taille, [Values(1f, 2f)] float echelle)
+        public IEnumerator Sa_bande_de_56_ou_62_dp_porte_le_titre_entier([ValueSource(nameof(Tailles))] Vector2Int taille, [Values(1f, 2f)] float echelle)
         {
             _feuille.Ouvrir(Calques);
             yield return Montrer(taille, echelle);
@@ -131,12 +132,39 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(bande.height, Is.EqualTo(taille.x < 410 ? Bande : 62f).Within(Pixel));
             Assert.That((titre.x, Couleur(Titre)), Is.EqualTo((20f, "FDFBF6")));
             Assert.That(titre.center.y, Is.EqualTo(bande.center.y).Within(Pixel));
-            Assert.That(LaBande.Q<ContourDuCadre>().worldBound, Is.EqualTo(bande));
 
             Titre.text = "Un titre qui ne tient pas sur une seule ligne à cette taille de police";
             yield return MiseEnPage();
             Assert.That(LaBande.worldBound.height, Is.GreaterThanOrEqualTo(Titre.layout.height + 8f - Pixel), "la bande grandit");
             Assert.That(Titre.layout.height, Is.GreaterThan(titre.height));
+        }
+
+        // Un ContourDuCadre dessinerait ses deux coins au-dessus de la bande, hors de son propre rectangle.
+        [UnityTest]
+        public IEnumerator Sa_bande_va_droite_d_un_bord_a_l_autre_sans_rien_au_dessus([ValueSource(nameof(Tailles))] Vector2Int taille, [Values] bool sombre)
+        {
+            Reglages.ModeSombre = sombre;
+            _feuille.Ouvrir(Calques);
+            yield return Montrer(taille);
+            yield return FinDeTransition();
+            var (bande, style) = (LaBande.worldBound, LaBande.resolvedStyle);
+            Assert.That(_feuille.Q<ContourDuCadre>(), Is.Null);
+            Assert.That(_feuille.Q(className: "feuille__panneau").Query().ToList().Select(element => element.worldBound.yMin), Is.All.GreaterThanOrEqualTo(bande.yMin));
+            Assert.That((bande.x, bande.width, style.borderTopLeftRadius, style.borderTopRightRadius), Is.EqualTo((0f, (float)taille.x, 0f, 0f)));
+            Assert.That((style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth), Is.EqualTo((1f, 0f, 0f, 0f)));
+            Assert.That((ColorUtility.ToHtmlStringRGB(style.backgroundColor), ColorUtility.ToHtmlStringRGB(style.borderTopColor)), Is.EqualTo(sombre ? ("173F21", "7FA386") : ("123D1E", "123D1E")));
+        }
+
+        // Posée sans être ouverte : la place d'où elle entre, et où elle sort.
+        [UnityTest]
+        public IEnumerator Fermee_elle_est_entiere_sous_le_bord_de_l_ecran([ValueSource(nameof(Tailles))] Vector2Int taille, [Values(20f, 1000f)] float hauteur)
+        {
+            _corps.style.height = hauteur;
+            Calques[Calque.Feuille].Add(_feuille);
+            _feuille.style.display = DisplayStyle.Flex;
+            yield return Montrer(taille);
+            yield return FinDeTransition();
+            Assert.That(Panneau.yMin, Is.EqualTo((float)taille.y).Within(Pixel));
         }
 
         [UnityTest]

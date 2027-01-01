@@ -81,8 +81,8 @@ Base **4 dp**. Échelle utilisée, sans valeur intermédiaire :
 | `space-4` | 16 | Rembourrage d'un composant, marge du bandeau |
 | `space-5` | 20 | **Marge d'écran standard** (gauche/droite de toute page et de toute feuille) |
 | `space-6` | 24 | Séparation entre blocs |
-| `space-8` | 32 | Séparation entre sections d'une modale |
-| `space-12` | 48 | Écart entre une action destructive et sa voisine : « Annuler » (§2.6), la déconnexion (§8) |
+| `space-8` | 32 | Séparation entre sections d'une modale ; écart entre l'action d'une boîte de confirmation et « Annuler » (§2.6) |
+| `space-12` | 48 | Écart entre la déconnexion et « Supprimer mon compte » (§8) |
 
 ### 1.2 Typographie
 
@@ -138,7 +138,7 @@ toute taille de police et à toute largeur d'écran, et pas avant. « 200 % » d
 | **Hexagone**, pointe en haut | Un joueur, une tuile, ce qu'on touche sur la carte | « Partie », « Recentrer », couleurs, lignes de liste, poignée du curseur, code partagé |
 | **Pointe à 120°** | L'action, et le code | Boutons, champ du code. La pointe avance de 16 / 18 dp |
 | **Courbe du signe** | La séparation entre deux zones d'une page | Pseudo, Accueil, couleur (§4) |
-| **Coin rentrant**, 18 dp | Le bord de la carte : on la regarde par une fenêtre | Cadre de l'écran Jeu (§7.1), feuilles (§2.5) |
+| **Coin rentrant**, 18 dp | Le bord de la carte : on la regarde par une fenêtre | Cadre de l'écran Jeu (§7.1), feuille ouverte sur la carte (§2.5) |
 
 | Token | Valeur | Emploi |
 |---|---|---|
@@ -215,6 +215,8 @@ sont dans `03-identite-visuelle.md` ; ce paragraphe n'en porte que le résultat.
 | `on-frame` | `#FDFBF6` | Texte et icône sur `frame` | 11,86:1 |
 | `on-frame-muted` | `#C3CEC1` | Points, onglet non choisi, horloge | 7,55:1 sur `frame` |
 | `danger` | `#B3261E` | Action destructive, erreur bloquante | 6,32:1 sur `surface` — voir la règle ci-dessous |
+| `danger-fill` | `#B3261E` | Fond du bouton destructif (§1.9) | voir la règle ci-dessous |
+| `on-danger-fill` | `#FDFBF6` | Texte et icône sur `danger-fill` | 6,32:1 |
 | `warning` | `#7A4F00` | Avertissement non bloquant | 6,89:1 sur `surface` |
 
 > **Il n'existe volontairement aucun jeton `success`.** Le §16 établit qu'aucune teinte au-dessus de
@@ -267,6 +269,8 @@ Trois silhouettes distinctes — cercle, triangle, octogone — lisibles sans co
 | `on-frame` | `#EDEAE0` | 9,86:1 sur `frame` |
 | `on-frame-muted` | `#A9BBA8` | 5,86:1 sur `frame` |
 | `danger` | `#F2B8B5` | 9,88:1 sur `surface` |
+| `danger-fill` | `#B3261E` | la valeur du mode clair : le rouge pâle de `danger` n'alerte pas en fond |
+| `on-danger-fill` | `#FDFBF6` | 6,32:1 sur `danger-fill` |
 | `warning` | `#F5C77E` | 10,73:1 sur `surface` |
 
 **Comment ces contrastes se mesurent.** Tous les ratios des deux tableaux ci-dessus valent sur un fond
@@ -303,11 +307,11 @@ pomme, le cyan et le lilas, où ils passent à `#1A1D18`** : le crème n'y fait 
    **Sur le sol sombre de la carte**, les trois couleurs joueur les plus sombres (`#BD3216`, `#007559`,
    `#773B95`) passent sous 3:1, et leur sol assombri plus encore. Le bord éclairci du territoire (§3.3) est
    le relief qui traite le cas, comme le bord assombri traite les quatre plus claires en mode clair.
-3. **`danger` et `warning` ne servent jamais de couleur de remplissage sur la couche carte.**
+3. **`danger`, `danger-fill` et `warning` ne servent jamais de couleur de remplissage sur la couche carte.**
    `#B3261E` est à **ΔE 3,1** du brique joueur `#BD3216` — pratiquement la même couleur. La
-   collision est sans conséquence parce que ces deux jetons sont exclusivement des couleurs de
-   texte et d'icône sur `surface`, dans des feuilles et des modales, jamais côte à côte avec un
-   territoire. Elle n'est pas corrigeable : tout rouge de danger est proche d'un rouge sombre, et
+   collision est sans conséquence parce que `danger` et `warning` sont exclusivement des couleurs de
+   texte et d'icône sur `surface`, dans des feuilles et des modales, et que `danger-fill` ne remplit qu'un
+   bouton, dans une boîte opaque (§2.6) : jamais côte à côte avec un territoire. Elle n'est pas corrigeable : tout rouge de danger est proche d'un rouge sombre, et
    le brique joueur *est* un rouge sombre. C'est donc la règle d'emploi qui tient lieu de
    correction, et elle est dure. Sur `frame`, où `warning` ne se lirait pas, un avertissement prend
    `#F5C77E` dans les deux modes (7,5:1 au moins).
@@ -468,7 +472,8 @@ Connexion, l'horizon de « Lève la tête » (§6), le personnage (§3.4.1), l'i
 | Bouton | Normal | Désactivé |
 |---|---|---|
 | **Action** | 58 / 64 dp, pleine largeur, **en pointe des deux côtés**, fond `accent`, libellé `on-accent` en 700 | Fond `accent-light`, libellé `on-surface-muted` |
-| **Flèche** | 84 × 60 / 90 × 66 dp, en pointe, fond `accent`, icône seule | Idem |
+| **Destructif** | Le bouton d'action, fond `danger-fill`, libellé `on-danger-fill` ; seulement l'action d'une confirmation à mot (§2.6) | Celui du bouton d'action |
+| **Flèche** | 84 × 60 / 90 × 66 dp, en pointe, fond `accent`, icône seule | Celui du bouton d'action |
 | **Secondaire** | 48 dp minimum, en pointe, sans fond, contour de 2 dp et libellé en `accent` | Contour `outline`, libellé `on-surface-muted` |
 | **Texte** | 48 × 48 dp minimum, sans fond ni contour, libellé `accent`, sauf couleur nommée par son écran (§8) | Libellé `on-surface-muted` |
 
@@ -716,7 +721,7 @@ Paramètres (§8), Tableau des scores (§9).
 
 **Anatomie.** Feuille ancrée en bas, ou sur l'attribution Mapbox quand la carte est derrière elle (§7.0) : **le bord bas du cadre vert monte**. Une bande `frame` de
 **56 / 62 dp** porte les onglets ou le titre ; au-dessus d'elle, la carte garde ses deux coins rentrants
-(§1.3) ; en dessous, le contenu, sur `surface`. **Pas de poignée** : la bande entière se saisit et se
+(§1.3), et sans carte derrière la feuille, au Menu, le bord de la bande est droit ; en dessous, le contenu, sur `surface`. **Pas de poignée** : la bande entière se saisit et se
 glisse vers le bas.
 
 **La feuille épouse son contenu, jusqu'à 55 % de la hauteur de l'écran**, clavier fermé, attribution Mapbox
@@ -743,21 +748,21 @@ justification en §7.4.
 
 **Anatomie.** Boîte centrée dans ce que laissent l'attribution Mapbox (§7.0) et le clavier, largeur `min(320 dp, écran − 2×space-4)`, `radius-md`, `elev-6`,
 contour de 1 dp en `outline` : la nuit, l'ombre ne la détache pas. Trop haute, elle défile.
-Titre `type-headline`, corps `type-body`, actions **empilées verticalement** — jamais côte à côte :
+Titre `type-headline`, corps `type-body` s'il y en a un, actions **empilées verticalement** — jamais côte à côte :
 deux boutons côte à côte de 48 dp sur 360 dp de large produisent des cibles étroites, et
 l'alignement horizontal met l'action destructive à un pouce de l'annulation.
 
-Ordre imposé, du haut vers le bas : **l'action**, puis **« Annuler »**, à `space-12` l'une de l'autre.
+Ordre imposé, du haut vers le bas : **l'action**, puis **« Annuler »**, à `space-8` l'une de l'autre.
 L'annulation est en bas parce qu'elle est dans la zone du pouce — c'est l'action qu'on veut rendre
 facile.
 
 **Paramètre `saisieRequise`** : quand il vaut vrai, l'action destructive reste **désactivée** tant
-que le champ ne contient pas le mot attendu (§4.4). Le mot attendu est comparé sans tenir compte
+que le champ ne contient pas le mot attendu (§4.4), puis devient rouge (§1.9, bouton destructif). Le mot attendu est comparé sans tenir compte
 de la casse ni des accents. Le champ est un rectangle droit de 60 dp, contour de 2 dp en `stroke`, `accent` au focus :
 aucun bouton ne s'y emboîte, il ne finit donc pas en pointe (§1.9).
 
 **Pendant l'envoi**, l'indicateur remplace le libellé de l'action et « Annuler » s'éteint : la demande est partie.
-**En échec**, « Le serveur ne répond pas. », ou « Pas de réseau. » hors ligne, s'écrit dans les 48 dp qui séparent l'action d'« Annuler » ; rien ne bouge.
+**En échec**, « Le serveur ne répond pas. », ou « Pas de réseau. » hors ligne, s'écrit dans les 32 dp qui séparent l'action d'« Annuler » ; rien ne bouge.
 À 200 %, cet écart grandit avec le message.
 
 ---
@@ -2050,12 +2055,12 @@ Modale de confirmation (§2.6), `saisieRequise: true`, mot attendu « **supprime
 raisonnement au §8.
 
 > **Titre** — « Supprimer ton compte ? »
-> **Corps** — « Ton compte est effacé immédiatement. »
-> **Liste** — « Ton pseudo devient "Joueur supprimé" dans les classements. » · « Ta couleur est
-> libérée. » · « Tes hexagones redeviennent libres. » · « Ton pseudo ne sera jamais réattribué. »
 > **Champ** — « Écris **supprimer** pour confirmer »
 > **Action** — « Supprimer définitivement »
 > **Annuler** — « Annuler »
+
+**Ni corps, ni liste** : le joueur sait ce qu'il demande. Ce que la suppression entraîne se lit sur la page web et
+dans la politique de confidentialité.
 
 Après confirmation : déconnexion et retour à l'écran Connexion, avec *« Ton compte a été
 supprimé. »* à la place de l'accroche (§2.1). La suppression est aussi accessible par une URL web sans installer l'app (§12.2) —

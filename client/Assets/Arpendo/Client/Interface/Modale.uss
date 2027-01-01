@@ -57,39 +57,17 @@
     margin-bottom: var(--space-3);
 }
 
-/* Avec la marge de la première puce, space-3. */
-.modale__consequences {
-    flex-shrink: 0;
-    margin-top: var(--space-1);
-}
-
-.modale__consequence {
-    flex-shrink: 0;
-    margin-top: var(--space-2);
-    padding-left: var(--space-5);
-}
-
-/* Le C# la centre sur la première ligne. */
-.modale__puce {
-    --hexagone-fond: var(--stroke);
-    position: absolute;
-    left: 0;
-    width: 8px;
-    height: 9.2px;
-    translate: 0 -50%;
+.modale__corps,
+.modale__champ {
+    margin-bottom: var(--space-6);
 }
 
 .modale__consigne {
-    margin-top: var(--space-6);
     margin-bottom: var(--space-2);
-}
-
-.modale__action {
-    margin-top: var(--space-6);
 }
 
 /* L'écart des deux boutons (§2.6) : l'échec s'y écrit sans rien déplacer, et le grandit s'il n'y tient pas. */
 .modale__ecart {
     flex-shrink: 0;
-    min-height: var(--space-12);
+    min-height: var(--space-8);
 }

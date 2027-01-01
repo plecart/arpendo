@@ -1,7 +1,6 @@
 /*
  * Le cadre de l'écran Jeu (ContourDuCadre, CadreDuHaut, CadreDuBas) : spec UX §7.1. Il va jusqu'aux bords de
- * l'écran ; la vue lui donne ce que demandent la zone sûre et la mention Mapbox. Le même contour borde la bande d'une
- * feuille (Feuille.uss).
+ * l'écran ; la vue lui donne ce que demandent la zone sûre et la mention Mapbox.
  */
 .contour-du-cadre {
     position: absolute;
