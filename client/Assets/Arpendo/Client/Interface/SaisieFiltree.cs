@@ -34,9 +34,13 @@ namespace Arpendo.Client.Interface
                 if (touchScreenKeyboard is TouchScreenKeyboard ouvert)
                     ouvert.text = texte;
             };
-            // Unity copie au clavier la place touchée, qui est celle du texte affiché.
+            // Unity copie au clavier la place touchée, qui est celle du texte affiché, et le relevé déplace la sélection sous le
+            // doigt tant que les deux textes diffèrent, même de casse. À la casse près, aucune frappe n'attend d'être relevée.
             RegisterCallback<PointerDownEvent>(_ =>
             {
+                var clavier = LireLeClavier();
+                if (clavier != text && string.Equals(clavier, text, StringComparison.OrdinalIgnoreCase))
+                    _aRemplacer = clavier;
                 if (_aRemplacer != null)
                     FinirLAccord();
             }, TrickleDown.TrickleDown);
