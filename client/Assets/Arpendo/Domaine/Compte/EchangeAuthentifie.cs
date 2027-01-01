@@ -94,6 +94,6 @@ namespace Arpendo.Domaine.Compte
         }
 
         static string RaisonDePerte(string code) =>
-            NomsDuPont.Raisons.Toutes.Contains(code) ? code : NomsDuPont.Raisons.SessionInconnue;
+            NomsDuPont.Raisons.Toutes.Contains(code) ? code : NomsDuPont.Raisons.SessionFermee;
     }
 }
