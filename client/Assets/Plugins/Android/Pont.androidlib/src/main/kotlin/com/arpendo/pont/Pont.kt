@@ -110,7 +110,8 @@ interface Rappel {
      * @param exp son échéance, en secondes depuis l'epoch.
      * @param compteId l'identifiant du compte.
      * @param pseudo son pseudo, `null` tant que le joueur n'en a pas choisi.
-     * @param adresse l'adresse du compte Google, pour les Paramètres ; jamais envoyée à l'api.
+     * @param adresse l'adresse du compte Google, pour les Paramètres : le C# ne l'envoie à aucun
+     *   serveur, et le jeton de Google la porte jusqu'à l'api, qui ne la garde pas (#155, décision 16).
      */
     fun sessionOuverte(jeton: String, exp: Long, compteId: String, pseudo: String?, adresse: String?)
 

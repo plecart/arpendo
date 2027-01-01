@@ -31,7 +31,7 @@ namespace Arpendo.Client.Tests.Compte
         [TearDown]
         public void Effacer()
         {
-            faux.Reponse = new Fait();
+            faux.Deconnexion = new Fait();
             Fini(relais.SeDeconnecter());
         }
 
@@ -66,6 +66,22 @@ namespace Arpendo.Client.Tests.Compte
             Fini(relais.SupprimerCompte());
 
             Assert.That(relais.Adresse, Is.Null);
+            Assert.That(faux.Deconnexions, Is.Zero);
+        }
+
+        // Le serveur ne connaît plus la session : le compte n'existe plus, et la session, l'adresse et l'état de
+        // Credential Manager quittent le téléphone (#191, décision 3).
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Une_suppression_que_le_serveur_dit_deja_faite_efface_l_adresse_et_deconnecte(bool deconnexionFaite)
+        {
+            var echec = new Echec("session_inconnue");
+            faux.Reponse = echec;
+            faux.Deconnexion = deconnexionFaite ? new Fait() : (ReponseDuRelais)new Echec("interne");
+
+            Assert.That(Fini(relais.SupprimerCompte()), Is.SameAs(echec));
+            Assert.That(relais.Adresse, Is.Null);
+            Assert.That(faux.Deconnexions, Is.EqualTo(1));
         }
 
         [Test]
@@ -76,6 +92,7 @@ namespace Arpendo.Client.Tests.Compte
 
             Assert.That(Fini(relais.SupprimerCompte()), Is.SameAs(echec));
             Assert.That(relais.Adresse, Is.EqualTo(Adresse));
+            Assert.That(faux.Deconnexions, Is.Zero);
         }
 
         [Test]
