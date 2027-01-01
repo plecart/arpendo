@@ -322,13 +322,15 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(_ecrits, Is.Empty);
         }
 
-        // Une frappe entre le dernier relevé et la fin du délai.
+        // Une frappe entre le dernier relevé et la fin du délai, ou un toucher du champ.
         [UnityTest]
-        public IEnumerator Une_frappe_pas_encore_relevee_n_est_pas_ecrasee()
+        public IEnumerator Une_frappe_pas_encore_relevee_n_est_pas_ecrasee([Values] bool toucher)
         {
             yield return MiseEnPage();
             Ouvrir(_code, "K7-").Pause();
             _clavier = "K7-M";
+            if (toucher)
+                Doigt.Poser(_code.panel, _code.Saisie.worldBound.center);
             yield return Attendre(1f);
             Assert.That(_ecrits, Is.Empty);
         }
