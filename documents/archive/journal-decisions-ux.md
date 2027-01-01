@@ -1318,3 +1318,17 @@ disque posé au sol paraît presque rond.
 L'essai de #247, à un quart de hauteur sur un disque au bon angle : l'ombre se lit comme une tache à part.
 
 **§§ répercutés :** `02-specification-ux.md` §3.4.1 ; `03-identite-visuelle.md` §1.6.
+
+## 18.34 Amendement des §3.3, §7.1, §7.5 et §12.2 du 1er janvier 2027 — le temps restant pendant une coupure
+
+**Le constat.** Le cadrage §10.1 et la spec disaient le cadre figé pendant une coupure. L'issue #214, décision 4, n'a figé
+que le score : le temps restant se calcule de `ends_at` et de l'heure, sans réseau. Relevé à la vérification de #214,
+tranché par le mainteneur.
+
+| Décision | Motif |
+|---|---|
+| Hors ligne, session perdue ou carte masquée, le score se fige et le temps restant continue | La partie ne s'arrête pas : un temps figé serait faux, et le joueur en raterait la fin |
+
+**Option écartée.** Figer aussi le temps : il serait faux jusqu'au retour du réseau.
+
+**§§ répercutés :** `01-cadrage.md` §7.2, §10.1, §10.2 et §18.28 ; `02-specification-ux.md` §3.3, §7.1, §7.5 et §12.2.

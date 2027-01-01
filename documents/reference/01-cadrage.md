@@ -363,7 +363,7 @@ Conséquences :
 - **La part d'éclaircissement est choisie sur le téléphone** : 20 % le jour, 25 % la nuit. Plus elle est forte, plus deux
   territoires se ressemblent, surtout pour un daltonien (`02-specification-ux.md` §3.3).
 - **L'opacité de 60 % hors ligne est retirée.** Elle rapproche l'ocre et l'émeraude à ΔE 6,1 sur
-  sol clair. La coupure se dit par le bandeau et le header figé (§10.1).
+  sol clair. La coupure se dit par le bandeau et le score figé (§10.1).
 
 > ⚠️ **Contrainte de réglage du fond de carte — ajoutée le 13 août 2026.**
 > **Aucune couleur du fond de carte ne doit tomber à moins de ΔE 15 d'une couleur joueur**
@@ -686,7 +686,7 @@ souterrain, zone blanche), **pas** permettre des heures de jeu hors ligne déver
 | Phase | Ce qui se passe | Affichage |
 |---|---|---|
 | **0 à 5 min** | Capture optimiste maintenue, positions empilées localement | Bandeau discret : « Connexion instable » |
-| **Au-delà de 5 min** | Capture arrêtée, file locale purgée, carte **navigable**, couche de jeu à pleine opacité, header figé | Bandeau persistant : « Coupure de plus de 5 min. Tes pas ne comptent pas pour l'instant. » |
+| **Au-delà de 5 min** | Capture arrêtée, file locale purgée, carte **navigable**, couche de jeu à pleine opacité, score figé ; le temps restant continue | Bandeau persistant : « Coupure de plus de 5 min. Tes pas ne comptent pas pour l'instant. » |
 | **Après ~30 s de plus** | Idem, tentatives espacées | Même bandeau + bouton « Réessayer » |
 
 **Au retour du réseau :** reprise **silencieuse**. Le bandeau disparaît, le header reprend, la
@@ -703,7 +703,8 @@ sont perdues. Aucune modale, aucune confirmation.
 - **Ni opacité réduite, ni désaturation.** L'opacité réduite rapproche l'ocre et l'émeraude
   (§7.2) ; la désaturation rendrait deux joueurs aux teintes voisines indistinguables — or c'est
   précisément pendant une coupure qu'on regarde la carte. La coupure se dit par le bandeau et le
-  header figé (§10.1).
+  score figé (§10.1).
+- **Le temps restant continue.** La partie ne s'arrête pas pendant la coupure : un temps figé serait faux.
 - **La fenêtre se mesure côté serveur**, sur l'horodatage d'arrivée. Jamais sur l'horloge du client,
   contournable en changeant l'heure du téléphone.
 - **La fenêtre ne se déclenche que sur un échec réseau constaté**, jamais sur un silence.
@@ -2202,6 +2203,17 @@ shader peigne aussi ses deux tons (arrêt `decisions-vs-doc`).
 
 Raisonnement : `documents/archive/journal-decisions-ux.md`, §18.32. Répercuté à la spec UX §3.4.1, à l'identité
 visuelle §1.6 et à l'ADR `client-02`.
+
+### 18.28 Révision du 1er janvier 2027, le temps restant pendant une coupure
+
+La vérification de #214 a relevé que l'application laisse courir le temps restant hors ligne et session perdue, alors
+que le cadrage disait le header figé. Le mainteneur a retenu l'application (arrêt `decisions-vs-doc`).
+
+| Ancienne décision | Nouvelle décision |
+|---|---|
+| §7.2, §10.1, §10.2 : « header figé » pendant une coupure | **Score figé ; le temps restant continue** |
+
+Raisonnement : `documents/archive/journal-decisions-ux.md`, §18.34. Répercuté à la spec UX §3.3, §7.1, §7.5 et §12.2.
 
 ---
 
