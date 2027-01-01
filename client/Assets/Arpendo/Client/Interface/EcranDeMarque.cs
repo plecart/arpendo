@@ -73,6 +73,9 @@ namespace Arpendo.Client.Interface
         /// <summary>Pose un élément sous l'action et ceux qui y sont déjà.</summary>
         protected void PoserSousLAction(VisualElement element) => _defilement.Add(element);
 
+        /// <summary>Met un autre texte, sans glyphe, à la place de l'accroche, qu'un avertissement remplace aussi.</summary>
+        protected void EcrireLAccroche(string texte) => _accroche[0].text = texte;
+
         /// <summary>Met un avertissement à la place de l'accroche, ou la rend.</summary>
         /// <param name="message">Le message, ou <c>null</c>.</param>
         protected void AfficherLeMessage(string message)

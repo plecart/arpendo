@@ -65,6 +65,7 @@ namespace Arpendo.Editeur
             ("Lato-Bold", "headline", 25f / 21f), // 21 / 25 et 24 / 29
             ("Lato-Bold", "display", 29f / 25f),
             ("Lato-Bold", "display-grand", 34f / 30f),
+            ("Lato-Bold", "number", 29f / 26f), // 23 / 26 et 26 / 29
             ("Lato-Bold", "timer", 23f / 19f),
             ("Lato-Bold", "timer-grand", 27f / 23f),
             // La spec n'en dit pas l'interligne : celui du dessin validé (documents/audit-visuel/directions/g/style.css).

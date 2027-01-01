@@ -91,6 +91,10 @@ namespace Arpendo.Client
             _ecranJeu.Relier(authentifie, partie, reprises);
             _accueil = new PiloteDeLAccueil(_calques, Textes.Fr, configuration, partie);
             var pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, client, connexion, pseudo, _accueil);
+            var parametres = new PiloteDesParametres(_calques, Textes.Fr, configuration, relais);
+            _accueil.ParametresDemandes += parametres.Ouvrir;
+            _accueil.SequenceAReprendre += parametres.Fermer;
+            parametres.SessionQuittee += pilote.Montrer;
             pilote.Termine += () => _ecranJeu.Entrer(enCours);
             _ecranJeu.SequenceAReprendre += pilote.Derouler;
             pilote.Derouler();

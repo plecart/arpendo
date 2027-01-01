@@ -31,6 +31,12 @@
     -unity-font-definition: url("Polices/Lato-Bold-display-grand.asset");
 }
 
+/* Le pseudo des Paramètres (§8). */
+.type-number {
+    --taille-du-texte: var(--type-number-size);
+    -unity-font-definition: url("Polices/Lato-Bold-number.asset");
+}
+
 /* Le temps restant de l'écran Jeu (§7.1). */
 .type-timer {
     --taille-du-texte: var(--type-timer-size);

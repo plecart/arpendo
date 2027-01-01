@@ -4,6 +4,7 @@
  */
 .grand-palier {
     --type-display-size: 30;  /* interligne 34 */
+    --type-number-size: 26;   /* interligne 29 */
     --type-timer-size: 23;    /* interligne 27 */
     --type-headline-size: 24; /* interligne 29 */
     --type-body-size: 19;     /* interligne 27 */

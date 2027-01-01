@@ -151,6 +151,64 @@
     color: var(--accent);
 }
 
+/*
+ * Une ligne d'une liste (§8), touchée d'un bord à l'autre : son libellé et ses icônes, qui restent à sa première ligne
+ * quand il se replie. L'appui et l'état désactivé sont ceux d'un bouton texte.
+ */
+.bouton--ligne {
+    min-height: 56px;
+    padding: var(--space-1) var(--space-5);
+    align-items: stretch;
+}
+
+.grand-palier .bouton--ligne {
+    min-height: 62px;
+}
+
+.bouton--ligne > .bouton__couche {
+    background-color: var(--on-surface);
+}
+
+.bouton__ligne {
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.bouton__ligne > .bouton__libelle {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    -unity-text-align: upper-left;
+}
+
+.bouton__ligne > .icone {
+    color: var(--on-surface-muted);
+}
+
+.bouton__ligne > .bouton__glyphe {
+    margin-right: var(--space-3);
+}
+
+.bouton__ligne > .bouton__glyphe-de-fin {
+    margin-left: var(--space-3);
+}
+
+.bouton--ligne:disabled > .bouton__ligne > .bouton__libelle {
+    color: var(--on-surface-muted);
+}
+
+.bouton--ligne.bouton--en-cours > .bouton__ligne > .bouton__libelle {
+    visibility: hidden;
+}
+
+/* À la place du libellé, après l'icône : le bord, l'icône et leur écart. */
+.bouton--ligne > .indicateur {
+    left: 56px;
+    translate: 0 -50%;
+    color: var(--on-surface);
+}
+
 /* Un lien discret (§4). */
 .bouton--lien > .bouton__libelle {
     color: var(--on-surface-muted);

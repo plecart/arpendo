@@ -10,7 +10,7 @@ using UnityEngine.UIElements;
 namespace Arpendo.Client.Partie
 {
     /// <summary>
-    /// L'Accueil (spec UX §5) : le nom sur l'hexagone du signe, « Rejoindre une partie » et « Créer ta partie » collés
+    /// L'Accueil (spec UX §5) : le nom et l'icône Paramètres sur l'hexagone du signe, « Rejoindre une partie » et « Créer ta partie » collés
     /// en bas. Il affiche l'état qu'on lui donne et n'en change pas de lui-même.
     /// </summary>
     /// <remarks>
@@ -31,6 +31,7 @@ namespace Arpendo.Client.Partie
         // (documents/audit-visuel/directions/g/etats/pages.css, .creer.defile).
         const float HautDeLaColonne = 0.34f;
 
+        readonly Bouton _parametres;
         readonly Texte _titreDeRejoindre;
         readonly Bloc _rejoindre;
         readonly Bloc _creer;
@@ -45,6 +46,14 @@ namespace Arpendo.Client.Partie
         public EcranDAccueil(IReadOnlyDictionary<string, string> textes) : base(textes, SigneDePres.TeteDeLaMarque(textes), HautDeLaColonne)
         {
             AddToClassList("accueil");
+            _parametres = Bouton.AIcone(Icone.Parametres, textes["parametresTitre"]);
+            _parametres.AddToClassList("accueil__parametres");
+            _parametres.clicked += () => ParametresDemandes?.Invoke();
+            var enHaut = new ZoneSure();
+            enHaut.AddToClassList("calque");
+            enHaut.Add(_parametres);
+            Add(enHaut);
+
             _titreDeRejoindre = new Texte(Texte.Intertitre, textes["rejoindreTitre"]);
             Champ = new ChampDuCode(textes);
             Champ.Fleche.clicked += () => RejoindreDemande?.Invoke();
@@ -76,6 +85,9 @@ namespace Arpendo.Client.Partie
                     GarderLeFocus(appui);
             }, TrickleDown.TrickleDown);
         }
+
+        /// <summary>Le joueur a touché l'icône Paramètres.</summary>
+        public event Action ParametresDemandes;
 
         /// <summary>Le joueur a choisi une autre durée que celle affichée.</summary>
         public event Action<DureeDePartie> DureeChoisie;
@@ -119,6 +131,7 @@ namespace Arpendo.Client.Partie
         /// <inheritdoc/>
         protected override void AjouterCeQuiDefileA(AccessibilityHierarchy hierarchie)
         {
+            _parametres.AjouterA(hierarchie);
             Accessibilite.AjouterLeTexte(hierarchie, _titreDeRejoindre);
             Champ.AjouterA(hierarchie);
             _curseur.AjouterA(hierarchie);

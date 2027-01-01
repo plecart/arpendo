@@ -60,7 +60,7 @@ namespace Arpendo.Client.Rendu.Tests
         {
             _maintenant = new DateTimeOffset(2026, 8, 13, 16, 42, 0, TimeSpan.Zero);
             _pilote = new PiloteDeLAccueil(Calques, Textes.Fr, new Configuration(), _partie = new FaussePartie(), () => _maintenant, TimeZoneInfo.Utc);
-            _pilote.Arriver(avertissementLu: false);
+            _pilote.Arriver(avertissementLu: false, "Alex");
         }
 
         TextField Saisie => _pilote.Ecran.Champ.Saisie;

@@ -15,7 +15,8 @@ namespace Arpendo.Client.Demarrage
     /// <summary>
     /// Mène le démarrage (spec UX §2.1) : il déroule la séquence sous l'écran d'attente, montre l'écran de
     /// son arrêt et la reprend quand le joueur l'a levé. L'écran bloquant de la mise à jour s'ouvre à tout
-    /// moment, même après la séquence, qui peut se relancer après sa fin : une session perdue en partie.
+    /// moment, même après la séquence, qui peut se relancer après sa fin : une session perdue en partie. Un arrêt qui ne vient pas
+    /// d'elle se montre aussi ici (<see cref="Montrer(ArretDuDemarrage)"/>).
     /// </summary>
     public sealed class PiloteDuDemarrage
     {
@@ -81,11 +82,19 @@ namespace Arpendo.Client.Demarrage
             Montrer(_attente, _hierarchieDeLAttente, ConditionsDeLAttente);
             var arret = await Arret();
             _enCours = false;
-            switch (arret?.Ecran)
+            if (arret == null)
+                Finir();
+            else
+                Montrer(arret);
+        }
+
+        /// <summary>Montre l'écran d'un arrêt, à la place de ce que porte le calque : celui de la séquence, ou celui où mènent
+        /// les Paramètres, sans la redérouler ni passer par l'attente (issue #191, décision 6).</summary>
+        /// <param name="arret">L'arrêt.</param>
+        public void Montrer(ArretDuDemarrage arret)
+        {
+            switch (arret.Ecran)
             {
-                case null:
-                    Finir();
-                    break;
                 case EcranDeDemarrage.MiseAJour:
                     Bloquer();
                     break;
@@ -103,7 +112,7 @@ namespace Arpendo.Client.Demarrage
                 case EcranDeDemarrage.Accueil:
                     // Un échec s'y dit près de l'action qui l'a eu, jamais dans un bandeau (spec UX §5).
                     Preparer(() => Aucune);
-                    _accueil.Arriver(arret.AvertissementLu);
+                    _accueil.Arriver(arret.AvertissementLu, arret.Pseudo);
                     break;
             }
         }

@@ -49,6 +49,7 @@ namespace Arpendo.Client.Tests.Demarrage
         PiloteDuPseudo _pseudo;
         PiloteDeLAccueil _accueil;
         PiloteDuDemarrage _pilote;
+        PiloteDesParametres _parametres;
         TimeSpan _maintenant;
         bool _reseauPresent;
         int _fins;
@@ -79,6 +80,10 @@ namespace Arpendo.Client.Tests.Demarrage
             var sequence = SequenceDeDemarrage.DuJeu(_client, "https://api.example", _relais, compte, partie, reprises, _ => { });
             _pilote = new PiloteDuDemarrage(_calques, Textes.Fr, sequence, reprises, _client, connexion, _pseudo, _accueil);
             _pilote.Termine += () => _fins++;
+            _parametres = new PiloteDesParametres(_calques, Textes.Fr, new Configuration(), new RelaisAvecAdresse(_relais), _ => { }, () => { }, (_, _) => true, _annonces.Add);
+            _accueil.ParametresDemandes += _parametres.Ouvrir;
+            _accueil.SequenceAReprendre += _parametres.Fermer;
+            _parametres.SessionQuittee += _pilote.Montrer;
         }
 
         [TearDown]
@@ -399,6 +404,81 @@ namespace Arpendo.Client.Tests.Demarrage
             _pilote.Derouler();
             Assert.That(Lus().First(), Is.EqualTo(AutreTelephone));
         }
+
+        // ─── Les Paramètres ─────────────────────────────────────────────────────────────────────
+
+        [Test]
+        public void La_deconnexion_mene_droit_a_Connexion_meme_hors_ligne_sans_rejouer_la_sequence()
+        {
+            ArriverSurLAccueil();
+            Toucher("Paramètres");
+            Assert.That(Ecrans(), Is.EqualTo("EcranDAccueil, FeuilleModale"));
+            Assert.That(Lus().Skip(1).First(), Is.EqualTo("Alex"), "après le titre, le pseudo que la séquence a lu");
+
+            (_serveur.Statut, _reseauPresent) = (0, false);
+            _serveur.Routes.Clear();
+            _relais.Deconnexion = new Fait();
+            Toucher("Se déconnecter de Google");
+            Assert.That((Ecran(), LeBandeau(), Accroche()), Is.EqualTo(("EcranDeConnexion", PasDeReseau, "prends du terrain")));
+            Assert.That(Lus(), Does.Contain(SeConnecter));
+        }
+
+        [Test]
+        public void Un_compte_supprime_le_dit_sur_Connexion_jusqu_a_l_appui_sur_son_bouton()
+        {
+            ArriverSurLAccueil();
+            Toucher("Paramètres");
+            Supprimer(new Fait());
+            Assert.That((Ecran(), LeBandeau(), Accroche(), Message()), Is.EqualTo(("EcranDeConnexion", (string)null, "Ton compte a été supprimé.", "")));
+            Assert.That(Lus(), Does.Contain("Ton compte a été supprimé."));
+
+            _relais.Connexion = new TaskCompletionSource<ReponseDuRelais>();
+            Toucher(SeConnecter);
+            Assert.That(Accroche(), Is.EqualTo("prends du terrain"));
+        }
+
+        static readonly TestCaseData[] Suppressions =
+        {
+            new TestCaseData(new Echec("session_remplacee"), AutreTelephone, 0, 0).SetName("Suppression, session remplacée"),
+            new TestCaseData(new Echec("compte_banni"), null, 1, 0).SetName("Suppression, compte banni"),
+            new TestCaseData(new Echec("mise_a_jour_requise"), null, 0, 1).SetName("Suppression, mise à jour"),
+        };
+
+        // La confirmation et la feuille sortent ; une boîte peut rester, celle du compte banni.
+        [TestCaseSource(nameof(Suppressions))]
+        public void Une_suppression_sans_session_mene_ou_le_dit_sa_raison(ReponseDuRelais reponse, string bandeau, int boitesDuBanni, int misesAJour)
+        {
+            ArriverSurLAccueil();
+            Toucher("Paramètres");
+            Supprimer(reponse);
+            Assert.That((Ecran(), LeBandeau()), Is.EqualTo((misesAJour > 0 ? "EcranDAccueil" : "EcranDeConnexion", bandeau)));
+            Assert.That(_calques[Calque.Bloquant].childCount, Is.EqualTo(misesAJour));
+            Assert.That(Lus().Count(lu => lu == "Ce compte ne peut plus accéder au jeu."), Is.EqualTo(boitesDuBanni));
+            Assert.That(Lus(), Does.Not.Contain("Paramètres").And.Not.Contains("Annuler"));
+        }
+
+        [Test]
+        public void Un_retour_au_premier_plan_ne_change_pas_la_page_sous_les_Parametres()
+        {
+            ArriverSurLAccueil();
+            Toucher("Paramètres");
+            _relais.Reponse = new SessionPerdue("session_remplacee");
+            _accueil.RevenirAuPremierPlan();
+            Assert.That(Ecrans(), Is.EqualTo("EcranDAccueil, FeuilleModale"));
+        }
+
+        void Supprimer(ReponseDuRelais reponse)
+        {
+            Toucher("Supprimer mon compte");
+            _calques[Calque.Modale].Q<TextField>().value = "supprimer";
+            (_relais.Reponse, _relais.Deconnexion) = (reponse, new Fait());
+            Toucher(Textes.Fr["supprimerAction"]);
+        }
+
+        // La page seule : ce qui se ferme au-dessus d'elle attend la fin de sa transition.
+        string Ecran() => _calques[Calque.Ecran].Children().Single().GetType().Name;
+
+        string Accroche() => _calques.Q(className: "ecran-de-marque__defilement").Q<Texte>().text;
 
         void ArriverSurLAccueil()
         {
