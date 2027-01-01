@@ -1957,8 +1957,7 @@ pseudo (§4.1), sans fond ni icône. *« Cette partie est terminée. »*, au mê
 **Rôle.** Composant **unique**, ouvert depuis le Menu comme depuis le Jeu (§15), avec **deux blocs
 contextuels** qui s'excluent — voir ci-dessous. C'est le point de rattrapage permanent : un joueur
 sans permission de localisation garde l'accès à cette modale, donc garde accès à ses **Permissions**
-en toutes circonstances, et à la suppression de son compte — depuis le Menu directement, depuis une
-partie par le lien web (§15, note de cohérence).
+en toutes circonstances (§15, note de cohérence).
 
 **Forme.** Feuille modale (§2.5). **Deux points d'ouverture, un par contexte :**
 l'icône de la bande de la feuille Partie **en partie** (§7.4), l'icône en haut à droite de l'Accueil
@@ -1970,13 +1969,12 @@ l'icône de la bande de la feuille Partie **en partie** (§7.4), l'icône en hau
 |---|---|---|---|---|
 | 1 | Identité | Le personnage sur son hexagone, si en partie · pseudo en `type-number`, **lecture seule** · **l'adresse du compte Google**, en `type-label` et `on-surface-muted` : *« theo@gmail.com »* | ✔ | ✔ |
 | 2 | **Permissions** | Icône · « Permissions » · état à droite (§8.1) | ✔ | ✔ |
-| 3 | Liens | « Confidentialité » · « Conditions d'utilisation » · « Signaler un joueur », qui ouvre un e-mail déjà adressé · **« Supprimer mon compte »**, qui ouvre la page web. Chacun porte la flèche « sort de l'application » | ✔ | ✔ |
+| 3 | Liens | « Confidentialité » · « Conditions d'utilisation » · « Signaler un joueur », qui ouvre un e-mail déjà adressé. Chacun porte la flèche « sort de l'application » | ✔ | ✔ |
 | **4** | **Partie** | **« Quitter la partie »** — icône et texte en `danger` | ✔ **en dernier** | ✖ |
 | **4** | **Compte** | « Se déconnecter de Google », en `on-surface`, puis après `space-12` **« Supprimer mon compte »** — `danger`, dans l'application | ✖ | ✔ **en dernier** |
 | 5 | Version | *« Version 1.0 »*, la version de l'app, `type-label`, `on-surface-muted`, sous la dernière ligne | ✔ | ✔ |
 
-Une ligne fait 56 / 62 dp de haut et se touche en entier. **Au Menu**, où l'action du groupe 4 porte déjà ce
-nom, le lien du groupe 3 dit « Supprimer mon compte depuis le web ».
+Une ligne fait 56 / 62 dp de haut et se touche en entier.
 
 **« Signaler un joueur » est exigé par Google Play** dès qu'un contenu de joueur, ici le pseudo, est visible
 par d'autres. Sans application d'e-mail sur le téléphone, le joueur n'est pas laissé sans réponse.
@@ -1994,10 +1992,9 @@ Le libellé de déconnexion devient **« Se déconnecter de Google »** plutôt 
 il nomme ce qu'on quitte, ce qui compte quand on a plusieurs comptes.
 
 **La modale est contextuelle.** Deux groupes s'excluent mutuellement : « Quitter la partie » n'existe qu'en
-partie, la déconnexion et la suppression dans l'application n'existent qu'au Menu. Le risque de confondre
-« Quitter la partie » avec « Supprimer mon compte » est tenu par trois choses : le premier est seul en
-`danger` et seul à porter une icône de sortie, le second porte la flèche qui dit qu'on quitte l'application,
-et chacun demande son propre mot à écrire.
+partie, la déconnexion et la suppression dans l'application n'existent qu'au Menu. « Quitter la partie » et
+« Supprimer mon compte » ne se confondent pas : ils ne se voient jamais ensemble, et chacun demande son
+propre mot à écrire.
 
 **Pourquoi la déconnexion et la suppression de compte disparaissent en partie.** Ce n'est pas une
 question d'encombrement, c'est une question d'état. Pendant une partie, un **service de premier
@@ -2013,13 +2010,10 @@ capture, et le joueur voit le bandeau de priorité 4 (§2.4) ou, app fermée, la
 session perdue (§10.2). Les boutons restent pourtant retirés en partie : ils feraient de cet arrêt
 un geste ordinaire du joueur.
 
-**Ce que ça ne doit surtout pas coûter, et la condition qui l'empêche.** Une partie peut durer
-**un mois**. Retirer « Supprimer mon compte » de la modale en partie sans rien mettre à la place
-reviendrait à dire à un joueur qui veut effacer ses données qu'il doit d'abord quitter sa partie —
-ce qui n'est pas défendable. **La contrepartie est donc obligatoire : le lien vers la page web de
-suppression est présent en permanence, dans les deux contextes.**
-Le cadrage §12.2 garantit déjà cette voie sans installer l'app ; elle cesse ici d'être une note de
-bas de page et devient la porte de secours en partie. Sans elle, ce retrait ne passe pas.
+**La voie qui reste en partie.** Une partie peut durer **un mois**, et un joueur qui veut effacer ses données
+n'a pas à la quitter d'abord : la page web de suppression (cadrage §12.2) marche à tout moment. La modale n'y
+mène par aucune ligne à elle ; « Confidentialité », présente dans les deux contextes, ouvre la politique, qui y
+renvoie.
 
 **Le bouton Permissions, lui, reste dans les deux contextes** (§9.3), y compris quand tout est
 accordé. C'est le point de rattrapage permanent : un joueur en partie dont la localisation est
@@ -2051,8 +2045,7 @@ L'écran d'historique n'est pas livré au MVP : la modale Paramètres n'a pas de
 
 Modale de confirmation (§2.6), `saisieRequise: true`, mot attendu « **supprimer** ».
 
-**Accessible depuis le Menu uniquement.** En partie, la suppression passe par le lien web — voir le
-raisonnement au §8.
+**Accessible depuis le Menu uniquement** — voir le raisonnement au §8.
 
 > **Titre** — « Supprimer ton compte ? »
 > **Champ** — « Écris **supprimer** pour confirmer »
@@ -2274,8 +2267,7 @@ pousserait le joueur à garder l'app ouverte, vidant sa batterie pour rien.
   est inerte (§7.1), il ne porte donc aucun chemin de sortie.
 - **Le bouton « Partie » reste présent et actionnable**, et c'est lui qui porte la
   garantie de cohérence du §15 : il ouvre la feuille, dont la bande porte l'icône
-  Paramètres, d'où l'on atteint ses **Permissions** — le seul chemin de retour — et le lien web de
-  suppression de compte. Il est en bande basse, donc à portée du pouce d'un joueur qui vient de
+  Paramètres, d'où l'on atteint ses **Permissions** — le seul chemin de retour. Il est en bande basse, donc à portée du pouce d'un joueur qui vient de
   comprendre qu'il ne peut pas jouer.
 
 Deux raisons de ne pas instancier la carte plutôt que de la masquer derrière un voile :

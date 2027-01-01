@@ -45,7 +45,7 @@ namespace Arpendo.Client.Tests.Compte
             _calques = new Calques();
             _panneau = new PanneauDeTest(_calques);
             (_sorties, _annonces, _arrets, _avecEmail) = (new List<string>(), new List<string>(), new List<ArretDuDemarrage>(), true);
-            var configuration = new Configuration { AdresseDeConfidentialite = "https://a.example/vie-privee", AdresseDesCgu = "https://a.example/cgu", AdresseDeSuppression = "https://a.example/suppression" };
+            var configuration = new Configuration { AdresseDeConfidentialite = "https://a.example/vie-privee", AdresseDesCgu = "https://a.example/cgu" };
             _pilote = new PiloteDesParametres(_calques, Textes.Fr, configuration, _avecAdresse, _sorties.Add, () => _sorties.Add("réglages"), (adresse, objet) =>
             {
                 _sorties.Add($"{adresse}, {objet}");
@@ -66,9 +66,9 @@ namespace Arpendo.Client.Tests.Compte
         [Test]
         public void Chaque_ligne_ouvre_sa_sortie_et_la_feuille_reste()
         {
-            foreach (var ligne in new[] { "Permissions", "Confidentialité", "Conditions d'utilisation", Signaler, "Supprimer mon compte depuis le web" })
+            foreach (var ligne in new[] { "Permissions", "Confidentialité", "Conditions d'utilisation", Signaler })
                 Toucher(ligne);
-            Assert.That(_sorties, Is.EqualTo(new[] { "réglages", "https://a.example/vie-privee", "https://a.example/cgu", "arpendo.game@gmail.com, Signaler un joueur", "https://a.example/suppression" }));
+            Assert.That(_sorties, Is.EqualTo(new[] { "réglages", "https://a.example/vie-privee", "https://a.example/cgu", "arpendo.game@gmail.com, Signaler un joueur" }));
             Assert.That((FeuilleOuverte, _annonces.Count, _arrets.Count), Is.EqualTo((true, 0, 0)));
             Assert.That(Lus(), Does.Not.Contain(SansEmail));
         }

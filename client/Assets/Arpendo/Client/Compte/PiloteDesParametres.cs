@@ -107,9 +107,6 @@ namespace Arpendo.Client.Compte
                 case LigneDesParametres.Signaler:
                     Signaler();
                     break;
-                case LigneDesParametres.SuppressionParLeWeb:
-                    _ouvrir(_configuration.AdresseDeSuppression);
-                    break;
                 case LigneDesParametres.Deconnexion:
                     SeDeconnecter();
                     break;

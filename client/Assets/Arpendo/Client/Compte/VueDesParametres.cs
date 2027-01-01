@@ -23,13 +23,10 @@ namespace Arpendo.Client.Compte
         /// <summary>« Signaler un joueur » : un e-mail déjà adressé.</summary>
         Signaler,
 
-        /// <summary>La page web qui supprime un compte.</summary>
-        SuppressionParLeWeb,
-
         /// <summary>« Se déconnecter de Google », au Menu seulement.</summary>
         Deconnexion,
 
-        /// <summary>« Supprimer mon compte », dans l'application, au Menu seulement.</summary>
+        /// <summary>« Supprimer mon compte », au Menu seulement.</summary>
         Suppression,
     }
 
@@ -50,8 +47,7 @@ namespace Arpendo.Client.Compte
         readonly LigneDeMessage _sousDeconnexion = Message();
 
         /// <param name="textes">La table des textes (<see cref="Textes"/>).</param>
-        /// <param name="enPartie">Vrai pour un joueur en partie : ni déconnexion ni suppression dans l'application, et le
-        /// lien vers la page web prend le nom de la seconde.</param>
+        /// <param name="enPartie">Vrai pour un joueur en partie : ni déconnexion ni suppression du compte.</param>
         /// <param name="version">La version de l'application.</param>
         public VueDesParametres(IReadOnlyDictionary<string, string> textes, bool enPartie, string version)
         {
@@ -67,8 +63,7 @@ namespace Arpendo.Client.Compte
                 Lien(LigneDesParametres.Confidentialite, "connexionLienConfidentialite"),
                 Lien(LigneDesParametres.Conditions, "avertissementLien"),
                 Lien(LigneDesParametres.Signaler, "parametresSignaler"),
-                _sousSignaler,
-                Lien(LigneDesParametres.SuppressionParLeWeb, enPartie ? "parametresSupprimer" : "parametresSupprimerDepuisLeWeb")));
+                _sousSignaler));
             if (!enPartie)
                 Add(Groupe(Ligne(LigneDesParametres.Deconnexion, "parametresDeconnexion", glyphe: Icone.Deconnexion), _sousDeconnexion, Suppression()));
             Add(_version);
