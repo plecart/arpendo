@@ -64,7 +64,7 @@ namespace Arpendo.Domaine.Compte
         /// puis la requête rejouée une seule fois ;</description></item>
         /// <item><description>sur un second <see cref="IssueDEchange.NonAuthentifie"/>, la session
         /// perdue, de la raison de ce second échange si c'en est une de
-        /// <see cref="NomsDuPont.Raisons"/>, de <c>session_inconnue</c> sinon — la règle de
+        /// <see cref="NomsDuPont.Raisons"/>, de <c>session_fermee</c> sinon — la règle de
         /// <c>:capture</c> pour un refus du rafraîchissement.</description></item>
         /// </list>
         /// Une réponse du relais qui n'est pas un <see cref="Jeton"/> est rendue telle quelle, sans
