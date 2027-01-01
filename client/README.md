@@ -26,7 +26,7 @@ chaque worktree le tire du dépôt public de Mapbox au premier import, puis du c
 
 | Assembly (`Assets/Arpendo/…`) | Contenu | Tests |
 |---|---|---|
-| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `EcranJeu` (« L'écran Jeu ») ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/CessionDuDoigt`, `Carte/FondDeCarte`, `Carte/TeintesDesTuiles`, `Carte/Personnage`, `Carte/VueDeRecentrer`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie et le cadre de l'écran Jeu sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
+| `Arpendo.Client` | `Amorce`, la seule racine de composition ; `EcranJeu` (« L'écran Jeu ») ; `ICarte`, la carte vue du client, sans aucun type Mapbox ; `Cartes`, le point où la carte s'enregistre ; `CarteAbsente` ; `RythmeDuRendu`, `Carte/SuiviDeLaVue`, `Carte/SurfaceDeLaCarte`, `Carte/CessionDuDoigt`, `Carte/FondDeCarte`, `Carte/TeintesDesTuiles`, `Carte/Personnage`, `Carte/VueDeRecentrer`, `Carte/VueDeLAttribution` et `Carte/HabillageDeLaCarte` (« La carte ») ; les champs de saisie, les composants de l'entrée en partie et le cadre de l'écran Jeu sous `Partie/` et leurs outils d'interface (« L'interface ») ; `Demarrage/PiloteDuDemarrage`, `Compte/PiloteDeConnexion`, `Compte/PiloteDuPseudo`, `Compte/PiloteDesParametres`, `Partie/PiloteDeLAccueil` et `Carte/PiloteDuJetonDeCarte` (« Le démarrage ») ; `Demarrage/Configuration`, le relais et le client du compte sous `Compte/`, `Partie/ClientDeLaPartie`, `Carte/ClientDuJetonDeCarte`, `Reseau/ClientAuthentifie` et `Reseau/TransportUnity` (« Le compte ») ; `Flux/`, le transport du flux SSE | `Arpendo.Client.Tests`, EditMode ; `Arpendo.Client.Rendu.Tests`, PlayMode, pour ce qui demande le thème et une mise en page |
 | `Arpendo.Carte` | `CarteMapbox`, la carte du SDK derrière `ICarte` ; `ConfigurationEnMemoire` et `SourceDeTuiles`, son jeton ; `CoucheDesTuiles` et `MaillageDeTuiles` ; les deux shaders du fond et celui des tuiles (« La carte »). Seule assembly du jeu qui référence le SDK, avec ses tests ; compilée seulement sous `ARPENDO_MAPBOX` | `Arpendo.Carte.Tests`, PlayMode, même contrainte |
 | `Arpendo.Editeur` | `Reglages`, `Construire`, `ConfigurationDeBuild`, `SceneDeJeu`, `PolicesDInterface`, `ProductionDuPersonnage` | `Arpendo.Editeur.Tests`, EditMode |
 | `Arpendo.Domaine` | Le noyau en C# pur, sans référence au moteur (`noEngineReferences`) : `Carte/JetonDeCarte`, `Carte/AccesAuxTuiles`, `Carte/BandeauDeLaCarte`, `Carte/CouleursDuFond`, `Carte/CameraDeCarte` et ses types, `Carte/GrilleH3`, `Carte/Territoires` et ses types, `Carte/EstompageDesTraits`, `Carte/CouleursDesTuiles`, `Carte/AnimationDeCapture`, `Compte/Pseudo`, `Compte/ChoixDuPseudo` et la session vue du C# sous `Compte/` (« Le compte »), `Demarrage/` (la séquence de démarrage, ses étapes et `ControleDeVersion`), `Flux/LecteurSse`, `Interface/Textes`, `Interface/LocaleAllongee`, `Interface/Mouvement`, `Interface/Bandeau`, `Interface/IconeDeMessage`, `Partie/` (le code, les durées, la palette, la partie vue du serveur, l'entrée en partie, le score, le temps restant et la session perdue en partie), `Rapports/FiltrageSentry`, `Reseau/ClassificationDesEchanges`, `Reseau/DateHttp`, `Reseau/Reprises`, `Reseau/ClientHttp` | `Arpendo.Domaine.Tests`, par `dotnet test` **et** en EditMode |
@@ -411,9 +411,19 @@ défile, « Continuer » compris, et un message qui change ramène en haut. Touc
 laisse le focus au champ : le clavier, en se fermant, ôterait le bouton de sous le doigt, et Unity
 perdrait l'appui.
 
+`Compte/VueDesParametres` (`Parametres.uss`) : le corps des Paramètres (§8), une vue sans logique, que
+`PiloteDesParametres` mène, dans une `FeuilleModale`. L'identité, « Permissions », les liens et leur flèche, puis, au Menu
+seulement, « Se déconnecter de Google » et « Supprimer mon compte » ; en partie, ce dernier nom est celui du lien vers la
+page web. Une ligne est un `Bouton.Ligne`, touché d'un bord à l'autre, et lève `LigneTouchee` ; un message paraît sous la
+sienne. « Permissions » ne dit pas encore ce qui est autorisé (#229). En partie, rien n'ouvre encore cette feuille.
+
+`SortiesDAndroid` ouvre, par une intention Android et JNI, les réglages de l'application et un e-mail déjà adressé, ou dit
+qu'aucune application n'a pu l'ouvrir ; les pages web passent par `Application.OpenURL`.
+
 `Partie/EcranDAccueil` (`Accueil.uss`) : l'Accueil (§5), une vue sans logique, que `PiloteDeLAccueil` mène, sur
 `SigneDePres` : le nom et l'accroche sur l'hexagone, « Rejoindre une partie » puis « Créer ta partie » collés en bas,
-chacun avec son message. 48 dp restent libres en haut à droite pour l'icône Paramètres (#191). Le clavier passe devant
+chacun avec son message. L'icône Paramètres est en haut à droite, dans les 48 dp que lui laisse la tête de la page : elle lève
+`ParametresDemandes`. Le clavier passe devant
 les blocs, qui gardent leur place dans la colonne : tant que la saisie a le focus, elle défile de ce qu'il faut pour que
 « Rejoindre une partie » reste au-dessus de lui, chaque fois que la place visible ou la hauteur de ce bloc change, ou qu'il bouge sans que le joueur ait défilé ; trop haut
 pour la place qui reste, à 200 %, il s'y montre à partir du champ, sa flèche avec lui. Fermé, tout revient en `motion-base`. Toucher la colonne ailleurs que la
@@ -1240,8 +1250,9 @@ jeton d'accès, en mémoire : rien ne l'écrit sur le disque ni au journal.
   la build (« Build »), `null` dans l'éditeur. Aucune build ne part sans elle, et l'application refuse
   de démarrer sans elle (cadrage §14.1) : sur Android, `Amorce` lève, sans écran ni carte.
 
-La déconnexion et la suppression du compte n'ont pas encore d'écran. Pour revenir à l'écran Connexion
-sur un téléphone, effacer les données de l'application : `adb shell pm clear com.arpendo.game`.
+La déconnexion et la suppression du compte se font dans les Paramètres, ouverts depuis l'Accueil (« Le démarrage »). Pour
+revenir à l'écran Connexion depuis une partie, sur un téléphone d'essai, effacer les données de l'application :
+`adb shell pm clear com.arpendo.game`.
 
 ## Le démarrage
 
@@ -1253,7 +1264,7 @@ l'éditeur, elle affiche l'écran Jeu d'une partie de démonstration et ouvre la
   arrêt : l'échec et « Réessayer », Connexion, le choix du pseudo, l'Accueil, ou la mise à jour, qui s'ouvre
   aussi à tout moment sur une 426, par-dessus l'écran affiché. Séquence finie, il retire ses écrans,
   et `Amorce` affiche l'écran Jeu de la partie trouvée (« L'écran Jeu »). Une session perdue en partie la
-  relance : elle retrouve ses écrans et son bandeau. Le réseau absent pendant l'attente est le bandeau de priorité 6.
+  relance : elle retrouve ses écrans et son bandeau. Il montre aussi l'arrêt où mènent les Paramètres, sans la redérouler. Le réseau absent pendant l'attente est le bandeau de priorité 6.
 - `Compte/PiloteDeConnexion` mène l'écran Connexion (spec UX §4) :
 
   | Issue de `SeConnecter` | Rendu |
@@ -1270,7 +1281,8 @@ l'éditeur, elle affiche l'écran Jeu d'une partie de démonstration et ouvre la
   Hors ligne, le bouton est désactivé sous le bandeau de priorité 6 : `Application.internetReachability`,
   relu chaque seconde tant que l'écran est affiché, Unity ne signalant pas le changement. Le message
   s'efface à la perte du réseau et ne revient pas avec lui ; le bandeau de la session perdue, lui,
-  se tait hors ligne et revient avec le réseau.
+  se tait hors ligne et revient avec le réseau. Après une suppression, « Ton compte a été supprimé. » prend la place de
+  l'accroche, sans glyphe, réseau ou non, jusqu'au geste suivant.
 - `Compte/PiloteDuPseudo` mène l'écran du choix du pseudo (spec UX §4.1) : une `ChoixDuPseudo` neuve
   par arrivée, à qui il donne la frappe, les gestes et, à chaque image, l'heure et le réseau. Il
   annonce chaque verdict, et le hors ligne, une fois au lecteur d'écran. Pendant l'envoi, « Continuer »
@@ -1287,7 +1299,14 @@ l'éditeur, elle affiche l'écran Jeu d'une partie de démonstration et ouvre la
   (`OnApplicationPause`, que lui passe `Amorce`, et non le focus, que le clavier prend aussi), recompose la ligne de fin chaque seconde, à l'heure et au
   fuseau du téléphone, et annonce chaque échec au lecteur d'écran. Un échec s'y dit près de son action, jamais dans
   un bandeau. « Créer la partie », toute page qui remplace l'Accueil et le départ ferment le clavier. Le joueur entré en
-  partie, la séquence se redéroule : elle trouve sa partie et mène à la carte.
+  partie, la séquence se redéroule : elle trouve sa partie et mène à la carte. L'icône Paramètres ferme le clavier et donne le
+  pseudo à qui les ouvre ; elle ne répond pas pendant une action.
+- `Compte/PiloteDesParametres` mène les Paramètres ouverts depuis l'Accueil (spec UX §8 et §8.3) : une feuille et une
+  confirmation, réutilisées, qui repartent de zéro à chaque ouverture, sans requête. Sans application d'e-mail, « Signaler
+  un joueur » affiche l'adresse sous sa ligne jusqu'à la fermeture. La déconnexion part sans confirmation ; la suppression,
+  après le mot écrit. Pendant l'une ou l'autre, rien ne répond. Un échec se dit sous la ligne, ou dans la boîte, et
+  s'annonce ; sinon tout se ferme, et `SessionQuittee` porte l'arrêt que `PiloteDuDemarrage` montre : Connexion, ou la mise à
+  jour. La séquence qui repart depuis l'Accueil les ferme aussi.
 
 `Carte/PiloteDuJetonDeCarte` donne l'heure à `JetonDeCarte` à chaque image et ouvre la carte au premier
 jeton, une seule fois. D'ici là, le cadre entoure le fond uni de la caméra (`FondDeLaCamera`, « L'interface »), et le
@@ -1297,7 +1316,8 @@ le pilote s'arrête jusqu'à la reconnexion. Chaque échec va une fois au journa
 (`jeton de carte : ErreurServeur`), ou par la réponse du relais quand il n'a pas rendu de jeton d'accès.
 
 Une exception est un échec comme un autre à l'écran, et le journal d'Unity n'en porte que la classe
-(`démarrage : …`, `connexion : …`, `choix du pseudo : …`, `entrée en partie : …`, `jeton de carte : …`) : son message
+(`démarrage : …`, `connexion : …`, `choix du pseudo : …`, `déconnexion : …`, `suppression du compte : …`,
+`sortie de l'application : …`, `entrée en partie : …`, `jeton de carte : …`) : son message
 pourrait porter un jeton ou une adresse.
 
 ## Tests

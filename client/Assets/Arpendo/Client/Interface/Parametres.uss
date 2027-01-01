@@ -1,0 +1,46 @@
+/*
+ * Le corps des Paramètres (VueDesParametres) : spec UX §8. Il va d'un bord à l'autre de la feuille : une ligne
+ * (Bouton.Ligne, Boutons.uss) se touche sur toute la largeur, et chaque texte est à space-5 du bord.
+ */
+.parametres {
+    flex-shrink: 0;
+    padding-bottom: var(--space-4);
+}
+
+.parametres__identite {
+    flex-shrink: 0;
+    padding: var(--space-5);
+}
+
+.parametres__adresse,
+.parametres__version {
+    color: var(--on-surface-muted);
+}
+
+/* Le filet entre deux groupes. */
+.parametres__groupe {
+    flex-shrink: 0;
+    border-top-width: 1px;
+    border-top-color: var(--outline);
+}
+
+/* Sous une ligne, qui a déjà son blanc en bas. */
+.parametres__message {
+    margin: 0 var(--space-5) var(--space-4) var(--space-5);
+}
+
+.parametres__supprimer {
+    margin-top: var(--space-12);
+}
+
+.parametres__supprimer > .bouton__ligne > .bouton__libelle {
+    color: var(--danger);
+}
+
+.parametres__supprimer > .bouton__couche {
+    background-color: var(--danger);
+}
+
+.parametres__version {
+    margin: var(--space-2) var(--space-5) 0 var(--space-5);
+}

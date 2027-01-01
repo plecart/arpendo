@@ -7,6 +7,20 @@
     justify-content: flex-end;
 }
 
+/* L'icône Paramètres (§5), dans la place que la tête lui laisse (Marque.uss), son dessin à la hauteur du nom. */
+.accueil .accueil__parametres {
+    align-self: flex-end;
+    margin: var(--space-1) var(--space-4) 0 0;
+}
+
+.accueil .accueil__parametres > .bouton__icone {
+    color: var(--on-frame);
+}
+
+.accueil .accueil__parametres > .bouton__couche {
+    background-color: var(--on-frame);
+}
+
 .accueil__rejoindre,
 .accueil__creer {
     flex-shrink: 0;

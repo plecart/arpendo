@@ -28,6 +28,7 @@ namespace Arpendo.Client.Compte
         bool _horsLigne;
         bool _echecDeReseau;
         string _sessionPerdue;
+        string _annonce;
 
         /// <param name="calques">La pile où s'ouvre la modale du compte banni.</param>
         /// <param name="textes">La table des textes.</param>
@@ -83,7 +84,7 @@ namespace Arpendo.Client.Compte
         public void Arriver(ArretDuDemarrage arret)
         {
             _horsLigne = !_reseauPresent();
-            Changer(sessionPerdue: arret.BandeauDeSessionPerdue);
+            Changer(sessionPerdue: arret.BandeauDeSessionPerdue, annonce: arret.MessageDeConnexion);
             if (arret.ModaleDuCompteBanni)
                 _compteBanni.Ouvrir(_calques);
         }
@@ -134,15 +135,15 @@ namespace Arpendo.Client.Compte
             if (horsLigne == _horsLigne)
                 return;
             _horsLigne = horsLigne;
-            Changer(_enCours, sessionPerdue: _sessionPerdue);
+            Changer(_enCours, sessionPerdue: _sessionPerdue, annonce: _annonce);
         }
 
         // Ce que le geste ou l'arrêt précédent a laissé s'efface, sauf ce qui est nommé. Hors ligne, aucun
-        // message : le bandeau dit la cause.
-        void Changer(bool enCours = false, bool echecDeReseau = false, string message = null, string sessionPerdue = null)
+        // avertissement : le bandeau dit la cause. L'annonce, qui n'est pas un échec, reste.
+        void Changer(bool enCours = false, bool echecDeReseau = false, string message = null, string sessionPerdue = null, string annonce = null)
         {
-            (_enCours, _echecDeReseau, _sessionPerdue) = (enCours, echecDeReseau, sessionPerdue);
-            Ecran.Afficher(_enCours, _horsLigne, _horsLigne ? null : message);
+            (_enCours, _echecDeReseau, _sessionPerdue, _annonce) = (enCours, echecDeReseau, sessionPerdue, annonce);
+            Ecran.Afficher(_enCours, _horsLigne, _horsLigne ? null : message, _annonce == null ? null : _textes[_annonce]);
             ConditionsChangees?.Invoke();
         }
     }

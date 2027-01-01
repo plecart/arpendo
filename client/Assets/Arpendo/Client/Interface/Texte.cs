@@ -17,6 +17,9 @@ namespace Arpendo.Client.Interface
         /// <summary>Le style <c>type-hero</c>, sans taille : <see cref="MesureDeTexte.Ajuster"/> la lui donne.</summary>
         public const string Geant = "type-hero";
 
+        /// <summary>Le style <c>type-number</c>.</summary>
+        public const string Nombre = "type-number";
+
         /// <summary>Le style <c>type-timer</c>.</summary>
         public const string Minuteur = "type-timer";
 

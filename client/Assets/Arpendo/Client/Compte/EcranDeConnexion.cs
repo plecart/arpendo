@@ -13,6 +13,7 @@ namespace Arpendo.Client.Compte
     /// </summary>
     public sealed class EcranDeConnexion : EcranDeMarque
     {
+        readonly string _accroche;
         readonly Texte _phrase;
         readonly Bouton[] _liens;
 
@@ -24,6 +25,7 @@ namespace Arpendo.Client.Compte
         public EcranDeConnexion(IReadOnlyDictionary<string, string> textes, string adresseDeConfidentialite, string adresseDesCgu, Action<string> ouvrir = null)
             : base(textes, Bouton.Google(textes["connexionAction"]))
         {
+            _accroche = textes["marqueAccroche"];
             ouvrir ??= Application.OpenURL;
             ActionDeLaPage.clicked += () => ConnexionDemandee?.Invoke();
             _phrase = new Texte(Texte.Etiquette, textes["connexionAcceptation"]);
@@ -44,11 +46,14 @@ namespace Arpendo.Client.Compte
         /// </summary>
         /// <param name="enCours">Une connexion est en cours : l'indicateur, et le bouton désactivé.</param>
         /// <param name="horsLigne">Pas de réseau : le bouton désactivé.</param>
-        /// <param name="message">Le message à la place de l'accroche, ou <c>null</c>.</param>
-        public void Afficher(bool enCours = false, bool horsLigne = false, string message = null)
+        /// <param name="message">L'avertissement à la place de l'accroche, ou <c>null</c>.</param>
+        /// <param name="annonce">Ce que le joueur vient d'obtenir, à la place de l'accroche et sans glyphe (spec UX §8.3), ou
+        /// <c>null</c> ; un avertissement le cache.</param>
+        public void Afficher(bool enCours = false, bool horsLigne = false, string message = null, string annonce = null)
         {
             ActionDeLaPage.EnCours = enCours;
             ActionDeLaPage.Actif = !horsLigne;
+            EcrireLAccroche(annonce ?? _accroche);
             AfficherLeMessage(message);
         }
 
