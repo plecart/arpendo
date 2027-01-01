@@ -287,7 +287,8 @@ APRES = _migre(TAG)
 def test_un_deploiement_migre_avant_de_redemarrer_et_ne_laisse_rien_d_un_echec_anterieur(
     tmp_path: Path, echec: dict[str, str], appels: list[str], deploiement: str, migration: str
 ) -> None:
-    """Pull, base démarrée, migration éphémère, puis `up` — et un échec avant `up` ne le lance pas.
+    """Pull, garde des archives, base démarrée, migration éphémère, puis `up` — et un échec avant
+    `up` ne le lance pas.
 
     Avant `up`, aucun conteneur existant n'est recréé : la base n'est démarrée que si elle manque
     (premier déploiement), et la migration ne touche pas aux dépendances de l'`api`.
