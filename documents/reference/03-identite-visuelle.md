@@ -435,7 +435,8 @@ warning  #8A5A00  ΔE 12,2 du brique  #BD3216   <-- sous le plancher
 `#B3261E` et le brique joueur sont pratiquement la même couleur. Ce n'est **pas** aussi grave que
 la collision de l'accent, pour une raison précise : `danger` et `warning` n'apparaissent jamais en
 remplissage sur la carte — ce sont des couleurs de texte et d'icône sur `surface`, dans des feuilles
-et des modales. Le joueur ne les voit jamais côte à côte avec un territoire.
+et des modales, et le rouge ne remplit qu'un bouton, celui d'une confirmation à mot, dans une boîte opaque
+(`danger-fill`, spec UX §1.5). Le joueur ne les voit jamais côte à côte avec un territoire.
 
 **Et il n'existe pas de correction possible sans perdre plus qu'on ne gagne** : le rouge est une
 convention universelle pour le danger, et tout rouge de valeur moyenne est proche du brique, qui

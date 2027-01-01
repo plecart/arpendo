@@ -203,8 +203,5 @@ namespace Arpendo.Client.Rendu.Tests
         static VisualElement Couche(Bouton bouton) => bouton.Q(className: "bouton__couche");
 
         static Texte Libelle(Bouton bouton) => bouton.Q<Texte>();
-
-        static string Couleur(VisualElement element, string variable) =>
-            element.customStyle.TryGetValue(new CustomStyleProperty<Color>(variable), out var couleur) ? ColorUtility.ToHtmlStringRGB(couleur) : null;
     }
 }

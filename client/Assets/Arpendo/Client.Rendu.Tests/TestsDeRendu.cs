@@ -166,5 +166,9 @@ namespace Arpendo.Client.Rendu.Tests
 
         /// <summary>La couleur affichée d'un texte ou d'une icône, <c>RRGGBB</c>.</summary>
         protected static string Couleur(VisualElement element) => ColorUtility.ToHtmlStringRGB(element.resolvedStyle.color);
+
+        /// <summary>La couleur d'une variable USS que lit une surface dessinée, <c>RRGGBB</c>, ou <c>null</c>.</summary>
+        protected static string Couleur(VisualElement element, string variable) =>
+            element.customStyle.TryGetValue(new CustomStyleProperty<Color>(variable), out var couleur) ? ColorUtility.ToHtmlStringRGB(couleur) : null;
     }
 }

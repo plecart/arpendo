@@ -10,13 +10,16 @@ suppression, par lots, au `worker`, et non dans cette transaction (cadrage §12.
 **Corrigé le** 31 décembre 2026 : le renvoi sur les journaux vise l'ADR backend-14, qui remplace le
 point 3 de la « Décision » de l'ADR backend-06.
 
+**Corrigé le** 1er janvier 2027 : la promesse sur le pseudo est celle de la page web de suppression, la modale de la spec
+UX §8.3 ne la porte plus.
+
 ## Contexte
 
 - **Cadrage §12.1.** Une table d'identités abstraite, `auth_identity`, plutôt qu'un identifiant
   Google collé sur le compte, pour qu'Apple s'ajoute « en une ligne de configuration ».
 - **Cadrage §5.1, spec UX §4.1 et §8.3.** Le pseudo fait de 3 à 16 caractères : lettres, chiffres,
   tiret et souligné. Il est unique, insensible à la casse et immuable. « Un pseudo n'est jamais
-  libéré, même après suppression de compte. » La modale de suppression le promet au joueur : « Ton
+  libéré, même après suppression de compte. » La page web de suppression le promet au joueur : « Ton
   pseudo ne sera jamais réattribué. »
 - **Étude 04, décision 5.** À la suppression, « pseudo, `sub` Google et jetons de session effacés
   aussitôt ». Les captures restent au journal, anonymes, pour que les scores des autres restent

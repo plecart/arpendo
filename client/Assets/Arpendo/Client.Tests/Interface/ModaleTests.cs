@@ -138,18 +138,18 @@ namespace Arpendo.Client.Tests.Interface
         }
 
         [Test]
-        public void Le_lecteur_d_ecran_lit_la_boite_de_haut_en_bas_sans_balise()
+        public void Le_lecteur_d_ecran_lit_la_boite_de_haut_en_bas_sans_balise([Values("Corps", null)] string corps)
         {
-            Ouvrir(_annulation, avecMot: true);
+            Ouvrir(_annulation, avecMot: true, corps);
             Assert.That(AssistiveSupport.activeHierarchy.rootNodes.Where(noeud => noeud.label.Length > 0).Select(noeud => noeud.label),
-                Is.EqualTo(new[] { "Titre", "Corps", "Une", "Deux", "Écris supprimer pour confirmer", "Écris supprimer pour confirmer", "Action", "Annuler" }));
+                Is.EqualTo(new[] { "Titre", corps, "Écris supprimer pour confirmer", "Écris supprimer pour confirmer", "Action", "Annuler" }.Where(libelle => libelle != null)));
         }
 
-        Modale Ouvrir(Bouton annulation, bool avecMot = false)
+        Modale Ouvrir(Bouton annulation, bool avecMot = false, string corps = "Corps")
         {
             var boite = avecMot
-                ? new Modale("Titre", "Corps", _action, annulation, new[] { "Une", "Deux" }, ("Écris {0} pour confirmer", "supprimer"), _annonces.Add)
-                : new Modale("Titre", "Corps", _action, annulation);
+                ? new Modale("Titre", corps, _action, annulation, saisieRequise: ("Écris {0} pour confirmer", "supprimer"), annoncer: _annonces.Add)
+                : new Modale("Titre", corps, _action, annulation);
             boite.Ouvrir(_calques);
             return boite;
         }
