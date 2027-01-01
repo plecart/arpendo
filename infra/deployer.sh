@@ -161,7 +161,7 @@ dire "$TAG : téléchargement des images"
 compose "$CANDIDAT" pull
 # Une base neuve repart à la timeline 1 : archivant dans le répertoire d'une autre, elle y écraserait
 # sans erreur les sauvegardes de même nom (joué le 31 décembre 2026, WAL-G v3.0.10). Sans base en
-# place, l'archive doit donc être vide ; une archive illisible vaut un refus. L'image `postgres` lit
+# place, l'archive ne doit donc porter aucune sauvegarde ; illisible, elle vaut un refus. L'image `postgres` lit
 # les deux : le volume de données et la Storage Box.
 compose "$CANDIDAT" run --rm --no-deps --entrypoint sh postgres -ec \
     '[ -s "$PGDATA/PG_VERSION" ] || { echo "aucune base en place, archive :" >&2; archives=$(wal-g backup-list); case $archives in *base_*) echo "$archives" >&2; exit 1 ;; esac; }' ||

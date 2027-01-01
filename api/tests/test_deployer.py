@@ -9,8 +9,9 @@ un journal et échouent sur la ligne qu'on leur désigne : l'ordre est le contra
 `deploiement.env` en l'état, et seule une pile à jour, `Caddyfile` compris, réinstalle le
 déployeur, puis retire les vieilles images. Deux autres tables tiennent le retour arrière : un tag
 plus ancien que le plus haut tag migré, celui de `migration.env`, se déploie sans migration, et un
-`migration.env` illisible arrête tout avant `git`. Une dernière tient le `Caddyfile` que voit le
-conteneur de `caddy`. Les docstrings énumèrent leurs formes, recomptées contre la table. Aucune
+`migration.env` illisible arrête tout avant `git`. Une autre tient la garde des archives : aucune
+base neuve sur l'archive d'une autre. Une dernière tient le `Caddyfile` que voit le conteneur de
+`caddy`. Les docstrings énumèrent leurs formes, recomptées contre la table. Aucune
 fixture de `conftest.py` : ni base ni application ici.
 
 Les invariants de protocole de `.github/workflows/deploy.yml` sont gardés ici aussi : le retrait de

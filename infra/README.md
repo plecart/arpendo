@@ -782,8 +782,9 @@ l'étape 5. Trois cas :
 - **Un accident dans les données**, la VM en marche : les étapes 1 à 6, à l'heure qui précède
   l'accident.
 - **La VM perdue ou reconstruite** : « Reconstruire la VM », qui renvoie aux étapes 1 à 3.
-- **Le volume de la base perdu ou vide, la VM en marche** : il n'y a rien à échanger. `compose down`, puis
-  « Reconstruire la VM », étapes 4 et 5.
+- **Le volume de la base perdu ou vide, la VM en marche** : il n'y a rien à échanger. `compose down`,
+  `docker volume rm -f arpendo_postgres-data arpendo_backup-marker` — le marqueur ferait attendre la première
+  sauvegarde —, puis « Reconstruire la VM », étapes 4 et 5.
 
 **Ce qu'une restauration à une heure donnée perd**, tout ce qui a été écrit après elle :
 
@@ -809,7 +810,7 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
 
    ```
    cd /opt/arpendo
-   HEURE='2027-01-01 10:07:16+00'
+   HEURE='<AAAA-MM-JJ HH:MM:SS>+00'
    IMAGE_PG=$(sed -n 's/^POSTGRES_IMAGE=//p' deploiement.env)
    IMAGE_API=$(sed -n 's/^ARPENDO_IMAGE=//p' deploiement.env)
    DONNEES=arpendo-restauration-data
@@ -888,12 +889,14 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
    compose exec -T postgres psql -U arpendo -d arpendo -tAc 'SELECT version_num FROM alembic_version'
    ```
 
-   La seconde est celle de la base en service — à défaut, celle de sa copie de référence, plus bas. Deux
-   révisions différentes : `HEURE` précède une migration. Migrer la copie par l'étape 3 de « Répéter une
-   migration », vers `arpendo-restauration-db` et sur son réseau — ou, **si cette migration est
-   l'accident**, prendre pour `IMAGE_API` celle du tag d'avant, et finir l'étape 5 par ce qu'elle en dit. Une
-   `HEURE` antérieure à une rotation de `POSTGRES_PASSWORD` a ramené l'ancien mot de passe : le reposer par
-   `docker exec -it arpendo-restauration-db psql -U arpendo -d arpendo -c '\password'`.
+   La seconde est celle de la base en service — à défaut, celle de sa copie de référence, plus bas.
+
+   D'abord le mot de passe : une `HEURE` antérieure à une rotation de `POSTGRES_PASSWORD` a ramené l'ancien. Le
+   reposer par `docker exec -it arpendo-restauration-db psql -U arpendo -d arpendo -c '\password'`.
+
+   Puis le schéma : deux révisions différentes, `HEURE` précède une migration. Migrer la copie par l'étape 3 de
+   « Répéter une migration », vers `arpendo-restauration-db` et sur son réseau — ou, **si cette migration est
+   l'accident**, prendre pour `IMAGE_API` celle du tag d'avant, et finir l'étape 5 par ce qu'elle en dit.
 
    **Les listes.** Trois fonctions, à définir telles quelles :
 
@@ -935,7 +938,9 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
 
    **La base en service ne vaut pas comme référence** si elle ne répond plus, ou n'a plus aucun compte — la ligne
    s'arrête alors avant « comparaison faite » —, ou si **l'accident a touché `account`, `auth_session` ou leur contenu** : `a-supprimer`
-   contiendrait les victimes, et la suite les effacerait une seconde fois. La référence est alors une autre
+   contiendrait les victimes, et la suite les effacerait une seconde fois. Elle ne vaut pas non plus si elle
+   sort **elle-même d'une restauration** : les comptes nés entre son `HEURE` et son échange y manquent sans
+   avoir été supprimés. La référence est alors une autre
    copie, faite **avant** celle-ci :
 
    1. les étapes 1 à 3 avec, pour `HEURE`, l'instant qui précède l'accident — vide si la base est perdue
@@ -1021,22 +1026,27 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
    ```
 
    ```
-   arreter_la_copie && mettre_de_cote && remplacer_par arpendo-restauration-data . && compose up -d --wait
+   arreter_la_copie && mettre_de_cote && remplacer_par arpendo-restauration-data . &&
+     compose up -d --wait postgres pg-backup worker api
    ```
+
+   **Le site reste fermé** : `caddy` n'est pas relancé. Regarder la base d'abord — les comptes, les parties,
+   ce que l'accident avait touché — par `service '<requête>'`. Puis rouvrir, `compose up -d --wait`, ou revenir en
+   arrière.
 
    La base en service n'est effacée qu'une fois sa copie **complète**, et jamais par une source vide, encore
    ouverte ou pas finie de restaurer. Le marqueur de `pg-backup` part aussi, sans quoi la première sauvegarde
    de la base restaurée attendrait jusqu'à 24 h. **Dès que `remplacer_par` est lancée,
    `arpendo-restauration-avant` est la seule copie locale de l'ancienne base.**
 
-   **Si une migration était l'accident**, pas de `compose up` : écrire `ARPENDO_MIGRE=<tag d'avant>` dans
+   **Si une migration était l'accident**, la ligne s'arrête à `remplacer_par`, sans `compose up` : écrire `ARPENDO_MIGRE=<tag d'avant>` dans
    `/opt/arpendo/migration.env`, puis déployer ce tag (« Le déploiement par la CI », « Retour arrière »). Non
    joué.
 
-   **Revenir en arrière**, tant que l'étape 6 n'a pas nettoyé, perd ce qui a été écrit depuis l'échange. Jamais
-   en recopiant telle quelle l'ancienne base : l'archive porte maintenant la timeline de la base restaurée,
-   plus haute, que la restauration suivante prendrait pour la bonne. L'ancienne prend donc d'abord une
-   timeline neuve :
+   **Revenir en arrière** ne se fait que là, avant de rouvrir : personne n'a encore rien écrit, il n'y a donc
+   rien à rejouer. Site rouvert, on corrige en avant. Jamais en recopiant telle quelle l'ancienne base :
+   l'archive porte maintenant la timeline de la base restaurée, plus haute, que la restauration suivante
+   prendrait pour la bonne. L'ancienne prend donc d'abord une timeline neuve :
 
    ```
    AVANT=(--user 999:999 --network arpendo-restauration --env-file /run/arpendo-restauration.env
@@ -1049,18 +1059,7 @@ suit. Jamais `set -e` à la place : bash l'ignore dans une fonction appelée dev
    restauree 'SELECT pg_is_in_recovery()'
    ```
 
-   Elle rend `f`. Ce qui a été retiré depuis l'échange reviendrait : rejouer l'étape 4. Les comptes que le
-   premier `perdus` nommait manquent à la base restaurée sans avoir été supprimés : ils s'ôtent
-   d'`a-supprimer`. La ligne du texte devient donc :
-
-   ```
-   compose stop caddy api worker && mv /root/restauration/perdus /root/restauration/nes-apres &&
-     lister copie restauree && lister service service && comparer &&
-     (cd /root/restauration && comm -23 a-supprimer nes-apres > liste && mv liste a-supprimer && wc -l a-supprimer && echo "a-supprimer réduite")
-   ```
-
-   Sans « a-supprimer réduite », ne rien supprimer. Les sessions ouvertes entre `HEURE` et l'échange sont
-   révoquées aussi : leurs joueurs se reconnectent. Les retraits rejoués par le bloc de l'étape 4 :
+   Elle rend `f`. Alors :
 
    ```
    arreter_la_copie && remplacer_par arpendo-restauration-avant base && compose up -d --wait
