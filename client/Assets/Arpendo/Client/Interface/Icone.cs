@@ -56,8 +56,21 @@ namespace Arpendo.Client.Interface
         /// <summary><c>Clock</c>, une horloge.</summary>
         public const string Horloge = "\uE19A";
 
+        /// <summary><c>Gear</c>, un engrenage.</summary>
+        public const string Parametres = "\uE270";
+
+        /// <summary><c>ShieldCheck</c>, une coche dans un bouclier.</summary>
+        public const string Permissions = "\uE40C";
+
+        /// <summary><c>ArrowUpRight</c>, une flèche vers le haut à droite : le lien sort de l'application.</summary>
+        public const string Sortie = "\uE092";
+
+        /// <summary><c>SignOut</c>, une flèche qui passe une porte.</summary>
+        public const string Deconnexion = "\uE42A";
+
         /// <summary>Tous les glyphes ci-dessus, ceux que l'atlas de Phosphor porte.</summary>
-        public const string Glyphes = Info + Avertissement + Bloquant + Valide + Invalide + Coche + Recentrer + Cadenas + Fleche + Coller + Volant + Maison + Horloge;
+        public const string Glyphes = Info + Avertissement + Bloquant + Valide + Invalide + Coche + Recentrer + Cadenas + Fleche + Coller + Volant + Maison + Horloge
+            + Parametres + Permissions + Sortie + Deconnexion;
 
         /// <summary>Une icône, sans dessin tant que <see cref="Montrer"/> n'en donne pas.</summary>
         public Icone()

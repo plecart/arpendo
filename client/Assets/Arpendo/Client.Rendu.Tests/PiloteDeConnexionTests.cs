@@ -83,6 +83,26 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(Message, Is.Empty);
         }
 
+        // Ce n'est pas un échec de connexion : le bandeau dit le réseau sans le contredire (issue #191, décision 7).
+        [UnityTest]
+        public IEnumerator L_annonce_du_compte_supprime_reste_quand_le_reseau_change_et_part_au_geste()
+        {
+            _present = false;
+            _pilote.Arriver(ArretDuDemarrage.CompteSupprime);
+            Assert.That((Accroche, Message), Is.EqualTo(("Ton compte a été supprimé.", "")));
+            yield return Basculer(present: true);
+            Assert.That(Accroche, Is.EqualTo("Ton compte a été supprimé."));
+            yield return Basculer(present: false);
+            Assert.That(Accroche, Is.EqualTo("Ton compte a été supprimé."));
+            yield return Basculer(present: true);
+
+            _relais.Reponse = new Annule();
+            Connexion.Appuyer();
+            Assert.That(Accroche, Is.EqualTo("prends du terrain"));
+        }
+
+        string Accroche => _pilote.Ecran.Q(className: "ecran-de-marque__defilement").Q<Texte>().text;
+
         IEnumerator Basculer(bool present)
         {
             _present = present;

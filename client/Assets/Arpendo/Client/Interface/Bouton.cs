@@ -109,6 +109,32 @@ namespace Arpendo.Client.Interface
             return lien;
         }
 
+        /// <summary>Une ligne d'une liste (spec UX §8), touchée en entier : 56 ou 62 dp de haut, sur toute la largeur.</summary>
+        /// <param name="libelle">Son libellé.</param>
+        /// <param name="glyphe">L'un des glyphes d'<see cref="Icone"/>, devant lui, ou <c>null</c>.</param>
+        /// <param name="glypheDeFin">Celui du bout de la ligne, ou <c>null</c>.</param>
+        /// <param name="style">Le style de son libellé, celui d'un <see cref="Interface.Texte"/>.</param>
+        public static Bouton Ligne(string libelle, string glyphe = null, string glypheDeFin = null, string style = Interface.Texte.Corps)
+        {
+            var bouton = new Bouton(libelle, "bouton--ligne", style);
+            var ligne = new Bloc("bouton__ligne");
+            void Ajouter(string dessin, string classe)
+            {
+                if (dessin == null)
+                    return;
+                var icone = new Icone();
+                icone.Montrer(dessin, classe);
+                bouton._libelle.CentrerSurLaPremiereLigne(icone);
+                ligne.Add(icone);
+            }
+
+            Ajouter(glyphe, "bouton__glyphe");
+            ligne.Add(bouton._libelle);
+            Ajouter(glypheDeFin, "bouton__glyphe-de-fin");
+            bouton.Add(ligne);
+            return bouton;
+        }
+
         /// <summary>Le bouton de connexion aux règles de marque de Google (<c>Connexion.uss</c>) : 58 dp de haut.</summary>
         public static Bouton Google(string libelle)
         {

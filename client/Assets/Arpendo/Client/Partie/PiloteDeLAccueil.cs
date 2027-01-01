@@ -37,6 +37,7 @@ namespace Arpendo.Client.Partie
         EntreeEnPartie _entree;
         PageDEntree? _montree;
         string[] _echecsAffiches;
+        string _pseudo;
 
         /// <param name="calques">La pile où les pages se posent.</param>
         /// <param name="textes">La table des textes.</param>
@@ -57,6 +58,7 @@ namespace Arpendo.Client.Partie
             _annoncer = annoncer ?? Accessibilite.Annoncer;
             _pressePapiers = pressePapiers ?? (() => GUIUtility.systemCopyBuffer);
             Ecran = new EcranDAccueil(textes);
+            Ecran.ParametresDemandes += SurLesParametres;
             Ecran.DureeChoisie += duree => _entree.ChoisirLaDuree(duree);
             Ecran.Champ.Frappe += SurLaFrappe;
             Ecran.Champ.CollerDemande += () => _entree.Coller(_pressePapiers());
@@ -89,14 +91,19 @@ namespace Arpendo.Client.Partie
         /// clavier est fermé.</summary>
         public event Action SequenceAReprendre;
 
+        /// <summary>Le joueur ouvre les Paramètres ; porte son pseudo. Le clavier est fermé.</summary>
+        public event Action<string> ParametresDemandes;
+
         /// <summary>L'Accueil.</summary>
         public EcranDAccueil Ecran { get; }
 
         /// <summary>Affiche l'Accueil, à la place de ce que porte le calque : un champ vide et la durée
         /// présélectionnée.</summary>
         /// <param name="avertissementLu">Vrai si le joueur a lu l'avertissement « Lève la tête ».</param>
-        public void Arriver(bool avertissementLu)
+        /// <param name="pseudo">Le pseudo du joueur, pour les Paramètres.</param>
+        public void Arriver(bool avertissementLu, string pseudo)
         {
+            _pseudo = pseudo;
             _entree = new EntreeEnPartie(_partie, _textes, avertissementLu);
             _entree.Change += Afficher;
             _entree.SequenceAReprendre += Quitter;
@@ -110,8 +117,19 @@ namespace Arpendo.Client.Partie
         /// l'application ne le dit pas : le clavier logiciel le prend aussi (ADR client-05, « Contexte »).</summary>
         public void RevenirAuPremierPlan()
         {
-            if (_montree is PageDEntree page && _pages[page].Vue.panel != null)
+            if (EstAffiche)
                 Suivre(_entree.RevenirAuPremierPlan());
+        }
+
+        bool EstAffiche => _montree is PageDEntree page && _pages[page].Vue.panel != null;
+
+        // La page que l'action en cours ouvrira arriverait sous la feuille.
+        void SurLesParametres()
+        {
+            if (_entree.ActionEnCours != ActionDeLAccueil.Aucune)
+                return;
+            Ecran.Champ.FermerLeClavier();
+            ParametresDemandes?.Invoke(_pseudo);
         }
 
         void SurLaFrappe()
@@ -136,8 +154,11 @@ namespace Arpendo.Client.Partie
                 Suivre(_entree.Jouer());
         }
 
+        // La réponse de la date de l'avertissement, que rien n'attend, peut arriver après que les Paramètres ont quitté l'Accueil.
         void Quitter()
         {
+            if (!EstAffiche)
+                return;
             Ecran.Champ.FermerLeClavier();
             SequenceAReprendre?.Invoke();
         }

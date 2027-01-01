@@ -6,8 +6,8 @@ namespace Arpendo.Client.Rendu.Tests
 {
     /// <summary>
     /// Un relais de session dont chaque appel rend aussitôt la réponse que le test lui donne ;
-    /// <see cref="Connexion"/> remplace celle de <c>SeConnecter</c>, et <see cref="Deconnexion"/> celle de
-    /// <c>SeDeconnecter</c>.
+    /// <see cref="Connexion"/> remplace celle de <c>SeConnecter</c>, <see cref="Deconnexion"/> celle de
+    /// <c>SeDeconnecter</c>, et <see cref="Sortie"/> celle des deux appels qui ferment la session.
     /// </summary>
     public sealed class FauxRelais : IRelaisDeSession
     {
@@ -18,23 +18,37 @@ namespace Arpendo.Client.Rendu.Tests
 
         public TaskCompletionSource<ReponseDuRelais> Connexion { get; set; }
 
+        /// <summary>La réponse de <c>JetonAcces</c>, à donner plus tard ; <c>null</c> : aussitôt.</summary>
+        public TaskCompletionSource<ReponseDuRelais> Attente { get; set; }
+
         /// <summary>La réponse de <c>SeDeconnecter</c> ; <c>null</c> : <see cref="Reponse"/>.</summary>
         public ReponseDuRelais Deconnexion { get; set; }
+
+        /// <summary>La réponse de <c>SeDeconnecter</c> et de <c>SupprimerCompte</c>, à donner plus tard ; <c>null</c> :
+        /// aussitôt.</summary>
+        public TaskCompletionSource<ReponseDuRelais> Sortie { get; set; }
 
         /// <summary>Le nombre d'appels de <c>SeDeconnecter</c>.</summary>
         public int Deconnexions { get; private set; }
 
+        /// <summary>Le nombre d'appels de <c>SupprimerCompte</c>.</summary>
+        public int Suppressions { get; private set; }
+
         public Task<ReponseDuRelais> SeConnecter() => Connexion?.Task ?? Task.FromResult(Reponse);
 
         public Task<ReponseDuRelais> JetonAcces(bool forcer) =>
-            Exception == null ? Task.FromResult(Reponse) : Task.FromException<ReponseDuRelais>(Exception);
+            Attente != null ? Attente.Task : Exception == null ? Task.FromResult(Reponse) : Task.FromException<ReponseDuRelais>(Exception);
 
         public Task<ReponseDuRelais> SeDeconnecter()
         {
             Deconnexions++;
-            return Task.FromResult(Deconnexion ?? Reponse);
+            return Sortie?.Task ?? Task.FromResult(Deconnexion ?? Reponse);
         }
 
-        public Task<ReponseDuRelais> SupprimerCompte() => Task.FromResult(Reponse);
+        public Task<ReponseDuRelais> SupprimerCompte()
+        {
+            Suppressions++;
+            return Sortie?.Task ?? Task.FromResult(Reponse);
+        }
     }
 }

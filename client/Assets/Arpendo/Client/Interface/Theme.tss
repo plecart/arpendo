@@ -25,5 +25,6 @@
 @import url("Leve.uss");
 @import url("Marque.uss");
 @import url("Modale.uss");
+@import url("Parametres.uss");
 @import url("Pseudo.uss");
 @import url("Recentrer.uss");

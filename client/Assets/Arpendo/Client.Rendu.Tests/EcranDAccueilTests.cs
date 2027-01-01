@@ -286,7 +286,7 @@ namespace Arpendo.Client.Rendu.Tests
             yield return MiseEnPage();
             Assert.That(Lus(hierarchie), Is.EqualTo(new[]
             {
-                "Arpendo", "prends du terrain",
+                "Arpendo", "prends du terrain", "Paramètres",
                 "Rejoindre une partie", "Rejoindre une partie", "Coller", "Rejoindre",
                 "Créer ta partie", "Durée de la partie", _ecran.Fin, "Créer la partie", "Échec",
             }), "ni les traits, ni les icônes, ni la durée affichée, que le curseur dit en toutes lettres");

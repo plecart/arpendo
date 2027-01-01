@@ -26,7 +26,7 @@ namespace Arpendo.Client.Tests.Partie
     {
         const string LeCode = "K7MP2Q";
         const string Injoignable = "Le serveur ne répond pas.";
-        const string Creer = "Créer la partie", Rejoindre = "Rejoindre", Coller = "Coller", Suivant = "Suivant", Jouer = "Jouer", Reessayer = "Réessayer";
+        const string Parametres = "Paramètres", Creer = "Créer la partie", Rejoindre = "Rejoindre", Coller = "Coller", Suivant = "Suivant", Jouer = "Jouer", Reessayer = "Réessayer";
         const string LirePartie = "GET /v1/partie", LireCode = "GET /v1/invitation", CreerPartie = "POST /v1/partie", RejoindrePartie = "POST /v1/invitation";
 
         FauxRelais _relais;
@@ -38,6 +38,7 @@ namespace Arpendo.Client.Tests.Partie
         DateTimeOffset _maintenant;
         string _pressePapiers;
         int _reprises;
+        List<string> _parametres;
 
         [SetUp]
         public void Arriver()
@@ -59,8 +60,10 @@ namespace Arpendo.Client.Tests.Partie
             _pilote = new PiloteDeLAccueil(_calques, Textes.Fr, new Configuration(), new ClientDeLaPartie(new ClientAuthentifie(_relais, client, "https://api.example")),
                 () => _maintenant, TimeZoneInfo.CreateCustomTimeZone("essai", TimeSpan.FromHours(2), "essai", "essai"), _annonces.Add, () => _pressePapiers);
             _pilote.SequenceAReprendre += () => _reprises++;
+            _parametres = new List<string>();
+            _pilote.ParametresDemandes += _parametres.Add;
             _calques[Calque.Ecran].Add(_pilote.Ecran);
-            _pilote.Arriver(avertissementLu: true);
+            _pilote.Arriver(avertissementLu: true, "Alex");
         }
 
         [TearDown]
@@ -75,7 +78,7 @@ namespace Arpendo.Client.Tests.Partie
             Assert.That(Fin, Is.EqualTo("fin aujourd'hui, 22 h 42"));
 
             _maintenant += TimeSpan.FromMinutes(1);
-            _pilote.Arriver(avertissementLu: true);
+            _pilote.Arriver(avertissementLu: true, "Alex");
             Assert.That(Fin, Is.EqualTo("fin demain, 18 h 43"), "24 h, de nouveau");
         }
 
@@ -108,6 +111,40 @@ namespace Arpendo.Client.Tests.Partie
             Toucher(Rejoindre);
             Assert.That(_pilote.Ecran.Champ.ClassListContains("champ--erreur"), Is.EqualTo(refus));
             Assert.That(_pilote.Ecran.Champ.Q<LigneDeMessage>().Q<Icone>().text, Is.EqualTo(refus ? Icone.Invalide : Icone.Avertissement));
+        }
+
+        // La page que l'action ouvrira arriverait sous la feuille (décision 11 de #191).
+        [Test]
+        public void L_icone_Parametres_ferme_le_clavier_et_attend_la_fin_d_une_action()
+        {
+            _pilote.Ecran.Champ.Saisie.Focus();
+            Toucher(Parametres);
+            Assert.That(_parametres, Is.EqualTo(new[] { "Alex" }));
+            Assert.That(_calques.panel.focusController.focusedElement, Is.Not.SameAs(_pilote.Ecran.Champ.Saisie));
+
+            _relais.Attente = new TaskCompletionSource<ReponseDuRelais>();
+            Toucher(Creer);
+            Toucher(Parametres);
+            Assert.That(_parametres.Count, Is.EqualTo(1));
+            _serveur.Routes[LirePartie] = (500, "{}");
+            _relais.Attente.SetResult(_relais.Reponse);
+            Toucher(Parametres);
+            Assert.That(_parametres.Count, Is.EqualTo(2));
+        }
+
+        // Rien n'attend l'envoi de la date : le joueur a pu se déconnecter depuis (issue #191).
+        [Test]
+        public void Une_reponse_arrivee_apres_le_depart_de_l_Accueil_ne_reprend_pas_la_sequence([Values] bool parti)
+        {
+            Toucher(Creer);
+            Couleur(4);
+            Retour();
+            _relais.Attente = new TaskCompletionSource<ReponseDuRelais>();
+            Toucher(Creer);
+            if (parti)
+                _calques[Calque.Ecran].Clear();
+            _relais.Attente.SetResult(new AucuneSession());
+            Assert.That(_reprises, Is.EqualTo(parti ? 0 : 1));
         }
 
         // Le code remplace la saisie, rien ne part et le clavier ne s'ouvre pas ; un texte sans code ne change rien (décision 6 de #251).
@@ -157,7 +194,7 @@ namespace Arpendo.Client.Tests.Partie
         [Test]
         public void Suivant_mene_a_Leve_la_tete_et_le_retour_Android_ramene_aux_couleurs_puis_a_l_Accueil()
         {
-            _pilote.Arriver(avertissementLu: false);
+            _pilote.Arriver(avertissementLu: false, "Alex");
             Saisir(LeCode);
             Toucher(Rejoindre);
             Assert.That((Page, Le(Suivant).Actif), Is.EqualTo((typeof(EcranDeLaCouleur), false)));
@@ -182,7 +219,7 @@ namespace Arpendo.Client.Tests.Partie
         public void Une_panne_sur_Leve_la_tete_se_dit_la_et_les_couleurs_disent_ensuite_Jouer()
         {
             _serveur.Routes[LirePartie] = (200, @"{""partie"":null,""avertissement_lu"":false}");
-            _pilote.Arriver(avertissementLu: false);
+            _pilote.Arriver(avertissementLu: false, "Alex");
             Toucher(Creer);
             Couleur(4);
             Toucher(Suivant);

@@ -31,6 +31,7 @@ namespace Arpendo.Client.Rendu.Tests
                 ["mise à jour"] = (calques, textes) => calques[Calque.Bloquant].Add(new EcranDeMiseAJour(textes)),
                 ["connexion"] = (calques, textes) => Connexion(calques, textes),
                 ["connexion, message"] = (calques, textes) => Connexion(calques, textes).Afficher(message: textes["connexionEchec"]),
+                ["connexion, compte supprimé"] = (calques, textes) => Connexion(calques, textes).Afficher(annonce: textes["compteSupprime"]),
                 ["connexion, session perdue"] = (calques, textes) =>
                 {
                     Connexion(calques, textes);
@@ -84,6 +85,9 @@ namespace Arpendo.Client.Rendu.Tests
                     ((FauxSysteme)Systeme.Courant).HauteurDuClavier = PanneauDeRendu.Clavier;
                     Suppression(calques, textes).Q<TextField>().Focus();
                 },
+                ["paramètres, au Menu"] = (calques, textes) => Parametres(calques, textes).Afficher(string.Format(textes["parametresSansEmail"], textes["contactAdresse"]), echecDeDeconnexion: textes["parametresDeconnexionEchec"]),
+                ["paramètres, déconnexion"] = (calques, textes) => Parametres(calques, textes).Afficher(deconnexionEnCours: true),
+                ["paramètres, en partie"] = (calques, textes) => Parametres(calques, textes, enPartie: true),
                 ["feuille, tient"] = (calques, textes) => Feuille(calques, textes, lignes: 1),
                 ["feuille, défile"] = (calques, textes) => Feuille(calques, textes, lignes: 6),
                 ["curseur de durée"] = (calques, textes) => calques[Calque.Ecran].Add(new CurseurDeDuree(textes) { style = { marginLeft = 16f, marginRight = 16f } }),
@@ -248,6 +252,15 @@ namespace Arpendo.Client.Rendu.Tests
                 (textes["supprimerConsigne"], textes["supprimerMot"]));
             modale.Ouvrir(calques);
             return modale;
+        }
+
+        // Un pseudo de 16 lettres, les plus larges, et une longue adresse : ils se replient sans aucun espace.
+        static VueDesParametres Parametres(Calques calques, IReadOnlyDictionary<string, string> textes, bool enPartie = false)
+        {
+            var vue = new VueDesParametres(textes, enPartie, "1.0");
+            vue.Identifier("⟦" + new string('W', 16) + "⟧", "⟦une.adresse.bien.longue.de.joueur@exemple.example⟧");
+            new FeuilleModale(textes["parametresTitre"], vue, vue.AjouterA).Ouvrir(calques);
+            return vue;
         }
 
         static void Feuille(Calques calques, IReadOnlyDictionary<string, string> textes, int lignes)
