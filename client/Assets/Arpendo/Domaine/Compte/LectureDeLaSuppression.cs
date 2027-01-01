@@ -39,20 +39,26 @@ namespace Arpendo.Domaine.Compte
         /// <param name="reponse">La réponse du relais, ou <c>null</c>.</param>
         /// <returns>L'issue.</returns>
         public static IssueDeSuppression Lire(ReponseDuRelais reponse) =>
-            EstFaite(reponse) ? new IssueDeSuppression(ArretDuDemarrage.CompteSupprime) : DuCode((reponse as Echec)?.Code);
+            reponse is Fait ? Supprime : DuCode((reponse as Echec)?.Code);
 
         /// <summary>
-        /// Vrai si le compte n'existe plus : <see cref="Fait"/>, ou un serveur qui ne connaît plus la session —
-        /// la réponse d'une première demande s'est perdue, ou la page web a supprimé le compte (issue #191,
-        /// décision 3 ; ADR backend-10, « La suppression, de bout en bout », point 6).
+        /// Vrai si la session n'existe plus, le compte supprimé ou non : rien d'elle ni du compte Google n'est à garder
+        /// sur le téléphone (issue #191, décisions 3 et 16 ; ADR backend-10, « La suppression, de bout en bout »,
+        /// point 6).
         /// </summary>
         /// <param name="reponse">La réponse du relais, ou <c>null</c>.</param>
-        /// <returns>Faux pour toute autre réponse.</returns>
-        public static bool EstFaite(ReponseDuRelais reponse) =>
-            reponse is Fait || reponse is Echec { Code: NomsDuPont.Raisons.SessionInconnue };
+        /// <returns>Faux pour toute autre réponse, et pour un compte banni, dont la session est gardée.</returns>
+        public static bool SessionMorte(ReponseDuRelais reponse) =>
+            reponse is Fait || reponse is Echec echec && echec.Code != NomsDuPont.Raisons.CompteBanni
+                && (echec.Code == NomsDuPont.Codes.AucuneSession || NomsDuPont.Raisons.Toutes.Contains(echec.Code));
+
+        static IssueDeSuppression Supprime => new IssueDeSuppression(ArretDuDemarrage.CompteSupprime);
 
         static IssueDeSuppression DuCode(string code) => code switch
         {
+            // La réponse d'une première demande s'est perdue, ou la page web a supprimé le compte. Après une
+            // restauration de la base, l'annonce peut être fausse : risque accepté (issue #191, décision 3).
+            NomsDuPont.Raisons.SessionInconnue => Supprime,
             NomsDuPont.Codes.AucuneSession => new IssueDeSuppression(ArretDuDemarrage.Connexion),
             NomsDuPont.Codes.MiseAJourRequise => new IssueDeSuppression(ArretDuDemarrage.MiseAJour),
             nameof(IssueDEchange.MiseAJourRequise) => new IssueDeSuppression(ArretDuDemarrage.MiseAJour),
