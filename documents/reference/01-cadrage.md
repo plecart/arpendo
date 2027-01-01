@@ -2218,7 +2218,7 @@ Raisonnement : `documents/archive/journal-decisions-ux.md`, §18.34. Répercuté
 ### 18.29 Révision du 1er janvier 2027, la durée totale des sauvegardes
 
 L'exercice de restauration a été joué en production (#48). Le mainteneur avait fixé la cadence des
-instantanés de la Storage Box le 11 décembre 2026 ; ils ont été activés ce jour-là.
+instantanés de la Storage Box le 11 décembre 2026 ; ils sont activés depuis le 1er janvier 2027.
 
 | Ancienne décision | Nouvelle décision |
 |---|---|

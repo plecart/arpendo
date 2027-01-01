@@ -1,8 +1,8 @@
 #!/bin/sh
 # L'amorçage d'une VM neuve (#47 ; cadrage §13.10, « Durcissement de l'hôte » et « Secrets ») : le
 # porteur le lance une fois, en root, sur une VM Hetzner Ubuntu 24.04 fraîchement reconstruite. Il
-# prépare l'hôte ; la base et la pile naissent au premier déploiement, par le workflow `deploy` et
-# `arpendo-deployer`, le même chemin que tout redéploiement.
+# prépare l'hôte ; la pile naît au premier déploiement, et la base si son volume est vide, par le
+# workflow `deploy` et `arpendo-deployer`, le même chemin que tout redéploiement.
 #
 #   amorcage.sh <utilisateur d'administration> <fichier de la clé publique de déploiement>
 #

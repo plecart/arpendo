@@ -95,7 +95,7 @@ demander : « Je pose le tag et je mets le serveur à jour ? »
 
 ## 3. Déployer
 
-Sur l'accord seulement, et hors d'une restauration en cours, `git fetch origin --tags`, puis, en une commande :
+Sur l'accord seulement, et hors d'une restauration ou d'une reconstruction en cours, `git fetch origin --tags`, puis, en une commande :
 
 ```
 python .claude/skills/release/scripts/porte-version.py brouillon vX.Y.Z <SHA complet> && git push origin <SHA complet>:refs/tags/vX.Y.Z
