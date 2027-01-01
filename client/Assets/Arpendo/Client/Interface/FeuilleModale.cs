@@ -86,13 +86,14 @@ namespace Arpendo.Client.Interface
             }
         }
 
-        /// <summary>Ouvre la feuille dans <paramref name="calques"/>, son corps en haut ; sans effet si elle est
-        /// ouverte.</summary>
+        /// <summary>Ouvre la feuille dans <paramref name="calques"/>, son corps en haut : un doigt déjà posé dessous n'y
+        /// appuiera plus. Sans effet si elle est ouverte.</summary>
         public void Ouvrir(Calques calques)
         {
             if (_ouverture.Ouverte)
                 return;
             _calques = calques;
+            DoigtsPoses.Annuler(calques);
             calques[Calque.Feuille].Add(this);
             _defilement.scrollOffset = Vector2.zero;
             _ouverture.Ouvrir();

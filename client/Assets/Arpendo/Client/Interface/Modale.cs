@@ -116,13 +116,15 @@ namespace Arpendo.Client.Interface
         }
 
         /// <summary>
-        /// Ouvre la boîte dans <paramref name="calques"/>, champ vide et sans échec ; sans effet si elle est ouverte.
+        /// Ouvre la boîte dans <paramref name="calques"/>, champ vide et sans échec : un doigt déjà posé dessous n'y appuiera
+        /// plus. Sans effet si elle est ouverte.
         /// </summary>
         public void Ouvrir(Calques calques)
         {
             if (_ouverture.Ouverte)
                 return;
             _calques = calques;
+            DoigtsPoses.Annuler(calques);
             Echec = "";
             _champ?.Vider();
             AttendreLeMot();

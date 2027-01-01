@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace Arpendo.Client.Interface
 {
-    /// <summary>Les doigts posés sur une vue qui ne répond pas : elle vient de paraître, ou elle se ferme.</summary>
+    /// <summary>Les doigts posés sur une vue qui ne répond pas : elle vient de paraître, elle se ferme, ou une autre la couvre.</summary>
     static class DoigtsPoses
     {
         /// <summary>

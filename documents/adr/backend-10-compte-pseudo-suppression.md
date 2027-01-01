@@ -17,7 +17,7 @@ UX §8.3 ne la porte plus.
 
 - **Cadrage §12.1.** Une table d'identités abstraite, `auth_identity`, plutôt qu'un identifiant
   Google collé sur le compte, pour qu'Apple s'ajoute « en une ligne de configuration ».
-- **Cadrage §5.1, spec UX §4.1 et §8.3.** Le pseudo fait de 3 à 16 caractères : lettres, chiffres,
+- **Cadrage §5.1, spec UX §4.1.** Le pseudo fait de 3 à 16 caractères : lettres, chiffres,
   tiret et souligné. Il est unique, insensible à la casse et immuable. « Un pseudo n'est jamais
   libéré, même après suppression de compte. » La page web de suppression le promet au joueur : « Ton
   pseudo ne sera jamais réattribué. »
