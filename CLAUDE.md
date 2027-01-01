@@ -188,17 +188,17 @@ l'arrêt du briefing vaut pour ses équipiers, celui d'une session d'issue ou de
 démarre, au go du lot ou du découpage, où le lead et la coordinatrice reçoivent aussi le leur.
 
 **Le barème d'effort : `high` au plus, `xhigh` sur accord.** Une session tourne à `high` par défaut.
-Un équipier part à `medium`, celui de son frontmatter ; son appelant écrit `effort` au lancement pour
-les deux autres cas : `low` pour un petit sujet — relevé simple, retouche, doc ou config seule —,
-`high` dès que son travail touche du code de niveau strict (`.claude/pipeline.config.md`, « Qualité »),
-petit ou non. Le `verificateur` reste à `medium`. `xhigh` coûte trop cher pour un usage courant, du code de niveau strict compris : il se
-réserve à un sujet particulier — sécurité ou authentification, concurrence, migration ou perte de
-données possible —, proposé avec sa raison au briefing, au lot ou au découpage, et le mainteneur
-l'accorde pour ce sujet seul. `max` n'est pas au barème. La coordinatrice et le lead tournent à
-`high` et ne reçoivent `/effort xhigh` qu'au go, avant tout enfant, quand un tel sujet est accordé
-(`cycle-pr/references/coordinatrice.md`, « Au go du découpage »). Une session tourne sur le dernier
-Opus que l'application propose, jamais sur Fable : aucun texte de la pipeline ne nomme un numéro de
-version, qui se périme au modèle suivant.
+Un équipier part à `medium`, celui de son frontmatter ; son appelant écrit `effort` au lancement
+pour les deux autres cas : `low` pour un petit sujet — relevé simple, retouche, doc ou config seule
+—, `high` dès que son travail touche du code de niveau strict (`.claude/pipeline.config.md`, «
+Qualité »), petit ou non. Le `verificateur` reste à `medium`. `xhigh` coûte trop cher pour un usage
+courant, du code de niveau strict compris : il se réserve à un sujet particulier — sécurité ou
+authentification, concurrence, migration ou perte de données possible —, proposé avec sa raison au
+briefing, au lot ou au découpage, et le mainteneur l'accorde pour ce sujet seul. `max` n'est pas au
+barème. La coordinatrice et le lead tournent à `high` et ne reçoivent `/effort xhigh` qu'au go,
+avant tout enfant, quand un tel sujet est accordé (`cycle-pr/references/coordinatrice.md`, « Au go
+du découpage »). Une session tourne sur le dernier Opus que l'application propose, jamais sur Fable
+: aucun texte de la pipeline ne nomme un numéro de version, qui se périme au modèle suivant.
 
 **Le brief porte ce que l'équipier ne charge pas.** Un sous-agent ne voit jamais la conversation
 de sa session : son brief porte le bloc, le niveau `ponytail` (« Minimalisme »)
