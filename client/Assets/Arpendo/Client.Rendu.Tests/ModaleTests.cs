@@ -95,6 +95,23 @@ namespace Arpendo.Client.Rendu.Tests
             Assert.That(appuis, Is.EqualTo(1), "rouverte, elle répond");
         }
 
+        // Sans le focus, la vue dessous n'entendrait plus le retour Android.
+        [UnityTest]
+        public IEnumerator Touchee_pendant_sa_sortie_elle_laisse_le_focus_a_la_vue_dessous()
+        {
+            var dessous = new VisualElement { focusable = true };
+            Calques[Calque.Feuille].Add(dessous);
+            Calques.Offrir(Calque.Feuille, new AccessibilityHierarchy(), dessous);
+            var modale = new Modale("Titre", "Corps", _action, _annulation);
+            modale.Ouvrir(Calques);
+            yield return FinDeTransition();
+            modale.Fermer();
+            yield return null;
+            Doigt.Toucher(Calques.panel, new Vector2(8f, 8f));
+            yield return FinDeTransition();
+            Assert.That(Calques.panel.focusController.focusedElement, Is.SameAs(dessous));
+        }
+
         [UnityTest]
         public IEnumerator L_annulation_est_a_48_dp_sous_l_action_de_sa_largeur_et_la_boite_garde_le_focus()
         {
