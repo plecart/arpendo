@@ -116,6 +116,8 @@ Relevées dans `.claude/pipeline.config.md`, section « Qualité », « pièges 
   avec un `timeout` ; une recherche se borne au dépôt (`git grep`, le worktree), jamais un `find`
   sur le disque. Les ~2 min sont le délai par défaut de l'outil Bash (120 000 ms, description de
   l'outil lue le 2026-10-29).
+- **Processus** — les lister par nom, PID et mémoire, jamais par leur ligne de commande entière : elle
+  peut porter un jeton.
 
 ## Ce que tu n'appliques pas
 

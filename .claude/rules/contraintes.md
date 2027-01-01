@@ -80,7 +80,9 @@ Quelle que soit la voie :
   un comportement d'outil **non documenté**, les logs applicatifs, l'arborescence de données
   locale et les horodatages sont des sources de premier ordre — la documentation décrit
   l'intention, les logs enregistrent le comportement. Distinguer explicitement ce qui est
-  **prouvé** (cité, horodaté) de ce qui n'a pas pu être vérifié.
+  **prouvé** (cité, horodaté) de ce qui n'a pas pu être vérifié. Une impossibilité se conclut d'un
+  essai : l'agent à qui on la confie est chargé d'essayer, pas de la prouver (relevé le 2026-12-31 :
+  quatre sujets jugés fermés sur cinq ont cédé).
 - **Un « go » autorise l'exécution, il n'éteint pas le cadrage.** En particulier pour
   l'installation d'un outil : une demande qui nomme un outil précis est une solution déjà choisie,
   qui masque le problème qui l'a motivée. Faire remonter l'objectif avant d'installer — l'outil
@@ -95,7 +97,8 @@ Quelle que soit la voie :
   caractères, empreinte : une question dont la réponse s'obtient en regardant le secret sera
   satisfaite en collant le secret. Demander une **assertion binaire** (« commence-t-il par `sk.` ?
   oui / non »), annoncer l'attendu avant l'action, et précéder toute création de secret d'un
-  « ne colle jamais la valeur ici ».
+  « ne colle jamais la valeur ici ». De même, lister des processus n'affiche jamais leur ligne de
+  commande entière, seulement nom, PID et mémoire : un jeton de session s'y est affiché (2026-12-31).
 
 ## Création d'issues en cours de cycle
 - **Un cycle n'ouvre jamais d'issue seul.** Chaque skill a sa porte de sortie « nouvelle issue »
