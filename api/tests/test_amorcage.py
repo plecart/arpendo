@@ -523,6 +523,7 @@ def test_un_amorcage_prepare_l_hote_dans_l_ordre_et_finit_par_durcir_ssh(tmp_pat
     assert suite.index("restaurer la base") < suite.index("poser le tag"), (
         f"déployée d'abord, une base neuve écraserait les archives : {suite}"
     )
+    assert "sudo true" in suite, f"`sudo -v` demande un mot de passe à l'administrateur : {suite}"
 
 
 @pytest.mark.parametrize(("chemin", "contenu"), [pytest.param(*e, id=e[0]) for e in ECRITS.items()])
