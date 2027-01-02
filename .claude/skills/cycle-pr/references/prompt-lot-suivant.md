@@ -4,7 +4,8 @@
 (Étape 8, « Cas découpé ») —, au
 chemin fixe de [sessions-liees.md](sessions-liees.md) (« Passation »), et remis par ce chemin à la
 coordinatrice, dans le message de fin ([coordinatrice.md](coordinatrice.md)) — sans coordinatrice,
-au mainteneur, qui le donne à une session neuve. Pas par le lead : sur une vague de cinq
+au lead en vague, qui pose la carte sans le lire, sinon au mainteneur, par la carte que la session
+sortante lui propose. Pas écrit par le lead : sur une vague de cinq
 lots, chaque frontière passée par lui lui coûte un brief relu et un prompt écrit, et son contexte
 a grossi jusqu'à devoir être relayé. La session sortante, elle, tient les artefacts de
 son lot.

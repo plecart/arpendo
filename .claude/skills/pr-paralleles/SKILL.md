@@ -42,9 +42,9 @@ c'est relire l'issue et le code que la session a déjà lus. Trois moments garde
 faut : une proposition de vague ou de lot (étapes 0 et 2), un blocage ou une contradiction que le lead
 porte lui-même, le bilan de vague (étape 8).
 
-**Ce qu'une session envoie au lead — cinq motifs, une ligne.** Ceux de `sessions-liees.md`, « Fin de
+**Ce qu'une session envoie au lead — six motifs, une ligne.** Ceux de `sessions-liees.md`, « Fin de
 travail » : un blocage, un relais, une ressource partagée demandée ou rendue, le démarrage d'une
-session que le lead n'a pas lancée, la fin. **Jamais une
+session que le lead n'a pas lancée, une suite à lancer, la fin. **Jamais une
 question au mainteneur** : elle se pose dans la fenêtre de la session et n'en sort pas (même référence,
 « Messages »). Ni avancement, ni compte rendu, ni mesure : un détail utile à une autre session va aux
 Notes de la PR ou à l'issue, et le message n'en porte que l'adresse. Une seule réponse s'y ajoute,
@@ -415,7 +415,9 @@ worktree neufs, et la frontière de lot passe par la passation que la session so
 coordinatrice (`.claude/skills/cycle-pr/references/coordinatrice.md`). En lot léger, le défaut, ou
 en repli, la session qui finit un lot écrit, après sa passe
 `repercussions`, le prompt du lot suivant depuis
-`.claude/skills/cycle-pr/references/prompt-lot-suivant.md` et le **remet au mainteneur** ;
+`.claude/skills/cycle-pr/references/prompt-lot-suivant.md` et envoie au lead son message « lot <k>/<n>
+terminé », qui en porte le chemin ; le lead **pose la carte** du lot suivant, comme toute suite qu'une
+session lui propose (`sessions-liees.md`, « Fin de travail ») ;
 la session neuve crée sa branche, puis envoie au lead le message « démarrée » de `sessions-liees.md`
 (« Fin de travail »), son `local_…` lu par `get_session` sur `self` (mesuré le 2026-10-18). Le lead
 l'inscrit au tableau (étape 4), et ne répond que s'il sait un croisement de fichiers ou un ordre de
@@ -428,7 +430,8 @@ exactement ce qui faisait grossir son contexte.
 Tu es la session de l'issue #N, démarrée par la session lead de la vague — ton parent,
 <local_… du lead>, à qui tu n'écris que les messages de
 .claude/skills/cycle-pr/references/sessions-liees.md, « Fin de travail ». Tes questions au mainteneur
-se posent dans ta fenêtre, sans l'en prévenir.
+se posent dans ta fenêtre, sans l'en prévenir. Une suite que ton travail fait naître se propose au
+lead, qui pose la carte : tu n'en poses pas (même section).
 Premier geste, avant toute écriture :
 `git fetch origin && git checkout -b <type>/<slug> --no-track origin/main`
 (.claude/skills/cycle-pr/references/sessions-liees.md, « Premier geste »). Puis provisionne ton

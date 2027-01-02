@@ -207,6 +207,8 @@ L'enfant envoie au parent, par `SendMessage`, un message explicite sous l'une de
 - « démarrée — #\<N>, \<branche>, `local_…` », pour une session que le lead n'a pas démarrée
   lui-même : lot suivant d'un lot léger, relais
 - « terminé — \<livrable> », pour toute autre tâche
+- « suite proposée — \<titre> — brief : \<chemin> », pour un travail neuf que la session a fait naître
+  (« Une suite se lance depuis le lead », ci-dessous)
 - « bloquant : \<…> »
 - « créneau demandé : \<ressource>, \<durée> » et « créneau rendu : \<ressource> », pour une
   ressource que la vague partage — éditeur, émulateur, appareil
@@ -221,7 +223,7 @@ quatre appels sur tout son contexte (`pr-paralleles`, « Garder le lead léger �
 Toute forme admet un suffixe, « — enfants au travail : `local_…`, … », que porte le message d'une
 session qui a démarré des enfants encore au travail : un identifiant par enfant (« Identité »),
 pour la session qui l'archivera, **une fois ces enfants finis** (« Archiver — le contrôle de fin »,
-point 4). Une **suite** démarrée depuis une carte de l'émettrice et qui n'a pas fini s'y nomme
+point 4). Hors vague, une **suite** démarrée depuis une carte de l'émettrice et qui n'a pas fini s'y nomme
 aussi : l'archivage peut l'emporter, et la session qui archive ne la voit pas autrement ; une carte
 pas encore cliquée s'y dit « carte proposée : <titre> », et la session qui archive attend alors le
 message « démarrée » de la suite, puis lit son état. Le suffixe
@@ -231,6 +233,17 @@ s'arrête avant « — enfants au travail ».
 En vague, le même message part aussi au
 lead s'il n'est pas le parent.
 
+**Une suite se lance depuis le lead.** L'application rattache une session née d'une carte à celle qui a
+posé la carte : posée par une session qui va être archivée, la suite sort de la vague sans que le lead
+la connaisse. En vague, **une session ne pose donc pas de carte pour un travail qui lui survit** —
+petite PR, lot léger suivant, session de QA. Elle écrit le brief dans `passations/`
+(« Passation ») et envoie « suite proposée » ; pour un lot suivant, son message « lot \<k>/\<n>
+terminé » suffit, il porte déjà la passation. Le lead pose la carte à sa réception (`start_session`,
+`initiation: own_initiative`, `use_worktree: true`, titre, `model` et `effort` comme à « Identité »),
+avec pour prompt le chemin du brief, l'adresse du lead et les créneaux que la vague partage ; il ne
+lit ni ne réécrit le brief. Hors vague, la session pose sa carte elle-même. Une carte dont la session
+attend la fin — `contradiction`, ouverte par `repercussions` — n'est pas une suite : elle reste à elle.
+
 ## Passation — sur disque, remise par pointeur
 
 Le prompt du lot suivant et la variante relais (gabarit :
@@ -238,7 +251,8 @@ Le prompt du lot suivant et la variante relais (gabarit :
 côté du journal d'observations (chemin dans `CLAUDE.md`, « Observation continue »), à chemin fixe :
 
 - `passations/<date>-issue-<N>-lot-<k>-prompt.md` — lot `k` **terminé**, prompt du lot `k+1` ;
-- `passations/<date>-issue-<N>-lot-<k>-relais.md` — relais en cours du lot `k`.
+- `passations/<date>-issue-<N>-lot-<k>-relais.md` — relais en cours du lot `k` ;
+- `passations/<date>-suite-<slug>.md` — brief d'une suite proposée au lead.
 
 Les fichiers antérieurs au 2026-10-16 nommaient le lot **à venir** (`…-issue-23-lot-2-prompt.md`,
 écrit à la fin du lot 1) : ne pas en déduire le chemin d'une passation nouvelle.
@@ -258,8 +272,11 @@ fois : « cette session a-t-elle autre chose à faire ? ». Six points, chacun l
    source : une issue triée porte son état et son brief sur GitHub.
 2. **Clos** — l'Étape 8 de `cycle-pr` est faite, passe `repercussions` comprise quand elle est due.
 3. **Rien en attente** — aucune question posée sans réponse, aucun geste du mainteneur attendu.
-4. **Rien qui tourne** — ni sous-agent, ni commande de fond, ni session enfant au travail, lue par
-   `get_session` sur chaque `local_…` démarré ou nommé par son message de fin ; **ni session liée que l'archivage emporterait avant
+4. **Rien qui tourne** — ni sous-agent, ni commande de fond, ni session enfant au travail. Les filles
+   se **cherchent**, le message de fin ne suffit pas : dans `list_sessions`, avec un `limit` qui couvre
+   la liste, les lignes dont `startedBy` ou `nestedUnder` est la session à archiver (relevé le
+   2027-01-02 : une fille née d'une carte y porte les deux, une détachée remise à la main le second
+   seul). `get_session` lit l'état de chacune, et de chaque `local_…` démarré ou nommé par le message de fin ; **ni session liée que l'archivage emporterait avant
    sa fin** : enfant ou suite, inactive sans PR ouverte à elle, ou dans le même worktree, et dont le
    travail n'est pas fini (« Enfants liés »).
 5. **Rien de local** — `git status --porcelain --untracked-files=normal` vide dans son worktree ;

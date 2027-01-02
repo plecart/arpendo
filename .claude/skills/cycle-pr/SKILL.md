@@ -397,7 +397,8 @@ session qui le code elle-même (3.1) — en est la frontière, où la session PR
 qu'il fait naître suivent « Une session neuve par lot » (Étape 8) : la session courante finit son
 lot — sa PR vers `main`, son go, la ligne « En vol » (Étape 2, « Cas découpé ») — et écrit la
 passation depuis les artefacts ; le lot suivant reçoit sa session neuve, proposée au mainteneur
-par une carte (`start_session`, `initiation: own_initiative`) — aucune session n'en démarre une
+par une carte (`start_session`, `initiation: own_initiative`), que pose le lead en vague, la session
+elle-même sinon ([references/sessions-liees.md](references/sessions-liees.md), « Fin de travail ») — aucune session n'en démarre une
 autre hors d'un tour humain. **Un sous-lot n'existe que sous une coordinatrice** : un lot coordonné
 qui se rouvre devient un sous-lot, qu'elle ouvre comme un
 lot ([references/coordinatrice.md](references/coordinatrice.md), « Ouvrir le lot suivant »). Un

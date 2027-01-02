@@ -85,8 +85,8 @@ intermédiaire, écrire le prompt du lot suivant depuis
 chemin, dans le message de fin. En lot léger, le défaut (`.claude/rules/taille-pr.md`, point 4),
 ou en repli, **après** la passe `repercussions` quand elle est due — toujours sur un lot léger,
 qui porte `En vol pour #N` vers `main` (`cycle-pr` Étape 8) —, au **mainteneur**, qui démarre
-la session neuve par la carte que la session sortante lui propose (`cycle-pr` 3.5) et lui donne le
-prompt. Sous une coordinatrice, **à la coordinatrice**, qui ouvre la session du lot suivant sur ce
+la session neuve par la carte que le lead lui propose en vague, la session sortante sinon
+(`cycle-pr` 3.5), et dont le prompt est le chemin de cette passation. Sous une coordinatrice, **à la coordinatrice**, qui ouvre la session du lot suivant sur ce
 pointeur — une session de lot coordonné l'écrit sans passe `repercussions`, qui tourne au merge de
 la PR d'intégration ([references/coordinatrice.md](references/coordinatrice.md)). Pas le lead :
 sur une vague de cinq lots, chaque frontière passée par lui lui coûte un brief relu et un prompt écrit, et son contexte a grossi jusqu'à devoir être relayé

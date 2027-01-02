@@ -60,7 +60,8 @@ citations, les diffs présentés, le go des cas qui en demandent un. Le reste ch
   fermeture en doublon (`issue close`, puis `label`) ;
 - **sessions distinctes** — `contradiction` (étape 1), `plan-qa` (étape 7), `bug-vers-issue` ou
   `vers-issues` pour un brouillon (« Ce que ce skill ne fait pas »), chacune démarrée dans le tour
-  du mainteneur qui l'accepte, hors de ce tour par une carte de proposition ; protocole commun :
+  du mainteneur qui l'accepte, hors de ce tour par une carte de proposition — en vague, celle-ci
+  se demande au lead, sauf pour `contradiction` (« Fin de travail ») ; protocole commun :
   `.claude/skills/cycle-pr/references/sessions-liees.md`. Une session que celle-ci démarre reçoit
   son propre worktree, `use_worktree: true` : `repercussions` tourne dans la session PR, dont le
   worktree est retiré après le merge, et une session démarrée dans ce dossier y vivrait et serait
