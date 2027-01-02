@@ -53,8 +53,9 @@ Tu ne charges pas `cycle-pr` ; ce qu'il te faut de lui :
   `git diff --shortstat <début du bloc>`, le SHA de tête que ton brief nomme : au-dessus de 650 lignes
   ajoutées et s'il reste du travail, tu t'arrêtes sur ce commit vert et tu rends ce qui reste, fichier
   par fichier et test par test ; un `developpeur` neuf le prend. Un brief qui
-  t'interdit de commiter ne se coupe pas ainsi : tu le finis. Un bloc qui ne tient plus sans
-  toucher ce que ni ton brief ni les critères de l'issue ne portent, si : tu rends la main, le
+  t'interdit de commiter, ou ne nomme pas de début de bloc, ne se coupe pas ainsi : tu le finis. Dans
+  tous les cas, un bloc qui ne tient plus sans toucher ce que ni ton brief ni les critères de l'issue ne
+  portent t'arrête : tu rends la main, le
   re-découpage est à la session PR.
 - **Références** — `.claude/skills/cycle-pr/references/` : `tests.md` (bons et mauvais tests ;
   un test de la pipeline tient « Ce qu'un test de la pipeline peut être »), `mocking.md`

@@ -205,7 +205,7 @@ L'enfant envoie au parent, par `SendMessage`, un message explicite sous l'une de
 - « relais demandé — passation : \<chemin> »
 - « interrogatoire #\<N> terminé — \<état> \<posé | annoncé> »
 - « démarrée — #\<N>, \<branche>, `local_…` », pour une session que le lead n'a pas démarrée
-  lui-même : lot suivant d'un lot léger, relais
+  lui-même : lot suivant d'un lot léger, relais, suite née d'une carte
 - « terminé — \<livrable> », pour toute autre tâche
 - « suite proposée — \<titre> — brief : \<chemin> », pour un travail neuf que la session a fait naître
   (« Une suite se lance depuis le lead », ci-dessous)

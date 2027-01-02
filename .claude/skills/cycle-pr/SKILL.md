@@ -387,7 +387,9 @@ rendu des portes du poste que 3.2 a fait jouer, avec le SHA du commit. Deux chos
 changement de périmètre, et **la coupe** — son bloc passe 650 lignes ajoutées et il en reste. Il le lit
 après chaque commit par `git diff --shortstat <début du bloc>`, le SHA de tête que nomme son brief, et
 rend ce qui reste ; la session PR en fait le brief d'un `developpeur` neuf, qui débute à cette tête. Un
-bloc sans commit (« commit sensible », 3.1) ne se coupe pas en cours, seulement au brief. Il ne mesure pas
+bloc sans commit (« commit sensible », 3.1) ne se coupe pas en cours, seulement au brief ; un cleanup (4.1) ou des correctifs (4.2), dont le brief
+ne nomme pas de début, ne se coupent pas. Trunk fusionné en cours de bloc : le début devient ce commit
+de fusion. Il ne mesure pas
 son contexte, qu'il ne voit pas. La coupe n'ajoute ni passe de relecture ni lot : la passe d'un bloc
 strict attend sa fin. La remise d'un bloc — ou le commit de la
 session qui le code elle-même (3.1) — en est la frontière, où la session PR lit trois choses :
@@ -767,8 +769,8 @@ ses jobs,
     le workflow, surveiller en fond et **rendre la main au mainteneur**. Les runs `skipped`
     (garde `if:`) se terminent sans runner et ne prouvent rien sur la disponibilité de la CI.
   - *Rouge de fusion* : le pas « Fusion explicite du trunk » dit que la tête « ne se fusionne pas sans
-    conflit » → la voie du conflit ([references/merge.md](references/merge.md), « Une branche en conflit avec le trunk »), et elle seule : une
-    relance rougirait de même.
+    conflit » → la voie du conflit ([references/merge.md](references/merge.md), « Une branche en conflit avec le trunk »,
+    « Ne la prennent pas » compris), et elle seule : une relance rougirait de même.
   - *Rouge d'avis* : le step d'audit ou de scan rougit — au run planifié du trunk, ou au job des
     portes d'avis d'une PR sur un paquet que son diff ne touche pas (`.claude/pipeline.config.md`,
     « Qualité ») → une base d'avis a changé sans commit. C'est une **procédure du trunk**, pas de
@@ -878,7 +880,8 @@ pour juger la définition.
 **Sortie 1** : d'abord l'absence de conflit, par
 `git merge-tree --write-tree origin/<trunk> <SHA de tête vérifié>`, qui est un **prédicat** : il sort en
 0 sans conflit et en 1 avec (mesuré le 2026-10-13, témoin de chaque côté) ; l'état `MERGEABLE` de la
-forge, lui, se met à jour en différé et ne prouve rien. Sur **1**, aucune relance ne peut
+forge, lui, se met à jour en différé et ne prouve rien. Sur **1** — sortie standard non vide ; vide, c'est une
+référence inconnue —, aucune relance ne peut
 réussir, chaque job refaisant cette fusion : la branche suit la voie du conflit
 ([references/merge.md](references/merge.md), « Une branche en conflit avec le trunk »), puis cette étape
 reprend. Sur **0**, la ligne de définition du script tranche le geste, une relance de CI de la PR dans les

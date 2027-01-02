@@ -40,6 +40,10 @@ neuve oblige à remplacer la PR, ce qu'une même vague a payé trois fois. La vo
 conflit de texte, `git merge-tree --write-tree origin/<trunk> HEAD` en **1** : un trunk qui a seulement
 avancé relance la CI, sans commit de fusion (`cycle-pr` Étape 7, « Rejouer les vérifications périmées »).
 
+**Ne la prennent pas** : une PR de lot vers sa branche d'intégration, dont `merge-lot.py` refuse un
+commit de fusion, et une branche d'intégration, que la coordinatrice remonte au mainteneur
+([references/coordinatrice.md](references/coordinatrice.md), « Ouvrir le lot suivant »).
+
 1. Arbre propre, puis `git fetch origin`, puis `git merge --no-ff --no-commit origin/<trunk>` : il sort
    en 1 sur le conflit, et c'est attendu.
 2. Résoudre, `git add` les fichiers résolus, jouer les tests que le cycle demande (`cycle-pr` 3.2) ;
@@ -63,7 +67,3 @@ avancé relance la CI, sans commit de fusion (`cycle-pr` Étape 7, « Rejouer le
    message (réglage `COMMIT_MESSAGES`, lu le 2027-01-02), que `taille-pr.md` interdit.
 
 **Ce que la voie coûte** : la PR entre au trunk en un seul commit ; le détail reste lisible sur la PR.
-
-**Ne la prennent pas** : une PR de lot vers sa branche d'intégration, dont `merge-lot.py` refuse un
-commit de fusion, et une branche d'intégration, que la coordinatrice remonte au mainteneur
-([references/coordinatrice.md](references/coordinatrice.md), « Ouvrir le lot suivant »).
