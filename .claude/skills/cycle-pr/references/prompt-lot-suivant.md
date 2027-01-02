@@ -29,11 +29,15 @@ remplir est une ligne qui manque à la passation, pas une ligne à supprimer : l
 Tu réalises le **lot \<k>/\<n>** de l'issue #\<N> — « \<titre du lot> ». Les lots \<…> sont
 mergés ; c'est ton tour.
 
-Tu travailles dans \<le clone principal `\<chemin>` | le worktree `\<chemin absolu>` | rien, sous
+Tu travailles dans \<le worktree neuf où l'application t'a placée, si tu nais d'une carte | le clone
+principal `\<chemin>` | le worktree `\<chemin absolu>` du lot mergé, ouvert à la main | rien, sous
 coordinatrice : le worktree de la session de lot naît à son démarrage>.
 `origin/\<trunk>` = `\<SHA complet>` (vérifié à l'instant).
 
-\<Si worktree, sans coordinatrice : tu es sur la branche **mergée** du lot précédent.
+\<Si née d'une carte : ton premier geste est à [sessions-liees.md](sessions-liees.md), « Premier geste
+dans un worktree de l'application », puis `pr-paralleles` Étape 3, « Provisionner son worktree ».>
+
+\<Si worktree du lot mergé, sans coordinatrice : tu es sur la branche **mergée** du lot précédent.
 `git fetch origin`, puis
 `git checkout -b \<type>/\<slug> origin/\<trunk>` — le point de départ est **explicite** : sans lui,
 `checkout -b` part de la branche morte et emporte ses commits réécrits (mesuré). Supprime ensuite

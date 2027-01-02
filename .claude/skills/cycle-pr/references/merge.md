@@ -59,7 +59,7 @@ avancé relance la CI, sans commit de fusion (`cycle-pr` Étape 7, « Rejouer le
    gh pr merge <n> --squash --subject "<titre de la PR>" --body "" --match-head-commit <SHA de tête vérifié>
    ```
 
-   `--subject` et `--body ""` sont dus : sans eux, le dépôt met la liste des commits dans le corps du
+   Un backtick, un `$` ou un guillemet double du titre s'échappe. `--subject` et `--body ""` sont dus : sans eux, le dépôt met la liste des commits dans le corps du
    message (réglage `COMMIT_MESSAGES`, lu le 2027-01-02), que `taille-pr.md` interdit.
 
 **Ce que la voie coûte** : la PR entre au trunk en un seul commit ; le détail reste lisible sur la PR.

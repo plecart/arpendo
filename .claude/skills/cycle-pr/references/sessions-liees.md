@@ -193,8 +193,8 @@ it (a turn is in progress there…) and runs it when that clears ».
 Le parent est réveillé à la fin d'un tour de l'enfant, avec son rapport cité — les 400 premiers
 caractères le 2026-10-16, jusqu'à 5 876 sur les leads des vagues 1 à 5 (relevé le 2026-12-30) ; un tour piloté par le mainteneur dans l'enfant ne le réveille pas (mesuré le
 2026-10-16). Les consignes de l'application au parent, lues le même jour, ne distinguent aucun
-tour : « when it ends a turn, a note reaches you » ; celles du 2026-12-31 en exceptent deux (« Enfants
-liés »). Une fin de tour n'est donc pas une fin de
+tour : « when it ends a turn, a note reaches you » ; celles du 2026-12-31 en exceptent deux, un tour que
+le mainteneur pilote et un tour qui finit pendant qu'un autre enfant lié travaille. Une fin de tour n'est donc pas une fin de
 travail : un enfant s'arrête sur une question, une commande intégrée clôt son tour,
 une passation part avec des points encore ouverts. La note automatique n'est **jamais**
 un signal.
@@ -235,14 +235,17 @@ lead s'il n'est pas le parent.
 
 **Une suite se lance depuis le lead.** L'application rattache une session née d'une carte à celle qui a
 posé la carte : posée par une session qui va être archivée, la suite sort de la vague sans que le lead
-la connaisse. En vague, **une session ne pose donc pas de carte pour un travail qui lui survit** —
+la connaisse ; démarrée en `user_asked`, elle a le même sort. En vague, **une session ne démarre ni ne
+propose donc elle-même un travail qui lui survit**, même accordé par le mainteneur dans sa fenêtre —
 petite PR, lot léger suivant, session de QA. Elle écrit le brief dans `passations/`
-(« Passation ») et envoie « suite proposée » ; pour un lot suivant, son message « lot \<k>/\<n>
-terminé » suffit, il porte déjà la passation. Le lead pose la carte à sa réception (`start_session`,
+(« Passation ») et envoie « suite proposée » ; pour le lot suivant d'un **lot léger**, son message
+« lot \<k>/\<n> terminé » suffit tant que k < n, il porte déjà la passation ; sous une coordinatrice, c'est
+elle qui ouvre le lot suivant, et le lead ne pose rien. Le lead pose la carte à sa réception (`start_session`,
 `initiation: own_initiative`, `use_worktree: true`, titre, `model` et `effort` comme à « Identité »),
 avec pour prompt le chemin du brief, l'adresse du lead et les créneaux que la vague partage ; il ne
-lit ni ne réécrit le brief. Hors vague, la session pose sa carte elle-même. Une carte dont la session
-attend la fin — `contradiction`, ouverte par `repercussions` — n'est pas une suite : elle reste à elle.
+lit ni ne réécrit le brief. Hors vague, la session lance sa suite elle-même. Une session dont celle-ci
+attend la fin n'est pas une suite : `contradiction` ouverte par `repercussions`, et la passe
+`repercussions` qu'elle relance, restent à celle qui les ouvre.
 
 ## Passation — sur disque, remise par pointeur
 

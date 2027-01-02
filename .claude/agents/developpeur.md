@@ -51,7 +51,8 @@ Tu ne charges pas `cycle-pr` ; ce qu'il te faut de lui :
 - **Gabarit** (`cycle-pr` 3.5) — après chaque commit, `git diff --stat <base>...HEAD`, la base
   étant celle que ton brief nomme ; ce chiffre-là ne t'arrête pas. Puis
   `git diff --shortstat <début du bloc>`, le SHA de tête que ton brief nomme : au-dessus de 650 lignes
-  ajoutées et s'il reste du travail, tu t'arrêtes sur ce commit vert et tu rends ce qui reste, fichier
+  ajoutées et s'il reste du travail — brief sans commit : `git add -N .`, puis la même mesure à chaque
+  état vert —, tu t'arrêtes là et tu rends ce qui reste, fichier
   par fichier et test par test ; un `developpeur` neuf le prend. Un bloc qui ne tient plus sans
   toucher ce que ni ton brief ni les critères de l'issue ne portent, si : tu rends la main, le
   re-découpage est à la session PR.

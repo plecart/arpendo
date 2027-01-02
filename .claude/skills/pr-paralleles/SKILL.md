@@ -406,7 +406,7 @@ l'identifiant de l'émettrice (mesuré le 2026-10-18 sur deux sessions témoins)
 sait que son contexte se remplit, pas le lead : sa passation porte l'adresse du lead et renvoie à
 ce paragraphe.
 
-**Une session neuve par lot, que le lead ne démarre qu'en repli** (étape 8, « Issue en plusieurs
+**Une session neuve par lot, dont le lead pose la carte en lot léger** (étape 8, « Issue en plusieurs
 lots »). Une issue
 réalisée en plusieurs lots ne garde **pas** la même session d'un lot au suivant, ni d'un sous-lot
 au suivant (`cycle-pr` 3.5 et Étape 8, « Une session neuve par lot »). Sous une coordinatrice —

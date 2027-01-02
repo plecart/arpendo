@@ -60,8 +60,8 @@ citations, les diffs présentés, le go des cas qui en demandent un. Le reste ch
   fermeture en doublon (`issue close`, puis `label`) ;
 - **sessions distinctes** — `contradiction` (étape 1), `plan-qa` (étape 7), `bug-vers-issue` ou
   `vers-issues` pour un brouillon (« Ce que ce skill ne fait pas »), chacune démarrée dans le tour
-  du mainteneur qui l'accepte, hors de ce tour par une carte de proposition — en vague, celle-ci
-  se demande au lead, sauf pour `contradiction` (« Fin de travail ») ; protocole commun :
+  du mainteneur qui l'accepte, hors de ce tour par une carte de proposition — en vague, toutes se
+  demandent au lead, sauf `contradiction` (« Fin de travail ») ; protocole commun :
   `.claude/skills/cycle-pr/references/sessions-liees.md`. Une session que celle-ci démarre reçoit
   son propre worktree, `use_worktree: true` : `repercussions` tourne dans la session PR, dont le
   worktree est retiré après le merge, et une session démarrée dans ce dossier y vivrait et serait
@@ -446,7 +446,8 @@ Conditions pour proposer :
 **Proposer, puis démarrer sur accord.** La proposition reste une question au mainteneur ; sur son
 accord, dans ce tour, démarrer la session : `start_session`, `initiation: user_asked`,
 `context: fresh`, `use_worktree: true`, `title: <préfixe> › plan-qa <thème>` (`sessions-liees.md`,
-« Identité », une racine se nomme d'abord), prompt `/plan-qa "<thème>"`.
+« Identité », une racine se nomme d'abord), prompt `/plan-qa "<thème>"`. En vague, la session ne la
+démarre pas : elle envoie « suite proposée » au lead (même référence, « Fin de travail »).
 
 ## Ce que ce skill ne fait pas
 
