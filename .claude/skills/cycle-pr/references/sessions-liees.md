@@ -240,7 +240,7 @@ propose donc elle-même un travail qui lui survit**, même accordé par le maint
 petite PR, lot léger suivant, session de QA. Elle écrit le brief dans `passations/`
 (« Passation ») et envoie « suite proposée » ; pour le lot suivant d'un **lot léger**, son message
 « lot \<k>/\<n> terminé » suffit tant que k < n, il porte déjà la passation ; sous une coordinatrice, c'est
-elle qui ouvre le lot suivant, et le lead ne pose rien. Le lead pose la carte à sa réception (`start_session`,
+elle qui ouvre le lot suivant, et le lead ne pose rien. Dans les autres cas, le lead pose la carte à la réception du message (`start_session`,
 `initiation: own_initiative`, `use_worktree: true`, titre, `model` et `effort` comme à « Identité »),
 avec pour prompt le chemin du brief, l'adresse du lead et les créneaux que la vague partage ; il ne
 lit ni ne réécrit le brief. Hors vague, la session lance sa suite elle-même. Une session dont celle-ci

@@ -462,7 +462,8 @@ démarre pas : elle envoie « suite proposée » au lead (même référence, « 
   corps et brief lus par la session elle-même comme à l'étape 5 (« Éditer le corps »), ligne de
   journal « Complétée après #<fermée> — <le vide, d'où il vient> ». Sinon, un brouillon
   dans sa propre session, démarrée dans le tour où le mainteneur l'accepte — `start_session`,
-  `initiation: user_asked`, `context: fresh`, `use_worktree: true` : pour un défaut,
+  `initiation: user_asked`, `context: fresh`, `use_worktree: true`, et en vague, la session ne la démarre
+  pas, elle envoie « suite proposée » au lead (`sessions-liees.md`, « Fin de travail ») : pour un défaut,
   `bug-vers-issue` avec la description en argument (`title: <préfixe> › bug` (`sessions-liees.md`,
   « Identité », une racine se nomme d'abord), prompt `/bug-vers-issue <description>`) ; pour du
   travail neuf, `vers-issues` sur un fichier de plan

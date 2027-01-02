@@ -385,8 +385,9 @@ dans le titre.
 commit le chiffre du gabarit, `git diff --stat <base>...HEAD`, la base de son brief, et le compte
 rendu des portes du poste que 3.2 a fait jouer, avec le SHA du commit. Deux choses l'arrêtent : un
 changement de périmètre, et **la coupe** — son bloc passe 650 lignes ajoutées et il en reste. Il le lit
-par `git diff --shortstat <début du bloc>`, le SHA de tête que nomme son brief, à chaque commit, ou à
-chaque état vert si son brief lui interdit de commiter, et rend ce qui reste ; la session PR en fait le brief d'un `developpeur` neuf. Il ne mesure pas
+après chaque commit par `git diff --shortstat <début du bloc>`, le SHA de tête que nomme son brief, et
+rend ce qui reste ; la session PR en fait le brief d'un `developpeur` neuf, qui débute à cette tête. Un
+bloc sans commit (« commit sensible », 3.1) ne se coupe pas en cours, seulement au brief. Il ne mesure pas
 son contexte, qu'il ne voit pas. La coupe n'ajoute ni passe de relecture ni lot : la passe d'un bloc
 strict attend sa fin. La remise d'un bloc — ou le commit de la
 session qui le code elle-même (3.1) — en est la frontière, où la session PR lit trois choses :
@@ -875,8 +876,9 @@ la référence calculée au déclenchement, le script ne lit que le premier pare
 pour juger la définition.
 
 **Sortie 1** : d'abord l'absence de conflit, par
-`git merge-tree --write-tree origin/<trunk> HEAD`, qui est un **prédicat** : il sort en 0 sans
-conflit et en 1 avec (mesuré le 2026-10-13, témoin de chaque côté). Sur **1**, aucune relance ne peut
+`git merge-tree --write-tree origin/<trunk> <SHA de tête vérifié>`, qui est un **prédicat** : il sort en
+0 sans conflit et en 1 avec (mesuré le 2026-10-13, témoin de chaque côté) ; l'état `MERGEABLE` de la
+forge, lui, se met à jour en différé et ne prouve rien. Sur **1**, aucune relance ne peut
 réussir, chaque job refaisant cette fusion : la branche suit la voie du conflit
 ([references/merge.md](references/merge.md), « Une branche en conflit avec le trunk »), puis cette étape
 reprend. Sur **0**, la ligne de définition du script tranche le geste, une relance de CI de la PR dans les
@@ -893,8 +895,7 @@ trunk. Puis attendre le run neuf ou la nouvelle tentative (`attente-ci.py`, Éta
 relancé garde son `created_at`), et lire **sa** ligne de fusion : `gh run view --log` rend la
 dernière tentative d'un run relancé (sur une tentative 2 : mêmes octets qu'avec
 `--attempt 2`, relevé le 2026-11-08, gh 2.94.0). **Après 3 relances de suite dont
-la porte sort en 1, la session redemande l'accord** du mainteneur avant la suivante. L'état `MERGEABLE` de la forge, lui, se met
-à jour en différé et ne prouve rien. Puis redater les preuves locales sur cette base. Si elle a bougé
+la porte sort en 1, la session redemande l'accord** du mainteneur avant la suivante. Puis redater les preuves locales sur cette base. Si elle a bougé
 **après**, relancer la CI de même, puis relire la ligne de fusion du nouveau run. Hors conflit,
 jamais de commit de fusion : il tombe au merge par `--rebase`.
 
@@ -987,9 +988,9 @@ lot », plus bas.
 **Puis merger derrière une porte, pas derrière une lecture.** Un merge arrivé sur le trunk depuis
 le dernier run rend la CI périmée : deux PR vertes séparément n'ont rien démontré ensemble, et le
 merge est le premier moment où leur somme existe. `git fetch origin` d'abord, **seul**. Puis
-`git rev-list --merges origin/<trunk>..HEAD` : s'il nomme un commit, la branche a résolu un conflit, et la
+`git rev-list --merges origin/<trunk>..<SHA de tête vérifié>` : s'il nomme un commit, la branche a résolu un conflit, et la
 commande ci-dessous finit en `--squash`, jamais en `--rebase` ([references/merge.md](references/merge.md), « Une branche en conflit avec le trunk »,
-point 7). Enfin :
+point 7) — hors PR d'intégration, que `coordinatrice.md` remonte au mainteneur. Enfin :
 
 ```
 git merge-base --is-ancestor origin/<trunk> <SHA du trunk éprouvé> && python <répertoire de ce skill>/scripts/porte-merge.py fiche <n> && python <répertoire de ce skill>/scripts/porte-merge.py conversation <n> && gh pr merge <n> --rebase --match-head-commit <SHA de tête vérifié>

@@ -353,8 +353,7 @@ def contacts(path: Path) -> list[Contact]:
     en file de la session, à leur heure d'origine. Les suivants s'ouvrent à chaque message du
     coordinateur — la seule forme qui reprenne un agent. Les relances du harnais (« [Your
     previous response had no visible output… », « [SYSTEM NOTIFICATION… », « [Request
-    interrupted… ») restent dans le contact en cours. Population et dénombrement : la docstring de
-    `test_un_sous_agent_se_mesure_contact_par_contact_dans_son_transcript`.
+    interrupted… ») restent dans le contact en cours.
     """
     segments: list[list[dict[str, Any]]] = []
     for record in records(path):
