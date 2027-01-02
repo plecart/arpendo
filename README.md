@@ -49,9 +49,10 @@ Le jeu n'est pas encore jouable et l'application n'est pas encore distribuée.
   direct et clore la partie à l'heure.
 - **L'application** va de la connexion Google à la carte : pseudo, création d'une partie ou entrée
   par son code, couleur, écran Jeu, réglages du compte.
-- **Il reste à les relier sur le terrain** : capturer les tuiles app fermée, afficher celles du serveur
-  et le score, puis ouvrir la feuille de la partie et le tableau des scores. La publication sur la
-  piste de test interne de Google Play vient après.
+- **Il reste à les relier sur le terrain** : capturer les tuiles en marchant, app ouverte ou
+  fermée, afficher celles du serveur et le score, puis ajouter la feuille de la partie, le départ
+  définitif et le tableau des scores. La publication sur la piste de test interne de Google Play vient
+  après.
 
 Le travail restant est dans les [issues](https://github.com/plecart/arpendo/issues), et chaque version
 a sa page dans les [releases](https://github.com/plecart/arpendo/releases).
@@ -121,8 +122,8 @@ flowchart LR
 ## Les décisions
 
 Le [cadrage](documents/reference/01-cadrage.md) rassemble le produit, les règles et l'exploitation.
-Chaque choix technique a son ADR dans [`documents/adr/`](documents/adr/LISEZMOI.md). Le passage à
-Unity et au serveur actuel, en décembre 2026, est raconté dans
+Les choix techniques structurants ont leur ADR dans [`documents/adr/`](documents/adr/LISEZMOI.md).
+Le passage à Unity et au serveur actuel, en décembre 2026, est raconté dans
 [`documents/refonte/`](documents/refonte/LISEZMOI.md), options écartées et comptes rendus d'essais
 compris.
 
@@ -149,7 +150,8 @@ Chaque partie a son mode d'emploi : [`api/README.md`](api/README.md) pour le ser
 ## Licence
 
 Code, contenu et visuels : tous droits réservés. Le dépôt est public pour être lu, pas pour être
-réutilisé.
+réutilisé. La carte visible dans les captures reste © Mapbox et © OpenStreetMap, sous leurs propres
+conditions.
 
 Les skills de tiers copiés dans `.claude/skills/` restent sous leur propre licence ;
 [`skills-lock.json`](skills-lock.json) donne l'origine de douze d'entre eux.
