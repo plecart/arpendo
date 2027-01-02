@@ -29,33 +29,49 @@ de l'application ci-dessous porte sa date de mesure (relevé d'origine non joint
 ## Enfants liés — une note de fin de tour ne se traite pas
 
 L'application emboîte un enfant sous la session qui l'a démarré, et envoie à ce parent une note à
-chaque fin de tour, rapport cité compris. Les deux vont ensemble : `detach_session` coupe les notes et
-sort l'enfant de son parent (description de l'outil, lue le 2026-12-31). **Un enfant reste donc lié**,
-pour deux raisons : le mainteneur suit une vague à cet emboîtement (sa demande du 2026-12-31), et un
-enfant né d'une carte, voie de presque tout démarrage après le premier tour, ne se détache pas
-(même description).
+chaque fin de tour, rapport cité compris. `detach_session` coupe les notes et sort l'enfant de son
+parent (description de l'outil, lue le 2027-01-02). Le mainteneur, qui suit une vague à cet
+emboîtement (sa demande du 2026-12-31), le rétablit par « Nest under », et les notes ne reviennent
+pas : deux sessions de la vague 6, détachées puis remises sous le lead, n'en ont envoyé aucune, et
+leurs 17 messages sont arrivés (relevé le 2027-01-02).
 
-**La note ne se traite pas.** Elle n'est jamais un signal (« Fin de travail »). Un tour qu'elle ouvre
-finit par une ligne au plus, **sans aucun appel d'outil** : ni lecture de la session, ni tableau, ni
-message. Seul un message de l'enfant fait agir.
+**Une session qui code se détache au démarrage, puis le mainteneur la remet sous son parent.** La
+règle vaut pour une session d'issue ou de lot démarrée par `start_session` en `user_asked`, avec son propre
+worktree. Dans le tour qui la démarre, dans cet ordre :
 
-Son coût : 32 à 37 % des tokens relus par les leads des vagues 1 à 4, 17 % sur la vague 5, encore à son
-début (relevé le 2026-12-30). L'application ne réveille le parent ni pour un tour que le mainteneur
-pilote, ni tant qu'un autre enfant lié travaille (ses consignes, lues le 2026-12-31). Le coût sous cette
-règle n'est pas mesuré : le bilan de vague le relève (`pr-paralleles` étape 8).
+1. inscrire le `local_…` que `start_session` rend : détachée, la session ne figure plus dans
+   `list_sessions {"linked": true}` (mesuré le 2026-12-30) ;
+2. ranger le parent dans la section de la vague (« Ranger », ci-dessous), tant que ses enfants le suivent ;
+3. `detach_session` sur chaque `local_…`. Refusé, la session reste liée, sans autre geste ;
+4. finir ce tour par **une seule** demande au mainteneur, pour toutes : « Clic droit sur <titres>, puis
+   « Nest under » → <titre du parent> : elles reviennent sous la vague, sans ses notes. » Rien ne
+   l'attend, et elle ne se répète pas : sans ce geste, seul l'affichage change.
+
+**Restent liées** : une session née d'une carte et celle qui partage le worktree d'une autre, que
+l'application refuse de détacher (même description) ; une session de tri, trop courte pour valoir le
+geste.
+
+**La note d'une session restée liée ne se traite pas.** Elle n'est jamais un signal (« Fin de
+travail »). Un tour qu'elle ouvre finit par une ligne au plus, **sans aucun appel d'outil** : ni
+lecture de la session, ni tableau, ni message. Seul un message de l'enfant fait agir.
+
+Ce que coûtent les notes : 32 à 37 % des tokens relus par les leads des vagues 1 à 4, 17 % sur la
+vague 5, encore à son début (relevé le 2026-12-30), 28,5 % sur la vague 6, où les sessions restaient
+liées (relevé le 2027-01-02) : chaque note n'y prenait presque qu'un appel, c'est leur nombre qui
+pesait. Le bilan de vague relève cette part (`pr-paralleles` étape 8).
 
 - **Ranger** : en vague, le lead, s'il est racine, et lui seul se range dans la section de la vague (`create_section` à
   son titre, `move_sessions` sur `"self"`). Les sessions emboîtées sous lui, coordinatrice et lots
-  compris, le suivent (description de `move_sessions`, lue le 2026-12-31) — sans outil de barre
+  compris, le suivent (description de `move_sessions`, lue le 2026-12-31), et une session détachée
+  ensuite garde le plus souvent sa section (description de `detach_session`) — sans outil de barre
   latérale, le rangement se saute sans message.
 - **Archiver** : l'archivage d'une session emporte ses sessions liées, enfant ou suite, qui partagent
   son worktree, et celles qui sont inactives sans PR ouverte à elles (description d'`archive_session`,
   lue le 2026-12-31) — donc aussi une session qui attend une réponse avant d'avoir ouvert sa PR. Le
   point 4 d'« Archiver — le contrôle de fin » les garde.
-- **Une session déjà détachée** ne se rattache pas depuis une session : le geste, « Nest under », est
-  au mainteneur. Elle reçoit toujours les messages et y répond, mais ne figure pas dans
-  `list_sessions {"linked": true}` (mesuré le 2026-12-30) : son état se lit par `get_session` sur son
-  `local_…`.
+- **Une session détachée** reçoit toujours les messages et y répond (mesuré le 2026-12-30) ; son état
+  se lit par `get_session` sur son `local_…`. L'archivage de son parent ne l'emporte plus ; remise
+  dessous par « Nest under », ce n'est pas mesuré : elle compte alors comme liée au point 4.
 
 Le brief écrit en clair l'adresse du parent, lue par `get_session {"session_id":"self"}`.
 
@@ -66,7 +82,7 @@ Le brief écrit en clair l'adresse du parent, lue par `get_session {"session_id"
   courante, donc l'enfant ne voit jamais sa propre ligne (mesuré le 2026-10-16, enfant jetable
   `local_1c8a08b0…`).
 - Le parent désigne l'enfant par le `session_id` (`local_…`) que `start_session` lui rend, et le
-  retrouve dans `list_sessions {"linked": true}`, où la ligne de l'enfant porte `startedBy` égal à
+  retrouve, tant qu'elle est liée, dans `list_sessions {"linked": true}`, où la ligne de l'enfant porte `startedBy` égal à
   l'identifiant du parent (même mesure). C'est l'adresse de `SendMessage`.
 - Ni le titre d'une session, un repère que l'application ou le mainteneur peuvent changer
   (« Titre » ci-dessous), ni le chemin de son scratchpad : l'UUID du scratchpad est celui du

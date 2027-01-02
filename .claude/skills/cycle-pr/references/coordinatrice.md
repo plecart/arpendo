@@ -64,8 +64,9 @@ dont le sujet le justifie (point 3), le geste tombant avant tout enfant. Dans ce
    `/effort` en cours de session sur le cache n'est pas mesuré) : `high` par défaut, `xhigh` si le
    mainteneur l'a accordé pour le sujet du lot (`CLAUDE.md`, « Orchestration », barème d'effort),
    `medium` pour un lot de doc ou de config seule ; `max` n'est pas au barème ; `model` et `effort`
-   toujours écrits (`sessions-liees.md`, « Héritage »). Elles restent liées (même référence,
-   « Enfants liés »). La forme démarrée à son ouverture remplace ce
+   toujours écrits (`sessions-liees.md`, « Héritage »). Puis elle les détache et demande au
+   mainteneur de les remettre sous elle (même référence, « Enfants liés »). La forme démarrée à son
+   ouverture remplace ce
    démarrage, pas le renommage (« La session de lot »).
 
 Le brief d'une session de lot porte : le bloc du lot dans le corps de l'issue, l'effort retenu, le

@@ -25,9 +25,10 @@ Prérequis : `.claude/pipeline.config.md` existe — sinon s'arrêter et propose
 
 Chaque appel du lead relit tout son contexte : ce qui y entre se paie à chaque réveil jusqu'à la fin
 de la vague. Relevé le 2026-12-30 sur les leads des vagues 1 à 5 (population close, sauf la 5) :
-trois ou quatre appels par message reçu, un contexte monté jusqu'à 966 000 tokens. Les sessions
-démarrées restent liées, et leurs notes de fin de tour ne se traitent pas : une ligne au plus, aucun
-appel d'outil (`sessions-liees.md`, « Enfants liés ») ; pour le reste, trois règles.
+trois ou quatre appels par message reçu, un contexte monté jusqu'à 966 000 tokens. Les sessions qui
+codent se détachent au démarrage, et le mainteneur les remet sous le lead ; la note d'une session
+restée liée ne se traite pas : une ligne au plus, aucun appel d'outil (`sessions-liees.md`, « Enfants
+liés ») ; pour le reste, trois règles.
 
 **Ce que le lead écrit — une ligne par événement.** Une forme, sans paragraphe, liste ni rappel des
 autres sessions :
@@ -212,7 +213,8 @@ le lead se nomme d'abord `vague-<k>`, comme à l'étape 0, puis démarre d'un co
 issue retenue, une par `start_session` : `initiation: user_asked`, `context: fresh`, worktree de
 l'application, `title: <préfixe> › #<N>` (`sessions-liees.md`,
 « Identité », une racine se nomme d'abord), et pour `prompt` : le brief de l'étape 5 ; puis il se
-range dans la section de la vague, où elles le suivent (même référence, « Enfants liés »). Le
+range dans la section de la vague, les détache, et finit ce tour en demandant au mainteneur de les
+remettre sous lui (même référence, « Enfants liés », les quatre gestes dans l'ordre). Le
 worktree se demande en clair,
 `use_worktree: true` : omis, l'outil donne à l'enfant le dossier du lead quand celui-ci travaille
 dans un dossier simple (description de l'outil, lue le 2026-10-18), et les premiers gestes des
