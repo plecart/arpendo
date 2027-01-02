@@ -29,33 +29,49 @@ de l'application ci-dessous porte sa date de mesure (relevé d'origine non joint
 ## Enfants liés — une note de fin de tour ne se traite pas
 
 L'application emboîte un enfant sous la session qui l'a démarré, et envoie à ce parent une note à
-chaque fin de tour, rapport cité compris. Les deux vont ensemble : `detach_session` coupe les notes et
-sort l'enfant de son parent (description de l'outil, lue le 2026-12-31). **Un enfant reste donc lié**,
-pour deux raisons : le mainteneur suit une vague à cet emboîtement (sa demande du 2026-12-31), et un
-enfant né d'une carte, voie de presque tout démarrage après le premier tour, ne se détache pas
-(même description).
+chaque fin de tour, rapport cité compris. `detach_session` coupe les notes et sort l'enfant de son
+parent (description de l'outil, lue le 2027-01-02). Le mainteneur, qui suit une vague à cet
+emboîtement (sa demande du 2026-12-31), le rétablit par « Nest under », et les notes ne reviennent
+pas : deux sessions de la vague 6, détachées puis remises sous le lead, n'en ont envoyé aucune, et
+leurs 17 messages sont arrivés (relevé le 2027-01-02).
 
-**La note ne se traite pas.** Elle n'est jamais un signal (« Fin de travail »). Un tour qu'elle ouvre
-finit par une ligne au plus, **sans aucun appel d'outil** : ni lecture de la session, ni tableau, ni
-message. Seul un message de l'enfant fait agir.
+**Une session qui code se détache au démarrage, puis le mainteneur la remet sous son parent.** La
+règle vaut pour une session d'issue ou de lot démarrée par `start_session` en `user_asked`, avec son propre
+worktree. Dans le tour qui la démarre, dans cet ordre :
 
-Son coût : 32 à 37 % des tokens relus par les leads des vagues 1 à 4, 17 % sur la vague 5, encore à son
-début (relevé le 2026-12-30). L'application ne réveille le parent ni pour un tour que le mainteneur
-pilote, ni tant qu'un autre enfant lié travaille (ses consignes, lues le 2026-12-31). Le coût sous cette
-règle n'est pas mesuré : le bilan de vague le relève (`pr-paralleles` étape 8).
+1. inscrire le `local_…` que `start_session` rend : détachée, la session ne figure plus dans
+   `list_sessions {"linked": true}` (mesuré le 2026-12-30) ;
+2. ranger le parent dans la section de la vague (« Ranger », ci-dessous), tant que ses enfants le suivent ;
+3. `detach_session` sur chaque `local_…`. Refusé, la session reste liée, sans autre geste ;
+4. finir ce tour par **une seule** demande au mainteneur, pour toutes : « Clic droit sur <titres>, puis
+   « Nest under » → <titre du parent> : elles reviennent sous la vague, sans ses notes. » Rien ne
+   l'attend, et elle ne se répète pas : sans ce geste, seul l'affichage change.
+
+**Restent liées** : une session née d'une carte et celle qui partage le worktree d'une autre, que
+l'application refuse de détacher (même description) ; une session de tri, trop courte pour valoir le
+geste.
+
+**La note d'une session restée liée ne se traite pas.** Elle n'est jamais un signal (« Fin de
+travail »). Un tour qu'elle ouvre finit par une ligne au plus, **sans aucun appel d'outil** : ni
+lecture de la session, ni tableau, ni message. Seul un message de l'enfant fait agir.
+
+Ce que coûtent les notes : 32 à 37 % des tokens relus par les leads des vagues 1 à 4, 17 % sur la
+vague 5, encore à son début (relevé le 2026-12-30), 28,5 % sur la vague 6, où les sessions restaient
+liées (relevé le 2027-01-02) : chaque note n'y prenait presque qu'un appel, c'est leur nombre qui
+pesait. Le bilan de vague relève cette part (`pr-paralleles` étape 8).
 
 - **Ranger** : en vague, le lead, s'il est racine, et lui seul se range dans la section de la vague (`create_section` à
   son titre, `move_sessions` sur `"self"`). Les sessions emboîtées sous lui, coordinatrice et lots
-  compris, le suivent (description de `move_sessions`, lue le 2026-12-31) — sans outil de barre
+  compris, le suivent (description de `move_sessions`, lue le 2026-12-31), et une session détachée
+  ensuite garde le plus souvent sa section (description de `detach_session`) — sans outil de barre
   latérale, le rangement se saute sans message.
 - **Archiver** : l'archivage d'une session emporte ses sessions liées, enfant ou suite, qui partagent
   son worktree, et celles qui sont inactives sans PR ouverte à elles (description d'`archive_session`,
   lue le 2026-12-31) — donc aussi une session qui attend une réponse avant d'avoir ouvert sa PR. Le
   point 4 d'« Archiver — le contrôle de fin » les garde.
-- **Une session déjà détachée** ne se rattache pas depuis une session : le geste, « Nest under », est
-  au mainteneur. Elle reçoit toujours les messages et y répond, mais ne figure pas dans
-  `list_sessions {"linked": true}` (mesuré le 2026-12-30) : son état se lit par `get_session` sur son
-  `local_…`.
+- **Une session détachée** reçoit toujours les messages et y répond (mesuré le 2026-12-30) ; son état
+  se lit par `get_session` sur son `local_…`. L'archivage de son parent ne l'emporte plus ; remise
+  dessous par « Nest under », ce n'est pas mesuré : elle compte alors comme liée au point 4.
 
 Le brief écrit en clair l'adresse du parent, lue par `get_session {"session_id":"self"}`.
 
@@ -66,7 +82,7 @@ Le brief écrit en clair l'adresse du parent, lue par `get_session {"session_id"
   courante, donc l'enfant ne voit jamais sa propre ligne (mesuré le 2026-10-16, enfant jetable
   `local_1c8a08b0…`).
 - Le parent désigne l'enfant par le `session_id` (`local_…`) que `start_session` lui rend, et le
-  retrouve dans `list_sessions {"linked": true}`, où la ligne de l'enfant porte `startedBy` égal à
+  retrouve, tant qu'elle est liée, dans `list_sessions {"linked": true}`, où la ligne de l'enfant porte `startedBy` égal à
   l'identifiant du parent (même mesure). C'est l'adresse de `SendMessage`.
 - Ni le titre d'une session, un repère que l'application ou le mainteneur peuvent changer
   (« Titre » ci-dessous), ni le chemin de son scratchpad : l'UUID du scratchpad est celui du
@@ -177,8 +193,8 @@ it (a turn is in progress there…) and runs it when that clears ».
 Le parent est réveillé à la fin d'un tour de l'enfant, avec son rapport cité — les 400 premiers
 caractères le 2026-10-16, jusqu'à 5 876 sur les leads des vagues 1 à 5 (relevé le 2026-12-30) ; un tour piloté par le mainteneur dans l'enfant ne le réveille pas (mesuré le
 2026-10-16). Les consignes de l'application au parent, lues le même jour, ne distinguent aucun
-tour : « when it ends a turn, a note reaches you » ; celles du 2026-12-31 en exceptent deux (« Enfants
-liés »). Une fin de tour n'est donc pas une fin de
+tour : « when it ends a turn, a note reaches you » ; celles du 2026-12-31 en exceptent deux, un tour que
+le mainteneur pilote et un tour qui finit pendant qu'un autre enfant lié travaille. Une fin de tour n'est donc pas une fin de
 travail : un enfant s'arrête sur une question, une commande intégrée clôt son tour,
 une passation part avec des points encore ouverts. La note automatique n'est **jamais**
 un signal.
@@ -189,8 +205,10 @@ L'enfant envoie au parent, par `SendMessage`, un message explicite sous l'une de
 - « relais demandé — passation : \<chemin> »
 - « interrogatoire #\<N> terminé — \<état> \<posé | annoncé> »
 - « démarrée — #\<N>, \<branche>, `local_…` », pour une session que le lead n'a pas démarrée
-  lui-même : lot suivant d'un lot léger, relais
+  lui-même : lot suivant d'un lot léger, relais, suite née d'une carte
 - « terminé — \<livrable> », pour toute autre tâche
+- « suite proposée — \<titre> — brief : \<chemin> », pour un travail neuf que la session a fait naître
+  (« Une suite se lance depuis le lead », ci-dessous)
 - « bloquant : \<…> »
 - « créneau demandé : \<ressource>, \<durée> » et « créneau rendu : \<ressource> », pour une
   ressource que la vague partage — éditeur, émulateur, appareil
@@ -205,7 +223,7 @@ quatre appels sur tout son contexte (`pr-paralleles`, « Garder le lead léger �
 Toute forme admet un suffixe, « — enfants au travail : `local_…`, … », que porte le message d'une
 session qui a démarré des enfants encore au travail : un identifiant par enfant (« Identité »),
 pour la session qui l'archivera, **une fois ces enfants finis** (« Archiver — le contrôle de fin »,
-point 4). Une **suite** démarrée depuis une carte de l'émettrice et qui n'a pas fini s'y nomme
+point 4). Hors vague, une **suite** démarrée depuis une carte de l'émettrice et qui n'a pas fini s'y nomme
 aussi : l'archivage peut l'emporter, et la session qui archive ne la voit pas autrement ; une carte
 pas encore cliquée s'y dit « carte proposée : <titre> », et la session qui archive attend alors le
 message « démarrée » de la suite, puis lit son état. Le suffixe
@@ -215,6 +233,20 @@ s'arrête avant « — enfants au travail ».
 En vague, le même message part aussi au
 lead s'il n'est pas le parent.
 
+**Une suite se lance depuis le lead.** L'application rattache une session née d'une carte à celle qui a
+posé la carte : posée par une session qui va être archivée, la suite sort de la vague sans que le lead
+la connaisse ; démarrée en `user_asked`, elle a le même sort. En vague, **une session ne démarre ni ne
+propose donc elle-même un travail qui lui survit**, même accordé par le mainteneur dans sa fenêtre —
+petite PR, lot léger suivant, session de QA. Elle écrit le brief dans `passations/`
+(« Passation ») et envoie « suite proposée » ; pour le lot suivant d'un **lot léger**, son message
+« lot \<k>/\<n> terminé » suffit tant que k < n, il porte déjà la passation ; sous une coordinatrice, c'est
+elle qui ouvre le lot suivant, et le lead ne pose rien. Dans les autres cas, le lead pose la carte à la réception du message (`start_session`,
+`initiation: own_initiative`, `use_worktree: true`, titre, `model` et `effort` comme à « Identité »),
+avec pour prompt le chemin du brief, l'adresse du lead et les créneaux que la vague partage ; il ne
+lit ni ne réécrit le brief. Hors vague, la session lance sa suite elle-même. Une session dont celle-ci
+attend la fin n'est pas une suite : `contradiction` ouverte par `repercussions`, et la passe
+`repercussions` qu'elle relance, restent à celle qui les ouvre.
+
 ## Passation — sur disque, remise par pointeur
 
 Le prompt du lot suivant et la variante relais (gabarit :
@@ -222,7 +254,8 @@ Le prompt du lot suivant et la variante relais (gabarit :
 côté du journal d'observations (chemin dans `CLAUDE.md`, « Observation continue »), à chemin fixe :
 
 - `passations/<date>-issue-<N>-lot-<k>-prompt.md` — lot `k` **terminé**, prompt du lot `k+1` ;
-- `passations/<date>-issue-<N>-lot-<k>-relais.md` — relais en cours du lot `k`.
+- `passations/<date>-issue-<N>-lot-<k>-relais.md` — relais en cours du lot `k` ;
+- `passations/<date>-suite-<slug>.md` — brief d'une suite proposée au lead.
 
 Les fichiers antérieurs au 2026-10-16 nommaient le lot **à venir** (`…-issue-23-lot-2-prompt.md`,
 écrit à la fin du lot 1) : ne pas en déduire le chemin d'une passation nouvelle.
@@ -242,8 +275,11 @@ fois : « cette session a-t-elle autre chose à faire ? ». Six points, chacun l
    source : une issue triée porte son état et son brief sur GitHub.
 2. **Clos** — l'Étape 8 de `cycle-pr` est faite, passe `repercussions` comprise quand elle est due.
 3. **Rien en attente** — aucune question posée sans réponse, aucun geste du mainteneur attendu.
-4. **Rien qui tourne** — ni sous-agent, ni commande de fond, ni session enfant au travail, lue par
-   `get_session` sur chaque `local_…` démarré ou nommé par son message de fin ; **ni session liée que l'archivage emporterait avant
+4. **Rien qui tourne** — ni sous-agent, ni commande de fond, ni session enfant au travail. Les filles
+   se **cherchent**, le message de fin ne suffit pas : dans `list_sessions`, avec un `limit` qui couvre
+   la liste, les lignes dont `startedBy` ou `nestedUnder` est la session à archiver (relevé le
+   2027-01-02 : une fille née d'une carte y porte les deux, une détachée remise à la main le second
+   seul). `get_session` lit l'état de chacune, et de chaque `local_…` démarré ou nommé par le message de fin ; **ni session liée que l'archivage emporterait avant
    sa fin** : enfant ou suite, inactive sans PR ouverte à elle, ou dans le même worktree, et dont le
    travail n'est pas fini (« Enfants liés »).
 5. **Rien de local** — `git status --porcelain --untracked-files=normal` vide dans son worktree ;

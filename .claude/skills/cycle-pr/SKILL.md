@@ -271,16 +271,18 @@ travail vert **sans le commiter** : la session PR le commite, après les trois q
 **dès que le bloc dépasse ~50 lignes de diff ou ajoute un module ; en dessous, la session code
 elle-même** — le brief coûterait plus que le code. Le brief d'un bloc porte ses fichiers, ses
 signatures, ses tests attendus et leur rouge, son comportement, son estimation en blocs
-(Étape 1), la base du gabarit (3.5) et le niveau `ponytail` ; le `developpeur` part à
+(Étape 1), la base du gabarit, le SHA de tête où il débute (3.5) et le niveau `ponytail` ; le `developpeur` part à
 `medium`, à `high` si le bloc est strict, à `low` s'il est petit et non strict, à
-`xhigh` seulement sur un sujet accordé (`CLAUDE.md`, « Orchestration », barème d'effort). Il fait le TDD
+`xhigh` seulement sur un sujet accordé (`CLAUDE.md`, « Orchestration », barème d'effort). Un bloc
+estimé au-dessus de 650 lignes se scinde avant l'envoi, et le brief liste les commits attendus dans
+l'ordre, chacun vert à lui seul : ce sont les endroits où le bloc peut se couper (3.5). Il fait le TDD
 de cette étape, le cycle 3.2 à 3.5, la doc descriptive et le commit — jamais le push, que la
 session PR fait après chaque remise, derrière la ligne « validation » quand le delta la demande
 (3.2). Arrêté sur une `[C]` ou sur une question dont dépend tout le bloc, il est **repris par
 `SendMessage`** avec la réponse — `[T]` tranchée par la session PR, ou
 question portée au mainteneur —, jamais remplacé (mesuré le 2026-10-20 sur une `[C]` fabriquée) ;
 ses `[V]` rejoignent « Questions en attente ». Un `developpeur` neuf
-seulement au bloc suivant, jamais pour une retouche du même bloc.
+seulement au bloc suivant ou pour le reste d'un bloc coupé (3.5), jamais pour une retouche.
 
 **Un délégué qui attend son travail de fond au-delà de la durée prévue se diagnostique avant toute
 nouvelle attente** — processus du worktree, sorties de ses tâches de fond : un `docker run -i` sans
@@ -381,12 +383,20 @@ dans le titre.
 
 **Puis la frontière de bloc** (`taille-pr.md`, points 5 et 7). Le `developpeur` rend avec chaque
 commit le chiffre du gabarit, `git diff --stat <base>...HEAD`, la base de son brief, et le compte
-rendu des portes du poste que 3.2 a fait jouer, avec le SHA du commit ; seul un
-changement de périmètre l'arrête, jamais un chiffre. La remise d'un bloc — ou le commit de la
+rendu des portes du poste que 3.2 a fait jouer, avec le SHA du commit. Deux choses l'arrêtent : un
+changement de périmètre, et **la coupe** — son bloc passe 650 lignes ajoutées et il en reste. Il le lit
+après chaque commit par `git diff --shortstat <début du bloc>`, le SHA de tête que nomme son brief, et
+rend ce qui reste ; la session PR en fait le brief d'un `developpeur` neuf, qui débute à cette tête. Un
+bloc sans commit (« commit sensible », 3.1) ne se coupe pas en cours, seulement au brief ; un cleanup (4.1) ou des correctifs (4.2), dont le brief
+ne nomme pas de début, ne se coupent pas. Trunk fusionné en cours de bloc : le début devient ce commit
+de fusion. Il ne mesure pas
+son contexte, qu'il ne voit pas. La coupe n'ajoute ni passe de relecture ni lot : la passe d'un bloc
+strict attend sa fin. La remise d'un bloc — ou le commit de la
 session qui le code elle-même (3.1) — en est la frontière, où la session PR lit trois choses :
 
 - **les blocs** — le chiffre contre l'estimation en blocs du briefing (Étape 1, « Estimation ») ;
-  un dépassement tient en une ligne de Notes ;
+  un dépassement tient en une ligne de Notes. Si la notification de fin du `developpeur` montre un
+  contexte au-dessus de 350 K, les blocs suivants se briefent plus courts ;
 - **le périmètre** — un bloc qui a dû toucher ce que ni son brief ni les critères de l'issue ne
   portent rouvre le découpage maintenant, pas à l'Étape 5 ;
 - **la fenêtre** — la part de son propre contexte déjà consommée ; si un relais s'annonce, elle
@@ -397,7 +407,8 @@ session qui le code elle-même (3.1) — en est la frontière, où la session PR
 qu'il fait naître suivent « Une session neuve par lot » (Étape 8) : la session courante finit son
 lot — sa PR vers `main`, son go, la ligne « En vol » (Étape 2, « Cas découpé ») — et écrit la
 passation depuis les artefacts ; le lot suivant reçoit sa session neuve, proposée au mainteneur
-par une carte (`start_session`, `initiation: own_initiative`) — aucune session n'en démarre une
+par une carte (`start_session`, `initiation: own_initiative`), que pose le lead en vague, la session
+elle-même sinon ([references/sessions-liees.md](references/sessions-liees.md), « Fin de travail ») — aucune session n'en démarre une
 autre hors d'un tour humain. **Un sous-lot n'existe que sous une coordinatrice** : un lot coordonné
 qui se rouvre devient un sous-lot, qu'elle ouvre comme un
 lot ([references/coordinatrice.md](references/coordinatrice.md), « Ouvrir le lot suivant »). Un
@@ -757,6 +768,9 @@ ses jobs,
     le job n'a aucun step → allocation de runner (quota, incident fournisseur) — ne pas modifier
     le workflow, surveiller en fond et **rendre la main au mainteneur**. Les runs `skipped`
     (garde `if:`) se terminent sans runner et ne prouvent rien sur la disponibilité de la CI.
+  - *Rouge de fusion* : le pas « Fusion explicite du trunk » dit que la tête « ne se fusionne pas sans
+    conflit » → la voie du conflit ([references/merge.md](references/merge.md), « Une branche en conflit avec le trunk »,
+    « Ne la prennent pas » compris), et elle seule : une relance rougirait de même.
   - *Rouge d'avis* : le step d'audit ou de scan rougit — au run planifié du trunk, ou au job des
     portes d'avis d'une PR sur un paquet que son diff ne touche pas (`.claude/pipeline.config.md`,
     « Qualité ») → une base d'avis a changé sans commit. C'est une **procédure du trunk**, pas de
@@ -782,7 +796,8 @@ ses jobs,
     nouveau run a combiné se lit dans la ligne de fusion de ses jobs. Ni commit de fusion —
     `gh pr update-branch` sans `--rebase` compris, en `ask` dans `.claude/settings.json` comme sa
     forme `--rebase` —, ni rebase d'une branche poussée sans demande explicite (`contraintes.md`),
-    ici comme à l'Étape 7.
+    ici comme à l'Étape 7 ; un conflit de texte avec le trunk a sa voie, et elle seule en sort
+    ([references/merge.md](references/merge.md), « Une branche en conflit avec le trunk »).
   - *Rouge de code* : tout le reste, y compris un rouge de plateforme (3.2) → cycle complet
     3.1→3.5.
 - **Revue** : les commentaires d'une revue automatisée (bot), s'il y en a une. Un `developpeur` a
@@ -862,7 +877,14 @@ draft : sur une draft, le dernier run de la tête a tous ses jobs sautés, et le
 la référence calculée au déclenchement, le script ne lit que le premier parent, le trunk d'alors,
 pour juger la définition.
 
-**Sortie 1** : la ligne de définition du script tranche le geste, une relance de CI de la PR dans les
+**Sortie 1** : d'abord l'absence de conflit, par
+`git merge-tree --write-tree origin/<trunk> <SHA de tête vérifié>`, qui est un **prédicat** : il sort en
+0 sans conflit et en 1 avec (mesuré le 2026-10-13, témoin de chaque côté) ; l'état `MERGEABLE` de la
+forge, lui, se met à jour en différé et ne prouve rien. Sur **1** — sortie standard non vide ; vide, c'est une
+référence inconnue —, aucune relance ne peut
+réussir, chaque job refaisant cette fusion : la branche suit la voie du conflit
+([references/merge.md](references/merge.md), « Une branche en conflit avec le trunk »), puis cette étape
+reprend. Sur **0**, la ligne de définition du script tranche le geste, une relance de CI de la PR dans les
 deux cas, couverte par le go du briefing (Étape 1) — jamais un commit vide ni un force-push.
 **Définition périmée**, trunk à jour ou non : le trunk a changé `.github/workflows/` depuis le
 déclenchement, et un rerun, qui garde le `GITHUB_SHA` du déclenchement, rejouerait l'ancienne
@@ -876,15 +898,9 @@ trunk. Puis attendre le run neuf ou la nouvelle tentative (`attente-ci.py`, Éta
 relancé garde son `created_at`), et lire **sa** ligne de fusion : `gh run view --log` rend la
 dernière tentative d'un run relancé (sur une tentative 2 : mêmes octets qu'avec
 `--attempt 2`, relevé le 2026-11-08, gh 2.94.0). **Après 3 relances de suite dont
-la porte sort en 1, la session redemande l'accord** du mainteneur avant la suivante. Puis vérifier
-l'absence de conflit par
-`git merge-tree --write-tree origin/<trunk> HEAD`, qui est un **prédicat** : il sort en 0 sans
-conflit et en 1 avec (mesuré le 2026-10-13, témoin de chaque côté), donc il s'enchaîne par `&&`,
-et ce qu'il imprime n'est qu'un détail de diagnostic. L'état `MERGEABLE` de la forge, lui, se met
-à jour en différé et ne prouve rien. Puis redater les preuves locales sur cette base. Si elle a bougé
-**après**, relancer la CI de même, puis relire la ligne de fusion du nouveau run. Sur un
-trunk fusionné par rebase ou squash, jamais de commit de fusion : il ne respecte pas le format
-des messages et tombe au merge.
+la porte sort en 1, la session redemande l'accord** du mainteneur avant la suivante. Puis redater les preuves locales sur cette base. Si elle a bougé
+**après**, relancer la CI de même, puis relire la ligne de fusion du nouveau run. Hors conflit,
+jamais de commit de fusion : il tombe au merge par `--rebase`.
 
 **Un critère qui nomme une commande se solde par cette commande, verbatim.** « `just run-client`
 installe l'app » ne se satisfait pas par `just build-client` + `adb install` : une équivalence
@@ -974,7 +990,10 @@ lot », plus bas.
 
 **Puis merger derrière une porte, pas derrière une lecture.** Un merge arrivé sur le trunk depuis
 le dernier run rend la CI périmée : deux PR vertes séparément n'ont rien démontré ensemble, et le
-merge est le premier moment où leur somme existe. `git fetch origin` d'abord, **seul**, puis :
+merge est le premier moment où leur somme existe. `git fetch origin` d'abord, **seul**. Puis
+`git rev-list --merges origin/<trunk>..<SHA de tête vérifié>` : s'il nomme un commit, la branche a résolu un conflit, et la
+commande ci-dessous finit en `--squash`, jamais en `--rebase` ([references/merge.md](references/merge.md), « Une branche en conflit avec le trunk »,
+point 7) — hors PR d'intégration, que `coordinatrice.md` remonte au mainteneur. Enfin :
 
 ```
 git merge-base --is-ancestor origin/<trunk> <SHA du trunk éprouvé> && python <répertoire de ce skill>/scripts/porte-merge.py fiche <n> && python <répertoire de ce skill>/scripts/porte-merge.py conversation <n> && gh pr merge <n> --rebase --match-head-commit <SHA de tête vérifié>

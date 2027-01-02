@@ -25,9 +25,10 @@ Prérequis : `.claude/pipeline.config.md` existe — sinon s'arrêter et propose
 
 Chaque appel du lead relit tout son contexte : ce qui y entre se paie à chaque réveil jusqu'à la fin
 de la vague. Relevé le 2026-12-30 sur les leads des vagues 1 à 5 (population close, sauf la 5) :
-trois ou quatre appels par message reçu, un contexte monté jusqu'à 966 000 tokens. Les sessions
-démarrées restent liées, et leurs notes de fin de tour ne se traitent pas : une ligne au plus, aucun
-appel d'outil (`sessions-liees.md`, « Enfants liés ») ; pour le reste, trois règles.
+trois ou quatre appels par message reçu, un contexte monté jusqu'à 966 000 tokens. Les sessions qui
+codent se détachent au démarrage, et le mainteneur les remet sous le lead ; la note d'une session
+restée liée ne se traite pas : une ligne au plus, aucun appel d'outil (`sessions-liees.md`, « Enfants
+liés ») ; pour le reste, trois règles.
 
 **Ce que le lead écrit — une ligne par événement.** Une forme, sans paragraphe, liste ni rappel des
 autres sessions :
@@ -41,9 +42,9 @@ c'est relire l'issue et le code que la session a déjà lus. Trois moments garde
 faut : une proposition de vague ou de lot (étapes 0 et 2), un blocage ou une contradiction que le lead
 porte lui-même, le bilan de vague (étape 8).
 
-**Ce qu'une session envoie au lead — cinq motifs, une ligne.** Ceux de `sessions-liees.md`, « Fin de
+**Ce qu'une session envoie au lead — six motifs, une ligne.** Ceux de `sessions-liees.md`, « Fin de
 travail » : un blocage, un relais, une ressource partagée demandée ou rendue, le démarrage d'une
-session que le lead n'a pas lancée, la fin. **Jamais une
+session que le lead n'a pas lancée, une suite à lancer, la fin. **Jamais une
 question au mainteneur** : elle se pose dans la fenêtre de la session et n'en sort pas (même référence,
 « Messages »). Ni avancement, ni compte rendu, ni mesure : un détail utile à une autre session va aux
 Notes de la PR ou à l'issue, et le message n'en porte que l'adresse. Une seule réponse s'y ajoute,
@@ -212,7 +213,8 @@ le lead se nomme d'abord `vague-<k>`, comme à l'étape 0, puis démarre d'un co
 issue retenue, une par `start_session` : `initiation: user_asked`, `context: fresh`, worktree de
 l'application, `title: <préfixe> › #<N>` (`sessions-liees.md`,
 « Identité », une racine se nomme d'abord), et pour `prompt` : le brief de l'étape 5 ; puis il se
-range dans la section de la vague, où elles le suivent (même référence, « Enfants liés »). Le
+range dans la section de la vague, les détache, et finit ce tour en demandant au mainteneur de les
+remettre sous lui (même référence, « Enfants liés », les quatre gestes dans l'ordre). Le
 worktree se demande en clair,
 `use_worktree: true` : omis, l'outil donne à l'enfant le dossier du lead quand celui-ci travaille
 dans un dossier simple (description de l'outil, lue le 2026-10-18), et les premiers gestes des
@@ -404,7 +406,7 @@ l'identifiant de l'émettrice (mesuré le 2026-10-18 sur deux sessions témoins)
 sait que son contexte se remplit, pas le lead : sa passation porte l'adresse du lead et renvoie à
 ce paragraphe.
 
-**Une session neuve par lot, que le lead ne démarre qu'en repli** (étape 8, « Issue en plusieurs
+**Une session neuve par lot, dont le lead pose la carte en lot léger** (étape 8, « Issue en plusieurs
 lots »). Une issue
 réalisée en plusieurs lots ne garde **pas** la même session d'un lot au suivant, ni d'un sous-lot
 au suivant (`cycle-pr` 3.5 et Étape 8, « Une session neuve par lot »). Sous une coordinatrice —
@@ -413,7 +415,9 @@ worktree neufs, et la frontière de lot passe par la passation que la session so
 coordinatrice (`.claude/skills/cycle-pr/references/coordinatrice.md`). En lot léger, le défaut, ou
 en repli, la session qui finit un lot écrit, après sa passe
 `repercussions`, le prompt du lot suivant depuis
-`.claude/skills/cycle-pr/references/prompt-lot-suivant.md` et le **remet au mainteneur** ;
+`.claude/skills/cycle-pr/references/prompt-lot-suivant.md` et envoie au lead son message « lot <k>/<n>
+terminé », qui en porte le chemin ; le lead **pose la carte** du lot suivant, comme toute suite qu'une
+session lui propose (`sessions-liees.md`, « Fin de travail ») ;
 la session neuve crée sa branche, puis envoie au lead le message « démarrée » de `sessions-liees.md`
 (« Fin de travail »), son `local_…` lu par `get_session` sur `self` (mesuré le 2026-10-18). Le lead
 l'inscrit au tableau (étape 4), et ne répond que s'il sait un croisement de fichiers ou un ordre de
@@ -426,7 +430,8 @@ exactement ce qui faisait grossir son contexte.
 Tu es la session de l'issue #N, démarrée par la session lead de la vague — ton parent,
 <local_… du lead>, à qui tu n'écris que les messages de
 .claude/skills/cycle-pr/references/sessions-liees.md, « Fin de travail ». Tes questions au mainteneur
-se posent dans ta fenêtre, sans l'en prévenir.
+se posent dans ta fenêtre, sans l'en prévenir. Une suite que ton travail fait naître se propose au
+lead, qui pose la carte : tu n'en poses pas (même section).
 Premier geste, avant toute écriture :
 `git fetch origin && git checkout -b <type>/<slug> --no-track origin/main`
 (.claude/skills/cycle-pr/references/sessions-liees.md, « Premier geste »). Puis provisionne ton
@@ -562,9 +567,10 @@ c'est le seul autre canal, et il passe par lui.
   ses jobs, par
   `.claude/skills/cycle-pr/scripts/porte-merge.py trunk <run> main <SHA de tête vérifié>`,
   jamais dans la référence que porte la forge, qu'aucun job n'extrait plus — pas de
-  commit de fusion sur un trunk fusionné par rebase, ni de rebase
-  d'une branche poussée sans demande explicite (`contraintes.md`) ; un conflit se résout par un
-  commit réel sur la branche.
+  commit de fusion hors conflit, ni de rebase
+  d'une branche poussée sans demande explicite (`contraintes.md`). Une branche en conflit de texte suit
+  une seule voie, `.claude/skills/cycle-pr/references/merge.md`, « Une branche en conflit avec le
+  trunk » : la consigne à sa session est ce chemin, jamais une paraphrase.
 
 **L'application coupée.** Un redémarrage tue les équipiers de fond et les veilles. Chaque session en
 reçoit l'avis, `stopped`, puis finit son tour sans rien reprendre : elle rend alors le même silence

@@ -22,7 +22,10 @@ Règle d'une étude du 2026-10-29 (relevé d'origine non joint au seed).
    (`cycle-pr/references/coordinatrice.md`).
 5. **La taille organise la PR, elle ne la découpe pas.**
    - On estime en blocs : ≈ 650 lignes ou ≈ 350 K de contexte de `developpeur` chacun (`cycle-pr`
-     Étape 1, « Estimation »).
+     Étape 1, « Estimation »). **Un bloc se coupe à cette taille**, sur un commit vert : au brief
+     s'il est estimé au-dessus de 650 lignes ; en cours, au premier commit où son propre diff les
+     passe, le reste allant à un `developpeur` neuf (`cycle-pr` 3.1 et 3.5). Relevé le 2027-01-02, sans
+     cette coupe : des blocs finis à 365, 399, 428, 445 et 595 K, dont un de 1 273 lignes.
    - Un bloc **strict** — qui touche du code de niveau strict (`.claude/pipeline.config.md`,
      « Qualité » ; une config qui n'en déclare aucun vaut strict partout) — a sa passe de
      relecture ; les blocs légers ou sans test sont relus à la passe finale. Une passe s'ajoute

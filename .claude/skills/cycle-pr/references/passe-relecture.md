@@ -42,7 +42,11 @@ relis <SHA>, passe <k> — plage <début>..<fin>
 La plage :
 `<base>..<SHA>` à la passe 1, `<base>` étant `git merge-base origin/<base de la PR> HEAD` ;
 `<SHA de fin de la passe précédente>..<SHA>` aux suivantes ;
-`<sha avant>..<sha après>` des commits de correction à la relance. À la passe 1, le message porte
+`<sha avant>..<sha après>` des commits de correction à la relance. Un commit de fusion du
+trunk se relit toujours par `git show --remerge-diff <fusion>` ([merge.md](merge.md), « Une branche en
+conflit avec le trunk »). À la passe 1, la plage reste entière, `<base>` étant déjà le trunk fusionné ;
+ensuite, la plage qui le contient se scinde, avant et après lui, et la ligne « restrictions » reçoit
+`<fusion>^2` pour début. À la passe 1, le message porte
 aussi les écarts au brief, chacun avec son argument et son « ceci est faux si … »
 ([briefing.md](briefing.md), « Auto-challenge du plan »), ou « aucun écart ». À partir de la passe 2,
 il porte aussi les constats précédents, corrigés (commit, test qui tient la fermeture) ou
