@@ -13,6 +13,7 @@ l'autre, et le dernier test recompte les appels à `json.load(s)` à chaque exé
 import ast
 import importlib.util
 import json
+from datetime import datetime
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -85,6 +86,21 @@ def test_une_ligne_illisible_de_transcript_s_ecarte(tmp_path: Path, content: byt
         "toolu_1",
         1,
     )
+
+
+def test_le_premier_contact_part_au_brief_pas_aux_messages_en_file(tmp_path: Path) -> None:
+    """Le harnais recopie en tête du transcript les messages en file de la session, à leur heure
+    d'origine : 118 des 174 sous-agents rapprochés de leur lancement (mesuré le 2027-01-02)."""
+    queued = {
+        "type": "attachment",
+        "timestamp": "2026-12-07T22:00:00.000Z",
+        "attachment": {"type": "queued_command"},
+    }
+
+    agent = one_subagent(tmp_path, json.dumps(META).encode(), line(queued) * 2 + line(RECORD))
+
+    [contact] = agent.contacts
+    assert contact.window[0] == datetime.fromisoformat(RECORD["timestamp"])
 
 
 def test_toute_lecture_json_du_script_passe_par_json_object() -> None:

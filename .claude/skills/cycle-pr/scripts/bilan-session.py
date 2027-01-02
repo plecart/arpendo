@@ -247,7 +247,7 @@ class Contact:
     """Un contact d'un sous-agent : son lancement, ou une reprise par le coordinateur.
 
     Attributes:
-        window: du premier enregistrement du contact à son dernier appel d'API.
+        window: du message qui ouvre le contact à son dernier appel d'API.
         calls: les appels d'API, un par message — un message diffusé sur plusieurs lignes
             compte une fois.
         context: le contexte du dernier appel — ce que la notification de fin rapporte, et
@@ -349,15 +349,18 @@ def resumes(record: Mapping[str, Any]) -> bool:
 def contacts(path: Path) -> list[Contact]:
     """Les contacts d'un transcript de sous-agent, et ce que chacun a consommé.
 
-    Un contact s'ouvre au premier enregistrement, puis à chaque message du coordinateur — la
-    seule forme qui reprenne un agent. Les relances du harnais (« [Your previous response had
-    no visible output… », « [SYSTEM NOTIFICATION… », « [Request interrupted… ») restent dans
-    le contact en cours. Population et dénombrement : la docstring de
+    Le premier contact s'ouvre au brief, pas aux pièces jointes qui le précèdent : des messages
+    en file de la session, à leur heure d'origine. Les suivants s'ouvrent à chaque message du
+    coordinateur — la seule forme qui reprenne un agent. Les relances du harnais (« [Your
+    previous response had no visible output… », « [SYSTEM NOTIFICATION… », « [Request
+    interrupted… ») restent dans le contact en cours. Population et dénombrement : la docstring de
     `test_un_sous_agent_se_mesure_contact_par_contact_dans_son_transcript`.
     """
     segments: list[list[dict[str, Any]]] = []
     for record in records(path):
         if record.get("timestamp"):
+            if not segments and record.get("type") == "attachment":
+                continue
             if not segments or resumes(record):
                 segments.append([])
             segments[-1].append(record)
