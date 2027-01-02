@@ -567,9 +567,10 @@ c'est le seul autre canal, et il passe par lui.
   ses jobs, par
   `.claude/skills/cycle-pr/scripts/porte-merge.py trunk <run> main <SHA de tête vérifié>`,
   jamais dans la référence que porte la forge, qu'aucun job n'extrait plus — pas de
-  commit de fusion sur un trunk fusionné par rebase, ni de rebase
-  d'une branche poussée sans demande explicite (`contraintes.md`) ; un conflit se résout par un
-  commit réel sur la branche.
+  commit de fusion hors conflit, ni de rebase
+  d'une branche poussée sans demande explicite (`contraintes.md`). Une branche en conflit de texte suit
+  une seule voie, `.claude/skills/cycle-pr/references/merge.md`, « Une branche en conflit avec le
+  trunk » : la consigne à sa session est ce chemin, jamais une paraphrase.
 
 **L'application coupée.** Un redémarrage tue les équipiers de fond et les veilles. Chaque session en
 reçoit l'avis, `stopped`, puis finit son tour sans rien reprendre : elle rend alors le même silence

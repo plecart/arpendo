@@ -783,7 +783,8 @@ ses jobs,
     nouveau run a combiné se lit dans la ligne de fusion de ses jobs. Ni commit de fusion —
     `gh pr update-branch` sans `--rebase` compris, en `ask` dans `.claude/settings.json` comme sa
     forme `--rebase` —, ni rebase d'une branche poussée sans demande explicite (`contraintes.md`),
-    ici comme à l'Étape 7.
+    ici comme à l'Étape 7 ; un conflit de texte avec le trunk a sa voie, et elle seule en sort
+    ([references/merge.md](references/merge.md), « Une branche en conflit avec le trunk »).
   - *Rouge de code* : tout le reste, y compris un rouge de plateforme (3.2) → cycle complet
     3.1→3.5.
 - **Revue** : les commentaires d'une revue automatisée (bot), s'il y en a une. Un `developpeur` a
@@ -881,11 +882,12 @@ la porte sort en 1, la session redemande l'accord** du mainteneur avant la suiva
 l'absence de conflit par
 `git merge-tree --write-tree origin/<trunk> HEAD`, qui est un **prédicat** : il sort en 0 sans
 conflit et en 1 avec (mesuré le 2026-10-13, témoin de chaque côté), donc il s'enchaîne par `&&`,
-et ce qu'il imprime n'est qu'un détail de diagnostic. L'état `MERGEABLE` de la forge, lui, se met
+et ce qu'il imprime n'est qu'un détail de diagnostic. Sur **1**, la branche suit la voie du conflit
+([references/merge.md](references/merge.md), « Une branche en conflit avec le trunk »), puis
+cette étape reprend. L'état `MERGEABLE` de la forge, lui, se met
 à jour en différé et ne prouve rien. Puis redater les preuves locales sur cette base. Si elle a bougé
-**après**, relancer la CI de même, puis relire la ligne de fusion du nouveau run. Sur un
-trunk fusionné par rebase ou squash, jamais de commit de fusion : il ne respecte pas le format
-des messages et tombe au merge.
+**après**, relancer la CI de même, puis relire la ligne de fusion du nouveau run. Hors conflit,
+jamais de commit de fusion : il tombe au merge par `--rebase`.
 
 **Un critère qui nomme une commande se solde par cette commande, verbatim.** « `just run-client`
 installe l'app » ne se satisfait pas par `just build-client` + `adb install` : une équivalence
@@ -980,6 +982,10 @@ merge est le premier moment où leur somme existe. `git fetch origin` d'abord, *
 ```
 git merge-base --is-ancestor origin/<trunk> <SHA du trunk éprouvé> && python <répertoire de ce skill>/scripts/porte-merge.py fiche <n> && python <répertoire de ce skill>/scripts/porte-merge.py conversation <n> && gh pr merge <n> --rebase --match-head-commit <SHA de tête vérifié>
 ```
+
+**Une branche qui porte un commit de fusion** — ses Notes le disent, et
+`git rev-list --merges origin/<trunk>..HEAD` le nomme — finit cette commande en `--squash`, jamais en
+`--rebase` ([references/merge.md](references/merge.md), « Une branche en conflit avec le trunk », point 7).
 
 Le `<SHA du trunk éprouvé>` est **le trunk que nomme la ligne de fusion de chaque job du dernier
 run**, premier parent du commit qu'il a construit, lu par `porte-merge.py trunk` à sa sortie 0
