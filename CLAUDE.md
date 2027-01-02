@@ -208,7 +208,8 @@ aux sessions.
 
 **Un sous-agent arrêté se reprend par message** — `SendMessage`, avec la réponse, dans son propre
 contexte (mesuré le 2026-10-20 sur un `developpeur`) : jamais un équipier
-neuf pour une retouche de la même tranche, un neuf au bloc suivant. Coupé en plein travail, on relit
+neuf pour une retouche de la même tranche, un neuf au bloc suivant ou pour le reste d'un bloc coupé
+(`cycle-pr` 3.5). Coupé en plein travail, on relit
 d'abord ce qu'il a laissé sur le disque — `git status`, `git diff`, ses commits —, et le message de
 reprise le lui dit.
 

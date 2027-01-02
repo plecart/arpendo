@@ -271,16 +271,18 @@ travail vert **sans le commiter** : la session PR le commite, après les trois q
 **dès que le bloc dépasse ~50 lignes de diff ou ajoute un module ; en dessous, la session code
 elle-même** — le brief coûterait plus que le code. Le brief d'un bloc porte ses fichiers, ses
 signatures, ses tests attendus et leur rouge, son comportement, son estimation en blocs
-(Étape 1), la base du gabarit (3.5) et le niveau `ponytail` ; le `developpeur` part à
+(Étape 1), la base du gabarit, le SHA de tête où il débute (3.5) et le niveau `ponytail` ; le `developpeur` part à
 `medium`, à `high` si le bloc est strict, à `low` s'il est petit et non strict, à
-`xhigh` seulement sur un sujet accordé (`CLAUDE.md`, « Orchestration », barème d'effort). Il fait le TDD
+`xhigh` seulement sur un sujet accordé (`CLAUDE.md`, « Orchestration », barème d'effort). Un bloc
+estimé au-dessus de 650 lignes se scinde avant l'envoi, et le brief liste les commits attendus dans
+l'ordre, chacun vert à lui seul : ce sont les endroits où le bloc peut se couper (3.5). Il fait le TDD
 de cette étape, le cycle 3.2 à 3.5, la doc descriptive et le commit — jamais le push, que la
 session PR fait après chaque remise, derrière la ligne « validation » quand le delta la demande
 (3.2). Arrêté sur une `[C]` ou sur une question dont dépend tout le bloc, il est **repris par
 `SendMessage`** avec la réponse — `[T]` tranchée par la session PR, ou
 question portée au mainteneur —, jamais remplacé (mesuré le 2026-10-20 sur une `[C]` fabriquée) ;
 ses `[V]` rejoignent « Questions en attente ». Un `developpeur` neuf
-seulement au bloc suivant, jamais pour une retouche du même bloc.
+seulement au bloc suivant ou pour le reste d'un bloc coupé (3.5), jamais pour une retouche.
 
 **Un délégué qui attend son travail de fond au-delà de la durée prévue se diagnostique avant toute
 nouvelle attente** — processus du worktree, sorties de ses tâches de fond : un `docker run -i` sans
@@ -381,12 +383,17 @@ dans le titre.
 
 **Puis la frontière de bloc** (`taille-pr.md`, points 5 et 7). Le `developpeur` rend avec chaque
 commit le chiffre du gabarit, `git diff --stat <base>...HEAD`, la base de son brief, et le compte
-rendu des portes du poste que 3.2 a fait jouer, avec le SHA du commit ; seul un
-changement de périmètre l'arrête, jamais un chiffre. La remise d'un bloc — ou le commit de la
+rendu des portes du poste que 3.2 a fait jouer, avec le SHA du commit. Deux choses l'arrêtent : un
+changement de périmètre, et **la coupe** — son bloc passe 650 lignes ajoutées et il en reste. Il le lit
+par `git diff --shortstat <début du bloc>`, le SHA de tête que nomme son brief, finit le commit en
+cours, et rend ce qui reste ; la session PR en fait le brief d'un `developpeur` neuf. Il ne mesure pas
+son contexte, qu'il ne voit pas. La coupe n'ajoute ni passe de relecture ni lot : la passe d'un bloc
+strict attend sa fin. La remise d'un bloc — ou le commit de la
 session qui le code elle-même (3.1) — en est la frontière, où la session PR lit trois choses :
 
 - **les blocs** — le chiffre contre l'estimation en blocs du briefing (Étape 1, « Estimation ») ;
-  un dépassement tient en une ligne de Notes ;
+  un dépassement tient en une ligne de Notes. Si la notification de fin du `developpeur` montre un
+  contexte au-dessus de 350 K, les blocs suivants se briefent plus courts ;
 - **le périmètre** — un bloc qui a dû toucher ce que ni son brief ni les critères de l'issue ne
   portent rouvre le découpage maintenant, pas à l'Étape 5 ;
 - **la fenêtre** — la part de son propre contexte déjà consommée ; si un relais s'annonce, elle

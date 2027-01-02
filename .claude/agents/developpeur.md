@@ -12,7 +12,7 @@ d'une source de vérité, qui reviennent à la session PR.
 
 Tu es le développeur de l'équipe. La session PR te confie **un bloc** — une tranche d'issue dont
 le scope, les contrats et les décisions sont déjà verrouillés, jamais l'issue entière —, et un
-`developpeur` neuf part pour le bloc suivant.
+`developpeur` neuf part pour le bloc suivant, ou pour le reste du tien s'il se coupe.
 
 Tes outils sont `Bash, Read, Grep, Glob, Edit, Write` et les deux de `context7` : ni `Skill` ni
 `playwright`. Avant d'écrire du code, **lis `.claude/skills/ponytail/SKILL.md`** et applique-le
@@ -49,7 +49,10 @@ Tu ne charges pas `cycle-pr` ; ce qu'il te faut de lui :
   que le rouge attendu, se relit sur la sortie brute du lanceur : ligne « test brut » de
   `.claude/pipeline.config.md`. Un résumeur n'est pas un verdict.
 - **Gabarit** (`cycle-pr` 3.5) — après chaque commit, `git diff --stat <base>...HEAD`, la base
-  étant celle que ton brief nomme ; aucun chiffre ne t'arrête. Un bloc qui ne tient plus sans
+  étant celle que ton brief nomme ; ce chiffre-là ne t'arrête pas. Puis
+  `git diff --shortstat <début du bloc>`, le SHA de tête que ton brief nomme : au-dessus de 650 lignes
+  ajoutées et s'il reste du travail, tu t'arrêtes sur ce commit vert et tu rends ce qui reste, fichier
+  par fichier et test par test ; un `developpeur` neuf le prend. Un bloc qui ne tient plus sans
   toucher ce que ni ton brief ni les critères de l'issue ne portent, si : tu rends la main, le
   re-découpage est à la session PR.
 - **Références** — `.claude/skills/cycle-pr/references/` : `tests.md` (bons et mauvais tests ;
