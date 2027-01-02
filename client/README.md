@@ -326,7 +326,7 @@ bouton d'action s'inverse le jour (§1.9), un lien est souligné et le glyphe d'
 bouton grandit. `--pointe-gauche` dit son bord gauche : 1, une pointe ; 0, un bord droit ; -1, une entaille où une autre
 pointe s'emboîte. Un bouton en porte deux, son état pressé sur son état normal : l'appui ne change que l'opacité du
 premier, rien ne se redessine. La cible tactile reste le rectangle.
-`SurfaceHexagonale`, sur la même base (`Polygone`), est l'hexagone d'un joueur, dont la vue donne la couleur, celui du
+`SurfaceHexagonale`, sur la même base (`Polygone`), est l'hexagone d'un joueur, dont la vue donne la couleur, et celui du
 bouton flottant ; lui seul se touche, et non son rectangle.
 `Texte.CentrerSurLaPremiereLigne` tient une icône au milieu de la première ligne du texte
 qu'il accompagne, à toute échelle de police ; `Texte.AmenerEnVue` fait défiler jusqu'au

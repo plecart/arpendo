@@ -1364,5 +1364,5 @@ Paramètres. Le §8 l'imposait dans les deux contextes, comme contrepartie de la
 **Options écartées.** Garder la ligne. La retirer au Menu seulement, ce que la session recommandait : en partie, aucune ligne
 ne supprime le compte, et une partie peut durer un mois.
 
-**§§ répercutés :** `01-cadrage.md` §18.30 ; `02-specification-ux.md` §8, §8.3, §12.2 ; ADR `backend-10`, « Contexte » ; ADR
+**§§ répercutés :** `01-cadrage.md` §15 et §18.30 ; `02-specification-ux.md` §8, §8.3, §12.2 ; ADR `backend-10`, « Contexte » ; ADR
 `backend-12`, table des stories.

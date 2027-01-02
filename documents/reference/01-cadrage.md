@@ -1654,7 +1654,8 @@ L'historique des parties terminées sort du MVP ; l'instantané de fin reste éc
 
 > **Cohérence vérifiée :** un joueur en partie sans permission de localisation est bien redirigé
 > vers le jeu, voit la carte masquée, et **garde l'accès à la modale via l'icône** — il peut donc
-> toujours supprimer son compte. C'est précisément pourquoi la modale partagée était le bon choix.
+> toujours atteindre ses Permissions et, par la politique de confidentialité, la page web qui supprime son
+> compte. C'est précisément pourquoi la modale partagée était le bon choix.
 
 > **Mise à jour du 12 août 2026 — la phase UX a eu lieu.** Les points laissés ouverts ci-dessous
 > sont **tranchés** dans `02-specification-ux.md` : placement des boutons d'action (2 contrôles
@@ -2233,6 +2234,7 @@ Répercuté au §12.3.
 | Ancienne décision | Nouvelle décision |
 |---|---|
 | §18.4 : « le bloc Informations porte en permanence un lien « Supprimer mon compte depuis le web » » | **Aucun lien dans les Paramètres**, au Menu comme en partie. La page web reste en ligne (§12.2), et la politique de confidentialité y mène |
+| §15 : en partie, « il peut donc toujours supprimer son compte » par la modale | **Par la page web**, où mène la politique de confidentialité ; la modale garde ses Permissions |
 
 Raisonnement : `documents/archive/journal-decisions-ux.md`, §18.36. Répercuté à la spec UX §8, §8.3 et §12.2.
 
